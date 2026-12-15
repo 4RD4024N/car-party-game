@@ -433,7 +433,8 @@ namespace CarParty.UI
             Show(titlePlayer, card);
             // the garage's editor is the car on the lift itself, no page
             Show(mainMenu, title && page != Page.Title && (session || page != Page.Online) && !(garageActive && page == Page.Garage) && !ChestView);
-            Audio.CarAudio.EnginesOff = view == View.Main;
+            // the main menu's cars stand switched off; the engine is heard from the drive out of the garage and in free drive
+            Audio.CarAudio.EnginesOff = view == View.Main && (menuOpen || garageActive) && driveStage == 0;
             bool roomShown = view == View.Room && menuOpen;
             if (roomShown && !roomPanelShown) RebuildRoomCar();
             roomPanelShown = roomShown;

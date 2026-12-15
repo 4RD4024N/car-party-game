@@ -121,7 +121,9 @@ namespace CarParty.UI
             garageHints = With(new VisualElement(), "garage-hints");
             garageHints.Add(Loc.Bind(Btn("", () => GarageBackStep(), "btn-small"), "ui.back"));
             garageHintText = Text("", "garage-hints-text");
+            garageHintText.pickingMode = PickingMode.Ignore;
             garageHints.Add(garageHintText);
+            garageHints.pickingMode = PickingMode.Ignore;
             garageHints.style.display = DisplayStyle.None;
             root.Add(garageHints);
 
@@ -545,13 +547,55 @@ namespace CarParty.UI
             rig.Tick(now, Time.unscaledDeltaTime);
             // between stations the camera stays in the room; only the ways out (driving, the exit door, coming back in) leave it
             bool outside = driveStage != 0 || returnStage != 0 || arriveStage != 0 || quitStage == 2;
-            garageCam.transform.SetPositionAndRotation(outside ? rig.Position : garage.KeepInside(rig.Position, 0.3f), rig.Rotation);
+            Vector3 camAt = rig.Position;
+            Quaternion camTurn = rig.Rotation;
+            LookAround(ref camAt, ref camTurn, Time.unscaledDeltaTime);
+            garageCam.transform.SetPositionAndRotation(outside ? camAt : garage.KeepInside(camAt, 0.3f), camTurn);
             garageCam.fieldOfView = rig.Fov;
             PlaceLabels();
             PlaceChestLabels();
             PlacePlaque();
             PlaceEditor();
             GarageInput();
+        }
+
+        // the car on the lift and the trophy shelf: the right button held on an empty spot swings the camera round what
+        // it looks at, within a few degrees; leaving the page brings it back
+        const float LookYawLimit = 35f, LookPitchDown = 10f, LookPitchUp = 15f;
+        float lookYaw, lookPitch;
+        bool lookDragging;
+
+        void LookAround(ref Vector3 position, ref Quaternion rotation, float dt)
+        {
+            var mouse = Mouse.current;
+            bool allowed = (page == Page.Garage || page == Page.Stats) && !GarageBusy && !IntroPlaying && quitStage == 0;
+            if (allowed && mouse != null)
+            {
+                if (mouse.rightButton.wasPressedThisFrame && !PointerOverOverlay(mouse.position.ReadValue())) lookDragging = true;
+                if (!mouse.rightButton.isPressed) lookDragging = false;
+                if (lookDragging)
+                {
+                    Vector2 d = mouse.delta.ReadValue() * Core.GraphicsOptions.LookSensitivity.Value;
+                    float vertical = Core.GraphicsOptions.InvertLook.Value > 0f ? -1f : 1f;
+                    lookYaw = Mathf.Clamp(lookYaw + d.x * 0.15f, -LookYawLimit, LookYawLimit);
+                    lookPitch = Mathf.Clamp(lookPitch - d.y * 0.1f * vertical, -LookPitchDown, LookPitchUp);
+                }
+            }
+            else
+            {
+                lookDragging = false;
+                float k = 1f - Mathf.Exp(-dt * 6f);
+                lookYaw = Mathf.Lerp(lookYaw, 0f, k);
+                lookPitch = Mathf.Lerp(lookPitch, 0f, k);
+            }
+            if (Mathf.Abs(lookYaw) < 0.01f && Mathf.Abs(lookPitch) < 0.01f) return;
+            Vector3 forward = rotation * Vector3.forward;
+            float reach = page == Page.Garage ? Vector3.Distance(position, garage.CarFocus)
+                : Physics.Raycast(position, forward, out RaycastHit hit, 10f, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : 3f;
+            Vector3 pivot = position + forward * Mathf.Clamp(reach, 1f, 8f);
+            Quaternion turn = Quaternion.AngleAxis(lookYaw, Vector3.up) * Quaternion.AngleAxis(lookPitch, rotation * Vector3.right);
+            position = pivot + turn * (position - pivot);
+            rotation = turn * rotation;
         }
 
         // the page comes on its screen as the camera gets near it (the TV last, it has to warm up); the drawer opens on the way

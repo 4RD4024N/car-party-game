@@ -803,15 +803,15 @@ MonoBehaviour:
       gripScale: 1.01
       driveGrip: 1
       steerScale: 1
-      suspensionScale: 0.7
-      centerOfMassOffset: 0.07
+      suspensionScale: 0.85
+      centerOfMassOffset: 0.02
       frontDriveShare: 0.5
       topSpeedScale: 1.02
       dragScale: 1.53
       boostScale: 1.33
       handbrakeScale: 1
       downforceScale: 0.4
-      antiRollScale: 0.65
+      antiRollScale: 1.05
       wheelspin: 1
       turnHelp: 0.8
       turnRate: 0.97
@@ -819,8 +819,8 @@ MonoBehaviour:
       throttleSlide: 1
       rearTyres: 1
       throttleSoftness: 0
-      bodyRollPerG: 5
-      bodyPitchPerG: 2.3
+      bodyRollPerG: 2.8
+      bodyPitchPerG: 1.6
       gearCount: 4
       shiftTime: 0.42
       zeroToHundred: 5

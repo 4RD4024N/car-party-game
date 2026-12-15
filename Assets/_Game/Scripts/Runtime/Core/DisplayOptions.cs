@@ -14,6 +14,8 @@ namespace CarParty.Core
         const string RateNumKey = Prefix + "hzNum";
         const string RateDenKey = Prefix + "hzDen";
         const string MonitorKey = Prefix + "monitor";
+        const string MonitorXKey = Prefix + "monitorX";
+        const string MonitorYKey = Prefix + "monitorY";
 
         public enum WindowMode { Fullscreen = 0, Borderless = 1, Windowed = 2 }
 
@@ -125,22 +127,68 @@ namespace CarParty.Core
         public static string MonitorLabel(List<DisplayInfo> list, int index) =>
             Localization.Loc.T("ui.display.monitor.value", ("n", index + 1), ("name", string.IsNullOrEmpty(list[index].name) ? "—" : list[index].name));
 
-        public static void MoveTo(DisplayInfo display)
+        static bool moving;
+
+        public static void MoveTo(DisplayInfo display) => Move(display, false);
+
+        // restoring: the saved window mode and size are put back on the monitor once there
+        static async void Move(DisplayInfo display, bool restoring)
         {
-            PlayerPrefs.SetString(MonitorKey, display.name ?? string.Empty);
-            // the size chosen on the old monitor may not exist on the new one
-            PlayerPrefs.DeleteKey(WidthKey);
-            PlayerPrefs.DeleteKey(HeightKey);
-            PlayerPrefs.DeleteKey(RateNumKey);
-            PlayerPrefs.DeleteKey(RateDenKey);
-            PlayerPrefs.Save();
-            Vector2Int at = Vector2Int.zero;
-            if (Screen.fullScreenMode == FullScreenMode.Windowed)
-                at = new Vector2Int(Mathf.Max(0, (display.width - Screen.width) / 2), Mathf.Max(0, (display.height - Screen.height) / 2));
-            var move = Screen.MoveMainWindowTo(display, at);
-            if (move != null) move.completed += _ => Changed?.Invoke();
-            else Changed?.Invoke();
+            if (moving) return;
+            moving = true;
+            try
+            {
+                // two monitors of one model share a name: the position tells them apart
+                if (!restoring)
+                {
+                    PlayerPrefs.SetString(MonitorKey, display.name ?? string.Empty);
+                    PlayerPrefs.SetInt(MonitorXKey, display.workArea.x);
+                    PlayerPrefs.SetInt(MonitorYKey, display.workArea.y);
+                    // the size chosen on the old monitor may not exist on the new one
+                    PlayerPrefs.DeleteKey(WidthKey);
+                    PlayerPrefs.DeleteKey(HeightKey);
+                    PlayerPrefs.DeleteKey(RateNumKey);
+                    PlayerPrefs.DeleteKey(RateDenKey);
+                    PlayerPrefs.Save();
+                }
+                var mode = restoring && PlayerPrefs.HasKey(ModeKey) ? (WindowMode)Mathf.Clamp(PlayerPrefs.GetInt(ModeKey), 0, 2) : Window;
+                // an exclusive full screen can't be moved: borderless for the move, exclusive again on the new monitor
+                if (Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen)
+                {
+                    Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
+                    await Awaitable.NextFrameAsync();
+                    await Awaitable.NextFrameAsync();
+                }
+                Vector2Int at = Vector2Int.zero;
+                if (mode == WindowMode.Windowed)
+                    at = new Vector2Int(Mathf.Max(0, (display.width - Screen.width) / 2), Mathf.Max(0, (display.height - Screen.height) / 2));
+                var move = Screen.MoveMainWindowTo(display, at);
+                if (move != null)
+                    while (!move.isDone) await Awaitable.NextFrameAsync();
+                await Awaitable.NextFrameAsync();
+                if (restoring && PlayerPrefs.HasKey(WidthKey))
+                {
+                    var size = Current(Resolutions());
+                    Apply(mode, size.Width, size.Height, size.Rate);
+                }
+                else if (mode != WindowMode.Windowed)
+                    Screen.SetResolution(display.width, display.height, mode == WindowMode.Fullscreen ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.FullScreenWindow,
+                        display.refreshRate);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+            finally
+            {
+                moving = false;
+                Changed?.Invoke();
+            }
         }
+
+        static bool SavedMonitor(DisplayInfo display, string name) =>
+            display.name == name && (!PlayerPrefs.HasKey(MonitorXKey)
+                || display.workArea.x == PlayerPrefs.GetInt(MonitorXKey) && display.workArea.y == PlayerPrefs.GetInt(MonitorYKey));
 
         static void Apply(WindowMode mode, int width, int height, RefreshRate rate)
         {
@@ -176,14 +224,16 @@ namespace CarParty.Core
         {
             if (Application.isEditor) return;
             string monitor = PlayerPrefs.GetString(MonitorKey, string.Empty);
-            if (!string.IsNullOrEmpty(monitor) && Screen.mainWindowDisplayInfo.name != monitor)
+            if (!string.IsNullOrEmpty(monitor) && !SavedMonitor(Screen.mainWindowDisplayInfo, monitor))
             {
-                foreach (var display in Monitors())
-                    if (display.name == monitor)
-                    {
-                        Screen.MoveMainWindowTo(display, Vector2Int.zero);
-                        break;
-                    }
+                var all = Monitors();
+                int found = all.FindIndex(d => SavedMonitor(d, monitor));
+                if (found < 0) found = all.FindIndex(d => d.name == monitor);
+                if (found >= 0)
+                {
+                    Move(all[found], true);
+                    return;
+                }
             }
             if (!PlayerPrefs.HasKey(ModeKey) && !PlayerPrefs.HasKey(WidthKey)) return;
             var mode = PlayerPrefs.HasKey(ModeKey) ? (WindowMode)Mathf.Clamp(PlayerPrefs.GetInt(ModeKey), 0, 2) : Window;

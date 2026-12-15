@@ -4,6 +4,7 @@ using CarParty.Cars;
 using CarParty.Localization;
 using CarParty.Players;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace CarParty.UI
@@ -25,6 +26,10 @@ namespace CarParty.UI
         // with the drawer open (the right ~40% of the screen) the camera steps back and to the right, so the row
         // sits in the free left part
         const float DrawerBack = 6f, DrawerSide = 0.4f;
+        // the whole row stays in frame: the lens widens up to this, then the camera steps back
+        const float MaxFov = 62f, CarHalfLength = 2.6f;
+        // left alone this long, the camera wanders round the pit in slow shots, cut to cut; any input brings it back
+        const float IdleDelay = 10f, ShotTime = 7f, CinemaFov = 38f;
 
         class Box
         {
@@ -39,6 +44,8 @@ namespace CarParty.UI
 
         readonly VisualElement layer;
         readonly List<Box> boxes = new();
+        readonly List<int> centreOut = new();
+        readonly List<NetworkPlayer> seated = new();
         readonly List<Renderer> hidden = new();
         Transform workshop;
         Camera cam;
@@ -47,6 +54,9 @@ namespace CarParty.UI
         float shotFov, drawer;
         bool active;
         float rescan;
+        float idleTime, shotTime;
+        int shotKind = -1, shotCar, shotSeed;
+        bool cinema, cut;
 
         public LobbyPitShow(VisualElement uiRoot)
         {
@@ -71,8 +81,11 @@ namespace CarParty.UI
 
             FillBoxes(players, Mathf.Max(maxPlayers, players.Count), library);
             HideRealCars(players, dt);
-            PlaceCamera(drawerOpen, dt);
-            PlacePlates();
+            StepIdle(dt);
+            if (cinema) PlaceCinema(dt);
+            else PlaceCamera(drawerOpen, dt);
+            Show(layer, !cinema);
+            if (!cinema) PlacePlates();
         }
 
         static Transform FindWorkshop()
@@ -103,6 +116,9 @@ namespace CarParty.UI
             drawer = 0f;
             Show(layer, true);
             rescan = 0f;
+            idleTime = 0f;
+            cinema = false;
+            shotKind = -1;
         }
 
         void End()
@@ -139,10 +155,27 @@ namespace CarParty.UI
             }
             while (boxes.Count < count) boxes.Add(NewBox());
 
+            // your car in the middle box, the others from there outwards (left one first), free boxes at the ends
+            centreOut.Clear();
+            for (int i = 0; i < count; i++) centreOut.Add(i);
+            float middle = (count - 1) * 0.5f;
+            centreOut.Sort((a, b) =>
+            {
+                float da = Mathf.Abs(a - middle), db = Mathf.Abs(b - middle);
+                return da != db ? da.CompareTo(db) : b.CompareTo(a);
+            });
+            seated.Clear();
+            for (int i = 0; i < count; i++) seated.Add(null);
+            int next = 0;
+            foreach (var p in players)
+                if (p && p == NetworkPlayer.Local && next < count) seated[centreOut[next++]] = p;
+            foreach (var p in players)
+                if (p && p != NetworkPlayer.Local && next < count) seated[centreOut[next++]] = p;
+
             for (int i = 0; i < boxes.Count; i++)
             {
                 var box = boxes[i];
-                var player = i < players.Count ? players[i] : null;
+                var player = seated[i];
                 if (!player)
                 {
                     Clear(box, false);
@@ -259,6 +292,115 @@ namespace CarParty.UI
             }
         }
 
+        static bool AnyInput()
+        {
+            var keys = Keyboard.current;
+            if (keys != null && keys.anyKey.isPressed) return true;
+            var mouse = Mouse.current;
+            if (mouse != null && (mouse.delta.ReadValue().sqrMagnitude > 1f || mouse.scroll.ReadValue().sqrMagnitude > 0f
+                || mouse.leftButton.isPressed || mouse.rightButton.isPressed || mouse.middleButton.isPressed)) return true;
+            var pad = Gamepad.current;
+            if (pad == null) return false;
+            if (pad.leftStick.ReadValue().sqrMagnitude > 0.04f || pad.rightStick.ReadValue().sqrMagnitude > 0.04f
+                || pad.leftTrigger.ReadValue() > 0.2f || pad.rightTrigger.ReadValue() > 0.2f) return true;
+            return pad.buttonSouth.isPressed || pad.buttonEast.isPressed || pad.buttonNorth.isPressed || pad.buttonWest.isPressed
+                || pad.leftShoulder.isPressed || pad.rightShoulder.isPressed || pad.startButton.isPressed || pad.selectButton.isPressed
+                || pad.dpad.ReadValue().sqrMagnitude > 0.1f || pad.leftStickButton.isPressed || pad.rightStickButton.isPressed;
+        }
+
+        void StepIdle(float dt)
+        {
+            if (AnyInput())
+            {
+                idleTime = 0f;
+                if (cinema)
+                {
+                    // straight back to the row, no glide through the cars
+                    cinema = false;
+                    cut = true;
+                }
+                return;
+            }
+            idleTime += dt;
+            if (!cinema && idleTime >= IdleDelay)
+            {
+                cinema = true;
+                shotKind = -1;
+            }
+        }
+
+        int Occupied(int pick)
+        {
+            int n = 0;
+            for (int i = 0; i < boxes.Count; i++) if (boxes[i].root) n++;
+            if (n == 0) return boxes.Count / 2;
+            pick = ((pick % n) + n) % n;
+            for (int i = 0; i < boxes.Count; i++)
+                if (boxes[i].root && pick-- == 0) return i;
+            return 0;
+        }
+
+        // slow shots round the pit, a hard cut between them: along the row, round one car, low in from the lane, high and wide
+        void PlaceCinema(float dt)
+        {
+            int count = Mathf.Max(1, boxes.Count);
+            shotTime += dt;
+            if (shotKind < 0 || shotTime >= ShotTime)
+            {
+                shotKind = (shotKind + 1) % 5;
+                shotTime = 0f;
+                shotSeed++;
+                shotCar = Occupied(shotSeed * 7 + 3);
+                cut = true;
+            }
+            float t = Mathf.SmoothStep(0f, 1f, shotTime / ShotTime);
+            float halfRow = (count - 1) * 0.5f * BoxSpacing;
+            Vector3 car = workshop.InverseTransformPoint(BoxPosition(shotCar, count));
+            float dir = shotSeed % 2 == 0 ? 1f : -1f;
+            Vector3 at, look;
+            switch (shotKind)
+            {
+                case 0: // along the row at bumper height
+                {
+                    float x = Mathf.Lerp(-halfRow - 3f, halfRow + 3f, dir > 0f ? t : 1f - t);
+                    at = new Vector3(x, 1.2f, BoxZ - 7.5f);
+                    look = new Vector3(x + dir * 2.5f, 0.7f, BoxZ);
+                    break;
+                }
+                case 1:
+                case 3: // round one car, the lane side
+                {
+                    float a = Mathf.Lerp(-55f, 15f, t) * dir * Mathf.Deg2Rad;
+                    at = car + new Vector3(Mathf.Sin(a) * 6f, 1.5f, -Mathf.Cos(a) * 6f);
+                    look = car + Vector3.up * 0.6f;
+                    break;
+                }
+                case 2: // low, in from the lane towards one car
+                {
+                    at = car + new Vector3(dir * 1.2f, 0.55f, Mathf.Lerp(-15f, -8.5f, t));
+                    look = car + Vector3.up * 0.7f;
+                    break;
+                }
+                default: // high and wide, drifting across
+                {
+                    float x = Mathf.Lerp(-6f, 6f, dir > 0f ? t : 1f - t);
+                    at = new Vector3(x, 9f, BoxZ - 25f);
+                    look = new Vector3(x * 0.3f, 0.5f, BoxZ);
+                    break;
+                }
+            }
+            var position = workshop.TransformPoint(at);
+            var rotation = Quaternion.LookRotation(workshop.TransformPoint(look) - position, Vector3.up);
+            float k = cut ? 1f : 1f - Mathf.Exp(-dt / 0.25f);
+            cut = false;
+            shotPosition = Vector3.Lerp(shotPosition, position, k);
+            shotRotation = Quaternion.Slerp(shotRotation, rotation, k);
+            shotFov = Mathf.Lerp(shotFov, CinemaFov, k);
+            CameraDirector.Set(shotPosition, shotRotation, shotFov);
+            cam.transform.SetPositionAndRotation(shotPosition, shotRotation);
+            cam.fieldOfView = shotFov;
+        }
+
         // The chase camera keeps the camera (GameUI turns it back on every frame); CameraDirector is how a staged shot
         // borrows it. The pose is also put on the camera now so the plates project with the frame that is drawn.
         void PlaceCamera(bool drawerOpen, float dt)
@@ -266,17 +408,28 @@ namespace CarParty.UI
             float k = 1f - Mathf.Exp(-dt / CameraEase);
             drawer = Mathf.Lerp(drawer, drawerOpen ? 1f : 0f, k);
             float back = CameraBack + DrawerBack * drawer;
+            // every box in frame: the row's half length over the share of the half width that is free (the drawer
+            // takes the right ~40%); the lens widens first, then the camera steps back
+            float halfRow = (Mathf.Max(1, boxes.Count) - 1) * 0.5f * BoxSpacing + CarHalfLength;
+            float free = Mathf.Lerp(0.9f, 0.55f, drawer);
+            float aspect = Mathf.Max(0.5f, cam.aspect);
+            float tanWanted = halfRow / (free * back);
+            float fov = Mathf.Clamp(2f * Mathf.Atan(tanWanted / aspect) * Mathf.Rad2Deg, CameraFov, MaxFov);
+            float tanH = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * aspect;
+            back = Mathf.Max(back, halfRow / (free * tanH));
+            float height = CameraHeight * back / CameraBack;
             // the row's middle lands DrawerSide (of the half width) left of centre when the drawer is open
-            float halfWidth = back * Mathf.Tan(CameraFov * 0.5f * Mathf.Deg2Rad) * cam.aspect;
+            float halfWidth = back * tanH;
             float side = DrawerSide * halfWidth * drawer;
-            var position = workshop.TransformPoint(new Vector3(side, CameraHeight, BoxZ - back));
+            var position = workshop.TransformPoint(new Vector3(side, height, BoxZ - back));
             var look = workshop.TransformPoint(new Vector3(side, LookHeight, BoxZ));
             var rotation = Quaternion.LookRotation(look - position, Vector3.up);
             // first frame straight there: the chase view gives no useful path to ease along
-            if (Vector3.Distance(shotPosition, position) > 60f) k = 1f;
+            if (cut || Vector3.Distance(shotPosition, position) > 60f) k = 1f;
+            cut = false;
             shotPosition = Vector3.Lerp(shotPosition, position, k);
             shotRotation = Quaternion.Slerp(shotRotation, rotation, k);
-            shotFov = Mathf.Lerp(shotFov, CameraFov, k);
+            shotFov = Mathf.Lerp(shotFov, fov, k);
             CameraDirector.Set(shotPosition, shotRotation, shotFov);
             cam.transform.SetPositionAndRotation(shotPosition, shotRotation);
             cam.fieldOfView = shotFov;
