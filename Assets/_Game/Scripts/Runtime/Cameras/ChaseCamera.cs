@@ -49,6 +49,10 @@ namespace CarParty.Cameras
         Quaternion transitionFromRotation = Quaternion.identity;
         float transitionFromFov = 60f;
         float transitionProgress = 1f;
+        bool transitionFromHood;
+        CameraCarShell shell;
+        CarController shellCar;
+        int shellVersion;
 
         public Transform Target
         {
@@ -191,6 +195,43 @@ namespace CarParty.Cameras
                 transform.rotation *= Quaternion.Euler(dip * 9f, 0f, 0f);
             }
             ApplyModeTransition(dt);
+            KeepOutOfCar();
+        }
+
+        /// <summary>Last step of every car-following pose: a camera that ended up in the watched car's body (a wall pulled
+        /// it in, the mouse turned it, the switch to or from the hood view went through the cabin) rises over the roof and
+        /// keeps looking at the same point. The hood view's own spot stays where it is.</summary>
+        void KeepOutOfCar()
+        {
+            if (!target || !targetCar) return;
+            float t = Mathf.SmoothStep(0f, 1f, transitionProgress);
+            float hoodShare = Mode == CarCameraMode.Hood ? t : transitionProgress < 1f && transitionFromHood ? 1f - t : 0f;
+            if (hoodShare >= 0.999f) return;
+            if (shellCar != targetCar || shellVersion != targetCar.BodyVersion)
+            {
+                shellCar = targetCar;
+                shellVersion = targetCar.BodyVersion;
+                shell = CameraCarShell.Build(targetCar, Mathf.Max(0.25f, lens.nearClipPlane * 1.35f));
+            }
+            if (shell == null) return;
+            bool up = Vector3.Dot(target.up, cameraUp) >= 0f;
+            Vector3 local = target.InverseTransformPoint(transform.position);
+            if (!shell.Inside(local, up, out float exit)) return;
+            float lift = exit - local.y;
+            if (hoodShare > 0f)
+            {
+                // near the hood the move fades out, so the hood view lands on its own spot
+                Vector3 hood = targetCar.HoodCameraAnchor ? target.InverseTransformPoint(targetCar.HoodCameraAnchor.position) : targetCar.HoodCameraLocal;
+                if (shell.Inside(hood, up, out float hoodExit)) lift -= (hoodExit - hood.y) * hoodShare;
+                if (lift * (exit - local.y) <= 0f) return;
+            }
+            Vector3 from = transform.position;
+            local.y += lift;
+            Vector3 to = target.TransformPoint(local);
+            Vector3 look = smoothedFocus - from, next = smoothedFocus - to;
+            if (look.sqrMagnitude > 0.01f && next.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.FromToRotation(look, next) * transform.rotation;
+            transform.position = to;
         }
 
         internal void ApplyModeTransition(float dt)
@@ -316,6 +357,7 @@ namespace CarParty.Cameras
                 transitionFromOffset = invBasis * (transform.position - target.position);
                 transitionFromRotation = invBasis * transform.rotation;
                 transitionFromFov = lens ? lens.fieldOfView : overviewFov;
+                transitionFromHood = Mode == CarCameraMode.Hood;
                 transitionProgress = 0f;
             }
             Mode = mode;
@@ -340,7 +382,10 @@ namespace CarParty.Cameras
             if (Mode == CarCameraMode.Overview && TryGetComponent(out SharedCamera shared))
                 shared.StepView();
             else
+            {
                 ApplyModeTransition(dt);
+                KeepOutOfCar();
+            }
         }
 
         void ReadControls()

@@ -974,6 +974,10 @@ namespace CarParty.Cars
         public float CameraHeightOffset => Mathf.Max(0f, HoodCameraLocal.y - 1.32f) * 1.15f;
         public float CameraDistanceOffset => Mathf.Max(0f, bodyBounds.size.z - 4.7f) * 0.7f + CameraHeightOffset * 0.8f;
 
+        /// <summary>The body visual (model) and a count that goes up whenever another one is bound (ChaseCamera's CameraCarShell).</summary>
+        public Transform BodyVisual => leanBody;
+        public int BodyVersion { get; private set; }
+
         /// <summary>World to car space with the body's lean taken out, so CarDirt's grime stays stuck to the paint.</summary>
         public Matrix4x4 UnleanedBodyFrame()
         {
@@ -986,6 +990,7 @@ namespace CarParty.Cars
         public void BindBody(Transform body)
         {
             leanBody = body;
+            BodyVersion++;
             HoodCameraAnchor = body ? FindChildDeep(body, CarVisuals.HoodCameraName) : null;
             steeringWheel = body ? SteeringWheelVisual.Find(body, transform) : null;
             if (!body) return;
