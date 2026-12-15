@@ -1,0 +1,374 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0248d3a680fc4de0902b07af3b51903, type: 3}
+  m_Name: Skeleton_Kiyi
+  m_EditorClassIdentifier: CarParty.CityGen::CarParty.Cities.CitySkeleton
+  nodes:
+  - name: A1
+    at: {x: 28, y: 166}
+    outside: 0
+  - name: A2
+    at: {x: -42, y: 122}
+    outside: 0
+  - name: A3
+    at: {x: -92, y: 66}
+    outside: 0
+  - name: A4
+    at: {x: -106, y: 2}
+    outside: 0
+  - name: A5
+    at: {x: -92, y: -64}
+    outside: 0
+  - name: A6
+    at: {x: -88, y: -138}
+    outside: 0
+  - name: s1
+    at: {x: 72, y: 146}
+    outside: 0
+  - name: O
+    at: {x: 118, y: 112}
+    outside: 0
+  - name: k1
+    at: {x: 176, y: 82}
+    outside: 0
+  - name: K1
+    at: {x: 214, y: 34}
+    outside: 0
+  - name: K2
+    at: {x: 236, y: -36}
+    outside: 0
+  - name: K3
+    at: {x: 226, y: -118}
+    outside: 0
+  - name: K4
+    at: {x: 204, y: -196}
+    outside: 0
+  - name: C1
+    at: {x: 104, y: 44}
+    outside: 0
+  - name: B1
+    at: {x: 88, y: -22}
+    outside: 0
+  - name: B2
+    at: {x: 78, y: -96}
+    outside: 0
+  - name: B3
+    at: {x: 58, y: -166}
+    outside: 0
+  - name: M0
+    at: {x: 48, y: 66}
+    outside: 0
+  - name: M1
+    at: {x: 4, y: 8}
+    outside: 0
+  - name: M2
+    at: {x: -20, y: -62}
+    outside: 0
+  - name: M3
+    at: {x: -40, y: -142}
+    outside: 0
+  - name: f1
+    at: {x: 44, y: -42}
+    outside: 0
+  - name: g1
+    at: {x: 140, y: -128}
+    outside: 0
+  - name: c0
+    at: {x: 0, y: 86}
+    outside: 0
+  - name: p1
+    at: {x: -52, y: 14}
+    outside: 0
+  - name: q1
+    at: {x: 156, y: -14}
+    outside: 0
+  - name: t1
+    at: {x: 12, y: -150}
+    outside: 0
+  - name: t2
+    at: {x: 130, y: -190}
+    outside: 0
+  - name: H1
+    at: {x: -118, y: 142}
+    outside: 0
+  - name: H2
+    at: {x: -176, y: 150}
+    outside: 0
+  - name: H3
+    at: {x: -164, y: 86}
+    outside: 0
+  - name: H4
+    at: {x: -142, y: 28}
+    outside: 0
+  - name: n1
+    at: {x: 62, y: 300}
+    outside: 1
+  - name: n2
+    at: {x: 60, y: 222}
+    outside: 1
+  - name: n3
+    at: {x: 128, y: 190}
+    outside: 1
+  - name: n4
+    at: {x: 158, y: 300}
+    outside: 1
+  - name: e1
+    at: {x: 190, y: 158}
+    outside: 1
+  - name: e2
+    at: {x: 262, y: 188}
+    outside: 1
+  - name: x1
+    at: {x: 262, y: 20}
+    outside: 1
+  - name: x2
+    at: {x: 258, y: -128}
+    outside: 1
+  - name: k5
+    at: {x: 196, y: -300}
+    outside: 1
+  - name: b4
+    at: {x: 40, y: -300}
+    outside: 1
+  - name: m4
+    at: {x: -52, y: -215}
+    outside: 1
+  - name: m5
+    at: {x: -58, y: -300}
+    outside: 1
+  - name: a7
+    at: {x: -96, y: -210}
+    outside: 1
+  - name: a8
+    at: {x: -112, y: -300}
+    outside: 1
+  - name: w0
+    at: {x: 26, y: 300}
+    outside: 1
+  - name: w1
+    at: {x: 20, y: 255}
+    outside: 1
+  - name: w2
+    at: {x: 6, y: 212}
+    outside: 1
+  - name: w3
+    at: {x: -40, y: 184}
+    outside: 1
+  - name: w4
+    at: {x: -110, y: 178}
+    outside: 1
+  - name: w5
+    at: {x: -178, y: 196}
+    outside: 1
+  - name: w6
+    at: {x: -212, y: 178}
+    outside: 1
+  - name: w7
+    at: {x: -200, y: 110}
+    outside: 1
+  - name: w8
+    at: {x: -176, y: 44}
+    outside: 1
+  - name: w9
+    at: {x: -146, y: -20}
+    outside: 1
+  - name: w10
+    at: {x: -124, y: -76}
+    outside: 1
+  - name: w11
+    at: {x: -116, y: -140}
+    outside: 1
+  - name: w12
+    at: {x: -126, y: -215}
+    outside: 1
+  - name: w13
+    at: {x: -140, y: -300}
+    outside: 1
+  - name: d0
+    at: {x: 268, y: 300}
+    outside: 1
+  - name: d1
+    at: {x: 264, y: 110}
+    outside: 1
+  - name: d2
+    at: {x: 268, y: -40}
+    outside: 1
+  - name: d3
+    at: {x: 246, y: -200}
+    outside: 1
+  - name: d4
+    at: {x: 240, y: -300}
+    outside: 1
+  roads:
+  - kind: 0
+    through: n1 n2 A1 A2 A3 A4 A5 A6 a7 a8
+  - kind: 0
+    through: O M0 M1 M2 M3 m4 m5
+  - kind: 1
+    through: A1 s1 O e1 e2
+  - kind: 1
+    through: n4 n3 O C1 B1 B2 B3 b4
+  - kind: 1
+    through: O k1 K1 K2 K3 K4 k5
+  - kind: 1
+    through: M1 f1 B2 g1 K3
+  - kind: 1
+    through: A2 c0 M0 C1
+  - kind: 1
+    through: A4 p1 M1
+  - kind: 1
+    through: B1 q1 K2
+  - kind: 1
+    through: A6 M3 t1 B3 t2 K4
+  - kind: 1
+    through: K1 x1
+  - kind: 1
+    through: K3 x2
+  - kind: 5
+    through: A2 H1 H2 H3 H4 A4
+  - kind: 6
+    through: w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13
+  - kind: 7
+    through: w0 n1 n4 d0 e2 d1 x1 d2 x2 d3 d4 k5 b4 m5 a8 w13
+  districts:
+  - kind: 1
+    at: {x: -40, y: 55}
+  - kind: 1
+    at: {x: 20, y: 115}
+  - kind: 1
+    at: {x: 70, y: 75}
+  - kind: 2
+    at: {x: 155, y: 35}
+  - kind: 0
+    at: {x: 45, y: 10}
+  - kind: 0
+    at: {x: 25, y: -100}
+  - kind: 0
+    at: {x: 150, y: -70}
+  - kind: 0
+    at: {x: 60, y: -60}
+  - kind: 12
+    at: {x: -55, y: -60}
+  - kind: 12
+    at: {x: 135, y: -160}
+  specials:
+  - kind: 13
+    near: {x: 40, y: -88}
+    minArea: 2000
+    maxArea: 6000
+    reserve: 6400
+  - kind: 7
+    near: {x: 176, y: 10}
+    minArea: 1300
+    maxArea: 3000
+    reserve: 0
+  - kind: 8
+    near: {x: -10, y: -120}
+    minArea: 1100
+    maxArea: 3000
+    reserve: 0
+  - kind: 14
+    near: {x: 200, y: -150}
+    minArea: 600
+    maxArea: 2200
+    reserve: 0
+  - kind: 6
+    near: {x: 34, y: 10}
+    minArea: 700
+    maxArea: 2500
+    reserve: 0
+  - kind: 5
+    near: {x: 150, y: -90}
+    minArea: 700
+    maxArea: 3000
+    reserve: 0
+  - kind: 11
+    near: {x: 0, y: 120}
+    minArea: 500
+    maxArea: 1800
+    reserve: 0
+  - kind: 9
+    near: {x: 120, y: -160}
+    minArea: 900
+    maxArea: 2500
+    reserve: 0
+  - kind: 10
+    near: {x: 170, y: -165}
+    minArea: 1000
+    maxArea: 3000
+    reserve: 0
+  - kind: 5
+    near: {x: 60, y: 25}
+    minArea: 500
+    maxArea: 2000
+    reserve: 0
+  fences:
+  - from: {x: 27, y: 183}
+    to: {x: 2, y: 210}
+  - from: {x: -100, y: -151}
+    to: {x: -119, y: -151}
+  hills:
+  - at: {x: 62, y: -62}
+    height: 20
+    spread: 82
+  - at: {x: 70, y: 205}
+    height: 10
+    spread: 62
+  - at: {x: -20, y: -250}
+    height: 9
+    spread: 70
+  sets:
+  - kind: 11
+    at: {x: -112, y: 92}
+    front: {x: 1, y: 0.4}
+    foot: -200
+  - kind: 12
+    at: {x: -138, y: 118}
+    front: {x: 1, y: 0}
+    foot: -200
+  - kind: 12
+    at: {x: -188, y: 162}
+    front: {x: 0, y: 1}
+    foot: -200
+  - kind: 13
+    at: {x: -101, y: 219}
+    front: {x: -0.45, y: 0.9}
+    foot: -1.9
+  - kind: 13
+    at: {x: -250, y: -40}
+    front: {x: 0.2, y: 1}
+    foot: -1.9
+  - kind: 14
+    at: {x: -560, y: 60}
+    front: {x: 1, y: 0}
+    foot: -1.9
+  - kind: 14
+    at: {x: -430, y: 390}
+    front: {x: 1, y: -0.9}
+    foot: -1.9
+  - kind: 14
+    at: {x: -470, y: -330}
+    front: {x: 1, y: 0.6}
+    foot: -1.9
+  piers:
+  - from: {x: -70, y: 178}
+    to: {x: -88, y: 214}
+    width: 5
+  - from: {x: 0, y: 203}
+    to: {x: -24, y: 226}
+    width: 4
+  - from: {x: -164, y: 8}
+    to: {x: -196, y: 0}
+    width: 4
+  roundabout: O
+  roundaboutRadius: 18
+  islandRadius: 9

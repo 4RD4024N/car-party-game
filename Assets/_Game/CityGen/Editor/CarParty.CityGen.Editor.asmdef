@@ -1,0 +1,14 @@
+{
+    "name": "CarParty.CityGen.Editor",
+    "rootNamespace": "CarParty.Cities.EditorTools",
+    "references": [
+        "CarParty.CityGen",
+        "CarParty.CityGen.Game",
+        "CarParty.Runtime",
+        "CarParty.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}

@@ -148,7 +148,7 @@ namespace CarParty.Audio
             ["Map_Football"] = Bed.Open, ["Map_Football_Beach"] = Bed.Sea, ["Map_Football_Street"] = Bed.City, ["Map_Football_Volcano"] = Bed.Volcano,
             ["Map_Football_Fjord"] = Bed.Snow,
             ["Map_Ctf_Golf"] = Bed.Countryside, ["Map_Ctf_Forest"] = Bed.Forest, ["Map_Ctf_Mars"] = Bed.Mars, ["Map_Ctf_Pirate"] = Bed.Sea,
-            ["Map_City"] = Bed.CityCoast, ["Map_Cops_Capp"] = Bed.Desert, ["Map_Cops_West"] = Bed.Desert, ["Map_Cops_Prison"] = Bed.Sea,
+            ["Map_City"] = Bed.CityCoast, ["Map_Cops_Capp"] = Bed.Desert, ["Map_Cops_West"] = Bed.Desert, ["Map_Cops_Prison"] = Bed.Sea, ["Map_Cops_Gen_Kiyi"] = Bed.CityCoast,
             ["Map_Sumo_01_dohyo"] = Bed.Open, ["Map_Sumo_02_hexagon"] = Bed.Open, ["Map_Sumo_03_cross"] = Bed.Open, ["Map_Sumo_Pinball"] = Bed.Electric,
             ["Map_Sumo_Roof"] = Bed.Rooftop, ["Map_Sumo_Station"] = Bed.Station, ["Map_Sumo_05_tiers"] = Bed.Open, ["Map_Sumo_06_market"] = Bed.HarbourDay,
             ["Map_Sumo_06_islands"] = Bed.Sea,

@@ -1,0 +1,8 @@
+{
+    "name": "CarParty.CityGen",
+    "rootNamespace": "CarParty.Cities",
+    "references": [
+        "CarParty.TrackGen"
+    ],
+    "autoReferenced": true
+}

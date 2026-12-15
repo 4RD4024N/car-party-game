@@ -188,5 +188,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Combat_Gen_Jungle.unity
     guid: 68bc8faf486ea42fcb0e6a605bacb179
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Cops_Gen_Kiyi.unity
+    guid: 78b0d842b8d834955b93c86806b0dcaa
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

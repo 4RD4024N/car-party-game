@@ -1,0 +1,9 @@
+{
+    "name": "CarParty.CityGen.Game",
+    "rootNamespace": "CarParty.Cities.Game",
+    "references": [
+        "CarParty.CityGen",
+        "CarParty.Runtime"
+    ],
+    "autoReferenced": true
+}

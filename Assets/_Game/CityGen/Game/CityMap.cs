@@ -1,0 +1,423 @@
+using System.Collections.Generic;
+using CarParty.Impact;
+using CarParty.Surfaces;
+using UnityEngine;
+
+namespace CarParty.Cities.Game
+{
+    /// <summary>Builds a <see cref="CityDefinition"/> under this object when the scene loads; the scene keeps only the definition. In the editor it shows a preview that is never saved.</summary>
+    [ExecuteAlways]
+    [DisallowMultipleComponent]
+    [DefaultExecutionOrder(-500)]
+    public class CityMap : MonoBehaviour
+    {
+        public const string RootName = "Generated";
+        const float WaterLevel = -1.4f;
+
+        [SerializeField] CityDefinition definition;
+
+        readonly List<Object> owned = new();
+
+        public CityDefinition Definition
+        {
+            get => definition;
+            set => definition = value;
+        }
+
+        public CityPlan Plan { get; private set; }
+
+        void Awake()
+        {
+            if (Application.isPlaying) Build();
+        }
+
+#if UNITY_EDITOR
+        void OnEnable()
+        {
+            if (Application.isPlaying) return;
+            UnityEditor.EditorApplication.delayCall += () =>
+            {
+                if (this && isActiveAndEnabled && !Application.isPlaying && !UnityEditor.BuildPipeline.isBuildingPlayer && !transform.Find(RootName)) Build();
+            };
+        }
+#endif
+
+        void OnDestroy() => Clear();
+
+        public void Clear()
+        {
+            var old = transform.Find(RootName);
+            if (old) Remove(old.gameObject);
+            foreach (var mesh in owned)
+                if (mesh) Remove(mesh);
+            owned.Clear();
+        }
+
+        public CityPlan Build()
+        {
+            Clear();
+            if (!definition || !definition.skeleton || !definition.kit) return null;
+            // the long check is for the editor: a seed in the game has been through it
+            Plan = CityPlanner.Plan(definition, !Application.isPlaying);
+            foreach (var problem in Plan.problems) Debug.LogWarning($"[City] {definition.displayName}: {problem}", this);
+
+            var root = Child(transform, RootName);
+            Ground(Child(root, "Ground"));
+            Buildings(Child(root, "Buildings"));
+            Edges(Child(root, "Edges"));
+            Props(Child(root, "Props"));
+            Parked(Child(root, "ParkedCars"));
+            if (Application.isPlaying) StaticBatchingUtility.Combine(root.Find("Edges").gameObject);
+            else
+                foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags |= HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
+            DriveSurfaces.Forget();
+            return Plan;
+        }
+
+        static Vector3 V3(Vector2 p, float y = 0f) => new(p.x, y, p.y);
+
+        Vector3 On(Vector2 p, float lift = 0f) => new(p.x, Plan.Height(p) + lift, p.y);
+
+        static Transform Child(Transform parent, string name)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            return t;
+        }
+
+        void Ground(Transform parent)
+        {
+            foreach (var piece in CityMeshBuilder.Build(Plan))
+            {
+                owned.Add(piece.mesh);
+                var go = Child(parent, piece.name).gameObject;
+                go.AddComponent<MeshFilter>().sharedMesh = piece.mesh;
+                var renderer = go.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = definition.kit.palette;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (!piece.collider) continue;
+                go.AddComponent<MeshCollider>().sharedMesh = piece.mesh;
+                Tag(go, piece.ground);
+            }
+            if (!definition.kit.water) return;
+            var water = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            water.name = "Sea";
+            Remove(water.GetComponent<Collider>());
+            water.transform.SetParent(parent, false);
+            water.transform.localPosition = Vector3.up * WaterLevel;
+            water.transform.localScale = new Vector3(160f, 1f, 160f);
+            var sea = water.GetComponent<MeshRenderer>();
+            sea.sharedMaterial = definition.kit.water;
+            sea.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        static void Tag(GameObject go, CityGround ground)
+        {
+            string name = ground switch { CityGround.Asphalt => "Asphalt", CityGround.Grass => "Grass", CityGround.Stone => "Stone", _ => "Concrete" };
+            var surface = DriveSurfaceRegistry.Instance ? DriveSurfaceRegistry.Instance.Find(name) : null;
+            if (surface) DriveSurfaceTag.Set(go, surface);
+            else Debug.LogError($"[City] No drive surface {name}.");
+        }
+
+        void Buildings(Transform parent)
+        {
+            foreach (var building in Plan.buildings)
+            {
+                if (!building.model.model) continue;
+                float floor = building.floor + CityMeshBuilder.KerbHeight;
+                var go = Solid(parent, building.model.model.name, V3(building.at, floor + (building.size.y - building.foundation) * 0.5f), V3(building.front),
+                    building.size + Vector3.up * building.foundation);
+                var look = Model(go.transform, building.model.model, building.model.size, building.size);
+                look.localPosition = Vector3.up * (building.foundation * 0.5f);
+                var looks = building.model.looks;
+                if (looks.Length > 0) look.GetComponentInChildren<MeshFilter>().sharedMesh = looks[building.look % looks.Length];
+                if (building.model.flatRoof) RoofUnits(go.transform, building);
+                Slab(go.transform, Vector3.down * (building.size.y * 0.5f), new Vector3(building.size.x - 0.1f, building.foundation, building.size.z - 0.1f), 1);
+            }
+        }
+
+        void RoofUnits(Transform parent, CityBuilding building)
+        {
+            var unit = definition.kit.Find(PropKind.RoofUnit);
+            if (unit == null || !unit.model || building.outside) return;
+            var random = new System.Random(building.look);
+            var units = Child(parent, "RoofUnits");
+            for (int i = 1 + random.Next(3); i > 0; i--)
+            {
+                var size = unit.size * (0.6f + 0.4f * (float)random.NextDouble());
+                var at = Child(units, "Unit");
+                at.localPosition = new Vector3(building.size.x * 0.3f * ((float)random.NextDouble() * 2f - 1f), (building.size.y + building.foundation + size.y) * 0.5f - 0.35f,
+                    building.size.z * 0.3f * ((float)random.NextDouble() * 2f - 1f));
+                Model(at, unit.model, unit.size, size);
+            }
+            Until(units.gameObject, 160f, 4f);
+        }
+
+        /// <summary>A box to run into, its +Z along <paramref name="front"/>.</summary>
+        static GameObject Solid(Transform parent, string name, Vector3 middle, Vector3 front, Vector3 size, ImpactSurface surface = ImpactSurface.Concrete)
+        {
+            var go = Child(parent, name).gameObject;
+            go.transform.SetLocalPositionAndRotation(middle, Quaternion.LookRotation(front));
+            go.AddComponent<BoxCollider>().size = size;
+            ImpactSurfaceTag.Set(go, surface);
+            return go;
+        }
+
+        // the models' pivot is in the middle of their box and their front looks along -Z
+        Transform Model(Transform parent, GameObject model, Vector3 natural, Vector3 size)
+        {
+            var look = Instantiate(model, parent, false);
+            look.name = "Model";
+            look.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 180f, 0f));
+            look.transform.localScale = new Vector3(size.x / natural.x, size.y / natural.y, size.z / natural.z);
+            foreach (var c in look.GetComponentsInChildren<Collider>()) Remove(c);
+            foreach (var r in look.GetComponentsInChildren<Renderer>())
+            {
+                var materials = r.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++) materials[i] = definition.kit.palette;
+                r.sharedMaterials = materials;
+            }
+            return look.transform;
+        }
+
+        void Edges(Transform parent)
+        {
+            // a garden's edge: mostly clipped hedge on a low plinth, else a wall of stone, cream or brick
+            foreach (var wall in Plan.walls)
+            {
+                if (wall.look % 5 < 3) Wall(parent, wall.from, wall.to, wall.height, 0.7f, wall.height, Hedge);
+                else Wall(parent, wall.from, wall.to, wall.height, wall.thickness, wall.height, wall.look % 3 == 0 ? Stone : wall.look % 3 == 1 ? Cream : Brick);
+            }
+            // low to look over, high enough that no jump clears it
+            foreach (var line in Plan.shore)
+            {
+                Vector2 from = line[0];
+                for (int i = 1; i < line.Count; i++)
+                {
+                    if (i < line.Count - 1 && Vector2.Distance(from, line[i]) < 8f) continue;
+                    Vector2 inward = CityGeometry.Left((line[i] - from).normalized) * 0.35f;
+                    if (!CityGeometry.Inside(Plan.land, (from + line[i]) * 0.5f + inward * 4f)) inward = -inward;
+                    Wall(parent, from + inward, line[i] + inward, 0.7f, 0.5f, 5f, Stone);
+                    from = line[i];
+                }
+            }
+            // road works: red and white by turns
+            foreach (var barrier in Plan.barriers)
+            {
+                Vector2 across = CityGeometry.Left(barrier.along) * (barrier.width * 0.5f);
+                int bands = Mathf.Max(3, Mathf.RoundToInt(barrier.width / 1.8f));
+                for (int i = 0; i < bands; i++)
+                    Wall(parent, barrier.at + across * (i * 2f / bands - 1f), barrier.at + across * ((i + 1) * 2f / bands - 1f), 1.1f, 0.6f, 6f, i % 2 == 0 ? Red : White);
+            }
+            foreach (var pier in definition.skeleton.piers) Pier(parent, pier);
+            Rocks(parent);
+        }
+
+        void Pier(Transform parent, CitySkeleton.Pier pier)
+        {
+            Vector3 a = V3(pier.from, 0.25f), b = V3(pier.to, 0.25f);
+            var deck = Child(parent, "Pier");
+            deck.SetLocalPositionAndRotation((a + b) * 0.5f, Quaternion.LookRotation(b - a));
+            float length = Vector3.Distance(a, b);
+            Slab(deck, Vector3.zero, new Vector3(pier.width, 0.35f, length), Wood);
+            for (float z = -length * 0.5f + 1f; z < length * 0.5f; z += 5f)
+                foreach (float x in new[] { -0.5f, 0.5f })
+                    Slab(deck, new Vector3(x * (pier.width - 0.3f), -0.6f, z), new Vector3(0.4f, 3.2f, 0.4f), DarkWood);
+        }
+
+        void Rocks(Transform parent)
+        {
+            var kinds = definition.kit.rocks;
+            if (kinds.Length == 0) return;
+            var random = new System.Random(definition.seed * 31 + 5);
+            foreach (var line in Plan.shore)
+            {
+                float length = CityGeometry.Length(line);
+                for (float s = 3f; s < length; s += 3f + 5f * (float)random.NextDouble())
+                {
+                    Vector2 p = CityGeometry.At(line, s, out var dir), away = CityGeometry.Left(dir);
+                    if (CityGeometry.Inside(Plan.land, p + away)) away = -away;
+                    var rock = Instantiate(kinds[random.Next(kinds.Length)], parent, false);
+                    rock.name = "Rock";
+                    rock.transform.SetLocalPositionAndRotation(V3(p + away * (0.8f + 2f * (float)random.NextDouble()), WaterLevel - 0.35f), Quaternion.Euler(0f, random.Next(360), 0f));
+                    rock.transform.localScale *= 1.1f + 1.5f * (float)random.NextDouble();
+                    foreach (var c in rock.GetComponentsInChildren<Collider>()) Remove(c);
+                }
+            }
+        }
+
+        // cells of the palette
+        const int Stone = 0, Plinth = 1, Cream = 2, Brick = 3, Red = 4, White = 5, Hedge = 6, Wood = 7, DarkWood = 8;
+        static readonly Vector2Int[] SlabColours = { new(10, 4), new(5, 8), new(8, 3), new(13, 15), new(7, 8), new(15, 15), new(8, 15), new(4, 1), new(11, 2) };
+        readonly Mesh[] slabs = new Mesh[9];
+
+        /// <summary>A plain box of one palette colour; the mesh is one for all of that colour.</summary>
+        void Slab(Transform parent, Vector3 at, Vector3 size, int colour)
+        {
+            if (!slabs[colour])
+            {
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                var box = Instantiate(cube.GetComponent<MeshFilter>().sharedMesh);
+                Remove(cube);
+                var uv = new Vector2[box.vertexCount];
+                for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2((SlabColours[colour].x + 0.5f) / 16f, (SlabColours[colour].y + 0.5f) / 16f);
+                box.uv = uv;
+                box.name = "CitySlab";
+                owned.Add(box);
+                slabs[colour] = box;
+            }
+            var look = Child(parent, "Slab");
+            look.localPosition = at;
+            look.localScale = size;
+            look.gameObject.AddComponent<MeshFilter>().sharedMesh = slabs[colour];
+            look.gameObject.AddComponent<MeshRenderer>().sharedMaterial = definition.kit.palette;
+        }
+
+        // along the ground in short lengths, sunk a little so the hill never shows under it
+        void Wall(Transform parent, Vector2 from, Vector2 to, float height, float thickness, float solidHeight, int colour)
+        {
+            const float sunk = 0.3f;
+            int pieces = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(from, to) / 8f));
+            for (int i = 0; i < pieces; i++)
+            {
+                Vector3 a = On(Vector2.Lerp(from, to, i / (float)pieces)), b = On(Vector2.Lerp(from, to, (i + 1f) / pieces));
+                if ((b - a).sqrMagnitude < 0.01f) continue;
+                float length = Vector3.Distance(a, b) + thickness * 0.4f;
+                var go = Solid(parent, "Wall", (a + b) * 0.5f + Vector3.up * ((solidHeight - sunk) * 0.5f), b - a, new Vector3(thickness, solidHeight + sunk, length));
+                Slab(go.transform, Vector3.up * ((height - solidHeight) * 0.5f), new Vector3(thickness, height + sunk, length), colour);
+            }
+        }
+
+        void Props(Transform parent)
+        {
+            var kit = definition.kit;
+            foreach (var prop in Plan.props)
+            {
+                Vector3 foot = prop.afloat ? V3(prop.at, prop.lift) : On(prop.at, prop.lift < -100f ? CityMeshBuilder.PlotHeight : prop.lift);
+                if (prop.kind is PropKind.Tree or PropKind.StreetTree)
+                {
+                    Tree(parent, prop, foot, prop.kind == PropKind.Tree ? kit.trees : kit.streetTrees, prop.kind == PropKind.Tree ? kit.treeModelHeights : kit.streetTreeModelHeights);
+                    continue;
+                }
+                if (prop.kind == PropKind.Parasol)
+                {
+                    Parasol(parent, foot, prop.variant);
+                    continue;
+                }
+                var thing = kit.Find(prop.kind);
+                if (thing == null || !thing.model) continue;
+                var go = thing.solid == Vector3.zero ? Child(parent, prop.kind.ToString()).gameObject
+                    : Solid(parent, prop.kind.ToString(), Vector3.zero, Vector3.forward, thing.solid, prop.kind is PropKind.Lamp or PropKind.BusStop ? ImpactSurface.MetalBarrier : ImpactSurface.Concrete);
+                go.transform.SetLocalPositionAndRotation(foot + Vector3.up * (thing.size.y * 0.5f), Quaternion.LookRotation(V3(prop.front)));
+                Model(go.transform, thing.model, thing.size, thing.size);
+                if (prop.kind is not (PropKind.Skyline or PropKind.Ferry)) Until(go, thing.size.y > 4f ? 200f : 90f, Mathf.Max(thing.size.x, thing.size.y, thing.size.z));
+            }
+        }
+
+        readonly Mesh[] parasols = new Mesh[4];
+        static readonly Vector2Int[] ParasolColours = { new(7, 8), new(12, 8), new(1, 13), new(2, 13) };
+
+        // a café table under its parasol: one small mesh of palette colours, four to choose from
+        void Parasol(Transform parent, Vector3 foot, int variant)
+        {
+            int kind = variant % parasols.Length;
+            if (!parasols[kind]) owned.Add(parasols[kind] = ParasolMesh(ParasolColours[kind]));
+            var go = Solid(parent, "Parasol", foot + Vector3.up * 0.4f, Vector3.forward, new Vector3(1.1f, 0.8f, 1.1f), ImpactSurface.Wood);
+            var look = Child(go.transform, "Look");
+            look.SetLocalPositionAndRotation(Vector3.down * 0.4f, Quaternion.Euler(0f, variant % 45, 0f));
+            look.gameObject.AddComponent<MeshFilter>().sharedMesh = parasols[kind];
+            look.gameObject.AddComponent<MeshRenderer>().sharedMaterial = definition.kit.palette;
+            Until(go, 110f, 2.8f);
+        }
+
+        static Mesh ParasolMesh(Vector2Int colour)
+        {
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            void Face(Vector2Int cell, params Vector3[] p)
+            {
+                for (int i = 1; i < p.Length - 1; i++)
+                    foreach (var v in new[] { p[0], p[i], p[i + 1] })
+                    {
+                        vertices.Add(v);
+                        uvs.Add(new Vector2((cell.x + 0.5f) / 16f, (cell.y + 0.5f) / 16f));
+                    }
+            }
+            void Turned(Vector2Int a, Vector2Int b, float r0, float y0, float r1, float y1)
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 u = new(Mathf.Cos(i * Mathf.PI / 4f), 0f, Mathf.Sin(i * Mathf.PI / 4f)), v = new(Mathf.Cos((i + 1) * Mathf.PI / 4f), 0f, Mathf.Sin((i + 1) * Mathf.PI / 4f));
+                    Vector3 p = u * r0 + Vector3.up * y0, q = v * r0 + Vector3.up * y0, s = v * r1 + Vector3.up * y1, t = u * r1 + Vector3.up * y1;
+                    Face(i % 2 == 0 ? a : b, p, t, s, q);
+                }
+            }
+            Vector2Int white = new(15, 15), wood = new(4, 1);
+            Turned(colour, white, 1.6f, 2.25f, 0.02f, 2.85f);
+            Turned(white, colour, 0.02f, 2.6f, 1.6f, 2.25f);
+            Turned(wood, wood, 0.06f, 0f, 0.06f, 2.7f);
+            Turned(wood, wood, 0.6f, 0.68f, 0.6f, 0.78f);
+            Turned(wood, wood, 0.6f, 0.78f, 0.02f, 0.78f);
+            var triangles = new int[vertices.Count];
+            for (int i = 0; i < triangles.Length; i++) triangles[i] = i;
+            var mesh = new Mesh { name = "CityParasol" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        void Tree(Transform parent, CityProp prop, Vector3 foot, GameObject[] kinds, float[] heights)
+        {
+            if (kinds.Length == 0) return;
+            int kind = prop.variant % kinds.Length;
+            var trunk = Solid(parent, "Tree", foot + Vector3.up * 1.4f, Vector3.forward, new Vector3(0.45f, 3f, 0.45f));
+            var tree = Instantiate(kinds[kind], trunk.transform, false);
+            float natural = kind < heights.Length && heights[kind] > 0f ? heights[kind] : 1f;
+            tree.transform.SetLocalPositionAndRotation(Vector3.down * 1.5f, Quaternion.Euler(0f, prop.variant % 360, 0f));
+            tree.transform.localScale = Vector3.one * (prop.height / natural);
+            foreach (var c in tree.GetComponentsInChildren<Collider>()) Remove(c);
+        }
+
+        /// <summary>Not drawn beyond about this many metres (at a 60 degree view).</summary>
+        static void Until(GameObject go, float metres, float size)
+        {
+            var group = go.AddComponent<LODGroup>();
+            group.SetLODs(new[] { new LOD(Mathf.Clamp(size / (metres * 1.155f) * QualitySettings.lodBias, 0.003f, 0.5f), go.GetComponentsInChildren<Renderer>()) });
+            group.RecalculateBounds();
+        }
+
+        void Parked(Transform parent)
+        {
+            var kit = definition.kit;
+            if (kit.parked.Length == 0) return;
+            foreach (var car in Plan.parked)
+            {
+                var root = Child(parent, "ParkedCar");
+                var mesh = kit.parked[car.look % kit.parked.Length];
+                root.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+                root.gameObject.AddComponent<MeshRenderer>().sharedMaterial = kit.parkedMaterial;
+                var bounds = mesh.bounds;
+                var box = root.gameObject.AddComponent<BoxCollider>();
+                box.center = bounds.center + Vector3.up * 0.1f;
+                box.size = bounds.size - Vector3.up * 0.2f;
+                ImpactSurfaceTag.Set(root.gameObject, ImpactSurface.MetalCar);
+                // its wheels on the slope, both along and across
+                Vector3 ahead = On(car.at + car.front * 1.4f) - On(car.at - car.front * 1.4f);
+                Vector2 side = CityGeometry.Left(car.front) * 0.8f;
+                Vector3 up = Vector3.Cross(ahead, On(car.at - side) - On(car.at + side));
+                Until(root.gameObject, 150f, bounds.size.z);
+                float lift = Plan.blocks.Exists(b => b.kind == BlockKind.CarPark && b.plot.Count > 2 && CityGeometry.Inside(b.plot, car.at)) ? CityMeshBuilder.PlotHeight : 0.01f;
+                root.SetLocalPositionAndRotation(On(car.at, lift), Quaternion.LookRotation(ahead, up.y > 0f ? up : -up));
+            }
+        }
+
+        static void Remove(Object o)
+        {
+            if (Application.isPlaying) Destroy(o);
+            else DestroyImmediate(o);
+        }
+    }
+}
