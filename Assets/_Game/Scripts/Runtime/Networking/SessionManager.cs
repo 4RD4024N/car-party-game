@@ -21,7 +21,7 @@ namespace CarParty.Networking
     [RequireComponent(typeof(NetworkManager))]
     public class SessionManager : MonoBehaviour
     {
-        const int GameProtocol = 3, DemoProtocol = 1002;
+        const int GameProtocol = 4, DemoProtocol = 1003;
         /// <summary>The network demo's build (one scene, Car Party/Network Demo).</summary>
         public const string DemoScene = "NetDemo";
         /// <summary>The demo's rooms and the game's never see or join each other: their scenes differ.</summary>

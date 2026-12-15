@@ -1266,6 +1266,22 @@ namespace CarParty.Players
             if (bestLap.Value <= 0f || seconds < bestLap.Value) bestLap.Value = seconds;
         }
 
+        /// <summary>The car's own machine: a lap of the room's circuit done (<see cref="Modes.LapCircuit"/>).</summary>
+        public void ReportLobbyLap(float seconds)
+        {
+            if (IsSpawned && IsOwner) LobbyLapRpc(seconds);
+        }
+
+        // reliable: a stalled connection brings it late, not never
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void LobbyLapRpc(float seconds)
+        {
+            // on its way while a round began: not that round's lap
+            if (!GameManager.Instance || GameManager.Instance.State != GameState.Lobby || !IsInWorld) return;
+            var circuit = Modes.LapCircuit.Active;
+            if (circuit && circuit.Believable(seconds)) SetLap(seconds);
+        }
+
         public void ClearLaps()
         {
             if (!IsServer) return;
