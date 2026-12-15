@@ -298,6 +298,9 @@ PIT_HX = PIT_W / 2
 PIT_FLOOR = 0.05                    # the garage floor over the lane
 PIT_WALL = 0.25                     # half the wall between two bays; it stands on the bay line
 PIT_PAINT = 0.012                   # paint over what it lies on
+# the lobby bay's two car boxes (x0, x1, y0, y1): clear of the tool wall (-x) and the tyre trolley (+x); TrackLobbySetup
+# spawns the cars in their middles, x -2.4 and 1.3, y 6
+LOBBY_BOXES = ((-3.9, -0.9, 3.2, 8.8), (-0.2, 2.8, 3.2, 8.8))
 BALCONY_Y, BALCONY_Z = -2.6, 7.15
 BAND_Y, TERRACE_Z = -1.2, 10.7
 ROOF_Y, ROOF_SOFFIT = -3.4, 15.4
@@ -613,9 +616,11 @@ def tool_chest(m, wall, y0, y1, h, rows):
         m.plate("x", 1, y0 + 0.3, y1 - 0.3, zc - 0.035, zc + 0.035, x1 + 0.035, 0.03, "GV_Paint", bevel=0.012, sink=0.01)
 
 
-def pit_garage():
-    """One pit bay: front at the origin facing -Y, 12 m wide, 20 m deep; bays stand side by side."""
-    m = Kit("GV_PitGarage")
+def pit_garage(lobby=False):
+    """One pit bay: front at the origin facing -Y, 12 m wide, 20 m deep; bays stand side by side. The lobby's
+    (GV_PitGarageLobby) is the same bay emptied for two players' cars: no racer, crew, spare noses or screens across
+    the opening, two boxes painted on the floor instead of one."""
+    m = Kit("GV_PitGarageLobby" if lobby else "GV_PitGarage")
     rnd = random.Random(3)
     hx, d = PIT_HX, PIT_D
     wall_in = -hx + PIT_WALL          # the garage's side of its own wall
@@ -740,13 +745,15 @@ def pit_garage():
     # inside. Floor paint: the door's track, a keep-out line before the screens, the car's box in the team's colour
     m.flat(-5.44, 5.44, 0.06, 0.28, paint, "GV_Steel")
     m.flat(-5.5, 5.5, 1.2, 1.4, paint, "GV_Accent")
-    bx0, bx1, by0, by1, bw = -2.9, 2.9, 4.9, 12.3, 0.28
-    m.flat(bx0, bx1, by0, by0 + bw, paint, "GV_Team")
-    m.flat(bx0, bx1, by1 - bw, by1, paint, "GV_Team")
-    m.flat(bx0, bx0 + bw, by0 + bw, by1 - bw, paint, "GV_Team")
-    m.flat(bx1 - bw, bx1, by0 + bw, by1 - bw, paint, "GV_Team")
-    # low screens across the opening, where the generator's own wall stops a car
-    for c in (-3.7, 0.0, 3.7):
+    boxes = LOBBY_BOXES if lobby else ((-2.9, 2.9, 4.9, 12.3),)
+    bw = 0.28
+    for bx0, bx1, by0, by1 in boxes:
+        m.flat(bx0, bx1, by0, by0 + bw, paint, "GV_Team")
+        m.flat(bx0, bx1, by1 - bw, by1, paint, "GV_Team")
+        m.flat(bx0, bx0 + bw, by0 + bw, by1 - bw, paint, "GV_Team")
+        m.flat(bx1 - bw, bx1, by0 + bw, by1 - bw, paint, "GV_Team")
+    # low screens across the opening, where the generator's own wall stops a car (the lobby's cars drive out)
+    for c in (() if lobby else (-3.7, 0.0, 3.7)):
         m.cbox(c - 1.65, c + 1.65, 1.62, 1.78, 0.2, 0.8, "GV_Team", cp=0.04, top=False, bottom=True)
         m.cbox(c - 1.68, c + 1.68, 1.59, 1.81, 0.74, 0.88, "GV_Paint", ct=0.03, bottom=True)
         for s in (-1, 1):
@@ -822,6 +829,8 @@ def pit_garage():
         m.cbox(5.1, 5.36, y, y + 0.26, 0.0, 2.0, "GV_Steel", cp=0.04)
         for z in (0.8, 1.5):
             m.bx(4.3, 5.2, y + 0.06, y + 0.2, z, z + 0.09, "GV_Steel", skip="E")
+    if lobby:
+        return m
     for z in (0.9, 1.6):
         spare_nose(m, 4.3, 14.13, z, -90, "GV_Team")
     # the car on its jacks and the crew at it
@@ -1176,7 +1185,7 @@ def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
     builders = [
-        floodlight(), stand_module(), stand_end(), pit_garage(), pit_end(), pit_wall_stand(),
+        floodlight(), stand_module(), stand_end(), pit_garage(), pit_garage(lobby=True), pit_end(), pit_wall_stand(),
         palm("GV_Palm0", 1, 8.5, 0.6), palm("GV_Palm1", 2, 10.5, 1.2), palm("GV_Palm2", 3, 7.0, -0.3),
         shrub(), tower("GV_Tower0", 21, 26, 26, 96, 3), tower("GV_Tower1", 22, 34, 22, 132, 4),
         tower("GV_Tower2", 23, 22, 22, 72, 2), yacht(),

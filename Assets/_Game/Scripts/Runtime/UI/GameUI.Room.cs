@@ -18,7 +18,7 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
-        // the room is the lobby's pit (LobbyPitShow): a room plate top left, one drawer on the right, the bar along the bottom
+        // the room: the camera round your own car, a room plate top left, one drawer on the right, the bar along the bottom
         enum RoomTab { Garage, Players, Modes, Rules, Settings }
         static readonly string[] RoomTabKeys = { "ui.room.garage", "room.tab.players", "room.tab.modes", "room.tab.rules", "ui.room.settings" };
         // all, then by HUD archetype
@@ -34,7 +34,6 @@ namespace CarParty.UI
         ScrollView roomCarColumn;
         VisualElement roomDrawer;
         bool roomPanelShown;
-        LobbyPitShow pitShow;
         readonly List<Button> modeFilterChips = new();
         VisualElement roomTabs, roomTabPlayers, roomTabModes, roomTabRules, roomMaps;
         GlyphText roomHintKeys;
@@ -67,9 +66,7 @@ namespace CarParty.UI
 
         void BuildRoom()
         {
-            pitShow = new LobbyPitShow(root);
-
-            // an overlay over the pit: only its plates take clicks
+            // an overlay over the lobby: only its plates take clicks
             roomPanel = With(new VisualElement(), "room-panel", "room-overlay");
             roomPanel.pickingMode = PickingMode.Ignore;
 

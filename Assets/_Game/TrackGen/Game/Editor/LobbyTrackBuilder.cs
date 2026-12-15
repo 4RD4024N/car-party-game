@@ -308,6 +308,8 @@ namespace CarParty.TrackGen.Game.EditorTools
             SetObj(so, "workshopBoundaryRear", LoadPrefab(WorkshopPrefabs + "BoundaryRear.prefab"));
             SetObj(so, "workshopOfficeEnd", LoadPrefab(WorkshopPrefabs + "Office_End.prefab"));
             SetObj(so, "workshopStorageEnd", LoadPrefab(WorkshopPrefabs + "Storage_End.prefab"));
+            SetObj(so, "pitGarage", LoadPrefab("Assets/_Game/TrackGen/Biomes/GulfNight/Models/GV_PitGarageLobby.fbx"));
+            SetObj(so, "pitGarageEnd", LoadPrefab("Assets/_Game/TrackGen/Biomes/GulfNight/Models/GV_PitEnd.fbx"));
 
             SetObj(so, "conePrefab", LoadPrefab(DriftProps + "TrafficCone.prefab"));
             SetObj(so, "tireBarrierPrefab", LoadPrefab(DriftProps + "TireBarrier.prefab"));

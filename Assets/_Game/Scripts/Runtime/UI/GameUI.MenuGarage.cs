@@ -20,7 +20,9 @@ namespace CarParty.UI
         readonly List<(VisualElement anchor, Vector2 at, float wide)> placed = new();
         // the art's cameras are framed for 55 degrees
         const float TitleFov = 55f, GarageFov = 46f, ScreenFov = 55f, ExitFov = 55f;
-        const float SoloPush = 0.6f;
+        // single player: the screen goes dark as the camera nears the board, and the session starts on the dark frame
+        // (starting the host stalls a few frames; the loading panel after it is the same navy)
+        const float SoloDarkFrom = 0.35f, SoloDarkTo = 0.95f, SoloStart = 1.05f;
 
         static readonly (GarageSpot spot, string key)[] SpotKeys =
         {
@@ -44,6 +46,7 @@ namespace CarParty.UI
         Label spotOnlineTag;
         GarageSpot focusSpot = GarageSpot.Solo;
         float fadeOutFrom = -1f;
+        float soloAt = -1f;
 
         // quit: 1 at the door asking, 2 walking out
         int quitStage;
@@ -265,6 +268,7 @@ namespace CarParty.UI
                 SetFade(0f);
             }
             garagePending = null;
+            soloAt = -1f;
             Show(quitPlate, false);
             Show(garageHints, false);
             ShowEditor(false);
@@ -528,6 +532,7 @@ namespace CarParty.UI
             if (chaseCamera && chaseCamera.enabled) chaseCamera.enabled = false;
             if (!garage.HasLogo) garage.SetLogo(LogoTexture());
             float now = Time.unscaledTime;
+            TickSolo(now);
             if (garagePending != null && now >= garagePendingAt)
             {
                 var act = garagePending;
@@ -626,6 +631,20 @@ namespace CarParty.UI
             if (garageWhite == null) return;
             garageWhite.style.display = amount > 0.001f ? DisplayStyle.Flex : DisplayStyle.None;
             garageWhite.style.opacity = amount;
+        }
+
+        void TickSolo(float now)
+        {
+            if (soloAt < 0f) return;
+            if (garagePending != null)
+            {
+                SetFade(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(soloAt + SoloDarkFrom, soloAt + SoloDarkTo, now)));
+                return;
+            }
+            // still here after the start: it did not go (port taken and so on), the room comes back
+            float k = Mathf.Clamp01((now - soloAt - SoloStart) / 0.4f);
+            SetFade(1f - k);
+            if (k >= 1f) soloAt = -1f;
         }
 
         // the far-away garage's dip to black lifts off the chase camera after the cut
@@ -840,8 +859,14 @@ namespace CarParty.UI
                     if (!SessionManager.Instance) return;
                     soloFrom = rig.Position;
                     Go(SoloShot, 1.15f, arc: false);
-                    garagePending = () => SessionManager.Instance?.StartSolo();
-                    garagePendingAt = Time.unscaledTime + SoloPush;
+                    soloAt = Time.unscaledTime;
+                    garagePending = () =>
+                    {
+                        // the dark holds a moment past the cut, under the loading panel, then lifts
+                        fadeOutFrom = Time.unscaledTime + 0.35f;
+                        SessionManager.Instance?.StartSolo();
+                    };
+                    garagePendingAt = soloAt + SoloStart;
                     break;
                 case GarageSpot.Online: ShowPage(Page.Online); break;
                 case GarageSpot.Garage: ShowPage(Page.Garage); break;
