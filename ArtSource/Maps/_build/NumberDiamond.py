@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # NumberDiamond.py - SAYI KAPMACA: Disko, the diamond layout (code arena parts, FBX). The dance floor itself reuses
 # NumberDiscoCell / NumberDiscoBall / NumberDiscoSpeaker; these are the new parts round it: the DJ booth at the +z tip
-# (no turntables: mixer, keyboards, a laptop, an LED wall, a neon DISKO sign under a truss arch), the DJ with a
+# (no turntables: mixer, keyboards, a laptop, an LED wall, a truss arch), the DJ with a
 # separate pumping arm, the light towers at the other tips, the truss cross that carries the ball, the club's far walls
 # and the second, huge dance floor far below the kill line.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/NumberDiamond.py
@@ -56,39 +56,6 @@ def neon_band_front(mb, x0, x1, y, z0, z1, col, proud=0.05):
 def can(mb, x, y, z1, z0, r, body, lens):
     """A lamp can hanging from z1 down to z0, its lens underneath."""
     cyl(mb, x, y, z0, z1, r, r * 0.8, 8, body, bottom=True, bcol=lens)
-
-
-FONT = {
-    "D": ["1110", "1001", "1001", "1001", "1001", "1001", "1110"],
-    "I": ["1", "1", "1", "1", "1", "1", "1"],
-    "S": ["0111", "1000", "1000", "0110", "0001", "0001", "1110"],
-    "K": ["1001", "1010", "1100", "1100", "1010", "1001", "1001"],
-    "O": ["0110", "1001", "1001", "1001", "1001", "1001", "0110"],
-}
-
-
-def sign(mb, y, z0, pix):
-    """The word DISKO with a Turkish dotted I, in neon pixels on the +Y face of a backing at plane y. Read from the front
-    (from +Y), x runs right to left."""
-    word = ["D", "I", "S", "K", "O"]
-    total = sum(len(FONT[c][0]) for c in word) + len(word) - 1
-    x_left = total * pix / 2  # the reader's left is +X
-    col_i = 0
-    for ch in word:
-        rows = FONT[ch]
-        for r, row in enumerate(rows):
-            for c, on in enumerate(row):
-                if on != "1":
-                    continue
-                xa = x_left - (col_i + c + 1) * pix + 0.04
-                za = z0 + (6 - r) * pix + 0.04
-                colour = N_CYAN if ch == "I" else N_PINK
-                b2(mb, xa, xa + pix - 0.08, y, y + 0.25, za, za + pix - 0.08, colour, skip=("-y",))
-        if ch == "I":
-            xa = x_left - (col_i + 1) * pix + 0.04
-            za = z0 + 8 * pix + 0.04
-            b2(mb, xa, xa + pix - 0.08, y, y + 0.25, za, za + pix - 0.08, N_CYAN, skip=("-y",))
-        col_i += len(rows[0]) + 1
 
 
 def booth(mb):
@@ -166,10 +133,6 @@ def booth(mb):
     for i in range(8):
         x = -8.75 + i * 2.5
         can(mb, x, -3.6, 35.5, 34.25, 0.38, INK, LAMP if i % 2 else CREAM)
-    b2(mb, -10.4, 10.4, -3.74, -3.6, 22.7, 31.4, INK, top=STEEL)
-    for x in (-8.0, 8.0):
-        beam(mb, (x, -3.67, 31.3), (x, -3.6, 35.5), 0.12, STEEL)
-    sign(mb, -3.6, 23.0, 0.9)
 
 
 def dj(mb):

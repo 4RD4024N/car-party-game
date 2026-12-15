@@ -3,7 +3,7 @@
 # flat tones only (docs/ART_DIRECTION.md): broad calm drifts and clean paint, no wear, cracks, scratches, puddles or grime.
 import os, sys, math
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 from scipy.spatial import cKDTree
 
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "Assets", "_Game", "Art", "Arenas", "FootballTex"))
@@ -249,27 +249,12 @@ def save_rgba(name, a):
     print("wrote", name, a.shape)
 
 
-BRANDS = ("ZONKO", "NOVAFIZZ", "TURBOLT", "KIVIPOP", "MEGAWOBBLE", "SNORKIE", "BLORP", "VROOMIX", "NITRO NUTS", "WOBBLE TYRES", "YUMBO BURGER",
-          "HONKO", "SKIDZ", "PUFFO", "MOTO MILK", "GRIPPO", "ZOOMALOO", "TOKO TACO", "BANANA FUEL", "GLOOP", "BONK!", "CRASHY CHIPS", "FLOOF",
-          "DRIFTO", "QUACK COLA", "BOING", "WHEELIO", "GOALOO", "ZAPZAP", "MUNCHO", "TURBO TOFU", "PARTY PISTON")
-
-
-def font(size):
-    for f in ("impact.ttf", "arialbd.ttf", "arial.ttf"):
-        try:
-            return ImageFont.truetype(os.path.join("C:/Windows/Fonts", f), size)
-        except OSError:
-            pass
-    return ImageFont.load_default()
-
-
 def ads():
-    """2 x 16 boards of 1024 x 128 (8 m x 1 m), invented brands."""
+    """2 x 16 boards of 1024 x 128 (8 m x 1 m): colour, a mark and chevrons, no words."""
     rng = np.random.default_rng(91)
     im = Image.new("RGB", (2048, 2048), (0, 0, 0))
     pal = [(225, 40, 45), (20, 70, 200), (245, 190, 20), (20, 150, 90), (240, 240, 235), (25, 25, 30), (240, 110, 20), (130, 50, 190), (20, 170, 200), (235, 60, 140)]
-    f = font(92)
-    for k, name in enumerate(BRANDS):
+    for k in range(32):
         bg = pal[k % len(pal)]
         fg = (20, 20, 24) if sum(bg) > 420 else (245, 245, 240)
         ac = pal[(k * 3 + 4) % len(pal)]
@@ -291,8 +276,11 @@ def ads():
             d.rectangle([44, 42, 100, 86], fill=bg)
         d.rectangle([0, 0, 1023, 5], fill=ac)
         d.rectangle([0, 122, 1023, 127], fill=ac)
-        w = d.textlength(name, font=f)
-        d.text((170 + (830 - w) / 2, 8), name, font=f, fill=fg)
+        n = 3 + k % 4
+        x0 = 170 + (830 - n * 110) / 2
+        for j in range(n):
+            x = x0 + j * 110
+            d.polygon([(x, 24), (x + 40, 24), (x + 80, 64), (x + 40, 104), (x, 104), (x + 40, 64)], fill=fg)
         im.paste(t, ((k % 2) * 1024, (k // 2) * 128))
     im.save(os.path.join(OUT, "Ads.png"))
     print("wrote Ads")

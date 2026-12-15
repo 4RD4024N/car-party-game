@@ -60,7 +60,6 @@ for o in original:
 for offset,label,ma in [(0,'C',teal),(45,'D',amber)]:
  box('Zone_'+label+'_Sign',(offset,-68.6,2.5),(6,.16,1.3),ma)
  text('Zone_'+label+'_Label',label+'  /  P1',(offset,-68.48,2.5),.65,white,(math.pi/2,0,math.pi))
- text('Zone_'+label+'_Caption','36 PARK YERI',(offset,-68.47,2.13),.22,white,(math.pi/2,0,math.pi))
 # keep bay IDs contiguous for network cells
 bays=sorted([o for o in s.objects if o.get('role')=='parking_target'],key=lambda o:o['bay_id'])
 assert len(bays)==144 and [o['bay_id'] for o in bays]==list(range(144))

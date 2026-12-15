@@ -787,16 +787,13 @@ def build_apron_trim(root):
         rect(mb, x0 + 0.25, x1 - 0.25, y1 - 1.25, y1 - 0.3, zd, RED if side < 0 else BLUE)
         w = x1 - x0
         if side < 0:
-            floor_text(mb, "KURALLAR", (x0 + x1) / 2, y1 - 0.78, 0.085, WHITE, ze)
             for row in range(7):
                 yy = y1 - 2.0 - 0.56 * row
                 rect(mb, x0 + 0.35, x0 + 0.6, yy - 0.12, yy + 0.12, zd, RED)
                 rect(mb, x0 + 0.85, x0 + 0.85 + (w - 1.3) * (0.95, 0.7, 0.86, 0.6, 0.9, 0.75, 0.5)[row], yy - 0.07, yy + 0.07, zd, GRAPH)
         else:
-            floor_text(mb, "DEV LANGIRT", (x0 + x1) / 2, y1 - 0.78, 0.075, WHITE, ze)
-            for row, (label, bar) in enumerate((("TAMPON", 0.5), ("SAPAN", 0.62), ("FLIPPER", 0.74), ("JACKPOT", 0.95))):
+            for row, bar in enumerate((0.5, 0.62, 0.74, 0.95)):
                 yy = y1 - 2.15 - 0.95 * row
-                floor_text(mb, label, x0 + 0.45 + text_width(label, 0.05) / 2, yy, 0.05, GRAPH, zd)
                 rect(mb, x0 + 3.0, x0 + 3.0 + (w - 3.5) * bar, yy - 0.16, yy + 0.16, zd, (YEL, ORANGE, RED, MAGENTA)[row])
         for (sx, sy) in ((x0 + 0.3, y0 + 0.3), (x1 - 0.3, y0 + 0.3), (x0 + 0.3, y1 - 0.3), (x1 - 0.3, y1 - 0.3)):
             disc(mb, 0.16, 6, STEEL_D, ze, c=(sx, sy))
@@ -1295,7 +1292,6 @@ def build_art(root):
     full = lin(0.0, 360.0, 48)
     flat_ring(b, DOME_R + 0.02, DOME_R + 0.34, full, ALU, ZB)
     flat_ring(b, BURST[1], BURST[1] + 0.2, full, CREAM, ZB)
-    floor_text(b, "JACKPOT", 0.0, -8.7, 0.22, WHITE, ZB)
 
     starts = MB()
     for i, s in enumerate(SPAWNS):
@@ -1309,7 +1305,6 @@ def build_art(root):
     bonus = [MB(), MB()]
     for n, y in enumerate((-15.9, -17.8, -19.7)):
         disc(bonus[n % 2], 0.74, 10, (YEL2, ORANGE2, RED2)[n], ZG, c=(0.0, y))
-        floor_text(d, "%dX" % (n + 1), 0.0, y, 0.1, NAVY, ZD)
         flat_ring(b, 0.74, 0.92, lin(0.0, 360.0, 10), ALU_D, ZB, c=(0.0, y))
     for n, (x, y) in enumerate(((-3.3, -16.6), (3.3, -16.6), (-2.6, -19.4), (2.6, -19.4))):
         disc(bonus[(n + 1) % 2], 0.56, 8, (CYAN, CYAN, GREEN, GREEN)[n], ZG, c=(x, y))
@@ -1351,10 +1346,9 @@ def build_art(root):
             if (i + j) % 2 == 0:
                 rect(d, -8.4 + cell * i, -8.4 + cell * (i + 1), 23.45 + cell * j, 23.45 + cell * (j + 1), ZD, WHITE)
     lanes = []
-    for n, (x, col, ch) in enumerate(((-4.2, RED2, "D"), (0.0, YEL2, "E"), (4.2, SKY, "V"))):
+    for n, (x, col) in enumerate(((-4.2, RED2), (0.0, YEL2), (4.2, SKY))):
         lane = MB()
         flat(lane, rrect(x - 0.85, x + 0.85, 25.6, 28.0, 0.3), ZG, col)
-        floor_text(d, ch, x, 26.8, 0.2, NAVY, ZD)
         lanes.append(lane.build("LIT_SumoPinballLane_%d" % (n + 1), parent=root))
 
     line = along_edge(1.4, 1.25, first=0.0)
@@ -1382,7 +1376,6 @@ def build_art(root):
 def build_lamps(root):
     """Two more of the rig's lamps in the floor: SHOOT AGAIN between the flippers, the outlane's at its end."""
     again, special, marks = MB(), MB(), MB()
-    floor_text(marks, "OZEL", -18.37, Y0 + 3.3, 0.085, NAVY, ZD)
     star(marks, (0.0, -21.45), 0.58, 0.24, ZD, NAVY)
     marks.build("DECO_SumoPinballArt_lampmarks", parent=root)
     disc(again, 0.9, 12, WHITE, ZG, c=(0.0, -21.45))
@@ -1427,7 +1420,6 @@ def build_cabinet(root):
             quad(mb, S, [(f * u0, v0, 0.03), (f * u1, v0 + rise, 0.03), (f * u1, v1 + rise, 0.03), (f * u0, v1, 0.03)], col, (0, 0, 1))
         band(-44.0, 44.0, -8.4, -7.5, 0.0, RED)
         band(-44.0, 44.0, -7.3, -6.9, 0.0, YEL)
-        wall_text(mb, S, "DEV LANGIRT", -24.5 * f, -0.95, 0.36, CREAM, 0.03)
         for k in range(6):
             u = (-34.5 + 15.0 * k) * f
             star(mb, (u, -5.6), 0.62, 0.26, 0.03, YEL2, F=S, hint=S.d(0, 0, 1))
@@ -1438,8 +1430,6 @@ def build_cabinet(root):
     F = Wall(0.0, Y0, 0.0, 0.0)
     def plate(u0, u1, v0, v1, col, w, target=None):
         quad(target or mb, F, [(u0, v0, w), (u1, v0, w), (u1, v1, w), (u0, v1, w)], col, (0, 0, 1))
-    plate(-7.2, 7.2, -2.7, -0.9, GRAPH, 0.03)
-    wall_text(mb, F, "DEV LANGIRT", 0.0, -1.2, 0.17, CHROME, 0.06)
     fbox(mb, ID, -7.6, 7.6, Y0 - 0.28, Y0, -8.4, -3.7, GRAPH2, skip=("+y",))
     plate(-7.0, 7.0, -7.9, -4.2, BLK3, 0.31)
     for cu in (-3.4, 3.4):
@@ -1491,10 +1481,10 @@ CAR_GLASS = ["0000000000000000", "0000011011100000"]
 
 def build_head(root):
     """The backbox, 22.5 m behind the arch: the speaker panel with the display under it, the backglass in its frame
-    (LIT_: lit from behind, the rig makes it throb), the name over it (LIT_ marquee), the frame's chase bulbs in
+    (LIT_: lit from behind, the rig makes it throb), the frame's chase bulbs in
     three groups (BULB_), the display's pages (DMD_: one shown at a time, each a finger further out), the beacon
     turning on top (SPIN_)."""
-    mb, glass, title, glow = MB(), MB(), MB(), MB()
+    mb, glass, glow = MB(), MB(), MB()
     F = Wall(0.0, HEAD_Y, 0.0, 0.0)
     N = Wall(0.0, NECK_Y, 0.0, 0.0)
     fbox(mb, ID, -21.0, 21.0, NECK_Y, BODY_Y1, SHELF_Z, HEAD_Z0, BLK2, skip=("bottom", "top"))
@@ -1561,9 +1551,6 @@ def build_head(root):
                         (-19.4, 19.5, 0.5), (12.0, 10.8, 0.45)):
         star(glass, (su, sv), r, r * 0.42, 0.10, (WHITE, YEL2)[int(r * 10) % 2], F=F, hint=F.d(0, 0, 1), a0=rnd.uniform(0.0, 72.0))
 
-    for word, px, top, col in (("DEV", 1.2, 35.3, YEL2), ("LANGIRT", 0.92, 25.5, WHITE)):
-        dot_text(title, word, F(-text_width(word, px) / 2 + 0.32, top - 0.32, 0.16), F.d(1, 0, 0), F.d(0, -1, 0), px, RED, F.d(0, 0, 1))
-        dot_text(title, word, F(-text_width(word, px) / 2, top, 0.22), F.d(1, 0, 0), F.d(0, -1, 0), px, col, F.d(0, 0, 1))
 
     bulbs = [MB(), MB(), MB()]
     fx, f0, f1 = gx + 1.15, z0 - 1.15, z1 + 1.15
@@ -1581,9 +1568,12 @@ def build_head(root):
     on(mb, -11.6, 11.6, -3.7, 1.9, ALU_DD, 0.03, N)
     on(mb, -11.0, 11.0, -3.2, 1.4, PITCH, 0.06, N)
     pages = []
-    for n, (word, px) in enumerate((("DEV LANGIRT", 0.3), ("JACKPOT", 0.48), ("TOPU KACIRMA", 0.28))):
+    for n, (word, px) in enumerate(((None, 0.6), ("JACKPOT", 0.48), ("TOPU KACIRMA", 0.28))):
         page = MB()
-        wall_text(page, N, word, 0.0, -0.9 + 3.5 * px, px, AMBER, 0.09 + 0.02 * n)
+        if word:
+            wall_text(page, N, word, 0.0, -0.9 + 3.5 * px, px, AMBER, 0.09 + 0.02 * n)
+        else:
+            dot_rows(page, CAR_BODY, N(-8.0 * px, -0.9 + 2.5 * px, 0.09), N.d(1, 0, 0), N.d(0, -1, 0), px, AMBER, N.d(0, 0, 1))
         pages.append(page.build("DMD_SumoPinball_%d" % (n + 1), parent=root))
 
     ty = HEAD_Y + 2.9
@@ -1599,7 +1589,7 @@ def build_head(root):
     for sx in (-1.0, 1.0):
         star(glow, (sx * 12.0, HEAD_Z1 + 2.4), 2.3, 0.95, 0.0, YEL2, F=Wall(0.0, ty - 1.9, 0.0, 0.0), hint=F.d(0, 0, 1))
         tube(mb, (sx * 12.0, ty - 1.86, HEAD_Z1), (sx * 12.0, ty - 1.86, HEAD_Z1 + 1.2), 0.14, 0.14, 4, [ALU_D])
-    return ([mb.build("DECO_SumoPinballHead", parent=root), glass.build("LIT_SumoPinballGlass", parent=root), title.build("LIT_SumoPinballMarquee", parent=root),
+    return ([mb.build("DECO_SumoPinballHead", parent=root), glass.build("LIT_SumoPinballGlass", parent=root),
              glow.build("DECO_SumoPinballGlow_head", parent=root), beacon.build("SPIN_SumoPinballBeacon", loc=(0.0, ty, HEAD_Z1 + 0.9), parent=root)]
             + [g.build("BULB_SumoPinball_" + t, parent=root) for g, t in zip(bulbs, "abc")] + pages)
 
@@ -1850,8 +1840,6 @@ def build_counter(mb, glow, rnd):
             else:
                 sphere(mb, B(-22.0, -38.0 + 9.6 * s, z + 1.2 + r), r, 6, 4, lambda kk, i, col=col: col)
     S = Wall(B(-25.8, 0.0)[0], B(-25.8, 0.0)[1], FLOOR_Z, 270.0)
-    quad(mb, S, [(-30.0, 90.0, 0.2), (30.0, 90.0, 0.2), (30.0, 106.0, 0.2), (-30.0, 106.0, 0.2)], BLK, (0, 0, 1))
-    wall_text(glow, S, "ODULLER", 0.0, 103.0, 1.2, YEL2, 0.5)
 
 def build_hockey(mb, glow):
     """An air hockey table: a white field with its lines, blue rails, two strikers and the puck, a lit bridge over it."""
@@ -1953,17 +1941,13 @@ def build_room(root):
         for (v, col) in ((42.0, NEON[s % 2]), (46.0, NEON[(s + 1) % 2])):
             quad(glow, Wl, [(-h + 6.0, v, 0.8), (h - 6.0, v, 0.8), (h - 6.0, v + 1.6, 0.8), (-h + 6.0, v + 1.6, 0.8)], col, (0, 0, 1))
     north, east, south, west = walls
-    wall_text(glow, north, "OYUN SALONU", 0.0, 112.0, 2.4, MAGENTA, 0.9)
     quad(glow, north, [(-80.0, 88.0, 0.9), (80.0, 88.0, 0.9), (80.0, 90.5, 0.9), (-80.0, 90.5, 0.9)], CYAN, (0, 0, 1))
     for su in (-104.0, 104.0):
         star(glow, (su, 104.0), 11.0, 4.6, 0.9, YEL2, F=north, hint=north.d(0, 0, 1))
-    wall_text(glow, south, "REKOR 999990", 0.0, 112.0, 2.2, CYAN, 0.9)
-    wall_text(glow, east, "JETON", 20.0, 112.0, 3.0, YEL2, 0.9)
     east_arrow = [(-70.0, 100.0), (-40.0, 100.0), (-40.0, 92.0), (-22.0, 104.0), (-40.0, 116.0), (-40.0, 108.0), (-70.0, 108.0)]
     for (a, b, c) in earclip(east_arrow):
         glow.face([east(east_arrow[i][0], east_arrow[i][1], 0.9) for i in (a, b, c)], ORANGE2, hint=east.d(0, 0, 1))
     dot_rows(glow, INVADER, west(-62.0, 122.0, 0.9), west.d(1, 0, 0), west.d(0, -1, 0), 4.0, GREEN, west.d(0, 0, 1))
-    wall_text(glow, west, "1UP", 30.0, 116.0, 3.2, ORANGE2, 0.9)
 
     posters = ((north, -150.0, RED, YEL2), (north, 150.0, BLUE, CYAN), (south, -160.0, PURPLE, MAGENTA), (south, 160.0, GREEN_D, YEL2), (east, -120.0, ORANGE, WHITE),
                (west, 110.0, BLUE2, WARM2))
@@ -1976,8 +1960,6 @@ def build_room(root):
                           (u - 11.0 + 2.0 * s, 64.0 + 4.0 * s, 0.9)], ink, (0, 0, 1))
     quad(mb, west, [(-126.0, 0.0, 0.5), (-98.0, 0.0, 0.5), (-98.0, 64.0, 0.5), (-126.0, 64.0, 0.5)], PITCH, (0, 0, 1))
     quad(mb, west, [(-124.0, 0.0, 0.7), (-100.0, 0.0, 0.7), (-100.0, 61.0, 0.7), (-124.0, 61.0, 0.7)], WOOD2, (0, 0, 1))
-    quad(mb, west, [(-122.0, 68.0, 0.7), (-102.0, 68.0, 0.7), (-102.0, 78.0, 0.7), (-122.0, 78.0, 0.7)], BLK, (0, 0, 1))
-    wall_text(glow, west, "CIKIS", -112.0, 76.5, 0.75, GREEN, 0.9)
     for i in range(-2, 3):
         for j in range(-2, 3):
             if (i + j) % 2 == 0:
@@ -2145,7 +2127,7 @@ def in_flipper_sweep(side, x, y, margin=0.2):
 NEEDED = ["MK_ARENA_CENTER", "MK_PINBALL_OUTLANE_L_A", "MK_PINBALL_OUTLANE_L_B", "MK_PINBALL_OUTLANE_R_A", "MK_PINBALL_OUTLANE_R_B", "MK_PINBALL_MOUTH", "LIT_SumoPinballFlashers", "MK_PINBALL_GLASS", "MK_PINBALL_DRAIN", "MK_PINBALL_NEST",
           "MK_PINBALL_SCREENS", "MK_PINBALL_HALL", "MK_PINBALL_KEY_1", "MK_PINBALL_KEY_2", "MK_PINBALL_LANE_1", "MK_PINBALL_LANE_2", "MK_PINBALL_LANE_3",
           "ROAD_SumoPinballField", "ROAD_SumoPinballDome", "SOLID_SumoPinballLip", "COL_SumoPinballDrain", "SOLID_SumoPinballBall", "SPIN_SumoPinballSpinner",
-          "SPIN_SumoPinballBeacon", "LIT_SumoPinballGlass", "LIT_SumoPinballMarquee", "LIT_SumoPinballStarts", "LIT_SumoPinballTargets", "LAMP_SumoPinballShootAgain",
+          "SPIN_SumoPinballBeacon", "LIT_SumoPinballGlass", "LIT_SumoPinballStarts", "LIT_SumoPinballTargets", "LAMP_SumoPinballShootAgain",
           "LAMP_SumoPinballSpecial"]
 NEEDED += ["%s_SumoPinball%s_%s" % (p, w, t) for t in "LR" for (p, w) in (("FLIP", "Flipper"), ("LAMP", "Flip"), ("LAMP", "Gate"), ("SOLID", "Sling"), ("KICK", "Sling"), ("LIT", "Sling"))]
 NEEDED += ["MK_PINBALL_%s_%s_%s" % (w, t, e) for t in "LR" for (w, e) in (("FLIP", "PIVOT"), ("FLIP", "REST"), ("FLIP", "UP"), ("SLING", "A"), ("SLING", "B"))]

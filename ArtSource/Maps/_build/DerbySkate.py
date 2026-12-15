@@ -328,15 +328,6 @@ def wall(mb):
     foot, cap = 0.3, 3.2
     cols, rows = 20, 7
     dy, dz = 2 * H / cols, (cap - foot) / rows
-    word = "SK8"
-
-    def cell(c, r):
-        for n, ch in enumerate(word):
-            c0 = 3 + n * 5
-            if c0 <= c < c0 + 3 and 1 <= r <= 5:
-                return (ORANGE if n != 1 else YELLOW) if FONT[ch][(5 - r) * 3 + (c - c0)] == "1" else None
-        return None
-
     for side in (1, -1):
         x = side * W
         for c in range(cols):
@@ -345,7 +336,7 @@ def wall(mb):
                 z0 = foot + r * dz
                 read = c if side > 0 else cols - 1 - c
                 wave = int(1.5 + 1.5 * math.sin(read * 0.55))
-                col = cell(read, r) or (TEAL if r == wave and read > 17 else CON[2] if (read // 5) % 2 else CON[1])
+                col = TEAL if r == wave and read > 17 else CON[2] if (read // 5) % 2 else CON[1]
                 mb.face([(x, y0, z0), (x, y0 + dy, z0), (x, y0 + dy, z0 + dz), (x, y0, z0 + dz)], col, hint=(side, 0, 0))
         mb.face([(x, -H, 0), (x, H, 0), (x, H, foot), (x, -H, foot)], JOINT, hint=(side, 0, 0))
     F.b2(mb, -0.68, 0.68, -H, H, cap, 3.5, CON_D, top=CON_L, skip=("+y", "-y"))

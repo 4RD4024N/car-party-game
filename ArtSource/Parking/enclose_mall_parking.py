@@ -75,17 +75,13 @@ for offset,ma,label in [(0,teal,'A'),(45,amber,'B')]:
   for dy in [-1.3,1.3]: pipe('SignSuspension',(x,y+dy,4.98),(x,y+dy,5.9),.018,steel)
   for sign in [-1,1]:
    text('Wayfinding',label+'  /  PARK',(x+sign*.09,y,4.55),.28,white,(math.pi/2,0,sign*math.pi/2))
-   text('WayfindingSub','AVM  >',(x+sign*.09,y,4.24),.19,white,(math.pi/2,0,sign*math.pi/2))
 for x in [-18,18,40,63]:
  box('FireCabinet',(x,22.83,1.3),(1,.22,1.15),red)
  box('FireCabinetInset',(x,22.7,1.3),(.78,.025,.84),dark)
- text('FireLabel','YANGIN',(x,22.675,1.42),.13,white)
- text('FireLabel','FIRE',(x,22.675,1.16),.16,white)
 for x in [-18,63]:
  box('EmergencyDoor',(x,-22.91,1.15),(1.2,.08,2.3),teal)
  box('DoorPanicBar',(x,-22.83,1.05),(.9,.06,.05),steel)
  box('ExitSign',(x,-22.85,2.65),(1.3,.08,.36),exitmat)
- text('ExitText','EXIT  >',(x,-22.79,2.53),.21,white,(math.pi/2,0,math.pi))
 ld=bpy.data.lights.new('Entry_WarmLight','AREA'); ld.energy=900; ld.size=7; ld.color=(1,.83,.6)
 o=bpy.data.objects.new(ld.name,ld); L.objects.link(o); o.location=(22.5,24.8,5.5)
 box('EntryLinearLight',(22.5,24,5.6),(7,.2,.1),glow,D)

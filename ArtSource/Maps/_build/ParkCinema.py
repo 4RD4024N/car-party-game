@@ -224,42 +224,6 @@ def octahedron(mb, c, s, col, yaw=0.0):
         mb.face([tuple(b), tuple(a), tuple(bot)], col, away=tuple(c))
 
 
-# A 5 x 7 block font, a square per lit pixel.
-FONT = {
-    "S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
-    "I": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
-    "İ": ["..#..", ".....", "#####", "..#..", "..#..", "..#..", "#####"],
-    "N": ["#...#", "##..#", "##..#", "#.#.#", "#..##", "#..##", "#...#"],
-    "E": ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
-    "M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
-    "A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
-    "Ç": [".####", "#....", "#....", "#....", ".####", "..#..", ".##.."],
-    "K": ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
-    "H": ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
-    "V": ["#...#", "#...#", "#...#", "#...#", ".#.#.", ".#.#.", "..#.."],
-    "R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
-    " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."],
-}
-
-
-def pixel_text(mb, text, x_mid, y, z_mid, px, col, reads_plus_x, facing):
-    width = (len(text) * 6 - 1) * px
-    sign = 1.0 if reads_plus_x else -1.0
-    gap = px * 0.1
-    for n, ch in enumerate(text):
-        rows = FONT[ch]
-        for ry, row in enumerate(rows):
-            for rx, c in enumerate(row):
-                if c != "#":
-                    continue
-                u0 = -width / 2 + (n * 6 + rx) * px + gap
-                u1 = u0 + px - 2 * gap
-                z1 = z_mid + (3.5 - ry) * px - gap
-                z0 = z1 - px + 2 * gap
-                x0, x1 = x_mid + sign * u0, x_mid + sign * u1
-                mb.face([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], col, hint=(0, facing, 0))
-
-
 def build(mb, name, loc=(0, 0, 0), parent=ROOT):
     return mb.build(name, loc=loc, parent=parent)
 
@@ -600,7 +564,6 @@ def stand():
         x0, x1 = cx - 2.0, cx + 2.0
         glow.face([(x0, fy + 0.02, zs + 0.12), (x1, fy + 0.02, zs + 0.12), (x1, fy + 0.02, zw - 0.12), (x0, fy + 0.02, zw - 0.12)], LAMP, hint=(0, 1, 0))
     box(deco, -HX + 0.2, HX - 0.2, fy, fy + 0.45, zs - 0.08, zs + 0.02, STEEL_L, skip=("-y",))
-    pixel_text(glow, "MISIR", 0.0, fy + 0.03, Zt - 0.82, 0.17, PINK, False, 1)
     for i, x in enumerate((-11.6, -7.4, -2.3, 2.4, 7.3, 11.7)):
         prism(deco, (x, fy + 0.24), 0.12, zs + 0.02, zs + 0.34, 6, RED if i % 2 else CREAM, r1=0.17, top=POP_A)
     N = 18
@@ -660,13 +623,12 @@ def stand():
     build(n, "GLOW_ParkCinemaNeonColumn")
 
 
-def marquee(x, text, px, bulbs_a, bulbs_b):
-    mb, glow = MB(), MB()
+def marquee(x, bulbs_a, bulbs_b):
+    mb = MB()
     Y, HW, Z0, Z1 = -6.0, 8.5, 10.0, 16.5
     for lx in (x - 5.0, x + 5.0):
         prism(mb, (lx, Y), 0.32, -0.4, Z0, 8, STEEL, top=STEEL_D)
     box(mb, x - HW, x + HW, Y - 0.3, Y + 0.3, Z0, Z1, NAVY_D, top=STEEL_D, skip=())
-    pixel_text(glow, text, x, Y - 0.33, (Z0 + Z1) / 2, px, LAMP, True, -1)
     k = 0
     u = x - HW
     while u <= x + HW + 1e-3:
@@ -682,7 +644,6 @@ def marquee(x, text, px, bulbs_a, bulbs_b):
         z += 1.0
     name = "L" if x < 0 else "R"
     build(mb, "DECO_ParkCinemaMarquee" + name)
-    build(glow, "GLOW_ParkCinemaMarqueeText" + name)
 
 
 def surroundings(rnd):
@@ -837,8 +798,8 @@ def main():
     cage()
     screen()
     stand()
-    marquee(50.0, "SİNEMA", 0.36, bulbs_a, bulbs_b)
-    marquee(-50.0, "AÇIK HAVA", 0.26, bulbs_a, bulbs_b)
+    marquee(50.0, bulbs_a, bulbs_b)
+    marquee(-50.0, bulbs_a, bulbs_b)
     build(bulbs_a, "GLOW_ParkCinemaBulbsA")
     build(bulbs_b, "GLOW_ParkCinemaBulbsB")
     surroundings(rnd)

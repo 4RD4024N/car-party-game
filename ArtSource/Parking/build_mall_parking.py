@@ -98,8 +98,6 @@ for x in [16.5,19.5,22.5,25.5,28.5]:
  box('Mall_Glass',(x,26.8,2),(2.8,.12,3.7),blue,ENV)
  box('DoorFrame',(x-1.45,26.67,2),(.09,.15,4),steel,ENV)
 box('Entry_Header',(22.5,26.5,4.25),(16,.5,.8),teal,ENV)
-text('Mall_Name','NOVA  /  AVM',(22.5,26.22,4.05),.58,white,ENV,(math.pi/2,0,0))
-text('Entry_Subtitle','GIRIS   /   ENTRANCE',(22.5,26.61,2.9),.25,white,ENV,(math.pi/2,0,0))
 for y in range(15,24): box('ZebraCrossing',(22.5,y,.03),(4,.45,.03),white,ENV)
 for o in list(ENV.objects):
  if o.name.startswith('Perimeter') and o.location.y>22:
@@ -110,7 +108,6 @@ for x,w in [(-2,41),(47,41)]:
 for x,label in [(0,'A'),(45,'B')]:
  box('ZoneSign',(x,22.7,2.6),(6,.22,1.5),teal if label=='A' else amber,ENV)
  text('ZoneLetter',label+'  /  P1',(x,22.56,2.65),.65,white,ENV,(math.pi/2,0,0))
- text('ZoneSub','36 PARK YERI',(x,22.55,2.17),.23,white,ENV,(math.pi/2,0,0))
 for x,y in [(15.7,24.1),(29.3,24.1),(-17,21),(63,21)]: cone('TrafficCone',x,y)
 for x in [14,31]:
  box('Bollard',(x,24, .55),(.16,.16,1.1),steel,ENV)
@@ -132,7 +129,6 @@ for k in range(3):
 for x in [10,39]:
  box('PaymentMachine',(x,25,.95),(.7,.55,1.9),black,ENV)
  box('PaymentScreen',(x,24.71,1.3),(.5,.025,.38),lamp,ENV)
- text('PaymentLabel','P / PAY',(x,24.7,1.68),.14,white,ENV,(math.pi/2,0,0))
 # editor-only start empties
 SP=coll('Gameplay_Anchors')
 for i in range(8):

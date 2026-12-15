@@ -396,8 +396,6 @@ namespace CarParty.Modes
             // title bar over the north wall, front (model -Y, box -Z) to the field; left of the smiley
             Vector3 bar = centre + new Vector3(-2f, 7.05f, half + 3.4f);
             ArenaKit.Box(root, "RetroTitle", bar, new Vector3(80f, 8f, 1.2f), Blue, collider: false, art: "MineRetroTitleBar");
-            // 5 cm before the bar's blue plane, 0.4 off the box's middle
-            ArenaKit.LabelKey(root, "RetroTitleText", bar + new Vector3(-22f, 0f, -0.45f), Quaternion.identity, "map.mine.1", 0.55f, Color.white);
 
             Quaternion toWest = Quaternion.Euler(0f, 90f, 0f);
             minesLabel = Counter(root, new Vector3(half + 3f, 6.4f, -18f), toWest);

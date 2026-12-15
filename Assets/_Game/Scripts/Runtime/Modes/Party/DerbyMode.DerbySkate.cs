@@ -146,7 +146,6 @@ namespace CarParty.Modes
                 return go;
             }
 
-            Scenery("DerbySkateSign", new Vector3(0f, walkTop, -62f), DerbySkateLayout.SignSize, 0f);
             foreach (float x in new[] { -75f, -53f, -31f, 31f, 53f, 75f })
                 Scenery("DerbySkateShop", new Vector3(x, walkTop, -68f), DerbySkateLayout.ShopSize, 0f);
 

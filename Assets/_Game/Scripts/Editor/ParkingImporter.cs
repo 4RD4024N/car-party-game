@@ -160,20 +160,6 @@ namespace CarParty.EditorTools
             foreach (float z in new[] { -11f, 10f })
                 AccentLight(rig, "AisleSoftFill", new Vector3(22.5f, 4.4f, z), new Color(.76f,.86f,1f), 5f);
             AccentLight(rig, "EntranceWarmFill", new Vector3(22.5f, 3.8f, 21f), new Color(1f,.78f,.54f), 7f);
-
-            var charcoal = AssetDatabase.LoadAssetAtPath<Material>(Art + "/Materials/Rubber___charcoal.mat");
-            var metal = AssetDatabase.LoadAssetAtPath<Material>(Art + "/Materials/Galvanised_steel.mat");
-            var teal = AssetDatabase.LoadAssetAtPath<Material>(Art + "/Materials/Zone_A___signature.mat");
-            AccentBox(rig, "EntranceWayfindingSign", new Vector3(22.5f,4.35f,15.5f), new Vector3(4.8f,.72f,.12f), charcoal);
-            foreach (float x in new[] {20.7f,24.3f})
-                AccentBox(rig, "SignHanger", new Vector3(x,5.05f,15.5f), new Vector3(.045f,.72f,.045f), metal);
-            AccentBox(rig, "SignColorBand", new Vector3(22.5f,4.665f,15.425f), new Vector3(4.7f,.06f,.018f), teal);
-            var label = new GameObject("EntranceLabel");
-            label.transform.SetParent(rig, false);
-            label.transform.localPosition = new Vector3(22.5f,4.35f,15.42f);
-            var text = label.AddComponent<TextMesh>();
-            label.AddComponent<CarParty.Localization.LocTextMesh>().Key = "sign.parking.entrance"; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center;
-            text.fontSize = 64; text.characterSize = .075f; text.color = new Color(1f,.95f,.8f);
         }
         static void AccentLight(Transform root, string name, Vector3 position, Color color, float intensity)
         {
@@ -182,12 +168,6 @@ namespace CarParty.EditorTools
             var light = go.AddComponent<Light>(); light.type = LightType.Spot; light.spotAngle = 105f;
             light.innerSpotAngle = 60f; light.color = color; light.intensity = intensity; light.range = 8f;
             light.shadows = LightShadows.None; light.lightmapBakeType = LightmapBakeType.Realtime;
-        }
-        static void AccentBox(Transform root, string name, Vector3 position, Vector3 size, Material material)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube); go.name = name;
-            go.transform.SetParent(root, false); go.transform.localPosition = position; go.transform.localScale = size;
-            Object.DestroyImmediate(go.GetComponent<Collider>()); go.GetComponent<Renderer>().sharedMaterial = material;
         }
         static void Box(Transform root,string name,Vector3 position,Vector3 size)
         {var go=new GameObject(name);go.transform.SetParent(root,false);go.transform.localPosition=position;go.AddComponent<BoxCollider>().size=size;}

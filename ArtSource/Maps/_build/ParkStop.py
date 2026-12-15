@@ -424,7 +424,7 @@ def build_walls(root):
     return mb.build("SOLID_ParkStop_walls", parent=root)
 
 def build_gates(root):
-    solid, deco, glow = MB(), MB(), MB()
+    solid, deco = MB(), MB()
     for sign, tag in ((1, "E"), (-1, "W")):
         x = sign * XW
         for y0, y1 in ((LANE_LO - 0.8, LANE_LO + 0.1), (LANE_HI - 0.1, LANE_HI + 0.8)):
@@ -436,15 +436,6 @@ def build_gates(root):
                 deco.face([(fx, y0, z), (fx, y1, z), (fx, y1, z + 0.6), (fx, y0, z + 0.6)], DARK, hint=(-sign, 0, 0))
         x0, x1 = sorted((x - sign * 0.3, x + sign * 0.7))
         box(deco, x0, x1, LANE_LO + 0.1, LANE_HI - 0.1, 5.3, 6.2, DARK, skip=())
-        # its sign, facing into the lot, and the red warning lamps over it (blink in Unity)
-        fx = x - sign * 0.32
-        s = "TIR YOLU"
-        px = 0.085
-        w = text_w(s, px)
-        if sign > 0:
-            text(glow, s, (fx, LANE_Y + w / 2, 5.45), (0, -1, 0), (0, 0, 1), px, (-1, 0, 0), WARM)
-        else:
-            text(glow, s, (fx, LANE_Y - w / 2, 5.45), (0, 1, 0), (0, 0, 1), px, (1, 0, 0), WARM)
         box(solid, x - 0.3, x + 0.3, LANE_LO - 1.6, LANE_LO - 0.85, 0.0, 1.2, RED, top=STEEL_DK, skip=("-z",))
         boom = MB()
         seg = (LANE_HI - LANE_LO - 0.2) / 6
@@ -453,7 +444,7 @@ def build_gates(root):
         boom.build("DECO_ParkStop_boom_%s" % tag, loc=(x - sign * 0.1, LANE_LO + 0.1, 1.1), parent=root)
         mk("MK_GATE_%s" % tag, (x, LANE_Y, 0.0), parent=root)
         mk("MK_WARN_%s" % tag, (x - sign * 1.5, LANE_Y, 5.0), parent=root)
-    return solid.build("SOLID_ParkStop_gates", parent=root), deco.build("DECO_ParkStop_gates", parent=root), glow.build("DECO_ParkStop_glow_gatesign", parent=root)
+    return solid.build("SOLID_ParkStop_gates", parent=root), deco.build("DECO_ParkStop_gates", parent=root)
 
 def build_warn_lamps(root):
     base, glow = MB(), MB()
@@ -515,20 +506,11 @@ def build_fuel(root):
         roof.face([(x0, fy, z0), (x1, fy, z0), (x1, fy, z1 - 0.5), (x0, fy, z1 - 0.5)], WHITE, hint=(0, -1 if fy < y0 else 1, 0))
     for rx in (35.0, 53.0):
         box(roof, rx - 1.2, rx + 1.2, -24.0, -20.0, z1, z1 + 0.5, STEEL, skip=("-z",))
-    sign_roof = roof
     gl2 = MB()
     gx = [31.0, 44.0, 57.0]
     for x in gx:
         for y in (-37.0, -28.0, -16.0, -7.0):
             gl2.face([(x - 3.0, y - 0.7, z0 - 0.08), (x + 3.0, y - 0.7, z0 - 0.08), (x + 3.0, y + 0.7, z0 - 0.08), (x - 3.0, y + 0.7, z0 - 0.08)], COLD, hint=DOWN)
-    s = "YAKIT"
-    px = 0.2
-    w = text_w(s, px)
-    mid = (x0 + x1) / 2
-    for fy0, fy1, side, ux in ((y0, y0 + 0.3, -1, 1), (y1 - 0.3, y1, 1, -1)):
-        box(sign_roof, mid - 3.6, mid + 3.6, fy0, fy1, z1, z1 + 1.7, RED, top=STEEL_DK, skip=("-z",))
-        fy = (fy0 if side < 0 else fy1) + side * 0.03
-        text(gl2, s, (mid - ux * w / 2, fy, z1 + 0.15), (ux, 0, 0), (0, 0, 1), px, (0, side, 0), WARM2)
     c = roof.build("DECO_ParkStopCanopy", parent=root)
     g2 = gl2.build("DECO_ParkStop_glow_canopy", parent=root)
 
@@ -536,14 +518,6 @@ def build_fuel(root):
     sx, sy = PRICE_SIGN
     box(tot, sx - 0.8, sx + 0.8, sy - 0.4, sy + 0.4, 0.0, 7.2, BLUE, top=STEEL_DK, skip=("-z",))
     t = tot.build("SOLID_ParkStopPriceSign", parent=root)
-    for i, (label, cz) in enumerate((("95", 5.4), ("92", 3.9), ("20", 2.4))):
-        for side, ux in ((-1, 1), (1, -1)):
-            fy = sy + side * 0.42
-            glow.face([(sx - 0.65, fy, cz - 0.55), (sx + 0.65, fy, cz - 0.55), (sx + 0.65, fy, cz + 0.55), (sx - 0.65, fy, cz + 0.55)], DARK, hint=(0, side, 0))
-            fy2 = sy + side * 0.45
-            pxl = 0.09
-            w = text_w(label, pxl)
-            text(glow, label, (sx - ux * w / 2, fy2, cz - 0.32), (ux, 0, 0), (0, 0, 1), pxl, (0, side, 0), ("F23333", "FFA81F", "22E6FF")[i])
     g = glow.build("DECO_ParkStop_glow_pumps", parent=root)
     k = 1
     for x in (31.0, 57.0):
@@ -566,7 +540,7 @@ def diner_outline():
     return pts
 
 def build_diner(root):
-    mb, glow, word, under = MB(), MB(), MB(), MB()
+    mb, glow, under = MB(), MB(), MB()
     P = diner_outline()
     prism(mb, P, 0.0, 0.8, "A82A22")
     prism(mb, P, 0.8, 3.1, "3B4F60")
@@ -603,15 +577,7 @@ def build_diner(root):
     for x in (fx0 + 0.6, 0.0, fx1 - 0.6):
         box(mb, x - 0.15, x + 0.15, fy0 + 0.1, fy0 + 0.4, 4.65, 8.9, STEEL_DK, skip=("-z", "+z"))
     box(mb, fx0, fx1, fy0, fy0 + 0.1, 5.0, 9.0, "26262E", top=STEEL_DK, skip=("-z",))
-    s = "LOKANTA"
-    px = 0.42
-    w = text_w(s, px)
     fz = fy0 - 0.03
-    text(word, s, (-w / 2, fz, 6.2), (1, 0, 0), (0, 0, 1), px, (0, -1, 0), MAGENTA)
-    s2 = "24 SAAT"
-    px2 = 0.13
-    w2 = text_w(s2, px2)
-    text(under, s2, (-w2 / 2, fz, 5.2), (1, 0, 0), (0, 0, 1), px2, (0, -1, 0), WARM)
     t, zb, zt = 0.09, 5.1, 8.9
     ax0, ax1 = fx0 + 0.25, fx1 - 0.25
     fz2 = fz - 0.005
@@ -623,7 +589,6 @@ def build_diner(root):
         box(mb, x - 1.2, x + 1.2, 44.0, 47.0, 4.65, 5.5, STEEL, top=STEEL_DK, skip=("-z",))
     cylinder(mb, 0.0, 47.0, 0.4, 4.65, 7.0, 10, STEEL_DK, top=DARK)
     d = mb.build("SOLID_ParkStopDiner", parent=root)
-    w_ = word.build("DECO_ParkStop_glow_neonword", parent=root)
     u_ = under.build("DECO_ParkStop_glow_neonsteady", parent=root)
     g_ = glow.build("DECO_ParkStop_glow_windows", parent=root)
 
@@ -656,7 +621,7 @@ def build_diner(root):
     box(ap, 25.1, 25.3, 36.45, 36.65, 0.0, 5.3, STEEL_DK, skip=("-z",))
     box(ap, 24.4, 26.0, 36.38, 36.44, 1.0, 5.2, "26262E")
     a2 = ap.build("DECO_ParkStop_arrowpost", parent=root)
-    return d, w_, u_, g_, s_, dd, a2
+    return d, u_, g_, s_, dd, a2
 
 def mast_top(mb, glow, x, y, h, dirs):
     for dx, dy in dirs:
@@ -839,23 +804,13 @@ def build_highway(root):
     return o, g
 
 def build_pylon(root):
-    mb, glow = MB(), MB()
+    mb = MB()
     x, y = 44.0, 62.0
     for dx in (-4.5, 4.5):
         box(mb, x + dx - 0.35, x + dx + 0.35, y - 0.35, y + 0.35, -0.25, 22.0, BLUE, top=STEEL_DK, skip=("-z",))
     box(mb, x - 8.0, x + 8.0, y - 0.25, y + 0.25, 16.0, 21.5, "172438", top=STEEL_DK)
-    px = 0.2
-    s1, s2 = "DİNLENME", "TESİSİ"
-    fy = y - 0.28
-    for s, z in ((s1, 19.0), (s2, 17.0)):
-        w = text_w(s, px)
-        text(glow, s, (x - w / 2, fy, z), (1, 0, 0), (0, 0, 1), px, (0, -1, 0), WARM2)
     box(mb, x - 8.0, x + 8.0, y - 0.25, y + 0.25, 12.0, 15.2, "172438", top=STEEL_DK)
-    s = "LOKANTA"
-    w = text_w(s, 0.14)
-    text(glow, s, (x - w / 2, fy, 13.0), (1, 0, 0), (0, 0, 1), 0.14, (0, -1, 0), MAGENTA)
     o = mb.build("DECO_ParkStop_pylon", parent=root)
-    g = glow.build("DECO_ParkStop_glow_pylon", parent=root)
     sp = MB()
     box(sp, -1.8, 1.8, -1.8, 1.8, 0.0, 3.6, "1F47B8", top=STEEL_DK, skip=())
     for k, (nx, ny, u) in enumerate(((0, -1, (1, 0, 0)), (1, 0, (0, 1, 0)), (0, 1, (-1, 0, 0)), (-1, 0, (0, -1, 0)))):
@@ -863,7 +818,7 @@ def build_pylon(root):
         o_ = (nx * f - u[0] * 1.2, ny * f - u[1] * 1.2, 0.5)
         text(sp, "P", o_, u, (0, 0, 1), 0.4, (nx, ny, 0), WARM)
     sp.build("DECO_ParkStop_glow_spin", loc=(x, y, 22.0), parent=root)
-    return o, g
+    return o
 
 SUN_EL, SUN_YAW = 9.0, -30.0        # Unity sun Euler (9, -30, 0)
 SUN_DIR = (math.sin(math.radians(SUN_YAW)), math.cos(math.radians(SUN_YAW)))

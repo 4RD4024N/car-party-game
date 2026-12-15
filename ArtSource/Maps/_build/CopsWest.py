@@ -263,36 +263,6 @@ def blob(mb, cx, cy, r, h, seed, cols, sink=0.6):
         mb.face([top[i], top[(i + 1) % n], c], cols[(i + seed) % len(cols)], hint=(0, 0, 1))
 
 
-_glyph = {}
-
-
-def glyphs(s):
-    if s in _glyph:
-        return _glyph[s]
-    cu = bpy.data.curves.new("txt", "FONT")
-    cu.body = s
-    cu.size = 1.0
-    cu.align_x = "CENTER"
-    ob = bpy.data.objects.new("txt", cu)
-    bpy.context.scene.collection.objects.link(ob)
-    bpy.context.view_layer.update()
-    deps = bpy.context.evaluated_depsgraph_get()
-    ev = ob.evaluated_get(deps)
-    me = ev.to_mesh()
-    me.calc_loop_triangles()
-    tris = [[tuple(me.vertices[i].co[:2]) for i in t.vertices] for t in me.loop_triangles]
-    ev.to_mesh_clear()
-    bpy.data.objects.remove(ob)
-    bpy.data.curves.remove(cu)
-    if not tris:
-        raise RuntimeError("no glyphs for " + s)
-    xs = [p[0] for t in tris for p in t]
-    ys = [p[1] for t in tris for p in t]
-    res = (tris, max(xs) - min(xs), max(ys) - min(ys), (min(ys) + max(ys)) / 2.0, (min(xs) + max(xs)) / 2.0)
-    _glyph[s] = res
-    return res
-
-
 class Front:
     """Boxes given along a building's front: v > 0 goes in, v < 0 out to the street; sgn +1: its front faces +y."""
 
@@ -318,19 +288,6 @@ class Front:
         if under:
             self.mb.face([(x0, y0, z0 - th), (x1, y0, z0 - th), (x1, y1, z1 - th), (x0, y1, z1 - th)], under, hint=(0, 0, -1))
             self.mb.face([(x0, y1, z1 - th), (x1, y1, z1 - th), (x1, y1, z1), (x0, y1, z1)], under, hint=(0, self.sgn if v1 < v0 else -self.sgn, 0))
-
-    def text(self, s, xc, zc, size, v, col, maxw=None):
-        tris, w, h, my, mx = glyphs(s)
-        k = size / h
-        if maxw and w * k > maxw:
-            k = maxw / w
-        y = self.Y(v)
-        for t in tris:
-            pts = []
-            for (tx, ty) in t:
-                dx = (tx - mx) * k
-                pts.append((xc - self.sgn * dx, y, zc + (ty - my) * k))
-            self.mb.face(pts, col, hint=(0, self.sgn, 0))
 
     def window(self, xc, zc, w, h, frame=P_CREAM, shut=None):
         hw, hh = w / 2.0, h / 2.0
@@ -365,7 +322,7 @@ def col(x0, x1, y0, y1, z1=8.0, z0=-1.0):
     COL_BOXES.append((min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1), z0 - k, z1 + k))
 
 
-def building(name, x0, x1, yf, sgn, depth, eave, top, wall, wall2, trim, roof=ROOF1, roof2=ROOF2, sign=None, signcol=W_DARK, textcol=P_CREAM,
+def building(name, x0, x1, yf, sgn, depth, eave, top, wall, wall2, trim, roof=ROOF1, roof2=ROOF2,
              floors=1, porch=True, door_w=1.8, balcony=False, stepped=True, windows=True, doorx=None, mb=None, build=True):
     """A false-front town building; its collider takes in the boardwalk so cars catch no kerb."""
     mb = mb or MB()
@@ -408,13 +365,6 @@ def building(name, x0, x1, yf, sgn, depth, eave, top, wall, wall2, trim, roof=RO
     else:
         F.box(x0 - 0.15, x1 + 0.15, -0.3, 0.32, top, top + 0.18, trim, skip=())
     F.box(x0 - 0.1, x1 + 0.1, -0.27, -0.2, pz, pz + 0.16, trim, skip=("k",))
-    sz = (pz + top) / 2.0 + 0.1
-    if sign:
-        sw = w * 0.62
-        F.box(xm - sw / 2, xm + sw / 2, -0.33, -0.2, sz - 0.62, sz + 0.62, signcol, skip=("k",))
-        F.box(xm - sw / 2 - 0.08, xm + sw / 2 + 0.08, -0.36, -0.2, sz + 0.62, sz + 0.7, trim, skip=("k",))
-        F.box(xm - sw / 2 - 0.08, xm + sw / 2 + 0.08, -0.36, -0.2, sz - 0.7, sz - 0.62, trim, skip=("k",))
-        F.text(sign, xm, sz, 0.8, -0.35, textcol, maxw=sw * 0.88)
     dx = doorx if doorx is not None else xm
     F.door(dx, 0.24 if porch else 0.02, door_w, 2.5)
     if windows:
@@ -908,7 +858,7 @@ def build_tunnels():
     c = MB()
     for (x0, x1, y0, y1) in ((-5.0, 25.5, -13.0, 25.0), (25.5, 27.2, -13.5, 25.0), (27.2, 29.6, -15.7, 25.0),
                              (42.4, 69.6, -19.0, -1.4), (42.4, 69.6, 8.4, 25.0), (82.4, 118.0, -19.0, 25.0)):
-        c.box(x0, x1, y0, y1, -1.0, 12.0, IRON)
+        c.box(x0, x1, y0, y1, -1.0, 12.0, IRON, bevel=0)
     c.build("COL_CopsWestMesaCore")
 
     d = MB()
@@ -976,7 +926,6 @@ def build_mine():
     d.build("DECO_CopsWestRails")
 
     mb = MB()
-    sign = MB()
     for t in (TUN_A, TUN_B):
         for (yy, sgn) in ((MESA_S, -1), (MESA_N, 1)):
             F = Front(mb, yy, sgn)
@@ -984,10 +933,6 @@ def build_mine():
                 F.box(x0, x0 + 0.8, -0.5, 0.24, -0.05, TUN_TOP + 0.02, W_DARK, skip=("b", "t", "k"))
                 beam(mb, (x0 + 0.4, F.Y(-2.1), 0.0), (x0 + 0.4, F.Y(-0.5), 3.4), 0.28, W_MID)
             F.box(t[0] - 0.5, t[1] + 0.5, -0.6, 0.22, TUN_TOP - 0.9, TUN_TOP + 0.3, W_MID, top=W_LIGHT, skip=("k", ))
-            xm = (t[0] + t[1]) / 2.0
-            S = Front(sign, yy, sgn)
-            S.box(xm - 2.8, xm + 2.8, -0.72, -0.6, TUN_TOP - 0.82, TUN_TOP + 0.22, W_TAN, skip=("k",))
-            S.text("MADEN", xm, TUN_TOP - 0.3, 0.7, -0.74, BLACK, maxw=4.8)
         for ry, s in ((RAIL_S, 1), (RAIL_N, -1)):
             rx = RAIL_A if t is TUN_A else RAIL_B
             boxf(mb, rx - 1.1, rx + 1.1, ry - 0.25, ry + 0.25, -0.1, 1.2, BARN, top=W_DARK)
@@ -1012,7 +957,6 @@ def build_mine():
         boxf(mb, hx + sx * 0.9 - 0.12, hx + sx * 0.9 + 0.12, hy - 0.5, hy + 0.5, H + 0.3, H + 2.1, W_DARK, skip=("-z",))
     boxf(mb, hx - 2.2, hx + 2.2, hy - 2.2, hy + 2.2, -0.1, 1.1, W_DARK, top=BLACK)
     mb.build("SOLID_CopsWestMine")
-    sign.build("BLD_CopsWestMineSigns")
 
     wheel = MB()
     R = 1.5
@@ -1085,17 +1029,17 @@ SY, NY = -60.0, -38.0
 
 
 def build_town():
-    F, mb = building("x", -104.0, -89.0, SY, 1, 14.0, 4.6, 7.0, P_OCHRE, "8d8770", W_DARK, sign="POSTA", signcol=P_WINE)
+    F, mb = building("x", -104.0, -89.0, SY, 1, 14.0, 4.6, 7.0, P_OCHRE, "8d8770", W_DARK)
     mb.build("BLD_CopsWestPost")
 
-    F, mb = building("x", -78.0, -60.3, SY, 1, 16.0, 7.8, 10.2, P_TEAL, "5e6b3c", P_CREAM, floors=2, sign="OTEL", signcol=W_DARK)
+    F, mb = building("x", -78.0, -60.3, SY, 1, 16.0, 7.8, 10.2, P_TEAL, "5e6b3c", P_CREAM, floors=2)
     F.box(-77.5, -60.8, -0.06, 0.0, 3.9, 4.05, P_CREAM, skip=("k",))
     mb.build("BLD_CopsWestHotel")
 
-    F, mb = building("x", -59.8, -46.0, SY, 1, 15.0, 4.8, 7.4, P_RUST, "9c4f32", P_CREAM, sign="BAKKAL", signcol=P_CREAM, textcol=BLACK)
+    F, mb = building("x", -59.8, -46.0, SY, 1, 15.0, 4.8, 7.4, P_RUST, "9c4f32", P_CREAM)
     mb.build("BLD_CopsWestStore")
 
-    F, mb = building("x", -36.0, -14.0, SY, 1, 18.0, 8.2, 12.0, P_WINE, "6e2330", GOLD2, floors=2, sign="SALOON", signcol=BLACK, textcol=GOLD,
+    F, mb = building("x", -36.0, -14.0, SY, 1, 18.0, 8.2, 12.0, P_WINE, "6e2330", GOLD2, floors=2,
                      balcony=True, door_w=2.6, windows=True)
     for x in (-34.5, -15.5):
         F.box(x - 0.45, x + 0.45, -0.28, -0.2, 7.0, 10.6, GOLD2, skip=("k",))
@@ -1115,17 +1059,13 @@ def build_town():
     br.build("DECO_CopsWestSaloonBracket")
     sg = MB()
     boxf(sg, -1.1, 1.1, -0.05, 0.05, -1.5, -0.3, W_TAN, skip=())
-    SF = Front(sg, 0.05, 1)
-    SF.text("VİSKİ", 0.0, -0.9, 0.5, -0.012, BLACK, maxw=1.8)
-    SK = Front(sg, -0.05, -1)
-    SK.text("VİSKİ", 0.0, -0.9, 0.5, -0.012, BLACK, maxw=1.8)
     beam(sg, (-0.8, 0, -0.3), (-0.8, 0, 0.0), 0.03, IRON, caps=False)
     beam(sg, (0.8, 0, -0.3), (0.8, 0, 0.0), 0.03, IRON, caps=False)
     sg.build("MOV_CopsWestSaloonSign", loc=(-20.0, SY + 1.5, 7.2))
     mk("MK_AXIS_SaloonSign_A", (-21.0, SY + 1.5, 7.2))
     mk("MK_AXIS_SaloonSign_B", (-19.0, SY + 1.5, 7.2))
 
-    F, mb = building("x", -4.0, 14.0, SY, 1, 16.0, 5.2, 8.2, STONE, STONE2, W_DARK, roof=RUST2, roof2=W_DARK, sign="ŞERİF", signcol=P_BLUE, windows=False, door_w=2.0, doorx=5.0)
+    F, mb = building("x", -4.0, 14.0, SY, 1, 16.0, 5.2, 8.2, STONE, STONE2, W_DARK, roof=RUST2, roof2=W_DARK, windows=False, door_w=2.0, doorx=5.0)
     star(mb, F, 5.0, 3.9, 0.85, -0.14, GOLD)
     for xc in (-0.8, 10.8):
         F.window(xc, 1.8, 1.7, 1.5, IRON)
@@ -1146,7 +1086,7 @@ def build_town():
     mk("MK_AXIS_Flag_A", (2.0, SY + 0.3, 13.0))
     mk("MK_AXIS_Flag_B", (2.0, SY + 0.3, 14.0))
 
-    F, mb = building("x", 24.0, 40.0, SY, 1, 15.0, 5.4, 8.6, BRICK, BRICK2, P_CREAM, roof=ROOF2, roof2=W_DARK, sign="BANKA", signcol=W_DARK, textcol=GOLD, porch=False, door_w=2.4)
+    F, mb = building("x", 24.0, 40.0, SY, 1, 15.0, 5.4, 8.6, BRICK, BRICK2, P_CREAM, roof=ROOF2, roof2=W_DARK, porch=False, door_w=2.4)
     for x in (25.6, 29.2, 34.8, 38.4):
         cone(mb, x, SY + 0.8, -0.05, 4.8, 0.34, 0.27, 8, P_CREAM)
     F.box(24.4, 39.6, -1.3, 0.0, 4.8, 5.3, P_CREAM, skip=("k",))
@@ -1174,20 +1114,20 @@ def build_town():
     boxf(mb, 57.55, 58.45, ym - 0.05, ym + 0.05, cz1 + 4.3, cz1 + 4.45, W_DARK, skip=())
     mb.build("BLD_CopsWestChurch")
 
-    F, mb = building("x", -104.0, -92.0, NY, -1, 10.6, 4.4, 6.6, P_SAND, "cfc8b6", W_DARK, sign="BERBER", signcol=W_DARK)
+    F, mb = building("x", -104.0, -92.0, NY, -1, 10.6, 4.4, 6.6, P_SAND, "cfc8b6", W_DARK)
     tube(mb, (-101.5, NY - 2.5, 0.24), (-101.5, NY - 2.5, 2.6), 0.11, 6, RED)
     mb.build("BLD_CopsWestBarber")
-    F, mb = building("x", -84.0, -67.0, NY, -1, 10.6, 5.0, 7.4, BARN, "9c4f32", P_CREAM, sign="YEM", signcol=P_CREAM, textcol=BLACK)
+    F, mb = building("x", -84.0, -67.0, NY, -1, 10.6, 5.0, 7.4, BARN, "9c4f32", P_CREAM)
     F.box(-77.6, -73.4, -0.08, -0.0, 5.3, 6.3, BLACK, skip=("k",))
     mb.build("BLD_CopsWestFeed")
-    F, mb = building("x", -49.0, -36.0, NY, -1, 10.6, 4.6, 6.8, "4a4034", "3a3836", W_LIGHT, sign="TABUTÇU", signcol=BLACK, textcol=P_CREAM)
+    F, mb = building("x", -49.0, -36.0, NY, -1, 10.6, 4.6, 6.8, "4a4034", "3a3836", W_LIGHT)
     mb.build("BLD_CopsWestUndertaker")
-    F, mb = building("x", -30.0, -13.0, NY, -1, 10.6, 4.8, 6.6, W_OLD, W_DARK, W_LIGHT, roof=RUST, roof2=RUST2, sign="DEMİRCİ", signcol=IRON, textcol=FIRE, windows=False, door_w=3.4, doorx=-21.5)
+    F, mb = building("x", -30.0, -13.0, NY, -1, 10.6, 4.8, 6.6, W_OLD, W_DARK, W_LIGHT, roof=RUST, roof2=RUST2, windows=False, door_w=3.4, doorx=-21.5)
     F.quad(-23.0, -20.0, -0.065, 0.3, 2.2, FIRE)
     boxf(mb, -16.8, -15.2, F.Y(8.0), F.Y(6.4), 4.8, 9.4, BRICK, skip=("-z",), top=BLACK)
     mb.build("BLD_CopsWestSmith")
     mk("MK_SMOKE_Smith", (-16.0, F.Y(7.2), 9.6))
-    F, mb = building("x", 18.0, 30.0, NY, -1, 10.6, 4.6, 6.0, W_LIGHT, W_MID, W_DARK, sign="AHIR", signcol=W_DARK, windows=False, door_w=3.0, stepped=False)
+    F, mb = building("x", 18.0, 30.0, NY, -1, 10.6, 4.6, 6.0, W_LIGHT, W_MID, W_DARK, windows=False, door_w=3.0, stepped=False)
     mb.build("BLD_CopsWestStable")
 
     build_water_tower(6.0, -32.0)
@@ -1234,16 +1174,13 @@ def build_water_tower(cx, cy):
     mb.face([(cx + math.cos(2 * math.pi * i / n) * (R + 0.35), cy + math.sin(2 * math.pi * i / n) * (R + 0.35), H + 4.46) for i in range(n)], W_DARK, hint=(0, 0, -1))
     beam(mb, (cx, cy - 3.1, H + 0.5), (cx, cy - 4.3, H - 0.8), 0.22, RUST2)
     tube(mb, (cx - 0.5, cy, H - 0.2), (cx - 0.5, cy, 0.0), 0.12, 6, IRON2, caps=False)
-    S = Front(mb, cy - R - 0.08, -1)
-    S.box(cx - 1.5, cx + 1.5, 0.0, 0.5, H + 2.5, H + 3.5, P_CREAM, skip=("k",))
-    S.text("ALTIN", cx, H + 3.0, 0.62, -0.012, P_WINE, maxw=2.6)
     mb.build("BLD_CopsWestWaterTower")
 
 
 def build_mill():
     x0, x1 = -31.0, -19.0
     yy = river_y(-25.0) - BANK_D + 0.6
-    F, mb = building("x", x0, x1, yy - 7.0, -1, 7.0, 4.6, 6.2, W_LIGHT, W_OLD, W_DARK, roof=ROOF2, roof2=W_DARK, sign="DEĞİRMEN", signcol=W_DARK, porch=False, stepped=False, door_w=2.0)
+    F, mb = building("x", x0, x1, yy - 7.0, -1, 7.0, 4.6, 6.2, W_LIGHT, W_OLD, W_DARK, roof=ROOF2, roof2=W_DARK, porch=False, stepped=False, door_w=2.0)
     mb.build("BLD_CopsWestMill")
     wy = river_y(-25.0) - 9.3
     wheel = MB()
@@ -1417,7 +1354,7 @@ def build_street_dressing():
 
 
 def build_north():
-    F, mb = building("x", -104.0, -84.0, 70.0, -1, 12.0, 5.6, 9.2, BARN, BARN2, P_CREAM, roof=RUST2, roof2=W_DARK, sign="HAYDUT", signcol=W_DARK, porch=False, door_w=4.2, stepped=False)
+    F, mb = building("x", -104.0, -84.0, 70.0, -1, 12.0, 5.6, 9.2, BARN, BARN2, P_CREAM, roof=RUST2, roof2=W_DARK, porch=False, door_w=4.2, stepped=False)
     for x in (-97.5, -90.5):
         F.box(x - 0.08, x + 0.08, -0.06, 0.0, 0.2, 5.0, P_CREAM, skip=("k",))
     mb.build("BLD_CopsWestHideout")
@@ -1556,7 +1493,7 @@ def build_north():
     col(ex - 35.2, ex + 8.0, ry - 1.8, ry + 1.8, 5.8)
     mk("MK_SMOKE_Train", (ex + 4.2, ry, 5.9))
 
-    F, mb = building("x", 84.0, 110.0, 74.0, -1, 10.5, 4.8, 7.6, P_SAND, "cfc8b6", P_WINE, roof=W_DARK, roof2=ROOF2, sign="İSTASYON", signcol=P_WINE, door_w=2.4)
+    F, mb = building("x", 84.0, 110.0, 74.0, -1, 10.5, 4.8, 7.6, P_SAND, "cfc8b6", P_WINE, roof=W_DARK, roof2=ROOF2, door_w=2.4)
     mb.build("BLD_CopsWestDepot")
     wc = MB()
     cone(wc, 87.0, 71.0, -0.05, 4.8, 0.3, 0.22, 7, IRON)
@@ -1572,10 +1509,10 @@ def build_north():
     col(44.9, 49.1, 27.4, 31.1, 3.0)
     col(63.4, 67.1, 27.4, 30.1, 3.0)
 
-    F, mb = building("x", 90.0, 112.0, -40.0, -1, 19.4, 7.0, 11.0, MILL_C, W_OLD, W_DARK, roof=RUST, roof2=RUST2, sign="CEVHER", signcol=W_DARK, porch=False, door_w=4.0)
+    F, mb = building("x", 90.0, 112.0, -40.0, -1, 19.4, 7.0, 11.0, MILL_C, W_OLD, W_DARK, roof=RUST, roof2=RUST2, porch=False, door_w=4.0)
     boxf(mb, 104.0, 106.5, -30.0, -27.5, 7.0, 16.0, BRICK, top=BLACK, skip=("-z",))
     mb.build("BLD_CopsWestStampMill")
-    F, mb = building("x", 98.0, 112.0, -72.0, 1, 11.0, 3.2, 4.8, BRICK2, BRICK, W_DARK, sign="BARUT", signcol=BLACK, textcol=RED, porch=False, door_w=1.6, stepped=False)
+    F, mb = building("x", 98.0, 112.0, -72.0, 1, 11.0, 3.2, 4.8, BRICK2, BRICK, W_DARK, porch=False, door_w=1.6, stepped=False)
     mb.build("BLD_CopsWestPowder")
 
     rk = MB()
@@ -1680,7 +1617,7 @@ def build_falls():
 def build_cols():
     c = MB()
     for (x0, x1, y0, y1, z0, z1) in COL_BOXES:
-        c.box(x0, x1, y0, y1, z0, z1, IRON)
+        c.box(x0, x1, y0, y1, z0, z1, IRON, bevel=0)
     c.build("COL_CopsWestTown")
 
 
@@ -1809,9 +1746,6 @@ def main():
             bad.append(o.name)
     INFO["degenerate"] = bad
     INFO["validate"] = validate()
-    INFO["glyph_tris"] = {k: len(v[0]) for k, v in _glyph.items()}
-    for ch in "SŞIİCÇGĞ":
-        INFO["glyph_tris"]["char " + ch] = len(glyphs(ch)[0])
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")
     for o in bpy.data.objects:

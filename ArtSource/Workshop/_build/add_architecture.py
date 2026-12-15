@@ -104,8 +104,6 @@ for side,endname in [(-1,'Office_End'),(1,'Storage_End')]:
         box('Cabinet door inset',(xx-side*.525,-1.8,2.35),(.025,.74,1.10),'dado',wall)
         for zz in [2.17,2.5]:box('Electrical cabinet handle',(xx-side*.55,-2.04,zz),(.04,.05,.18),'silver',wall)
         pipe('Panel supply conduit',[(xx-side*.32,-1.8,2.96),(xx-side*.32,-1.8,3.86)],.035,'silver',wall)
-        box('Safety sign backing',(xx-side*.30,-6.9,2.9),(.07,.8,.48),'yellow',wall)
-        side_label('Safety instruction','SAFETY\nFIRST',xx-side*.345,-6.9,2.9,.12,side,wall,'steel')
     else:
         box('Extractor duct',(xx-side*.45,1.2,5.55),(.62,11.0,.55),'duct',wall)
         for yy in [-3.9,-1.2,1.5,4.2,6.6]:
@@ -124,8 +122,6 @@ for side,endname in [(-1,'Office_End'),(1,'Storage_End')]:
         for yy in [2.4,2.8,3.2,3.6]:
             beam('Stored pry bar',(xx-side*.36,yy,1.55),(xx-side*.36,yy,2.35),.045,'silver',wall)
             ring('Tool hook',(xx-side*.4,yy,2.4),.07,.045,.03,'steel',wall,'X',16)
-        box('Extraction warning backing',(xx-side*.30,-6.65,2.85),(.07,1.0,.52),'yellow',wall)
-        side_label('Extraction warning','AIR / EXTRACT',xx-side*.345,-6.65,2.85,.105,side,wall,'steel')
 
 # roof slices: forward roof and fascia only occlude light
 for i in range(1,5):

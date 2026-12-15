@@ -13,8 +13,6 @@ for node in tree.body:
 materials = {m for o in scene.objects if o.type in ('MESH', 'FONT') for m in o.data.materials}
 mnode = next(n for n in tree.body if isinstance(n, ast.Assign) and any(isinstance(t,ast.Name) and t.id=='M' for t in n.targets))
 M = {k.value: next(m for m in materials if m.name.startswith('WS_'+v.args[0].value)) for k,v in zip(mnode.value.keys,mnode.value.values)}
-for name, y in [('Header sign',4.68),('Workshop title',4.54),('Workshop subtitle',4.53)]:
-    o=next(o for o in scene.objects if o.name==name); o.location.y=y
 for idx in [0,2]:
     st=next(o for o in scene.objects if o.name=='Station_%02d'%(idx+1))
     x=-1.7
@@ -43,12 +41,7 @@ for o in scene.objects:
     if o.name.startswith(('Pendant shade','Pendant diffuser')): o.location.z+=.85
     if o.name.startswith('Lamp cable'):
         o.location.z+=.425; o.scale.z=.30
-for name in ['Header sign','Workshop title','Workshop subtitle']:scene.objects[name].location.z-=.65
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'WarmWorkshop_04.blend'),copy=True)
-# branding on the front crossbeam, readable in both cameras
-for name,y,z in [('Header sign',-3.72,6.8),('Workshop title',-3.87,6.7),('Workshop subtitle',-3.88,6.36)]:
-    scene.objects[name].location.y=y
-    scene.objects[name].location.z=z
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'WarmWorkshop_04.blend'),copy=True)
 import json
 report_path=ROOT/'design_report.json'

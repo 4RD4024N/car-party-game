@@ -17,15 +17,12 @@ for i,o in enumerate(sorted([o for o in s.objects if o.name.startswith('Neighbou
  for dx in [-w/2+.4,w/2-.4]:box('City_FacadePier',(x+dx,y+d/2+.09,z),(.35,.18,h),pave)
  box('City_RooftopPlant',(x+2,y,top+.75),(3,2,1.2),trim)
  box('City_ShopBand',(x,y+d/2+.15,-5.6),(w-.6,.18,1),teal if i%2 else trim)
- text('City_ShopName',['MARKET','OFIS','KAFE'][i%3],(x,y+d/2+.27,-5.8),.45,white,(math.pi/2,0,math.pi))
 for o in list(s.objects):
  if o.name.startswith('Neighbour_Window') and rng.random()<.22:
   for slot in o.material_slots:slot.link='OBJECT';slot.material=warm
 box('City_MallBody',(22.5,43,2),(91,30,20),stone)
 for x in range(-20,68,6):box('City_MallPanelJoint',(x,27.92,4),(.10,.1,15),trim)
 box('City_MallGlazing',(22.5,27.8,9),(85,.15,3.2),glass)
-box('City_MallBrandPanel',(22.5,27.55,14),(26,.25,4),teal)
-text('City_MallBrand','N O V A',(22.5,27.38,13.2),2.2,white)
 for x in [-12,4,42,58]:box('City_MallVent',(x,40,12.9),(5,4,1.8),trim)
 # service road 8 m below the playing floor
 for y in [-76,-94]:box('City_Sidewalk',(22.5,y,-7.82),(180,3.2,.36),pave)

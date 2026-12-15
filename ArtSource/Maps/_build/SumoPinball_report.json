@@ -1,9 +1,9 @@
 {
  "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\SumoPinball.fbx",
- "tris_total": 34866,
- "tris_table": 22703,
- "tris_arcade": 12163,
- "objects": 105,
+ "tris_total": 31534,
+ "tris_table": 20215,
+ "tris_arcade": 11319,
+ "objects": 104,
  "by_prefix": {
   "BRK": {
    "objects": 6,
@@ -23,11 +23,11 @@
   },
   "DECO": {
    "objects": 25,
-   "tris": 21801
+   "tris": 19071
   },
   "DMD": {
    "objects": 3,
-   "tris": 580
+   "tris": 386
   },
   "FLIP": {
    "objects": 2,
@@ -42,8 +42,8 @@
    "tris": 32
   },
   "LIT": {
-   "objects": 24,
-   "tris": 1828
+   "objects": 23,
+   "tris": 1420
   },
   "PERSON": {
    "objects": 6,
@@ -81,15 +81,15 @@
   "CAP_SumoPinballBumper_3": 224,
   "CAP_SumoPinballBumper_4": 224,
   "COL_SumoPinballDrain": 12,
-  "DECO_SumoPinballApronTrim": 1080,
+  "DECO_SumoPinballApronTrim": 196,
   "DECO_SumoPinballArcade_lamps": 252,
-  "DECO_SumoPinballArcade_machines": 4672,
-  "DECO_SumoPinballArcade_room": 238,
-  "DECO_SumoPinballArt_lampmarks": 74,
-  "DECO_SumoPinballArt_marks": 598,
+  "DECO_SumoPinballArcade_machines": 4670,
+  "DECO_SumoPinballArcade_room": 236,
+  "DECO_SumoPinballArt_lampmarks": 8,
+  "DECO_SumoPinballArt_marks": 412,
   "DECO_SumoPinballArt_paint": 246,
-  "DECO_SumoPinballArt_print": 1172,
-  "DECO_SumoPinballCabinet": 2006,
+  "DECO_SumoPinballArt_print": 1036,
+  "DECO_SumoPinballCabinet": 1392,
   "DECO_SumoPinballDomeTrim": 224,
   "DECO_SumoPinballDrain": 580,
   "DECO_SumoPinballGlow_apron": 72,
@@ -98,15 +98,15 @@
   "DECO_SumoPinballGlow_drain": 12,
   "DECO_SumoPinballGlow_field": 214,
   "DECO_SumoPinballGlow_head": 16,
-  "DECO_SumoPinballGlow_machines": 1688,
-  "DECO_SumoPinballGlow_room": 861,
+  "DECO_SumoPinballGlow_machines": 1548,
+  "DECO_SumoPinballGlow_room": 161,
   "DECO_SumoPinballGlow_tower": 40,
   "DECO_SumoPinballHead": 690,
   "DECO_SumoPinballPlastics": 248,
   "DECO_SumoPinballPlunger": 544,
   "DECO_SumoPinballRamps": 1732,
   "DECO_SumoPinballShelf": 1080,
-  "DMD_SumoPinball_1": 204,
+  "DMD_SumoPinball_1": 10,
   "DMD_SumoPinball_2": 136,
   "DMD_SumoPinball_3": 240,
   "FLIP_SumoPinballFlipper_L": 244,
@@ -129,7 +129,6 @@
   "LIT_SumoPinballLane_1": 14,
   "LIT_SumoPinballLane_2": 14,
   "LIT_SumoPinballLane_3": 14,
-  "LIT_SumoPinballMarquee": 408,
   "LIT_SumoPinballOrbit_a": 21,
   "LIT_SumoPinballOrbit_b": 18,
   "LIT_SumoPinballOrbit_c": 18,
