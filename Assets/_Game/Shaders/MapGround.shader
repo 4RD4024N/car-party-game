@@ -108,12 +108,12 @@ Shader "CarParty/Map Ground"
             if (isGround)
             {
                 half3 colour = lerp(flat, ground.rgb, _Unify * (kind < 1.5 ? level : 1.0));
-                float patches = smoothstep(0.38, 0.68, MapFbm(slant / max(_MacroSize, 0.01)));
+                float patches = smoothstep(0.38, 0.68, MapFbm(slant / max(_MacroSize, 0.01)) + MapVoronoiStep(slant / max(_MacroSize * 0.3, 0.01) + 3.3) * 0.07);
                 float drift = MapNoise(slant / max(_MacroSize * 2.7, 0.01) + 5.7) - 0.5;
                 colour *= lerp(half3(1, 1, 1), _MacroColor.rgb, patches * _MacroAmount) * (1.0 + drift * 0.2 * _MacroAmount);
                 if (sand)
                 {
-                    float over = p.y - _WetLevel + (MapNoise(q * 0.9) - 0.5) * 0.6 * _WetBand;
+                    float over = p.y - _WetLevel + ((MapNoise(q * 0.9) - 0.5) * 0.6 + MapVoronoiStep(q * 1.3 + 6.1) * 0.25) * _WetBand;
                     wet = 1.0 - smoothstep(_WetBand * 0.3, _WetBand, over);
                     colour = lerp(colour, colour * _WetColor.rgb, wet);
                 }

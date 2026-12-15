@@ -70,7 +70,7 @@ float3 RaceRockColour(float3 p, float3 n, float fine, float mid, out float heigh
 float RaceSnow(float3 p, float3 n, float wob)
 {
     float above = smoothstep(_SnowLine - 8.0, _SnowLine + 8.0, p.y + (MapFbm(p.xz * 0.02) - 0.5) * 26.0);
-    float level = smoothstep(0.6, 0.86, n.y + (wob - 0.5) * 0.3);
+    float level = smoothstep(0.6, 0.86, n.y + (wob - 0.5) * 0.3 + MapVoronoiStep(p.xz * 0.7 + 4.1) * 0.08);
     float drift = smoothstep(0.35, 0.6, MapFbm(p.xz * 0.07 + 9.0) * 0.8 + above * 0.45);
     return saturate(above * level * drift) * _Snow;
 }

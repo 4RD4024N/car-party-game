@@ -178,7 +178,7 @@ Shader "CarParty/Worn Road"
             half3 drawnEarth = _DirtColor.rgb * (0.78 + 0.44 * clod) * (0.9 + 0.2 * MapNoise(w * 2.7 + 2.0));
             earth = _Drawn > 0.5 ? drawnEarth : earth;
             float ragged = (Fbm(m * float2(0.9, 0.25) + 11.0) - 0.5) * 2 * _EdgeRagged;
-            float crumbs = Noise(m * 3.1) * 0.35 * _EdgeRagged;
+            float crumbs = (Noise(m * 3.1) * 0.35 + MapVoronoiStep(w * 1.8 + 2.7) * 0.3) * _EdgeRagged;
             float intoRoad = edge + (ragged + crumbs) * _EdgeEarth;
             float earthy = 1 - smoothstep(_EdgeEarth * 0.35, _EdgeEarth, intoRoad);
             float dust = smoothstep(0.62, 0.9, Fbm(m * 0.12 + 50.0)) * _Dust * 0.6;

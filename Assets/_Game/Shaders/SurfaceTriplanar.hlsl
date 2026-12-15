@@ -47,18 +47,36 @@ void TapAt(float2 uv, float2 dx, float2 dy, float index, bool asDetail, half3 fl
     n = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceNormal, sampler_SurfaceAlbedo, uv, index, dx, dy).rg * 2 - 1;
 }
 
-// breaks up tiling with shifted variants (Quilez's "texture repetition"); off for bricks, planks
+// the two nearest voronoi cells of p (their ids) and how far p is from the wall between them (F2 - F1)
+void SurfaceCells(float2 p, out float2 near, out float2 next, out float wall)
+{
+    float2 i = floor(p), f = frac(p);
+    float best = 8, second = 8;
+    near = i; next = i;
+    [unroll] for (int y = -1; y <= 1; y++)
+    [unroll] for (int x = -1; x <= 1; x++)
+    {
+        float2 cell = i + float2(x, y);
+        float2 to = float2(x, y) + .1 + .8 * float2(SurfaceHash(cell), SurfaceHash(cell + 41.3)) - f;
+        float d = dot(to, to);
+        if (d < best) { second = best; next = near; best = d; near = cell; }
+        else if (d < second) { second = d; next = cell; }
+    }
+    wall = sqrt(second) - sqrt(best);
+}
+
+// breaks up tiling: each voronoi cell (about 1.7 tiles) shows its own shifted copy, mixed with the neighbour's near the wall
+// so no straight seam or repeat grid shows; off for bricks, planks
 void Tap(float2 uv, float2 dx, float2 dy, float index, bool asDetail, bool vary, half3 flat, out half3 color, out half2 ms, out half3 tn)
 {
-    float blend = 0;
+    float wall = 1;
     float2 offA = 0, offB = 0;
     if (vary)
     {
-        float k = SurfaceNoise(uv * .27) * 7;
-        float i = floor(k);
-        blend = frac(k);
-        offA = sin(float2(3, 7) * i);
-        offB = sin(float2(3, 7) * (i + 1));
+        float2 near, next;
+        SurfaceCells(uv * .6, near, next, wall);
+        offA = float2(SurfaceHash(near + 7.7), SurfaceHash(near + 19.1)) * 8;
+        offB = float2(SurfaceHash(next + 7.7), SurfaceHash(next + 19.1)) * 8;
     }
     half4 m; half2 n;
     TapAt(uv + offA, dx, dy, index, asDetail, flat, color, m, n);
@@ -66,8 +84,8 @@ void Tap(float2 uv, float2 dx, float2 dy, float index, bool asDetail, bool vary,
     {
         half3 colorB; half4 mB; half2 nB;
         TapAt(uv + offB, dx, dy, index, asDetail, flat, colorB, mB, nB);
-        // darker one wins at the edge, not a straight wipe
-        float t = smoothstep(.2, .8, blend - .1 * dot(color - colorB, half3(1, 1, 1)));
+        // half and half on the wall, the darker copy leaning in, so the cell edge wanders rather than wipes
+        float t = saturate(.5 - wall * 1.6 - .15 * dot(color - colorB, half3(1, 1, 1)));
         color = lerp(color, colorB, t);
         m = lerp(m, mB, t);
         n = lerp(n, nB, t);

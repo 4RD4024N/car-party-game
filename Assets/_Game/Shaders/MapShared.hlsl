@@ -69,6 +69,31 @@ float MapCrack(float2 p)
     return wall;
 }
 
+// voronoi cells for ragged, chunky edges: x 0..1 random per cell, y how far in from the cell's wall (F2 - F1, 0 on the wall)
+float2 MapVoronoi(float2 p)
+{
+    float2 i = floor(p), f = frac(p);
+    float best = 8.0, second = 8.0;
+    float2 home = 0;
+    [unroll] for (int y = -1; y <= 1; y++)
+    [unroll] for (int x = -1; x <= 1; x++)
+    {
+        float2 cell = float2(x, y);
+        float2 to = cell + 0.1 + 0.8 * MapHash22(i + cell) - f;
+        float d = dot(to, to);
+        if (d < best) { second = best; best = d; home = cell; }
+        else if (d < second) second = d;
+    }
+    return float2(MapHash21(i + home + 19.7), sqrt(second) - sqrt(best));
+}
+
+// a threshold pushed in or out cell by cell (±1), eased at the walls so neighbouring chunks don't step
+float MapVoronoiStep(float2 p)
+{
+    float2 v = MapVoronoi(p);
+    return (v.x * 2.0 - 1.0) * smoothstep(0.0, 0.25, v.y);
+}
+
 #ifdef CARPARTY_MAP_DEPTH_PASSES
 struct MapDepthAttributes
 {

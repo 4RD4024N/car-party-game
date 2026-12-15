@@ -223,6 +223,9 @@ Shader "CarParty/Race Terrain"
                     float3 n = normalize(input.normalWS);
                 #endif
                 float2 splatUV = (uv * (_Control_TexelSize.zw - 1.0) + 0.5) * _Control_TexelSize.xy;
+                // the paint read through voronoi cells up to a texel aside: borders between grounds break into chunks, not bilinear blobs
+                float2 chunk = float2(MapVoronoiStep(p.xz * 0.45 + 1.3), MapVoronoiStep(p.xz * 0.45 + 7.9));
+                splatUV += chunk * _Control_TexelSize.xy * 0.8;
                 float3 paint = SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV).rgb;
 
                 float fp = RaceFootprint(p);
@@ -237,7 +240,7 @@ Shader "CarParty/Race Terrain"
                 float3 rock = RaceRockColour(p, n, fine, mid, hr);
 
                 // the paint is coarse (one texel is metres): a steep pixel shows rock whatever it says
-                float steep = smoothstep(0.66, 0.45, n.y + (MapNoise(w * 0.15) - 0.5) * 0.16);
+                float steep = smoothstep(0.66, 0.45, n.y + (MapNoise(w * 0.15) - 0.5) * 0.16 + chunk.x * 0.05);
                 paint.b = max(paint.b, steep * _SlopeRock);
                 float3 s = paint + float3(hg, hd, hr) * 0.4;
                 float top = max(s.x, max(s.y, s.z));

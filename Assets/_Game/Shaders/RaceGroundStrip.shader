@@ -98,8 +98,10 @@ Shader "CarParty/Race Ground Strip"
                     float3 grass = RaceGrassColour(w, fine, mid, hg);
                     float3 dirt = RaceDirtColour(w, fine, mid, hd);
                     // bald and rutted where wheels drop off the road, fewer further out
-                    float worn = smoothstep(0.55, 0.75, MapFbm(float2(along * 0.06, across * 0.3 + 2.0)) + hg * 0.15);
-                    worn *= (1.0 - smoothstep(1.0, 3.5, beyond)) * _Worn;
+                    // in clods (voronoi), so the bare patches end in broken edges, not blobs
+                    float clods = MapVoronoiStep(w * 1.4 + 8.1);
+                    float worn = smoothstep(0.55, 0.75, MapFbm(float2(along * 0.06, across * 0.3 + 2.0)) + hg * 0.15 + clods * 0.1);
+                    worn *= (1.0 - smoothstep(1.0, 3.5, beyond + clods * 0.7)) * _Worn;
                     albedo = lerp(grass, dirt, worn);
                     smoothness = lerp(0.1, 0.12, worn);
                     occlusion = 1.0 - 0.15 * (1.0 - hg) * mid;

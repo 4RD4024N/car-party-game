@@ -166,6 +166,8 @@ Shader "CarParty/Combat Dirt"
                 albedo = lerp(albedo, _RockColor.rgb * (0.72 + 0.4 * toneA), stones * 0.7);
 
                 float ragged = (MapFbm(float2(along * 0.22, sign(middle) * 4.0 + edge * 0.5)) - 0.5) * 1.7 + (MapNoise(w * 2.3) - 0.5) * 0.5;
+                // the edge breaks in clods, not only in waves
+                ragged += MapVoronoiStep(w * 1.6 + 5.3) * 0.45;
                 float in01 = _EdgeReach > 0.01 ? smoothstep(0.1, 0.8, edge / _EdgeReach + ragged * 0.6) : 1.0;
                 in01 = _Shoulder > 0.5 ? 0.0 : _Seam > 0.5 ? 1.0 : in01;
                 albedo = lerp(land, albedo, in01);
