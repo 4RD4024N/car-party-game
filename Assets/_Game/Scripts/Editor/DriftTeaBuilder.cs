@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using CarParty.Fx;
 using CarParty.Modes;
+using CarParty.Surfaces;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -21,7 +22,7 @@ namespace CarParty.EditorTools
     public static class DriftTeaBuilder
     {
         /// <summary>Raise to force a rebuild.</summary>
-        const int Version = 2; // 2: dry road, no drizzle, track palette
+        const int Version = 3; // 2: dry road, no drizzle, track palette; 3: the kit (Black Sea trees, homesteads, tea works, rocks)
         static readonly Vector3 Center = new(-1400f, 300f, -2600f);
         const string ScenesFolder = "Assets/_Game/Scenes/Maps";
         const string Folder = "Assets/_Game/Art/Drift/TeaGenerated";
@@ -38,7 +39,25 @@ namespace CarParty.EditorTools
             ("DriftTeaTerrace", new Vector3(3f, 1.2f, 10f)), ("DriftTeaTerraceLow", new Vector3(3f, 1.2f, 10f)), ("DriftTeaWall", new Vector3(0.85f, 2.25f, 10f)),
             ("DriftTeaHut", new Vector3(6.4f, 5.4f, 5.4f)), ("DriftTeaCable", new Vector3(2.2f, 9f, 0.9f)), ("DriftTeaCableStation", new Vector3(7f, 6f, 7f)),
             ("DriftTeaSack", new Vector3(0.9f, 2.2f, 0.9f)), ("DriftTeaVillage", new Vector3(150f, 46f, 90f)), ("DriftTeaStall", new Vector3(6f, 4.2f, 4f)),
+            // the kit, real size (DriftTeaKitNature, DriftTeaKitBuild and DriftTeaKitProp.py; sizes from their reports)
+            K("SpruceTall", 6f, 18f, 6f), K("SpruceTallLow", 6f, 18f, 6f), K("SpruceMid", 4.4f, 11f, 4.4f), K("SpruceMidLow", 4.4f, 11f, 4.4f),
+            K("SpruceYoung", 2.8f, 5.5f, 2.8f), K("SpruceYoungLow", 2.8f, 5.5f, 2.8f), K("AlderA", 6f, 13f, 6f), K("AlderALow", 6f, 13f, 6f),
+            K("AlderB", 5.6f, 9.5f, 5.6f), K("AlderBLow", 5.6f, 9.5f, 5.6f), K("Chestnut", 11f, 12f, 11f), K("ChestnutLow", 11f, 12f, 11f),
+            K("Hazel", 4.2f, 3.6f, 4.2f), K("HazelLow", 4.2f, 3.6f, 4.2f), K("TeaBush", 1.1f, 0.9f, 1.1f), K("TeaRowEnd", 3f, 1.2f, 2.5f),
+            K("Rhododendron", 2.6f, 2f, 2.4f), K("Fern", 1.5f, 0.8f, 1.5f), K("BoulderS", 1.5f, 1f, 1.3f), K("BoulderL", 3f, 2.1f, 2.6f),
+            K("Cascade", 6f, 3.4f, 4.5f),
+            K("Serender", 4f, 6f, 4f), K("House", 8.6f, 8f, 7.8f), K("WeighShed", 6f, 4f, 4f), K("Bridge", 4.5f, 7.5f, 26f),
+            K("WallCornerOut", 1.5f, 2.25f, 1.5f), K("WallCornerIn", 2.22f, 2.25f, 2.22f), K("WallEndA", 0.85f, 2.25f, 2f), K("WallEndB", 0.85f, 2.25f, 2f),
+            K("Fence", 0.2f, 1.25f, 4f), K("FencePost", 0.2f, 1.25f, 0.2f), K("Gate", 0.9f, 2.9f, 4f), K("Fountain", 1.5f, 2f, 0.8f),
+            K("Factory", 40f, 18f, 25f),
+            K("Basket", 0.6f, 0.75f, 0.45f), K("BasketFull", 0.6f, 0.92f, 0.45f), K("SackPile", 2.03f, 1.2f, 1.52f), K("Rail", 1f, 0.7f, 4f),
+            K("RailEnd", 0.6f, 1f, 1f), K("Cart", 0.9f, 1.09f, 2.4f), K("Crate", 0.8f, 0.55f, 0.55f), K("CrateStack", 1.69f, 0.99f, 0.69f),
+            K("Table", 1.1f, 1.02f, 1.91f), K("Bench", 2f, 0.92f, 0.7f), K("Milestone", 0.44f, 0.72f, 0.28f), K("Tarp", 4f, 0.4f, 3f),
+            K("Hay", 2f, 2.6f, 2f), K("Logs", 2f, 1.05f, 0.8f), K("Barrel", 0.62f, 0.99f, 0.62f), K("HoseReel", 0.72f, 0.84f, 0.97f),
         };
+
+        const string KitPrefix = "DriftTeaKit";
+        static (string, Vector3) K(string name, float width, float height, float length) => (KitPrefix + name, new Vector3(width, height, length));
 
         static string ModelPath(string key) => $"{Models}/{key}.fbx";
 
@@ -77,7 +96,7 @@ namespace CarParty.EditorTools
         {
             if (Parts.Any(p => !File.Exists(ModelPath(p.key))))
             {
-                Debug.LogError("[CarParty] Art/Arenas/DriftTea*.fbx are missing: run ArtSource/Maps/_build/DriftTea.py in Blender first.");
+                Debug.LogError("[CarParty] Art/Arenas/DriftTea*.fbx are missing: run ArtSource/Maps/_build/DriftTea.py and DriftTeaKit*.py in Blender first.");
                 return;
             }
             // models first, so a broken import leaves the scene as it was
@@ -107,10 +126,18 @@ namespace CarParty.EditorTools
             // paddock and banks first: they tell the land where to stay flat
             Paddock(root, track, road, land, kit, look, baked);
             Trackside(root, track, road, land);
+            Vector2 hillFoot = new(-215f, 190f), hillTop = new(-430f, 370f);
+            // before the hill cable: its top station stands in the factory's yard
+            Factory(root, hillFoot, hillTop, land, baked);
             Cableway(root, "Infield cable line", new Vector2(-70f, -30f), new Vector2(-30f, 75f), 3, land, kit, look, baked);
-            Cableway(root, "Hill cable line", new Vector2(-215f, 190f), new Vector2(-430f, 370f), 6, land, kit, look, baked);
+            Cableway(root, "Hill cable line", hillFoot, hillTop, 6, land, kit, look, baked);
             Villages(root, land, look, baked);
             Huts(root, track, road, land, look, baked);
+            // the kit's dressing levels its own yards and keeps rows and trees off them, so it comes before the terrain
+            Homesteads(root, track, road, land, baked);
+            TeaWorks(root, road, land, baked);
+            Wilds(root, track, road, land, baked);
+            Milestones(root, track, road, land, baked);
             BuildTerrain(root, land, look, baked);
             Horizon(root, kit, look);
             Fog(root, land);
@@ -157,6 +184,19 @@ namespace CarParty.EditorTools
             public readonly List<Vector3> vertices = new(), normals = new();
             public readonly List<Vector2> uvs = new();
             public readonly List<int> triangles = new();
+            Bounds? bounds;
+
+            public Bounds Bounds
+            {
+                get
+                {
+                    if (bounds.HasValue) return bounds.Value;
+                    var b = new Bounds(vertices[0], Vector3.zero);
+                    foreach (var v in vertices) b.Encapsulate(v);
+                    bounds = b;
+                    return b;
+                }
+            }
 
             public Mesh Fresh(string name)
             {
@@ -175,6 +215,8 @@ namespace CarParty.EditorTools
         {
             public readonly Material palette;
             public readonly Part terrace, terraceLow, wall, hut, pylon, station, sack, village, stall;
+            // by name without the prefix; not placed yet: TeaRowEnd, WallCornerOut, WallCornerIn
+            public readonly Dictionary<string, Part> kit = new();
 
             public Baked(Material palette)
             {
@@ -188,6 +230,11 @@ namespace CarParty.EditorTools
                 sack = Bake("DriftTeaSack", hangFromTop: true);
                 village = Bake("DriftTeaVillage");
                 stall = Bake("DriftTeaStall");
+                // wall pieces share the wall tile's section, the cart is modelled riding its rail
+                foreach (var (key, _) in Parts)
+                    if (key.StartsWith(KitPrefix))
+                        kit[key.Substring(KitPrefix.Length)] = Bake(key, feet: key.Contains("KitWall") ? -0.4f : key.EndsWith("KitCart") ? 0.46f : 0f,
+                            courseFaceAtZero: key.Contains("KitWallEnd"));
             }
 
             static Part Bake(string key, float feet = 0f, bool courseFaceAtZero = false, bool hangFromTop = false)
@@ -265,6 +312,33 @@ namespace CarParty.EditorTools
             kit.Add(mesh);
             modelMeshes[part] = mesh;
             return mesh;
+        }
+
+        // a kit part; with a ground it is solid, a box over its bounds drawn in by fit
+        static GameObject Prop(Transform parent, Baked baked, string name, Vector3 at, float yaw, string ground = null, float scale = 1f, float fit = 0.9f,
+            bool shadows = true)
+        {
+            var part = baked.kit[name];
+            var go = Place(parent, name, part, Kit.Current, baked.palette, at, yaw, scale == 1f ? (Vector3?)null : Vector3.one * scale, shadows);
+            if (ground == null) return go;
+            Hull(go, part, fit);
+            DriveSurfaceTag.Set(go, DriveGround(ground));
+            return go;
+        }
+
+        static void Hull(GameObject go, Part part, float fit)
+        {
+            var box = go.AddComponent<BoxCollider>();
+            box.center = part.Bounds.center;
+            box.size = Vector3.Scale(part.Bounds.size, new Vector3(fit, 1f, fit));
+        }
+
+        static DriveSurface DriveGround(string name)
+        {
+            var surface = DriveSurfaceRegistry.Instance.Find(name);
+            if (!surface || !EditorUtility.IsPersistent(surface))
+                Debug.LogError($"[CarParty] {Course.Scene}: no {name} drive surface asset (Car Party → Surfaces → Create Drive Surface Assets).");
+            return surface;
         }
 
         sealed class Look
@@ -525,6 +599,11 @@ namespace CarParty.EditorTools
             public readonly List<(Vector2 centre, Vector2 half, float yaw)> flats = new();
             public readonly List<(Vector2 centre, float radius)> reserved = new();
             public readonly List<(Vector2 a, Vector2 b)> corridors = new();
+            // yards levelled after the terraces are shaped
+            public readonly List<(Vector2 centre, float radius, float blend, float level)> pads = new();
+            public readonly List<(Vector2 at, float yaw)> huts = new();
+            // cable stations, with the way their line runs on
+            public readonly List<(Vector2 at, Vector2 along)> stations = new();
             public readonly (Vector2 centre, float radius, float level)[] hilltops =
             {
                 (new Vector2(50f, 430f), 92f, 62.4f + Step * 0.3f),
@@ -626,8 +705,52 @@ namespace CarParty.EditorTools
                 float amount = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(TeaReach - 40f, TeaReach + 50f, (p - middle).magnitude));
                 float stepped = Mathf.Lerp(wild, Terrace(wild), amount);
                 float rise = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(road.verge + 1f, road.verge + 46f, d));
-                float h = Mathf.Lerp(bed, stepped, rise);
-                return Mathf.Lerp(h, bed, Flatness(p));
+                float h = Mathf.Lerp(Mathf.Lerp(bed, stepped, rise), bed, Flatness(p));
+                foreach (var (centre, radius, blend, level) in pads)
+                {
+                    float far = (p - centre).magnitude;
+                    if (far < radius + blend) h = Mathf.Lerp(level, h, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(radius, radius + blend, far)));
+                }
+                return h;
+            }
+
+            // a level yard; rows and trees stay off it
+            public void Level(Vector2 centre, float radius, float blend, float level)
+            {
+                pads.Add((centre, radius, blend, level));
+                reserved.Add((centre, radius + 1f));
+            }
+
+            public (float low, float high) Span(Vector2 p, float radius)
+            {
+                float low = Height(p), high = low;
+                for (int k = 0; k < 16; k++)
+                {
+                    float a = k * Mathf.PI / 4f, h = Height(p + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (k < 8 ? radius : radius * 0.5f));
+                    low = Mathf.Min(low, h);
+                    high = Mathf.Max(high, h);
+                }
+                return (low, high);
+            }
+
+            public bool Clear(Vector2 p, float reach)
+            {
+                foreach (var (centre, radius) in reserved)
+                    if ((p - centre).magnitude < radius + reach) return false;
+                return true;
+            }
+
+            // free ground: reach metres all round stay off the road's side (fromRoad from its middle), the flats, the cables and everything reserved
+            public bool Open(Vector2 p, float reach, float fromRoad)
+            {
+                if (Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) > Size * 0.5f - reach - 20f) return false;
+                if (DistanceToRoad(p) < fromRoad + reach || !Clear(p, reach) || InCorridor(p, reach + 4f) || Flatness(p) > 0.02f) return false;
+                for (int k = 0; k < 8; k++)
+                {
+                    float a = k * Mathf.PI / 4f;
+                    if (Flatness(p + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * reach) > 0.02f) return false;
+                }
+                return true;
             }
 
             public static float Terrace(float h)
@@ -1040,11 +1163,19 @@ namespace CarParty.EditorTools
                 // TeaPrototype first: its near look draws above 5% of screen height (~180 m)
                 new() { kind = "tea", prefab = PrefabLod(folder, "TeaRow", baked.terrace.Fresh("TeaRow"), baked.terraceLow.Fresh("TeaRowLow"), 0.05f, 0.004f, baked.palette) },
             };
+            // the kit's Black Sea trees, real size, each with its far look
+            foreach (var (name, kind, nearUntil) in new[]
+                     {
+                         ("SpruceTall", "spruce", 0.08f), ("SpruceMid", "spruce", 0.08f), ("SpruceYoung", "sapling", 0.08f), ("AlderA", "alder", 0.09f),
+                         ("AlderB", "alder", 0.09f), ("Chestnut", "chestnut", 0.09f), ("Hazel", "hazel", 0.06f),
+                     })
+                list.Add(new Plant { kind = kind, prefab = PrefabLod(folder, "Kit" + name, baked.kit[name].Fresh(name), baked.kit[name + "Low"].Fresh(name + "Low"), nearUntil, 0.012f, baked.palette) });
+            // the code-made trees are not planted here any more; the lobby and the park maps still take these prefabs
             for (int k = 0; k < 3; k++)
-                list.Add(new Plant { kind = "round", prefab = PrefabLod(folder, $"Alder{k}", RoundTree(k, true), RoundTree(k, false), 0.09f, 0.012f, look.Bark, k == 1 ? look.LeavesDark : look.Leaves) });
+                PrefabLod(folder, $"Alder{k}", RoundTree(k, true), RoundTree(k, false), 0.09f, 0.012f, look.Bark, k == 1 ? look.LeavesDark : look.Leaves);
             for (int k = 0; k < 2; k++)
-                list.Add(new Plant { kind = "spruce", prefab = PrefabLod(folder, $"Spruce{k}", SpruceMesh(k), SpruceLowMesh(k), 0.08f, 0.012f, look.Bark, look.Spruce) });
-            list.Add(new Plant { kind = "hazel", prefab = PrefabLod(folder, "Hazel", Shrub(), RoundTree(7, false), 0.06f, 0.012f, look.Bark, look.Leaves) });
+                PrefabLod(folder, $"Spruce{k}", SpruceMesh(k), SpruceLowMesh(k), 0.08f, 0.012f, look.Bark, look.Spruce);
+            PrefabLod(folder, "Hazel", Shrub(), RoundTree(7, false), 0.06f, 0.012f, look.Bark, look.Leaves);
             return list;
         }
 
@@ -1248,20 +1379,29 @@ namespace CarParty.EditorTools
                 float r = (p - land.middle).magnitude;
                 float grove = Land.Grove(p);
                 double roll = random.NextDouble();
+                // the kit's trees are real size: scale only varies them
+                float size = Mathf.Lerp(0.85f, 1.2f, (float)random.NextDouble()), squash = 0.92f + (float)random.NextDouble() * 0.18f;
+                double pick = random.NextDouble();
                 if (r < Land.TeaReach - 6f)
                 {
                     if (grove < Land.GroveLine + 0.015f) continue;
                     if (d < 36f && roll > 0.3) continue;
-                    if (roll < 0.86) Add(p, Index("round"), Mathf.Lerp(8f, 15f, (float)random.NextDouble()), 0.95f + (float)random.NextDouble() * 0.3f);
-                    else Add(p, Index("hazel"), Mathf.Lerp(2.6f, 4f, (float)random.NextDouble()), 1.2f);
+                    // groves among the tea: alder and hazel, by the road nothing else; further in a chestnut or a spruce now and then
+                    if (d < 36f) pick *= 0.72;
+                    if (pick < 0.5) Add(p, Index("alder"), size, squash);
+                    else if (pick < 0.72) Add(p, Index("hazel"), size, squash);
+                    else if (pick < 0.86) Add(p, Index("chestnut"), size * 0.9f, 1f);
+                    else Add(p, Index(pick < 0.94 ? "sapling" : "spruce"), size, squash);
                 }
                 else
                 {
                     float clump = Land.Fbm(p * (1f / 60f), 3, 31);
                     float density = Mathf.InverseLerp(0.3f, 0.5f, clump) * Mathf.Lerp(0.9f, 0.3f, Mathf.InverseLerp(560f, 800f, r));
                     if (roll > density) continue;
-                    if (random.NextDouble() < Mathf.InverseLerp(520f, 700f, r)) Add(p, Index("spruce"), Mathf.Lerp(15f, 26f, (float)random.NextDouble()), 0.85f + (float)random.NextDouble() * 0.2f);
-                    else Add(p, Index("round"), Mathf.Lerp(9f, 16f, (float)random.NextDouble()), 1f);
+                    // spruce takes the hills; alder and chestnut hold the lower rim
+                    float spruce = Mathf.Lerp(0.62f, 0.97f, Mathf.InverseLerp(520f, 700f, r));
+                    if (pick < spruce) Add(p, Index(pick < spruce * 0.18f ? "sapling" : "spruce"), size, squash);
+                    else Add(p, Index(pick > 0.94 ? "chestnut" : "alder"), size, squash);
                 }
             }
         }
@@ -1344,6 +1484,18 @@ namespace CarParty.EditorTools
             }
             foreach (float a in new[] { -22f, 14f })
                 Place(parent, "Tea stall", baked.stall, kit, baked.palette, Inside(a, 34f) + Vector3.down * 0.08f, faceCourse);
+            // tea garden at the back of the slab: tables and benches by the stalls, a fountain against a stub of terrace wall
+            Vector3 onSlab = Vector3.down * 0.06f, alongWall = Quaternion.Euler(0f, faceCourse, 0f) * Vector3.right;
+            foreach (float a in new[] { -15.6f, 7.6f })
+            {
+                Prop(parent, baked, "Table", Inside(a, 33.6f) + onSlab, faceCourse, "Wood");
+                Prop(parent, baked, "Bench", Inside(a, 36.4f) + onSlab, faceCourse, "Wood");
+            }
+            Prop(parent, baked, "Table", Inside(-11.4f, 34.8f) + onSlab, faceCourse + 90f, "Wood");
+            Vector3 spring = Inside(-4f, 44.4f) + onSlab;
+            Prop(parent, baked, "Fountain", spring, faceCourse, "Stone");
+            Prop(parent, baked, "WallEndB", spring + inward * 0.4f - alongWall, faceCourse + 90f, "Stone", fit: 1f);
+            Prop(parent, baked, "WallEndA", spring + inward * 0.4f + alongWall, faceCourse + 90f, "Stone", fit: 1f);
             DriftPortBuilder.Model(parent, "Generator", Inside(50f, 20f), faceCourse);
             DriftPortBuilder.Model(parent, "CableReel", Inside(46f, 18f), faceCourse);
             DriftPortBuilder.Model(parent, "EventDisplay", Inside(30f, 3.5f), faceCourse, 1.4f);
@@ -1470,6 +1622,8 @@ namespace CarParty.EditorTools
                 land.reserved.Add((p, k == 0 || k == spans ? 9f : 3.2f));
             }
             land.corridors.Add((a, b));
+            land.stations.Add((a, dir));
+            land.stations.Add((b, -dir));
 
             // pylons grow where the ground bulges so a sack (2.2 m) clears the rows
             for (int pass = 0; pass < 4; pass++)
@@ -1594,22 +1748,11 @@ namespace CarParty.EditorTools
                 if (high - low > 0.95f) return false;
 
                 // stilts are 1.4 m: the highest ground is 1 m up them
-                int nearest = 0;
-                float best = float.MaxValue;
-                for (int i = 0; i < t.Count; i++)
-                {
-                    float dd = (new Vector2(t.p[i].x, t.p[i].z) - p).sqrMagnitude;
-                    if (dd < best)
-                    {
-                        best = dd;
-                        nearest = i;
-                    }
-                }
-                Vector3 toRoad = new Vector3(t.p[nearest].x - p.x, 0f, t.p[nearest].z - p.y).normalized;
-                float yaw = DriftPortBuilder.Yaw(toRoad);
+                float yaw = DriftPortBuilder.Yaw(ToRoad(t, p));
                 Vector3 foot = new(p.x, high - 1f, p.y);
                 Place(parent, "Hut", baked.hut, kit, baked.palette, foot, yaw);
                 land.reserved.Add((p, 7f));
+                land.huts.Add((p, yaw));
                 placed.Add(p);
                 if (placed.Count % 3 == 1)
                     ChimneySmoke(parent, foot + Quaternion.Euler(0f, yaw, 0f) * new Vector3(1.4f, 5.6f, -1.3f));
@@ -1631,6 +1774,354 @@ namespace CarParty.EditorTools
         }
 
         static Vector2 Flat2(Vector3 v) => new(v.x, v.z);
+
+        static Vector3 ToRoad(Track t, Vector2 p)
+        {
+            int nearest = 0;
+            float best = float.MaxValue;
+            for (int i = 0; i < t.Count; i++)
+            {
+                float d = (Flat2(t.p[i]) - p).sqrMagnitude;
+                if (d >= best) continue;
+                best = d;
+                nearest = i;
+            }
+            return new Vector3(t.p[nearest].x - p.x, 0f, t.p[nearest].z - p.y).normalized;
+        }
+
+        // far backdrop at the head of the hill cable, its yard levelled at the top station's height
+        static void Factory(Transform root, Vector2 from, Vector2 to, Land land, Baked baked)
+        {
+            Vector2 dir = (to - from).normalized, centre = to + dir * 32f;
+            float level = land.Height(to);
+            land.Level(centre, 30f, 20f, level);
+            Prop(root, baked, "Factory", new Vector3(centre.x, level - 0.1f, centre.y), DriftPortBuilder.Yaw(new Vector3(-dir.x, 0f, -dir.y)));
+        }
+
+        static void Homesteads(Transform root, Track t, Road r, Land land, Baked baked)
+        {
+            var parent = DriftPortBuilder.Group(root, "Homesteads");
+            var random = new Random(71);
+            var placed = new List<Vector2>();
+            const float yard = 16f, blend = 7f;
+            // level ground first, then whatever a yard can still be cut into
+            foreach (float uneven in new[] { 1.5f, 2.6f })
+                for (int k = 0; k < 1500 && placed.Count < 6; k++)
+                {
+                    float a = (float)random.NextDouble() * Mathf.PI * 2f, far = Mathf.Lerp(70f, 440f, (float)random.NextDouble());
+                    Vector2 p = land.middle + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * far;
+                    if (land.DistanceToRoad(p) > 125f || placed.Any(q => (p - q).sqrMagnitude < 110f * 110f)) continue;
+                    if (!land.Open(p, yard + blend, r.verge + 6f)) continue;
+                    var (low, high) = land.Span(p, yard - 2f);
+                    if (high - low > uneven) continue;
+                    placed.Add(p);
+                    Homestead(parent, t, land, baked, p, yard, blend, placed.Count % 2 == 0 ? 1f : -1f);
+                }
+            Debug.Log($"[CarParty] {Course.Scene}: {placed.Count} homesteads placed.");
+        }
+
+        // house, granary and yard behind a fence, the gate towards the road; side mirrors the yard
+        static void Homestead(Transform parent, Track t, Land land, Baked baked, Vector2 p, float yard, float blend, float side)
+        {
+            float level = land.Height(p);
+            land.Level(p, yard, blend, level);
+            var home = DriftPortBuilder.Group(parent, "Homestead");
+            home.SetLocalPositionAndRotation(new Vector3(p.x, level - 0.04f, p.y), Quaternion.Euler(0f, DriftPortBuilder.Yaw(ToRoad(t, p)), 0f));
+            Vector3 On(float x, float z) => new(x * side, 0f, z);
+
+            Prop(home, baked, "House", On(0f, -2f), 0f, "Stone", fit: 0.85f);
+            Prop(home, baked, "Serender", On(-6.8f, 4.5f), 90f * side, "Wood", fit: 0.8f);
+            Prop(home, baked, "Hay", On(7.2f, 5.2f), 0f, "Grass", fit: 0.8f);
+            Prop(home, baked, "Logs", On(5.3f, -3.4f), 90f, "Wood");
+            Prop(home, baked, "Barrel", On(-5f, 0.6f), 0f, "Metal");
+            Prop(home, baked, "HoseReel", On(-5.2f, -1.2f), 0f, shadows: false);
+            Prop(home, baked, "Tarp", On(2.4f, 6.6f), 12f * side, shadows: false);
+            Prop(home, baked, "BasketFull", On(4.9f, 6f), 30f, shadows: false);
+            Prop(home, baked, "Basket", On(-0.5f, 8.2f), 200f, shadows: false);
+            for (int k = 0; k < 4; k++) Prop(home, baked, "TeaBush", On(8.6f, -4.4f + k * 1.4f), k * 70f, shadows: false);
+
+            // one tag for the whole fence; the gate takes the middle tile in line with the front door, the corner post closes two runs
+            var fence = DriftPortBuilder.Group(home, "Fence");
+            DriveSurfaceTag.Set(fence.gameObject, DriveGround("Wood"));
+            void Run(Vector3 from, Vector3 dir, int tiles, int gate = -1)
+            {
+                for (int k = 0; k < tiles; k++)
+                {
+                    string name = k == gate ? "Gate" : "Fence";
+                    Hull(Prop(fence, baked, name, from + dir * (k * 4f + 2f), DriftPortBuilder.Yaw(dir)), baked.kit[name], 1f);
+                }
+            }
+            Run(new Vector3(-10.1f, 0f, 10f), Vector3.right, 5, 2);
+            Run(new Vector3(-10f, 0f, -6.1f), Vector3.forward, 4);
+            Run(new Vector3(10f, 0f, -6.1f), Vector3.forward, 4);
+            Hull(Prop(fence, baked, "FencePost", new Vector3(10f, 0f, 10f), 0f), baked.kit["FencePost"], 1f);
+        }
+
+        static void TeaWorks(Transform root, Road r, Land land, Baked baked)
+        {
+            var parent = DriftPortBuilder.Group(root, "Tea works");
+            float clear = r.verge + 6f;
+
+            // a weigh shed beside each cable station that has the room, its open side to the station
+            int sheds = 0;
+            foreach (var (at, along) in land.stations)
+            {
+                Vector2 side = new(along.y, -along.x);
+                foreach (var offset in new[] { side * 20f, side * -20f, side * 20f - along * 9f, side * -20f - along * 9f, side * 22f + along * 9f, side * -22f + along * 9f })
+                {
+                    Vector2 p = at + offset;
+                    if (!land.Open(p, 10.5f, clear)) continue;
+                    var (low, high) = land.Span(p, 5f);
+                    if (high - low > 2f) continue;
+                    float level = land.Height(p);
+                    land.Level(p, 5.5f, 5f, level);
+                    var shed = DriftPortBuilder.Group(parent, "Weigh shed");
+                    shed.SetLocalPositionAndRotation(new Vector3(p.x, level - 0.04f, p.y), Quaternion.Euler(0f, DriftPortBuilder.Yaw(new Vector3(-offset.x, 0f, -offset.y)), 0f));
+                    Prop(shed, baked, "WeighShed", Vector3.zero, 0f, "Wood", fit: 0.95f);
+                    Prop(shed, baked, "SackPile", new Vector3(2.2f, 0f, 3.4f), 20f);
+                    Prop(shed, baked, "CrateStack", new Vector3(-2.3f, 0f, 3f), 12f, "Wood");
+                    Prop(shed, baked, "BasketFull", new Vector3(-0.5f, 0f, 3.3f), 40f, shadows: false);
+                    Prop(shed, baked, "BasketFull", new Vector3(0.3f, 0f, 4.1f), 150f, shadows: false);
+                    sheds++;
+                    break;
+                }
+            }
+
+            // what the pickers leave in front of a hut
+            for (int i = 0; i < land.huts.Count; i++)
+            {
+                var (at, yaw) = land.huts[i];
+                var turn = Quaternion.Euler(0f, yaw, 0f);
+                float side = i % 2 == 0 ? 1f : -1f;
+                Vector3 On(float x, float z)
+                {
+                    Vector3 o = turn * new Vector3(x * side, 0f, z);
+                    Vector2 q = at + new Vector2(o.x, o.z);
+                    return new Vector3(q.x, land.Height(q) - 0.04f, q.y);
+                }
+                Prop(parent, baked, i % 2 == 0 ? "BasketFull" : "Basket", On(-2.2f, 4.3f), yaw + 160f, shadows: false);
+                switch (i % 3)
+                {
+                    case 0:
+                        Prop(parent, baked, "SackPile", On(2.4f, 4.6f), yaw + 20f);
+                        break;
+                    case 1:
+                        Prop(parent, baked, "CrateStack", On(2.2f, 4.2f), yaw + 8f, "Wood");
+                        Prop(parent, baked, "Crate", On(3.7f, 4.9f), yaw + 70f, "Wood", shadows: false);
+                        break;
+                    default:
+                        Prop(parent, baked, "Barrel", On(3.9f, 2f), yaw, "Metal");
+                        Prop(parent, baked, "HoseReel", On(3.8f, 3.4f), yaw, shadows: false);
+                        break;
+                }
+            }
+
+            // monorail: from every other hut the straight run that climbs most, as long as one climbs at all
+            int runs = 0;
+            for (int i = 0; i < land.huts.Count && runs < 3; i += 2)
+            {
+                List<Vector3> joints = null;
+                float climb = 5f;
+                for (int a = 0; a < 12; a++)
+                {
+                    Vector2 u = new(Mathf.Cos(a * Mathf.PI / 6f), Mathf.Sin(a * Mathf.PI / 6f));
+                    var run = RailRun(land, land.huts[i].at + u * 10.5f, u, 8, clear);
+                    if (run == null || run[run.Count - 1].y - run[0].y <= climb) continue;
+                    climb = run[run.Count - 1].y - run[0].y;
+                    joints = run;
+                }
+                if (joints == null) continue;
+                Monorail(parent, land, baked, joints, runs++);
+            }
+            Debug.Log($"[CarParty] {Course.Scene}: {sheds} weigh sheds and {runs} monorail runs placed.");
+        }
+
+        // joints 4 m apart from the low end; null where the run leaves free ground or is too steep for the cart
+        static List<Vector3> RailRun(Land land, Vector2 from, Vector2 u, int tiles, float clear)
+        {
+            var joints = new List<Vector3>();
+            for (int k = 0; k <= tiles; k++)
+            {
+                Vector2 p = from + u * (k * 4f);
+                if ((p - land.middle).magnitude > Land.TeaReach - 10f || !land.Open(p, 2.6f, clear)) return null;
+                joints.Add(new Vector3(p.x, land.Height(p), p.y));
+            }
+            // lift the rail over ground that bulges between two joints
+            for (int pass = 0; pass < 2; pass++)
+                for (int k = 0; k < tiles; k++)
+                {
+                    Vector3 mid = (joints[k] + joints[k + 1]) * 0.5f;
+                    float over = land.Height(Flat2(mid)) - 0.3f - mid.y;
+                    if (over <= 0f) continue;
+                    joints[k] += Vector3.up * over;
+                    joints[k + 1] += Vector3.up * over;
+                }
+            for (int k = 0; k < tiles; k++)
+                if (Mathf.Abs(joints[k + 1].y - joints[k].y) > 2.6f) return null;
+            return joints;
+        }
+
+        static void Monorail(Transform parent, Land land, Baked baked, List<Vector3> joints, int n)
+        {
+            var tile = baked.kit["Rail"];
+            var mb = new MeshBuilder();
+            int gentle = 1;
+            for (int k = 0; k + 1 < joints.Count; k++)
+            {
+                Vector3 a = joints[k], b = joints[k + 1], forward = new Vector3(b.x - a.x, 0f, b.z - a.z).normalized, right = new(forward.z, 0f, -forward.x);
+                int first = mb.vertices.Count;
+                // sheared, not tilted: the trestles stay upright, and their feet go down to the ground
+                foreach (var v in tile.vertices)
+                {
+                    Vector3 at = Vector3.LerpUnclamped(a, b, (v.z + 2f) / 4f) + right * v.x + Vector3.up * v.y;
+                    if (v.y < 0.01f) at.y = Mathf.Min(at.y, land.Height(Flat2(at))) - 0.06f;
+                    mb.vertices.Add(at);
+                    mb.normals.Add(Vector3.up);
+                }
+                mb.uvs.AddRange(tile.uvs);
+                foreach (int index in tile.triangles) mb.triangles.Add(first + index);
+                if (k > 0 && k + 2 < joints.Count && Mathf.Abs(b.y - a.y) < Mathf.Abs(joints[gentle + 1].y - joints[gentle].y)) gentle = k;
+            }
+            // tea rows are 3 m wide and only ask at their middle and ends
+            foreach (var joint in joints) land.reserved.Add((Flat2(joint), 3.6f));
+            var mesh = Kit.Current.Mesh(mb, "Monorail" + n);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            var rail = DriftPortBuilder.Renderer(parent, "Monorail", mesh, baked.palette, ShadowCastingMode.On);
+            rail.AddComponent<MeshCollider>().sharedMesh = mesh;
+            DriveSurfaceTag.Set(rail, DriveGround("Metal"));
+
+            Vector3 from = joints[0], to = joints[joints.Count - 1], along = new Vector3(to.x - from.x, 0f, to.z - from.z).normalized;
+            float yaw = DriftPortBuilder.Yaw(along);
+            Prop(parent, baked, "RailEnd", from - along * 0.5f + Vector3.down * 0.04f, yaw + 180f, "Concrete", fit: 1f);
+            Prop(parent, baked, "RailEnd", to + along * 0.5f + Vector3.down * 0.04f, yaw, "Concrete", fit: 1f);
+            // the cart is modelled in the tile's frame, the rail top 0.7 up: it tips about that point on the gentlest tile
+            Vector3 g0 = joints[gentle], g1 = joints[gentle + 1];
+            var tilt = Quaternion.LookRotation(g1 - g0);
+            var cart = Prop(parent, baked, "Cart", Vector3.zero, 0f, "Metal");
+            cart.transform.SetLocalPositionAndRotation((g0 + g1) * 0.5f + Vector3.up * 0.7f - tilt * (Vector3.up * 0.7f), tilt);
+        }
+
+        static void Wilds(Transform root, Track t, Road r, Land land, Baked baked)
+        {
+            var parent = DriftPortBuilder.Group(root, "Wilds");
+            var random = new Random(97);
+            float clear = r.verge + 6f;
+            float Roll() => (float)random.NextDouble();
+            Vector2 Turned(float metres)
+            {
+                float a = Roll() * Mathf.PI * 2f;
+                return new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * metres;
+            }
+            // leans most of the way into the slope, so nothing hangs off a terrace riser
+            GameObject Rest(string name, Vector2 q, float sink, string ground = null, float scale = 1f, bool shadows = true)
+            {
+                var go = Prop(parent, baked, name, new Vector3(q.x, land.Height(q) - sink, q.y), 0f, ground, scale, 0.85f, shadows);
+                Vector3 normal = new Vector3(land.Height(q - Vector2.right) - land.Height(q + Vector2.right), 2f, land.Height(q - Vector2.up) - land.Height(q + Vector2.up)).normalized;
+                go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, normal, 0.7f)) * Quaternion.Euler(0f, Roll() * 360f, 0f);
+                return go;
+            }
+
+            // a humpback bridge over the deepest dip off the road. Decor: nothing drives there, so no collider
+            (Vector2 p, Vector2 u, float bank, float dip) span = default;
+            for (int k = 0; k < 5000; k++)
+            {
+                Vector2 p = land.middle + Turned(Mathf.Lerp(110f, 470f, Roll())), u = Turned(1f);
+                float d = land.DistanceToRoad(p);
+                if (d < 50f || d > 135f) continue;
+                float bank0 = land.Height(p - u * 13f), bank1 = land.Height(p + u * 13f), bed = float.MinValue;
+                if (Mathf.Abs(bank0 - bank1) > 0.6f) continue;
+                for (float s = -5f; s <= 5f; s += 2.5f) bed = Mathf.Max(bed, land.Height(p + u * s));
+                float dip = Mathf.Min(bank0, bank1) - bed;
+                if (dip <= span.dip || !land.Open(p, 16f, clear)) continue;
+                span = (p, u, Mathf.Min(bank0, bank1), dip);
+            }
+            if (span.dip >= 1.5f)
+            {
+                // the deck ends are 2.3 above the model's foot
+                Prop(parent, baked, "Bridge", new Vector3(span.p.x, span.bank - 2.3f, span.p.y), DriftPortBuilder.Yaw(new Vector3(span.u.x, 0f, span.u.y)));
+                foreach (float s in new[] { -9f, 0f, 9f }) land.reserved.Add((span.p + span.u * s, 8f));
+            }
+
+            // cascades where a terrace riser is steep and straight enough to take the two steps
+            var falls = new List<Vector2>();
+            for (int k = 0; k < 4000 && falls.Count < 3; k++)
+            {
+                Vector2 p = land.middle + Turned(Mathf.Lerp(60f, 460f, Roll()));
+                float d = land.DistanceToRoad(p);
+                if (d < 30f || d > 110f || falls.Any(q => (p - q).sqrMagnitude < 150f * 150f)) continue;
+                Vector2 fall = new(land.Height(p - Vector2.right * 2f) - land.Height(p + Vector2.right * 2f), land.Height(p - Vector2.up * 2f) - land.Height(p + Vector2.up * 2f));
+                if (fall.magnitude < 1.2f) continue;
+                Vector2 down = fall.normalized, across = new(down.y, -down.x);
+                bool fits = true;
+                foreach (float s in new[] { -2.4f, 0f, 2.4f })
+                {
+                    float drop = land.Height(p + across * s - down * 2.4f) - land.Height(p + across * s + down * 2.4f);
+                    fits &= drop > 1.9f && drop < 2.9f;
+                }
+                if (!fits || !land.Open(p, 7f, clear)) continue;
+                falls.Add(p);
+                land.reserved.Add((p, 7f));
+                // the model's back goes into the slope, its lower pool lies 0.2 above its foot
+                var cascade = Prop(parent, baked, "Cascade", new Vector3(p.x, land.Height(p + down * 2.25f) - 0.2f, p.y), DriftPortBuilder.Yaw(new Vector3(down.x, 0f, down.y)));
+                cascade.AddComponent<MeshCollider>().sharedMesh = cascade.GetComponent<MeshFilter>().sharedMesh;
+                DriveSurfaceTag.Set(cascade, DriveGround("Stone"));
+                Rest("Fern", p + across * 3.6f + down, 0.08f, shadows: false);
+                Rest("Fern", p - across * 3.7f - down * 0.5f, 0.08f, shadows: false);
+                Rest("Rhododendron", p - across * 4.3f + down * 1.5f, 0.15f);
+                Rest("BoulderS", p + across * 4f - down * 1.2f, 0.25f, "Stone", 1.2f);
+            }
+
+            // lone granaries on level treads, a haystack beside every other one
+            var granaries = new List<Vector2>();
+            for (int k = 0; k < 2500 && granaries.Count < 5; k++)
+            {
+                Vector2 p = land.middle + Turned(Mathf.Lerp(60f, 440f, Roll()));
+                float d = land.DistanceToRoad(p);
+                if (d < 28f || d > 100f || granaries.Any(q => (p - q).sqrMagnitude < 120f * 120f)) continue;
+                var (low, high) = land.Span(p, 2.8f);
+                if (high - low > 0.45f || !land.Open(p, 5.5f, clear)) continue;
+                granaries.Add(p);
+                land.reserved.Add((p, 6f));
+                Vector3 toRoad = ToRoad(t, p);
+                Prop(parent, baked, "Serender", new Vector3(p.x, low - 0.05f, p.y), DriftPortBuilder.Yaw(toRoad), "Wood", fit: 0.8f);
+                Vector2 beside = p + new Vector2(toRoad.z, -toRoad.x) * 3.8f;
+                if (granaries.Count % 2 == 1) Prop(parent, baked, "Hay", new Vector3(beside.x, land.Height(beside) - 0.05f, beside.y), 0f, "Grass", fit: 0.8f);
+            }
+
+            // rock gardens on the risers and in the groves: a boulder or three, ferns, sometimes a rhododendron
+            var rocks = new List<Vector2>();
+            for (int k = 0; k < 8000 && rocks.Count < 26; k++)
+            {
+                Vector2 p = land.middle + Turned(Mathf.Lerp(40f, 500f, Roll()));
+                if (land.DistanceToRoad(p) > 110f || rocks.Any(q => (p - q).sqrMagnitude < 38f * 38f)) continue;
+                var (low, high) = land.Span(p, 2.5f);
+                if (high - low < 0.9f && Land.Grove(p) < Land.GroveLine) continue;
+                if (!land.Open(p, 5.5f, clear)) continue;
+                rocks.Add(p);
+                land.reserved.Add((p, 6.5f));
+                Rest("BoulderL", p, 0.35f, "Stone", Mathf.Lerp(0.85f, 1.25f, Roll()));
+                for (int n = random.Next(1, 3); n > 0; n--)
+                    Rest("BoulderS", p + Turned(Mathf.Lerp(2.3f, 3.4f, Roll())), 0.25f, "Stone", Mathf.Lerp(0.8f, 1.3f, Roll()));
+                for (int n = random.Next(2, 4); n > 0; n--)
+                    Rest("Fern", p + Turned(Mathf.Lerp(1.9f, 4.2f, Roll())), 0.08f, scale: Mathf.Lerp(0.9f, 1.3f, Roll()), shadows: false);
+                if (Roll() < 0.6f) Rest("Rhododendron", p + Turned(Mathf.Lerp(3.2f, 4.4f, Roll())), 0.15f);
+            }
+            Debug.Log($"[CarParty] {Course.Scene}: {(span.dip >= 1.5f ? "a bridge" : "no dip deep enough for the bridge")}, {falls.Count} cascades, {granaries.Count} lone granaries and {rocks.Count} rock gardens placed.");
+        }
+
+        // km stones behind the wall on the straights, one side, every 100 m
+        static void Milestones(Transform root, Track t, Road r, Land land, Baked baked)
+        {
+            var parent = DriftPortBuilder.Group(root, "Milestones");
+            for (float d = 60f; d < t.length - 60f; d += 100f)
+            {
+                int i = t.SampleAt(Course.StartDistance + d);
+                Vector3 at = t.At(i, r.edge + 1.15f, -0.14f);
+                if (t.Bend(i) || land.Flatness(Flat2(at)) > 0.3f) continue;
+                Prop(parent, baked, "Milestone", at, DriftPortBuilder.Yaw(-t.right[i]), "Stone", shadows: false);
+            }
+        }
 
         static void ChimneySmoke(Transform parent, Vector3 at)
         {
