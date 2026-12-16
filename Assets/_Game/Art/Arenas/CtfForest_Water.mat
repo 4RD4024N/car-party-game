@@ -51,6 +51,8 @@ Material:
     - _RippleSize: 4.5
     - _RippleSpeed: 0.3
     - _RippleStrength: 0.34
+    - _ShoreLines: 0
+    - _ShoreReach: 0.6
     - _VertexFoam: 1.15
     - _WaveHeight: 0
     - _WaveLength: 26
