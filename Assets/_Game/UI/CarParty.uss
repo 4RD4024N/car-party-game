@@ -1958,6 +1958,68 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
 }
 
+.opening-name-first, .opening-name-second {
+    overflow: visible;
+    transform-origin: center;
+}
+
+.opening-streak {
+    position: absolute;
+    height: 6px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.55);
+    margin: 0 18px;
+}
+
+.opening-skid {
+    flex-direction: row;
+    justify-content: center;
+    width: 100%;
+    height: 10px;
+    margin-top: -6px;
+}
+
+.opening-skid-half {
+    height: 10px;
+    background-color: var(--brand-yellow);
+}
+
+.opening-skid-half--left {
+    border-top-left-radius: 5px;
+    border-bottom-left-radius: 5px;
+}
+
+.opening-skid-half--right {
+    border-top-right-radius: 5px;
+    border-bottom-right-radius: 5px;
+}
+
+.opening-sparks {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    width: 0;
+    height: 0;
+    overflow: visible;
+}
+
+.opening-spark {
+    position: absolute;
+    width: 12px;
+    height: 4px;
+    border-radius: 2px;
+    transform-origin: left;
+}
+
+.opening-flash {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(255, 255, 255);
+}
+
 /* fixed-size card; left-out games are dimmed with a red cross */
 .mode-cards {
     flex-direction: row;

@@ -29,9 +29,9 @@ namespace CarParty.Audio
             new("Music_Race_3", MatchLevel, 1.20f), new("Music_Race_4", MatchLevel, 1.14f),
             new("Music_Race_5", MatchLevel, 1.24f),
         };
+        // Music_Match is Fever Stadium too (Brawl_4 is its climax): only the one here
         static readonly Song[] Brawl =
         {
-            new("Music_Match", MatchLevel),
             new("Music_Brawl_1", MatchLevel, 1.00f), new("Music_Brawl_2", MatchLevel, 1.13f),
             new("Music_Brawl_3", MatchLevel, 1.07f), new("Music_Brawl_4", MatchLevel, 0.91f),
         };
@@ -64,7 +64,10 @@ namespace CarParty.Audio
         readonly float[] gains = new float[2];
         int current;
         int slot = Silence;
-        string lastPath;
+        Song[] playingPool;
+        // the songs heard last, newest at the end: a pick keeps away from them (pools share songs)
+        readonly List<string> recent = new();
+        const int RecentKept = 8;
         float matchEndAt = -1f, introCheck;
         bool introPlaying;
 
@@ -97,22 +100,14 @@ namespace CarParty.Audio
             if (want != slot)
             {
                 slot = want;
-                var song = pool == null ? Fallback : Pick(pool);
-                var clip = pool == null ? null : Load(ref song);
-                // same file already playing (a one-track pool) carries on
-                if (!clip || clip != sources[current].clip)
-                {
-                    current = 1 - current;
-                    sources[current].Stop();
-                    sources[current].clip = clip;
-                    levels[current] = 0f;
-                    if (clip) sources[current].Play();
-                }
-                if (clip)
-                {
-                    gains[current] = song.Gain;
-                    lastPath = song.Path;
-                }
+                Start(pool);
+            }
+            // a long round goes on to another song of its pool instead of looping the one (results stay on theirs)
+            else if (playingPool != null && playingPool.Length > 1 && slot != ResultsSlot && slot != Silence)
+            {
+                var playing = sources[current];
+                if (playing.clip && playing.isPlaying && playing.clip.length > Fade * 4f && playing.time > playing.clip.length - Fade)
+                    Start(playingPool);
             }
 
             float slider = GameSettings.MusicVolume;
@@ -129,15 +124,49 @@ namespace CarParty.Audio
             }
         }
 
+        void Start(Song[] pool)
+        {
+            playingPool = pool;
+            var song = pool == null ? Fallback : Pick(pool);
+            var clip = pool == null ? null : Load(ref song);
+            // same file already playing (a one-track pool) carries on
+            if (!clip || clip != sources[current].clip)
+            {
+                current = 1 - current;
+                sources[current].Stop();
+                sources[current].clip = clip;
+                // the results loop; a round's songs play through and hand over to the next
+                sources[current].loop = slot == ResultsSlot || pool == null || pool.Length < 2;
+                levels[current] = 0f;
+                if (clip) sources[current].Play();
+            }
+            if (clip)
+            {
+                gains[current] = song.Gain;
+                recent.Remove(song.Path);
+                recent.Add(song.Path);
+                if (recent.Count > RecentKept) recent.RemoveAt(0);
+            }
+        }
+
+        // one not heard lately, at random; when all of them were, the one heard longest ago
         Song Pick(Song[] pool)
         {
-            int count = 0;
-            foreach (var s in pool) if (s.Path != lastPath) count++;
-            if (count == 0) return pool[0];
-            int n = Random.Range(0, count);
+            var fresh = new List<Song>();
+            foreach (var s in pool) if (!recent.Contains(s.Path)) fresh.Add(s);
+            if (fresh.Count > 0) return fresh[Random.Range(0, fresh.Count)];
+            Song oldest = pool[0];
+            int oldestAt = int.MaxValue;
             foreach (var s in pool)
-                if (s.Path != lastPath && n-- == 0) return s;
-            return pool[0];
+            {
+                int at = recent.IndexOf(s.Path);
+                if (at < oldestAt)
+                {
+                    oldestAt = at;
+                    oldest = s;
+                }
+            }
+            return oldest;
         }
 
         // a missing file falls back to Music_Match
