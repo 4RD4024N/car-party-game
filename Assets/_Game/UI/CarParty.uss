@@ -1905,23 +1905,35 @@
     transform-origin: center;
 }
 
+/* each word pinned to the middle from its own side, so their spacing never hangs on how wide the text measures */
 .opening-name {
-    flex-direction: row;
+    width: 1100px;
+    height: 190px;
 }
 
 .opening-name-first, .opening-name-second {
+    position: absolute;
+    top: 0;
+    bottom: 0;
     font-size: 150px;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
-    padding: 0 10px;
+    white-space: nowrap;
+    padding: 0;
     margin: 0;
 }
 
 .opening-name-first {
+    right: 50%;
+    margin-right: 16px;
+    -unity-text-align: middle-right;
     color: rgb(255, 255, 255);
 }
 
 .opening-name-second {
+    left: 50%;
+    margin-left: 20px;
+    -unity-text-align: middle-left;
     color: var(--brand-yellow);
 }
 

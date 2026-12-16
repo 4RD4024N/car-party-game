@@ -38,7 +38,7 @@ namespace CarParty.UI
         readonly List<Spark> sparks = new();
         Action done;
         float time;
-        bool ending, crashed;
+        bool ending, crashed, remeasured;
 
         sealed class Spark
         {
@@ -169,6 +169,18 @@ namespace CarParty.UI
                 crashed = true;
             }
             ending = time >= FadeOutAt;
+
+            // a dynamic font's glyphs land in its atlas after the first layout, which can leave the words measured short in a build
+            if (!remeasured && time >= DriveFrom)
+            {
+                remeasured = true;
+                foreach (var word in new[] { first, second, game })
+                {
+                    string text = word.text;
+                    word.text = string.Empty;
+                    word.text = text;
+                }
+            }
 
             float content = 1f - Mathf.Clamp01((time - FadeOutAt) / FadeOut);
 
