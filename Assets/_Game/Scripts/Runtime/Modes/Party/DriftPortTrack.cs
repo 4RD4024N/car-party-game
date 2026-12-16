@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Map_Drift_Port's course, shared by the drift mode and DriftPortBuilder (which rebuilds the map when it changes).</summary>
+    /// <summary>The container port's corners (DriftCourses.Harbour).</summary>
     public static class DriftPortTrack
     {
         // tarmac between the barriers, m

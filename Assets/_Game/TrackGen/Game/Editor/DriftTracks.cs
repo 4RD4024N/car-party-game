@@ -63,7 +63,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             public virtual float? Floor(Dresser on, Vector3 at) => null;
         }
 
-        static readonly Map[] Maps = { new Desert(), new Rize(), new Port() };
+        static readonly Map[] Maps = { new Desert(), new Rize(), new Port(), new Airport() };
 
         static Map Find(string key) => Maps.First(m => m.Key == key);
 
@@ -75,6 +75,9 @@ namespace CarParty.TrackGen.Game.EditorTools
 
         [MenuItem("Car Party/Drift Generator/Rebuild Port (Konteyner Limanı)")]
         static void BuildPort() => BuildMenu("Port");
+
+        [MenuItem("Car Party/Drift Generator/Rebuild Airport (Uluslararası Havalimanı)")]
+        static void BuildAirport() => BuildMenu("Airport");
 
         static void BuildMenu(string key)
         {

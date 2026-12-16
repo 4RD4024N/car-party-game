@@ -4,6 +4,7 @@ box, gantry, pit wall stand), palms, shrub, skyline towers and a yacht.
 Run:  Blender -b --factory-startup -P ArtSource/TrackGen/_build/gulf_venue.py
       ... -- pit                     only the pit kit's five models are written
       ... -- buildings               only the town's and the works' buildings
+      ... -- airport                 only the airport's (airport_kit.py)
       ... -- GV_PitBox GV_Yacht      only the models named
       ... -- pit --out=<folder>      a trial run: FBX files into that folder, the .blend left alone
 Writes one FBX per model to Assets/_Game/TrackGen/Biomes/GulfNight/Models and the scene to ArtSource/TrackGen/GulfVenue.blend.
@@ -19,6 +20,9 @@ import sys
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import airport_kit
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 OUT = os.path.join(ROOT, "Assets", "_Game", "TrackGen", "Biomes", "GulfNight", "Models")
@@ -1366,6 +1370,8 @@ def main():
             only.update(PIT_KIT)
         elif a == "buildings":
             only.update(BUILDINGS)
+        elif a == "airport":
+            only.update(airport_kit.AIRPORT)
         else:
             only.add(a)
     os.makedirs(OUT, exist_ok=True)
@@ -1378,6 +1384,7 @@ def main():
         tower("GV_Tower2", 23, 22, 22, 72, 2), yacht(),
         pit_box(), pit_gantry(), block_apartment(), block_office(), shop_row(), hotel(), villa(),
         factory(), mill(), tank(), stack(), pipe_rack(), silos(), plant(),
+        *airport_kit.builders(),
     ]
     for name in sorted(only - {b.name for b in builders}):
         print("[gulf_venue] no model called", name)

@@ -16,8 +16,6 @@ namespace CarParty.TrackGen.Game.EditorTools
         /// </summary>
         sealed class Rize : Map
         {
-            const string PassPath = MapsFolder + DriftCourses.PassScene + ".unity";
-            const string PassRoot = "Drift Tea";
             const string BiomePath = "Assets/_Game/TrackGen/Biomes/Biome_Rize.asset";
             const string MeadowPath = "Assets/_Game/TrackGen/Biomes/Biome_Meadow.asset";
             const string Vegetation = "Assets/_Game/Art/Drift/TeaGenerated/Vegetation/";
@@ -164,7 +162,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                 pits.blend = 34f;
                 on.generator.Definition.terrain.flatZones[0] = pits;
                 var wanted = new List<Yard>();
-                FromScene(PassPath, PassRoot, old =>
+                FromParts("Tea", old =>
                 {
                     foreach (var (group, name, margin, keeps) in new[]
                              {
@@ -230,7 +228,7 @@ namespace CarParty.TrackGen.Game.EditorTools
 
             public override void Paddock(Dresser on, Transform group, Func<float, float, Vector3> at, Vector3 toRoad)
             {
-                FromScene(PassPath, PassRoot, old =>
+                FromParts("Tea", old =>
                 {
                     var paddock = old.Find("Paddock");
                     var works = old.Find("Tea works");
@@ -268,7 +266,7 @@ namespace CarParty.TrackGen.Game.EditorTools
 
             public override void Life(Dresser on)
             {
-                FromScene(PassPath, PassRoot, old =>
+                FromParts("Tea", old =>
                 {
                     var village = on.Group("Village");
                     var moving = on.Group("Moving life");

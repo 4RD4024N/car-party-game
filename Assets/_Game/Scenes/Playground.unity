@@ -841,13 +841,10 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes:
-  - Map_Drift_Port
-  - Map_Drift_Pass
-  - Map_Drift_Canyon
-  - Map_Drift_Airfield
   - Map_Drift_Gen_Desert
   - Map_Drift_Gen_Rize
   - Map_Drift_Gen_Port
+  - Map_Drift_Gen_Airport
   center: {x: -1400, y: 300, z: -2600}
   halfSize: {x: 152, y: 118}
   courseWidth: 18

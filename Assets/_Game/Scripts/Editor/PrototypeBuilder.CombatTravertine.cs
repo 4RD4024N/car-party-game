@@ -451,6 +451,14 @@ namespace CarParty.EditorTools
             if (problems.Count > 0) Debug.LogError($"[CarParty] {CombatTravertineSceneName}: " + string.Join("; ", problems));
         }
 
+        static Color Dither(int x, int y)
+        {
+            uint n = (uint)(x * 73856093) ^ (uint)(y * 19349663);
+            n = (n ^ (n >> 13)) * 1274126177u;
+            float r = ((n >> 8) & 255) / 255f - 0.5f;
+            return new Color(r, r, r, 0f) / 255f;
+        }
+
         static void CombatTravertineEnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;

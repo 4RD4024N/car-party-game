@@ -143,7 +143,7 @@ namespace CarParty.Audio
             ["Map_Hill_01"] = Bed.Hall, ["Map_Hill_02"] = Bed.Kitchen, ["Map_Hill_03"] = Bed.Open, ["Map_Hill_04"] = Bed.Sea,
             ["Map_Parking"] = Bed.City, ["Map_Park_Cinema"] = Bed.Night, ["Map_Park_Stop"] = Bed.City,
             ["Map_Park_Ferry"] = Bed.HarbourDay, ["Map_Park_Airport"] = Bed.City, ["Map_Park_Ski"] = Bed.Snow, ["Map_Park_Fair"] = Bed.Countryside,
-            ["Map_Drift_Canyon"] = Bed.Desert, ["Map_Drift_Gen_Desert"] = Bed.Desert, ["Map_Drift_Gen_Rize"] = Bed.Forest, ["Map_Drift_Pass"] = Bed.Forest, ["Map_Drift_Airfield"] = Bed.Open,
+            ["Map_Drift_Gen_Desert"] = Bed.Desert, ["Map_Drift_Gen_Rize"] = Bed.Forest, ["Map_Drift_Gen_Airport"] = Bed.Open, 
             ["Map_Paint_Factory"] = Bed.Workshop, ["Map_Paint_IceLake"] = Bed.Snow, ["Map_Paint_Tulip"] = Bed.Garden, ["Map_Paint_Graffiti"] = Bed.City,
             ["Map_Football"] = Bed.Open, ["Map_Football_Beach"] = Bed.Sea, ["Map_Football_Street"] = Bed.City, ["Map_Football_Volcano"] = Bed.Volcano,
             ["Map_Football_Fjord"] = Bed.Snow,

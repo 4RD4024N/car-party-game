@@ -45,7 +45,7 @@ namespace CarParty.EditorTools
             // open first: the upkeep restores whatever was open
             EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
             upkeepFailed = false;
-            carsDue = playgroundDue = driftPortDue = true;
+            carsDue = playgroundDue = loosePropsDue = true;
             nextTry = 0;
             RunDueUpkeep();
 

@@ -5,9 +5,7 @@ using System.Linq;
 using CarParty.Fx;
 using CarParty.Modes;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace CarParty.TrackGen.Game.EditorTools
 {
@@ -19,7 +17,6 @@ namespace CarParty.TrackGen.Game.EditorTools
             const string BiomePath = "Assets/_Game/CombatGen/Themes/Military/Biome_Military.asset";
             const string LandPath = "Assets/_Game/CombatGen/Materials/Ground/M_Military_Land.mat";
             const string DesertKit = "Assets/_Game/CombatGen/Themes/Military/Kit/";
-            const string CanyonPath = MapsFolder + DriftCourses.CanyonScene + ".unity";
 
             public override string Key => "Desert";
             public override string Title => "Kızıl Çöl";
@@ -119,7 +116,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             public override void Life(Dresser on)
             {
                 var life = on.Group("Moving life");
-                FromScene(CanyonPath, "Drift Canyon", old =>
+                FromParts("Canyon", old =>
                 {
                     foreach (Transform t in old)
                         switch (t.name)
@@ -149,26 +146,23 @@ namespace CarParty.TrackGen.Game.EditorTools
             }
         }
 
-        /// <summary>An older map's root, opened beside the others and closed again untouched.</summary>
-        static void FromScene(string path, string rootName, Action<Transform> use)
+        /// <summary>What the older drift maps left these ones (their yards, houses, pumps, animals), each kept under its old group's name.</summary>
+        static void FromParts(string name, Action<Transform> use)
         {
+            string path = $"{TracksFolder}Parts/DriftParts_{name}.prefab";
             if (!File.Exists(path))
             {
-                Debug.LogWarning($"[DriftTracks] {path} is gone: what came from it is left out.");
+                Debug.LogError($"[DriftTracks] {path} is gone: what comes from it is left out.");
                 return;
             }
-            var scene = SceneManager.GetSceneByPath(path);
-            bool opened = !scene.isLoaded;
-            if (opened) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            var root = PrefabUtility.LoadPrefabContents(path);
             try
             {
-                var root = scene.GetRootGameObjects().FirstOrDefault(r => r.name.StartsWith(rootName));
-                if (root) use(root.transform);
-                else Debug.LogWarning($"[DriftTracks] no {rootName} in {path}.");
+                use(root.transform);
             }
             finally
             {
-                if (opened) EditorSceneManager.CloseScene(scene, true);
+                PrefabUtility.UnloadPrefabContents(root);
             }
         }
     }

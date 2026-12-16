@@ -47,7 +47,7 @@ namespace CarParty.Tests
                 var scenesField = typeof(GameMode).GetField("mapScenes", BindingFlags.Instance | BindingFlags.NonPublic);
                 Time.captureFramerate = 60;
 
-                foreach (var course in new[] { DriftCourses.Pass, DriftCourses.Canyon })
+                foreach (var course in new[] { DriftCourses.Rize, DriftCourses.Desert, DriftCourses.Airport })
                 {
                     scenesField.SetValue(drift, new[] { course.Scene });
                     yield return Wait(() => gm.State == GameState.Lobby && !gm.LobbyLoading, 60f);
@@ -96,12 +96,9 @@ namespace CarParty.Tests
         // moving things and off-road dressing, shot twice a little apart to show motion
         static IEnumerator Scenery(DriftCourse course)
         {
-            bool pass = course == DriftCourses.Pass;
-            string[] targets = pass
-                ? new[] { "Walls", "Huts", "Villages", "Fog banks", "Marshals/Marshal" }
-                : new[] { "Pumpjack", "Wind pump", "Tumbleweeds/Tumbleweed", "Balloons/Balloon", "Vultures/Flock/Bird", "Power line/Poles", "Canyon/Dust devil", "Marshals/Marshal" };
+            string[] targets = { "Paddock", "Moving life" };
             var scene = SceneManager.GetSceneByName(course.Scene);
-            var root = scene.IsValid() ? scene.GetRootGameObjects().FirstOrDefault(g => g.name.StartsWith("Drift "))?.transform : null;
+            var root = scene.IsValid() ? scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Dressing")?.transform : null;
             if (!root)
             {
                 Debug.LogError($"[DriftMaps] no root in {course.Scene}");

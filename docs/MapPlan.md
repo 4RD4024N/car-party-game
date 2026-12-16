@@ -22,7 +22,7 @@ The status column uses these labels:
 | 3 | TAÇ KAPMA (King of the Hill) | Sirk Çadırı (N), Dev Doğum Günü Pastası (N), Dev Satranç Parkı (N), Deniz Feneri Kayası (N) | new scenes + HillArenas.fbx |
 | 4 | YARIŞ | Anadolu Grand Prix (K), Ege Sahil Yolu (K), Kartal Geçidi (K), İskoç Yaylaları (N) | scenes |
 | 5 | SAVAŞ YARIŞI | Askeri Poligon (N), Pamukkale Travertenleri (N), Dinozor Vadisi (N), Gelecek Şehri (N) | scenes. Shipped: it no longer shares the race tracks. |
-| 6 | DRİFT KRALI | Liman, day/night (K), Kızıl Kanyon (K), Rize Çay Bahçeleri (T of Pass), Terk Edilmiş Havalimanı (N) | scenes + DriftCourse |
+| 6 | DRİFT KRALI | Konteyner Limanı (day/night), Kızıl Çöl, Rize Çay Vadisi, Uluslararası Havalimanı | track generator (menu Car Party/Drift Generator) + DriftCourse |
 | 7 | BOMBA | Bomba Fabrikası (K), Hurdalık (K), Taş Ocağı (K), Metro İstasyonu (N) | code |
 | 8 | ÇÖKEN ZEMİN (Spleef) | Kristal Mağara (N), Cam Sera (N), Opera Sahnesi (N), Dev Yapboz (N) | code. Retires sky / lava / glacier. |
 | 9 | SAYI KAPMACA | Disko (R), Bataklık Nilüferleri (T+R of Orman Gölü), Yarışma Stüdyosu (N, replaces Gök Karesi), Arı Kovanı (N) | code |

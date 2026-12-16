@@ -14,7 +14,7 @@ namespace CarParty.EditorTools
         static readonly HashSet<string> SelfImports = new(StringComparer.OrdinalIgnoreCase);
         static readonly HashSet<string> modelImportsDue = new(StringComparer.OrdinalIgnoreCase);
         // carNews: a model really changed, refit even if the list matches
-        static bool carsDue, carNews, playgroundDue, driftPortDue, loosePropsDue, mazeKitDue, waitingLogged, upkeepFailed;
+        static bool carsDue, carNews, playgroundDue, loosePropsDue, mazeKitDue, waitingLogged, upkeepFailed;
         static double nextTry;
 
         // EditorPrefs for Script Changes While Playing (1: recompile after play stops)
@@ -31,7 +31,7 @@ namespace CarParty.EditorTools
             }
             playgroundDue = true;
             carsDue = true;
-            driftPortDue = true;
+            loosePropsDue = true;
             mazeKitDue = true;
             EditorApplication.update -= RunDueUpkeep;
             EditorApplication.update += RunDueUpkeep;
@@ -78,7 +78,7 @@ namespace CarParty.EditorTools
         static void RunDueUpkeep()
         {
             if (!mazeKitDue && MazeKitReportsChanged()) mazeKitDue = true;
-            if (!carsDue && !playgroundDue && !driftPortDue && !loosePropsDue && !mazeKitDue) return;
+            if (!carsDue && !playgroundDue && !loosePropsDue && !mazeKitDue) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating
                 || BuildPipeline.isBuildingPlayer || EditorApplication.timeSinceStartup < nextTry) return;
             nextTry = EditorApplication.timeSinceStartup + 1.5;
@@ -128,15 +128,6 @@ namespace CarParty.EditorTools
                 Try("ctf mars", UpdateCtfMars);
                 Try("ctf pirate", UpdateCtfPirate);
                 Try("bomb maps", RegisterBombFisekhane); // after the playground's
-            }
-            if (driftPortDue)
-            {
-                driftPortDue = false;
-                loosePropsDue = true;
-                Try("drift port", DriftPortBuilder.BuildIfOutOfDate);
-                Try("drift maps", DriftMapBuilder.BuildIfOutOfDate);
-                Try("drift tea", DriftTeaBuilder.BuildIfOutOfDate);
-                Try("drift airfield", BuildDriftAirIfOutOfDate);
             }
             if (mazeKitDue)
             {
@@ -188,10 +179,6 @@ namespace CarParty.EditorTools
             UpdatePaintIceLake();
             UpdatePaintArenas();
             RegisterBombFisekhane();
-            DriftPortBuilder.BuildIfOutOfDate();
-            DriftMapBuilder.BuildIfOutOfDate();
-            DriftTeaBuilder.BuildIfOutOfDate();
-            BuildDriftAirIfOutOfDate();
             BuildMazeKitsIfOutOfDate();
             Debug.Log("[CarParty] Upkeep run from the command line.");
         }
