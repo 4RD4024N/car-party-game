@@ -19,25 +19,7 @@ namespace CarParty.TrackGen.Game
 
         public void OnTrackBuilt(TrackGenerator generator, TrackBuildResult result, IReadOnlyList<GameObject> roadChunks)
         {
-            foreach (var (piece, type) in result.barriers)
-                ImpactSurfaceTag.Set(piece, type switch
-                {
-                    BarrierType.TyreWall => ImpactSurface.Rubber,
-                    BarrierType.Armco => ImpactSurface.MetalBarrier,
-                    _ => ImpactSurface.Concrete,
-                });
-
-            foreach (var bridge in result.bridges) ImpactSurfaceTag.Set(bridge, ImpactSurface.Concrete);
-            foreach (var (thing, kind) in result.loose)
-            {
-                ImpactSurfaceTag.Set(thing, kind == LooseKind.Cone ? ImpactSurface.Plastic : ImpactSurface.Rubber);
-                if (!thing.GetComponent<LightProp>()) thing.AddComponent<LightProp>();
-            }
-            if (result.loose.Count > 0)
-            {
-                var debris = result.loose[0].thing.transform.parent;
-                if (debris && !debris.GetComponent<TrackRoundReset>()) debris.gameObject.AddComponent<TrackRoundReset>();
-            }
+            TagImpacts(result);
 
             var generated = generator.transform.Find(TrackGenerator.GeneratedRootName);
             var old = generated ? generated.Find(RaceRootName) : null;
@@ -107,6 +89,30 @@ namespace CarParty.TrackGen.Game
                 },
             });
             linksObject.SetActive(true);
+        }
+
+        /// <summary>What the barriers, bridges and loose things sound and feel like when hit.</summary>
+        internal static void TagImpacts(TrackBuildResult result)
+        {
+            foreach (var (piece, type) in result.barriers)
+                ImpactSurfaceTag.Set(piece, type switch
+                {
+                    BarrierType.TyreWall => ImpactSurface.Rubber,
+                    BarrierType.Armco => ImpactSurface.MetalBarrier,
+                    _ => ImpactSurface.Concrete,
+                });
+
+            foreach (var bridge in result.bridges) ImpactSurfaceTag.Set(bridge, ImpactSurface.Concrete);
+            foreach (var (thing, kind) in result.loose)
+            {
+                ImpactSurfaceTag.Set(thing, kind == LooseKind.Cone ? ImpactSurface.Plastic : ImpactSurface.Rubber);
+                if (!thing.GetComponent<LightProp>()) thing.AddComponent<LightProp>();
+            }
+            if (result.loose.Count > 0)
+            {
+                var debris = result.loose[0].thing.transform.parent;
+                if (debris && !debris.GetComponent<TrackRoundReset>()) debris.gameObject.AddComponent<TrackRoundReset>();
+            }
         }
 
         static void Remove(Object o)

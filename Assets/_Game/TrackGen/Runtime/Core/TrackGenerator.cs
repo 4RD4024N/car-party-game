@@ -169,6 +169,8 @@ namespace CarParty.TrackGen
 
         void KeepOutOfScene(Transform root)
         {
+            // a build step (the quay) has replaced its meshes from the last build by now
+            owned.RemoveAll(o => !o);
             if (Application.isPlaying) return;
             const HideFlags notSaved = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags |= notSaved;
@@ -316,7 +318,7 @@ namespace CarParty.TrackGen
                 VenuePlanner.ClearKerbs(result.pit, result.sections);
                 VenuePlanner.Level(line, result.sections, result.pit, buildings ? venuePit.garageDepth : 0f);
                 var barriers = result.pit != null ? definition.barriers.WithGaps(result.pit.Gaps) : definition.barriers;
-                if (barriers.enabled) result.barrierRuns = BarrierPlanner.Plan(line, result.sections, barriers);
+                if (barriers.enabled) result.barrierRuns = BarrierPlanner.Plan(line, result.sections, barriers, result.analysis);
                 result.race = RaceLayoutPlanner.Plan(line, result.analysis, result.sections, definition.race, result.issues);
             }
             result.milliseconds = watch.Elapsed.TotalMilliseconds;
@@ -511,7 +513,9 @@ namespace CarParty.TrackGen
                         var far = Part(go.transform, "Far", piece.distant, material);
                         far.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                         var group = go.AddComponent<LODGroup>();
-                        group.SetLODs(new[] { new LOD(0.5f, new Renderer[] { near }), new LOD(0.01f, new Renderer[] { far }) });
+                        // a short painted wall fills little of the screen even close by: near out to about 110 m
+                        float near01 = run.paint == null ? 0.5f : Mathf.Clamp(piece.visual.bounds.size.magnitude / 127f, 0.05f, 0.5f);
+                        group.SetLODs(new[] { new LOD(near01, new Renderer[] { near }), new LOD(0.01f, new Renderer[] { far }) });
                         group.RecalculateBounds();
                     }
                     else
@@ -557,6 +561,8 @@ namespace CarParty.TrackGen
 
             var line = new TrackLine(result.samples, definition.closed, result.length);
             var venue = Venue;
+            // a component beside the generator may carve the land (mesas round a desert track)
+            definition.terrain.shaper = GetComponent<ITerrainShaper>();
             // the pit's ground is levelled with the straight
             var terrainSettings = result.pit != null ? definition.terrain.WithFlatZones(result.pit.zones) : definition.terrain;
             var land = new TrackTerrainBuilder(line, result.sections, terrainSettings);
@@ -912,7 +918,7 @@ namespace CarParty.TrackGen
                 foreach (var building in result.city)
                 {
                     var kind = CityKind(venue.city, building);
-                    if (kind) PlaceModel(kind, town, building.pose.position, building.pose.rotation);
+                    if (kind) FarLook.Add(PlaceModel(kind, town, building.pose.position, building.pose.rotation), 170f);
                 }
             }
 
@@ -932,15 +938,18 @@ namespace CarParty.TrackGen
 
             if (waterY.HasValue)
             {
-                var mesh = VenueMeshBuilder.Water(land.Size, "Water");
-                var water = new GameObject("Water");
-                water.transform.SetParent(parent, false);
-                water.transform.localPosition = new Vector3(land.Origin.x, waterY.Value, land.Origin.y);
-                MarkStatic(water);
-                water.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var waterRenderer = water.AddComponent<MeshRenderer>();
-                if (around.waterMaterial) waterRenderer.sharedMaterial = around.waterMaterial;
-                waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (around.waterSurface)
+                {
+                    var mesh = VenueMeshBuilder.Water(land.Size, "Water");
+                    var water = new GameObject("Water");
+                    water.transform.SetParent(parent, false);
+                    water.transform.localPosition = new Vector3(land.Origin.x, waterY.Value, land.Origin.y);
+                    MarkStatic(water);
+                    water.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var waterRenderer = water.AddComponent<MeshRenderer>();
+                    if (around.waterMaterial) waterRenderer.sharedMaterial = around.waterMaterial;
+                    waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
 
                 if (around.yacht && around.yachtCount > 0)
                 {

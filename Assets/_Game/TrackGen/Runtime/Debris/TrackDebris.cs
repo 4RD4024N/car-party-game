@@ -24,6 +24,9 @@ namespace CarParty.TrackGen
         public bool gravelSpill = true;
         public bool dirtTracks = true;
 
+        [Tooltip("Wide sideways arcs swept through every corner out to the outside edge (drift tracks).")]
+        public bool driftArcs;
+
         [Tooltip("How strong the marks are, all together (0..1).")]
         [Range(0f, 1f)] public float intensity = 0.8f;
 
@@ -98,6 +101,30 @@ namespace CarParty.TrackGen
                     int to = Advance(line, corner.exit, 18f);
                     foreach (float wheel in new[] { -0.8f, 0.8f })
                         strips.Add(Strip(line, DecalKind.SkidMark, corner.exit, to, i => analysis.racingLineOffset[i] + wheel, 0.12f, 0.35f));
+                }
+
+                // sideways arcs: in from the inside, out along the outside edge through the apex, back across at the exit
+                if (settings.driftArcs && corner.turnDegrees >= 30f)
+                {
+                    int from = Advance(line, corner.entry, -22f), to = Advance(line, corner.exit, 26f);
+                    float span = Mathf.Max(1f, line.Forward(from, to));
+                    for (int set = 0; set < 4; set++)
+                    {
+                        float reach = Rand(0.5f, 0.82f), inner = Rand(0.05f, 0.4f), peak = Rand(0.45f, 0.65f), alpha = Rand(0.45f, 0.95f);
+                        int start = Advance(line, from, Rand(0f, 14f)), end = Advance(line, to, -Rand(0f, 18f));
+                        // four tyres cross a slide apart from each other, so the pairs spread at the peak
+                        foreach (float wheel in new[] { -0.8f, 0.8f, 2.1f })
+                            strips.Add(Strip(line, DecalKind.SkidMark, start, end, i =>
+                            {
+                                var s = samples[i];
+                                float half = outside > 0 ? s.widthRight : s.widthLeft;
+                                float u = Mathf.Clamp01(line.Forward(from, i) / span);
+                                float rise = u < peak ? u / peak : (1f - u) / (1f - peak);
+                                float w = Mathf.SmoothStep(0f, 1f, rise);
+                                float at = Mathf.Lerp(-inner, reach, w) * half;
+                                return outside * Mathf.Min(at + wheel * (wheel > 1f ? w : 1f), half - 0.35f);
+                            }, 0.15f, alpha));
+                    }
                 }
 
                 // marbles between the racing line and the outside edge

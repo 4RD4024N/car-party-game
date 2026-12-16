@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: GV_Shopfront
+  m_Shader: {fileID: 4800000, guid: 5b68fa3d525ff40d5b536c4a50b6a430, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _BandHeight: 0.06
+    - _Blinds: 0.08
+    - _FrameWidth: 0.07
+    - _Glow: 1.8
+    - _LitDay: 0.6
+    - _LitNight: 0.95
+    - _Mirror: 0.12
+    - _Office: 0.15
+    - _PaneRows: 1
+    - _Panes: 3
+    - _Raise: -0.06
+    - _Reveal: 0.18
+    - _Ribs: 0
+    - _RoomBays: 1
+    - _RoomDepth: 7
+    - _Smoothness: 0.35
+    - _Stain: 0.25
+    m_Colors:
+    - _Band: {r: 0.20392157, g: 0.22352941, b: 0.25490198, a: 1}
+    - _BaseColor: {r: 0.2901961, g: 0.30980393, b: 0.34509805, a: 1}
+    - _Cell: {r: 4.2, g: 4, b: 0, a: 0}
+    - _Cool: {r: 0.82, g: 0.93, b: 1, a: 1}
+    - _Frame: {r: 0.22745098, g: 0.24705882, b: 0.2784314, a: 1}
+    - _Glass: {r: 0.56078434, g: 0.6901961, b: 0.7058824, a: 1}
+    - _Opening: {r: 0.86, g: 0.74, b: 0, a: 0}
+    - _Warm: {r: 1, g: 0.74, b: 0.41999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

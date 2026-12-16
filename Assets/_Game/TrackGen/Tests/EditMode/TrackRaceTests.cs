@@ -72,6 +72,35 @@ namespace CarParty.TrackGen.Tests
         }
 
         [Test]
+        public void DriftTyres_LineTheOutsideOfEveryCorner_AndMarkItsApex()
+        {
+            var b = Build(Square(), true);
+            var settings = new TrackBarrierSettings { tyresAtCorners = true, paintBlock = 2.5f, minRunLength = 12f };
+            var runs = BarrierPlanner.Plan(b.line, b.sections, settings, b.analysis);
+
+            BarrierRun At(int sample, bool right) =>
+                runs.Find(r => r.right == right && BarrierMeshBuilder.RunSamples(b.line, r).IndexOf(sample) is var k && k >= 0 && sample != r.to);
+
+            foreach (var corner in b.analysis.corners)
+            {
+                bool outside = corner.direction < 0;
+                foreach (int i in new[] { corner.entry, corner.apex, corner.exit })
+                {
+                    var wall = At(i, outside);
+                    Assert.That(wall.type, Is.EqualTo(BarrierType.TyreWall), $"{corner.Label} outside");
+                    Assert.That(wall.paint[i], Is.EqualTo(TyrePaint.Outside));
+                }
+                var clip = At(corner.apex, !outside);
+                Assert.That(clip.type, Is.EqualTo(BarrierType.TyreWall), $"{corner.Label} apex");
+                Assert.That(clip.paint[corner.apex], Is.EqualTo(TyrePaint.Apex));
+                foreach (var piece in BarrierMeshBuilder.Build(b.line, b.sections, clip, settings, 0.06f, 100f, "Clip"))
+                    Assert.That(piece.distant.vertexCount, Is.GreaterThan(0));
+            }
+            var straight = runs.Find(r => r.type == BarrierType.Armco);
+            Assert.That(BarrierMeshBuilder.RunSamples(b.line, straight).Count, Is.GreaterThan(1), "armco along the straights");
+        }
+
+        [Test]
         public void BarrierCollider_IsOneSmoothFaceTowardsTheRoad_AndTallerThanItLooks()
         {
             var b = Build(Square(), true);
