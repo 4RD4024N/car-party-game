@@ -100,14 +100,14 @@ namespace CarParty.Audio
             if (want != slot)
             {
                 slot = want;
-                Start(pool);
+                StartPool(pool);
             }
             // a long round goes on to another song of its pool instead of looping the one (results stay on theirs)
             else if (playingPool != null && playingPool.Length > 1 && slot != ResultsSlot && slot != Silence)
             {
                 var playing = sources[current];
                 if (playing.clip && playing.isPlaying && playing.clip.length > Fade * 4f && playing.time > playing.clip.length - Fade)
-                    Start(playingPool);
+                    StartPool(playingPool);
             }
 
             float slider = GameSettings.MusicVolume;
@@ -124,7 +124,7 @@ namespace CarParty.Audio
             }
         }
 
-        void Start(Song[] pool)
+        void StartPool(Song[] pool)
         {
             playingPool = pool;
             var song = pool == null ? Fallback : Pick(pool);

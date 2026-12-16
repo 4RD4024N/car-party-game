@@ -17,7 +17,7 @@ namespace CarParty.Fx
         {
             foreach (var root in gameObject.scene.GetRootGameObjects())
                 foreach (var l in root.GetComponentsInChildren<Light>(true))
-                    if (l.type is LightType.Point or LightType.Spot && l.lightmapBakeType != LightmapBakeType.Baked && l.enabled)
+                    if (l.type is LightType.Point or LightType.Spot && l.bakingOutput.lightmapBakeType != LightmapBakeType.Baked && l.enabled)
                         lights.Add(new Entry { light = l });
         }
 
