@@ -15,6 +15,11 @@ namespace CarParty.EditorTools
         const string Root = "Assets/_Game/";
         const string DetailFolder = "/Art/MapPaint/";
         const string LitName = "Universal Render Pipeline/Lit";
+        const string FoliageName = "CarParty/Map Foliage";
+
+        // leaves, needles and fronds that sway (Map Foliage); not what holds them up
+        static readonly string[] Leafy = { "leaf", "leaves", "needle", "foliage", "frond", "canopy", "shrub", "bush", "scrub", "spruce", "pine" };
+        static readonly string[] Woody = { "bark", "trunk", "wood", "stem", "branch", "log", "pot", "planter", "cone", "apple", "pineapple", "cutout" };
 
         // cars, the garage, effects and UI keep their own looks
         static readonly string[] Outside =
@@ -94,7 +99,7 @@ namespace CarParty.EditorTools
                 if (!path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)) continue;
                 var material = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (!material) continue;
-                if (Convert(material, path, shader) || Restyle(material)) painted++;
+                if (Convert(material, path, shader) || Restyle(material) || Foliage(material, path)) painted++;
                 else if (Palette(material)) palettes++;
             }
             if (painted + palettes == 0) return;
@@ -128,6 +133,38 @@ namespace CarParty.EditorTools
             material.enableInstancing = instancing;
             if (queue <= 2450) material.renderQueue = -1;
             MapPaint.Style(material, kind);
+            EditorUtility.SetDirty(material);
+            return true;
+        }
+
+        static bool Foliage(Material material, string path)
+        {
+            if (!material.shader || material.shader.name != LitName) return false;
+            foreach (string folder in Outside)
+                if (path.IndexOf(folder, StringComparison.OrdinalIgnoreCase) >= 0) return false;
+            if (material.GetTexture("_BaseMap")) return false;
+            if (material.GetFloat("_Surface") != 0f || material.GetFloat("_AlphaClip") != 0f) return false;
+            if (material.IsKeywordEnabled("_EMISSION") && material.GetColor("_EmissionColor").maxColorComponent > 0.05f) return false;
+            string name = material.name.ToLowerInvariant();
+            bool leafy = false;
+            foreach (string word in Leafy) leafy |= name.Contains(word);
+            foreach (string word in Woody) leafy &= !name.Contains(word);
+            if (!leafy) return false;
+            var foliage = Shader.Find(FoliageName);
+            if (!foliage) return false;
+
+            var colour = material.GetColor("_BaseColor");
+            float smoothness = material.GetFloat("_Smoothness"), metallic = material.GetFloat("_Metallic");
+            float cull = material.HasProperty("_Cull") ? material.GetFloat("_Cull") : 2f;
+            bool instancing = material.enableInstancing;
+            int queue = material.renderQueue;
+            material.shader = foliage;
+            material.SetColor("_BaseColor", colour);
+            material.SetFloat("_Smoothness", smoothness);
+            material.SetFloat("_Metallic", metallic);
+            material.SetFloat("_Cull", cull);
+            material.enableInstancing = instancing;
+            if (queue <= 2450) material.renderQueue = -1;
             EditorUtility.SetDirty(material);
             return true;
         }

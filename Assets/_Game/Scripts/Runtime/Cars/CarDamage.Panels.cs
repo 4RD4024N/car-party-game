@@ -196,6 +196,7 @@ namespace CarParty.Cars
             collider.size = new Vector3(Mathf.Max(Mathf.Abs(size.x), 0.08f), Mathf.Max(Mathf.Abs(size.y), 0.08f), Mathf.Max(Mathf.Abs(size.z), 0.08f));
             Vector3 outward = transform.TransformDirection((panel.region.center - bodyCentre).normalized);
             Launch(piece, collider, 10f, outward * 2.5f + Vector3.up * 1.8f, Random.insideUnitSphere * 5f);
+            if (TryGetComponent(out Fx.CarFx fx)) fx.PartBurst(world, outward);
             piece.AddComponent<LostPanel>().life = PieceLife;
             Keep(piece);
             var clip = Audio.SoundBank.ImpactClip(Audio.ImpactSound.Metal, Random.Range(0, Audio.SoundBank.ImpactVariants));
@@ -224,7 +225,7 @@ namespace CarParty.Cars
             bool any = false;
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
             {
-                if (!filter.sharedMesh || filter.name == "WheelBlur") continue;
+                if (!filter.sharedMesh || filter.name is "WheelBlur" or "BrakeGlow") continue;
                 if (!filter.TryGetComponent(out MeshRenderer renderer) || !renderer.enabled) continue;
                 AddShell(piece.transform, filter.sharedMesh, renderer.sharedMaterials, filter.transform.localToWorldMatrix);
                 var b = filter.sharedMesh.bounds;
@@ -236,6 +237,7 @@ namespace CarParty.Cars
                     any = true;
                 }
             }
+            if (TryGetComponent(out Fx.CarFx wheelFx)) wheelFx.PartBurst(root.position, root.position - transform.position);
             hiddenWheels.Add((root, root.localScale));
             root.localScale = Vector3.zero;
             if (!any)

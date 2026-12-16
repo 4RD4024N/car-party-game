@@ -58,6 +58,8 @@ namespace CarParty.Cars
                 gameObject.AddComponent<CarLights>();
             if (Application.isPlaying && !TryGetComponent<CarDirt>(out _)) gameObject.AddComponent<CarDirt>();
             if (Application.isPlaying && !TryGetComponent<WheelBlur>(out _)) gameObject.AddComponent<WheelBlur>();
+            if (Application.isPlaying && TryGetComponent<CarController>(out _) && !TryGetComponent<BrakeGlow>(out _))
+                gameObject.AddComponent<BrakeGlow>();
             if (Application.isPlaying && !TryGetComponent<CarBreakaway>(out _)) gameObject.AddComponent<CarBreakaway>();
             if (Application.isPlaying && TryGetComponent<CarController>(out _) && !TryGetComponent<CarContactShadow>(out _))
                 gameObject.AddComponent<CarContactShadow>();

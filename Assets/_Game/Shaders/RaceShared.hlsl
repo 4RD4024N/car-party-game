@@ -161,6 +161,11 @@ half3 RaceLit(float3 positionWS, float4 positionCS, float fog, float3 n, half3 a
 }
 
 #ifdef CARPARTY_RACE_DEPTH_PASSES
+// a shader that moves its vertices (Map Foliage's wind) defines this before the include, so depth and shadows move too
+#ifndef RACE_DISPLACE
+#define RACE_DISPLACE(positionWS, positionOS) (positionWS)
+#endif
+
 struct RaceDepthAttributes
 {
     float4 positionOS : POSITION;
@@ -178,7 +183,7 @@ RaceDepthVaryings RaceDepthVert(RaceDepthAttributes input)
 {
     RaceDepthVaryings o;
     UNITY_SETUP_INSTANCE_ID(input);
-    o.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+    o.positionCS = TransformWorldToHClip(RACE_DISPLACE(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz));
     o.normalWS = TransformObjectToWorldNormal(input.normalOS);
     return o;
 }
@@ -205,7 +210,7 @@ float3 _LightPosition;
 float4 RaceShadowVert(RaceDepthAttributes input) : SV_POSITION
 {
     UNITY_SETUP_INSTANCE_ID(input);
-    float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+    float3 positionWS = RACE_DISPLACE(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz);
     float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
     #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
         float3 toLight = normalize(_LightPosition - positionWS);

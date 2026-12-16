@@ -91,6 +91,9 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
   Yerde etkisi azdır, uzakta söner, grafik ayarında Detay düşükken kapanır.
   `Map Track Palette`'in beton, tuğla, ahşap, metal ve taş hücreleri de aynı haritaları alır (`_CellDetail`).
   Dokular `ArtSource/MapPaint/make_textures.py` ile üretilir; gerçekçi fotoğraf dokusu kullanılmaz.
+- Düz renkli yaprak, iğne ve palmiye yaprağı materyalleri (`leaf`, `needle`, `frond`, `shrub`, `scrub`, `spruce`, `pine`...)
+  `CarParty/Map Foliage`'a geçer: renk aynı kalır, açık gökyüzü altında rüzgârla hafifçe salınır (ağacın tepesinde birkaç
+  on santim). Gövde ve dal materyalleri yerinde durur. Dönüşümü yine `MapPaintUpkeep` yapar.
 - Yarış ve savaş yarışı yollarındaki lastik izi, yama, çatlak ve yıpranmış kerb boyası bilerek vardır; temizlenmez. Yarış olmayan
   haritaya taşınmaz.
 

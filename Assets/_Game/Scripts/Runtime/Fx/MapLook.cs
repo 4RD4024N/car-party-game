@@ -29,7 +29,7 @@ namespace CarParty.Fx
             GroundRectId = Shader.PropertyToID("_MapGroundRect"), GroundHeightId = Shader.PropertyToID("_MapGroundHeight"),
             DustColourId = Shader.PropertyToID("_MapDustColour");
 
-        static readonly int SkyZenithId = Shader.PropertyToID("_SkyZenith");
+        static readonly int SkyZenithId = Shader.PropertyToID("_SkyZenith"), WindId = Shader.PropertyToID("_MapWind");
 
         static MapLook instance;
 
@@ -40,6 +40,23 @@ namespace CarParty.Fx
         public static Bounds MapBounds { get; private set; }
 
         public static bool Ready { get; private set; }
+
+        // the map's flat water: box round each surface and its level, for spray under the wheels
+        static readonly List<(Bounds box, float level)> WaterPlanes = new();
+
+        /// <summary>True when the point is over one of the map's water surfaces, from a little above it to deep under it</summary>
+        public static bool WaterAt(Vector3 point, out float level)
+        {
+            level = 0f;
+            foreach (var (box, y) in WaterPlanes)
+            {
+                if (point.x < box.min.x || point.x > box.max.x || point.z < box.min.z || point.z > box.max.z) continue;
+                if (point.y > y + 0.3f || point.y < y - 2f) continue;
+                level = y;
+                return true;
+            }
+            return false;
+        }
 
         string key;
         float keyChangedAt;
@@ -62,6 +79,7 @@ namespace CarParty.Fx
             instance = null;
             Style = SkyStyle.Day;
             Ready = false;
+            WaterPlanes.Clear();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -143,6 +161,8 @@ namespace CarParty.Fx
             Shader.SetGlobalFloat(CarRimId, rimAmount * 1.4f);
             var dust = style == SkyStyle.Night ? new Color(0.7f, 0.68f, 0.66f, 0.35f) : new Color(0.8f, 0.72f, 0.62f, 0.5f);
             Shader.SetGlobalColor(DustColourId, dust);
+            // leaves (Map Foliage) move under an open sky, a touch more in the dark and grey ones
+            Shader.SetGlobalFloat(WindId, !Open(style) ? 0f : style is SkyStyle.Night or SkyStyle.Overcast ? 1.2f : 1f);
         }
 
         void Clear()
@@ -157,6 +177,7 @@ namespace CarParty.Fx
             foreach (var water in waters)
                 if (water) Destroy(water);
             waters.Clear();
+            WaterPlanes.Clear();
             probe = null;
             Shader.SetGlobalFloat(GroundOnId, 0f);
         }
@@ -400,6 +421,17 @@ namespace CarParty.Fx
         // water left as plain paint (Lit or Map Painted) gets the maps' water: depth colour, ripples, shore foam
         void Water(List<Renderer> renderers)
         {
+            foreach (var r in renderers)
+            {
+                var b = r.bounds;
+                if (b.size.y > 3f || b.size.x < 1f || b.size.z < 1f) continue;
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (!m || !IsWater(m)) continue;
+                    WaterPlanes.Add((b, b.size.y < 0.3f ? b.max.y : b.center.y));
+                    break;
+                }
+            }
             var template = Resources.Load<Material>("MapLook/MapWaterTemplate");
             if (!template) return;
             var swapped = new Dictionary<Material, Material>();
@@ -433,6 +465,13 @@ namespace CarParty.Fx
                 }
                 if (any) r.sharedMaterials = shared;
             }
+        }
+
+        static bool IsWater(Material m)
+        {
+            string shader = m.shader ? m.shader.name : string.Empty;
+            if (shader.Contains("Waterfall")) return false;
+            return shader.Contains("Water") || shader.Contains(" Sea") || IsPlainWater(m);
         }
 
         static bool IsPlainWater(Material m)

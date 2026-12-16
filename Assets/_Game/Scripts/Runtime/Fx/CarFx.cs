@@ -25,7 +25,9 @@ namespace CarParty.Fx
 
         CarController car;
         CarDamage damage;
-        ParticleSystem smoke, sparks;
+        ParticleSystem smoke, sparks, spray;
+        readonly HashSet<CarController.Wheel> wetWheels = new();
+        float sprayAccumulator;
         class ExhaustFx
         {
             public ParticleSystem flame, core, idle, sparks, glow;
@@ -60,6 +62,8 @@ namespace CarParty.Fx
             if (FxLibrary.Dress(smoke, FxKind.TyreSmoke, 0.2f)) DriftSmoke(smoke);
             sparks = CreateSystem("Sparks", glowMaterial, null, Vector3.zero);
             ConfigureSparks(sparks);
+            spray = CreateSystem("Spray", smokeMaterial, null, Vector3.zero);
+            ConfigureSpray(spray);
             FxLibrary.Dress(sparks, FxKind.Spark);
             car.Impacted += OnImpacted;
             car.CleanLanded += OnCleanLanding;
@@ -70,6 +74,7 @@ namespace CarParty.Fx
             if (car) car.CleanLanded -= OnCleanLanding;
             if (smoke) Destroy(smoke.gameObject);
             if (sparks) Destroy(sparks.gameObject, 1f);
+            if (spray) Destroy(spray.gameObject, 1f);
             if (glowMaterial) Destroy(glowMaterial, 1f); // this car's own copy (Brighter), with the sparks still using it
             foreach (var mark in skidMarks.Values)
                 if (mark.strip) mark.strip.Finish();
@@ -107,6 +112,29 @@ namespace CarParty.Fx
             float strength = Mathf.Clamp01(e.equivalent / 20f);
             var emit = new ParticleSystem.EmitParams { position = e.point, applyShapeToPosition = true };
             sparks.Emit(emit, Mathf.RoundToInt(Mathf.Lerp(8f, 40f, strength)));
+        }
+
+        /// <summary>A panel or wheel tearing off: a puff of grit and a spit of sparks where it was</summary>
+        public void PartBurst(Vector3 at, Vector3 outward)
+        {
+            outward = Vector3.ProjectOnPlane(outward, Vector3.up).normalized;
+            var grit = new ParticleSystem.EmitParams
+            {
+                position = at, applyShapeToPosition = true, startColor = new Color(0.55f, 0.52f, 0.48f, 0.55f),
+            };
+            for (int i = 0; i < 10; i++)
+            {
+                grit.velocity = car.Velocity * 0.5f + outward * Random.Range(1f, 3f) + Random.insideUnitSphere * 1.5f + Vector3.up;
+                grit.startSize = Random.Range(0.35f, 0.75f);
+                grit.startLifetime = Random.Range(0.6f, 1.1f);
+                smoke.Emit(grit, 1);
+            }
+            var spit = new ParticleSystem.EmitParams { position = at, applyShapeToPosition = true };
+            for (int i = 0; i < 14; i++)
+            {
+                spit.velocity = car.Velocity * 0.6f + (outward + Random.insideUnitSphere * 0.8f + Vector3.up * 0.4f) * Random.Range(4f, 9f);
+                sparks.Emit(spit, 1);
+            }
         }
 
         /// <summary>A hit's dent, scratches and body kick without sound or particles: the other car's report of a crash already seen here.</summary>
@@ -174,6 +202,7 @@ namespace CarParty.Fx
                 bool tracking = !marking && onGround && ground.rollingMarks > 0f && speed > 3f;
                 float strength = physical ? hard ? TyreHeat.Mark(wheel.rub) : Mathf.InverseLerp(.12f, 1f, wheel.slide) : Mathf.InverseLerp(SlideThreshold, 14f, slide);
                 UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, strength);
+                UpdateSpray(wheel, onGround, speed);
                 if (onGround) vibration += ground.vibration * Mathf.InverseLerp(3f, 22f, speed);
                 if (marking)
                 {
@@ -234,6 +263,46 @@ namespace CarParty.Fx
                 startLifetime = Random.Range(1.4f, 2.4f), // a passing trail of dust, not a drift's cloud
             };
             smoke.Emit(emit, count);
+        }
+
+        // a wheel through water: a sheet thrown up and out behind it with speed, and a slap on the way in
+        void UpdateSpray(CarController.Wheel wheel, bool onGround, float speed)
+        {
+            if (!spray) return;
+            float level = 0f;
+            var contact = onGround ? WheelContact(wheel) : Vector3.zero;
+            bool wet = onGround && MapLook.WaterAt(contact, out level) && contact.y < level - 0.02f;
+            if (!wet)
+            {
+                wetWheels.Remove(wheel);
+                return;
+            }
+            var at = new Vector3(contact.x, level + 0.05f, contact.z);
+            Vector3 side = transform.right * Mathf.Sign(Vector3.Dot(wheel.anchor.position - transform.position, transform.right));
+            Vector3 flat = Vector3.ProjectOnPlane(car.Velocity, Vector3.up);
+            var emit = new ParticleSystem.EmitParams { position = at, applyShapeToPosition = true };
+            if (wetWheels.Add(wheel) && speed > 4f)
+            {
+                for (int i = 0; i < 18; i++)
+                {
+                    emit.velocity = flat * 0.4f + Random.insideUnitSphere * 2f + Vector3.up * Random.Range(2.5f, 4.5f) * Mathf.Min(speed / 12f, 1.6f);
+                    emit.startSize = Random.Range(0.3f, 0.7f);
+                    spray.Emit(emit, 1);
+                }
+            }
+            if (speed < 2f) return;
+            sprayAccumulator += Time.deltaTime * Mathf.Lerp(10f, 45f, Mathf.InverseLerp(2f, 25f, speed));
+            int count = Mathf.FloorToInt(sprayAccumulator);
+            if (count <= 0) return;
+            sprayAccumulator -= count;
+            float lift = Mathf.Lerp(1.2f, 4f, Mathf.InverseLerp(2f, 25f, speed));
+            for (int i = 0; i < count; i++)
+            {
+                emit.velocity = flat * 0.3f + side * Random.Range(0.6f, 1.6f) * lift + Vector3.up * lift * Random.Range(0.7f, 1.2f)
+                                + Random.insideUnitSphere * 0.5f;
+                emit.startSize = Random.Range(0.2f, 0.5f);
+                spray.Emit(emit, 1);
+            }
         }
 
         // camera and pad on rough ground (only the car being watched)
@@ -1079,6 +1148,29 @@ namespace CarParty.Fx
             var fade = new Gradient();
             fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+            color.color = fade;
+            system.Play();
+        }
+
+        static void ConfigureSpray(ParticleSystem system)
+        {
+            var main = system.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
+            main.startColor = new Color(0.92f, 0.96f, 1f, 0.55f);
+            main.gravityModifier = 1.3f;
+            main.maxParticles = 300;
+            var shape = system.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.12f;
+            var size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.7f, 1f, 1.6f));
+            var color = system.colorOverLifetime;
+            color.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.6f, 0.5f), new GradientAlphaKey(0f, 1f) });
             color.color = fade;
             system.Play();
         }

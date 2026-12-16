@@ -1,0 +1,141 @@
+using System.Collections.Generic;
+using CarParty.Core;
+using UnityEngine;
+
+namespace CarParty.Cars
+{
+    /// <summary>Brake discs that glow through the spokes after hard stops from speed: a ring behind the rim face, dark red to
+    /// orange as it heats, cooling over a few seconds. Read from how fast the car slows, so every machine sees the same.</summary>
+    [DisallowMultipleComponent]
+    public class BrakeGlow : MonoBehaviour
+    {
+        // slowing (m/s²) past which the brakes heat; coasting and engine braking stay under it
+        const float HeatFrom = 5.5f;
+        // above this a frame's slowing is a crash, not the brakes
+        const float CrashDecel = 40f;
+        const float HeatRate = 0.11f, CoolRate = 0.3f;
+        const float RearShare = 0.6f;
+        // behind the spokes: this share of the face depth out from the wheel's middle
+        const float Depth = 0.15f;
+
+        static readonly int HeatId = Shader.PropertyToID("_Heat");
+        static Material material;
+
+        class Disc
+        {
+            public CarController.Wheel wheel;
+            public Transform visual;
+            public MeshRenderer renderer;
+            public float share;
+        }
+
+        readonly List<Disc> discs = new();
+        CarController car;
+        MaterialPropertyBlock block;
+        float lastSpeed, heat;
+        bool hasLast;
+
+        void Awake()
+        {
+            car = GetComponent<CarController>();
+            block = new MaterialPropertyBlock();
+        }
+
+        void OnDestroy() => Clear();
+
+        void Clear()
+        {
+            foreach (var d in discs)
+                if (d.renderer) Destroy(d.renderer.gameObject);
+            discs.Clear();
+        }
+
+        void LateUpdate()
+        {
+            if (!car) return;
+            float dt = Time.deltaTime;
+            // smoothed: a remote car's velocity comes in steps
+            float raw = Vector3.Dot(car.Velocity, transform.forward);
+            float speed = hasLast && dt > 0f ? Mathf.Lerp(lastSpeed, raw, 1f - Mathf.Exp(-dt / 0.08f)) : raw;
+            if (hasLast && dt > 0f)
+            {
+                // slowing in the direction of travel, either way round
+                float decel = (Mathf.Abs(lastSpeed) - Mathf.Abs(speed)) / dt;
+                if (decel > HeatFrom && decel < CrashDecel)
+                    heat += (decel - HeatFrom) * Mathf.Abs(speed) * HeatRate * dt / 15f;
+            }
+            lastSpeed = speed;
+            hasLast = car.IsInWorld;
+            heat = Mathf.Clamp(heat - heat * CoolRate * dt, 0f, 1.4f);
+
+            bool on = GraphicsOptions.Effects.Value > 0.5f && heat > 0.04f;
+            if (on && !Bound()) Bind();
+            foreach (var d in discs)
+            {
+                if (!d.renderer) continue;
+                float h = on && !d.wheel.lost ? heat * d.share : 0f;
+                bool show = h > 0.04f;
+                if (d.renderer.enabled != show) d.renderer.enabled = show;
+                if (!show) continue;
+                block.SetFloat(HeatId, h);
+                d.renderer.SetPropertyBlock(block);
+            }
+        }
+
+        bool Bound()
+        {
+            var wheels = car.Wheels;
+            if (discs.Count != wheels.Count) return false;
+            for (int i = 0; i < discs.Count; i++)
+                if (discs[i].visual != wheels[i].visual) return false;
+            return true;
+        }
+
+        void Bind()
+        {
+            Clear();
+            if (!material)
+            {
+                var shader = Shader.Find("Hidden/CarParty/Brake Glow");
+                if (!shader) return;
+                material = new Material(shader) { name = "BrakeGlow", hideFlags = HideFlags.DontSave };
+            }
+            float frontZ = float.MinValue;
+            foreach (var wheel in car.Wheels)
+                if (wheel.anchor) frontZ = Mathf.Max(frontZ, transform.InverseTransformPoint(wheel.anchor.position).z);
+            foreach (var wheel in car.Wheels)
+            {
+                var d = new Disc { wheel = wheel, visual = wheel.visual };
+                discs.Add(d);
+                if (!wheel.visual) continue;
+                var filter = wheel.visual.GetComponentInChildren<MeshFilter>();
+                if (!filter || !filter.sharedMesh) continue;
+                Bounds b = filter.sharedMesh.bounds;
+                float outward = Mathf.Sign(filter.transform.InverseTransformDirection(transform.right).x
+                                           * transform.InverseTransformPoint(filter.transform.TransformPoint(b.center)).x);
+                if (outward == 0f) outward = 1f;
+                float tyre = Mathf.Max(b.extents.y, b.extents.z);
+                if (!WheelBlur.MeasureRim(filter.sharedMesh, filter.GetComponent<Renderer>(), b.center, outward, out float rim, out float face))
+                {
+                    rim = tyre * 0.66f;
+                    face = b.extents.x;
+                }
+                var go = new GameObject("BrakeGlow", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(filter.transform, false);
+                go.transform.localPosition = b.center + new Vector3(outward * face * Depth, 0f, 0f);
+                go.transform.localScale = new Vector3(outward, rim * 0.85f, rim * 0.85f);
+                go.GetComponent<MeshFilter>().sharedMesh = WheelBlur.DiscMesh();
+                d.renderer = go.GetComponent<MeshRenderer>();
+                d.renderer.sharedMaterial = material;
+                d.renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                d.renderer.receiveShadows = false;
+                d.renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                d.renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                d.renderer.enabled = false;
+                // front brakes do most of the stopping
+                bool front = wheel.anchor && transform.InverseTransformPoint(wheel.anchor.position).z > frontZ - 0.5f;
+                d.share = front ? 1f : RearShare;
+            }
+        }
+    }
+}

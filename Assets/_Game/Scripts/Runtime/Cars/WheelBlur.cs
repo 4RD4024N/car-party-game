@@ -149,7 +149,7 @@ namespace CarParty.Cars
         static readonly List<int> Indices = new();
         static readonly List<float> Depths = new();
 
-        static bool MeasureRim(Mesh mesh, Renderer renderer, Vector3 centre, float outward, out float radius, out float face)
+        internal static bool MeasureRim(Mesh mesh, Renderer renderer, Vector3 centre, float outward, out float radius, out float face)
         {
             radius = face = 0f;
             if (!mesh || !mesh.isReadable) return false;
@@ -214,7 +214,7 @@ namespace CarParty.Cars
             return c;
         }
 
-        static Mesh DiscMesh()
+        internal static Mesh DiscMesh()
         {
             if (discMesh) return discMesh;
             const int n = 32;
