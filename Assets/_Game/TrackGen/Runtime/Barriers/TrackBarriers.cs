@@ -56,6 +56,21 @@ namespace CarParty.TrackGen
         [Range(1, 5)] public int tyreStack = 3;
         [Range(1, 3)] public int tyreRows = 2;
 
+        [Header("Tyre walls by corner (drift tracks)")]
+        [Tooltip("Tyre walls go where a slide ends instead of behind deep run-off: all along the outside of every corner, and " +
+                 "a short one on the inside at its apex.")]
+        public bool tyresAtCorners;
+        [Tooltip("Corners turning less than this get none (degrees).")]
+        [Range(0f, 90f)] public float tyreMinTurn = 25f;
+        [Tooltip("The outside wall starts this far before the corner and ends this far past it (m).")]
+        [Range(0f, 60f)] public float tyreLead = 14f;
+        [Range(0f, 60f)] public float tyreTrail = 24f;
+        [Tooltip("Half the length of the inside wall at the apex (m). 0: none.")]
+        [Range(0f, 40f)] public float apexTyres = 10f;
+        [Tooltip("Tyres painted in blocks this long (m): red and white outside a corner, yellow and black at its apex, bare " +
+                 "elsewhere. Needs a tyre material with the four-column atlas (black, red, white, yellow). 0: not painted.")]
+        [Range(0f, 10f)] public float paintBlock;
+
         [Header("Armco")]
         [Range(0.5f, 1.2f)] public float armcoHeight = 0.8f;
         [Range(1f, 8f)] public float armcoPostSpacing = 4f;
@@ -79,7 +94,11 @@ namespace CarParty.TrackGen
         public bool right;
         public BarrierType type;
         public int from, to;
+        public TyrePaint[] paint; // per sample of the track, this side; null: bare tyres
     }
+
+    /// <summary>How a tyre wall is painted at a sample.</summary>
+    public enum TyrePaint : byte { Bare, Outside, Apex }
 
     /// <summary>Plans barrier runs per side: tyre walls behind deep run-off, concrete at the start straight, armco elsewhere.</summary>
     public static class BarrierPlanner
@@ -92,7 +111,8 @@ namespace CarParty.TrackGen
             return s.PointAt(right ? offset : -offset) + s.up * lift;
         }
 
-        public static List<BarrierRun> Plan(TrackLine line, CrossSection[] sections, TrackBarrierSettings settings)
+        public static List<BarrierRun> Plan(TrackLine line, CrossSection[] sections, TrackBarrierSettings settings,
+            TrackAnalysis analysis = null)
         {
             var runs = new List<BarrierRun>();
             int n = line.Count;
@@ -103,6 +123,7 @@ namespace CarParty.TrackGen
                 bool right = side == 1;
                 var types = new BarrierType[n];
                 var skipped = new bool[n];
+                var paint = settings.tyresAtCorners ? CornerTyres(line, analysis, settings, right) : null;
                 bool hasGaps = settings.gaps != null && settings.gaps.Count > 0;
                 for (int i = 0; i < n; i++)
                 {
@@ -110,7 +131,7 @@ namespace CarParty.TrackGen
                     float dist = line.samples[i].distance;
                     float fromStart = Mathf.Min(dist, line.closed ? line.length - dist : float.MaxValue);
                     types[i] = fromStart <= settings.concreteAroundStart ? BarrierType.Concrete
-                        : bands.outer >= settings.tyreWallMinRunoff ? BarrierType.TyreWall
+                        : (paint != null ? paint[i].tyres : bands.outer >= settings.tyreWallMinRunoff) ? BarrierType.TyreWall
                         : BarrierType.Armco;
                     if (hasGaps)
                     {
@@ -126,9 +147,64 @@ namespace CarParty.TrackGen
                     }
                 }
                 AbsorbShortRuns(line, types, skipped, settings.minRunLength);
-                runs.AddRange(Runs(line, types, skipped, right));
+                var colours = paint != null && settings.paintBlock > 0f ? Array.ConvertAll(paint, p => p.paint) : null;
+                foreach (var run in Runs(line, types, skipped, right))
+                {
+                    var painted = run;
+                    painted.paint = run.type == BarrierType.TyreWall ? colours : null;
+                    runs.Add(painted);
+                }
             }
             return runs;
+        }
+
+        /// <summary>Where this side has tyres and how they are painted; the outside of one corner wins over the apex of another.</summary>
+        static (bool tyres, TyrePaint paint)[] CornerTyres(TrackLine line, TrackAnalysis analysis, TrackBarrierSettings settings, bool right)
+        {
+            var result = new (bool tyres, TyrePaint paint)[line.Count];
+            if (analysis?.corners == null) return result;
+            foreach (var corner in analysis.corners)
+            {
+                if (corner.turnDegrees < settings.tyreMinTurn) continue;
+                bool inside = right == corner.direction > 0;
+                if (inside)
+                {
+                    if (settings.apexTyres <= 0f) continue;
+                    Walk(corner.apex, -settings.apexTyres, settings.apexTyres, i =>
+                    {
+                        if (!result[i].tyres) result[i] = (true, TyrePaint.Apex);
+                    });
+                    continue;
+                }
+                float before = line.Forward(corner.entry, corner.apex), after = line.Forward(corner.apex, corner.exit);
+                Walk(corner.apex, -before - settings.tyreLead, after + settings.tyreTrail, i =>
+                {
+                    if (result[i].paint != TyrePaint.Outside) result[i] = (true, result[i].paint == TyrePaint.Apex ? TyrePaint.Apex : TyrePaint.Bare);
+                });
+                Walk(corner.apex, -before, after, i => result[i] = (true, TyrePaint.Outside));
+            }
+            return result;
+
+            void Walk(int centre, float from, float to, Action<int> visit)
+            {
+                visit(centre);
+                float d = 0f;
+                for (int k = 1; k < line.Count; k++)
+                {
+                    int i = line.Wrap(centre + k);
+                    d += line.Gap(line.Wrap(i - 1));
+                    if (d > to || (!line.closed && centre + k >= line.Count)) break;
+                    visit(i);
+                }
+                d = 0f;
+                for (int k = 1; k < line.Count; k++)
+                {
+                    int i = line.Wrap(centre - k);
+                    d -= line.Gap(i);
+                    if (d < from || (!line.closed && centre - k < 0)) break;
+                    visit(i);
+                }
+            }
         }
 
         static void AbsorbShortRuns(TrackLine line, BarrierType[] types, bool[] skipped, float minLength)

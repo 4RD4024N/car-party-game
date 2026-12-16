@@ -135,7 +135,9 @@ namespace CarParty.Modes
 
     public static class DriftCourses
     {
-        public const string PortScene = "Map_Drift_Port", PassScene = "Map_Drift_Pass", CanyonScene = "Map_Drift_Canyon";
+        public const string PortScene = "Map_Drift_Port", PassScene = "Map_Drift_Pass", CanyonScene = "Map_Drift_Canyon",
+            DesertScene = "Map_Drift_Gen_Desert", RizeScene = "Map_Drift_Gen_Rize",
+            HarbourScene = "Map_Drift_Gen_Port";
 
         public static readonly DriftCourse Port = new(PortScene, DriftPortTrack.Width, DriftPortTrack.StartDistance, 7.2f, 1.44f, true,
             DriftPortTrack.CornerList);
@@ -159,7 +161,27 @@ namespace CarParty.Modes
             new(-170f, 20f, 30f), new(-230f, -30f, 24f),
         });
 
-        public static readonly DriftCourse[] All = { Port, Pass, Canyon, DriftAirCourse.Course };
+        // the canyon's corners over a gentle rise, built by the track generator (DriftTracks, menu Car Party/Drift Generator)
+        public static readonly DriftCourse Desert = new(DesertScene, 18f, 120f, 8.5f, 1.5f, false, new Vector3[]
+        {
+            new(-200f, -100f, 34f), new(40f, -150f, 48f), new(200f, -120f, 26f), new(215f, 10f, 30f), new(120f, 45f, 16f),
+            new(170f, 125f, 22f), new(60f, 170f, 38f), new(-30f, 95f, 24f), new(-120f, 165f, 22f), new(-215f, 120f, 22f),
+            new(-170f, 20f, 30f), new(-230f, -30f, 24f),
+        }, new[] { 0f, 0f, 1.5f, 4.5f, 7f, 9f, 7.5f, 5f, 6.5f, 4.5f, 2f, 0.5f });
+
+        // the pass's corners and climb, built by the track generator
+        public static readonly DriftCourse Rize = new(RizeScene, 15.6f, 140f, 7f, 1.36f, false, new Vector3[]
+        {
+            new(-170f, -130f, 24f), new(110f, -140f, 34f), new(185f, -95f, 18f), new(150f, -30f, 16f), new(70f, -40f, 20f),
+            new(40f, 30f, 22f), new(120f, 60f, 26f), new(165f, 135f, 16f), new(60f, 160f, 20f), new(-30f, 110f, 18f),
+            new(-60f, 160f, 16f), new(-150f, 150f, 20f), new(-120f, 70f, 24f), new(-185f, 20f, 18f), new(-120f, -40f, 20f),
+        }, new[] { 0f, 0f, 2f, 5f, 9f, 13f, 10f, 6f, 12f, 18f, 23f, 20f, 14f, 8f, 3f });
+
+        // the port's corners, built by the track generator; day or night like the old one
+        public static readonly DriftCourse Harbour = new(HarbourScene, DriftPortTrack.Width, DriftPortTrack.StartDistance, 7.2f, 1.44f, true,
+            DriftPortTrack.CornerList);
+
+        public static readonly DriftCourse[] All = { Port, Pass, Canyon, DriftAirCourse.Course, Desert, Rize, Harbour };
 
         public static DriftCourse ForScene(string scene)
         {

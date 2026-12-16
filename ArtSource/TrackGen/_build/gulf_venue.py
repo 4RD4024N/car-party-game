@@ -3,6 +3,7 @@ box, gantry, pit wall stand), palms, shrub, skyline towers and a yacht.
 
 Run:  Blender -b --factory-startup -P ArtSource/TrackGen/_build/gulf_venue.py
       ... -- pit                     only the pit kit's five models are written
+      ... -- buildings               only the town's and the works' buildings
       ... -- GV_PitBox GV_Yacht      only the models named
       ... -- pit --out=<folder>      a trial run: FBX files into that folder, the .blend left alone
 Writes one FBX per model to Assets/_Game/TrackGen/Biomes/GulfNight/Models and the scene to ArtSource/TrackGen/GulfVenue.blend.
@@ -29,6 +30,10 @@ class Model:
         self.name = name
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
+        # window bays across, storeys up (CarParty/Building Facade draws the windows); -1: none on this face
+        self.win = self.bm.loops.layers.uv.new("Windows")
+        self.walls = []
+        self.wall_of = self.bm.faces.layers.int.new("wall")
         self.mats = []
         self.xf = None  # optional point transform for what is added next
 
@@ -58,6 +63,16 @@ class Model:
         c = [self.v((x1 if i & 4 else x0, y1 if i & 2 else y0, z1 if i & 1 else z0)) for i in range(8)]
         for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
             self.face([c[k] for k in q], mat)
+
+    def wall(self, x0, x1, y0, y1, z0, z1, mat, bay=3.2, storey=3.4, first=0.0):
+        """A box whose sides have windows: whole bays across each side, whole storeys from `first` m above its foot."""
+        before = set(self.bm.faces)
+        self.box(x0, x1, y0, y1, z0, z1, mat)
+        self.walls.append((x0, x1, y0, y1, z0 + first, max(1, round((x1 - x0) / bay)), max(1, round((y1 - y0) / bay)),
+                           max(1, round((z1 - z0 - first) / storey)) / (z1 - z0 - first),
+                           round(max(0.0, z0) / storey)))  # storeys go on counting up a stepped tower
+        for f in set(self.bm.faces) - before:
+            f[self.wall_of] = len(self.walls)
 
     def boxc(self, cx, cy, cz, sx, sy, sz, mat):
         self.box(cx - sx / 2, cx + sx / 2, cy - sy / 2, cy + sy / 2, cz - sz / 2, cz + sz / 2, mat)
@@ -148,6 +163,14 @@ class Model:
                     loop[self.uv].uv = (p.x, p.z)
                 else:
                     loop[self.uv].uv = (p.x, p.y)
+                loop[self.win].uv = (-1.0, -1.0)
+            k = f[self.wall_of]
+            if k and ax < 2:
+                x0, x1, y0, y1, foot, across_x, across_y, per_m, below = self.walls[k - 1]
+                for loop in f.loops:
+                    p = loop.vert.co
+                    u = (p.y - y0) / (y1 - y0) * across_y if ax == 0 else (p.x - x0) / (x1 - x0) * across_x
+                    loop[self.win].uv = (u, (p.z - foot) * per_m + below)
         mesh = bpy.data.meshes.new(self.name)
         bm.to_mesh(mesh)
         bm.free()
@@ -1015,22 +1038,32 @@ def shrub():
 
 # skyline and marina
 
+def rail(m, x0, x1, y0, y1, z, mat="GV_Steel", h=1.0, t=0.12):
+    """A parapet round a roof."""
+    m.box(x0, x1, y0, y0 + t, z, z + h, mat)
+    m.box(x0, x1, y1 - t, y1, z, z + h, mat)
+    m.box(x0, x0 + t, y0 + t, y1 - t, z, z + h, mat)
+    m.box(x1 - t, x1, y0 + t, y1 - t, z, z + h, mat)
+
+
 def tower(name, seed, w, d, h, setbacks):
     m = Model(name)
-    rnd = random.Random(seed)
     z = 0.0
     for s in range(setbacks):
         top = h * (s + 1) / setbacks
         shrink = 1.0 - 0.14 * s
         hw, hd = w / 2 * shrink, d / 2 * shrink
-        m.box(-hw, hw, -hd, hd, z, top, "GV_Facade")
-        fz = z + 1.8
-        while fz < top - 1.0:
-            if rnd.random() < 0.8:
-                m.box(-hw - 0.08, hw + 0.08, -hd - 0.08, hd + 0.08, fz, fz + 0.9, "GV_Window")
-            fz += 3.6
+        m.wall(-hw, hw, -hd, hd, z, top, "GV_Facade", 3.0, 3.6)
+        # corner piers and a crown at each step
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                m.boxc(sx * hw, sy * hd, (z + top) / 2 + 0.4, 1.1, 1.1, top - z + 0.8, "GV_Steel")
+        m.box(-hw - 0.35, hw + 0.35, -hd - 0.35, hd + 0.35, top - 0.9, top, "GV_Steel")
+        rail(m, -hw, hw, -hd, hd, top, "GV_Steel", 1.1, 0.3)
         z = top
-    m.cyl(0, 0, z, z + h * 0.12, 0.6, 0.15, 6, "GV_Steel")
+    m.box(-4.0, 4.0, -3.0, 3.0, z, z + 3.2, "GV_Housing")
+    m.box(2.0, 5.5, -5.0, -2.0, z, z + 1.8, "GV_Steel")
+    m.cyl(0, 0, z + 3.2, z + h * 0.12, 0.5, 0.15, 6, "GV_Steel")
     m.blob((0, 0, z + h * 0.12 + 0.2), 0.5, "GV_Lamp")
     return m
 
@@ -1041,88 +1074,238 @@ def plinth(m, hx, hy, margin=5.0):
     m.box(-hx - margin, hx + margin, -hy - margin - 0.25, -hy - margin, 0.0, 0.25, "GV_Concrete")
 
 
-def lit_bands(m, rnd, hx, hy, z0, z1, floor=3.4, lit=0.55):
-    """Window bands on all four faces, some floors lit and some dark."""
-    z = z0 + 1.0
-    while z < z1 - 1.2:
-        mat = "GV_Window" if rnd.random() < lit else "GV_WindowDark"
-        m.box(-hx - 0.06, hx + 0.06, -hy - 0.06, hy + 0.06, z, z + floor * 0.42, mat)
-        z += floor
-
-
 def block_apartment():
     m = Model("GV_Block0")
     rnd = random.Random(31)
-    hx, hy, top = 11.0, 8.0, 28.0
+    hx, hy, top = 11.0, 8.0, 29.1
     plinth(m, hx, hy)
-    m.box(-hx, hx, -hy, hy, 0.0, top, "GV_Render")
-    lit_bands(m, rnd, hx, hy, 3.5, top, 3.2, 0.5)
+    m.wall(-hx, hx, -hy, hy, 3.5, top, "GV_Render", 2.75, 3.2)
+    m.wall(-hx - 0.3, hx + 0.3, -hy - 0.3, hy + 0.3, 0.0, 3.5, "GV_Shopfront", 3.7, 3.5)
     z = 3.5
-    while z < top - 2:  # balconies front and back
-        for y0, y1 in ((-hy - 1.4, -hy), (hy, hy + 1.4)):
-            m.box(-hx + 1, hx - 1, y0, y1, z, z + 0.2, "GV_Structure")
-            m.box(-hx + 1, hx - 1, y0 if y0 < 0 else y1 - 0.08, y0 + 0.08 if y0 < 0 else y1, z + 0.2, z + 1.1, "GV_Glass")
+    while z < top - 2:  # balconies front and back, in pairs: not every flat has one
+        for y0, y1 in ((-hy - 1.3, -hy), (hy, hy + 1.3)):
+            for k in range(4):
+                if rnd.random() < 0.2:
+                    continue
+                x0 = -hx + 0.5 + k * 5.5
+                m.box(x0, x0 + 4.5, y0, y1, z, z + 0.18, "GV_Structure")
+                m.box(x0, x0 + 4.5, y0 if y0 < 0 else y1 - 0.08, y0 + 0.08 if y0 < 0 else y1, z + 0.18, z + 1.05, "GV_Structure" if k % 2 else "GV_Steel")
         z += 3.2
-    m.box(-hx - 0.3, hx + 0.3, -hy - 0.3, hy + 0.3, 0.0, 3.5, "GV_Accent")
-    m.box(-hx + 1, hx - 1, -hy - 0.35, -hy - 0.3, 0.4, 3.0, "GV_Warm")
-    m.box(-4, 4, -3, 3, top, top + 2.5, "GV_Render")
-    m.cyl(6, 4, top, top + 3.0, 1.2, 1.2, 8, "GV_Steel")
+    m.box(-hx - 0.4, hx + 0.4, -hy - 0.4, hy + 0.4, top, top + 0.35, "GV_Structure")
+    rail(m, -hx, hx, -hy, hy, top + 0.35, "GV_Structure", 0.8, 0.25)
+    m.box(-4, 4, -3, 3, top, top + 2.8, "GV_Render")
+    m.cyl(6, 4, top, top + 3.2, 1.2, 1.2, 8, "GV_Steel")
+    for k in range(3):  # air plant
+        m.box(-9.5 + k * 2.2, -8.1 + k * 2.2, 3.5, 5.0, top + 0.35, top + 1.5, "GV_Steel")
     return m
 
 
 def block_office():
     m = Model("GV_Block1")
-    rnd = random.Random(32)
-    hx, hy, top = 13.0, 13.0, 54.0
+    hx, hy, top = 13.0, 13.0, 54.4
     plinth(m, hx, hy, 6.0)
-    m.box(-hx, hx, -hy, hy, 0.0, top, "GV_Glass")
-    lit_bands(m, rnd, hx - 0.05, hy - 0.05, 4.0, top, 3.6, 0.65)
+    m.wall(-hx + 0.5, hx - 0.5, -hy + 0.5, hy - 0.5, 0.0, 4.0, "GV_Shopfront", 4.2, 4.0)
+    m.wall(-hx, hx, -hy, hy, 4.0, top, "GV_FacadeGlass", 3.25, 3.6)
     for k in range(9):  # vertical fins
         x = -hx + k * (2 * hx / 8)
-        m.box(x - 0.15, x + 0.15, -hy - 0.5, -hy, 0.0, top + 1.0, "GV_Steel")
-        m.box(x - 0.15, x + 0.15, hy, hy + 0.5, 0.0, top + 1.0, "GV_Steel")
+        m.box(x - 0.12, x + 0.12, -hy - 0.45, -hy, 4.0, top + 1.0, "GV_Steel")
+        m.box(x - 0.12, x + 0.12, hy, hy + 0.45, 4.0, top + 1.0, "GV_Steel")
     m.box(-hx - 0.5, hx + 0.5, -hy - 0.5, hy + 0.5, top, top + 1.4, "GV_Structure")
-    m.box(-hx - 0.55, hx + 0.55, -hy - 0.55, hy + 0.55, top + 1.4, top + 1.8, "GV_SignGlow")
-    m.box(-hx - 2.0, hx + 2.0, -hy - 3.5, -hy, 4.5, 5.0, "GV_Structure")
+    m.box(-5, 5, -4, 4, top + 1.4, top + 4.2, "GV_Housing")
+    m.box(-hx + 1.0, -hx + 9.0, -hy - 0.62, -hy - 0.5, top + 0.2, top + 1.2, "GV_SignGlow")
+    m.box(-hx - 2.0, hx + 2.0, -hy - 3.5, -hy, 4.2, 4.6, "GV_Structure")
     return m
 
 
 def shop_row():
     m = Model("GV_Shops")
-    rnd = random.Random(33)
     hx, hy = 18.0, 8.0
     plinth(m, hx, hy, 6.0)
-    m.box(-hx, hx, -hy, hy, 0.0, 7.0, "GV_Render")
+    m.wall(-hx, hx, -hy, hy, 4.0, 7.4, "GV_Render", 3.0, 3.4)
+    m.wall(-hx + 0.1, hx - 0.1, -hy + 0.1, hy - 0.1, 0.0, 4.0, "GV_Shopfront", 6.0, 4.0)
     for k in range(6):
-        x = -hx + 1.0 + k * 6.0
-        m.box(x, x + 5.0, -hy - 0.05, -hy, 0.3, 3.8, "GV_Warm" if rnd.random() < 0.8 else "GV_WindowDark")
-        m.box(x, x + 5.0, -hy - 0.1, -hy, 4.2, 5.2, ("GV_SignGlow", "GV_Accent", "GV_Team")[k % 3])
+        x = -hx + 0.6 + k * 6.0
+        m.box(x, x + 4.8, -hy - 0.18, -hy, 4.25, 5.0, ("GV_SignGlow", "GV_Accent", "GV_Team")[k % 3])
     m.box(-hx - 0.5, hx + 0.5, -hy - 3.0, -hy, 3.9, 4.15, "GV_Structure")
     for k in range(7):
         m.box(-hx + k * 6.0 - 0.12, -hx + k * 6.0 + 0.12, -hy - 2.9, -hy - 2.65, 0.0, 3.9, "GV_Steel")
+    rail(m, -hx, hx, -hy, hy, 7.4, "GV_Structure", 0.7, 0.25)
     for k in range(4):  # roof plant
-        m.box(-12 + k * 7, -9 + k * 7, -2, 2, 7.0, 8.2, "GV_Steel")
+        m.box(-12 + k * 7, -9 + k * 7, -2, 2, 7.4, 8.6, "GV_Steel")
     return m
 
 
 def hotel():
     m = Model("GV_Hotel")
-    rnd = random.Random(34)
     plinth(m, 18.0, 12.0, 8.0)
-    m.box(-18, 18, -12, 12, 0.0, 8.0, "GV_Structure")
-    m.box(-18.1, 18.1, -12.1, -11.9, 1.0, 6.5, "GV_Warm")
+    m.wall(-18, 18, -12, 12, 0.0, 8.0, "GV_Shopfront", 4.5, 4.0)
+    m.box(-18.3, 18.3, -12.3, 12.3, 7.5, 8.2, "GV_Structure")
     m.box(-12, 12, -24, -12, 5.5, 6.0, "GV_Structure")
-    z, hx, hy = 8.0, 14.0, 8.0
+    for x in (-11.0, 11.0):
+        m.box(x - 0.3, x + 0.3, -23.5, -22.9, 0.0, 5.5, "GV_Structure")
+    z, hx, hy = 8.2, 14.0, 8.0
     for step in range(3):
-        top = z + (30.0, 20.0, 14.0)[step]
-        m.box(-hx, hx, -hy, hy, z, top, "GV_Facade")
-        lit_bands(m, rnd, hx, hy, z, top, 3.3, 0.7)
-        m.box(-hx - 0.3, hx + 0.3, -hy - 0.3, hy + 0.3, top - 0.4, top, "GV_SignGlow")
+        top = z + (29.7, 19.8, 13.2)[step]
+        m.wall(-hx, hx, -hy, hy, z, top, "GV_FacadeHotel", 3.0, 3.3)
+        m.box(-hx - 0.3, hx + 0.3, -hy - 0.3, hy + 0.3, top - 0.5, top, "GV_Structure")
+        rail(m, -hx, hx, -hy, hy, top, "GV_Structure", 0.9, 0.25)
         z, hx, hy = top, hx - 3.0, hy - 1.5
+    m.box(-5.0, 5.0, -5.15, -5.0, z - 2.8, z - 1.0, "GV_SignGlow")
     m.cyl(0, 0, z, z + 10.0, 1.6, 0.3, 8, "GV_Steel")
     m.blob((0, 0, z + 10.3), 0.7, "GV_Lamp")
     # pool on the podium
-    m.box(8, 16, -10, -2, 8.0, 8.15, "GV_Pool")
+    m.box(8, 16, -10, -2, 8.2, 8.35, "GV_Pool")
+    return m
+
+
+# works: what a port's hinterland is made of
+
+def factory():
+    """Brick halls under a saw-tooth roof, loading doors to the road."""
+    m = Model("GV_Factory")
+    hx, hy, top = 20.0, 12.0, 8.0
+    m.box(-hx - 4, hx + 4, -hy - 7, hy + 4, -2.0, 0.1, "GV_Concrete")
+    m.wall(-hx, hx, -hy, hy, 0.0, top, "GV_FacadeBrick", 4.0, 4.0)
+    teeth = 5
+    w = 2 * hx / teeth
+    for k in range(teeth):
+        x0 = -hx + k * w
+        a = [m.v((x0, y, z)) for y, z in ((-hy, top), (hy, top))]
+        b = [m.v((x0, y, top + 3.6)) for y in (-hy, hy)]
+        c = [m.v((x0 + w, y, top)) for y in (-hy, hy)]
+        m.face([b[0], b[1], c[1], c[0]], "GV_Steel")
+        m.face([a[0], a[1], b[1], b[0]], "GV_Glass")
+        m.face([a[0], b[0], c[0]], "GV_Concrete")
+        m.face([a[1], c[1], b[1]], "GV_Concrete")
+    for k in range(3):
+        x = -13.0 + k * 13.0
+        m.box(x - 2.4, x + 2.4, -hy - 0.25, -hy, 0.1, 4.6, "GV_Housing")
+        m.box(x - 2.1, x + 2.1, -hy - 0.32, -hy - 0.25, 0.1, 4.2, "GV_Accent" if k == 1 else "GV_Steel")
+        m.box(x - 2.8, x + 2.8, -hy - 2.2, -hy, 4.7, 4.95, "GV_Steel")
+    for k in range(4):
+        m.cyl(-14.0 + k * 9.0, 6.0, top + 1.0, top + 5.4, 0.7, 0.7, 8, "GV_Steel")
+    return m
+
+
+def mill():
+    """An old brick warehouse, five storeys and a water tank."""
+    m = Model("GV_Mill")
+    hx, hy, top = 15.0, 9.0, 19.0
+    m.box(-hx - 3, hx + 3, -hy - 5, hy + 3, -2.0, 0.1, "GV_Concrete")
+    m.wall(-hx, hx, -hy, hy, 0.0, top, "GV_FacadeBrick", 3.0, 3.8)
+    m.box(-hx - 0.35, hx + 0.35, -hy - 0.35, hy + 0.35, top, top + 0.6, "GV_Concrete")
+    m.box(-hx + 1, -hx + 7, -hy + 2, -hy + 8, top + 0.6, top + 5.2, "GV_FacadeBrick")
+    m.box(-2.2, 2.2, -hy - 0.3, -hy, 0.1, 4.4, "GV_Housing")
+    m.box(-3.0, 3.0, -hy - 3.0, -hy, 4.6, 4.9, "GV_Steel")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m.boxc(8.0 + sx * 1.7, 2.0 + sy * 1.7, top + 2.4, 0.3, 0.3, 3.8, "GV_Steel")
+    m.cyl(8.0, 2.0, top + 4.2, top + 8.4, 2.6, 2.6, 12, "GV_Deck")
+    m.cyl(8.0, 2.0, top + 8.4, top + 10.0, 2.8, 0.2, 12, "GV_Steel")
+    return m
+
+
+def tank():
+    """A fuel tank in its bund, a stair winding up it."""
+    m = Model("GV_Tank")
+    r, h = 9.0, 11.0
+    m.box(-12.5, 12.5, -12.5, 12.5, -2.0, 0.1, "GV_Concrete")
+    rail(m, -12.5, 12.5, -12.5, 12.5, 0.1, "GV_Concrete", 1.1, 0.4)
+    m.cyl(0, 0, 0.1, h, r, r, 28, "GV_Structure")
+    m.cyl(0, 0, h, h + 1.2, r, 1.0, 28, "GV_Structure")
+    for z in (3.6, 7.2, h - 0.3):
+        m.cyl(0, 0, z, z + 0.3, r + 0.12, r + 0.12, 28, "GV_Steel", caps=True)
+    m.cyl(0, 0, 8.0, 9.8, r + 0.06, r + 0.06, 28, "GV_TeamRed", caps=False)
+    steps = 26
+    for k in range(steps):
+        a = math.radians(-120 + k * 5.5)
+        z = 0.4 + k * (h - 0.4) / steps
+        m.boxc(math.cos(a) * (r + 0.7), math.sin(a) * (r + 0.7), z, 1.1, 1.1, 0.14, "GV_Accent")
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        m.boxc(math.cos(a) * (r - 0.2), math.sin(a) * (r - 0.2), h + 0.6, 0.12, 0.12, 1.2, "GV_Steel")
+    m.tube([(r, 0, 1.0), (r + 3.0, 0, 1.0), (r + 3.0, 0, 0.0)], [0.35, 0.35, 0.35], 8, "GV_Steel")
+    return m
+
+
+def stack():
+    """A power station's chimney, banded for aircraft."""
+    m = Model("GV_Stack")
+    h = 58.0
+    m.box(-6, 6, -6, 6, -2.0, 0.3, "GV_Concrete")
+    bands = 8
+    for k in range(bands):
+        z0, z1 = h * k / bands, h * (k + 1) / bands
+        r0, r1 = 3.2 - 1.5 * k / bands, 3.2 - 1.5 * (k + 1) / bands
+        m.cyl(0, 0, z0, z1, r0, r1, 16, "GV_TeamRed" if k >= 3 and k % 2 == 1 else "GV_Structure", caps=(k == 0))
+    m.cyl(0, 0, h, h + 0.5, 1.95, 1.95, 16, "GV_Housing")
+    for z in (h * 0.5, h * 0.86):
+        m.cyl(0, 0, z, z + 0.25, 3.5, 3.5, 16, "GV_Steel")
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2
+            m.blob((math.cos(a) * 3.3, math.sin(a) * 3.3, z + 0.6), 0.32, "GV_Red")
+    m.wall(-9, -3, -4, 4, 0.0, 7.6, "GV_FacadeMetal", 3.0, 3.8)
+    return m
+
+
+def pipe_rack():
+    """Twenty-four metres of overhead pipes; several in a row make a line."""
+    m = Model("GV_PipeRack")
+    for x in (-12.0, -4.0, 4.0, 12.0):
+        for y in (-2.2, 2.2):
+            m.box(x - 0.2, x + 0.2, y - 0.2, y + 0.2, -1.0, 7.4, "GV_Accent")
+        for z in (5.0, 7.2):
+            m.box(x - 0.18, x + 0.18, -2.6, 2.6, z, z + 0.3, "GV_Accent")
+    for y, z, r, mat in ((-1.7, 5.75, 0.42, "GV_Structure"), (-0.5, 5.65, 0.32, "GV_TeamTeal"), (0.5, 5.65, 0.32, "GV_Steel"),
+                         (1.6, 5.7, 0.38, "GV_Structure"), (-1.4, 7.95, 0.42, "GV_Steel"), (0.0, 7.85, 0.32, "GV_TeamRed"), (1.4, 7.95, 0.45, "GV_Structure")):
+        m.tube([(-12.0, y, z), (12.0, y, z)], [r, r], 8, mat)
+    return m
+
+
+def silos():
+    """Grain silos with the elevator house over them."""
+    m = Model("GV_Silos")
+    m.box(-14, 14, -8, 8, -2.0, 0.2, "GV_Concrete")
+    for x in (-9.0, -3.0, 3.0, 9.0):
+        for y in (-3.0, 3.0):
+            m.cyl(x, y, 0.2, 22.0, 2.95, 2.95, 14, "GV_Concrete")
+    m.box(-12.2, 12.2, -3.4, 3.4, 22.0, 26.5, "GV_FacadeMetal")
+    m.wall(12.0, 18.0, -3.5, 3.5, 0.0, 30.4, "GV_FacadeMetal", 3.0, 3.8)
+    m.box(11.6, 18.4, -3.9, 3.9, 30.4, 31.0, "GV_Steel")
+    m.box(-12.35, 4.0, -3.5, -3.4, 23.2, 25.6, "GV_TeamRed")
+    return m
+
+
+def plant():
+    """A small refinery unit: columns, vessels and platforms full of lamps."""
+    m = Model("GV_Plant")
+    rnd = random.Random(77)
+    m.box(-15, 15, -10, 10, -2.0, 0.1, "GV_Concrete")
+    for x, y, r, h in ((-10, 2, 1.6, 27.0), (-5.0, 4.0, 1.2, 21.0), (0.5, 2.5, 1.9, 33.0), (6.0, 4.5, 1.3, 18.0)):
+        m.cyl(x, y, 0.1, h, r, r, 14, "GV_Structure")
+        m.cyl(x, y, h, h + r * 0.7, r, r * 0.3, 14, "GV_Structure")
+        z = 5.0
+        while z < h - 1.0:
+            m.cyl(x, y, z, z + 0.2, r + 1.0, r + 1.0, 14, "GV_Steel")
+            a = rnd.uniform(0, 6.28)
+            m.blob((x + math.cos(a) * (r + 0.95), y + math.sin(a) * (r + 0.95), z + 0.7), 0.26, "GV_Lamp")
+            z += 5.2
+    for x in (-9.0, -2.0, 5.0):  # lying vessels
+        m.tube([(x - 2.8, -5.5, 2.6), (x - 2.2, -5.5, 2.6), (x + 2.2, -5.5, 2.6), (x + 2.8, -5.5, 2.6)], [0.5, 1.5, 1.5, 0.5], 12, "GV_Structure")
+        for dx in (-1.5, 1.5):
+            m.box(x + dx - 0.25, x + dx + 0.25, -6.6, -4.4, 0.1, 1.6, "GV_Concrete")
+    for k in range(3):  # the frame that carries the pipes
+        z = 4.5 + k * 4.5
+        m.box(9.5, 14.0, -8.0, 7.0, z, z + 0.25, "GV_Steel")
+        m.blob((9.4, -3.0 + k * 3.0, z + 0.8), 0.26, "GV_Lamp")
+    for x in (9.7, 13.8):
+        for y in (-7.8, -0.5, 6.8):
+            m.box(x - 0.18, x + 0.18, y - 0.18, y + 0.18, 0.1, 14.0, "GV_Accent")
+    for k in range(5):
+        z = 5.2 + k * 1.9
+        m.tube([(-10, 2, z), (-10, -2.0, z), (11.0, -2.0 + k * 0.5, z), (11.0, 5.0, z)], [0.22] * 4, 6, ("GV_Steel", "GV_TeamTeal", "GV_Structure")[k % 3])
+    m.cyl(12.0, 8.6, 0.1, 24.0, 0.35, 0.3, 8, "GV_Steel")
+    m.blob((12.0, 8.6, 24.5), 0.7, "GV_Red")
     return m
 
 
@@ -1133,8 +1316,8 @@ def villa():
     m.box(-8.8, 8.8, -7.8, 7.8, 1.0, 1.05, "GV_Shrub")
     m.box(-6, 3, -1, 6, 0.0, 3.6, "GV_Structure")
     m.box(-3, 6, 1, 6.5, 3.6, 6.8, "GV_Structure")
-    m.box(-5.9, 2.9, -1.05, -1.0, 0.4, 3.0, "GV_Warm")
-    m.box(-2.9, 5.9, 0.95, 1.0, 4.0, 6.3, "GV_Glass")
+    m.wall(-5.9, 2.9, -1.1, -0.9, 0.3, 3.2, "GV_Shopfront", 2.9, 2.9)
+    m.wall(-2.9, 5.9, 0.9, 1.1, 3.9, 6.4, "GV_Shopfront", 2.2, 2.5)
     m.box(-7, 4, -3.5, -1, 3.4, 3.6, "GV_Structure")
     m.box(-6.5, 1.5, -7.0, -2.5, 1.0, 1.12, "GV_Pool")
     return m
@@ -1165,6 +1348,8 @@ def export(obj, name):
     print("[gulf_venue] wrote", path, len(obj.data.polygons), "faces")
 
 
+BUILDINGS = ("GV_Tower0", "GV_Tower1", "GV_Tower2", "GV_Block0", "GV_Block1", "GV_Shops", "GV_Hotel", "GV_Villa",
+             "GV_Factory", "GV_Mill", "GV_Tank", "GV_Stack", "GV_PipeRack", "GV_Silos", "GV_Plant")
 PIT_KIT = ("GV_PitGarage", "GV_PitEnd", "GV_PitBox", "GV_PitGantry", "GV_PitWallStand")
 
 
@@ -1179,6 +1364,8 @@ def main():
             OUT, trial = os.path.abspath(a[len("--out="):]), True
         elif a == "pit":
             only.update(PIT_KIT)
+        elif a == "buildings":
+            only.update(BUILDINGS)
         else:
             only.add(a)
     os.makedirs(OUT, exist_ok=True)
@@ -1190,6 +1377,7 @@ def main():
         shrub(), tower("GV_Tower0", 21, 26, 26, 96, 3), tower("GV_Tower1", 22, 34, 22, 132, 4),
         tower("GV_Tower2", 23, 22, 22, 72, 2), yacht(),
         pit_box(), pit_gantry(), block_apartment(), block_office(), shop_row(), hotel(), villa(),
+        factory(), mill(), tank(), stack(), pipe_rack(), silos(), plant(),
     ]
     for name in sorted(only - {b.name for b in builders}):
         print("[gulf_venue] no model called", name)

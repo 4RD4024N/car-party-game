@@ -147,6 +147,8 @@ namespace CarParty.TrackGen
         public bool water = true;
         [Range(-20f, 0f)] public float waterLevel = -1.5f;
         public Material waterMaterial;
+        [Tooltip("Off: the map brings its own water surface; things still keep out of it.")]
+        public bool waterSurface = true;
 
         [Tooltip("Towers round the land's edge, lit at night.")]
         public GameObject[] skyline = Array.Empty<GameObject>();

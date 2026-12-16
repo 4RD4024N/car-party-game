@@ -188,5 +188,14 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Cops_Gen_Kiyi.unity
     guid: 78b0d842b8d834955b93c86806b0dcaa
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Drift_Gen_Desert.unity
+    guid: f5bacc6f82a064af689f8146dd0cab71
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Drift_Gen_Rize.unity
+    guid: 05df6e6348ff149c38d0dbc7646fe3c1
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Drift_Gen_Port.unity
+    guid: aff00be92cb4d46a686c5350362d9072
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

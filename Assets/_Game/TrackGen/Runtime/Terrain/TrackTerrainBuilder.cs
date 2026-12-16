@@ -154,18 +154,21 @@ namespace CarParty.TrackGen
         {
             if (settings.flatZones == null || settings.flatZones.Count == 0) return;
             int res = field.resolution;
-            for (int z = 0; z < res; z++)
-            for (int x = 0; x < res; x++)
+            float cellX = field.size.x / (res - 1), cellZ = field.size.y / (res - 1);
+            for (int i = 0; i < settings.flatZones.Count; i++)
             {
-                var p = field.PointOf(x, z);
-                ref var cell = ref field.At(x, z);
-                bool onRoad = cell.segment >= 0 && cell.pastRoad <= 0.5f;
-                bool insideTrackFootprint = cell.segment >= 0 && cell.beyond <= 3f;
-                for (int i = 0; i < settings.flatZones.Count; i++)
+                // only the cells this one reaches: a map may have dozens of small yards
+                var zone = settings.flatZones[i];
+                float blend = Mathf.Max(0.5f, zone.blend), reach = zone.size.magnitude * 0.5f + blend;
+                Vector2 low = zone.center - field.origin - Vector2.one * reach, high = zone.center - field.origin + Vector2.one * reach;
+                for (int z = Mathf.Max(0, Mathf.FloorToInt(low.y / cellZ)); z <= Mathf.Min(res - 1, Mathf.CeilToInt(high.y / cellZ)); z++)
+                for (int x = Mathf.Max(0, Mathf.FloorToInt(low.x / cellX)); x <= Mathf.Min(res - 1, Mathf.CeilToInt(high.x / cellX)); x++)
                 {
-                    var zone = settings.flatZones[i];
+                    var p = field.PointOf(x, z);
+                    ref var cell = ref field.At(x, z);
+                    bool onRoad = cell.segment >= 0 && cell.pastRoad <= 0.5f;
+                    bool insideTrackFootprint = cell.segment >= 0 && cell.beyond <= 3f;
                     float d = zone.DistanceTo(p);
-                    float blend = Mathf.Max(0.5f, zone.blend);
                     if (d >= blend) continue;
                     // keep terrain under elevated bands
                     if (insideTrackFootprint && Mathf.Abs(cell.surfaceY - zone.height) > 0.5f) continue;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -24,6 +25,52 @@ namespace CarParty.TrackGen.EditorTools
             "GV_Floodlight", "GV_StandModule", "GV_StandEnd", "GV_PitGarage", "GV_PitEnd", "GV_PitWallStand",
             "GV_Palm0", "GV_Palm1", "GV_Palm2", "GV_Shrub", "GV_Tower0", "GV_Tower1", "GV_Tower2", "GV_Yacht",
             "GV_PitBox", "GV_PitGantry", "GV_Block0", "GV_Block1", "GV_Shops", "GV_Hotel", "GV_Villa",
+            "GV_Factory", "GV_Mill", "GV_Tank", "GV_Stack", "GV_PipeRack", "GV_Silos", "GV_Plant",
+        };
+
+        /// <summary>The town's and the works' buildings, every map's: their walls are <see cref="Facades"/>.</summary>
+        static readonly string[] Buildings =
+        {
+            "GV_Tower0", "GV_Tower1", "GV_Tower2", "GV_Block0", "GV_Block1", "GV_Shops", "GV_Hotel", "GV_Villa",
+            "GV_Factory", "GV_Mill", "GV_Tank", "GV_Stack", "GV_PipeRack", "GV_Silos", "GV_Plant",
+        };
+
+        /// <summary>A wall with windows (CarParty/Building Facade): one material per kind of building, shared by every map.</summary>
+        sealed class Facade
+        {
+            public string wall, band, frame = "E6E6E0", glass = "6B8F9E";
+            public float bandHeight = 0.12f, smoothness = 0.2f, ribs, stain = 0.25f;
+            public Vector2 cell = new(3.2f, 3.4f), opening = new(0.62f, 0.56f), panes = new(2f, 1f);
+            public float raise = 0.04f, reveal = 0.22f, frameWidth = 0.07f, mirror = 0.14f;
+            public float bays = 1f, depth = 4.5f, office, blinds = 0.6f, litDay = 0.06f, litNight = 0.42f, glow = 1.5f;
+        }
+
+        static readonly Dictionary<string, Facade> Facades = new()
+        {
+            // curtain-walled towers
+            ["GV_Facade"] = new() { wall = "3A4759", band = "2C3645", bandHeight = 0.2f, smoothness = 0.45f, stain = 0.1f, frame = "8E99A6", glass = "5F86A0",
+                cell = new(3f, 3.6f), opening = new(0.92f, 0.72f), raise = 0.1f, reveal = 0.1f, frameWidth = 0.06f, mirror = 0.2f, bays = 3f, depth = 8f, office = 0.8f,
+                blinds = 0.4f, litDay = 0.12f, litNight = 0.4f, glow = 1.35f },
+            // the office block: all glass
+            ["GV_FacadeGlass"] = new() { wall = "5C7486", band = "43596A", bandHeight = 0.16f, smoothness = 0.5f, stain = 0.05f, frame = "C9D2D8", glass = "6FA0AC",
+                cell = new(3.25f, 3.6f), opening = new(0.94f, 0.78f), raise = 0.08f, reveal = 0.08f, frameWidth = 0.05f, mirror = 0.22f, bays = 2f, depth = 9f, office = 1f,
+                blinds = 0.35f, litDay = 0.18f, litNight = 0.45f, glow = 1.4f },
+            // flats and the shops' upper floor
+            ["GV_Render"] = new() { wall = "E2D2B2", band = "CDB992", cell = new(2.75f, 3.2f), opening = new(0.5f, 0.6f), reveal = 0.28f, mirror = 0.12f,
+                blinds = 0.75f, litDay = 0.04f, litNight = 0.45f, glow = 1.5f },
+            ["GV_FacadeHotel"] = new() { wall = "D9CBB8", band = "B89F80", cell = new(3f, 3.3f), opening = new(0.66f, 0.66f), reveal = 0.3f, mirror = 0.13f, depth = 6f,
+                blinds = 0.8f, litDay = 0.04f, litNight = 0.5f, glow = 1.45f },
+            // ground floors: shops and lobbies, lit and deep
+            ["GV_Shopfront"] = new() { wall = "4A4F58", band = "343941", bandHeight = 0.06f, smoothness = 0.35f, frame = "3A3F47", glass = "8FB0B4",
+                cell = new(4.2f, 4f), opening = new(0.86f, 0.74f), raise = -0.06f, reveal = 0.18f, panes = new(3f, 1f), mirror = 0.12f, depth = 7f, office = 0.15f,
+                blinds = 0.08f, litDay = 0.6f, litNight = 0.95f, glow = 1.8f },
+            // works
+            ["GV_FacadeBrick"] = new() { wall = "A5573D", band = "8A4631", bandHeight = 0.07f, smoothness = 0.12f, stain = 0.6f, frame = "4B5A5E", glass = "7E938F",
+                cell = new(3.4f, 3.9f), opening = new(0.6f, 0.62f), reveal = 0.34f, frameWidth = 0.06f, panes = new(4f, 3f), mirror = 0.1f, bays = 4f, depth = 10f, office = 0.7f,
+                blinds = 0.06f, litDay = 0.2f, litNight = 0.5f, glow = 1.3f },
+            ["GV_FacadeMetal"] = new() { wall = "8FA3AE", band = "6F828D", bandHeight = 0.05f, smoothness = 0.35f, ribs = 1f, stain = 0.4f, frame = "39434A", glass = "7E938F",
+                cell = new(3f, 3.8f), opening = new(0.5f, 0.3f), raise = 0.14f, reveal = 0.12f, frameWidth = 0.06f, mirror = 0.12f, bays = 3f, depth = 8f, office = 0.8f,
+                blinds = 0.1f, litDay = 0.2f, litNight = 0.45f, glow = 1.3f },
         };
 
         public static bool ModelsPresent => Array.TrueForAll(Models, m => File.Exists(ModelPath(m)));
@@ -87,6 +134,74 @@ namespace CarParty.TrackGen.EditorTools
             ("GV_TeamPink", new Color(0.95f, 0.45f, 0.65f)),
         };
 
+        /// <summary>The walls' materials set from the table and the building models read in again; nothing else of the kit is touched.</summary>
+        [MenuItem("Car Party/Track Generator/Biomes/Update Buildings (walls and windows)")]
+        public static void UpdateBuildings()
+        {
+            EnsureFolder(MaterialsFolder);
+            var materials = new Dictionary<string, Material>();
+            foreach (var name in Looks.Keys.Concat(Teams.Select(t => t.name)))
+                if (AssetDatabase.LoadAssetAtPath<Material>($"{MaterialsFolder}/{name}.mat") is { } existing) materials[name] = existing;
+            PaintFacades(materials);
+            foreach (var name in Buildings) ImportModel(name, materials);
+            AssetDatabase.SaveAssets();
+        }
+
+        static void PaintFacades(Dictionary<string, Material> materials)
+        {
+            var shader = Shader.Find("CarParty/Building Facade");
+            if (!shader)
+            {
+                Debug.LogError("[TrackGen] CarParty/Building Facade is missing: the buildings keep their old walls.");
+                return;
+            }
+            foreach (var (name, f) in Facades)
+            {
+                string path = $"{MaterialsFolder}/{name}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!m)
+                {
+                    m = new Material(shader) { name = name };
+                    AssetDatabase.CreateAsset(m, path);
+                }
+                if (m.shader != shader)
+                {
+                    m.shader = shader;
+                    m.shaderKeywords = Array.Empty<string>();
+                }
+                void Colour(string property, string hex)
+                {
+                    if (ColorUtility.TryParseHtmlString("#" + hex, out var c)) m.SetColor(property, c);
+                }
+                Colour("_BaseColor", f.wall);
+                Colour("_Band", f.band);
+                Colour("_Frame", f.frame);
+                Colour("_Glass", f.glass);
+                m.SetFloat("_BandHeight", f.bandHeight);
+                m.SetFloat("_Smoothness", f.smoothness);
+                m.SetFloat("_Ribs", f.ribs);
+                m.SetFloat("_Stain", f.stain);
+                m.SetVector("_Cell", f.cell);
+                m.SetVector("_Opening", f.opening);
+                m.SetFloat("_Raise", f.raise);
+                m.SetFloat("_Reveal", f.reveal);
+                m.SetFloat("_FrameWidth", f.frameWidth);
+                m.SetFloat("_Panes", f.panes.x);
+                m.SetFloat("_PaneRows", f.panes.y);
+                m.SetFloat("_Mirror", f.mirror);
+                m.SetFloat("_RoomBays", f.bays);
+                m.SetFloat("_RoomDepth", f.depth);
+                m.SetFloat("_Office", f.office);
+                m.SetFloat("_Blinds", f.blinds);
+                m.SetFloat("_LitDay", f.litDay);
+                m.SetFloat("_LitNight", f.litNight);
+                m.SetFloat("_Glow", f.glow);
+                m.enableInstancing = true;
+                EditorUtility.SetDirty(m);
+                materials[name] = m;
+            }
+        }
+
         [MenuItem("Car Party/Track Generator/Biomes/Rebuild Gulf Night Kit")]
         static void RebuildMenu() => Ensure(rebuild: true);
 
@@ -104,6 +219,7 @@ namespace CarParty.TrackGen.EditorTools
 
             var materials = new Dictionary<string, Material>();
             foreach (var (name, look) in Looks) materials[name] = Lit(name, look.colour, look.smooth, look.metal, look.glow);
+            PaintFacades(materials); // GV_Facade and GV_Render are no longer plain paint
             materials["GV_PalmLeaf"].SetFloat("_Cull", 0f); // the fronds are single sheets seen from below
             foreach (var name in Models) ImportModel(name, materials);
 

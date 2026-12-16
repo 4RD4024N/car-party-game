@@ -46,31 +46,11 @@ namespace CarParty.Modes
         List<Vector3> course;
         List<float> along;
         float courseLength;
-        readonly List<DriftZone> zones = new();
+        List<DriftZone> zones = new();
+        // one per zone, in its order; null without their material
+        readonly List<Fx.DriftZoneMark> zoneMarks = new();
 
-        // clipping zone: Count segments from sample First along the outer edge; Side is which way (of the line's right) is outside
-        readonly struct DriftZone
-        {
-            public readonly int First, Count;
-            public readonly float Side;
-            public readonly Vector3 Middle, Outward;
-
-            public DriftZone(int first, int count, float side, Vector3 middle, Vector3 outward)
-            {
-                First = first;
-                Count = count;
-                Side = side;
-                Middle = middle;
-                Outward = outward;
-            }
-        }
-
-        float ZoneDepth => Mathf.Min(ActiveZoneRadius * 0.85f, ActiveCourseWidth * 0.42f);
-        float ZoneLength => ActiveZoneRadius * 3f;
-        const float ZoneEdgeInset = 0.3f;
-        const float ZoneLineWidth = 0.5f;
-        const float ZoneHeightTolerance = 6f; // a road passing over or under is not in the zone
-        const float ZoneSegmentOverlap = 1.2f;
+        float ZoneDepth => DriftZone.DepthFor(ActiveCourseWidth, ActiveZoneRadius);
 
         readonly Dictionary<NetworkPlayer, DriftRun> botRuns = new();
         readonly Dictionary<NetworkPlayer, (int banked, int combo, float at)> reports = new();
@@ -105,6 +85,9 @@ namespace CarParty.Modes
             { DriftCourses.CanyonScene, "Kızıl Kanyon" },
             { DriftCourses.PassScene, Fx.DriftTeaDrizzle.MapName },
             { DriftAirCourse.SceneName, "Terk Edilmiş Havalimanı" },
+            { DriftCourses.DesertScene, "Kızıl Çöl" },
+            { DriftCourses.RizeScene, "Rize Çay Vadisi" },
+            { DriftCourses.HarbourScene, "Konteyner Limanı" },
         };
 
         public string MapName
@@ -176,6 +159,7 @@ namespace CarParty.Modes
             Fx.PortDaylight.Night = false;
             if (root) Destroy(root.gameObject);
             root = null;
+            zoneMarks.Clear();
             foreach (var made in madeForMap) if (made) Destroy(made);
             madeForMap.Clear();
         }
@@ -188,7 +172,6 @@ namespace CarParty.Modes
             string key = HasMapSceneSet ? MapScene : "park";
             if (course != null && courseFor == key) return;
             courseFor = key;
-            zones.Clear();
             course = new List<Vector3>();
             if (HasMapSceneSet)
                 foreach (var p in Course.Line3(3f)) course.Add(center + p);
@@ -210,21 +193,7 @@ namespace CarParty.Modes
             for (int i = 1; i < course.Count; i++) along.Add(along[i - 1] + Vector3.Distance(course[i - 1], course[i]));
             courseLength = along[along.Count - 1] + Vector3.Distance(course[course.Count - 1], course[0]);
 
-            // zones on the tightest bends, one per bend
-            float spacing = courseLength / course.Count;
-            int halfSegments = Mathf.Max(2, Mathf.RoundToInt(ZoneLength * 0.5f / spacing));
-            var bends = new List<(int index, float turn)>();
-            for (int i = 0; i < course.Count; i++) bends.Add((i, Turn(i, 6)));
-            foreach (var (index, turn) in bends.OrderByDescending(b => b.turn))
-            {
-                if (zones.Count >= 5 || turn < 25f) break;
-                Vector3 outside = -Inward(index);
-                Vector3 at = course[index] + outside * (ActiveCourseWidth * 0.5f - ZoneEdgeInset - ZoneDepth * 0.5f);
-                if (zones.Any(z => Vector3.Distance(z.Middle, at) < 60f)) continue;
-                float side = Vector3.Dot(outside, Vector3.Cross(Vector3.up, Direction(index))) >= 0f ? 1f : -1f;
-                int first = (index - halfSegments + course.Count) % course.Count;
-                zones.Add(new DriftZone(first, halfSegments * 2, side, at, outside));
-            }
+            zones = DriftZone.Find(course, ActiveCourseWidth, ActiveZoneRadius);
         }
 
         static Vector2 CatmullRom(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, float t)
@@ -233,21 +202,11 @@ namespace CarParty.Modes
             return 0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (3f * p1 - p0 - 3f * p2 + p3) * t3);
         }
 
-        Vector3 Direction(int i) => (course[(i + 1) % course.Count] - course[i]).normalized;
+        Vector3 Direction(int i) => DriftZone.Direction(course, i);
 
-        float Turn(int i, int span)
-        {
-            int n = course.Count;
-            return Vector3.Angle(course[i] - course[(i - span + n) % n], course[(i + span) % n] - course[i]);
-        }
+        float Turn(int i, int span) => DriftZone.Turn(course, i, span);
 
-        Vector3 Inward(int i)
-        {
-            int n = course.Count;
-            Vector3 a = Direction((i - 4 + n) % n), b = Direction((i + 4) % n);
-            Vector3 right = Vector3.Cross(Vector3.up, Direction(i));
-            return Vector3.Dot(b - a, right) >= 0f ? right : -right;
-        }
+        Vector3 Inward(int i) => DriftZone.Inward(course, i);
 
         Pose PointAlong(float distance)
         {
@@ -279,29 +238,14 @@ namespace CarParty.Modes
             return best;
         }
 
-        public bool InZone(Vector3 position)
+        public bool InZone(Vector3 position) => ZoneAt(position, out _) >= 0;
+
+        int ZoneAt(Vector3 position, out float along)
         {
-            if (course == null) return false;
-            int n = course.Count;
-            float outer = ActiveCourseWidth * 0.5f + 1f, inner = ActiveCourseWidth * 0.5f - ZoneEdgeInset - ZoneDepth;
-            foreach (var zone in zones)
-                for (int s = 0; s < zone.Count; s++)
-                {
-                    Vector3 a = course[(zone.First + s) % n], b = course[(zone.First + s + 1) % n];
-                    if (Mathf.Abs(position.y - a.y) > ZoneHeightTolerance) continue;
-                    Vector3 direction = b - a;
-                    direction.y = 0f;
-                    float length = direction.magnitude;
-                    if (length < 0.01f) continue;
-                    direction /= length;
-                    Vector3 offset = position - a;
-                    offset.y = 0f;
-                    float along = Vector3.Dot(offset, direction);
-                    if (along < -ZoneSegmentOverlap || along > length + ZoneSegmentOverlap) continue;
-                    float lateral = Vector3.Dot(offset, Vector3.Cross(Vector3.up, direction)) * zone.Side;
-                    if (lateral >= inner && lateral <= outer) return true;
-                }
-            return false;
+            along = 0f;
+            for (int i = 0; i < zones.Count; i++)
+                if (zones[i].Contains(position, out along)) return i;
+            return -1;
         }
 
         // road, barriers and land come with the scene; only the scoring-zone markings are made here
@@ -309,61 +253,14 @@ namespace CarParty.Modes
         {
             EnsureCourse();
             root = ArenaKit.Root("DriftCourseMarks");
-            var marks = new FlatMarks();
-            AddZoneMarks(marks, 0.08f);
-            marks.Build(root);
+            MarkZones();
         }
 
-        void AddZoneMarks(FlatMarks marks, float lift)
+        void MarkZones()
         {
-            int n = course.Count;
-            float depth = ZoneDepth;
-            float outer = ActiveCourseWidth * 0.5f - ZoneEdgeInset;
-            float middle = outer - depth * 0.5f;
-            float bar = depth - ZoneLineWidth * 2f;
-            foreach (var zone in zones)
-            {
-                for (int s = 0; s < zone.Count; s++)
-                {
-                    Vector3 a = course[(zone.First + s) % n], b = course[(zone.First + s + 1) % n];
-                    Vector3 mid = (a + b) * 0.5f + Vector3.up * lift;
-                    Vector3 forward = (b - a).normalized;
-                    Vector3 side = Vector3.Cross(Vector3.up, forward) * zone.Side;
-                    float yaw = Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg;
-                    float length = Vector3.Distance(a, b);
-                    marks.Add(ZoneColor, mid + side * (outer - ZoneLineWidth * 0.5f), ZoneLineWidth, length + 0.5f, yaw);
-                    marks.Add(ZoneColor, mid + side * (outer - depth + ZoneLineWidth * 0.5f), ZoneLineWidth, length + 0.5f, yaw);
-                    if (s == 0) marks.Add(ZoneColor, a + Vector3.up * lift + side * middle, depth, ZoneLineWidth, yaw);
-                    if (s == zone.Count - 1) marks.Add(ZoneColor, b + Vector3.up * lift + side * middle, depth, ZoneLineWidth, yaw);
-                    // zebra bars stay clear of the 2X
-                    bool underText = s == zone.Count / 2 - 1 || s == zone.Count / 2;
-                    if (s % 2 == 0 && !underText) marks.Add(ZoneColor, mid + side * middle, bar, length * 0.6f, yaw);
-                }
-                int centre = (zone.First + zone.Count / 2) % n;
-                Vector3 heading = Direction(centre);
-                AddTwoX(marks, zone.Middle + Vector3.up * (course[centre].y - zone.Middle.y + lift), heading,
-                    Mathf.Atan2(heading.x, heading.z) * Mathf.Rad2Deg);
-            }
-        }
-
-        // painted bars: world text would show through the barriers
-        static void AddTwoX(FlatMarks marks, Vector3 at, Vector3 forward, float yaw)
-        {
-            const float Height = 3f, Width = 1.5f, Stroke = 0.38f, Gap = 0.5f;
-            Vector3 right = Vector3.Cross(Vector3.up, forward);
-            void Bar(float x, float z, float sizeX, float sizeZ, float turn = 0f) =>
-                marks.Add(Line, at + right * x + forward * z, sizeX, sizeZ, yaw + turn);
-
-            float two = -(Width + Gap) * 0.5f, cross = -two;
-            Bar(two, Height * 0.5f - Stroke * 0.5f, Width, Stroke);
-            Bar(two + Width * 0.5f - Stroke * 0.5f, Height * 0.25f, Stroke, Height * 0.5f);
-            Bar(two, 0f, Width, Stroke);
-            Bar(two - Width * 0.5f + Stroke * 0.5f, -Height * 0.25f, Stroke, Height * 0.5f);
-            Bar(two, -Height * 0.5f + Stroke * 0.5f, Width, Stroke);
-            float slant = Mathf.Atan2(Width - Stroke, Height) * Mathf.Rad2Deg;
-            float length = new Vector2(Width, Height).magnitude;
-            Bar(cross, 0f, Stroke, length, slant);
-            Bar(cross, 0f, Stroke, length, -slant);
+            Physics.SyncTransforms(); // the marks are laid on the road just built
+            zoneMarks.Clear();
+            foreach (var zone in zones) zoneMarks.Add(Fx.DriftZoneMark.Create(root, zone));
         }
 
         void BuildPark()
@@ -402,10 +299,9 @@ namespace CarParty.Modes
                     marks.Add((k + row) % 2 == 0 ? Color.white : Color.black,
                         start.position + startRight * ((k + 0.5f) * courseWidth / 12f - half) + start.rotation * Vector3.forward * (row * 1.2f) + Vector3.up * 0.03f,
                         courseWidth / 12f, 1.2f, start.rotation.eulerAngles.y);
-            AddZoneMarks(marks, 0.04f);
             foreach (var zone in zones)
             {
-                Vector3 post = zone.Middle + zone.Outward * (ZoneEdgeInset + ZoneDepth * 0.5f + 6f);
+                Vector3 post = zone.Middle + zone.Outward * (zone.Depth * 0.5f + 6.3f);
                 ArenaKit.Cylinder(root, "ZonePost", post + Vector3.up * 3f, 0.7f, 6f, new Color(0.2f, 0.2f, 0.22f), art: "DriftZonePost");
                 var light = ArenaKit.Cylinder(root, "ZoneLight", post + Vector3.up * 6.6f, 1.8f, 1.2f, ZoneColor);
                 var glow = ArenaKit.Glow(ZoneColor, 2.5f);
@@ -414,6 +310,7 @@ namespace CarParty.Modes
                 ArenaKit.Label(root, "ZoneLabel", post + Vector3.up * 8.6f, ArenaKit.Flat(post - zone.Middle), "2X", 0.8f, ZoneColor);
             }
             marks.Build(root);
+            MarkZones();
 
             // cones are decoration only
             for (int s = 0; s < 4; s++)
@@ -691,7 +588,9 @@ namespace CarParty.Modes
             }
             EnsureCourse();
             TrackMotion();
-            localRun.Step(localCar, Time.deltaTime, InZone(localCar.transform.position), OnCourse(localCar.transform.position), InTandem(local));
+            int zone = ZoneAt(localCar.transform.position, out float into);
+            localRun.Step(localCar, Time.deltaTime, zone >= 0, OnCourse(localCar.transform.position), InTandem(local));
+            if (zone >= 0 && zone < zoneMarks.Count && zoneMarks[zone]) zoneMarks[zone].Ride(into, localRun.Sliding);
             if (Time.time >= nextReport)
             {
                 nextReport = Time.time + 0.3f;
@@ -876,6 +775,8 @@ namespace CarParty.Modes
         public bool LostBySpin { get; private set; }
         public bool InZone { get; private set; }
         public bool InTandem { get; private set; }
+        /// <summary>Sideways enough to score, this step.</summary>
+        public bool Sliding { get; private set; }
         public int Chain => 1 + Mathf.Min(MaxChain - 1, switches);
         public float BankProgress => Combo > 0f ? Mathf.Clamp01(gapTime / BankAfter) : 0f;
 
@@ -900,7 +801,7 @@ namespace CarParty.Modes
         {
             Banked = Combo = LastBanked = gapTime = sideTime = 0f;
             switches = side = 0;
-            InZone = InTandem = false;
+            InZone = InTandem = Sliding = false;
             BankedAt = LostAt = -10f;
         }
 
@@ -913,6 +814,7 @@ namespace CarParty.Modes
         {
             InZone = inZone;
             InTandem = tandem;
+            Sliding = false;
             Vector3 velocity = car.Velocity;
             velocity.y = 0f;
             float speed = velocity.magnitude;
@@ -925,6 +827,7 @@ namespace CarParty.Modes
                 return;
             }
             bool sliding = car.IsInWorld && onCourse && speed > MinSpeed && angle > MinAngle && angle < SpinAngle && car.GroundedWheelCount >= 2;
+            Sliding = sliding;
             if (sliding)
             {
                 gapTime = 0f;
