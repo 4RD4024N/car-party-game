@@ -455,6 +455,12 @@ namespace CarParty.UI
                 race = EnabledExactly<Modes.RaceMode>(gm), combat = Enabled<Modes.CombatRaceMode>(gm);
             bool bots = session.BotCount > 0 || session.Mode == SessionMode.Solo;
             bool anyMode = gm.EnabledModeCount > 0;
+            // no mode picked: every mode plays, the races too, so their laps can be set
+            if (!anyMode)
+            {
+                race = gm.Modes.Any(m => m && m.GetType() == typeof(Modes.RaceMode));
+                combat = gm.Modes.Any(m => m is Modes.CombatRaceMode);
+            }
             bool twistsMatter = !anyMode || AnyEnabled(gm, m => m.AllowsMutators);
             bool dronesMatter = !anyMode || AnyEnabled(gm, m => m.Chaos != Modes.ChaosKind.None);
             string signature = $"{host}:{players}:{rules.Cops}:{rules.FootballRed}:{rules.FlagRed}:{rules.SumoTeams}:{rules.SumoRed}:" +

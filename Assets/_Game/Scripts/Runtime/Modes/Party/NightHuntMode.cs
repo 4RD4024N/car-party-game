@@ -95,7 +95,7 @@ namespace CarParty.Modes
         public override bool ShowNameTags => false;
 
         public override bool IsRoundOver =>
-            TimeRemaining <= 0f || (playing && (hiding.Count == 0 || (hadHunters && hunters.Count(h => h) == 0)));
+            TimeRemaining <= 0f || (playing && (hiding.Count == 0 || TasksDone || (hadHunters && hunters.Count(h => h) == 0)));
 
         // ModeValue is a hunter's catches this round
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
@@ -125,6 +125,7 @@ namespace CarParty.Modes
                 if (material) Destroy(material);
             }
             rings.Clear();
+            ClearTaskMarkers();
             if (root) Destroy(root.gameObject);
             root = null;
             shroomRig = null;
@@ -197,6 +198,7 @@ namespace CarParty.Modes
                     hiding.Add(p);
                 }
             }
+            PickTasks(hiding.Count);
         }
 
         static int VanModel()
@@ -247,6 +249,7 @@ namespace CarParty.Modes
                 if (p.transform.position.y < center.y - 10f) PlaceAtSpawn(p);
             }
 
+            TickTasks(deltaTime);
             if (Time.time < releaseAt) return;
 
             // chapel bell near the end: every hider shown to the hunters for a moment
@@ -326,15 +329,20 @@ namespace CarParty.Modes
             caught.Remove(player);
             botPlace.Remove(player);
             lastClue.Remove(player);
+            stillFor.Remove(player);
+            nextStillReveal.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
         {
             playing = false;
             NetworkPlayer.CarsCollided -= OnCarsCollided;
-            // free hiders score; with none left, the hunters do if they caught any
-            var winners = hiding.Count > 0 ? hiding.Where(p => p).ToList()
-                : caught.Count > 0 ? hunters.Where(p => p).ToList() : new List<NetworkPlayer>();
+            // free hiders score once the work is done (or with no hunter left to stop them); otherwise the hunters do,
+            // if they caught anyone or the work was left undone
+            bool huntersLeft = hunters.Any(h => h);
+            bool workLeft = hadHunters && huntersLeft && HasTasks && !TasksDone;
+            var winners = hiding.Count > 0 && !workLeft ? hiding.Where(p => p).ToList()
+                : huntersLeft && (caught.Count > 0 || workLeft) ? hunters.Where(p => p).ToList() : new List<NetworkPlayer>();
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
             {
                 p.SetBadge(string.Empty);
@@ -343,8 +351,10 @@ namespace CarParty.Modes
                 if (!p.IsInWorld) p.SetInWorld(true);
             }
             escaped.Clear();
-            escaped.AddRange(hiding.Where(p => p));
+            if (!workLeft) escaped.AddRange(hiding.Where(p => p));
             hiding.Clear();
+            taskWork = null;
+            taskCount = 0;
             caught.Clear();
             return winners;
         }
@@ -488,6 +498,7 @@ namespace CarParty.Modes
             bool caughtNow = HiderBadged(local) && !local.IsInWorld;
             if (caughtNow && !hudWasCaught && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.night.caughtyou")));
             hudWasCaught = caughtNow;
+            ObserveTasks(quiet);
         }
 
         // local side only, roles stay hidden
@@ -531,6 +542,9 @@ namespace CarParty.Modes
             into.MapKey = "map.night." + Arena;
             int free = NetworkPlayer.All.Count(IsHider), all = NetworkPlayer.All.Count(HiderBadged);
             into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.night.hiding", Value = free, Max = all, Team = -1 });
+            int tasks = SyncedTaskCount;
+            if (tasks > 0)
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Repair, Key = "hud.night.tasks", Value = SyncedDone, Max = tasks, Team = -1 });
             var net = PartyModeNet.Instance;
             if (HuntersWaiting) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.night.release", net.PhaseRemaining));
             else if (BellTolled) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.night.bell"));
@@ -553,7 +567,10 @@ namespace CarParty.Modes
                 return;
             }
             into.Main = new HudText("hud.night.role.hider");
-            into.Sub = new HudText(Noise(local) > 0.5f ? "hud.night.loud" : "hud.night.quiet");
+            float work = LocalTaskProgress(local);
+            into.Sub = work >= 0f ? new HudText("hud.night.working", Mathf.FloorToInt(work * 100f))
+                : LocalStillWarning ? new HudText("hud.night.still")
+                : new HudText(Noise(local) > 0.5f ? "hud.night.loud" : "hud.night.quiet");
         }
 
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
@@ -579,7 +596,10 @@ namespace CarParty.Modes
                 return default;
             }
             if (IsHider(local) && local.RevealedFor > 0f)
-                return (new HudText("hud.night.seen"), new HudText(BellTolled ? "hud.night.seen.bell" : "hud.night.seen.bang"));
+                return (new HudText("hud.night.seen"), new HudText(BellTolled ? "hud.night.seen.bell"
+                    : LocalStillWarning ? "hud.night.seen.still" : "hud.night.seen.bang"));
+            if (IsHider(local) && LocalStillWarning)
+                return (new HudText("hud.night.still.big"), new HudText("hud.night.still.sub"));
             if (IsHunter(local) && BellTolled) return (new HudText("hud.night.bell.big"), new HudText("hud.night.bell.sub"));
             return default;
         }
@@ -613,6 +633,7 @@ namespace CarParty.Modes
             FlickerLamps();
 
             UpdateHunterGlows(round);
+            UpdateTaskMarkers(round);
             bool hunterView = round && IsHunter(local);
             UpdateOutlines(hunterView);
             UpdateRings(hunterView);
@@ -623,6 +644,8 @@ namespace CarParty.Modes
             Vector3 d = p - center;
             return Mathf.Abs(d.x) < half + 40f && Mathf.Abs(d.z) < half + 40f && d.y > -60f && d.y < 120f;
         }
+
+        const float Gloom = 0.68f;
 
         void SetNight(bool on, bool hunter)
         {
@@ -658,10 +681,11 @@ namespace CarParty.Modes
             {
                 RenderSettings.fog = true;
                 RenderSettings.fogMode = FogMode.ExponentialSquared;
-                RenderSettings.fogColor = hunter ? hunterFogColor : fogColor;
+                // a shade darker than each arena's own night, so the lamps and headlights carry it
+                RenderSettings.fogColor = (hunter ? hunterFogColor : fogColor) * Gloom;
                 RenderSettings.fogDensity = hunter ? hunterFogDensity : fogDensity;
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-                RenderSettings.ambientLight = hunter ? hunterAmbient : ambient;
+                RenderSettings.ambientLight = (hunter ? hunterAmbient : ambient) * Gloom;
                 RenderSettings.reflectionIntensity = 0.05f;
                 RenderSettings.skybox = null;
                 if (savedCamera) savedCamera.backgroundColor = RenderSettings.fogColor;

@@ -105,6 +105,10 @@ namespace CarParty.Fx
             fog = new Color(0.84f, 0.64f, 0.54f), fogDensity = 0.001f, zenith = new Color(0.2f, 0.28f, 0.54f), sky = SkyStyle.Dusk,
         };
 
+        /// <summary>Share of a map's own fog density that is used (presets and DriftAtmosphere alike; a mode's gameplay fog,
+        /// night hunt or the haunt, keeps its own). Turned well down on 2026-12-16: the owner found the air thick everywhere.</summary>
+        public const float FogScale = 0.35f;
+
         /// <summary>Whole light of a map that brings none of its own.</summary>
         public static MapLighting LightingFor(string mapKey) => mapKey switch
         {

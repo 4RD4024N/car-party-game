@@ -124,6 +124,7 @@ Shader "CarParty/Sumo Market Water"
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "WaterWake.hlsl"
 
             struct Attributes
             {
@@ -246,7 +247,10 @@ Shader "CarParty/Sumo Market Water"
                 float2 wind = float2(cos(windRad), sin(windRad));
 
                 float2 grad = RippleGradient(input.positionWS.xz, t, wind);
-                float3 n = normalize(input.normalWS + float3(grad.x, 0.0, grad.y) * _RippleStrength);
+                float wakeFoam;
+                float2 wakeSlope;
+                WaterWake(input.positionWS.xz, wakeFoam, wakeSlope);
+                float3 n = normalize(input.normalWS + float3(grad.x, 0.0, grad.y) * _RippleStrength + float3(wakeSlope.x, 0.0, wakeSlope.y));
 
                 float3 viewDir = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 float nv = saturate(dot(n, viewDir));
@@ -296,7 +300,7 @@ Shader "CarParty/Sumo Market Water"
                 float edgeFoam = smoothstep(0.48, 0.78, depthFoamT * (0.62 + 0.48 * ripples) + lacy * 0.40 - 0.18);
                 float contactLine = smoothstep(0.78, 0.95, depthFoamT + lacy * 0.15);
                 float crestFoam = smoothstep(0.78, 0.96, input.crest + lacy * 0.20) * _CrestFoam;
-                float totalFoam = saturate((max(edgeFoam * 0.80, contactLine) + crestFoam) * _FoamStrength);
+                float totalFoam = saturate((max(edgeFoam * 0.80, contactLine) + crestFoam) * _FoamStrength + WakeLace(wakeFoam, lacy));
 
                 half3 litFoam = _FoamColor.rgb * (0.72 + 0.28 * lerp(0.65, 1.0, shadow));
                 color = lerp(color, litFoam, totalFoam * 0.85);

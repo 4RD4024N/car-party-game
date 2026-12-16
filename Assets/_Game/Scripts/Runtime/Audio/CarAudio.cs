@@ -125,6 +125,13 @@ namespace CarParty.Audio
         static int mixedFrame = -1;
         static Transform listener;
         static Cameras.ChaseCamera chase;
+        // the ear's own motion, for the Doppler of the others
+        static Vector3 earVelocity, lastEar;
+        static float lastEarTime = -1f;
+        // share of real Doppler (sound at 343 m/s): enough to hear a car go by, not enough to sound like a siren
+        const float DopplerShare = 0.55f, SpeedOfSound = 343f;
+        // wind: from this speed (m/s) to full at that
+        const float WindFrom = 8f, WindFull = 48f;
 
         AudioSource engineSource;
         AudioLowPassFilter distanceFilter;
@@ -154,6 +161,15 @@ namespace CarParty.Audio
             Transform followed = chase ? chase.Target : null;
             if (!followed && NetworkPlayer.Local) followed = NetworkPlayer.Local.transform;
             Vector3 ear = listener ? listener.position : Vector3.zero;
+            float now = Time.time;
+            if (lastEarTime >= 0f && now > lastEarTime)
+            {
+                // a cut or respawn moves the ear in one frame: that is not speed
+                var step = (ear - lastEar) / (now - lastEarTime);
+                earVelocity = step.sqrMagnitude < 120f * 120f ? Vector3.Lerp(earVelocity, step, 0.3f) : Vector3.zero;
+            }
+            lastEar = ear;
+            lastEarTime = now;
 
             Ranked.Clear();
             foreach (var a in Everyone)
@@ -182,7 +198,19 @@ namespace CarParty.Audio
             float far = focused ? 0f : Mathf.InverseLerp(NearFilter, FarFilter, distance);
             // equal steps of pitch, not Hz
             distanceFilter.cutoffFrequency = 22000f * Mathf.Pow(FarCutoff / 22000f, far);
+            engine.Wind = focused ? Mathf.InverseLerp(WindFrom, WindFull, car.Velocity.magnitude) : 0f;
+            engine.Doppler = focused || !listener ? 1f : DopplerOf(listener.position);
             return mixLevel;
+        }
+
+        // closing speed along the line between car and ear, a share of it heard as pitch
+        float DopplerOf(Vector3 ear)
+        {
+            Vector3 toEar = ear - transform.position;
+            float distance = toEar.magnitude;
+            if (distance < 0.5f) return 1f;
+            float closing = Vector3.Dot(car.Velocity - earVelocity, toEar / distance) * DopplerShare;
+            return Mathf.Clamp(SpeedOfSound / (SpeedOfSound - Mathf.Clamp(closing, -150f, 150f)), 0.8f, 1.25f);
         }
 
         void ApplyTuning()

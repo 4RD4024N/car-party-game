@@ -169,12 +169,10 @@ Shader "CarParty/Map Track Palette"
                 {
                     // the model's own patches stay, pulled round the tracks' slate
                     float tone = clamp(pow(max(lum, 1e-4) / 0.027, _Patches), 0.82, 1.2);
-                    float drift = MapFbm(w * 0.028 + 3.1);
-                    albedo = lerp(_Asphalt.rgb, _AsphaltAged.rgb, saturate(drift * 1.4 - 0.35) * _Drift) * tone;
-                    float mottle = lerp(0.5, MapNoise(w * 0.9 + 2.3), mid);
-                    float stone = lerp(0.5, MapNoise(w * 15.0), fine);
-                    albedo *= (0.95 + 0.1 * mottle) * (1.0 + (stone - 0.5) * 0.4 * _Grain);
-                    smoothness = 0.22;
+                    // drawn as the race tracks' asphalt (RaceShared's RaceAsphaltWorld), at least as grainy and drifted as theirs
+                    RaceAsphaltWorld(p, w, fp, _DetailFar, _Asphalt.rgb, _AsphaltAged.rgb, max(_Drift, 0.5), max(_Grain, 0.6), 0.3, 0.4,
+                        n, albedo, smoothness);
+                    albedo *= tone;
                 }
                 else if (grass > 0.5)
                 {

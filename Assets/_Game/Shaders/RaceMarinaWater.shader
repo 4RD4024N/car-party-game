@@ -43,6 +43,7 @@ Shader "CarParty/Race Marina Water"
         CBUFFER_END
 
         #include "RaceMarinaShared.hlsl"
+        #include "WaterWake.hlsl"
         ENDHLSL
 
         Pass
@@ -108,7 +109,10 @@ Shader "CarParty/Race Marina Water"
                     + float2(MapNoise(b + float2(0.15, 0.0)) - b0, MapNoise(b + float2(0.0, 0.15)) - b0) * 0.6;
                 ripple /= 0.15;
                 float calm = MarinaKeep(fp, size * 0.6);
-                float2 slope = swell * _SwellStrength + ripple * (_RippleStrength * lerp(0.2, 1.0, calm));
+                float wakeFoam;
+                float2 wakeSlope;
+                WaterWake(p.xz, wakeFoam, wakeSlope);
+                float2 slope = swell * _SwellStrength + ripple * (_RippleStrength * lerp(0.2, 1.0, calm)) - wakeSlope;
                 float3 n = normalize(float3(-slope.x, 1.0, -slope.y));
 
                 float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
@@ -145,6 +149,7 @@ Shader "CarParty/Race Marina Water"
                 float shoreLine = saturate(1.0 - depthStraight / max(_FoamWidth, 0.01));
                 float lap = sin(depthStraight / max(_FoamWidth, 0.01) * 6.0 - _Time.y * 1.6 + a0 * 4.0) * 0.5 + 0.5;
                 float foam = smoothstep(0.55, 0.75, shoreLine * (0.6 + 0.4 * lap) + (b0 - 0.5) * 0.3) * _Foam;
+                foam += WakeLace(wakeFoam, a0 * 0.6 + b0 * 0.4);
                 half3 foamLit = _FoamColor.rgb * (GetMainLight().color * 0.3 + SampleSH(float3(0, 1, 0)));
                 colour = lerp(colour, foamLit, saturate(foam));
 

@@ -1,7 +1,8 @@
 // flat-coloured map surfaces with a stylized detail map (Art/MapPaint): the colour stays the material's, the map adds
 // tone, seams and a slow shade. Mapped in the object's own metres from three sides, so moving props don't swim.
 // Upward faces take less of it (roads and targets stay readable), it fades with distance and the global
-// _MapPaintDetailOff (low Detail setting) turns it off
+// _MapPaintDetailOff (low Detail setting) turns it off. Ground (asphalt, grass) is drawn instead as the race tracks draw
+// theirs (RaceShared's RaceAsphaltWorld, RaceGrassTinted) round the material's colour
 Shader "CarParty/Map Painted"
 {
     Properties
@@ -18,6 +19,7 @@ Shader "CarParty/Map Painted"
         _Mottle ("Slow shade", Range(0, 0.2)) = 0.05
         _DetailFar ("Detail gone by (m)", Float) = 70
         _DetailBump ("Joint depth (m)", Float) = 0.015
+        [Enum(Detail map, 0, Race asphalt, 1, Race grass, 2)] _Ground ("Ground drawing", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -33,7 +35,7 @@ Shader "CarParty/Map Painted"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor, _EmissionColor;
-            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull;
+            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull, _Ground;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -137,7 +139,28 @@ Shader "CarParty/Map Painted"
                 half smoothness = _Smoothness;
                 half occlusion = 1;
 
-                float strength = _DetailStrength * (1.0 - _MapPaintDetailOff) * RaceNear(p, _DetailFar);
+                // asphalt and grass: the race tracks' drawing in the plane the face mostly lies in, round the material's colour
+                float3 groundN = n;
+                [branch] if (_Ground > 0.5)
+                {
+                    float3 an = abs(n);
+                    float2 w = an.y >= max(an.x, an.z) ? p.xz : (an.x > an.z ? p.zy : p.xy);
+                    float fp = RaceFootprint(p);
+                    float3 ground;
+                    float groundSmooth;
+                    if (_Ground < 1.5)
+                        RaceAsphaltWorld(p, w, fp, 40.0, albedo, saturate(albedo * 1.5), 0.5, 0.6, 0.3, 0.4, groundN, ground, groundSmooth);
+                    else
+                    {
+                        float hg;
+                        ground = RaceGrassTinted(w, RaceKeep(fp, 0.1) * RaceNear(p, 40.0), RaceKeep(fp, 1.2), albedo, hg);
+                        groundSmooth = 0.1;
+                    }
+                    albedo = ground;
+                    smoothness = groundSmooth;
+                }
+
+                float strength = _DetailStrength * (1.0 - _MapPaintDetailOff) * RaceNear(p, _DetailFar) * step(_Ground, 0.5);
                 strength *= lerp(1.0, _FloorStrength, smoothstep(0.6, 0.85, n.y));
                 float3 dx = ddx(input.positionMS), dy = ddy(input.positionMS);
                 half3 d = half3(0.5, 1, 0.5);
@@ -157,7 +180,7 @@ Shader "CarParty/Map Painted"
                 float det = dot(dpdx, r1);
                 float3 grad = (det < 0 ? -1.0 : 1.0) * (ddx(h) * r1 + ddy(h) * r2);
                 float3 bent = abs(det) * n - grad;
-                float3 lit = dot(bent, bent) > 1e-30 ? bent * rsqrt(dot(bent, bent)) : n;
+                float3 lit = _Ground > 0.5 ? groundN : dot(bent, bent) > 1e-30 ? bent * rsqrt(dot(bent, bent)) : n;
                 // a slow shade over the whole surface, so big flat walls are not one colour edge to edge
                 float slow = MapFbm(p.xz * 0.04 + p.y * 0.06 + 1.7);
                 albedo *= 1.0 + (slow - 0.5) * 2.0 * _Mottle * (1.0 - _MapPaintDetailOff);

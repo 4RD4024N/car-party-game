@@ -147,7 +147,7 @@ namespace CarParty.Fx
                 lit = true;
             }
             RenderSettings.fogColor = fogColour;
-            RenderSettings.fogDensity = fogDensity;
+            RenderSettings.fogDensity = fogDensity * MapSky.FogScale;
             RenderSettings.ambientSkyColor = ambientSky;
             RenderSettings.ambientEquatorColor = ambientEquator;
             RenderSettings.ambientGroundColor = ambientGround;

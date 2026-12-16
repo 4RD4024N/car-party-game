@@ -232,7 +232,7 @@ namespace CarParty.Fx
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = lighting.fog;
-            RenderSettings.fogDensity = lighting.fogDensity;
+            RenderSettings.fogDensity = lighting.fogDensity * MapSky.FogScale;
             snapSky = true;
         }
 

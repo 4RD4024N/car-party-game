@@ -58,6 +58,7 @@ Shader "CarParty/Map Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
+            #include "WaterWake.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor, _DeepColor, _SkyZenith, _FoamColor;
@@ -191,6 +192,11 @@ Shader "CarParty/Map Water"
                     streaks = smoothstep(0.6, 0.74, s1 * 0.58 + s2 * 0.5) * flow * _FlowFoam;
                     foamNoise = lerp(foamNoise, SAMPLE_TEXTURE2D(_FoamNoise, sampler_FoamNoise, float2(fuv.x * 0.3, run * 0.1)).r, flow);
                 #endif
+                // cars stirring it: rings going out and foam behind them
+                float wakeFoam;
+                float2 wakeSlope;
+                WaterWake(positionWS.xz, wakeFoam, wakeSlope);
+                slope += wakeSlope / max(_RippleStrength, 0.2);
                 // far off the ripples flatten, they would only glitter
                 float far = saturate(distance(positionWS, _WorldSpaceCameraPos) / 130);
                 float3 n = normalize(input.normalWS + float3(slope.x, 0, slope.y) * (_RippleStrength * lerp(1, 0.3, far)));
@@ -245,6 +251,7 @@ Shader "CarParty/Map Water"
                 float foam = max(edge * 0.85, contact) * _FoamStrength;
                 foam += Lace(input.tint.r * _VertexFoam, foamNoise);
                 foam += streaks * (0.45 + 0.55 * foamNoise);
+                foam += WakeLace(wakeFoam, foamNoise);
                 foam += smoothstep(0.72, 0.95, input.tint.a + foamNoise * 0.25) * _CrestFoam * input.tint.b;
                 // thin crisp lines that keep running in to the shore and fade out further off it
                 float offshore = depthStraight / max(_ShoreReach, 0.01);

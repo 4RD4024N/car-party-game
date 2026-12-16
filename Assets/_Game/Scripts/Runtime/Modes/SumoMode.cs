@@ -72,6 +72,10 @@ namespace CarParty.Modes
         // host: knock-offs this round and who last shoved each car (and when)
         readonly Dictionary<NetworkPlayer, int> knockOffs = new();
         readonly Dictionary<NetworkPlayer, (NetworkPlayer by, float at)> lastShove = new();
+        // seconds each car has been dropping with no ground under it: gone over the edge, it blows up instead of falling on
+        readonly Dictionary<NetworkPlayer, float> overEdge = new();
+        const float OverEdgeAfter = 0.45f;  // s of free fall off the arena
+        const float OverEdgeBelow = 1.2f;   // m under the floor it must be by then (a jump off a ramp does not count)
         bool playing;
 
         int KnockOffs(NetworkPlayer p) => p ? knockOffs.GetValueOrDefault(p) : 0;
@@ -118,6 +122,7 @@ namespace CarParty.Modes
             everyone = new List<NetworkPlayer>(players);
             knockOffs.Clear();
             lastShove.Clear();
+            overEdge.Clear();
             playing = sudden = false;
             if (!TeamPlay) return;
             foreach (var p in players)
@@ -139,17 +144,34 @@ namespace CarParty.Modes
                     alive.RemoveAt(i);
                     continue;
                 }
-                if (player.transform.position.y >= EliminationHeight) continue;
+                if (!Fallen(player, deltaTime)) continue;
+                // off the arena: it blows up where it is, no long fall to watch
+                player.PlayExplosion();
                 player.SetInWorld(false);
                 alive.RemoveAt(i);
+                overEdge.Remove(player);
                 CreditFall(player);
             }
             TickHazards();
         }
 
+        // below the elimination height, or dropping off the arena's edge with nothing under it for a moment
+        bool Fallen(NetworkPlayer player, float deltaTime)
+        {
+            Vector3 at = player.transform.position;
+            if (at.y < EliminationHeight) return true;
+            float floor = arena != null ? arena.FloorY : EliminationHeight + eliminationDepth;
+            var car = player.Car;
+            bool dropping = car && car.Velocity.y < -3f && at.y < floor - OverEdgeBelow && !BotDriver.FixedGroundUnder(at);
+            float t = dropping ? (overEdge.TryGetValue(player, out var s) ? s : 0f) + deltaTime : 0f;
+            overEdge[player] = t;
+            return t >= OverEdgeAfter;
+        }
+
         public override void OnPlayerLeft(NetworkPlayer player)
         {
             alive.Remove(player);
+            overEdge.Remove(player);
             lastShove.Remove(player);
         }
 
@@ -191,27 +213,18 @@ namespace CarParty.Modes
             shove.by.SetModeValue(count);
         }
 
-        // every 10-16 s something happens, two seconds' warning first; before sudden death only the floor (a patch heaving up, or a bar rising and sweeping round)
-        // sudden death adds a gust pushing every car one way and, where the floor runs flat across, a boulder rolling edge to edge; never the same twice
+        // only in sudden death: a gust pushing every car one way and, where the floor runs flat across, a boulder rolling edge to edge,
+        // one after the other, never the same twice. The floor's riser and sweeping bar are gone (owner, 2026-12-16)
         readonly HazardClock hazards = new(new Vector2(10f, 16f));
         const float GustPush = 6.5f;      // m/s² at full blow
         const float BoulderSize = 3.4f;   // m across
         const float BoulderSpeed = 13f;   // m/s
-        const float RiserSize = 4.6f;     // m across
-        const float RiserHeight = 1.2f;   // m it comes up
-        const float RiserWarn = 2f;       // s, rising all the while
-        const float RiserStay = 5f;       // s up before it is gone (sinking over the last ArenaHazardView.RiserSink of them)
-        const int RiserTries = 8;         // random spots tried for level floor under it
-        const float BarWidthShare = 0.7f; // of the platform's width, its length
-        const float BarHeight = 0.6f;     // m tall
-        const float BarWarn = 2f;         // s, rising all the while
-        const float BarTurns = 1f;        // full turns before it sinks (ArenaHazardView.BarTurnSeconds each)
         byte lastKind;                    // the last one started: not again right after
 
         // sudden death: the next one a couple of seconds after the last, a bit stronger (this clock, not the round's)
         const float SuddenGustScale = 1.3f;
         static readonly Vector2 SuddenGap = new(1.5f, 3f);
-        static readonly byte[] SuddenKinds = { ArenaHazard.Gust, ArenaHazard.Boulder, ArenaHazard.Riser, ArenaHazard.Bar };
+        static readonly byte[] SuddenKinds = { ArenaHazard.Gust, ArenaHazard.Boulder };
         bool sudden;
         double suddenNextAt;
 
@@ -235,7 +248,7 @@ namespace CarParty.Modes
                 var now = net.Hazard;
                 suddenNextAt = (now.Kind != ArenaHazard.None ? System.Math.Max(net.ServerNow, now.StartsAt + now.Duration) : net.ServerNow) + 1.0;
             }
-            if (sudden ? !net.IsSpawned || net.ServerNow < suddenNextAt : !hazards.Due) return;
+            if (!sudden || !net.IsSpawned || net.ServerNow < suddenNextAt) return;
             var started = StartHazard();
             if (sudden) suddenNextAt = started.StartsAt + started.Duration + Random.Range(SuddenGap.x, SuddenGap.y);
         }
@@ -248,8 +261,6 @@ namespace CarParty.Modes
             byte kind = NextKind();
             ArenaHazard? hazard = kind switch
             {
-                ArenaHazard.Riser => Riser(middle, radius, floor) ?? Bar(middle, radius, floor),
-                ArenaHazard.Bar => Bar(middle, radius, floor),
                 ArenaHazard.Boulder => Boulder(middle, radius, floor),
                 _ => null,
             };
@@ -260,15 +271,9 @@ namespace CarParty.Modes
             return started;
         }
 
-        // before sudden death only the floor moves; in it any of the four but the one just played
+        // the gust or the boulder, not the one just played
         byte NextKind()
         {
-            if (!sudden)
-            {
-                if (lastKind == ArenaHazard.Riser) return ArenaHazard.Bar;
-                if (lastKind == ArenaHazard.Bar) return ArenaHazard.Riser;
-                return Random.value < 0.5f ? ArenaHazard.Riser : ArenaHazard.Bar;
-            }
             byte kind;
             do
             {
@@ -301,34 +306,6 @@ namespace CarParty.Modes
                 A = new Vector3(middle.x, floor, middle.z), B = dir * (GustPush * (sudden ? SuddenGustScale : 1f)), Size = radius + 8f,
             };
         }
-
-        // patch of floor between the middle and edge, level under all of it (no hole, step or gap); none in a few tries: none (B.y is its rise)
-        ArenaHazard? Riser(Vector3 middle, float radius, float floor)
-        {
-            for (int i = 0; i < RiserTries; i++)
-            {
-                Vector3 dir = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
-                Vector3 spot = middle + dir * (Random.Range(0.15f, 0.65f) * radius);
-                spot.y = floor;
-                Vector3 along = dir * (RiserSize * 0.6f);
-                Vector3 across = Vector3.Cross(Vector3.up, dir) * (RiserSize * 0.6f);
-                if (!FlatAcross(spot - along, spot + along, floor) || !FlatAcross(spot - across, spot + across, floor)) continue;
-                return new ArenaHazard
-                {
-                    Kind = ArenaHazard.Riser, Warn = RiserWarn, Duration = RiserStay,
-                    A = spot, B = Vector3.up * RiserHeight, Size = RiserSize,
-                };
-            }
-            return null;
-        }
-
-        // at the island's middle, any heading, most of the platform's width long (B.y is its height)
-        ArenaHazard Bar(Vector3 middle, float radius, float floor) => new()
-        {
-            Kind = ArenaHazard.Bar, Warn = BarWarn, Duration = BarTurns * ArenaHazardView.BarTurnSeconds + ArenaHazardView.BarSink,
-            A = new Vector3(middle.x, floor, middle.z), B = Vector3.up * BarHeight, Size = BarWidthShare * 2f * radius,
-            Yaw = Random.Range(0f, 360f),
-        };
 
         float ArenaRadius(Vector3 middle)
         {

@@ -26,6 +26,8 @@ namespace CarParty.Modes
         [SerializeField] float afterFirst = 20f;
 
         const byte Untouched = 0, Crossed = 1, Blown = 2;
+        // mines a car has set off itself: on fire from the fifth, blown apart and out of the round at the ninth
+        public const int BurnAt = 5, DeadAt = 9;
 
         static readonly Color Dirt = new(0.4f, 0.33f, 0.24f);
         static readonly Color Concrete = new(0.5f, 0.5f, 0.5f);
@@ -59,6 +61,7 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, Pose> previousPosition = new();
         readonly Dictionary<NetworkPlayer, float> stalledUntil = new();
         readonly Dictionary<NetworkPlayer, int> blownUp = new();
+        readonly HashSet<NetworkPlayer> wrecked = new();
         bool playing;
 
         float HalfWidth => columns * cell * 0.5f;
@@ -75,7 +78,8 @@ namespace CarParty.Modes
                 if (TimeRemaining <= 0f) return true;
                 if (!playing) return false;
                 var racing = (Players ?? new List<NetworkPlayer>()).Where(p => p && p.IsInWorld).ToList();
-                return racing.Count > 0 && racing.All(finished.Contains);
+                // everyone over the line or blown apart
+                return (racing.Count > 0 || wrecked.Count > 0) && racing.All(finished.Contains);
             }
         }
 
@@ -625,6 +629,7 @@ namespace CarParty.Modes
             previousPosition.Clear();
             stalledUntil.Clear();
             blownUp.Clear();
+            wrecked.Clear();
             playing = false;
             var net = PartyModeNet.Instance;
             if (net) { net.SetMazeSeed(Random.Range(1, int.MaxValue)); net.ResetCells(CellCount); }
@@ -813,9 +818,22 @@ namespace CarParty.Modes
                 p.SettleAfterMine();
                 p.PlayHitEverywhere(p.transform.position + Vector3.up * 0.5f, 10f + 20f * share);
             }
+            int count = blownUp[victim] = blownUp.GetValueOrDefault(victim) + 1;
+            if (count >= DeadAt)
+            {
+                // the last one: the car goes up and is out of the round
+                victim.PlayExplosion();
+                victim.SetBurning(false);
+                stalledUntil.Remove(victim);
+                victim.SetInputEnabled(true);
+                victim.SetInWorld(false);
+                wrecked.Add(victim);
+                previousPosition.Remove(victim);
+                return;
+            }
+            if (count >= BurnAt) victim.SetBurning(true);
             victim.SetInputEnabled(false);
             stalledUntil[victim] = Time.time + stallSeconds;
-            blownUp[victim] = blownUp.GetValueOrDefault(victim) + 1;
         }
 
         public override void OnRespawnRequested(NetworkPlayer player)
@@ -835,6 +853,7 @@ namespace CarParty.Modes
             lastSafe.Remove(player);
             previousPosition.Remove(player);
             stalledUntil.Remove(player);
+            wrecked.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
@@ -845,7 +864,8 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             if (net) net.ResetCells(CellCount);
             if (finished.Count > 0) return new List<NetworkPlayer> { finished[0] };
-            var all = (Players ?? new List<NetworkPlayer>()).Where(p => p).ToList();
+            // nobody over the line: the furthest of those still running, a wreck wins nothing
+            var all = (Players ?? new List<NetworkPlayer>()).Where(p => p && !wrecked.Contains(p)).ToList();
             int best = all.Count > 0 ? all.Max(p => p.ModeValue) : 0;
             return best > 0 ? all.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
         }
@@ -853,7 +873,10 @@ namespace CarParty.Modes
         public override float Placing(NetworkPlayer player)
         {
             int through = finished.IndexOf(player);
-            return through >= 0 ? 1000f - through : player ? player.ModeValue : 0f;
+            if (through >= 0) return 1000f - through;
+            if (!player) return 0f;
+            // blown apart: behind everyone still running, in order of how far they got
+            return wrecked.Contains(player) ? player.ModeValue * 0.001f : player.ModeValue;
         }
 
         const int PlanRows = 10;
@@ -957,6 +980,8 @@ namespace CarParty.Modes
         int hudOrderFrame = -1;
         int hudBooms;
         float hudStalledAt = -1f;
+        // who was on the strip in the last look: one gone without crossing the line was blown apart
+        readonly HashSet<NetworkPlayer> hudRunning = new();
 
         public override HudArchetype HudLayout => HudArchetype.Race;
 
@@ -983,6 +1008,7 @@ namespace CarParty.Modes
             {
                 hudBooms = 0;
                 hudStalledAt = -1f;
+                hudRunning.Clear();
             }
             var local = NetworkPlayer.Local;
             bool anyOver = NetworkPlayer.All.Any(p => hud.DoneAt(p) >= 0f);
@@ -1001,12 +1027,21 @@ namespace CarParty.Modes
                     anyOver = true;
                 }
                 hud.Changed(p, p.ModeValue, out _);
+                bool running = p.IsInWorld && !over;
+                if (!running && hudRunning.Remove(p) && !over && !quiet)
+                {
+                    HudEvents.Raise(HudEvent.Feed(HudIcon.Explosion, p));
+                    if (p == local) HudEvents.Raise(HudEvent.Center(new HudText("hud.mine.wrecked"), new HudText("hud.mine.wrecked.sub")));
+                }
+                if (running) hudRunning.Add(p);
                 if (!hud.Stalled(p) || quiet || !p.IsInWorld) continue;
                 HudEvents.Raise(HudEvent.Feed(HudIcon.Mine, p));
                 if (p != local) continue;
                 hudBooms++;
                 hudStalledAt = Time.time;
-                HudEvents.Raise(HudEvent.Center(new HudText("hud.mine.boom"), new HudText("hud.mine.boom.sub")));
+                if (hudBooms == BurnAt)
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.mine.burning"), new HudText("hud.mine.burning.sub", DeadAt - hudBooms)));
+                else HudEvents.Raise(HudEvent.Center(new HudText("hud.mine.boom"), new HudText("hud.mine.boom.sub")));
             }
             hud.TrackLocal(local);
         }
@@ -1052,7 +1087,7 @@ namespace CarParty.Modes
             into.MapKey = "map.mine." + Arena;
             var local = NetworkPlayer.Local;
             if (local && hudBooms > 0)
-                into.Counters.Add(new HudCounter { Icon = HudIcon.Mine, Key = "hud.mine.booms", Value = hudBooms, Team = -1 });
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Mine, Key = "hud.mine.booms", Value = hudBooms, Max = DeadAt, Team = -1 });
             var gm = GameManager.Instance;
             if (gm && NetworkPlayer.All.Any(Over))
                 into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.race.closing", gm.RoundTimeRemaining));

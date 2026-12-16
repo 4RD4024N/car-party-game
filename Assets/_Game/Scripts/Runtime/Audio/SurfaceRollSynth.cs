@@ -67,8 +67,9 @@ namespace CarParty.Audio
             var loop = new float[length];
             for (int i = 0; i < length; i++)
             {
-                float w = i < fade ? (float)i / fade : 1f;
-                loop[i] = i < fade ? raw[i] * w + raw[length + i] * (1f - w) : raw[i];
+                // equal power: the two ends are unrelated noise, a straight fade dipped 3 dB at the seam every lap
+                float w = i < fade ? (float)i / fade * Mathf.PI * 0.5f : 0f;
+                loop[i] = i < fade ? raw[i] * Mathf.Sin(w) + raw[length + i] * Mathf.Cos(w) : raw[i];
             }
             Normalize(loop, 0.8f);
             return loop;

@@ -150,7 +150,8 @@ namespace CarParty.UI
         float orbitAngle;
         IntroSequence intro;
 
-        bool IntroPlaying => intro && intro.IsPlaying;
+        OpeningCard opening;
+        bool IntroPlaying => (intro && intro.IsPlaying) || (opening && opening.IsPlaying);
 
         void Awake()
         {
@@ -189,7 +190,9 @@ namespace CarParty.UI
             Progression.LeveledUp += OnLeveledUp;
             GameManager.ChaosScored += OnChaosScored;
             HookShowroom();
-            intro = IntroSequence.TryPlay(gameObject, root);
+            // the name and makers' card first, the cars' intro out of its navy
+            opening = OpeningCard.TryShow(gameObject, root, () => intro = IntroSequence.TryPlay(gameObject, root));
+            if (!opening) intro = IntroSequence.TryPlay(gameObject, root);
         }
 
         void OnDisable() => CarInput.Blocked = false;

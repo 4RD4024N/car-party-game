@@ -86,10 +86,25 @@ namespace CarParty.Fx
         static void Bootstrap()
         {
             if (Application.isBatchMode || instance) return;
-            var go = new GameObject("MapLook") { hideFlags = HideFlags.DontSave };
+            Sweep();
+            // no DontSave on what this makes: with it every play session's rings, probe and lamps outlived the session in
+            // the editor and piled up (three sets of rings, one across a combat track)
+            var go = new GameObject("MapLook");
             DontDestroyOnLoad(go);
             instance = go.AddComponent<MapLook>();
             go.AddComponent<MapGrass>();
+        }
+
+        static readonly string[] Made = { "MapLook", "MapHorizon", "MapReflections", "MapLampLight" };
+
+        // what earlier sessions left behind while these were still DontSave
+        static void Sweep()
+        {
+            foreach (var go in Resources.FindObjectsOfTypeAll<GameObject>())
+            {
+                if (!go || !go.scene.IsValid() || (go.hideFlags & HideFlags.DontSave) == 0) continue;
+                if (System.Array.IndexOf(Made, go.name) >= 0) Destroy(go);
+            }
         }
 
         void OnEnable() => RenderPipelineManager.beginCameraRendering += OnCamera;
@@ -129,7 +144,8 @@ namespace CarParty.Fx
             var sun = RenderSettings.sun;
             var style = MapSky.Resolve(MapSky.StyleFor(key ?? string.Empty),
                 sun ? sun.transform.eulerAngles : new Vector3(50f, -30f, 0f), sun ? sun.color : Color.white, sun ? sun.intensity : 1f,
-                RenderSettings.fogColor, RenderSettings.fogDensity, RenderSettings.ambientSkyColor);
+                // the style reads the map's fog as it was set, before FogScale turned it down
+                RenderSettings.fogColor, RenderSettings.fogDensity / MapSky.FogScale, RenderSettings.ambientSkyColor);
             bool changed = style != Style;
             Style = style;
             PushGlobals();
@@ -192,12 +208,28 @@ namespace CarParty.Fx
             foreach (var r in renderers) bounds.Encapsulate(r.bounds);
             MapBounds = bounds;
             yield return Ground(bounds);
-            if (Open(Style)) Horizon(bounds);
+            // the far mountain rings stand round the lobby only (owner, 2026-12-16)
+            if (Open(Style) && key == "Map_Lobby") Horizon(SceneBounds(renderers, key, bounds));
             Probe(bounds);
             if (Style == SkyStyle.Night) Lamps(renderers, bounds.center);
             Water(renderers);
             Ready = true;
             building = null;
+        }
+
+        // what the named scene alone draws: the lobby sits 600 m off the Playground's origin, and the Playground's own things
+        // dragged the middle of everything halfway there, so the rings stood off to one side of the lobby
+        static Bounds SceneBounds(List<Renderer> renderers, string scene, Bounds fallback)
+        {
+            bool any = false;
+            var bounds = fallback;
+            foreach (var r in renderers)
+            {
+                if (r.gameObject.scene.name != scene) continue;
+                if (!any) bounds = r.bounds; else bounds.Encapsulate(r.bounds);
+                any = true;
+            }
+            return any ? bounds : fallback;
         }
 
         // the map's own drawn world: not cars, not players' things, nothing kept across scenes
@@ -283,12 +315,12 @@ namespace CarParty.Fx
             if (!shader) return;
             Color fog = RenderSettings.fogColor;
             bool arid = MapSky.IsAridMap(key), cold = MapSky.IsColdMap(key);
-            // rock, grass at the foot (alpha: how much of it), snow line as a share of the ring's highest peak
+            // rock, grass at the foot (alpha: how much of it), snow line as a share of the tallest a far peak gets
             Color rock = arid ? new Color(0.72f, 0.5f, 0.35f) : cold ? new Color(0.44f, 0.48f, 0.56f) : new Color(0.27f, 0.29f, 0.33f);
             Color foot = arid ? new Color(0.66f, 0.52f, 0.36f, 0.5f) : cold ? new Color(0.52f, 0.58f, 0.62f, 0.4f) : new Color(0.17f, 0.29f, 0.15f, 1f);
             float snowLine = arid ? 9f : cold ? 0.5f : 0.74f;
 
-            var go = new GameObject("MapHorizon") { hideFlags = HideFlags.DontSave };
+            var go = new GameObject("MapHorizon");
             go.transform.position = new Vector3(bounds.center.x, groundY - 25f, bounds.center.z);
             var mesh = new Mesh { name = "MapHorizon", hideFlags = HideFlags.DontSave };
             var verts = new List<Vector3>();
@@ -296,10 +328,13 @@ namespace CarParty.Fx
             var cols = new List<Color>();
             var uvs = new List<Vector2>();
             var tris = new List<int>();
-            // alpha of the colour is the air in front, the far ring more than the near one; light, since Map Haze lays its own on top
-            // (more here washed the lit faces out to white)
-            Ridges(verts, normals, cols, uvs, tris, radius, radius * 0.07f, radius * 0.2f, 96, key == "Map_Lobby" ? 0.02f : 0.2f, 3.1f);
-            Ridges(verts, normals, cols, uvs, tris, radius * 0.8f, radius * 0.03f, radius * 0.11f, 120, key == "Map_Lobby" ? 0.02f : 0.06f, 8.7f);
+            // near, middle and far: ridges on true circles, each ring's slope kept inside its own band so no ring cuts the one in
+            // front; taller outwards so each shows over the last. Alpha of the colour is the air in front, a little more each ring
+            // out (light, since Map Haze lays its own on top: more washed the lit faces out to white)
+            float snowRef = radius * 0.2f;
+            Ridges(verts, normals, cols, uvs, tris, radius * 0.66f, radius * 0.12f, radius * 0.025f, radius * 0.06f, 110, 0.05f, 8.7f, snowRef);
+            Ridges(verts, normals, cols, uvs, tris, radius * 0.82f, radius * 0.14f, radius * 0.05f, radius * 0.11f, 104, 0.14f, 5.3f, snowRef);
+            Ridges(verts, normals, cols, uvs, tris, radius, radius * 0.16f, radius * 0.08f, radius * 0.2f, 96, 0.26f, 3.1f, snowRef);
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(verts);
             mesh.SetNormals(normals);
@@ -341,14 +376,13 @@ namespace CarParty.Fx
 
         static float Hash(int a, int b, float seed) => Mathf.Repeat(Mathf.Sin(a * 12.9898f + b * 78.233f + seed * 37.719f) * 43758.5453f, 1f);
 
-        // one ring of faceted mountains: a ridge line from layered noise, the slope down to the foot leaning towards the map,
-        // broken into jittered flat faces. Colour: a per-face tint, alpha the haze in front; uv.x the height over the ring's highest peak
+        // one ring of faceted mountains: the ridge on a circle of radius, its height from layered noise, the slope down to the
+        // foot leaning towards the map and never further in than band * 0.85, broken into jittered flat faces.
+        // Colour: a per-face tint, alpha the haze in front; uv.x the height over snowRef (the snow line reads it)
         static void Ridges(List<Vector3> verts, List<Vector3> normals, List<Color> cols, List<Vector2> uvs, List<int> tris,
-            float radius, float low, float high, int count, float haze, float seed)
+            float radius, float band, float low, float high, int count, float haze, float seed, float snowRef)
         {
             var heights = new float[count];
-            var radii = new float[count];
-            float maxH = 0f;
             for (int i = 0; i < count; i++)
             {
                 float a = i * Mathf.PI * 2f / count;
@@ -357,8 +391,6 @@ namespace CarParty.Fx
                 // every other column a notch lower so the line reads as peaks, not a wall
                 float h = Mathf.Lerp(low, high, Mathf.SmoothStep(0f, 1f, n)) * (i % 2 == 0 ? 1f : 0.82f + Hash(i, 7, seed) * 0.1f);
                 heights[i] = h;
-                radii[i] = radius * (1f + (Mathf.PerlinNoise(seed + i * 0.37f, 1.3f) - 0.5f) * 0.08f);
-                maxH = Mathf.Max(maxH, h);
             }
 
             var grid = new Vector3[count, RidgeRows + 1];
@@ -368,14 +400,15 @@ namespace CarParty.Fx
                 {
                     float t = (float)k / RidgeRows;
                     float h = heights[i];
-                    float depth = h * 1.6f;
+                    // taller peaks reach further in, all inside the band (the jitter below stays inside too)
+                    float depth = band * (0.6f + 0.25f * Mathf.Clamp01(h / high));
                     float y = h * Mathf.Pow(t, 1.25f);
-                    float r = radii[i] - depth * (1f - t);
+                    float r = radius - depth * (1f - t);
                     float a = i * step;
                     if (k > 0 && k < RidgeRows)
                     {
                         y += (Hash(i, k, seed) - 0.5f) * h * 0.14f;
-                        r += (Hash(i, k + 11, seed) - 0.5f) * depth * 0.2f;
+                        r += (Hash(i, k + 11, seed) - 0.5f) * depth * 0.18f;
                         a += (Hash(i, k + 23, seed) - 0.5f) * step * 0.4f;
                     }
                     grid[i, k] = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
@@ -395,7 +428,7 @@ namespace CarParty.Fx
                 int v = verts.Count;
                 verts.Add(a); verts.Add(b); verts.Add(c);
                 for (int j = 0; j < 3; j++) { normals.Add(normal); cols.Add(colour); }
-                uvs.Add(new Vector2(a.y / maxH, 0f)); uvs.Add(new Vector2(b.y / maxH, 0f)); uvs.Add(new Vector2(c.y / maxH, 0f));
+                uvs.Add(new Vector2(a.y / snowRef, 0f)); uvs.Add(new Vector2(b.y / snowRef, 0f)); uvs.Add(new Vector2(c.y / snowRef, 0f));
                 tris.Add(v); tris.Add(v + 1); tris.Add(v + 2);
             }
 
@@ -428,7 +461,7 @@ namespace CarParty.Fx
         {
             foreach (var existing in FindObjectsByType<ReflectionProbe>())
                 if (existing.enabled && existing.gameObject.scene.name != "DontDestroyOnLoad") return;
-            var go = new GameObject("MapReflections") { hideFlags = HideFlags.DontSave };
+            var go = new GameObject("MapReflections");
             go.transform.position = new Vector3(bounds.center.x, groundY + 6f, bounds.center.z);
             probe = go.AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Realtime;
@@ -485,7 +518,7 @@ namespace CarParty.Fx
             picks.Sort((a, b) => a.d.CompareTo(b.d));
             for (int i = 0; i < picks.Count && i < MaxLamps; i++)
             {
-                var go = new GameObject("MapLampLight") { hideFlags = HideFlags.DontSave };
+                var go = new GameObject("MapLampLight");
                 go.transform.position = picks[i].at + Vector3.down * 0.4f;
                 var light = go.AddComponent<Light>();
                 light.type = LightType.Point;
@@ -577,21 +610,21 @@ namespace CarParty.Fx
                 if (!shader) return;
                 hazeMaterial = new Material(shader) { name = "MapHaze", hideFlags = HideFlags.HideAndDontSave };
             }
-            // halved on 2026-12-16 (the owner found the air too thick): the road a few hundred metres off stays clear
+            // turned well down on 2026-12-16 (the owner found the air thick everywhere): a light veil far off, nothing near
             var (density, sky, glow) = Style switch
             {
-                SkyStyle.GoldenHour => (0.0022f, 0.48f, 0.8f),
-                SkyStyle.Dusk => (0.0025f, 0.45f, 0.7f),
-                SkyStyle.Overcast => (0.003f, 0.52f, 0.2f),
-                SkyStyle.Night => (0.002f, 0.34f, 0.15f),
-                _ => (0.0016f, 0.4f, 0.45f),
+                SkyStyle.GoldenHour => (0.0008f, 0.28f, 0.8f),
+                SkyStyle.Dusk => (0.0009f, 0.26f, 0.7f),
+                SkyStyle.Overcast => (0.0011f, 0.3f, 0.2f),
+                SkyStyle.Night => (0.0007f, 0.2f, 0.15f),
+                _ => (0.0006f, 0.22f, 0.45f),
             };
             var sun = RenderSettings.sun;
             Vector3 toSun = sun ? -sun.transform.forward : Vector3.up;
             Color sunColour = sun ? sun.color : Color.white;
             // the lobby stays almost clear (owner, 2026-12-16): its haze never covers more than 2 % of the view
             bool lobby = key == "Map_Lobby";
-            hazeMaterial.SetVector(HazeParamsId, new Vector4(density, 0.07f, groundY + 1f, lobby ? 0.02f : 0.4f));
+            hazeMaterial.SetVector(HazeParamsId, new Vector4(density, 0.07f, groundY + 1f, lobby ? 0.02f : 0.22f));
             hazeMaterial.SetVector(HazeSkyId, new Vector4(lobby ? 0.02f : sky, 0.09f, 0f, 0f));
             hazeMaterial.SetColor(HazeColourId, RenderSettings.fogColor);
             hazeMaterial.SetColor(HazeSunColourId, Color.Lerp(RenderSettings.fogColor, sunColour, 0.6f));

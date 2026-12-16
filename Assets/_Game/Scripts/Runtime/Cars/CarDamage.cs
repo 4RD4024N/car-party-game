@@ -690,15 +690,17 @@ namespace CarParty.Cars
             bool alive = car && car.IsInWorld;
             var wear = car ? car.Wear : Vector4.zero;
             bool derby = wear != Vector4.zero;
+            bool burning = car && car.Burning;
             float front = derby ? Mathf.InverseLerp(0.35f, 1f, wear.x) : Mathf.InverseLerp(smokeFrom, 1f, Amount);
-            bool frontOn = alive && (derby ? wear.x >= 0.35f : Amount >= smokeFrom);
+            bool frontOn = alive && (burning || (derby ? wear.x >= 0.35f : Amount >= smokeFrom));
+            if (burning) front = Mathf.Max(front, 0.95f);
             DriveSmoke(ref smoke, frontOn, front, localCentre + new Vector3(0f, localExtents.y * 0.6f, localExtents.z * 0.65f));
             float rear = derby ? Mathf.InverseLerp(0.5f, 1f, wear.y) : 0f;
             bool rearOn = alive && derby && wear.y >= 0.5f;
             DriveSmoke(ref rearSmoke, rearOn, rear * 0.7f, localCentre + new Vector3(0f, -localExtents.y * 0.3f, -localExtents.z * 0.95f));
-            if (alive && derby && wear.x >= 0.85f && Time.time >= nextFlame)
+            if (alive && (burning || (derby && wear.x >= 0.85f)) && Time.time >= nextFlame)
             {
-                nextFlame = Time.time + UnityEngine.Random.Range(0.35f, 1.2f);
+                nextFlame = Time.time + (burning ? UnityEngine.Random.Range(0.18f, 0.5f) : UnityEngine.Random.Range(0.35f, 1.2f));
                 FxBursts.Flame(transform.TransformPoint(localCentre + new Vector3(0f, localExtents.y * 0.7f, localExtents.z * 0.6f)), 0.5f);
             }
         }

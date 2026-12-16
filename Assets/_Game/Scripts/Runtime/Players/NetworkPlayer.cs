@@ -89,6 +89,8 @@ namespace CarParty.Players
         readonly NetworkVariable<CarHandling> handling = new();
         // derby crash damage per zone (front, rear, left, right), 0..255 = whole
         readonly NetworkVariable<uint> wear = new();
+        // a mode set this car on fire (CarController.Burning)
+        readonly NetworkVariable<bool> burning = new();
         // round trip in ms, 0 for the host or a bot
         readonly NetworkVariable<ushort> ping = new();
         // map load progress for the loading screen; bots follow the host
@@ -254,6 +256,7 @@ namespace CarParty.Players
             modelOverride.OnValueChanged += OnLookChanged;
             handling.OnValueChanged += OnHandlingChanged;
             wear.OnValueChanged += OnWearChanged;
+            burning.OnValueChanged += OnBurningChanged;
 
             if (IsServer && pendingBot != null)
             {
@@ -283,6 +286,7 @@ namespace CarParty.Players
             car.InputEnabled = inputEnabled.Value;
             car.SetHandling(handling.Value);
             OnWearChanged(0, wear.Value);
+            car.Burning = burning.Value;
             if (IsOwner && !bot) Local = this;
             // clients pass through host-simulated prop proxies (touches go via PushPropRpc); bump stops left on
             // the default layer struck the ball's kinematic proxy and flipped the car
@@ -325,6 +329,7 @@ namespace CarParty.Players
             modelOverride.OnValueChanged -= OnLookChanged;
             handling.OnValueChanged -= OnHandlingChanged;
             wear.OnValueChanged -= OnWearChanged;
+            burning.OnValueChanged -= OnBurningChanged;
             car.Impacted -= OnImpacted;
             car.RemoteBumped -= OnRemoteBumped;
             car.RemotePushed -= OnRemotePushed;
@@ -856,6 +861,16 @@ namespace CarParty.Players
         {
             var w = WearOf(current);
             car.SetWear(w.x, w.y, w.z, w.w);
+        }
+
+        void OnBurningChanged(bool previous, bool current) => car.Burning = current;
+
+        public bool Burning => burning.Value;
+
+        /// <summary>Host: sets the car on fire or puts it out (flames and smoke only; GameManager puts it out between rounds).</summary>
+        public void SetBurning(bool value)
+        {
+            if (IsServer && burning.Value != value) burning.Value = value;
         }
 
         static Vector4 WearOf(uint packed) => new((packed & 0xFF) / 255f, ((packed >> 8) & 0xFF) / 255f,

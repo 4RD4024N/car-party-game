@@ -1888,6 +1888,76 @@
     background-color: var(--navy-deep);
 }
 
+/* the card before the intro (OpeningCard): wordmark, "game", who made it */
+.opening-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--navy-deep);
+    justify-content: center;
+    align-items: center;
+}
+
+.opening-logo {
+    align-items: center;
+    transform-origin: center;
+}
+
+.opening-name {
+    flex-direction: row;
+}
+
+.opening-name-first, .opening-name-second {
+    font-size: 150px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    padding: 0 10px;
+    margin: 0;
+}
+
+.opening-name-first {
+    color: rgb(255, 255, 255);
+}
+
+.opening-name-second {
+    color: var(--brand-yellow);
+}
+
+.opening-game {
+    font-size: 30px;
+    letter-spacing: 8px;
+    color: var(--text-soft);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    margin-top: 6px;
+    padding-left: 8px;
+}
+
+.opening-credit {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12%;
+    align-items: center;
+}
+
+.opening-credit-caption {
+    font-size: var(--fs-small);
+    letter-spacing: 4px;
+    color: var(--white-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+}
+
+.opening-credit-names {
+    font-size: 34px;
+    letter-spacing: 2px;
+    color: rgb(255, 255, 255);
+    margin-top: 4px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+}
+
 /* fixed-size card; left-out games are dimmed with a red cross */
 .mode-cards {
     flex-direction: row;

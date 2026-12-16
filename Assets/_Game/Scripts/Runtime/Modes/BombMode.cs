@@ -9,7 +9,7 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Hot potato with cars: the carrier passes the bomb by hitting another car or throwing it with the horn, and explodes
+    /// Hot potato with cars: the carrier passes the bomb by hitting another car, and explodes
     /// when the fuse runs out. Last car standing scores. Big rounds (<see cref="TwoBombsFrom"/> cars or more) play two bombs.
     /// </summary>
     public partial class BombMode : GameMode
@@ -35,8 +35,6 @@ namespace CarParty.Modes
         // with fewer alive than this the second bomb is not replaced
         const int KeepExtraBombsFrom = 4;
 
-        // throw (horn): nearest car ahead within this reach and cone (degrees); thrower kicked back, with a cooldown
-        const float ThrowRange = 14f, ThrowCone = 35f, ThrowCooldown = 4f, ThrowRecoil = 4f, ThrowImpact = 8f;
 
         sealed class Bomb
         {
@@ -52,9 +50,6 @@ namespace CarParty.Modes
         // host: passes per car this round (match titles)
         readonly Dictionary<NetworkPlayer, int> passes = new();
         readonly List<Bomb> bombs = new();
-        // host: horn state last Tick (a throw is the press, not held) and time of last throw
-        readonly Dictionary<NetworkPlayer, bool> hornHeld = new();
-        readonly Dictionary<NetworkPlayer, float> lastThrow = new();
         int bombsWanted = 1;
         int startingPlayers;
         bool playing, bombsDone;
@@ -89,8 +84,6 @@ namespace CarParty.Modes
             bombsDone = false;
             lastReset.Clear();
             passes.Clear();
-            hornHeld.Clear();
-            lastThrow.Clear();
             botPlans.Clear();
         }
 
@@ -154,7 +147,6 @@ namespace CarParty.Modes
                 if (bomb.carrier.ModeValue != tenths) bomb.carrier.SetModeValue(tenths);
             }
 
-            TickThrows();
 
             foreach (var bomb in bombs.ToList())
             {
@@ -239,79 +231,6 @@ namespace CarParty.Modes
             to.SetBadge(Badge);
             to.SetHandlingBoost(true);
             bomb.lastPassTime = Time.time;
-        }
-
-        // horn going down throws the bomb; a bot throws whenever it can; horns are remembered so taking a bomb with the horn down does not throw
-        void TickThrows()
-        {
-            foreach (var p in alive)
-            {
-                if (!p) continue;
-                bool horn = p.InputState.Horn;
-                bool rising = horn && !hornHeld.GetValueOrDefault(p);
-                hornHeld[p] = horn;
-                var bomb = Carrying(p);
-                if (bomb == null) continue;
-                if (rising) TryThrow(bomb);
-                else if (p.IsBot) BotThrow(bomb);
-            }
-        }
-
-        // a bot throws only at a car in its cone that is not close enough to ram anyway
-        const float BotThrowMinGap = 5f;
-
-        void BotThrow(Bomb bomb)
-        {
-            var target = ThrowTarget(bomb);
-            if (!target) return;
-            Vector3 gap = target.transform.position - bomb.carrier.transform.position;
-            gap.y = 0f;
-            if (gap.magnitude >= BotThrowMinGap) TryThrow(bomb);
-        }
-
-        // instant: the bomb goes to the nearest car in the cone ahead, everyone sees the catch as a hit
-        bool TryThrow(Bomb bomb)
-        {
-            var from = bomb.carrier;
-            if (!from || !from.Car || !from.IsInWorld) return false;
-            if (Time.time - bomb.lastPassTime < passCooldown) return false;
-            if (lastThrow.TryGetValue(from, out float last) && Time.time - last < ThrowCooldown) return false;
-            var target = ThrowTarget(bomb);
-            if (!target) return false;
-            lastThrow[from] = Time.time;
-            Vector3 forward = from.transform.forward;
-            forward.y = 0f;
-            forward = forward.sqrMagnitude > 0.01f ? forward.normalized : Vector3.forward;
-            Pass(bomb, target);
-            from.Knock(-forward * ThrowRecoil, 0f);
-            target.PlayHitEverywhere(target.transform.position + Vector3.up, ThrowImpact);
-            Debug.Log($"[CarParty] Bomb thrown by {from.DisplayName} to {target.DisplayName}");
-            return true;
-        }
-
-        NetworkPlayer ThrowTarget(Bomb bomb)
-        {
-            var from = bomb.carrier;
-            Vector3 position = from.transform.position;
-            Vector3 forward = from.transform.forward;
-            forward.y = 0f;
-            if (forward.sqrMagnitude < 0.01f) return null;
-            forward.Normalize();
-            float cosCone = Mathf.Cos(ThrowCone * Mathf.Deg2Rad);
-            NetworkPlayer best = null;
-            float bestDistance = float.MaxValue;
-            foreach (var p in alive)
-            {
-                if (!p || p == from || !p.IsInWorld || !CanPassTo(bomb, p)) continue;
-                Vector3 to = p.transform.position - position;
-                to.y = 0f;
-                float distance = to.magnitude;
-                if (distance < 0.1f || distance > ThrowRange || distance >= bestDistance) continue;
-                if (Vector3.Dot(to / distance, forward) < cosCone) continue;
-                bestDistance = distance;
-                best = p;
-            }
-            return best;
         }
 
         void Eliminate(NetworkPlayer player, bool explode)
@@ -524,9 +443,6 @@ namespace CarParty.Modes
         readonly List<NetworkPlayer> hudCarriers = new();
         readonly List<NetworkPlayer> hudCarriersNow = new();
         readonly List<NetworkPlayer> hudLost = new();
-        // local car: when it last got a bomb, threw one, and pressed the horn
-        float hudGotAt = -100f, hudThrewAt = -100f, hudHornAt = -100f;
-        bool hudHornHeld;
 
         public override HudArchetype HudLayout => HudArchetype.Elimination;
 
@@ -551,18 +467,12 @@ namespace CarParty.Modes
             if (quiet)
             {
                 hudCarriers.Clear();
-                hudGotAt = hudThrewAt = hudHornAt = -100f;
-                hudHornHeld = false;
             }
             hudFell.Clear();
             hud.ObserveFalls(hudFell);
             hudCarriersNow.Clear();
             foreach (var p in NetworkPlayer.All)
                 if (HoldsBomb(p)) hudCarriersNow.Add(p);
-
-            bool horn = local && local.InputState.Horn;
-            if (horn && !hudHornHeld) hudHornAt = Time.time;
-            hudHornHeld = horn;
 
             hudLost.Clear();
             foreach (var p in hudCarriers)
@@ -574,13 +484,11 @@ namespace CarParty.Modes
                 var from = given < hudLost.Count ? hudLost[given++] : null;
                 if (p == local)
                 {
-                    hudGotAt = Time.time;
                     // even in the first look of the round: the first bomb may land here at once
                     HudEvents.Raise(HudEvent.Center(new HudText("hud.bomb.yours"), new HudText("hud.bomb.yours.sub")));
                 }
                 if (!quiet && from) HudEvents.Raise(HudEvent.Feed(HudIcon.Bomb, from, p));
             }
-            if (local && hudLost.Contains(local) && Time.time - hudHornAt < 0.4f) hudThrewAt = Time.time;
 
             if (!quiet)
                 foreach (var fallen in hudFell)
@@ -639,36 +547,6 @@ namespace CarParty.Modes
             bool carrying = HoldsBomb(local);
             into.Sub = new HudText(carrying ? "hud.bomb.you" : "hud.bomb.run");
             if (carrying) into.Hint = new HudText("hud.bomb.hint");
-        }
-
-        // the carrier's throw hint, lit when a car is in the cone ahead
-        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
-        {
-            if (!HoldsBomb(local)) return;
-            var slot = HudSlot.Make(HudIcon.Bomb, "Horn", "hud.bomb.throw");
-            float sinceGot = Time.time - hudGotAt, sinceThrow = Time.time - hudThrewAt;
-            slot.Cooldown = Mathf.Max(Mathf.Clamp01(1f - sinceGot / Mathf.Max(0.1f, passCooldown)), Mathf.Clamp01(1f - sinceThrow / ThrowCooldown));
-            slot.Lit = slot.Cooldown <= 0f && HudThrowTarget(local);
-            into.Add(slot);
-        }
-
-        static bool HudThrowTarget(NetworkPlayer from)
-        {
-            Vector3 forward = from.transform.forward;
-            forward.y = 0f;
-            if (forward.sqrMagnitude < 0.01f) return false;
-            forward.Normalize();
-            float cosCone = Mathf.Cos(ThrowCone * Mathf.Deg2Rad);
-            foreach (var p in NetworkPlayer.All)
-            {
-                if (!p || p == from || !p.IsInWorld || HoldsBomb(p)) continue;
-                Vector3 to = p.transform.position - from.transform.position;
-                to.y = 0f;
-                float distance = to.magnitude;
-                if (distance < 0.1f || distance > ThrowRange) continue;
-                if (Vector3.Dot(to / distance, forward) >= cosCone) return true;
-            }
-            return false;
         }
 
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)

@@ -120,16 +120,58 @@ namespace CarParty.Audio
         public bool Limiter { get; set; }
         public bool Boosting { get; set; }
 
+        /// <summary>Air rushing past the car you drive (0 still .. 1 flat out); CarAudio sets it for the followed car only.</summary>
+        public float Wind { get; set; }
+        /// <summary>Pitch from the car closing on or leaving the ear (1: neither); the synth is made here, so the
+        /// AudioSource's own Doppler never reaches it.</summary>
+        public float Doppler { get; set; } = 1f;
+        float wind, doppler = 1f, windLow, windBand, gust, gustTarget, gustTimer;
+
         void Awake()
         {
             sampleRate = AudioSettings.outputSampleRate;
             rng ^= (uint)GetEntityId().GetHashCode() * 2654435761u;
             Shape(voice);
-            var source = GetComponent<AudioSource>();
+            source = GetComponent<AudioSource>();
             source.clip = UnitClip;
             source.loop = true;
             source.dopplerLevel = 0f;
             source.Play();
+        }
+
+        AudioSource source;
+        // set on the audio thread when a sample came out NaN or wild: the filters are cleared on the next buffer
+        volatile bool broken;
+
+        // a device reset (alt-tab, headphones in or out, another app taking the device) stops every source and may change
+        // the rate: start this one again, or the engine and the boost are gone until the car is rebuilt
+        void Update()
+        {
+            if (!source || !source.enabled || source.isPlaying) return;
+            sampleRate = AudioSettings.outputSampleRate;
+            source.Play();
+        }
+
+        // everything that carries a sample from one to the next back to rest, so one NaN cannot silence the car for good
+        void Settle()
+        {
+            revs = targetRevs;
+            load = targetLoad;
+            gain = targetGain;
+            wind = 0f;
+            doppler = 1f;
+            pulseAmp = 0f;
+            pulseAge = tickAge = 1f;
+            fireLevel = fireTarget = 1f;
+            bodyLow = bodyBand = lp1 = lp2 = dcIn = dcOut = 0f;
+            spool = whooshLow = whooshBand = blowOff = blowLow = 0f;
+            sub1 = sub2 = intakeLow = intakeHigh = growlLow = growlBand = boomLow = boomBand = 0f;
+            wander = flutter = mechLow = mechBand = whirrLow = whirrSlow = 0f;
+            boxLow = boxBand = honkLow = honkBand = 0f;
+            presenceLow = bodyLowRec = bodyBandRec = roomLow = windLow = windBand = gust = 0f;
+            firePhase = crankPhase = motorPhase = inverterPhase = limiterPhase = turboPhase = cyclePhase = 0.0;
+            System.Array.Clear(pipe, 0, pipe.Length);
+            System.Array.Clear(room, 0, room.Length);
         }
 
         /// <param name="folder">The car's own recording folder (CarTuning.engineRecording); empty: its type's.</param>
@@ -197,6 +239,11 @@ namespace CarParty.Audio
         {
             int frames = data.Length / channels;
             if (frames == 0) return;
+            if (broken)
+            {
+                broken = false;
+                Settle();
+            }
             var v = voice;
             var rec = recording;
             float synthMix = rec != null ? SynthMix : 1f;
@@ -208,6 +255,8 @@ namespace CarParty.Audio
             float revsStep = (targetRevs - revs) / frames;
             float loadStep = (Mathf.MoveTowards(load, targetLoad, frames / sampleRate * 8f) - load) / frames;
             float gainStep = (targetGain - gain) / frames;
+            float windStep = (Mathf.Clamp01(Wind) - wind) / frames;
+            float dopplerStep = (Mathf.Clamp(Doppler, 0.7f, 1.4f) - doppler) / frames;
             float dt = 1f / sampleRate;
             // off the road under the car, then off whatever is near: three quiet, duller copies a few milliseconds late
             roomTap1 = Mathf.Clamp((int)(0.0061f * sampleRate), 1, room.Length - 1);
@@ -224,15 +273,24 @@ namespace CarParty.Audio
                 revs += revsStep;
                 load += loadStep;
                 gain += gainStep;
+                wind += windStep;
+                doppler += dopplerStep;
                 float s = (v.electric ? Motor(v, dt) : Combustion(v, rec, limiter, dt)) * synthMix;
                 if (rec != null) s += Recorded(rec) * RecordingMix;
                 s += Turbo(v, boosting, dt);
+                s += Rush(dt);
                 roomLow += (s - roomLow) * roomA;
                 room[roomWrite] = roomLow;
                 s += 0.17f * room[(roomWrite - roomTap1 + room.Length) % room.Length]
                      - 0.11f * room[(roomWrite - roomTap2 + room.Length) % room.Length]
                      + 0.07f * room[(roomWrite - roomTap3 + room.Length) % room.Length];
                 roomWrite = (roomWrite + 1) % room.Length;
+                // NaN fails both tests
+                if (!(s > -16f && s < 16f))
+                {
+                    s = 0f;
+                    broken = true;
+                }
                 int o = i * channels;
                 for (int c = 0; c < channels; c++) data[o + c] *= s * gain;
             }
@@ -272,7 +330,7 @@ namespace CarParty.Audio
             lastDrift = drift;
             // with a recording under it the synth runs at the recording's revs and cylinders, or two engines are heard
             int cylinders = rec != null ? rec.bank.cylinders : v.cylinders;
-            float rpm = (rec != null ? RecordRpm(rec.bank) * recordPitch : Mathf.Lerp(v.idleRpm, v.redlineRpm * rpmScale, revs)) * (1f + drift);
+            float rpm = (rec != null ? RecordRpm(rec.bank) * recordPitch : Mathf.Lerp(v.idleRpm, v.redlineRpm * rpmScale, revs)) * (1f + drift) * doppler;
             float fireHz = rpm / 60f * cylinders * 0.5f;
             fireRate = fireHz;
 
@@ -386,7 +444,7 @@ namespace CarParty.Audio
             float rpm = RecordRpm(rec.bank) * (1f + lastDrift);
             // at idle the on-throttle row comes in half way, under the shut-throttle idle take
             float idleBody = 0.5f * (1f - Mathf.Clamp01(revs / 0.25f));
-            float x = rec.Sample(rpm, Mathf.Max(load, idleBody), recordPitch, sampleRate);
+            float x = rec.Sample(rpm, Mathf.Max(load, idleBody), recordPitch * doppler, sampleRate);
             // simulation is too even: firings take the synth's strength, eased over a firing so it lumps, not clicks
             fireLevel += (fireTarget - fireLevel) * Mathf.Min(1f, fireRate * 1.5f / sampleRate);
             // uneven, but no hiccup dips: a misfire only dents the note
@@ -412,7 +470,7 @@ namespace CarParty.Audio
         float Motor(Voice v, float dt)
         {
             // no idle: the whine only exists while the motor turns, and nothing low and lumpy that reads as cylinders
-            float motorHz = Mathf.Lerp(60f, 900f * rpmScale, revs);
+            float motorHz = Mathf.Lerp(60f, 900f * rpmScale, revs) * doppler;
             motorPhase += motorHz * dt;
             if (motorPhase >= 1.0) motorPhase -= 1.0;
             inverterPhase += (motorHz * 3.5f + 1400f) * dt;
@@ -441,7 +499,7 @@ namespace CarParty.Audio
                 float n = Noise();
                 // whistle wavers, a held pure tone sounds like a test signal
                 whistleDrift += (n - whistleDrift) * 0.0015f;
-                float hz = ((v.electric ? 2400f : 1600f) + 2000f * spool + 700f * revs) * (1f + 0.5f * whistleDrift);
+                float hz = ((v.electric ? 2400f : 1600f) + 2000f * spool + 700f * revs) * (1f + 0.5f * whistleDrift) * doppler;
                 turboPhase += hz * dt;
                 if (turboPhase >= 1.0) turboPhase -= 1.0;
                 float whistle = Mathf.Sin((float)(turboPhase * 2.0 * Mathf.PI)) * 0.075f * spool * spool * (1f + 8f * whistleDrift);
@@ -459,6 +517,25 @@ namespace CarParty.Audio
                 blowOff *= Mathf.Exp(-dt / 0.12f);
             }
             return sound;
+        }
+
+        // wind past the body: soft noise whose band climbs with speed, in slow gusts; nothing under ~30 km/h
+        float Rush(float dt)
+        {
+            if (wind <= 0.002f) return 0f;
+            gustTimer -= dt;
+            if (gustTimer <= 0f)
+            {
+                gustTarget = Random01();
+                gustTimer = 0.4f + 1.2f * Random01();
+            }
+            gust += (gustTarget - gust) * Mathf.Min(1f, dt * 1.5f);
+            float n = Noise();
+            float centre = 260f + 900f * wind + 180f * gust;
+            float f = 2f * Mathf.Sin(Mathf.PI * Mathf.Min(centre, sampleRate * 0.2f) / sampleRate);
+            windLow += f * windBand;
+            windBand += f * (n - windLow - 0.9f * windBand);
+            return windBand * wind * wind * (0.75f + 0.35f * gust) * 0.22f;
         }
 
         float DcBlock(float x)

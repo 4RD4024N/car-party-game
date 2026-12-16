@@ -1649,6 +1649,75 @@ def finish(root, rig, name, out, zfix=True):
     return rep, errors
 
 
+SKIN_MATS = ("CarPaint", "Cladding", "TrimGrey", "Trim", "Bumper", "Rubber", "Chrome")
+
+
+def tuck_under(body, axles, arch, keep=(), mats=("Exhaust", "Chassis"), margin=0.012):
+    """Lifts the underbody's exhaust and chassis pieces that hang below the body's lower edge to just above it: seen from
+    the side behind a wheel they read as a loose black block. The edge is measured beside each piece outside the wheel
+    arches (axles' y, arch radius); a piece only inside an arch is left. Vertices near a `keep` point (where a tail pipe
+    meets its tip) keep their place, so the pipe still runs into the tip. Prints what it moved."""
+    under = next(o for o in body.children if o.name.startswith("body_under"))
+    skin = []
+    for ob in [body] + list(body.children_recursive):
+        if ob.type != 'MESH' or ob is under or any(k in ob.name for k in ("under", "interior", "wheel", "glass", "lamp")):
+            continue
+        mw = ob.matrix_world
+        names = [s.material.name if s.material else "" for s in ob.material_slots]
+        me = ob.data
+        for poly in me.polygons:
+            n = names[poly.material_index] if poly.material_index < len(names) else ""
+            if n.startswith(SKIN_MATS):
+                for i in poly.vertices:
+                    skin.append(mw @ me.vertices[i].co)
+    outside = lambda y: all(abs(y - a) > arch * 1.05 for a in axles)
+    mw, inv = under.matrix_world, under.matrix_world.inverted()
+    bm = bmesh.new()
+    bm.from_mesh(under.data)
+    bm.faces.ensure_lookup_table()
+    names = [s.material.name if s.material else "" for s in under.material_slots]
+    seen = set()
+    moved = 0
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        stack, island = [f], []
+        while stack:
+            g = stack.pop()
+            if g.index in seen:
+                continue
+            seen.add(g.index)
+            island.append(g)
+            for e in g.edges:
+                stack.extend(h for h in e.link_faces if h.index not in seen)
+        if names[island[0].material_index] not in mats:
+            continue
+        verts = list({v for g in island for v in g.verts})
+        world = [mw @ v.co for v in verts]
+        out = [p for p in world if outside(p.y)]
+        if not out:
+            continue
+        y0, y1 = min(p.y for p in out), max(p.y for p in out)
+        edge = [p.z for p in skin if y0 - 0.05 <= p.y <= y1 + 0.05 and abs(p.x) > 0.25]
+        if not edge:
+            continue
+        lift = min(edge) + margin - min(p.z for p in out)
+        if lift <= 0.0:
+            continue
+        for v, p in zip(verts, world):
+            share = 1.0
+            for k in keep:
+                d = (Vector(k) - p).length
+                share = min(share, smooth01((d - 0.1) / 0.2))
+            v.co = inv @ (p + Vector((0.0, 0.0, lift * share)))
+        moved += 1
+        print("TUCK %-8s y %.2f..%.2f up %.3f" % (names[island[0].material_index], y0, y1, lift))
+    bm.to_mesh(under.data)
+    bm.free()
+    under.data.update()
+    return moved
+
+
 WHEELS = ("wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right")
 LAMPS = ("Headlight_L", "Headlight_R", "Brake_L", "Brake_R", "TurnFront_L", "TurnFront_R")
 

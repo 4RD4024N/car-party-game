@@ -40,6 +40,11 @@ namespace CarParty.Modes
         static readonly Color BarrelColor = new(0.3f, 0.22f, 0.42f);
         static readonly Color ChargeColor = new(1f, 0.78f, 0.15f);
 
+        // Resources/Models/ChaosDrone.fbx: "DronePaint" is tinted, the "Rotor_*" nodes spin
+        const string DroneModelPath = "Models/ChaosDrone", DronePaintName = "DronePaint", DroneRotorPrefix = "Rotor_";
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static MaterialPropertyBlock paintBlock;
+
         sealed class View
         {
             public Transform root;
@@ -450,6 +455,44 @@ namespace CarParty.Modes
             Color color = player ? player.Color : Color.white;
             var view = new View { root = new GameObject("Drone").transform };
             view.root.SetParent(root, false);
+            if (!AddDroneModel(view, color)) AddDroneBoxes(view, color);
+            view.root.localScale = Vector3.one * DroneScale;
+            return view;
+        }
+
+        // the model from ArtSource/Drone/gen_drone.py; false when it is not in the build
+        static bool AddDroneModel(View view, Color color)
+        {
+            var prefab = Resources.Load<GameObject>(DroneModelPath);
+            if (!prefab) return false;
+            var model = Instantiate(prefab, view.root, false);
+            model.name = "Model";
+            foreach (var c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            // shell and ducts take the player's colour
+            paintBlock ??= new MaterialPropertyBlock();
+            paintBlock.SetColor(BaseColorId, color);
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                var materials = r.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                    if (materials[i] && materials[i].name.StartsWith(DronePaintName)) r.SetPropertyBlock(paintBlock, i);
+            }
+            foreach (var node in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (node == model.transform || !node.name.StartsWith(DroneRotorPrefix)) continue;
+                // a pivot on the hub, upright in the drone whatever turn the import left on the node
+                var pivot = new GameObject(node.name).transform;
+                pivot.SetParent(view.root, false);
+                pivot.position = node.position;
+                node.SetParent(pivot, true);
+                view.rotors.Add(pivot);
+            }
+            return true;
+        }
+
+        // the old box drone, shown when the model is missing
+        static void AddDroneBoxes(View view, Color color)
+        {
             ArenaKit.Box(view.root, "Body", new Vector3(0f, 0f, 0f), new Vector3(0.9f, 0.28f, 0.9f), color, collider: false);
             foreach (var (x, z) in new[] { (-0.8f, -0.8f), (0.8f, -0.8f), (-0.8f, 0.8f), (0.8f, 0.8f) })
             {
@@ -458,8 +501,6 @@ namespace CarParty.Modes
                 var rotor = ArenaKit.Box(view.root, "Rotor", new Vector3(x, 0.22f, z), new Vector3(1.1f, 0.03f, 0.12f), new Color(0.75f, 0.75f, 0.8f), collider: false);
                 view.rotors.Add(rotor.transform);
             }
-            view.root.localScale = Vector3.one * DroneScale;
-            return view;
         }
 
         void StepViews()

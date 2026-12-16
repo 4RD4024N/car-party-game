@@ -638,6 +638,7 @@ namespace CarParty.Core
                 p.SetModelOverride(sameCar);
                 p.SetHandlingBoost(false);
                 p.SetWear();
+                p.SetBurning(false);
                 PlaceAtSpawn(p, arena: true, freshStart: true);
                 p.SetInputEnabled(false);
                 if (plays) playing.Add(p);
@@ -903,6 +904,7 @@ namespace CarParty.Core
                 p.SetModelOverride();
                 p.SetHandlingBoost(false);
                 p.SetWear();
+                p.SetBurning(false);
             }
             SetInputEnabled(true);
             SetState(GameState.Lobby, 0f);

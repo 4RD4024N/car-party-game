@@ -66,7 +66,12 @@ def loop(x, sr, rpm):
         raise SystemExit("take too short for a %d rpm loop" % rpm)
     out = seg[:n].copy()
     t = np.linspace(0.0, 1.0, fade, endpoint=False)
-    out[:fade] = out[:fade] * np.sin(t * np.pi / 2) + seg[n:n + fade] * np.cos(t * np.pi / 2)
+    a, b = np.sin(t * np.pi / 2), np.cos(t * np.pi / 2)
+    # head and continuation are the same engine at the same point of its cycle: an equal-power fade swells up to +3 dB
+    # there, so it is taken down by how alike the two are (EngineRecording.FlattenSeam does the same to older loops)
+    head, tail = seg[:fade], seg[n:n + fade]
+    alike = float(np.clip(np.dot(head, tail) / (np.sqrt(np.dot(head, head) * np.dot(tail, tail)) + 1e-12), 0.0, 1.0))
+    out[:fade] = (head * a + tail * b) / np.sqrt(1.0 + 2.0 * alike * a * b)
     return out - out.mean()
 
 
@@ -132,7 +137,7 @@ def main(src, only):
                 os.remove(os.path.join(folder, f))
                 if os.path.exists(os.path.join(folder, f + ".meta")): os.remove(os.path.join(folder, f + ".meta"))
         open(os.path.join(folder, "engine.txt"), "w", encoding="utf-8", newline="\n").write(
-            "redline %d\ncylinders %d\n" % (redline, cylinders))
+            "redline %d\ncylinders %d\nseam 1\n" % (redline, cylinders))
         report = []
         for f, d, sr in loops:
             gain = min(TARGET_RMS / np.sqrt(np.mean(d ** 2)), PEAK_LIMIT / np.abs(d).max())

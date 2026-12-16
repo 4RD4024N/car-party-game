@@ -1252,6 +1252,9 @@ namespace CarParty.Cars
         /// <summary>Crash damage by zone, 0..1: x front (the engine), y rear, z left, w right. Zero except in the derby (SetWear).</summary>
         public Vector4 Wear { get; private set; }
 
+        /// <summary>On fire (a mode's say, e.g. the minefield's battered cars): flames and black smoke, the driving untouched.</summary>
+        public bool Burning { get; set; }
+
         /// <summary>Where simulated: drives as battered as it is: smashed front, less power and top speed; rear, less power; a smashed side pulls the car toward it.</summary>
         public void SetWear(float front, float rear, float left, float right)
         {

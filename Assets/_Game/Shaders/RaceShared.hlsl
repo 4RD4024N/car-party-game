@@ -87,6 +87,76 @@ float3 RaceBend(float3 n, float3 tu, float3 tv, float h0, float hu, float hv, fl
     return normalize(n - tu * slope.x - tv * slope.y);
 }
 
+// the race tracks' asphalt (RaceAsphalt.shader) on any ground, from the world position alone (no track UVs, so no racing line):
+// newer and older asphalt in big drifts, mottle, aggregate grain with pale stones, repair patches with sealed seams (one
+// chance in each 12 m square), tar-sealed cracks, and the stones standing proud of the binder (bends n on level faces).
+// w: the plane it lies in (p.xz on the ground); fresh and aged the two asphalt tones; patch tone is fresh's, darker
+float RaceAggregate(float2 w, float fine)
+{
+    return lerp(0.5, MapNoise(w * 15.0), fine) * 0.7 + MapNoise(w * 3.1 + 7.7) * 0.3;
+}
+
+void RaceAsphaltWorld(float3 p, float2 w, float fp, float far, half3 fresh, half3 aged, float agedAmount, float grain,
+    float patches, float cracks, inout float3 n, out float3 albedo, out float smoothness)
+{
+    float near = RaceNear(p, far);
+    float fine = RaceKeep(fp, 0.07) * near;
+    float small = RaceKeep(fp, 0.3) * near;
+    float mid = RaceKeep(fp, 1.5);
+
+    float drift = MapFbm(w * 0.02 + 3.1);
+    albedo = lerp(fresh, aged, saturate(drift * 1.4 - 0.35) * agedAmount);
+    float mottle = lerp(0.5, MapNoise(w * 0.9 + 2.3), mid);
+    float stone = lerp(0.5, MapNoise(w * 15.0), fine);
+    float pale = smoothstep(0.7, 0.85, MapNoise(w * 15.0 + 31.0)) * fine;
+    albedo *= (0.9 + 0.2 * mottle) * (1.0 + (stone - 0.5) * 0.4 * grain);
+    albedo = lerp(albedo, aged * 1.5, pale * 0.35 * grain);
+
+    float2 cell = floor(w / 12.0);
+    float2 h = MapHash22(cell + 3.7);
+    float has = step(MapHash21(cell + 9.1), patches * 0.6);
+    float2 lo = cell * 12.0 + 1.0 + h * 5.0;
+    float2 hi = lo + 2.5 + h.yx * 4.5;
+    float2 fw = max(fwidth(w), 1e-4);
+    float repair = has * RaceBox(w.x, lo.x, hi.x, fw.x) * RaceBox(w.y, lo.y, hi.y, fw.y);
+    float inner = has * RaceBox(w.x, lo.x + 0.06, hi.x - 0.06, fw.x) * RaceBox(w.y, lo.y + 0.06, hi.y - 0.06, fw.y);
+    float seam = saturate(repair - inner) * small;
+    float3 patchTone = fresh * 0.65;
+    albedo = lerp(albedo, patchTone * (0.9 + 0.2 * mottle) * (1.0 + (stone - 0.5) * 0.25), inner);
+
+    float crackZone = smoothstep(0.5, 0.7, MapFbm(w * 0.03 + 17.0)) * cracks * (1.0 - inner);
+    // cell edges would read as a honeycomb of closed polygons: the edges wander and only broken runs of them show
+    float2 cw = w * 0.4 + 5.0 + (float2(MapNoise(w * 0.7 + 1.3), MapNoise(w * 0.7 + 8.9)) - 0.5) * 0.9;
+    float runs = smoothstep(0.55, 0.68, MapNoise(w * 0.35 + 23.0));
+    float crack = (1.0 - smoothstep(0.0, 0.025, MapCrack(cw))) * crackZone * runs * small;
+    albedo = lerp(albedo, patchTone * 0.55, max(seam, crack * 0.8));
+    smoothness = lerp(0.22 * (0.85 + 0.3 * mottle), 0.55, max(seam, crack));
+
+    float3 tu, tv;
+    RaceTangents(n, tu, tv);
+    const float stride = 0.02;
+    float h0 = RaceAggregate(w, fine);
+    float hu = RaceAggregate(w + tu.xz * stride, fine);
+    float hv = RaceAggregate(w + tv.xz * stride, fine);
+    n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.02 * grain * fine * step(0.6, n.y));
+}
+
+// the race verges' grass (RaceGround.hlsl's) round one colour: lush is the colour, dry drifts toward straw, darker patches,
+// clumps near and blades nearer; height for a bump
+float3 RaceGrassTinted(float2 w, float fine, float mid, float3 lush, out float height)
+{
+    float drift = MapFbm(w * (1.0 / 60.0) + 3.7);
+    float patchy = MapFbm(w * (1.0 / 11.0) + 11.2);
+    float clump = lerp(0.5, MapNoise(w * (1.0 / 1.1) + 5.1), mid);
+    float blade = lerp(0.5, MapNoise(w * 9.0 + 0.7), fine);
+    float dry = smoothstep(0.42, 0.8, drift * 0.75 + patchy * 0.35) * 0.25;
+    float3 c = lerp(lush, lerp(lush, float3(0.66, 0.64, 0.36), 0.7), dry);
+    c = lerp(c, lush * 0.6, smoothstep(0.5, 0.85, patchy) * 0.6 * (1.0 - dry));
+    c *= (0.84 + 0.32 * clump) * (0.88 + 0.24 * blade);
+    height = clump * 0.6 + blade * 0.4;
+    return c;
+}
+
 // road width in metres from how fast the UV sets run across it; `fallback` where flat
 float RaceRoadWidth(float4 uv, float fallback)
 {

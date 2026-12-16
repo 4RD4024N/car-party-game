@@ -611,6 +611,8 @@ for x in X_PIPES:
 u_.rbox((XP - 0.125, 2.268, 0.200), (XP + 0.125, 2.384, 0.365), "Underbody", 0.01)
 u_.rbox((-0.40, 1.74, 0.195), (0.12, 2.22, 0.255), "Chassis", 0.05)
 u_.to_object("body_under", body)
+# the exhaust and engine boxes stay above the body's lower edge (seen from the side they read as a loose block)
+cp.tuck_under(body, (-AX, AX), RA, keep=[(x, Y_PIPE - 0.15, Z_PIPE) for x in X_PIPES])
 
 # the flat fifteen-hole alloy: a shallow dish with a ring of radial slots, a plain cap
 W = 0.196

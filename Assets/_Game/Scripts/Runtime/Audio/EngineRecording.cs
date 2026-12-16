@@ -56,6 +56,8 @@ namespace CarParty.Audio
             var (redline, cylinders) = Engine(sound);
             // engine.txt, written by the prep script from the take's notes: "redline 6600" and "cylinders 8"
             var info = Resources.Load<TextAsset>("EngineRec/" + folder + "/engine");
+            // "seam 1": the prep script already flattened the seam (loops made after 2026-12-16)
+            bool seamFlat = false;
             if (info)
                 foreach (var line in info.text.Split('\n'))
                 {
@@ -64,6 +66,7 @@ namespace CarParty.Audio
                             System.Globalization.CultureInfo.InvariantCulture, out float value)) continue;
                     if (parts[0] == "redline") redline = value;
                     else if (parts[0] == "cylinders") cylinders = Mathf.Clamp(Mathf.RoundToInt(value), 1, 12);
+                    else if (parts[0] == "seam") seamFlat = value > 0f;
                 }
             Loop idle = null;
             var on = new List<Loop>();
@@ -82,6 +85,7 @@ namespace CarParty.Audio
                     for (int i = 0; i < mono.Length; i++) mono[i] = samples[i * clip.channels];
                     samples = mono;
                 }
+                if (!seamFlat) FlattenSeam(samples, clip.frequency, rpm);
                 var loop = new Loop { rpm = rpm, samples = samples, rate = clip.frequency };
                 switch (clip.name.Substring(0, cut))
                 {
@@ -104,6 +108,35 @@ namespace CarParty.Audio
                 redlineRpm = redline,
                 cylinders = cylinders,
             };
+        }
+
+        // the prep script's seam fade (its FADE_SECONDS) was equal power, which suits unrelated sounds; head and tail here are
+        // the same engine at the same point of its cycle, so the fade swelled (up to +3 dB) once every lap of the loop.
+        // How alike they are is read from two cycles in a row, and the fade's head is taken down by that much
+        const float SeamFadeSeconds = 0.06f;
+
+        static void FlattenSeam(float[] s, int rate, float rpm)
+        {
+            int fade = Mathf.RoundToInt(SeamFadeSeconds * rate);
+            int cycle = Mathf.RoundToInt(120f / Mathf.Max(rpm, 100f) * rate);
+            int window = Mathf.Min(rate / 2, s.Length - fade - cycle);
+            if (fade < 2 || cycle < 1 || window < cycle) return;
+            double ab = 0, aa = 0, bb = 0;
+            for (int i = fade; i < fade + window; i++)
+            {
+                double a = s[i], b = s[i + cycle];
+                ab += a * b;
+                aa += a * a;
+                bb += b * b;
+            }
+            if (aa <= 0 || bb <= 0) return;
+            float alike = Mathf.Clamp01((float)(ab / System.Math.Sqrt(aa * bb)));
+            if (alike <= 0.01f) return;
+            for (int i = 0; i < fade; i++)
+            {
+                float t = (float)i / fade * Mathf.PI * 0.5f;
+                s[i] /= Mathf.Sqrt(1f + 2f * alike * Mathf.Sin(t) * Mathf.Cos(t));
+            }
         }
 
         /// <summary>Playback state for one car: its own read position in every loop.</summary>

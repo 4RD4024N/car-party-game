@@ -320,6 +320,8 @@ for sx in (1, -1):
 u_.rbox((-0.52, -AX - 0.03, 0.150), (0.52, -AX + 0.03, 0.185), "Chassis", 0.01)
 u_.rbox((-0.30, -1.20, 0.17), (0.30, -1.02, 0.215), "Chassis", 0.03)
 u_.to_object("body_under", body)
+# the exhaust and engine boxes stay above the body's lower edge (seen from the side they read as a loose block)
+cp.tuck_under(body, (-AX, AX), RA)
 
 W = 0.15
 RIM = 0.1524

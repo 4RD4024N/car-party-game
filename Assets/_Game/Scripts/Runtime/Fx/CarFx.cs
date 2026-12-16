@@ -28,6 +28,8 @@ namespace CarParty.Fx
         ParticleSystem smoke, sparks, spray;
         readonly HashSet<CarController.Wheel> wetWheels = new();
         float sprayAccumulator;
+        float wetLevel, nextStirAt;
+        bool wasInWater;
         class ExhaustFx
         {
             public ParticleSystem flame, core, idle, sparks, glow;
@@ -224,6 +226,7 @@ namespace CarParty.Fx
             // tyres take a moment to get hot: a twitch only wisps, a held slide pours
             tyreHeat = Mathf.MoveTowards(tyreHeat, smokingWheels > 0 ? 1f : 0f, Time.deltaTime * (smokingWheels > 0 ? 1.8f : 0.7f));
             UpdateVibration(wheelCount > 0 ? vibration / wheelCount : 0f);
+            UpdateWake(speed);
             UpdateDriveRumble();
             UpdateLanding();
         }
@@ -268,13 +271,18 @@ namespace CarParty.Fx
         // a wheel through water: a sheet thrown up and out behind it with speed, and a slap on the way in
         void UpdateSpray(CarController.Wheel wheel, bool onGround, float speed)
         {
-            if (!spray) return;
             float level = 0f;
             var contact = onGround ? WheelContact(wheel) : Vector3.zero;
             bool wet = onGround && MapLook.WaterAt(contact, out level) && contact.y < level - 0.02f;
             if (!wet)
             {
                 wetWheels.Remove(wheel);
+                return;
+            }
+            wetLevel = level;
+            if (!spray)
+            {
+                wetWheels.Add(wheel);
                 return;
             }
             var at = new Vector3(contact.x, level + 0.05f, contact.z);
@@ -303,6 +311,48 @@ namespace CarParty.Fx
                 emit.startSize = Random.Range(0.2f, 0.5f);
                 spray.Emit(emit, 1);
             }
+        }
+
+        // the car in water: rings and foam on the surface behind it (WaterWakes, drawn by the water shaders)
+        void UpdateWake(float speed)
+        {
+            WaterWakes.Push();
+            bool wet = false;
+            float level = wetLevel;
+            if (car.IsInWorld)
+            {
+                // a wheel in it, or the body down in it (deep water, or flying in)
+                wet = wetWheels.Count > 0;
+                Vector3 low = transform.position - Vector3.up * 0.3f;
+                if (!wet && MapLook.WaterAt(low, out float bodyLevel) && low.y < bodyLevel)
+                {
+                    wet = true;
+                    level = bodyLevel;
+                }
+            }
+            if (!wet)
+            {
+                wasInWater = false;
+                return;
+            }
+            Vector3 velocity = car.Velocity;
+            var at = new Vector3(transform.position.x, level, transform.position.z);
+            if (!wasInWater)
+            {
+                // going in: a big ring, bigger the harder it hits
+                float hit = speed + Mathf.Max(0f, -velocity.y) * 2f;
+                WaterWakes.Stir(at, Mathf.Lerp(0.6f, 2f, Mathf.InverseLerp(2f, 16f, hit)));
+                nextStirAt = Time.time + 0.15f;
+            }
+            wasInWater = true;
+            WaterWakes.InWater(this, at, velocity);
+            if (Time.time < nextStirAt) return;
+            // going on: rings and churned foam left behind, closer together the faster; a slow ripple when it sits
+            float pace = Mathf.InverseLerp(0.5f, 20f, speed);
+            Vector3 flat = Vector3.ProjectOnPlane(velocity, Vector3.up);
+            Vector3 behind = flat.sqrMagnitude > 0.25f ? -flat.normalized * 1.4f : Vector3.zero;
+            WaterWakes.Stir(at + behind, speed > 0.5f ? Mathf.Lerp(0.35f, 1.1f, pace) : 0.2f);
+            nextStirAt = Time.time + (speed > 0.5f ? Mathf.Lerp(0.6f, 0.13f, pace) : 1.3f);
         }
 
         // camera and pad on rough ground (only the car being watched)

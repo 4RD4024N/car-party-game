@@ -50,6 +50,7 @@ Shader "CarParty/ParkFerry Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
+            #include "WaterWake.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor, _DeepColor, _SkyZenith, _FoamColor;
@@ -103,6 +104,10 @@ Shader "CarParty/ParkFerry Water"
                 half3 r2 = UnpackNormal(SAMPLE_TEXTURE2D(_RippleNormal, sampler_RippleNormal, plan * 0.43 - drift.yx * 0.7 + 0.37));
                 float2 slope = r1.xy + r2.xy;
                 float foamNoise = SAMPLE_TEXTURE2D(_FoamNoise, sampler_FoamNoise, positionWS.xz * 0.17 + wind * (time * 0.03)).r;
+                float wakeFoam;
+                float2 wakeSlope;
+                WaterWake(positionWS.xz, wakeFoam, wakeSlope);
+                slope += wakeSlope / max(_RippleStrength, 0.2);
                 // far off the ripples flatten, they would only glitter
                 float far = saturate(distance(positionWS, _WorldSpaceCameraPos) / 130);
                 float3 n = normalize(float3(0, 1, 0) + float3(slope.x, 0, slope.y) * (_RippleStrength * lerp(1, 0.3, far)));
@@ -162,7 +167,7 @@ Shader "CarParty/ParkFerry Water"
                 float lap = sin(depthStraight / max(_FoamWidth, 0.01) * 7 - time * 2.4 + foamNoise * 5) * 0.5 + 0.5;
                 float edge = smoothstep(0.5, 0.62, shore * (0.6 + 0.4 * lap) + foamNoise * 0.36 - 0.16);
                 float contact = smoothstep(0.72, 0.9, shore + foamNoise * 0.14);
-                float foam = max(edge * 0.85, contact) * _FoamStrength;
+                float foam = max(edge * 0.85, contact) * _FoamStrength + WakeLace(wakeFoam, foamNoise);
                 half3 foamLit = _FoamColor.rgb * (sunColour * (0.8 * lerp(0.62, 1, shadow)) + ambient * 0.5);
                 color = lerp(color, foamLit, saturate(foam));
 

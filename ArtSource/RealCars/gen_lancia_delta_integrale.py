@@ -462,6 +462,8 @@ u_.rbox((-0.40, 0.50, 0.100), (-0.18, 0.96, 0.165), "Exhaust", 0.03)
 u_.tube([(-0.30, 0.96, 0.130), (-0.40, 1.30, 0.170), (-0.42, 1.70, 0.215), (X_PIPE, 1.80, Z_PIPE), (X_PIPE, Y_PIPE - 0.14, Z_PIPE)], 0.028, "Exhaust", 8)
 u_.rbox((0.04, 1.42, 0.110), (0.46, 1.78, 0.175), "Chassis", 0.04)
 u_.to_object("body_under", body)
+# the exhaust and engine boxes stay above the body's lower edge (seen from the side they read as a loose block)
+cp.tuck_under(body, (AXF, AXR), ARX, keep=[(X_PIPE, Y_PIPE - 0.16, Z_PIPE)])
 
 W = 0.205
 RIM = 0.210

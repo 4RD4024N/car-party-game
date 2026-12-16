@@ -8,7 +8,7 @@ namespace CarParty.Fx
     {
         public const string ShaderName = "CarParty/Map Painted";
 
-        public enum Kind { Paint, Concrete, Brick, Wood, Metal, Corrugated, Fabric, Roof, Stone, Tile, Plaster, Paver }
+        public enum Kind { Paint, Concrete, Brick, Wood, Metal, Corrugated, Fabric, Roof, Stone, Tile, Plaster, Paver, Asphalt, Grass }
 
         // detail tile (m), strength, strength on upward faces
         static readonly (float tile, float strength, float floor)[] Looks =
@@ -25,6 +25,9 @@ namespace CarParty.Fx
             (2f, 0.6f, 0.5f),    // Tile
             (3f, 0.5f, 0.4f),    // Plaster
             (2f, 0.75f, 0.55f),  // Paver
+            // no map: drawn as the race tracks' asphalt and grass (owner, 2026-12-16: no flat asphalt or grass)
+            (4f, 0f, 0f),        // Asphalt
+            (3f, 0f, 0f),        // Grass
         };
 
         // these keep their flat look: light, glass, people, plants, roads and lines, rubber, team colours
@@ -34,14 +37,16 @@ namespace CarParty.Fx
             "emissive", "letter", "label", "marking", "line", "stripe", "text", "typograph", "decal", "crowd", "skin", "hair",
             "face", "jacket", "trouser", "marshal", "sheep", "water", "pool", "wet", "horizon", "sky", "cloud", "smoke", "needle",
             "leaf", "leaves", "bark", "spruce", "shrub", "scrub", "cactus", "saguaro", "hay", "feather", "wool",
-            "tumbleweed", "coconut", "palm", "tree", "trunk", "grass", "hedge", "moss", "balloon", "rubber", "tyre", "tire", "cable",
-            "rope", "skid", "crack", "verge", "asphalt", "road", "ball", "team", "goal", "loot", "gold", "chrome", "mirror",
+            "tumbleweed", "coconut", "palm", "tree", "trunk", "hedge", "moss", "balloon", "rubber", "tyre", "tire", "cable",
+            "rope", "skid", "crack", "ball", "team", "goal", "loot", "gold", "chrome", "mirror",
             "reflect", "cone", "ghost", "shadow", "fx", "trail", "beam",
         };
 
         // first match wins: metal before wood (a ship's painted deck), fabric before corrugated (a cargo tarp)
         static readonly (Kind kind, string[] words)[] Words =
         {
+            (Kind.Asphalt, new[] { "asphalt", "road", "tarmac", "street", "runway", "highway", "taxiway" }),
+            (Kind.Grass, new[] { "grass", "verge", "lawn", "turf", "meadow" }),
             (Kind.Roof, new[] { "roof" }),
             (Kind.Brick, new[] { "brick" }),
             (Kind.Metal, new[] { "steel", "metal", "iron", "alumin", "galvan", "truss", "rust", "crane", "rack", "frame", "rim", "drum",
@@ -94,7 +99,8 @@ namespace CarParty.Fx
         public static void Style(Material material, Kind kind)
         {
             var look = Looks[(int)kind];
-            material.SetTexture("_DetailMap", Detail(kind));
+            material.SetTexture("_DetailMap", kind is Kind.Asphalt or Kind.Grass ? null : Detail(kind));
+            material.SetFloat("_Ground", kind == Kind.Asphalt ? 1f : kind == Kind.Grass ? 2f : 0f);
             material.SetFloat("_DetailTile", look.tile);
             material.SetFloat("_DetailStrength", look.strength);
             material.SetFloat("_FloorStrength", look.floor);

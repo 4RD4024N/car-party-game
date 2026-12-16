@@ -53,6 +53,7 @@ MonoBehaviour:
       throttleSoftness: 0
       bodyRollPerG: 2.5
       bodyPitchPerG: 1.2
+      freeBodyLean: 0
       gearCount: 5
       shiftTime: 0.39
       zeroToHundred: 5.05
@@ -117,6 +118,7 @@ MonoBehaviour:
       throttleSoftness: 0.18
       bodyRollPerG: 1.5
       bodyPitchPerG: 0.8
+      freeBodyLean: 0
       gearCount: 6
       shiftTime: 0.32
       zeroToHundred: 4.69
@@ -181,6 +183,7 @@ MonoBehaviour:
       throttleSoftness: 0
       bodyRollPerG: 2.2
       bodyPitchPerG: 1
+      freeBodyLean: 0
       gearCount: 5
       shiftTime: 0.35
       zeroToHundred: 4.96
@@ -245,6 +248,7 @@ MonoBehaviour:
       throttleSoftness: 0.14
       bodyRollPerG: 0.3
       bodyPitchPerG: 0.2
+      freeBodyLean: 0
       gearCount: 6
       shiftTime: 0.22
       zeroToHundred: 4.45
@@ -309,6 +313,7 @@ MonoBehaviour:
       throttleSoftness: 0
       bodyRollPerG: 1
       bodyPitchPerG: 0.6
+      freeBodyLean: 0
       gearCount: 1
       shiftTime: 0
       zeroToHundred: 4.35
@@ -373,6 +378,7 @@ MonoBehaviour:
       throttleSoftness: 0
       bodyRollPerG: 4.5
       bodyPitchPerG: 2
+      freeBodyLean: 0
       gearCount: 5
       shiftTime: 0.42
       zeroToHundred: 5.25
@@ -437,6 +443,7 @@ MonoBehaviour:
       throttleSoftness: 0.25
       bodyRollPerG: 4.5
       bodyPitchPerG: 2
+      freeBodyLean: 0
       gearCount: 4
       shiftTime: 0.43
       zeroToHundred: 5.29
@@ -501,6 +508,7 @@ MonoBehaviour:
       throttleSoftness: 0
       bodyRollPerG: 5
       bodyPitchPerG: 2.2
+      freeBodyLean: 0
       gearCount: 4
       shiftTime: 0.44
       zeroToHundred: 5.27
@@ -565,6 +573,7 @@ MonoBehaviour:
       throttleSoftness: 0.14
       bodyRollPerG: 4.5
       bodyPitchPerG: 2
+      freeBodyLean: 0
       gearCount: 4
       shiftTime: 0.41
       zeroToHundred: 4.57
@@ -629,6 +638,7 @@ MonoBehaviour:
       throttleSoftness: 0
       bodyRollPerG: 3
       bodyPitchPerG: 1.6
+      freeBodyLean: 0
       gearCount: 4
       shiftTime: 0.8
       zeroToHundred: 0
@@ -758,6 +768,7 @@ MonoBehaviour:
       throttleSoftness: 0.22
       bodyRollPerG: 2.8
       bodyPitchPerG: 1.4
+      freeBodyLean: 0
       gearCount: 4
       shiftTime: 0.4
       zeroToHundred: 4.77
@@ -822,6 +833,7 @@ MonoBehaviour:
       throttleSoftness: 0
       bodyRollPerG: 2.8
       bodyPitchPerG: 1.6
+      freeBodyLean: 0
       gearCount: 4
       shiftTime: 0.42
       zeroToHundred: 5
@@ -886,6 +898,7 @@ MonoBehaviour:
       throttleSoftness: 0.22
       bodyRollPerG: 1
       bodyPitchPerG: 0.7
+      freeBodyLean: 0
       gearCount: 5
       shiftTime: 0.33
       zeroToHundred: 4.71
@@ -950,6 +963,7 @@ MonoBehaviour:
       throttleSoftness: 0
       bodyRollPerG: 2.2
       bodyPitchPerG: 1.1
+      freeBodyLean: 0
       gearCount: 5
       shiftTime: 0.35
       zeroToHundred: 4.83
@@ -1014,6 +1028,7 @@ MonoBehaviour:
       throttleSoftness: 0
       bodyRollPerG: 5.5
       bodyPitchPerG: 2.4
+      freeBodyLean: 0
       gearCount: 5
       shiftTime: 0.44
       zeroToHundred: 5.44
