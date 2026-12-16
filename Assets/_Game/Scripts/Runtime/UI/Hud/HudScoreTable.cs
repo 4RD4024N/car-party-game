@@ -31,10 +31,45 @@ namespace CarParty.UI.Hud
             Add(head);
             rows = Make(new VisualElement(), "score-table-rows");
             Add(rows);
+
+            // the round's mode in full: the card only gets its first sentence in
+            rules = Make(new VisualElement(), "score-table-rules");
+            rulesTitle = NewLabel("score-table-rules-title");
+            rulesText = new GlyphText();
+            rulesText.AddToClassList("score-table-rules-text");
+            rulesRole = NewLabel("score-table-rules-role");
+            rulesKeys = new GlyphText();
+            rulesKeys.AddToClassList("score-table-rules-keys");
+            rules.Add(rulesTitle);
+            rules.Add(rulesRole);
+            rules.Add(rulesText);
+            rules.Add(rulesKeys);
+            Add(rules);
+        }
+
+        readonly VisualElement rules;
+        readonly Label rulesTitle, rulesRole;
+        readonly GlyphText rulesText, rulesKeys;
+
+        void RefreshRules(GameManager gm)
+        {
+            var mode = gm.Mode;
+            string text = mode ? mode.Instructions : string.Empty;
+            Show(rules, !string.IsNullOrEmpty(text));
+            if (string.IsNullOrEmpty(text)) return;
+            Set(rulesTitle, mode.DisplayName);
+            rulesText.Template = text;
+            var local = NetworkPlayer.Local;
+            string role = local && local.IsInWorld ? Modes.GameMode.BadgeLabel(local.Badge) : string.Empty;
+            Show(rulesRole, !string.IsNullOrEmpty(role));
+            if (!string.IsNullOrEmpty(role)) Set(rulesRole, Loc.T("hud.table.role", ("a", role)));
+            rulesKeys.Key = ModeIntro.KeysKey(mode);
+            Show(rulesKeys, !rulesKeys.IsEmpty);
         }
 
         public void Refresh(GameManager gm, IReadOnlyList<HudRankEntry> round)
         {
+            RefreshRules(gm);
             var players = gm.Players.Where(p => p).OrderByDescending(p => p.Score).ThenBy(p => p.Slot).ToList();
             int h = gm.PointsToWin * 17 + Loc.Language.GetHashCode();
             foreach (var p in players) h = h * 31 + (int)p.NetworkObjectId * 7 + p.Score * 3 + RoundPlace(round, p) + PingOf(p) / PingStep * 13;

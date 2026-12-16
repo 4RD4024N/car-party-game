@@ -368,8 +368,11 @@ namespace CarParty.Networking
             });
         }
 
-        /// <summary>Single player: a closed local host with bots in the other slots.</summary>
-        public void StartSolo(int botCount = 3)
+        /// <summary>Practice: a closed local host, alone, in the modes with a record to chase (<see cref="Modes.GameMode.Practicable"/>).</summary>
+        public bool IsPractice => Mode == SessionMode.Solo;
+
+        /// <summary>Practice (<see cref="IsPractice"/>): a closed local host; bots only when asked for.</summary>
+        public void StartSolo(int botCount = 0)
         {
             if (!CanStartNewSession()) return;
             Mode = SessionMode.Solo;

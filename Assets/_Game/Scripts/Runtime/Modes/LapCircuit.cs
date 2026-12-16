@@ -12,6 +12,7 @@ namespace CarParty.Modes
     {
         const float Jump = 25f;        // further than this between two looks: put somewhere else, not driven
         const float GivenUp = 180f;    // a lap this long (s) is somebody parked
+        const float BoostCarried = 2f; // boost this long (s) before the line still carries its speed into the lap
 
         [SerializeField] RaceTrackSet.Track track = new();
 
@@ -31,6 +32,8 @@ namespace CarParty.Modes
             /// <summary>The last lap the line deleted, and when (s); 0 when none.</summary>
             public float Deleted { get; private set; }
             public float DeletedAt { get; private set; }
+            /// <summary>When the car last burned boost (s).</summary>
+            public float BoostedAt { get; set; } = float.NegativeInfinity;
             Vector3 last;
 
             /// <summary>Every wheel was past the white line: like F1, the lap under way is deleted.</summary>
@@ -114,8 +117,10 @@ namespace CarParty.Modes
                 runs[p] = new Run(here);
                 return;
             }
+            if (p.Car && p.Car.IsBoosting) run.BoostedAt = Time.time;
             if (run.Step(track, here, p.IsInWorld, Time.time, Time.deltaTime, out float lap)) p.ReportLobbyLap(lap);
-            if (run.Passed > 0 && !run.Invalid && OffTrack(p.Car)) run.WentOff();
+            // a lap on boost is not timed: deleted like one off the track
+            if (run.Passed > 0 && !run.Invalid && (run.BoostedAt > run.LineAt - BoostCarried || OffTrack(p.Car))) run.WentOff();
         }
 
         // F1: the white lines are the track, kerbs are not; a car is off when no part of it is on the track

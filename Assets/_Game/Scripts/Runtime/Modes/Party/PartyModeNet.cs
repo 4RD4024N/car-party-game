@@ -32,6 +32,7 @@ namespace CarParty.Modes
     /// <summary>Host-written replicated state shared by the procedural party modes (maze seed, floor cells, flags, trails, street traffic); lives on GameSystems</summary>
     [GenerateSerializationForType(typeof(TrailPoint))]
     [GenerateSerializationForType(typeof(ArenaHazard))]
+    [GenerateSerializationForType(typeof(HillRing))]
     public class PartyModeNet : NetworkBehaviour
     {
         public const ulong Nobody = ulong.MaxValue;
@@ -52,6 +53,8 @@ namespace CarParty.Modes
         readonly NetworkVariable<int> trafficSeed = new();
         // the arena's live hazard (bomb factory crane, sumo wind and boulder)
         readonly NetworkVariable<ArenaHazard> hazard = new();
+        // king of the hill: where the ring is, where it goes next and when
+        readonly NetworkVariable<HillRing> hillRing = new();
         NetworkList<byte> cells;
         // Parking: zero is empty; a nonzero appearance seed identifies a parked car in that bay
         NetworkList<byte> parkedCars;
@@ -97,6 +100,13 @@ namespace CarParty.Modes
         public void SetHazard(ArenaHazard value)
         {
             if (IsServer && !hazard.Value.Equals(value)) hazard.Value = value;
+        }
+
+        public HillRing HillRing => hillRing.Value;
+
+        public void SetHillRing(HillRing value)
+        {
+            if (IsServer && !hillRing.Value.Equals(value)) hillRing.Value = value;
         }
 
         public override void OnDestroy()

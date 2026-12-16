@@ -65,10 +65,12 @@ namespace CarParty.Players
 
         public static int Best(string key) => Get("best." + key);
 
-        /// <summary>True (and remembered) when the value beats the stored best.</summary>
-        public static bool OfferRecord(string key, string name, int value)
+        /// <summary>True (and remembered) when the value beats the stored best (a time: when it is lower).</summary>
+        public static bool OfferRecord(string key, string name, int value, bool lowerIsBetter = false)
         {
-            if (string.IsNullOrEmpty(key) || value <= 0 || value <= Best(key)) return false;
+            if (string.IsNullOrEmpty(key) || value <= 0) return false;
+            int best = Best(key);
+            if (best > 0 && (lowerIsBetter ? value >= best : value <= best)) return false;
             PlayerPrefs.SetInt(Prefix + "best." + key, value);
             Save();
             LastRecord = name;

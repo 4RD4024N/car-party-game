@@ -12,7 +12,7 @@ namespace CarParty.UI
     public sealed class ModeCard : VisualElement
     {
         readonly VisualElement badge, body, wipe;
-        readonly Label title, rule, twist, footer, ribbon, chip;
+        readonly Label title, rule, record, twist, footer, ribbon, chip;
         readonly GlyphText keys;
         Texture2D icon;
         Color accent = Color.white;
@@ -35,6 +35,8 @@ namespace CarParty.UI
             info.Add(chip);
             info.Add(title);
             info.Add(rule);
+            record = Make<Label>("round-card-record");
+            info.Add(record);
             body.Add(badge);
             body.Add(info);
             Add(body);
@@ -48,6 +50,24 @@ namespace CarParty.UI
             wipe = BroadcastMotion.WipeBar();
             Add(wipe);
             style.display = DisplayStyle.None;
+        }
+
+        // the player's own best and the best among Steam friends (it may come in while the card is up)
+        void RefreshRecord(GameMode mode)
+        {
+            string key = mode.RecordKey;
+            string text = string.Empty;
+            if (!string.IsNullOrEmpty(key))
+            {
+                int mine = Players.PlayerStats.Best(key);
+                var friends = Networking.SteamLeaderboards.FriendsBest(key, mode.RecordLowerIsBetter);
+                if (mine > 0) text = Loc.T("ui.card.record.mine", ("a", mode.FormatRecord(mine)));
+                if (friends.HasValue)
+                    text += (text.Length > 0 ? "   ·   " : string.Empty)
+                            + Loc.T("ui.card.record.friends", ("player", friends.Value.Name), ("a", mode.FormatRecord(friends.Value.Value)));
+            }
+            if (record.text != text) record.text = text;
+            record.style.display = text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         static T Make<T>(string className) where T : VisualElement, new()
@@ -96,6 +116,8 @@ namespace CarParty.UI
                 badge.style.backgroundImage = icon ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
                 SoundBank.PlayUi(SoundBank.CardIn, 0.8f);
             }
+
+            RefreshRecord(gm.Mode);
 
             float total = Mathf.Max(0.5f, gm.IntroSeconds);
             float left = gm.StateTimeRemaining - gm.CountdownSeconds;
@@ -164,6 +186,8 @@ namespace CarParty.UI
             "DynoMode" => Hex(0xC3CBD3),
             "CaptureTheFlagMode" => Hex(0xF6F1E3),
             "ParkingMode" => Hex(0x1E9BD7),
+            "ValetMode" => Hex(0x2B3A67),
+            "CurlingMode" => Hex(0xC8102E),
             _ => Hex(0xFFC72C),
         };
 

@@ -82,6 +82,15 @@ namespace CarParty.Modes
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         public override string DisplayName => Loc.T("mode.race.name");
+
+        // the plain race only (the combat race is one too): best lap on each track
+        bool Plain => GetType() == typeof(RaceMode);
+        public override bool Practicable => Plain;
+        public override string RecordKey => Plain && !string.IsNullOrEmpty(MapScene) ? "race." + MapScene : null;
+        public override string RecordName => Loc.T("mode.race.record", ("a", Loc.T("map." + MapScene)));
+        public override bool RecordLowerIsBetter => true;
+        public override int RecordValue(NetworkPlayer player) => player && player.BestLap > 0f ? Mathf.RoundToInt(player.BestLap * 1000f) : 0;
+        public override string FormatRecord(int value) => Loc.LapTime(value / 1000.0);
         public override string Instructions => Loc.Plural("mode.race.rules", Laps);
         // over when everyone racing is in, or the clock (cut short by the first finisher) runs out
         public override bool IsRoundOver =>

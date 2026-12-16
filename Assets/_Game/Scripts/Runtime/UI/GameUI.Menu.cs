@@ -118,7 +118,7 @@ namespace CarParty.UI
                     if (!string.IsNullOrEmpty(mode.RecordKey))
                     {
                         int best = PlayerStats.Best(mode.RecordKey);
-                        card.Add(Text(best > 0 ? Loc.T("stats.mode.best", ("a", $"{best} {mode.RecordUnit}"))
+                        card.Add(Text(best > 0 ? Loc.T("stats.mode.best", ("a", mode.FormatRecord(best)))
                             : Loc.T("stats.mode.nobest"), "stat-card-line", "stat-card-best"));
                     }
                     cards.Add(card);

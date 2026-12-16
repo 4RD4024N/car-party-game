@@ -523,6 +523,13 @@ namespace CarParty.UI
                 resultsRowsRolled = false;
             }
 
+            // out of the round: back the car being watched (every frame, a press lasts one)
+            if (inMatch && gm.BetsOpen && !menuOpen && !CarInput.Blocked && Controls.KeyBindings.WasPressed("Bet"))
+            {
+                var backed = BetTarget();
+                if (gm.CanBet(backed)) gm.PlaceBet(backed);
+            }
+
             // modes build new strings on every call, so poll at 10 Hz
             if (Time.unscaledTime >= nextModeLines)
             {
@@ -546,7 +553,7 @@ namespace CarParty.UI
                 if (chaseCamera && chaseCamera.IsSpectating)
                     mine = chaseCamera.SpectatedPlayer ? Loc.T("ui.spectate.player", ("player", chaseCamera.SpectatedPlayer.DisplayName)) : Loc.T("ui.spectate.waiting");
                 var drone = Modes.ChaosDrone.Instance;
-                if (drone && drone.Flying && inMatch && gm.Mode.ChaosFollowsTarget)
+                if (drone && drone.Flying && inMatch && drone.Target)
                 {
                     string who = drone.Target ? drone.Target.DisplayName : Loc.T("ui.spectate.waiting");
                     mine = drone.ReadyIn > 0f ? Loc.T("ui.drone.follow.wait", ("player", who), ("b", Mathf.CeilToInt(drone.ReadyIn)))
@@ -557,13 +564,20 @@ namespace CarParty.UI
                     string what = Modes.ChaosDrone.KindName(gm.Mode.Chaos);
                     mine = drone.ReadyIn > 0f ? Loc.T("ui.drone.wait", ("a", what), ("b", Mathf.CeilToInt(drone.ReadyIn))) : Loc.T("ui.drone.ready", ("a", what));
                 }
+                if (inMatch && gm.BetsOpen && watching)
+                {
+                    string bet = gm.LocalBet ? Loc.T("ui.bet.placed", ("player", gm.LocalBet.DisplayName))
+                        : gm.CanBet(BetTarget()) ? Loc.T("ui.bet.prompt", ("player", BetTarget().DisplayName), ("b", (NetworkPlayer.All.Count(p => p && p.IsInWorld)) * GameManager.BetXpPerCar))
+                        : string.Empty;
+                    if (bet.Length > 0) mine = string.IsNullOrEmpty(mine) ? bet : mine + "\n" + bet;
+                }
                 SetText(personal, mine);
                 Show(personal, !string.IsNullOrEmpty(mine));
             }
 
             // rebuilt only when the inputs change; hints use action names, not keys
             bool flying = Modes.ChaosDrone.Instance && Modes.ChaosDrone.Instance.Flying;
-            bool riding = flying && gm && gm.IsSpawned && gm.Mode && gm.Mode.ChaosFollowsTarget;
+            bool riding = flying && Modes.ChaosDrone.Instance.Target;
             var inputs = (view, menuOpen, inMatch, chaseCamera ? chaseCamera.ModeName : null, chaseCamera && chaseCamera.IsSpectating, flying, riding);
             if (inputs == helpInputs && helpLanguage == Loc.Language) return;
             helpInputs = inputs;
@@ -583,6 +597,14 @@ namespace CarParty.UI
         }
 
         string helpLanguage;
+
+        // the car on screen while out: the one spectated, or the one the drone rides with
+        NetworkPlayer BetTarget()
+        {
+            if (chaseCamera && chaseCamera.SpectatedPlayer) return chaseCamera.SpectatedPlayer;
+            var drone = Modes.ChaosDrone.Instance;
+            return drone && drone.Flying ? drone.Target : null;
+        }
 
         // keeps {Action} placeholders for the glyphs, Loc would flatten them to labels
         static string HintText(string key)

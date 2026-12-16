@@ -285,6 +285,8 @@ namespace CarParty.Core
         }
 
         public string LocalRecord { get; private set; } = string.Empty;
+        /// <summary>This machine, a round with a record played: the mode and the local player's value (the leaderboards keep the best).</summary>
+        public static event Action<GameMode, int> RecordPlayed;
         public int LocalRecordRound { get; private set; } = -1;
 
         /// <summary>At the match's end: its titles (what, who, how much).</summary>
@@ -338,6 +340,7 @@ namespace CarParty.Core
             if (IsServer) NetworkPlayer.Despawned += OnPlayerDespawned;
             if (NetworkManager.SceneManager != null) NetworkManager.SceneManager.OnSceneEvent += OnLoadSceneEvent;
             if (!GetComponent<ChaosDrone>()) gameObject.AddComponent<ChaosDrone>();
+            if (!GetComponent<LeaderCrown>()) gameObject.AddComponent<LeaderCrown>();
             freeingAssets = null;
             ShowMapHere(map.Value);
             if (IsServer && State == GameState.Lobby) BeginLobby();
@@ -348,6 +351,8 @@ namespace CarParty.Core
             state.OnValueChanged -= OnStateChanged;
             map.OnValueChanged -= OnMapChanged;
             NetworkPlayer.Despawned -= OnPlayerDespawned;
+            NetworkPlayer.CarsCollided -= OnBountyCollision;
+            bountyHooked = false;
             if (NetworkManager && NetworkManager.SceneManager != null) NetworkManager.SceneManager.OnSceneEvent -= OnLoadSceneEvent;
             CarParty.Cars.CarController.BouncyCrashes = false;
             foreach (var m in modes) if (m) m.HideMap();
@@ -365,6 +370,7 @@ namespace CarParty.Core
             ReportMapReady();
             TrackLoadProgress();
             CountForStats();
+            ForgetLocalBet();
             CarParty.Cars.CarController.BouncyCrashes = Mutator == RoundMutator.BumperCars && State is GameState.Countdown or GameState.Playing;
             if (!IsServer) return;
 
@@ -389,6 +395,7 @@ namespace CarParty.Core
                         break;
                     }
                     RespawnFallenCars();
+                    KeepPracticeModes();
                     if (IsHost && StartKeyPressed()) RequestStartMatch();
                     break;
 
@@ -401,6 +408,7 @@ namespace CarParty.Core
                     Mode.TrackPlacings(Time.deltaTime);
                     Mode.Tick(Time.deltaTime);
                     TickChaos();
+                    TickBounty();
                     // a mode that cut its clock short: the shown clock follows it
                     if (RoundTimeRemaining - Mode.TimeRemaining > 0.5f) roundEndsAt.Value = ServerNow + Mode.TimeRemaining;
                     RefreshStatus();
@@ -489,6 +497,20 @@ namespace CarParty.Core
             foreach (int i in Enumerable.Range(0, total).OrderBy(_ => UnityEngine.Random.value).Take(Mathf.Clamp(count, 1, total)))
                 mask |= 1 << i;
             modeMask.Value = mask;
+        }
+
+        static bool IsPractice => SessionManager.Instance && SessionManager.Instance.IsPractice;
+
+        // host, practice: only the modes with a record (an empty pick or any other is put back to them)
+        void KeepPracticeModes()
+        {
+            if (!IsPractice) return;
+            int practice = 0;
+            for (int i = 0; i < Mathf.Min(modes.Length, 31); i++)
+                if (modes[i] && modes[i].Practicable) practice |= 1 << i;
+            int mask = modeMask.Value & practice;
+            if (mask == 0) mask = practice;
+            if (mask != modeMask.Value) modeMask.Value = mask;
         }
 
         public void SelectMode(int index)
@@ -624,6 +646,8 @@ namespace CarParty.Core
         {
             currentMode.Value = pick;
             mutator.Value = PickMutator();
+            ClearBounty();
+            bets.Clear();
             Mode.PrepareRound();
             int sameCar = mutator.Value == RoundMutator.SameCar ? RandomCarModel() : -1;
             var playing = new List<NetworkPlayer>();
@@ -715,11 +739,13 @@ namespace CarParty.Core
                     if (Mode && !string.IsNullOrEmpty(Mode.RecordKey))
                     {
                         int value = Mode.RecordValue(local);
-                        if (PlayerStats.OfferRecord(Mode.RecordKey, $"{Mode.RecordName}: {value} {Mode.RecordUnit}", value))
+                        string shown = Mode.FormatRecord(value);
+                        RecordPlayed?.Invoke(Mode, value);
+                        if (PlayerStats.OfferRecord(Mode.RecordKey, $"{Mode.RecordName}: {shown}", value, Mode.RecordLowerIsBetter))
                         {
-                            LocalRecord = $"{Mode.RecordName}: {value} {Mode.RecordUnit}";
+                            LocalRecord = $"{Mode.RecordName}: {shown}";
                             LocalRecordRound = roundNumber.Value;
-                            RoomChat.AddNotice(Loc.T("gm.record", ("record", Mode.RecordName), ("value", value), ("unit", Mode.RecordUnit)));
+                            RoomChat.AddNotice(Loc.T("gm.record", ("record", Mode.RecordName), ("value", shown), ("unit", string.Empty)));
                             Progression.Add("progress.reason.record", Progression.RecordXp);
                         }
                     }
@@ -750,7 +776,7 @@ namespace CarParty.Core
         RoundMutator PickMutator()
         {
             twistBy.Value = default;
-            if (finalRound.Value || !Mode || !Mode.AllowsMutators) return RoundMutator.None;
+            if (finalRound.Value || !Mode || !Mode.AllowsMutators || IsPractice) return RoundMutator.None;
             // the revenge picked in the last vote comes first
             if (pendingTwist != RoundMutator.None)
             {
@@ -821,6 +847,7 @@ namespace CarParty.Core
             ClearChaos();
             var winners = Mode.EndRound();
             NoteRound(winners);
+            PayBets(winners);
             RefreshStatus(force: true);
             roundWinnerIds.Clear();
             foreach (var winner in winners)
@@ -852,6 +879,8 @@ namespace CarParty.Core
                 finalsPlayed++;
                 reached = false;
             }
+            // practice has no match to win: rounds go on until the room is left
+            if (IsPractice) reached = false;
             // a team's round win scores for all its players, so they reach the target together and are all champions
             matchWinnerId.Value = reached ? leaders[0].player.NetworkObjectId : NoPlayer;
 

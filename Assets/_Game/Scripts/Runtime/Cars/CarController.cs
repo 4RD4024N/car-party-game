@@ -14,6 +14,8 @@ namespace CarParty.Cars
         Drift,
         /// <summary>Drift competition: permits the selected V1/V2 preset; other modes' drift mutator remains V1.</summary>
         DriftMode,
+        /// <summary>Football: the agile turn and grip, and a much quicker pull off the line.</summary>
+        Football,
     }
 
     /// <summary>Car on one Rigidbody with raycast suspension (SimCarPhysics, or arcade forces when useSimPhysics is off); the owner simulates, others get a kinematic proxy that only animates wheels</summary>
@@ -938,7 +940,7 @@ namespace CarParty.Cars
                 profile.tractionControl = false;
                 profile.stabilityControl = false;
             }
-            if (Handling == CarHandling.Agile)
+            if (Handling is CarHandling.Agile or CarHandling.Football)
             {
                 profile.tireFriction *= 1.25f;
                 profile.steeredWheelGrip *= 1.1f;
@@ -953,6 +955,13 @@ namespace CarParty.Cars
                 profile.sidewaysStability *= 1.4f;
                 profile.power *= 1.1f;
                 profile.maxDrivePerKg *= 1.15f;
+            }
+            if (Handling == CarHandling.Football)
+            {
+                profile.power *= 1.25f;
+                profile.maxDrivePerKg *= 1.35f;
+                profile.yawRateLowSpeed *= 1.15f;
+                profile.steerInRate *= 1.15f;
             }
             // the round's twist: ice under the tyres (less grip, and the straightening helpers with it), a stronger engine
             if (!Mathf.Approximately(twistGrip, 1f))

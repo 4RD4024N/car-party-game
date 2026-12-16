@@ -244,6 +244,21 @@ namespace CarParty.Modes
                 new Color(0.46f, 0.35f, 0.36f), new Color(0.42f, 0.36f, 0.47f), new Color(0.64f, 0.48f, 0.4f), new Color(0.18f, 0.19f, 0.13f), 1f);
         }
 
+        // an unseen bed a little under the raft's top over its whole grid square: wheels rolled into the water between rafts (it goes with its raft)
+        void BayouSeamBed(GameObject cell, int index, float size)
+        {
+            int x = index % cellsPerSide, z = index / cellsPerSide;
+            Vector3 square = center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
+            Vector3 local = Quaternion.Inverse(cell.transform.rotation) * (square - cell.transform.position);
+            var bed = cell.AddComponent<BoxCollider>();
+            // 8 cm under the top; the square and a little over, so turned rafts leave no slit at the corners
+            bed.center = new Vector3(local.x / size, 0.5f - BayouBedDepth - 0.05f, local.z / size);
+            float across = (cellSize + BayouBedOverlap) / size;
+            bed.size = new Vector3(across, 0.1f, across);
+        }
+
+        const float BayouBedDepth = 0.08f, BayouBedOverlap = 0.3f;
+
         // kinematic rafts; the collider slopes out under the edge so a slow wheel crosses a gap, but a missing raft still swallows a car
         void BayouRafts(NumberBayouRig rig)
         {
@@ -261,6 +276,7 @@ namespace CarParty.Modes
                 rig.Own(mesh);
                 hull.convex = true;
                 hull.sharedMesh = mesh;
+                BayouSeamBed(cell, i, size);
                 var body = cell.AddComponent<Rigidbody>();
                 body.isKinematic = true;
                 body.useGravity = false;

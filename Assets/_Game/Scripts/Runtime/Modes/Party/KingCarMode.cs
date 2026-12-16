@@ -111,7 +111,7 @@ namespace CarParty.Modes
             foreach (var gone in crowns.Keys.Where(k => !k).ToList()) crowns.Remove(gone);
         }
 
-        static GameObject Crown(NetworkPlayer p)
+        public static GameObject Crown(NetworkPlayer p)
         {
             var crown = new GameObject("KingCrown");
             crown.transform.SetParent(p.transform, false);

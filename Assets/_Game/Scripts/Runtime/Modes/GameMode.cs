@@ -186,6 +186,15 @@ namespace CarParty.Modes
         /// <summary>Every machine, at the round's end: <paramref name="player"/>'s score for the record (replicated state).</summary>
         public virtual int RecordValue(NetworkPlayer player) => player ? player.ModeValue : 0;
 
+        /// <summary>The record is a time: the lower the better.</summary>
+        public virtual bool RecordLowerIsBetter => false;
+
+        /// <summary>A record value as shown (number and unit, or a time).</summary>
+        public virtual string FormatRecord(int value) => $"{value} {RecordUnit}";
+
+        /// <summary>Played alone for a personal best in practice (no bots, nobody to beat).</summary>
+        public virtual bool Practicable => false;
+
         /// <summary>Host, after EndRound: what each player did that counts toward a match-end title ("most knock-offs")</summary>
         public virtual IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats() { yield break; }
 

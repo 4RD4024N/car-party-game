@@ -159,11 +159,8 @@ namespace CarParty.Modes
 
         void Fly(GameManager gm, NetworkPlayer local)
         {
-            if (gm.Mode.ChaosFollowsTarget)
-            {
-                Follow(gm, local);
-                return;
-            }
+            // flying by hand was hard: the drone rides with the car being watched, free flight only with no car to ride with
+            if (Follow(gm, local)) return;
             Target = null;
             if (!LivingBounds(gm, out var bounds, out float carsY)) return;
             float dt = Time.deltaTime;
@@ -221,11 +218,13 @@ namespace CarParty.Modes
         }
 
         const float AimSpeed = 24f, AimReach = 34f, CameraHold = 2.5f, CameraReturn = 0.8f;
+        // most of the way to where the car is going: a car that brakes or turns is still near the ring
+        const float LeadShare = 0.85f;
         Vector3 aimOffset;
         float lastTurnAt;
 
-        // riding along with a racer (its cars outrun a free drone): the player aims the ring by hand and drops take ChaosFallSeconds to land
-        void Follow(GameManager gm, NetworkPlayer local)
+        // riding along with the watched car: the ring sits where the car will be when a drop lands (ChaosFallSeconds), the keys only nudge it
+        bool Follow(GameManager gm, NetworkPlayer local)
         {
             float dt = Time.deltaTime;
             var watched = chase ? chase.SpectatedPlayer : null;
@@ -240,11 +239,7 @@ namespace CarParty.Modes
                 Target = watched;
             }
             var target = Target;
-            if (!target)
-            {
-                if (aimRing) aimRing.SetActive(false);
-                return;
-            }
+            if (!target) return false;
             if (aimRing) aimRing.SetActive(true);
 
             var (move, turn, dropOil, dropTyre, scroll) = ReadFollowControls(dt);
@@ -269,16 +264,20 @@ namespace CarParty.Modes
 
             aimOffset += rotation * new Vector3(move.x, 0f, move.y) * (AimSpeed * zoom * dt);
             aimOffset = Vector3.ClampMagnitude(new Vector3(aimOffset.x, 0f, aimOffset.z), AimReach * zoom);
-            Vector3 spot = carAt + aimOffset;
+            Vector3 lead = flat * (GameManager.ChaosFallSeconds * LeadShare);
+            Vector3 spot = carAt + lead + aimOffset;
             float ground = carAt.y;
-            if (GroundAt(spot, carAt.y, out float y)) ground = y;
+            // a floor whose cells fall away (Spleef): its own level
+            if (gm.Mode.ChaosAimHeight(out float floorAim)) ground = floorAim;
+            else if (GroundAt(spot, carAt.y, out float y)) ground = y;
             var aim = new Vector3(spot.x, ground, spot.z);
 
             focus = Vector3.Lerp(focus, spot, 1f - Mathf.Exp(-dt * 10f));
             floorY = Mathf.Lerp(floorY, carAt.y, 1f - Mathf.Exp(-dt * 6f));
             float height = Mathf.Min(ChaosDrone.Hover * zoom, RoomAbove(focus, floorY));
             var dronePosition = new Vector3(focus.x, floorY + height, focus.z);
-            float radius = Mathf.Max(GameManager.ChaosRadiusNow(ChaosKind.Oil), GameManager.ChaosRadiusNow(ChaosKind.Tyre));
+            float radius = gm.Mode.ChaosFollowsTarget ? Mathf.Max(GameManager.ChaosRadiusNow(ChaosKind.Oil), GameManager.ChaosRadiusNow(ChaosKind.Tyre))
+                : GameManager.ChaosRadiusNow(gm.Mode.Chaos);
             aimRing.transform.position = aim + Vector3.up * 0.14f;
             aimRing.transform.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f);
             aimRing.GetComponent<Renderer>().sharedMaterial = ReadyIn > 0f ? aimWaitMaterial : aimReadyMaterial;
@@ -304,6 +303,7 @@ namespace CarParty.Modes
             CameraPosition = eye;
             // car and ring both stay in view
             CameraRotation = Quaternion.LookRotation(Vector3.Lerp(carAt, aim, 0.5f) + forward * 3f - eye);
+            return true;
         }
 
         static (Vector2 move, float turn, bool oil, bool tyre, int scroll) ReadFollowControls(float dt)

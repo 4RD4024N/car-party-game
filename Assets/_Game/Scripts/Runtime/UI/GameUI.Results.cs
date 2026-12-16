@@ -19,7 +19,8 @@ namespace CarParty.UI
     {
         void BuildResults()
         {
-            resultsPanel = With(new VisualElement(), "panel", "results-panel", "anim-in", "anim-swoosh", "pop");
+            // no swoosh from Show: the panel waits for the podium and plays its own entrance (RefreshResults)
+            resultsPanel = With(new VisualElement(), "panel", "results-panel", "anim-in", "pop");
             resultsTitle = Text("", "title");
             resultsPanel.Add(resultsTitle);
             var columns = With(new VisualElement(), "result-columns");
@@ -122,8 +123,20 @@ namespace CarParty.UI
             resultsXpFill.style.width = Length.Percent(Progression.LevelProgress(shown) * 100f);
         }
 
+        int resultsCeremony = -1;
+
         void RefreshResults(GameManager gm)
         {
+            // the podium's reveal plays first; the panel comes in beside its wide shot
+            bool held = PodiumStage.HoldsResults;
+            resultsPanel.style.visibility = held ? Visibility.Hidden : Visibility.Visible;
+            if (held) return;
+            if (resultsCeremony != PodiumStage.Shows)
+            {
+                resultsCeremony = PodiumStage.Shows;
+                PlayIn(resultsPanel);
+                SoundBank.PlayUi(SoundBank.UiSwoosh, 0.5f);
+            }
             RefreshResultsXp();
             var champions = gm.MatchChampions;
             SetText(resultsTitle, champions.Count > 0

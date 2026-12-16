@@ -34,6 +34,9 @@ namespace CarParty.UI
                 "LabyrinthMode" => "maze",
                 "NightHuntMode" => "night",
                 "TronMode" => "tron",
+                "CopsAndRobbersMode" => "cops",
+                "DynoMode" => "dyno",
+                "StuntRaceMode" => "stunt",
                 _ => null,
             };
             return id != null && Loc.Has($"mode.{id}.keys") ? $"mode.{id}.keys" : null;

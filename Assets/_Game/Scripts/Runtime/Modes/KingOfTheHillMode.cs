@@ -8,8 +8,8 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Hold the ring: time counts only while you are the only car inside; first to the target (or most time at the clock) scores, with overtime while the ring is contested; team crown plays Kırmızı vs Mavi</summary>
-    public class KingOfTheHillMode : GameMode
+    /// <summary>Hold the ring: time counts only while you are the only car inside; first to the target (or most time at the clock) scores, with overtime while the ring is contested; team crown plays Kırmızı vs Mavi; on the hill maps the ring moves every 20 s</summary>
+    public partial class KingOfTheHillMode : GameMode
     {
         [SerializeField] Transform hill;
         [SerializeField] float hillRadius = 4.5f;
@@ -53,12 +53,18 @@ namespace CarParty.Modes
             var players = NetworkPlayer.All;
             red = gm && gm.Rules.HillTeams && !gm.IsFinalRound && players.Count >= 2
                 ? Teams.FirstTeam(players, gm.Rules.HillRedCount(players.Count)) : null;
-            if (!arenas) return;
-            arena = arenas.Pick(needHill: true);
-            if (arena == null) return;
-            hill = arena.hill;
-            hillRadius = arena.hillRadius;
-            fallHeight = arena.FloorY - 3f;
+            if (arenas)
+            {
+                arena = arenas.Pick(needHill: true);
+                if (arena != null)
+                {
+                    hill = arena.hill;
+                    hillRadius = arena.hillRadius;
+                    fallHeight = arena.FloorY - 3f;
+                }
+            }
+            FindSpots();
+            PublishRing();
         }
 
         public override Pose GetSpawnPose(int slot) => arena != null ? arena.SpawnPose(slot, spawnLift) : base.GetSpawnPose(slot);
@@ -102,8 +108,8 @@ namespace CarParty.Modes
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var goal = HillCircusRig.RouteGoal(bot, HillBotGoal(bot));
-            if (!goal.Active || !bot || !hill) return goal;
-            // no boost on a narrow ramp
+            if (!goal.Active || !bot || !hasRing || !hill) return goal;
+            // no boost on a narrow ramp; the cake's route is laid round its top, where MK_HILL is
             if (HillLighthouseTide.Route(bot.transform.position, goal.Target, out Vector3 target, out float speed)
                 || HillCakeShow.Route(bot.transform.position, hill.position, goal.Target, out target, out speed))
             {
@@ -116,8 +122,9 @@ namespace CarParty.Modes
 
         BotGoal HillBotGoal(NetworkPlayer bot)
         {
-            if (!hill) return BotGoal.None;
-            Vector3 center = hill.position;
+            if (!hasRing) return BotGoal.None;
+            Vector3 center = ringAt;
+            float hillRadius = ringRadius;
             Vector3 offset = bot.transform.position - center;
             offset.y = 0f;
             float distance = offset.magnitude;
@@ -201,13 +208,15 @@ namespace CarParty.Modes
         {
             playing = true;
             hazards.Reset(first: 15f);
+            StartRingClock();
         }
 
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
             HandleFalls(); // even without a ring: nobody falls forever
-            if (!hill) return;
+            if (!hasRing) return;
+            TickRing();
 
             var inside = Players.Where(p => p && p.IsInWorld && InHill(p)).ToList();
             if (TeamPlay)
@@ -247,9 +256,9 @@ namespace CarParty.Modes
 
         bool InHill(NetworkPlayer p)
         {
-            if (!hill) return false;
-            Vector3 offset = p.transform.position - hill.position;
-            return new Vector2(offset.x, offset.z).magnitude <= hillRadius && Mathf.Abs(offset.y) < 2.5f;
+            if (!hasRing) return false;
+            Vector3 offset = p.transform.position - ringAt;
+            return new Vector2(offset.x, offset.z).magnitude <= ringRadius && Mathf.Abs(offset.y) < 2.5f;
         }
 
         void HandleFalls()
@@ -290,6 +299,7 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             HazardClock.Stop();
+            StopRingClock();
             playing = false;
             if (king) king.SetBadge(string.Empty);
             king = null;
@@ -323,10 +333,10 @@ namespace CarParty.Modes
         {
             if (!playing || !hazards.Due || IsRoundOver) return;
             if (MapOwnsHazards) return;
-            Vector3 middle = hill.position;
+            Vector3 middle = ringAt;
             float reach = ArenaReach(middle);
             Vector3 dir = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
-            Vector3 side = Vector3.Cross(Vector3.up, dir) * Random.Range(-0.4f, 0.4f) * hillRadius;
+            Vector3 side = Vector3.Cross(Vector3.up, dir) * Random.Range(-0.4f, 0.4f) * ringRadius;
             Vector3 from = middle - dir * reach + side, to = middle + dir * reach + side;
             float floor = middle.y;
             from.y = to.y = floor;
@@ -357,18 +367,16 @@ namespace CarParty.Modes
                 off.y = 0f;
                 far = Mathf.Max(far, off.magnitude);
             }
-            return Mathf.Max(hillRadius + 8f, far + 4f);
+            return Mathf.Max(ringRadius + 8f, far + 4f);
         }
 
         static bool IsKing(NetworkPlayer p) => p && p.Badge.StartsWith(KingBadge);
 
-        // a car's ring time is its ModeValue (the team's in the team crown); a client finds the ring nearest its own car
+        // a car's ring time is its ModeValue (the team's in the team crown); where the ring is comes from the host (SharedRing)
 
         readonly RaceHudKit hud = new();
         readonly List<NetworkPlayer> hudOrder = new();
-        int hudOrderFrame = -1, hudHillRound = -1;
-        Transform hudHill;
-        float hudRadius;
+        int hudOrderFrame = -1;
         bool hudWasKing;
 
         public override HudArchetype HudLayout => HudArchetype.Points;
@@ -376,42 +384,12 @@ namespace CarParty.Modes
 
         static int TeamOfHud(NetworkPlayer p) => !p ? -1 : p.TeamColorIs(RedPaint) ? 0 : p.TeamColorIs(BluePaint) ? 1 : -1;
 
-        Transform HudHill
-        {
-            get
-            {
-                var gm = GameManager.Instance;
-                if (!gm || gm.IsServer || !arenas)
-                {
-                    hudRadius = hillRadius;
-                    return hill;
-                }
-                if (hudHillRound == gm.RoundNumber && hudHill) return hudHill;
-                var local = NetworkPlayer.Local;
-                if (!local) return hill;
-                hudHill = hill;
-                hudRadius = hillRadius;
-                float best = float.MaxValue;
-                foreach (var a in arenas.Arenas)
-                {
-                    if (a == null || !a.hill) continue;
-                    float d = (a.hill.position - local.transform.position).sqrMagnitude;
-                    if (d >= best) continue;
-                    best = d;
-                    hudHill = a.hill;
-                    hudRadius = a.hillRadius;
-                }
-                hudHillRound = gm.RoundNumber;
-                return hudHill;
-            }
-        }
-
         bool InRing(NetworkPlayer p)
         {
-            var ring = HudHill;
-            if (!ring || !p || !p.IsInWorld) return false;
-            Vector3 offset = p.transform.position - ring.position;
-            return new Vector2(offset.x, offset.z).magnitude <= hudRadius && Mathf.Abs(offset.y) < 2.5f;
+            var ring = SharedRing;
+            if (!ring.Valid || !p || !p.IsInWorld) return false;
+            Vector3 offset = p.transform.position - ring.At;
+            return new Vector2(offset.x, offset.z).magnitude <= ring.Radius && Mathf.Abs(offset.y) < 2.5f;
         }
 
         /// <summary>The ring now: 0 empty, 1 held (by <paramref name="holder"/>, or its team), 2 fought over.</summary>
@@ -510,6 +488,7 @@ namespace CarParty.Modes
                 : mine ? new HudChip(HudChipKind.Mutator, "hud.hill.ring.yours")
                 : new HudChip(HudChipKind.Event, "hud.hill.ring.taken"));
             if (Overtime) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.hill.overtime"));
+            if (RingMoving(SharedRing, out float left)) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.hill.moving.chip", left));
         }
 
         public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
@@ -524,9 +503,10 @@ namespace CarParty.Modes
 
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
-            var ring = HudHill;
-            if (!local || !local.IsInWorld || !ring || InRing(local)) return;
-            into.Add(new HudArrow { Icon = HudIcon.Ring, Position = ring.position, Team = -1, Primary = true, OnScreen = true });
+            var ring = SharedRing;
+            if (!local || !local.IsInWorld || !ring.Valid) return;
+            if (!InRing(local)) into.Add(new HudArrow { Icon = HudIcon.Ring, Position = ring.At, Team = -1, Primary = true, OnScreen = true });
+            if (RingMoving(ring, out _)) into.Add(new HudArrow { Icon = HudIcon.Ring, Position = ring.Next, Team = -1, Primary = false, OnScreen = true });
         }
 
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
@@ -534,6 +514,7 @@ namespace CarParty.Modes
             var closing = NetworkPlayer.All.FirstOrDefault(p => IsKing(p) && p.IsInWorld && p.ModeValue >= targetSeconds - ClosingIn);
             if (closing && closing == local) return (default, new HudText("hud.hill.hold"));
             if (closing) return (new HudText("hud.hill.closing", player: closing), new HudText("hud.hill.closing.sub"));
+            if (RingMoving(SharedRing, out float left)) return (new HudText("hud.hill.moving", Mathf.CeilToInt(left)), new HudText("hud.hill.moving.sub"));
             if (Overtime) return (new HudText("hud.hill.overtime.big"), new HudText("hud.hill.overtime.sub"));
             return default;
         }

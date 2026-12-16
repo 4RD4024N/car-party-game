@@ -55,6 +55,7 @@ namespace CarParty.Controls
             new("SpectatePrev", null, "controls.action.spectateprev"),
             new("SpectateNext", null, "controls.action.spectatenext"),
             new("Table", null, "controls.action.table"),
+            new("Bet", null, "controls.action.bet"),
             new("Ready", null, "controls.action.ready"),
             new("Start", null, "controls.action.start"),
         };
@@ -283,6 +284,8 @@ namespace CarParty.Controls
             Button(game, "SpectatePrev", "<Keyboard>/q");
             Button(game, "SpectateNext", "<Keyboard>/e");
             Button(game, "Table", "<Keyboard>/tab");
+            // read only while watching a round from outside: the car (and its pad A) is idle then
+            Button(game, "Bet", "<Keyboard>/v", "<Gamepad>/buttonSouth");
             Button(game, "Start", "<Keyboard>/t");
 
             Load();

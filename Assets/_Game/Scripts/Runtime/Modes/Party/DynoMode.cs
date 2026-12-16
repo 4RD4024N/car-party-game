@@ -194,6 +194,7 @@ namespace CarParty.Modes
         public override string DisplayName => Loc.T("mode.dyno.name");
         public override bool AllowsMutators => false; // on the rollers: the car does not drive
         public override string RecordKey => "dyno";
+        public override bool Practicable => true;
         public override string RecordName => Loc.T("mode.dyno.record");
         public override string RecordUnit => Loc.T("mode.dyno.record.unit");
 

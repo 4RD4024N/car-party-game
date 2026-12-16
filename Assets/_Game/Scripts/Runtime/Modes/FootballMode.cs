@@ -262,6 +262,8 @@ namespace CarParty.Modes
             {
                 p.SetBadge(TeamOf(p));
                 p.SetTeamColor(TeamOf(p) == RedTeam ? NetworkPlayer.SlotColors[0] : NetworkPlayer.SlotColors[1]);
+                // quicker to turn and pull away, the ball is the hard part (a drift twist keeps its own)
+                if (NetworkPlayer.RoundHandling == Cars.CarHandling.Normal) p.SetHandling(Cars.CarHandling.Football);
             }
             PutOut(Played());
             ResetBall();

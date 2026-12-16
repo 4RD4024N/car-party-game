@@ -29,6 +29,8 @@ namespace CarParty.EditorTools
             (typeof(RedLightMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
             (typeof(DriftMode), new (string, object)[] { ("roundTimeLimit", 150f), ("mapScene", "Map_Drift_Gen_Port") }),
             (typeof(TronMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
+            (typeof(ValetMode), new (string, object)[] { ("roundTimeLimit", 240f) }),
+            (typeof(CurlingMode), new (string, object)[] { ("roundTimeLimit", 240f) }),
         };
 
         static System.Type[] PartyModeTypes => PartyModes.Select(m => m.type).ToArray();

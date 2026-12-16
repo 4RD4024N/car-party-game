@@ -4433,6 +4433,45 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
 }
 
+/* the round's rules in full under the standings */
+.score-table-rules {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background-color: var(--row);
+    border-left-width: 4px;
+    border-left-color: var(--accent);
+}
+
+.score-table-rules-title {
+    font-size: var(--fs-body);
+    letter-spacing: 2px;
+    margin: 0 0 6px 0;
+    color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.score-table-rules-role {
+    font-size: var(--fs-body);
+    margin: 0 0 6px 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.score-table-rules-text {
+    font-size: var(--fs-small);
+    white-space: normal;
+}
+
+.score-table-rules-text Label,
+.score-table-rules-keys Label {
+    font-size: var(--fs-small);
+    white-space: normal;
+}
+
+.score-table-rules-keys {
+    margin-top: 8px;
+    color: var(--muted);
+}
+
 /* a card per slot in the item's colour: square, name, key and way */
 .hud-slots {
     flex-direction: row;
@@ -5542,6 +5581,13 @@
     -unity-text-align: middle-left;
     color: var(--text);
     margin-top: 8px;
+}
+
+.round-card-record {
+    font-size: var(--fs-small);
+    -unity-text-align: middle-left;
+    color: var(--accent);
+    margin-top: 6px;
 }
 
 .round-card-keys {
