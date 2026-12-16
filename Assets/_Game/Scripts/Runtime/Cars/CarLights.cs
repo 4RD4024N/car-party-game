@@ -125,6 +125,9 @@ namespace CarParty.Cars
             block ??= new MaterialPropertyBlock();
         }
 
+        /// <summary>The driver is on the service brake (as the brake lights show it), on every machine</summary>
+        public bool ServiceBraking => car && CarController.IsServiceBraking(state.Throttle, car.ForwardSpeed);
+
         public void ApplyState(CarInputState value)
         {
             if (value.Horn && !state.Horn && hornSource && car && car.IsInWorld && car.InputEnabled)

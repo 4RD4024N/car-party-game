@@ -300,7 +300,7 @@ Shader "CarParty/Sumo Market Water"
                 float edgeFoam = smoothstep(0.48, 0.78, depthFoamT * (0.62 + 0.48 * ripples) + lacy * 0.40 - 0.18);
                 float contactLine = smoothstep(0.78, 0.95, depthFoamT + lacy * 0.15);
                 float crestFoam = smoothstep(0.78, 0.96, input.crest + lacy * 0.20) * _CrestFoam;
-                float totalFoam = saturate((max(edgeFoam * 0.80, contactLine) + crestFoam) * _FoamStrength + WakeLace(wakeFoam, lacy));
+                float totalFoam = saturate((max(edgeFoam * 0.80, contactLine) + crestFoam) * _FoamStrength + WakeLace(wakeFoam, lacy, input.positionWS.xz));
 
                 half3 litFoam = _FoamColor.rgb * (0.72 + 0.28 * lerp(0.65, 1.0, shadow));
                 color = lerp(color, litFoam, totalFoam * 0.85);

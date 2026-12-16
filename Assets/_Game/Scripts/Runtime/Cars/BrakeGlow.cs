@@ -10,11 +10,18 @@ namespace CarParty.Cars
     [DisallowMultipleComponent]
     public class BrakeGlow : MonoBehaviour
     {
-        // slowing (m/s²) past which the brakes heat; coasting and engine braking stay under it
-        const float HeatFrom = 5.5f;
+        // brake temperature as a hidden bar (owner, 2026-12-16): 0 cold to Max, the glow read off it. Braking fills it by
+        // how hard it slows and how fast the car is going (the heat a disc takes is the speed it scrubs off, worth more
+        // from high speed): Gain units a second per m/s² at FastSpeed, less below. A full stop from FastSpeed adds about
+        // 24, from 25 m/s about 9, from town speed next to nothing. It cools on its own, quicker the hotter it is.
+        public const float Max = 100f;
+        const float Gain = 0.6f, FastSpeed = 40f;
+        const float CoolBase = 1.5f, CoolShare = 0.025f;
+        // dark red from here, bright orange at GlowFull and above: one hard stop from speed shows a dull red,
+        // two or three in a row glow
+        const float GlowFrom = 10f, GlowFull = 70f;
         // above this a frame's slowing is a crash, not the brakes
         const float CrashDecel = 40f;
-        const float HeatRate = 0.11f, CoolRate = 0.3f;
         const float RearShare = 0.6f;
         // behind the spokes: this share of the face depth out from the wheel's middle
         const float Depth = 0.15f;
@@ -32,13 +39,18 @@ namespace CarParty.Cars
 
         readonly List<Disc> discs = new();
         CarController car;
+        CarLights lights;
         MaterialPropertyBlock block;
-        float lastSpeed, heat;
+        float lastSpeed, temperature;
+
+        /// <summary>The brakes' temperature bar, 0..Max</summary>
+        public float Temperature => temperature;
         bool hasLast;
 
         void Awake()
         {
             car = GetComponent<CarController>();
+            lights = GetComponent<CarLights>();
             block = new MaterialPropertyBlock();
         }
 
@@ -62,12 +74,15 @@ namespace CarParty.Cars
             {
                 // slowing in the direction of travel, either way round
                 float decel = (Mathf.Abs(lastSpeed) - Mathf.Abs(speed)) / dt;
-                if (decel > HeatFrom && decel < CrashDecel)
-                    heat += (decel - HeatFrom) * Mathf.Abs(speed) * HeatRate * dt / 15f;
+                // only the brake pedal heats them: a drift's slide scrubs speed off too, but not through the discs
+                if (decel > 0f && decel < CrashDecel && Braking())
+                    temperature += decel * Gain * (Mathf.Abs(speed) / FastSpeed * 2f) * dt;
             }
             lastSpeed = speed;
             hasLast = car.IsInWorld;
-            heat = Mathf.Clamp(heat - heat * CoolRate * dt, 0f, 1.4f);
+            temperature = Mathf.Clamp(temperature - (CoolBase + temperature * CoolShare) * dt, 0f, Max);
+            // the shader's heat: 0 dark, 1.4 its brightest
+            float heat = Mathf.InverseLerp(GlowFrom, GlowFull, temperature) * 1.4f;
 
             bool on = GraphicsOptions.Effects.Value > 0.5f && heat > 0.04f;
             if (on && !Bound()) Bind();
@@ -82,6 +97,8 @@ namespace CarParty.Cars
                 d.renderer.SetPropertyBlock(block);
             }
         }
+
+        bool Braking() => lights ? lights.ServiceBraking : CarController.IsServiceBraking(car.Throttle, car.ForwardSpeed);
 
         bool Bound()
         {

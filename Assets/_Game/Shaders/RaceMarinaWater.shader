@@ -149,7 +149,7 @@ Shader "CarParty/Race Marina Water"
                 float shoreLine = saturate(1.0 - depthStraight / max(_FoamWidth, 0.01));
                 float lap = sin(depthStraight / max(_FoamWidth, 0.01) * 6.0 - _Time.y * 1.6 + a0 * 4.0) * 0.5 + 0.5;
                 float foam = smoothstep(0.55, 0.75, shoreLine * (0.6 + 0.4 * lap) + (b0 - 0.5) * 0.3) * _Foam;
-                foam += WakeLace(wakeFoam, a0 * 0.6 + b0 * 0.4);
+                foam += WakeLace(wakeFoam, a0 * 0.6 + b0 * 0.4, p.xz);
                 half3 foamLit = _FoamColor.rgb * (GetMainLight().color * 0.3 + SampleSH(float3(0, 1, 0)));
                 colour = lerp(colour, foamLit, saturate(foam));
 

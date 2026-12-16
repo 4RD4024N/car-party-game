@@ -167,7 +167,7 @@ Shader "CarParty/ParkFerry Water"
                 float lap = sin(depthStraight / max(_FoamWidth, 0.01) * 7 - time * 2.4 + foamNoise * 5) * 0.5 + 0.5;
                 float edge = smoothstep(0.5, 0.62, shore * (0.6 + 0.4 * lap) + foamNoise * 0.36 - 0.16);
                 float contact = smoothstep(0.72, 0.9, shore + foamNoise * 0.14);
-                float foam = max(edge * 0.85, contact) * _FoamStrength + WakeLace(wakeFoam, foamNoise);
+                float foam = max(edge * 0.85, contact) * _FoamStrength + WakeLace(wakeFoam, foamNoise, positionWS.xz);
                 half3 foamLit = _FoamColor.rgb * (sunColour * (0.8 * lerp(0.62, 1, shadow)) + ambient * 0.5);
                 color = lerp(color, foamLit, saturate(foam));
 

@@ -182,7 +182,17 @@ namespace CarParty.Modes
             Current.Build();
             if (Current.OwnEdge) return;
             Color tint = Current.EdgeColor;
-            edgeGlow = ArenaKit.Fade(new Color(tint.r, tint.g, tint.b, 0.75f));
+            // a wall of light (Resources/Shaders/TronEdge.shader); the plain see-through glow without it
+            var edgeShader = Shader.Find("CarParty/Tron Edge");
+            edgeLit = edgeShader && edgeShader.isSupported;
+            if (edgeLit)
+            {
+                edgeGlow = new Material(edgeShader) { name = "TronEdge" };
+                edgeGlow.SetColor(EdgeColorId, tint);
+                edgeGlow.SetFloat(EdgeBaseId, center.y);
+                edgeGlow.SetFloat(EdgeHeightId, wallHeight);
+            }
+            else edgeGlow = ArenaKit.Fade(new Color(tint.r, tint.g, tint.b, 0.75f));
             for (int s = 0; s < 4; s++)
             {
                 bool alongX = s % 2 == 0;
@@ -202,7 +212,10 @@ namespace CarParty.Modes
 
         readonly Transform[] edgeWalls = new Transform[4];
         Material edgeGlow;
+        bool edgeLit;
         float shownEdge = -1f;
+        static readonly int EdgeColorId = Shader.PropertyToID("_Color"), EdgeWarnId = Shader.PropertyToID("_Warn"),
+            EdgeBaseId = Shader.PropertyToID("_BaseY"), EdgeHeightId = Shader.PropertyToID("_Height");
 
         void ShowEdge()
         {
@@ -227,6 +240,12 @@ namespace CarParty.Modes
             }
             if (!edgeGlow) return;
             float warn = Closing ? 0.5f + 0.5f * Mathf.Sin(Time.time * 3f) : 0f;
+            if (edgeLit)
+            {
+                edgeGlow.SetColor(EdgeColorId, Current.EdgeColor);
+                edgeGlow.SetFloat(EdgeWarnId, warn);
+                return;
+            }
             var color = Color.Lerp(Current.EdgeColor, new Color(1f, 0.25f, 0.2f), warn);
             ArenaKit.SetGlow(edgeGlow, new Color(color.r, color.g, color.b, 0.75f), 1.2f);
         }

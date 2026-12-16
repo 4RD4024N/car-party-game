@@ -124,7 +124,9 @@ namespace CarParty.Audio
         static readonly System.Collections.Generic.List<CarAudio> Ranked = new();
         static int mixedFrame = -1;
         static Transform listener;
+        static AudioListener earListener;
         static Cameras.ChaseCamera chase;
+        static float nextLookup;
         // the ear's own motion, for the Doppler of the others
         static Vector3 earVelocity, lastEar;
         static float lastEarTime = -1f;
@@ -152,12 +154,28 @@ namespace CarParty.Audio
         {
             if (mixedFrame == Time.frameCount) return;
             mixedFrame = Time.frameCount;
-            if (!listener)
+            // what was found before can be left behind by a mode or a map, switched off but still there: then the wrong
+            // car was taken for the followed one (and the wrong ear measured from). Looked for again, twice a second at most
+            bool staleEar = !earListener || !earListener.isActiveAndEnabled;
+            bool staleChase = !chase || !chase.isActiveAndEnabled;
+            if ((staleEar || staleChase) && Time.unscaledTime >= nextLookup)
             {
-                var found = FindAnyObjectByType<AudioListener>();
-                listener = found ? found.transform : null;
+                nextLookup = Time.unscaledTime + 0.5f;
+                if (staleEar)
+                {
+                    earListener = null;
+                    foreach (var l in FindObjectsByType<AudioListener>())
+                        if (l.isActiveAndEnabled) { earListener = l; break; }
+                }
+                if (staleChase)
+                {
+                    chase = null;
+                    foreach (var c in FindObjectsByType<Cameras.ChaseCamera>())
+                        if (c.isActiveAndEnabled) { chase = c; break; }
+                }
             }
-            if (!chase) chase = FindAnyObjectByType<Cameras.ChaseCamera>();
+            listener = earListener && earListener.isActiveAndEnabled ? earListener.transform : null;
+            if (chase && !chase.isActiveAndEnabled) chase = null;
             Transform followed = chase ? chase.Target : null;
             if (!followed && NetworkPlayer.Local) followed = NetworkPlayer.Local.transform;
             Vector3 ear = listener ? listener.position : Vector3.zero;

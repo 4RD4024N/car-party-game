@@ -10,6 +10,8 @@ namespace CarParty.UI.Hud
     public sealed class DynoHud
     {
         readonly DynoDial dial;
+        // where the needle starts its climb when a shift falls due
+        const float ShiftFloor = 0.5f;
         readonly Label gear;
         float needle;
         int shownGear = -1;
@@ -45,9 +47,15 @@ namespace CarParty.UI.Hud
             };
             if (v.SinceGood < 0.08f && !shifting) target += 0.04f;
             if (v.SinceShift < 0.25f) target = Mathf.Min(target, 0.25f);
-            needle = Mathf.MoveTowards(needle, target, Time.deltaTime * (target < needle ? 3.5f : 1.8f));
+            // a due shift: the needle climbs from ShiftFloor to the redline in step with the shift's time, past the green
+            bool timed = shifting && v.ShiftAt >= 0f;
+            if (timed) needle = Mathf.Lerp(ShiftFloor, 1f, v.ShiftAt);
+            else needle = Mathf.MoveTowards(needle, target, Time.deltaTime * (target < needle ? 3.5f : 1.8f));
             dial.Value = needle;
-            Tach.EnableInClassList("dyno-tach--redline", shifting && Mathf.Repeat(Time.time * 4f, 1f) < 0.6f);
+            dial.Zone = timed
+                ? new Vector2(Mathf.Lerp(ShiftFloor, 1f, DynoMode.ShiftGreenFrom), Mathf.Lerp(ShiftFloor, 1f, DynoMode.ShiftGreenTo))
+                : new Vector2(-1f, -1f);
+            Tach.EnableInClassList("dyno-tach--redline", timed && v.ShiftAt > DynoMode.ShiftGreenTo && Mathf.Repeat(Time.time * 6f, 1f) < 0.6f);
             Tach.EnableInClassList("dyno-tach--cooling", v.Phase == DynoMode.DynoPhase.Cooling);
             if (v.Gear != shownGear)
             {
@@ -64,7 +72,21 @@ namespace CarParty.UI.Hud
         static readonly Color RedZone = new(1f, 0.29f, 0.24f, 0.85f);
         static readonly Color Reading = new(1f, 0.78f, 0.17f, 1f);
         static readonly Color Needle = new(1f, 1f, 1f, 1f);
+        static readonly Color GreenZone = new(0.35f, 1f, 0.45f, 0.95f);
         float value;
+        Vector2 zone = new(-1f, -1f);
+
+        /// <summary>The band to shift in (needle values), red after it; x below 0: none, the plain red line</summary>
+        public Vector2 Zone
+        {
+            get => zone;
+            set
+            {
+                if ((zone - value).sqrMagnitude < 1e-6f) return;
+                zone = value;
+                MarkDirtyRepaint();
+            }
+        }
 
         public DynoDial()
         {
@@ -94,8 +116,12 @@ namespace CarParty.UI.Hud
             var painter = context.painter2D;
             painter.lineCap = LineCap.Butt;
             Arc(painter, middle, radius, 0f, 1f, 12f, Face);
-            Arc(painter, middle, radius, Red, 1f, 12f, RedZone);
-            if (value > 0.005f) Arc(painter, middle, radius, 0f, value, 6f, value >= Red ? RedZone : Reading);
+            bool band = zone.x >= 0f;
+            float red = band ? zone.y : Red;
+            Arc(painter, middle, radius, red, 1f, 12f, RedZone);
+            if (band) Arc(painter, middle, radius, zone.x, zone.y, 16f, GreenZone);
+            bool inBand = band && value >= zone.x && value <= zone.y;
+            if (value > 0.005f) Arc(painter, middle, radius, 0f, value, 6f, inBand ? GreenZone : value >= red ? RedZone : Reading);
             float angle = (From + Sweep * value) * Mathf.Deg2Rad;
             var tip = middle + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (radius - 4f);
             painter.lineWidth = 4f;

@@ -64,7 +64,8 @@ namespace CarParty.Fx
             if (FxLibrary.Dress(smoke, FxKind.TyreSmoke, 0.2f)) DriftSmoke(smoke);
             sparks = CreateSystem("Sparks", glowMaterial, null, Vector3.zero);
             ConfigureSparks(sparks);
-            spray = CreateSystem("Spray", smokeMaterial, null, Vector3.zero);
+            var sprayMaterial = SprayMaterial();
+            spray = CreateSystem("Spray", sprayMaterial ? sprayMaterial : smokeMaterial, null, Vector3.zero);
             ConfigureSpray(spray);
             FxLibrary.Dress(sparks, FxKind.Spark);
             car.Impacted += OnImpacted;
@@ -1202,8 +1203,29 @@ namespace CarParty.Fx
             system.Play();
         }
 
+        static Material sprayShared;
+
+        // water's own look (CarParty/Fx Water Spray: a torn sheet and droplets, lit), one for every car
+        static Material SprayMaterial()
+        {
+            if (sprayShared) return sprayShared;
+            var shader = Shader.Find("CarParty/Fx Water Spray");
+            if (!shader || !shader.isSupported) return null;
+            sprayShared = new Material(shader) { name = "WaterSpray", hideFlags = HideFlags.DontSave };
+            return sprayShared;
+        }
+
+        static readonly List<ParticleSystemVertexStream> SprayStreams = new()
+        {
+            ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV,
+            ParticleSystemVertexStream.AgePercent, ParticleSystemVertexStream.StableRandomX,
+        };
+
         static void ConfigureSpray(ParticleSystem system)
         {
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            if (renderer.sharedMaterial && renderer.sharedMaterial.shader.name == "CarParty/Fx Water Spray")
+                renderer.SetActiveVertexStreams(SprayStreams);
             var main = system.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
             main.startColor = new Color(0.92f, 0.96f, 1f, 0.55f);

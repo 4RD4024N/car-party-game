@@ -172,7 +172,10 @@ namespace CarParty.Audio
             firePhase = crankPhase = motorPhase = inverterPhase = limiterPhase = turboPhase = cyclePhase = 0.0;
             System.Array.Clear(pipe, 0, pipe.Length);
             System.Array.Clear(room, 0, room.Length);
+            recording?.Reset();
         }
+
+        static float Finite(float value, float fallback) => float.IsFinite(value) ? value : fallback;
 
         /// <param name="folder">The car's own recording folder (CarTuning.engineRecording); empty: its type's.</param>
         public void SetVoice(EngineSound sound, float revRange = 1f, float depth = 1f, string folder = null)
@@ -230,12 +233,28 @@ namespace CarParty.Audio
         /// <summary>revs: 0 idle .. 1 redline. load: 0 off the throttle (or clutch out) .. 1 full. gain: output level.</summary>
         public void Drive(float revs01, float load01, float level)
         {
-            targetRevs = Mathf.Clamp01(revs01);
-            targetLoad = Mathf.Clamp01(load01);
-            targetGain = Mathf.Max(0f, level);
+            // a NaN from a car mid-teleport (or a bad physics step) must not reach the audio thread: it stayed there
+            targetRevs = Mathf.Clamp01(Finite(revs01, targetRevs));
+            targetLoad = Mathf.Clamp01(Finite(load01, targetLoad));
+            targetGain = Mathf.Max(0f, Finite(level, 0f));
         }
 
         void OnAudioFilterRead(float[] data, int channels)
+        {
+            // anything thrown here used to happen again every buffer and the car stayed silent for good: silence this
+            // buffer, set everything back and carry on
+            try
+            {
+                Fill(data, channels);
+            }
+            catch (System.Exception)
+            {
+                System.Array.Clear(data, 0, data.Length);
+                broken = true;
+            }
+        }
+
+        void Fill(float[] data, int channels)
         {
             int frames = data.Length / channels;
             if (frames == 0) return;
@@ -255,8 +274,8 @@ namespace CarParty.Audio
             float revsStep = (targetRevs - revs) / frames;
             float loadStep = (Mathf.MoveTowards(load, targetLoad, frames / sampleRate * 8f) - load) / frames;
             float gainStep = (targetGain - gain) / frames;
-            float windStep = (Mathf.Clamp01(Wind) - wind) / frames;
-            float dopplerStep = (Mathf.Clamp(Doppler, 0.7f, 1.4f) - doppler) / frames;
+            float windStep = (Mathf.Clamp01(Finite(Wind, 0f)) - wind) / frames;
+            float dopplerStep = (Mathf.Clamp(Finite(Doppler, 1f), 0.7f, 1.4f) - doppler) / frames;
             float dt = 1f / sampleRate;
             // off the road under the car, then off whatever is near: three quiet, duller copies a few milliseconds late
             roomTap1 = Mathf.Clamp((int)(0.0061f * sampleRate), 1, room.Length - 1);

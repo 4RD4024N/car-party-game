@@ -251,7 +251,7 @@ Shader "CarParty/Map Water"
                 float foam = max(edge * 0.85, contact) * _FoamStrength;
                 foam += Lace(input.tint.r * _VertexFoam, foamNoise);
                 foam += streaks * (0.45 + 0.55 * foamNoise);
-                foam += WakeLace(wakeFoam, foamNoise);
+                foam += WakeLace(wakeFoam, foamNoise, positionWS.xz);
                 foam += smoothstep(0.72, 0.95, input.tint.a + foamNoise * 0.25) * _CrestFoam * input.tint.b;
                 // thin crisp lines that keep running in to the shore and fade out further off it
                 float offshore = depthStraight / max(_ShoreReach, 0.01);

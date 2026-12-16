@@ -40,7 +40,8 @@ void WaterWake(float2 xz, out float foam, out float2 slope)
         foam += exp(-band * band * 9) * life * w.w * 0.5 * smoothstep(0, 0.25, age);
         // churned water where it was made, gone in a second and a half
         float young = saturate(1 - age / 1.5);
-        foam += (1 - smoothstep(0.3, 1.5 + w.w * 0.4, r)) * young * young * w.w * 0.9;
+        float lump = 1 + 0.3 * sin(atan2(d.y, d.x) * 3 + w.z * 7) + 0.2 * sin(atan2(d.y, d.x) * 5 - w.z * 3);
+        foam += (1 - smoothstep(0.3, (1.5 + w.w * 0.4) * lump, r)) * young * young * w.w * 0.7;
     }
     // the bow wave and the white water right round each car still in the water
     [unroll] for (int c = 0; c < WATER_WAKE_CARS; c++)
@@ -68,10 +69,40 @@ void WaterWake(float2 xz, out float foam, out float2 slope)
     }
 }
 
-// the wake's foam broken up by a shader's own foam noise (0..1), a solid white only where it is churned hardest
-float WakeLace(float wake, float noise)
+float2 WakeHash(float2 p)
 {
-    return saturate(smoothstep(0.3, 0.55, wake * (0.5 + 0.7 * noise)) + saturate(wake - 1.2));
+    p = float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)));
+    return frac(sin(p) * 43758.5453);
+}
+
+// bubbles: distance to the nearest cell wall (second nearest point minus nearest), the cells drifting slowly
+float WakeCells(float2 p)
+{
+    float2 i = floor(p), f = frac(p);
+    float f1 = 8, f2 = 8;
+    [unroll] for (int y = -1; y <= 1; y++)
+    [unroll] for (int x = -1; x <= 1; x++)
+    {
+        float2 g = float2(x, y);
+        float2 o = WakeHash(i + g);
+        o = 0.5 + 0.4 * sin(_WaterWakeNow * 0.7 + 6.2831853 * o);
+        float d = length(g + o - f);
+        if (d < f1) { f2 = f1; f1 = d; }
+        else if (d < f2) f2 = d;
+    }
+    return f2 - f1;
+}
+
+// the wake's foam as real foam does it: a web of bubble walls and loose specks, thickening where it is churned
+// hardest, never a solid disc. noise: the shader's own foam noise (0..1), xz: world position
+float WakeLace(float wake, float noise, float2 xz)
+{
+    if (wake < 0.02) return 0;
+    float amount = saturate(wake);
+    float cover = smoothstep(0.1, 0.85, amount * (0.55 + 0.65 * noise));
+    float web = 1 - smoothstep(0, 0.08 + 0.22 * amount, WakeCells(xz * 2.4));
+    float specks = 1 - smoothstep(0, 0.06 + 0.05 * amount, WakeCells(xz * 6.1 + 7.3));
+    return saturate(max(web, specks * 0.75) * cover * 0.95);
 }
 
 #endif

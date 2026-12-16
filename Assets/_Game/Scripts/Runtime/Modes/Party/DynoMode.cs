@@ -96,8 +96,26 @@ namespace CarParty.Modes
         const int ShiftKey = 4;
         const int MaxGear = 6;
         const int HitsPerGear = 5;
-        // top-gear shift on the longest streak bonus (see Hit), plus a margin
-        int MaxKeyPower => powerPerKey + MaxGear * 18 + 20 * 2 + 10;
+        // top-gear shift on the longest streak bonus, timed perfectly (see Hit), plus a margin
+        int MaxKeyPower => Mathf.CeilToInt((powerPerKey + MaxGear * 18 + 20 * 2) * PerfectShift) + PerfectShiftBonus + 10;
+
+        // the shift is timed (owner, 2026-12-16): once it is due the needle climbs to the redline over the shift's time;
+        // shifting in the green band of that climb is a perfect shift, before it early (the engine bogs), after it late
+        // (it bounced off the limiter). Shares of the climb:
+        public const float ShiftGreenFrom = 0.58f, ShiftGreenTo = 0.82f;
+        const float PerfectShift = 1.35f, EarlyShift = 0.5f, LateShift = 0.7f;
+        const int PerfectShiftBonus = 10;
+        public enum ShiftGrade { None, Perfect, Early, Late }
+        ShiftGrade lastShift;
+
+        // overheating (owner, 2026-12-16: it used to wipe the run): half the power and two gears go, and a shorter cool-down
+        float StallTime => stallSeconds * 0.6f;
+        const int OverheatGearDrop = 2;
+
+        float ShiftWindow => Mathf.Max(localWindow * 1.25f, 0.85f);
+
+        /// <summary>How far the due shift's climb has gone, 0..1 (1: at the redline, missed)</summary>
+        float ShiftProgress => 1f - Mathf.Clamp01((localDeadline - Time.time) / ShiftWindow);
         const float MinKeyGap = 0.05f;
 
         // WASD/Arrow keys 0..3, SPACE 4 for the gear upshift
@@ -417,7 +435,7 @@ namespace CarParty.Modes
                     {
                         b.blip = 0f;
                         if (power == 0 && b.power > 0)
-                            b.overheatUntil = Time.time + stallSeconds;
+                            b.overheatUntil = Time.time + StallTime;
                     }
                     b.power = power;
                     b.blip = Mathf.MoveTowards(b.blip, 0f, dt * 0.32f);
@@ -718,7 +736,7 @@ namespace CarParty.Modes
             b.misfireFlash = Time.time;
             if (overheated)
             {
-                b.overheatUntil = Time.time + stallSeconds;
+                b.overheatUntil = Time.time + StallTime;
                 b.revs = Mathf.Min(b.revs, 0.14f);
             }
             else
@@ -880,6 +898,7 @@ namespace CarParty.Modes
             localWindow = firstWindow;
             localPower = localPeakPower = localMisses = localStreak = localGearHits = 0;
             localGear = 1;
+            lastShift = ShiftGrade.None;
             localStallUntil = 0f;
             localStarted = localDone = false;
             slideTime = 0f;
@@ -935,13 +954,22 @@ namespace CarParty.Modes
             localStreak++;
             if (wasShift)
             {
+                float at = ShiftProgress;
+                lastShift = at < ShiftGreenFrom ? ShiftGrade.Early : at > ShiftGreenTo ? ShiftGrade.Late : ShiftGrade.Perfect;
                 localGear = Mathf.Min(MaxGear, localGear + 1);
                 localGearHits = 0;
-                localPower += powerPerKey + localGear * 18 + Mathf.Min(localStreak, 20) * 2;
+                int gain = powerPerKey + localGear * 18 + Mathf.Min(localStreak, 20) * 2;
+                localPower += lastShift switch
+                {
+                    ShiftGrade.Perfect => Mathf.RoundToInt(gain * PerfectShift) + PerfectShiftBonus,
+                    ShiftGrade.Early => Mathf.RoundToInt(gain * EarlyShift),
+                    _ => Mathf.RoundToInt(gain * LateShift),
+                };
                 flashShift = Time.time;
                 flashGood = Time.time;
-                CameraShake.Rumble(0.3f, 0.4f);
-                SoundBank.Play2D(SoundBank.PowerUp, 0.45f);
+                bool perfect = lastShift == ShiftGrade.Perfect;
+                CameraShake.Rumble(perfect ? 0.45f : 0.2f, perfect ? 0.5f : 0.3f);
+                SoundBank.Play2D(SoundBank.PowerUp, perfect ? 0.6f : 0.3f);
                 TriggerLocalUpshift();
                 Next();
                 localWindow = Mathf.Clamp(localWindow * 1.08f, fastestWindow, firstWindow * 0.88f);
@@ -973,11 +1001,12 @@ namespace CarParty.Modes
             Next();
             if (overheated)
             {
-                localPower = 0;
-                localGear = 1;
+                localPower /= 2;
+                localGear = Mathf.Max(1, localGear - OverheatGearDrop);
+                localGearHits = 0;
                 for (int i = 0; i < queue.Count; i++)
                     if (queue[i] == ShiftKey) queue[i] = NextDriveKey();
-                localStallUntil = Time.time + stallSeconds;
+                localStallUntil = Time.time + StallTime;
                 localWindow = firstWindow;
                 localDeadline = localStallUntil + localWindow;
             }
@@ -1081,6 +1110,10 @@ namespace CarParty.Modes
             public int HeatLeft, Heat, Streak, StreakTop, Gear, MaxGear, Power, Peak;
             public float GearShare;
             public float SinceGood, SinceBad, SinceShift;
+            /// <summary>While a shift is due: how far its climb to the redline has gone (0..1); else -1</summary>
+            public float ShiftAt;
+            /// <summary>How the last shift was timed</summary>
+            public ShiftGrade LastShift;
             /// <summary>The strip's slide by one key, 0 (just moved) .. 1 (settled).</summary>
             public float Slide;
             public IReadOnlyList<Vector2> Trace;
@@ -1106,7 +1139,7 @@ namespace CarParty.Modes
                     : cooling ? DynoPhase.Cooling
                     : DynoPhase.Running,
                 Keys = queue,
-                Left = cooling ? Mathf.Clamp01((localStallUntil - Time.time) / Mathf.Max(0.1f, stallSeconds))
+                Left = cooling ? Mathf.Clamp01((localStallUntil - Time.time) / Mathf.Max(0.1f, StallTime))
                     : localStarted ? Mathf.Clamp01((localDeadline - Time.time) / Mathf.Max(0.05f, window)) : 1f,
                 Heat = lives,
                 HeatLeft = cooling ? 0 : Mathf.Clamp(lives - localMisses, 0, lives),
@@ -1120,6 +1153,8 @@ namespace CarParty.Modes
                 SinceGood = Time.time - flashGood,
                 SinceBad = Time.time - flashBad,
                 SinceShift = Time.time - flashShift,
+                ShiftAt = shifting && !cooling && localStarted && state == GameState.Playing ? ShiftProgress : -1f,
+                LastShift = lastShift,
                 Slide = slideTime > 0f ? Mathf.Clamp01((Time.time - slideStart) / slideTime) : 1f,
                 Trace = trace,
             };
@@ -1342,7 +1377,11 @@ namespace CarParty.Modes
                     if (run.streak % (HitsPerGear + 1) == 0 && run.gear < MaxGear)
                     {
                         run.gear++;
-                        run.power += powerPerKey + run.gear * 18 + Mathf.Min(run.streak, 20) * 2;
+                        // bots time their shifts too: about half perfect
+                        float roll = Random.value;
+                        float grade = roll < 0.5f ? PerfectShift : roll < 0.75f ? EarlyShift : LateShift;
+                        run.power += Mathf.RoundToInt((powerPerKey + run.gear * 18 + Mathf.Min(run.streak, 20) * 2) * grade)
+                                     + (roll < 0.5f ? PerfectShiftBonus : 0);
                         run.window = Mathf.Clamp(run.window * 1.08f, fastestWindow, firstWindow * 0.88f);
                     }
                     else
@@ -1360,10 +1399,10 @@ namespace CarParty.Modes
                     if (run.misses >= lives)
                     {
                         run.misses = 0;
-                        run.power = 0;
-                        run.gear = 1;
+                        run.power /= 2;
+                        run.gear = Mathf.Max(1, run.gear - OverheatGearDrop);
                         run.window = firstWindow;
-                        run.nextAt = now + stallSeconds + run.window * 0.6f;
+                        run.nextAt = now + StallTime + run.window * 0.6f;
                     }
                     else
                     {

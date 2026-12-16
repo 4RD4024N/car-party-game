@@ -19,7 +19,7 @@ namespace CarParty.UI.Hud
         RenderTexture texture;
         PanelSettings settings;
         Material material;
-        VisualElement console, strip, bar, barFill, heatBox;
+        VisualElement console, strip, bar, barFill, barZone, heatBox;
         readonly VisualElement[] tiles = new VisualElement[Tiles];
         readonly Label[] letters = new Label[Tiles];
         readonly Label[] notes = new Label[Tiles];
@@ -134,6 +134,17 @@ namespace CarParty.UI.Hud
             bar = Make(new VisualElement(), "dyno-bar");
             barFill = Make(new VisualElement(), "dyno-bar-fill");
             bar.Add(barFill);
+            // where the shift is perfect: the bar runs down from the right, so the band sits at 1 - the climb's green
+            barZone = Make(new VisualElement(), "dyno-bar-zone");
+            barZone.style.position = Position.Absolute;
+            barZone.style.top = 0;
+            barZone.style.bottom = 0;
+            barZone.style.left = Length.Percent((1f - DynoMode.ShiftGreenTo) * 100f);
+            barZone.style.width = Length.Percent((DynoMode.ShiftGreenTo - DynoMode.ShiftGreenFrom) * 100f);
+            barZone.style.backgroundColor = new Color(0.35f, 1f, 0.45f, 0.35f);
+            barZone.style.borderLeftWidth = barZone.style.borderRightWidth = 4f;
+            barZone.style.borderLeftColor = barZone.style.borderRightColor = new Color(0.45f, 1f, 0.55f, 1f);
+            bar.Add(barZone);
             power = NewLabel("dyno-power");
             bottom.Add(bar);
             bottom.Add(power);
@@ -179,12 +190,24 @@ namespace CarParty.UI.Hud
                 case DynoMode.DynoPhase.Cooling: bigWord = "hud.dyno.overheat"; word = "hud.dyno.cooling"; break;
                 case DynoMode.DynoPhase.Done: bigWord = "hud.dyno.done"; break;
                 default:
-                    if (v.SinceShift < 0.6f) { word = "hud.dyno.shift"; green = true; }
-                    else if (shifting && Mathf.Repeat(Time.time * 4f, 1f) < 0.6f) word = "hud.dyno.shift";
+                    if (v.SinceShift < 0.7f)
+                    {
+                        // how the shift was timed
+                        word = v.LastShift switch
+                        {
+                            DynoMode.ShiftGrade.Perfect => "hud.dyno.shift.perfect",
+                            DynoMode.ShiftGrade.Early => "hud.dyno.shift.early",
+                            DynoMode.ShiftGrade.Late => "hud.dyno.shift.late",
+                            _ => "hud.dyno.shift",
+                        };
+                        green = v.LastShift == DynoMode.ShiftGrade.Perfect;
+                    }
+                    else if (shifting && (InGreen(v.ShiftAt) || Mathf.Repeat(Time.time * 4f, 1f) < 0.6f)) word = "hud.dyno.shift";
                     break;
             }
             Set(status, word != null ? Loc.T(word) : string.Empty);
-            status.EnableInClassList("dyno-status--good", green);
+            status.EnableInClassList("dyno-status--good", green || shifting && InGreen(v.ShiftAt));
+            Show(barZone, shifting);
             Set(big, bigWord != null ? Loc.T(bigWord) : string.Empty);
 
             if (running)
@@ -223,6 +246,8 @@ namespace CarParty.UI.Hud
 
             curve.Set(v.Trace, v.Peak);
         }
+
+        static bool InGreen(float at) => at >= DynoMode.ShiftGreenFrom && at <= DynoMode.ShiftGreenTo;
 
         void OnDestroy()
         {

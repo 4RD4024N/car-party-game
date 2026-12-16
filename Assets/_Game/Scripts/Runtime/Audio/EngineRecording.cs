@@ -179,16 +179,25 @@ namespace CarParty.Audio
                        + Read(row[hi], ref pos[hi], rpm, pitch, outRate) * Mathf.Sin(t);
             }
 
+            /// <summary>Every read position back to a valid place (after a bad sample: a NaN position never recovers)</summary>
+            public void Reset()
+            {
+                for (int i = 0; i < onPos.Length; i++) onPos[i] = 0.0;
+                for (int i = 0; i < offPos.Length; i++) offPos[i] = 0.0;
+            }
+
             static float Read(Loop loop, ref double pos, float rpm, float pitch, float outRate)
             {
                 var s = loop.samples;
                 int n = s.Length;
+                // NaN fails it too: one bad rpm or pitch used to leave the position NaN, every read after it out of range
+                if (!(pos >= 0.0 && pos < n)) pos = 0.0;
                 int i = (int)pos;
                 float f = (float)(pos - i);
                 float x = s[i] + (s[(i + 1) % n] - s[i]) * f;
                 // past the last take the top loop is pitched up, not further than this
                 float speed = Mathf.Clamp(rpm / loop.rpm, 0.4f, 1.5f) * pitch * loop.rate / outRate;
-                pos += speed;
+                if (float.IsFinite(speed) && speed > 0f) pos += speed;
                 if (pos >= n) pos -= n;
                 return x;
             }
