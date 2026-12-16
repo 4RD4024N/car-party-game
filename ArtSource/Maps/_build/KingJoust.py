@@ -85,7 +85,8 @@ def keep_wall(mb):
                 if rnd.random() < 0.45:
                     y = -3.2 + iy * 1.6 + (0.4 if iz % 2 else 0.0) - 0.2
                     z = 1.15 + iz * 0.95
-                    col = rnd.choice((STONE_L, STONE_D, "#8A8A85"))
+                    rnd.choice((STONE_L, STONE_D, "#8A8A85"))  # drawn to keep the stream
+                    col = STONE_L
                     pts = [(s * 0.635, y - 0.55, z), (s * 0.635, y + 0.55, z), (s * 0.635, y + 0.55, z + 0.62), (s * 0.635, y - 0.55, z + 0.62)]
                     mb.face(pts, col, hint=(s, 0, 0))
 
@@ -430,7 +431,8 @@ def land(mb):
         for i in range(n):
             a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
             pts = [land_pt(rings[k], a0), land_pt(rings[k], a1), land_pt(rings[k + 1], a1), land_pt(rings[k + 1], a0)]
-            col = rnd.choice(LAND_FIELDS if k < 5 else LAND_FAR)
+            rnd.choice(LAND_FIELDS if k < 5 else LAND_FAR)  # drawn to keep the stream
+            col = (LAND_FIELDS if k < 5 else LAND_FAR)[0]
             mb.face(pts, col, hint=(0, 0, 1))
     placed = 0
     while placed < 95:

@@ -219,6 +219,7 @@ namespace CarParty.UI
             cam.position = focus + offset;
             cam.LookAt(focus);
             if (!close) cam.position -= cam.right * 4f;
+            Fx.ModeGrading.FocusOn(focus);
         }
 
         void BuildMainMenu()

@@ -42,7 +42,8 @@ def hash01(i, salt=0):
 
 
 def pick(cols, i, salt=0):
-    return cols[int(hash01(i, salt) * len(cols)) % len(cols)]
+    # one colour per surface: the shader breaks it up, not per-face tints
+    return cols[0]
 
 
 def tiled_top(mb, x0, x1, y0, y1, z, nx, ny, cols, salt=0):
@@ -271,7 +272,7 @@ def causeway(mb):
             x0, x1, x2 = sgn * top, sgn * (top + run * 0.45), sgn * (top + run)
             z1 = -0.45
             mb.face([(x0, ya, 0), (x0, yb, 0), (x1, yb, z1), (x1, ya, z1)], pick(ROCK, j, 7 + sgn), hint=(sgn * 0.37, 0, 1))
-            mb.face([(x1, ya, z1), (x1, yb, z1), (x2, yb, -1.0), (x2, ya, -1.0)], ALGAE if j % 3 else ALGAE2, hint=(sgn * 0.37, 0, 1))
+            mb.face([(x1, ya, z1), (x1, yb, z1), (x2, yb, -1.0), (x2, ya, -1.0)], ALGAE, hint=(sgn * 0.37, 0, 1))
 
 
 def street_end(mb):
@@ -280,7 +281,7 @@ def street_end(mb):
     for i in range(n):
         xa, xb = -w / 2 + w * i / n, -w / 2 + w * (i + 1) / n
         mb.face([(xa, run / 2, 0), (xb, run / 2, 0), (xb, run * 0.05, -0.45), (xa, run * 0.05, -0.45)], pick(ROCK, i, 2), hint=(0, 0.37, 1))
-        mb.face([(xa, run * 0.05, -0.45), (xb, run * 0.05, -0.45), (xb, -run / 2, -1), (xa, -run / 2, -1)], ALGAE if i % 2 else ALGAE2, hint=(0, 0.37, 1))
+        mb.face([(xa, run * 0.05, -0.45), (xb, run * 0.05, -0.45), (xb, -run / 2, -1), (xa, -run / 2, -1)], ALGAE, hint=(0, 0.37, 1))
 
 
 def bridge(mb):
@@ -295,7 +296,7 @@ def bridge(mb):
             ya, yb = -L / 2 + L * j / 4, -L / 2 + L * (j + 1) / 4
             x = sgn * 3.7
             mb.face([(x, ya, -0.45), (x, yb, -0.45), (x, yb, -0.75), (x, ya, -0.75)], STAIN, hint=(sgn, 0, 0))
-            mb.face([(x, ya, -0.75), (x, yb, -0.75), (x, yb, zb), (x, ya, zb)], ALGAE if j % 2 else "#45423D", hint=(sgn, 0, 0))
+            mb.face([(x, ya, -0.75), (x, yb, -0.75), (x, yb, zb), (x, ya, zb)], ALGAE, hint=(sgn, 0, 0))
         xc0, xc1 = sorted((sgn * 3.7, sgn * 3.95))
         F.b2(mb, xc0, xc1, -0.6, 0.6, zb, -0.5, "#585C54", skip=("-z", "-x" if sgn > 0 else "+x"))
 
@@ -308,7 +309,7 @@ def quay(mb):
         n = 6
         for j in range(n):
             a0, a1 = -length + 2 * length * j / n, -length + 2 * length * (j + 1) / n
-            for z0, z1, col in ((-0.45, 0.0, "#8A8A85"), (-0.75, -0.45, STAIN), (zb, -0.75, ALGAE if j % 2 else "#45423D")):
+            for z0, z1, col in ((-0.45, 0.0, "#8A8A85"), (-0.75, -0.45, STAIN), (zb, -0.75, ALGAE)):
                 if side == "x":
                     mb.face([(plane, a0, z0), (plane, a1, z0), (plane, a1, z1), (plane, a0, z1)], col, hint=(1 if plane > 0 else -1, 0, 0))
                 else:
@@ -327,7 +328,7 @@ def dam(mb):
             ya, yb = -L / 2 + L * j / ny, -L / 2 + L * (j + 1) / ny
             if abs((ya + yb) / 2) < 5 and 7.5 < (z0 + z1) / 2 < 12.5:
                 pass
-            col = CONC5 if i == 0 else (CONC4 if (i + j * 3) % 5 == 0 else (CONC3 if (i * 2 + j) % 3 else CONC2))
+            col = CONC5 if i == 0 else CONC3
             mb.face([(x_at(z0), ya, z0), (x_at(z0), yb, z0), (x_at(z1), yb, z1), (x_at(z1), ya, z1)], col, hint=(0.9, 0, 0.23))
     for y in (-15.0, -5.0, 5.0, 15.0):
         for sy, (ya, yb) in enumerate(((y - 0.7, y + 0.7),)):

@@ -19,6 +19,7 @@ namespace CarParty.Cars
             car = GetComponent<CarController>();
             input = GetComponent<CarInput>();
             lights = GetComponent<CarLights>();
+            if (lights) lights.HornStyle = Players.PlayerProfile.Horn;
             startPosition = transform.position;
             startRotation = transform.rotation;
         }

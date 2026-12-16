@@ -49,6 +49,12 @@ def pick(j, cols):
     return cols[int(j(0, len(cols) - 0.001))]
 
 
+def same(j, cols):
+    """pick() that still draws its random number, but always gives the list's first colour: one colour per surface, the shader does the rest"""
+    pick(j, cols)
+    return cols[0]
+
+
 def second_uv(mb, name):
     """A second UV set on a part that has no faces yet; the palette's stays the first."""
     layer = mb.bm.loops.layers.uv.new(name)
@@ -216,10 +222,12 @@ def shard(mb, cx, cy, z0, r, h, lean=(0.0, 0.0), n=6, seed=0, cols=BASALT, tip=0
             q = (i + 1) % n
             a, b, c, d = rings[k][i], rings[k][q], rings[k + 1][q], rings[k + 1][i]
             use = base if (base and k == 0) else cols
-            mb.face([a, b, c], pick(j, use), away=mid)
-            mb.face([a, c, d], pick(j, use if j(0, 1) < 0.85 else BASALT_L), away=mid)
+            mb.face([a, b, c], same(j, use), away=mid)
+            use2 = use if j(0, 1) < 0.85 else BASALT_L
+            pick(j, use2)  # drawn to keep the stream
+            mb.face([a, c, d], use[0], away=mid)
     if tip > 0.0:
-        mb.face(rings[-1], pick(j, BASALT_L), hint=(0, 0, 1))
+        mb.face(rings[-1], same(j, BASALT_L), hint=(0, 0, 1))
 
 
 def skirt(mb, r, h, seed):
@@ -231,9 +239,9 @@ def skirt(mb, r, h, seed):
             h * j(0.6, 1.0)) for i in range(n)]
     for i in range(n):
         q = (i + 1) % n
-        mb.face([foot[i], foot[q], top[i]], pick(j, BASALT_D + [SCORCH]), away=(0, 0, 0))
-        mb.face([foot[q], top[q], top[i]], pick(j, BASALT_D + BASALT[:2]), away=(0, 0, 0))
-    mb.face(top, pick(j, BASALT_D), hint=(0, 0, 1))
+        mb.face([foot[i], foot[q], top[i]], same(j, BASALT_D + [SCORCH]), away=(0, 0, 0))
+        mb.face([foot[q], top[q], top[i]], same(j, BASALT_D + BASALT[:2]), away=(0, 0, 0))
+    mb.face(top, same(j, BASALT_D), hint=(0, 0, 1))
 
 
 # SPIRE A, in a 3 m circle, 15 high: one tall leaning blade with lesser ones round its foot
@@ -353,11 +361,11 @@ def crater(mb):
             a, b, c, d = g[k][i], g[k][q], g[k + 1][q], g[k + 1][i]
             cols = BANDS[k]
             if (i + k) % 2:
-                mb.face([a, b, c], pick(j, cols), hint=(0, 0, 1))
-                mb.face([a, c, d], pick(j, cols), hint=(0, 0, 1))
+                mb.face([a, b, c], same(j, cols), hint=(0, 0, 1))
+                mb.face([a, c, d], same(j, cols), hint=(0, 0, 1))
             else:
-                mb.face([a, b, d], pick(j, cols), hint=(0, 0, 1))
-                mb.face([b, c, d], pick(j, cols), hint=(0, 0, 1))
+                mb.face([a, b, d], same(j, cols), hint=(0, 0, 1))
+                mb.face([b, c, d], same(j, cols), hint=(0, 0, 1))
     for n in range(54):
         a = 2 * math.pi * (n + j(0.0, 0.8)) / 54
         r = j(93.8, 97.2)

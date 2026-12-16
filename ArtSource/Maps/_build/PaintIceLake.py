@@ -1051,8 +1051,7 @@ def build_on_ice(root):
         a, b = rings[k], rings[k + 1]
         for i in range(m):
             j = (i + 1) % m
-            r = h2(i, k, 91)
-            col = ROCK[int(r * 4.999)] if k == 0 and h2(i // 2, 3, 92) > 0.45 else SNOW[int(r * 2.999)]
+            col = ROCK[0] if k == 0 else SNOW[0]
             mb.face([a[i], a[j], b[j], b[i]], col, away=(ix, iy, -3.0))
     mb.face(rings[-1], SNOW[0], hint=UP)
     obstacle([q[:2] for q in rings[0]], 3.0)

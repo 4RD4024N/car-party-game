@@ -86,7 +86,8 @@ def rock(mb, rnd, cx, cy, cz, rx, ry, rz, cols, subdiv=1, floor=0.0, rough=0.16)
         q = (pts[a], pts[b], pts[d])
         if all(s[2] <= floor + 1e-6 for s in q):
             continue
-        mb.face(q, rnd.choice(cols), away=c)
+        rnd.choice(cols)  # drawn to keep the stream, one colour per rock
+        mb.face(q, cols[0], away=c)
 
 
 def tube(mb, rings, colf, n=6, cap0=False, cap1=True):
@@ -225,8 +226,9 @@ def fence(mb):
     n = 8
     for i in range(n):
         y0, y1 = -L + 2 * L * i / n, -L + 2 * L * (i + 1) / n
-        col = STONE[rnd.randint(0, 3)]
-        col2 = STONE[rnd.randint(0, 3)]
+        rnd.randint(0, 3)  # drawn to keep the stream
+        rnd.randint(0, 3)
+        col = col2 = STONE[0]
         for s in (-1, 1):
             mb.face([(s * 0.8, y0, -3), (s * 0.8, y1, -3), (s * 0.8, y1, 0.1), (s * 0.8, y0, 0.1)], col, hint=(s, 0, 0))
             mb.face([(s * 0.8, y0, 0.1), (s * 0.8, y1, 0.1), (s * 0.5, y1, 0.6), (s * 0.5, y0, 0.6)], col2, hint=(s, 0, 0.5))
@@ -270,7 +272,7 @@ def gate(mb):
     ring = [(0.5 * math.cos(a), 8.02 + 0.5 * math.sin(a)) for a in ang]
     for k in range(rows):
         a, b = ring[k], ring[(k + 1) % rows]
-        mb.face([(-23.0, a[0], a[1]), (23.0, a[0], a[1]), (23.0, b[0], b[1]), (-23.0, b[0], b[1])], LOG_L if k % 2 else LOG, away=(0, 0, 8.02))
+        mb.face([(-23.0, a[0], a[1]), (23.0, a[0], a[1]), (23.0, b[0], b[1]), (-23.0, b[0], b[1])], LOG, away=(0, 0, 8.02))
     mb.face([(-23.0, r[0], r[1]) for r in ring], LOG_D, hint=(-1, 0, 0))
     mb.face([(23.0, r[0], r[1]) for r in ring], LOG_D, hint=(1, 0, 0))
     F.b2(mb, -9.5, 9.5, -0.22, 0.22, 5.9, 7.6, "#7A5A3C")
@@ -282,7 +284,8 @@ def gate(mb):
     w = 46.0 / n
     for i in range(n):
         x0, x1 = -23.0 + i * w, -23.0 + (i + 1) * w
-        c = HAY[rnd.randint(0, 2)]
+        rnd.randint(0, 2)  # drawn to keep the stream
+        c = HAY[0]
         for s in (-1, 1):
             mb.face([(x0, s * 1.2, 8.75), (x1, s * 1.2, 8.75), (x1, 0, 11.0), (x0, 0, 11.0)], c, hint=(0, s, 0.5))
             mb.face([(x0, s * 1.2, 8.75), (x1, s * 1.2, 8.75), (x1, 0, 8.6), (x0, 0, 8.6)], THATCH_D, hint=(0, 0, -1))
@@ -378,13 +381,15 @@ def ground(mb):
             h = max(Z[(x0, y0)], Z[(x1, y0)], Z[(x1, y1)], Z[(x0, y1)])
             n = _ridge_noise(mx * 2.1, my * 2.1)
             if h > 15:
-                col = RIDGE[rnd.randint(0, 2)]
+                rnd.randint(0, 2)  # drawn to keep the stream
+                col = RIDGE[0]
             elif n > 1.5:
-                col = HAY[1]
+                col = HAY[0]
             elif n < -1.9:
-                col = HAY[3]
+                col = HAY[0]
             else:
-                col = HAY[0] if rnd.random() < 0.72 else HAY[1]
+                rnd.random()
+                col = HAY[0]
             a, b, c, d = (x0, y0, Z[(x0, y0)]), (x1, y0, Z[(x1, y0)]), (x1, y1, Z[(x1, y1)]), (x0, y1, Z[(x0, y1)])
             if abs(a[2] - c[2]) < 1e-4 and abs(b[2] - d[2]) < 1e-4 and abs(a[2] - b[2]) < 1e-4:
                 mb.face([a, b, c, d], col, hint=(0, 0, 1))

@@ -642,11 +642,10 @@ def hills(mb):
             r = R0 + (R1 - R0) * j / m
             # square ring reach at this angle: corners stay as far out as the sides
             P[i][j] = (r * math.cos(t), r * math.sin(t), height(i, j) if 0 < j < m else 0.0)
-    cols = [HILL_A, HILL_B, HILL_C, HILL_D]
+    col = HILL_A
     for i in range(n):
         for j in range(m):
             a, b, c, d = P[i][j], P[(i + 1) % n][j], P[(i + 1) % n][j + 1], P[i][j + 1]
-            col = cols[(i * 3 + j * 5) % 4]
             mb.face([a, b, c], col, hint=(0, 0, 1))
             mb.face([a, c, d], col, hint=(0, 0, 1))
 

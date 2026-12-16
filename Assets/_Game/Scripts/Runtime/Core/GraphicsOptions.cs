@@ -41,12 +41,14 @@ namespace CarParty.Core
                 get => Mathf.Clamp(PlayerPrefs.GetInt(Key, fallback), 0, Options.Length - 1);
                 set
                 {
-                    PlayerPrefs.SetInt(Key, Mathf.Clamp(value, 0, Options.Length - 1));
+                    Store(value);
                     PlayerPrefs.Save();
                     Apply();
                     Changed?.Invoke();
                 }
             }
+
+            internal void Store(int value) => PlayerPrefs.SetInt(Key, Mathf.Clamp(value, 0, Options.Length - 1));
 
             public float Value => Options[Index].Value;
         }
@@ -61,8 +63,19 @@ namespace CarParty.Core
         public static readonly Setting RenderScale = new("gfx.renderscale", "renderScale", 4,
             new Option("%50", 0.5f), new Option("%67", 0.67f), new Option("%75", 0.75f), new Option("%85", 0.85f), new Option("%100", 1f));
 
-        public static readonly Setting AntiAliasing = new("gfx.msaa", "msaa", 0,
-            new Option("gfx.off", 1), new Option("2x", 2), new Option("4x", 4), new Option("8x", 8));
+        // MSAA's sample count, or a post pass: -1 SMAA, -2 temporal (STP when the render scale is under 100%);
+        // the post passes come last so indices saved before them still mean the same
+        public static readonly Setting AntiAliasing = new("gfx.msaa", "msaa", 4,
+            new Option("gfx.off", 1), new Option("MSAA 2x", 2), new Option("MSAA 4x", 4), new Option("MSAA 8x", 8),
+            new Option("SMAA", -1), new Option("TAA", -2));
+
+        /// <summary>The camera's post-process anti-aliasing for the setting (Fx.ModeGrading puts it on the main camera).</summary>
+        public static AntialiasingMode CameraAntialiasing => AntiAliasing.Value switch
+        {
+            -1f => AntialiasingMode.SubpixelMorphologicalAntiAliasing,
+            -2f => AntialiasingMode.TemporalAntiAliasing,
+            _ => AntialiasingMode.None,
+        };
 
         public static readonly Setting Shadows = new("gfx.shadows", "shadows", 3,
             new Option("gfx.off", 0), new Option("gfx.low", 50), new Option("gfx.medium", 100), new Option("gfx.high", 145));
@@ -73,7 +86,54 @@ namespace CarParty.Core
         public static readonly Setting Effects = new("gfx.postfx", "postFx", 1,
             new Option("gfx.off", 0), new Option("gfx.on", 1));
 
-        public static readonly Setting[] All = { FrameCap, VSync, RenderScale, AntiAliasing, Shadows, Detail, Effects };
+        public static readonly Setting Ambient = new("gfx.ssao", "ssao", 1,
+            new Option("gfx.off", 0), new Option("gfx.on", 1));
+
+        /// <summary>Share of the map grass's tufts drawn (see Fx.MapGrass).</summary>
+        public static readonly Setting Grass = new("gfx.grass", "grass", 2,
+            new Option("gfx.off", 0f), new Option("gfx.low", 0.5f), new Option("gfx.high", 1f));
+
+        /// <summary>Mip levels every texture skips: each one quarters texture memory, for machines short of it.</summary>
+        public static readonly Setting Textures = new("gfx.textures", "textures", 0,
+            new Option("gfx.full", 0f), new Option("gfx.half", 1f), new Option("gfx.quarter", 2f));
+
+        public static readonly Setting[] All = { FrameCap, VSync, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, Ambient, Grass };
+
+        public static readonly string[] PresetNames = { "gfx.low", "gfx.medium", "gfx.high", "gfx.ultra" };
+
+        static readonly Setting[] PresetSettings = { RenderScale, AntiAliasing, Shadows, Detail, Effects, Ambient, Grass, Textures };
+
+        // option indices, in PresetSettings' order; the defaults are "high"
+        static readonly int[][] Presets =
+        {
+            new[] { 2, 0, 1, 0, 0, 0, 0, 1 },
+            new[] { 4, 4, 2, 1, 1, 0, 1, 0 },
+            new[] { 4, 4, 3, 2, 1, 1, 2, 0 },
+            new[] { 4, 5, 3, 3, 1, 1, 2, 0 },
+        };
+
+        /// <summary>The preset the settings match now, or -1 when they were set one by one.</summary>
+        public static int Preset
+        {
+            get
+            {
+                for (int p = 0; p < Presets.Length; p++)
+                {
+                    bool same = true;
+                    for (int i = 0; i < PresetSettings.Length && same; i++) same = PresetSettings[i].Index == Presets[p][i];
+                    if (same) return p;
+                }
+                return -1;
+            }
+            set
+            {
+                if (value < 0 || value >= Presets.Length) return;
+                for (int i = 0; i < PresetSettings.Length; i++) PresetSettings[i].Store(Presets[value][i]);
+                PlayerPrefs.Save();
+                Apply();
+                Changed?.Invoke();
+            }
+        }
 
         public static readonly Setting Shake = new("gfx.shake", "camShake", 2,
             new Option("gfx.off", 0f), new Option("gfx.some", 0.5f), new Option("gfx.normal", 1f));
@@ -100,6 +160,8 @@ namespace CarParty.Core
 
         public static event Action Changed;
 
+        static readonly int MapPaintDetailOff = Shader.PropertyToID("_MapPaintDetailOff");
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         public static void Apply()
         {
@@ -111,11 +173,31 @@ namespace CarParty.Core
             QualitySettings.vSyncCount = vsync ? 1 : 0;
             Application.targetFrameRate = vsync || FrameCap.Value <= 0f ? -1 : (int)FrameCap.Value;
             QualitySettings.lodBias = Detail.Value;
+            QualitySettings.globalTextureMipmapLimit = (int)Textures.Value;
+            // low detail drops the map surfaces' detail maps (CarParty/Map Painted)
+            Shader.SetGlobalFloat(MapPaintDetailOff, Detail.Value < 0.8f ? 1f : 0f);
 
             if (!pipeline) return;
             pipeline.renderScale = RenderScale.Value;
-            pipeline.msaaSampleCount = (int)AntiAliasing.Value;
+            pipeline.msaaSampleCount = Mathf.Max(1, (int)AntiAliasing.Value);
+            // temporal and under full size: STP upscales and smooths in one pass
+            pipeline.upscalingFilter = AntiAliasing.Value < -1.5f && RenderScale.Value < 0.99f
+                ? UpscalingFilterSelection.STP : UpscalingFilterSelection.Auto;
             pipeline.shadowDistance = Shadows.Value;
+            bool occlusion = Ambient.Value > 0f;
+            foreach (var feature in AmbientOcclusion(pipeline)) feature.SetActive(occlusion);
+        }
+
+        static System.Collections.Generic.IEnumerable<ScriptableRendererFeature> AmbientOcclusion(UniversalRenderPipelineAsset pipeline)
+        {
+            var found = new System.Collections.Generic.List<ScriptableRendererFeature>();
+            foreach (var data in pipeline.rendererDataList)
+            {
+                if (!data) continue;
+                foreach (var feature in data.rendererFeatures)
+                    if (feature is ScreenSpaceAmbientOcclusion) found.Add(feature);
+            }
+            return found;
         }
 
 #if UNITY_EDITOR
@@ -123,7 +205,9 @@ namespace CarParty.Core
         static bool remembering;
         static UniversalRenderPipelineAsset remembered;
         static float originalScale, originalShadows, originalLodBias;
-        static int originalMsaa, originalVSync;
+        static UpscalingFilterSelection originalUpscaling;
+        static int originalMsaa, originalVSync, originalMipLimit;
+        static readonly System.Collections.Generic.List<(ScriptableRendererFeature feature, bool active)> originalFeatures = new();
 
         static void Remember(UniversalRenderPipelineAsset pipeline)
         {
@@ -132,12 +216,15 @@ namespace CarParty.Core
             remembering = true;
             originalVSync = QualitySettings.vSyncCount;
             originalLodBias = QualitySettings.lodBias;
+            originalMipLimit = QualitySettings.globalTextureMipmapLimit;
             remembered = pipeline;
             if (pipeline)
             {
                 originalScale = pipeline.renderScale;
                 originalMsaa = pipeline.msaaSampleCount;
+                originalUpscaling = pipeline.upscalingFilter;
                 originalShadows = pipeline.shadowDistance;
+                foreach (var feature in AmbientOcclusion(pipeline)) originalFeatures.Add((feature, feature.isActive));
             }
             Application.quitting -= Restore;
             Application.quitting += Restore;
@@ -149,12 +236,17 @@ namespace CarParty.Core
             remembering = false;
             QualitySettings.vSyncCount = originalVSync;
             QualitySettings.lodBias = originalLodBias;
+            QualitySettings.globalTextureMipmapLimit = originalMipLimit;
             if (remembered)
             {
                 remembered.renderScale = originalScale;
                 remembered.msaaSampleCount = originalMsaa;
+                remembered.upscalingFilter = originalUpscaling;
                 remembered.shadowDistance = originalShadows;
             }
+            foreach (var (feature, active) in originalFeatures)
+                if (feature) feature.SetActive(active);
+            originalFeatures.Clear();
             remembered = null;
         }
 #else

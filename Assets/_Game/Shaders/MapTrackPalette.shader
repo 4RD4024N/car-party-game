@@ -26,6 +26,13 @@ Shader "CarParty/Map Track Palette"
         _Mottle ("Paint's slow shade", Range(0, 0.2)) = 0.05
         _Smoothness ("Paint smoothness", Range(0, 1)) = 0.28
         _DetailFar ("Fine detail gone by (m)", Float) = 26
+        _CellDetail ("Detail maps on painted cells (Art/MapPaint)", Range(0, 1)) = 0
+        [NoScaleOffset] _ConcreteMap ("Concrete detail", 2D) = "grey" {}
+        [NoScaleOffset] _BrickMap ("Brick detail", 2D) = "grey" {}
+        [NoScaleOffset] _WoodMap ("Wood detail", 2D) = "grey" {}
+        [NoScaleOffset] _MetalMap ("Metal detail", 2D) = "grey" {}
+        [NoScaleOffset] _CorrugatedMap ("Corrugated detail", 2D) = "grey" {}
+        [NoScaleOffset] _StoneMap ("Stone detail", 2D) = "grey" {}
     }
 
     SubShader
@@ -39,11 +46,18 @@ Shader "CarParty/Map Track Palette"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor, _Asphalt, _AsphaltAged, _GrassLush, _GrassDry, _GrassDark, _FlowerColor, _DirtColor, _RockColor, _RockDark;
-            float _Drift, _Patches, _Grain, _Grass, _DryAmount, _Flowers, _Mottle, _Smoothness, _DetailFar;
+            float _Drift, _Patches, _Grain, _Grass, _DryAmount, _Flowers, _Mottle, _Smoothness, _DetailFar, _CellDetail;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_SurfaceIds);
+        TEXTURE2D(_ConcreteMap); SAMPLER(sampler_ConcreteMap);
+        TEXTURE2D(_BrickMap);
+        TEXTURE2D(_WoodMap);
+        TEXTURE2D(_MetalMap);
+        TEXTURE2D(_CorrugatedMap);
+        TEXTURE2D(_StoneMap);
+        float _MapPaintDetailOff;
 
         // the race terrain's rock beds and snow are not drawn here
         #define _Strata 0.0
@@ -64,6 +78,7 @@ Shader "CarParty/Map Track Palette"
             #pragma target 3.5
             #pragma vertex RaceVert
             #pragma fragment Frag
+            #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
@@ -71,6 +86,49 @@ Shader "CarParty/Map Track Palette"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
+
+            // a painted cell's detail map by its surface (surfaces.json order plus one), from three sides in world metres
+            half3 CellDetail(float kind, float3 p, float3 pdx, float3 pdy, float3 n, out float strength)
+            {
+                // 3 brick, 4-5 concrete, 6 dirt, 9 gravel, 10 hay, 12 ice, 13 corrugated, 14-15 metal, 16 plaster, 17 plastic, 18 cliff, 20 sand, 21 stone, 23 wood
+                float tile = 2.0;
+                int map = -1;
+                strength = 0.6;
+                if (kind > 2.5 && kind < 3.5) { map = 1; strength = 0.8; }
+                else if ((kind > 3.5 && kind < 5.5) || (kind > 15.5 && kind < 16.5)) { map = 0; tile = 3.0; }
+                else if (kind > 12.5 && kind < 13.5) { map = 4; strength = 0.7; }
+                else if (kind > 13.5 && kind < 15.5) { map = 3; strength = 0.55; }
+                else if ((kind > 17.5 && kind < 18.5) || (kind > 20.5 && kind < 21.5)) { map = 5; tile = 3.0; strength = 0.7; }
+                else if (kind > 22.5 && kind < 23.5) { map = 2; tile = 1.6; strength = 0.75; }
+                // bare ground (dirt, gravel, sand): the concrete's grain, larger
+                else if ((kind > 5.5 && kind < 6.5) || (kind > 8.5 && kind < 9.5) || (kind > 19.5 && kind < 20.5)) { map = 0; tile = 5.0; strength = 0.75; }
+                // hay as coarse fibres, ice and plastic only faintly grained
+                else if (kind > 9.5 && kind < 10.5) { map = 2; tile = 0.9; strength = 0.6; }
+                else if (kind > 11.5 && kind < 12.5) { map = 0; tile = 6.0; strength = 0.3; }
+                else if (kind > 16.5 && kind < 17.5) { map = 0; tile = 4.0; strength = 0.25; }
+                if (map < 0) { strength = 0; return 0.5; }
+
+                float3 w = pow(abs(n), 4.0);
+                w /= max(w.x + w.y + w.z, 1e-4);
+                float3 q = p / tile;
+                float3 dx = pdx / tile, dy = pdy / tile;
+                float2 uv[3] = { q.zy, q.xz, q.xy };
+                float2 gx[3] = { dx.zy, dx.xz, dx.xy };
+                float2 gy[3] = { dy.zy, dy.xz, dy.xy };
+                half3 d = 0;
+                [unroll] for (int i = 0; i < 3; i++)
+                {
+                    half3 t;
+                    if (map == 0) t = SAMPLE_TEXTURE2D_GRAD(_ConcreteMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
+                    else if (map == 1) t = SAMPLE_TEXTURE2D_GRAD(_BrickMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
+                    else if (map == 2) t = SAMPLE_TEXTURE2D_GRAD(_WoodMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
+                    else if (map == 3) t = SAMPLE_TEXTURE2D_GRAD(_MetalMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
+                    else if (map == 4) t = SAMPLE_TEXTURE2D_GRAD(_CorrugatedMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
+                    else t = SAMPLE_TEXTURE2D_GRAD(_StoneMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
+                    d += t * w[i];
+                }
+                return d;
+            }
 
             half4 Frag(RaceVaryings input) : SV_Target
             {
@@ -80,6 +138,7 @@ Shader "CarParty/Map Track Palette"
                 float2 uv = input.uv.xy;
 
                 float fp = RaceFootprint(p);
+                float3 pdx = ddx(p), pdy = ddy(p);
                 float fine = RaceKeep(fp, 0.1) * RaceNear(p, _DetailFar);
                 float mid = RaceKeep(fp, 1.2);
 
@@ -124,6 +183,14 @@ Shader "CarParty/Map Track Palette"
                     albedo = RaceGrassColour(w, fine, mid, hg) * tone;
                     smoothness = 0.1;
                 }
+                else if (_CellDetail > 0.01 && _MapPaintDetailOff < 0.5)
+                {
+                    float kindStrength;
+                    half3 d = CellDetail(id.r, p, pdx, pdy, n, kindStrength);
+                    float s = kindStrength * _CellDetail * RaceNear(p, 70.0) * lerp(1.0, 0.45, up);
+                    albedo *= (1.0 + (d.r - 0.5) * 1.6 * s) * lerp(1.0, saturate(d.g * 1.5), s * 0.6);
+                    smoothness = saturate(smoothness + (d.b - 0.5) * 0.6 * s);
+                }
 
                 half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, 0, (half)smoothness, 1);
                 return half4(colour, 1);
@@ -142,6 +209,7 @@ Shader "CarParty/Map Track Palette"
             HLSLPROGRAM
             #pragma vertex RaceShadowVert
             #pragma fragment RaceShadowFrag
+            #pragma multi_compile_instancing
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             ENDHLSL
         }
@@ -156,6 +224,7 @@ Shader "CarParty/Map Track Palette"
             HLSLPROGRAM
             #pragma vertex RaceDepthVert
             #pragma fragment RaceDepthFrag
+            #pragma multi_compile_instancing
             ENDHLSL
         }
 
@@ -168,6 +237,7 @@ Shader "CarParty/Map Track Palette"
             HLSLPROGRAM
             #pragma vertex RaceDepthVert
             #pragma fragment RaceNormalsFrag
+            #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             ENDHLSL
         }

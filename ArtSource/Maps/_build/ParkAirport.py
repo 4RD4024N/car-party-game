@@ -405,9 +405,13 @@ def build_floor(root):
             cell = clip_rect(outer, xs[i], xs[i + 1], ys[j], ys[j + 1])
             if len(cell) < 3: continue
             zone = xs[i] >= -ZX and xs[i + 1] <= ZX and ys[j] >= ZY0 and ys[j + 1] <= ZY1
-            if ys[j] >= ZY1: col = (C_CONC_A, C_CONC_B)[(i + j) % 2]
-            elif zone: col = RND.choice(C_ZONE)
-            else: col = RND.choice(C_ASPHALT)
+            if ys[j] >= ZY1: col = C_CONC_A
+            elif zone:
+                RND.choice(C_ZONE)  # drawn to keep the stream
+                col = C_ZONE[0]
+            else:
+                RND.choice(C_ASPHALT)  # drawn to keep the stream
+                col = C_ASPHALT[0]
             mb.face([(x, y, 0.0) for x, y in cell], col, hint=UP)
     n = len(outer)
     for i in range(n):
@@ -573,8 +577,8 @@ def build_walls(root):
             q0 = (oa[0] + (ob[0] - oa[0]) * t0, oa[1] + (ob[1] - oa[1]) * t0)
             q1 = (oa[0] + (ob[0] - oa[0]) * t1, oa[1] + (ob[1] - oa[1]) * t1)
             hin, hout = (nx, ny, 0), (-nx, -ny, 0)
-            mb.face([(p0[0], p0[1], 0), (p1[0], p1[1], 0), (p1[0], p1[1], 0.9), (p0[0], p0[1], 0.9)], (CONC, C_CONC_A)[cnt % 2], hint=hin)
-            mb.face([(p0[0], p0[1], 0.9), (p1[0], p1[1], 0.9), (p1[0], p1[1], WALL_H), (p0[0], p0[1], WALL_H)], (STEEL, "8A8D92")[cnt % 2], hint=hin)
+            mb.face([(p0[0], p0[1], 0), (p1[0], p1[1], 0), (p1[0], p1[1], 0.9), (p0[0], p0[1], 0.9)], CONC, hint=hin)
+            mb.face([(p0[0], p0[1], 0.9), (p1[0], p1[1], 0.9), (p1[0], p1[1], WALL_H), (p0[0], p0[1], WALL_H)], STEEL, hint=hin)
             mb.face([(q0[0], q0[1], 0), (q1[0], q1[1], 0), (q1[0], q1[1], WALL_H), (q0[0], q0[1], WALL_H)], STEEL, hint=hout)
             mb.face([(p0[0], p0[1], WALL_H), (p1[0], p1[1], WALL_H), (q1[0], q1[1], WALL_H), (q0[0], q0[1], WALL_H)], STEEL_DK, hint=UP)
             m0 = ((p0[0] + q0[0]) / 2, (p0[1] + q0[1]) / 2)
@@ -795,8 +799,8 @@ def build_walk(root):
     for i in range(len(xs) - 1):
         a, b = xs[i], xs[i + 1]
         solid.face([(a, y0 - WALK_LIP, 0.0), (b, y0 - WALK_LIP, 0.0), (b, y0, WALK_H), (a, y0, WALK_H)], CURB, hint=UP)
-        solid.face([(a, y0, WALK_H), (b, y0, WALK_H), (b, y0 + 1.1, WALK_H), (a, y0 + 1.1, WALK_H)], ("B9B8B0", CURB)[i % 2], hint=UP)
-        solid.face([(a, y0 + 1.1, WALK_H), (b, y0 + 1.1, WALK_H), (b, y1, WALK_H), (a, y1, WALK_H)], (PAVE, "D0CFC8")[i % 2], hint=UP)
+        solid.face([(a, y0, WALK_H), (b, y0, WALK_H), (b, y0 + 1.1, WALK_H), (a, y0 + 1.1, WALK_H)], CURB, hint=UP)
+        solid.face([(a, y0 + 1.1, WALK_H), (b, y0 + 1.1, WALK_H), (b, y1, WALK_H), (a, y1, WALK_H)], PAVE, hint=UP)
     for x, y in STRUTS:
         box(solid, x - 0.3, x + 0.3, y - 0.3, y + 0.3, WALK_H, WALK_H + 0.45, CONC_D, top=STEEL_DK, skip=("-z",))
         beam(solid, (x, y, WALK_H + 0.45), (x, 50.2, 8.55), 0.2, WHITE)
@@ -873,7 +877,7 @@ def build_terminal(root):
         for j in range(len(ROOF_YS) - 1):
             ya, yb = ROOF_YS[j], ROOF_YS[j + 1]
             q = [(a, ya, top(a, ya)), (b, ya, top(b, ya)), (b, yb, top(b, yb)), (a, yb, top(a, yb))]
-            roof.face(q, (WHITE, "E6E6EA")[(i + j) % 2], hint=UP)
+            roof.face(q, WHITE, hint=UP)
             t = 0.35 if j == 0 else 0.55
             t2 = 0.55
             roof.face([(a, ya, top(a, ya) - t), (b, ya, top(b, ya) - t), (b, yb, top(b, yb) - t2), (a, yb, top(a, yb) - t2)], STEEL_LT, hint=DOWN)
@@ -917,7 +921,7 @@ def build_tower(root):
         a, b = ring(r0, z0), ring(r1, z1)
         for i in range(n):
             j = (i + 1) % n
-            m.face([a[i], a[j], b[j], b[i]], cols[i % len(cols)], away=(x, y, (z0 + z1) / 2))
+            m.face([a[i], a[j], b[j], b[i]], cols[0], away=(x, y, (z0 + z1) / 2))
     band(3.6, GROUND_Z, 3.2, 3.0, (CONC, C_CONC_A))
     band(3.2, 3.0, 2.6, 29.0, (WHITE, "E6E6EA"))
     band(2.6, 29.0, 5.4, 32.0, ("D9D9D3", "C9CDD2"))
@@ -1192,7 +1196,7 @@ def build_outside(root):
         prof = [(-w / 2 + w * k / n, h + (h * 0.45) * math.sin(math.pi * k / n)) for k in range(n + 1)]
         for k in range(n):
             (a, za), (b, zb) = prof[k], prof[k + 1]
-            mb.face([(hx - d / 2, hy + a, za), (hx + d / 2, hy + a, za), (hx + d / 2, hy + b, zb), (hx - d / 2, hy + b, zb)], ("C9CDD2", "B6BDC4")[k % 2], hint=UP)
+            mb.face([(hx - d / 2, hy + a, za), (hx + d / 2, hy + a, za), (hx + d / 2, hy + b, zb), (hx - d / 2, hy + b, zb)], "C9CDD2", hint=UP)
         for fx, sn in ((hx - d / 2, -1), (hx + d / 2, 1)):
             mb.face([(fx, hy + a, z) for a, z in prof] + [(fx, hy + w / 2, GROUND_Z), (fx, hy - w / 2, GROUND_Z)], "D9D9D3", hint=(sn, 0, 0))
         for y, sn in ((hy - w / 2, -1), (hy + w / 2, 1)):

@@ -110,8 +110,8 @@ def leaf_sack(mb, cx, cy, z, rot):
 
 
 def sheet(i, rng, cols, rust):
-    if rust and rng.random() < rust:
-        return RUST
+    if rust:
+        rng.random()  # drawn to keep the stream: no rust speckle on the sheets
     return cols[i % 2]
 
 
@@ -196,7 +196,7 @@ def serender(mb):
     for side in ("+y", "-y", "+x", "-x"):
         plane = bw if side[0] == "+" else -bw
         for i in range(5):
-            wq(mb, side, plane, -bw + 0.5 * i, -bw + 0.5 * (i + 1), zf, zt, rng.choice((PLANK, PLANK, BATTEN, PLANK_L)))
+            wq(mb, side, plane, -bw + 0.5 * i, -bw + 0.5 * (i + 1), zf, zt, (rng.choice((PLANK, PLANK, BATTEN, PLANK_L)), PLANK)[1])
     for sx in (-1, 1):
         for sy in (-1, 1):
             xa, xb = sorted((sx * (bw - 0.12), sx * (bw + 0.05)))
@@ -357,10 +357,14 @@ def bridge(mb):
             for s in (-1, 1):
                 key = (s, k, (i + k % 2) // 2)
                 if key not in blocks:
-                    blocks[key] = MOSS[1] if k == 0 and rng.random() < 0.35 else rng.choice((STONE, STONE, STONE, STONE_D, STONE_L))
+                    # one stone colour for the whole wall; the draws stay to keep the stream
+                    if not (k == 0 and rng.random() < 0.35):
+                        rng.choice((STONE, STONE, STONE, STONE_D, STONE_L))
+                    blocks[key] = STONE
                 mb.face([(s * HW, q[0], q[1]) for q in p], blocks[key], hint=(s, 0, 0))
         for s in (-1, 1):
-            cop = MOSS[2] if rng.random() < 0.14 else STONE_L
+            rng.random()  # drawn to keep the stream
+            cop = STONE_L
             mb.face([(s * HW, ya, da + 0.7), (s * HW, yb, db + 0.7), (s * PX, yb, db + 0.7), (s * PX, ya, da + 0.7)], STONE_D, hint=(0, 0, -1))
             mb.face([(s * PX, ya, da + 0.7), (s * PX, yb, db + 0.7), (s * PX, yb, db + 0.9), (s * PX, ya, da + 0.9)], STONE_L, hint=(s, 0, 0))
             mb.face([(s * IN, ya, da + 0.9), (s * IN, yb, db + 0.9), (s * PX, yb, db + 0.9), (s * PX, ya, da + 0.9)], cop, hint=UP)
@@ -396,15 +400,23 @@ def bridge(mb):
 
 
 def wall_col(i, rng):
+    # one colour per strip of the profile; the draws stay to keep the stream
     if i == 0:
-        return rng.choice(MOSS[:2]) if rng.random() < 0.3 else CONC_D[1]
+        if rng.random() < 0.3:
+            rng.choice(MOSS[:2])
+        return CONC_D[1]
     if i == 1:
-        return rng.choice(CONC)
+        rng.choice(CONC)
+        return CONC[0]
     if i == 2:
-        return rng.choice(MOSS) if rng.random() < 0.45 else rng.choice(CONC)
+        rng.choice(MOSS) if rng.random() < 0.45 else rng.choice(CONC)
+        return CONC[0]
     if i in (3, 4):
-        return rng.choice(MOSS[:3]) if rng.random() < 0.55 else CONC_D[0]
-    return CONC_D[rng.randrange(2)]
+        if rng.random() < 0.55:
+            rng.choice(MOSS[:3])
+        return CONC_D[0]
+    rng.randrange(2)
+    return CONC_D[0]
 
 
 def wall_run(mb, xf, ta, tb, rng, col=None):

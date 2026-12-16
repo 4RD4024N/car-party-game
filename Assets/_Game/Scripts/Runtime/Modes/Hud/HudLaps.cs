@@ -8,6 +8,10 @@ namespace CarParty.Modes.Hud
         /// <summary>False: no lap clock here at all.</summary>
         public bool On;
         public float Running;
+        /// <summary>The lap under way went off the track and will not count.</summary>
+        public bool RunningInvalid;
+        /// <summary>A lap the line just deleted for going off the track (s); -1 when none.</summary>
+        public float Deleted;
         public float Last;
         public float Best;
         public NetworkPlayer Ahead, Behind;
@@ -18,7 +22,8 @@ namespace CarParty.Modes.Hud
         public void Clear()
         {
             On = false;
-            Running = Last = Best = AheadGap = BehindGap = -1f;
+            Running = Last = Best = Deleted = AheadGap = BehindGap = -1f;
+            RunningInvalid = false;
             Ahead = Behind = null;
         }
 

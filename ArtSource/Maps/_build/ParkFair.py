@@ -379,12 +379,12 @@ def build_floor(root):
         for q in range(4):
             P, Q = ring_pts(r0, q), ring_pts(r1, q)
             for i in range(NQ):
-                c = cols[BAND[k]][i % 2]
+                c = cols[BAND[k]][0]
                 mb.face([(P[i][0], P[i][1], 0), (P[i + 1][0], P[i + 1][1], 0), (Q[i + 1][0], Q[i + 1][1], 0), (Q[i][0], Q[i][1], 0)], c, hint=UP)
             # the road through this band (the innermost ring of bays goes all round, no road)
             Pp, Qp = ring_pts(r0, (q - 1) % 4), ring_pts(r1, (q - 1) % 4)
             kind = "grass" if k == 0 else "ballast" if BAND[k] == "ballast" else "gravel"
-            mb.face([(Pp[NQ][0], Pp[NQ][1], 0), (P[0][0], P[0][1], 0), (Q[0][0], Q[0][1], 0), (Qp[NQ][0], Qp[NQ][1], 0)], cols[kind][(q + k) % 2], hint=UP)
+            mb.face([(Pp[NQ][0], Pp[NQ][1], 0), (P[0][0], P[0][1], 0), (Q[0][0], Q[0][1], 0), (Qp[NQ][0], Qp[NQ][1], 0)], cols[kind][0], hint=UP)
     loop = [p for q in range(4) for p in ring_pts(RINGS[0], q)]
     mb.face([(x, y, 0) for x, y in loop], GRASS[0], hint=UP)
     rim = [p for q in range(4) for p in ring_pts(RINGS[-1], q)]

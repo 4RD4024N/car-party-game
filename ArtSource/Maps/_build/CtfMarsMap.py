@@ -292,23 +292,16 @@ def ground_colour(x, y, z, nz, seam_x):
             j = sum(1 for s in seam_x if s < a)
             return METAL[0] if j % 2 else METAL[2]
         if y < -24.0 and a < RAMP_A1:
-            return ("9A5A3C", "B07A45", "AD5233")[int(r * 2.999)]
-        v = fbm(a / 9.0, y / 9.0, 17) + 0.5 * (r - 0.5)
-        return CAP[0] if v > 0.22 else CAP[1] if v > -0.12 else "C66A3D" if v > -0.42 else CAP[2]
+            return "9A5A3C"
+        return CAP[0]
     rn = math.hypot(x, y) / crater_w(x, y)
     if rn < CR[0][0] + 0.4:
-        streak = h2(int(math.atan2(y, a) * 9.0) + 50, int(rn / 3.0), 6)
-        return SCORCH[int(streak * 2.999)] if rn < 7.0 or streak > 0.45 else SCORCH[3]
+        return SCORCH[0] if rn < 7.0 else SCORCH[3]
     if rn < CR[2][0]:
-        return (DUST_DK + ["8F4230"])[int(r * 3.999)]
+        return DUST_DK[0]
     if rn < CR[3][0]:
-        return ("C48D55", "C46A45", "C66A3D")[int(r * 2.999)]
-    v = fbm(a / 11.0, y / 11.0, 23)
-    if v > 0.34:
-        return CAP[int(r * 1.999)]
-    if v < -0.38:
-        return DUST_DK[int(r * 2.999)]
-    return DUST[int(r * 3.999)]
+        return "C48D55"
+    return DUST[0]
 
 # the canyon wall off the outline, and the land beyond
 
@@ -344,11 +337,8 @@ def build_cliff(root):
             j = (i + 1) % n
             q = [rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]]
             cx, cy = sum(p[0] for p in q) / 4, sum(p[1] for p in q) / 4
-            # a layer keeps its colour along the wall, changing tone in long stretches; a stray block here and there
-            tone = vnoise(cx / 13.0, cy / 13.0, 40 + k)
-            col = CLIFF_COL[k][0 if tone < 0.55 else 1]
-            if h2(i, k, 5) < 0.07:
-                col = CLIFF_COL[(k + 1) % len(CLIFF_COL)][0]
+            # a layer keeps one colour along the wall
+            col = CLIFF_COL[k][0]
             tris = ((q[0], q[1], q[2]), (q[0], q[2], q[3])) if (i + k) % 2 else ((q[0], q[1], q[3]), (q[1], q[2], q[3]))
             for t in tris:
                 mb.face(t, col, hint=(OUT_N[i][0] * -1.0, OUT_N[i][1] * -1.0, 0.6))
@@ -404,8 +394,7 @@ def build_far_land(root):
         if abs(nrm.z) < 0.86:
             col = strata(c.z, c.x, c.y)
         else:
-            v = fbm(c.x / 34.0, c.y / 34.0, 19) + 0.16 * (r - 0.5)
-            col = CAP[0] if v > 0.42 else DUST[0] if v > 0.12 else DUST[1] if v > -0.14 else DUST[2] if v > -0.4 else DUST_DK[0]
+            col = DUST[0]
         if mb.face(tri, col, hint=UP):
             n_tri += 1
     return mb.build("DECO_%s_terrain" % N_, parent=root), n_tri

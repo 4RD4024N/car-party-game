@@ -892,7 +892,7 @@ def rock_boulder(mb, rnd, cx, cy, cz, rx, ry, rz, col="#8D8478", col_top="#4F7A4
     for i in range(n):
         j = (i + 1) % n
         mb.face([r_bot[i], r_bot[j], r_mid[j], r_mid[i]], col, away=(cx, cy, cz))
-        mb.face([r_mid[i], r_mid[j], r_top[j], r_top[i]], "#7D746A" if i % 2 else col, away=(cx, cy, cz))
+        mb.face([r_mid[i], r_mid[j], r_top[j], r_top[i]], col, away=(cx, cy, cz))
         mb.face([r_top[i], r_top[j], peak], col_top, away=(cx, cy, cz))
 
 
@@ -929,14 +929,12 @@ def karst_peak(mb, rnd, cx, cy, z0, H, R, is_shoulder=False):
     apex = (cx + lean_x, cy + lean_y, z0 + H)
     for s in range(len(rings) - 1):
         col = strata[s][2]
-        col_alt = strata[min(s + 1, len(strata) - 1)][2]
         for i in range(n):
             j = (i + 1) % n
-            c_use = col if (i + s) % 3 != 0 else col_alt
-            mb.face([rings[s][i], rings[s][j], rings[s + 1][j], rings[s + 1][i]], c_use, away=(cx, cy, z0 + H * strata[s][0]))
+            mb.face([rings[s][i], rings[s][j], rings[s + 1][j], rings[s + 1][i]], col, away=(cx, cy, z0 + H * strata[s][0]))
     for i in range(n):
         j = (i + 1) % n
-        mb.face([rings[-1][i], rings[-1][j], apex], "#4A7E3C" if i % 2 else "#387236", away=(cx, cy, z0 + H * 0.85))
+        mb.face([rings[-1][i], rings[-1][j], apex], "#4A7E3C", away=(cx, cy, z0 + H * 0.85))
 
 
 def floating_shrine(mb):

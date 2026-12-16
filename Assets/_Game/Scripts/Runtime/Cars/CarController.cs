@@ -29,6 +29,7 @@ namespace CarParty.Cars
             public bool driven = true;
 
             [NonSerialized] public bool grounded;
+            [NonSerialized] public bool lost;                     // torn off in a crash (CarDamage): the hub drags on the road
             [NonSerialized] public float suspensionLength;
             [NonSerialized] public float spin;
             [NonSerialized] public float rollingSpeed;

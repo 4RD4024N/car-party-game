@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 480429763628884996}
   - component: {fileID: 4406637468808974411}
   - component: {fileID: 7354750502905128351}
+  - component: {fileID: 5992750456479653930}
   m_Layer: 0
   m_Name: SpleefGreenhousePalm
   m_TagString: Untagged
@@ -90,3 +91,23 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!205 &5992750456479653930
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1109379771904186342}
+  serializedVersion: 3
+  m_LocalReferencePoint: {x: 0.45732737, y: 0, z: 0.2300663}
+  m_Size: 14.6
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.004329005
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 7354750502905128351}
+  m_Enabled: 1
+  m_GlobalIlluminationLOD: 0

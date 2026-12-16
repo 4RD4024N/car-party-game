@@ -319,7 +319,9 @@ def farm_floor(mb):
         x, y = j(-65 + r * 1.3, 65 - r * 1.3), j(-49 + r * 1.3, 49 - r * 1.3)
         if (x / 58) ** 2 + (y / 42) ** 2 < 1:
             continue
-        dk.flat(blob(x, y, r, 7, j, rot=j(0, 1)), 0.951, D["grass_l"] if j(0, 1) < 0.6 else D["grass_d"])
+        poly = blob(x, y, r, 7, j, rot=j(0, 1))
+        j(0, 1)  # drawn to keep the stream
+        dk.flat(poly, 0.951, D["grass_l"])
 
     def wob(ph, amp):
         return lambda a: 1 + amp * math.sin(5 * a + ph) + amp * 0.7 * math.sin(9 * a + 2 * ph)
@@ -332,7 +334,8 @@ def farm_floor(mb):
     for _ in range(30):
         a, k = j(0, 2 * math.pi), j(0, 0.8)
         x, y = 50 * k * math.cos(a), 34 * k * math.sin(a)
-        col = [D["mud2"], D["mud3"], D["mudl"], D["mud2"]][int(j(0, 3.99))]
+        j(0, 3.99)  # drawn to keep the stream
+        col = D["mud2"]
         dk.flat(blob(x, y, j(2.5, 7), 9, j, sx=j(0.8, 1.6), rot=j(0, 3)), 0.964, col)
     for s, ph in ((0.38, 0.0), (0.6, 0.7), (0.8, 1.9)):
         for off in (-0.85, 0.85):
@@ -373,12 +376,15 @@ def farm_floor(mb):
         dk.flat(blob(x, y, r, 9, j, sx=sx, rot=rot), 0.993, D["puddle"])
     for _ in range(22):
         a, k = j(0, 2 * math.pi), j(0.2, 1.08)
-        dk.flat(blob(52 * k * math.cos(a), 36 * k * math.sin(a), j(0.6, 1.5), 6, j, rot=j(0, 1)), 0.99,
-             D["hay_d"] if j(0, 1) < 0.5 else D["hay_dd"])
+        poly = blob(52 * k * math.cos(a), 36 * k * math.sin(a), j(0.6, 1.5), 6, j, rot=j(0, 1))
+        j(0, 1)  # drawn to keep the stream
+        dk.flat(poly, 0.99, D["hay_d"])
     for _ in range(170):
         a, k = j(0, 2 * math.pi), j(0.1, 1.12)
         x, y = 52 * k * math.cos(a), 36 * k * math.sin(a)
-        dk.flat(rect(x, y, j(0.8, 1.8), 0.14, j(0, math.pi)), 1.0, D["hay"] if j(0, 1) < 0.6 else D["hay_l"])
+        poly = rect(x, y, j(0.8, 1.8), 0.14, j(0, math.pi))
+        j(0, 1)  # drawn to keep the stream
+        dk.flat(poly, 1.0, D["hay"])
     dk.flush(mb)
 
 
@@ -735,7 +741,8 @@ def dock_floor(mb):
         x, y = j(-60, 60), j(-44, 44)
         pr = rect(x, y, j(3, 12), j(2, 8), j(-0.1, 0.1))
         parts = [A.clip_poly(pr, 1, 39.5, False), A.clip_poly(pr, 1, 46.5, True)]  # the ballast hides the middle
-        dk.add([q for q in parts if len(q) >= 3], D["asph2"] if j(0, 1) < 0.7 else D["asph3"], 0.951)
+        j(0, 1)  # drawn to keep the stream
+        dk.add([q for q in parts if len(q) >= 3], D["asph2"], 0.951)
     x = -65
     while x < 65:
         for (y0, y1) in ((-49, -43), (-43, -37.5)):
@@ -1104,7 +1111,9 @@ def city_floor(mb):
     dk = Deck(0.95, top=0.97 + 0.0004 * 39)  # every decal in painting order; the old peak keeps the raw height
     for _ in range(46):
         x, y = j(-19, 19), j(-212, 212)
-        dk.flat(rect(x, y, j(2, 7), j(3, 14)), 0.952, D["worn"] if j(0, 1) < 0.5 else D["c_asph2"])
+        poly = rect(x, y, j(2, 7), j(3, 14))
+        j(0, 1)  # drawn to keep the stream
+        dk.flat(poly, 0.952, D["worn"])
     dk.flat([(-1.5, -215), (1.5, -215), (1.5, 215), (-1.5, 215)], 0.956, D["c_asph2"])  # tram strip, under the crossings
     for y in (-160, -80, 0, 80, 160):
         x = -20.4
@@ -1381,8 +1390,9 @@ def site_floor(mb):
     dk = Deck(0.95, top=0.985)  # every decal in painting order; the steel plates stay on top at 0.985
     for _ in range(40):
         r = j(3, 6)
-        dk.flat(blob(j(-20 + r * 1.5, 20 - r * 1.5), j(-200, 200), r, 9, j, sx=j(0.8, 1.2), sy=j(1.2, 2.0), rot=0.0), 0.952,
-             D["gravel"] if j(0, 1) < 0.6 else D["dirt_d"])
+        poly = blob(j(-20 + r * 1.5, 20 - r * 1.5), j(-200, 200), r, 9, j, sx=j(0.8, 1.2), sy=j(1.2, 2.0), rot=0.0)
+        j(0, 1)  # drawn to keep the stream
+        dk.flat(poly, 0.952, D["gravel"])
     for xc in (-15.0, -5.0, 5.0, 15.0):
         for off in (-0.9, 0.9):
             pts = []
@@ -1499,7 +1509,8 @@ def site_pallet(mb):
             while u < X:
                 ua, ub = max(-X, u + 0.015), min(X, u + 0.46 - 0.015)
                 if ub - ua > 0.05:
-                    col = cols[int(j(0, 3.99))]
+                    j(0, 3.99)  # drawn to keep the stream
+                    col = cols[0]
                     d = X + 0.01
                     pts = [(nx * d + tx * ua, ny * d + ty * ua, zb + 0.015), (nx * d + tx * ub, ny * d + ty * ub, zb + 0.015),
                            (nx * d + tx * ub, ny * d + ty * ub, zb + ch - 0.015), (nx * d + tx * ua, ny * d + ty * ua, zb + ch - 0.015)]
@@ -1509,8 +1520,9 @@ def site_pallet(mb):
         y0 = -X + r * 2 * X / 6
         for c in range(3):
             x0 = -X + c * 2 * X / 3
+            j(0, 3.99)  # drawn to keep the stream
             flat(mb, [(x0 + 0.02, y0 + 0.02), (x0 + 2 * X / 3 - 0.02, y0 + 0.02), (x0 + 2 * X / 3 - 0.02, y0 + 2 * X / 6 - 0.02),
-                      (x0 + 0.02, y0 + 2 * X / 6 - 0.02)], z1 + 0.008, cols[int(j(0, 3.99))])
+                      (x0 + 0.02, y0 + 2 * X / 6 - 0.02)], z1 + 0.008, cols[0])
     for (za, zb) in ((0.3, 0.62), (0.66, 0.8)):
         b2(mb, -X - 0.02, X + 0.02, -X - 0.02, X + 0.02, za, zb, D["film"], skip=("+z", "-z"))
     for v in (-0.7, 0.7):

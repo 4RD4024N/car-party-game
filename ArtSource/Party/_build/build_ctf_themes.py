@@ -235,9 +235,9 @@ def rock(mb, cx, cy, rx, ry, rz, zc, seed, cols, sub=2, p=2.0, amp=0.18, mossy=N
         if mossy and nr.z > moss_t and m > -0.25:
             col = mossy[0] if m > 0.2 else mossy[1]
         elif strata:
-            col = strata[int((cen.z * 1.6 + 0.6 * noise.noise(cen * 0.9 + off) + 10)) % len(strata)]
+            col = strata[int(cen.z * 1.6 + 10) % len(strata)]
         else:
-            col = cols[int((noise.noise(cen * 1.3 + off) + 1.0) * 2.2) % len(cols)]
+            col = cols[0]
         mb.face(pts, col, away=ctr)
     bm.free()
 
@@ -279,7 +279,7 @@ def forest_floor(mb):
         pts = [(x + r * j(0.7, 1.15) * math.cos(a), y + r * j(0.6, 1.0) * math.sin(a)) for a in [2 * math.pi * i / 9 for i in range(9)]]
         e = 0.2 + 0.003 * k   # clamped edges of different patches never share a plane
         pts = [(min(70 - e, max(e - 70, px)), min(38 - e, max(e - 38, py))) for px, py in pts]
-        stack_prism(st, mb, pts, zz(0.951), gcols[k % len(gcols)])
+        stack_prism(st, mb, pts, zz(0.951), gcols[0])
     main_l = wiggle(-50, -11.5, 2.5, lambda x: 1.2 * math.sin(x * 0.13) + 0.6 * math.sin(x * 0.31 + 1))
     main_r = wiggle(11.5, 50, 2.5, lambda x: 1.2 * math.sin(x * 0.15 + 2) + 0.6 * math.sin(x * 0.27))
     ring = ellipse(0, 0, 10.5, 12.0, 36)
@@ -605,7 +605,7 @@ def mars_floor(mb):
         pts = [(x + r * j(0.7, 1.15) * math.cos(a), y + r * j(0.55, 1.0) * math.sin(a)) for a in [2 * math.pi * i / 9 for i in range(9)]]
         e = 0.2 + 0.003 * k   # clamped edges of different patches never share a plane
         pts = [(min(70 - e, max(e - 70, px)), min(38 - e, max(e - 38, py))) for px, py in pts]
-        stack_prism(st, mb, pts, zz(0.951), dcols[k % 4])
+        stack_prism(st, mb, pts, zz(0.951), dcols[0])
     tracks = [wiggle(-52, 52, 0.9, lambda x: 15 + 6 * math.sin(x / 18)),
               wiggle(-52, 52, 0.9, lambda x: -13 + 5 * math.sin(x / 15 + 1)),
               ellipse(0, 0, 17, 12.5, 120, 0.3, 2 * math.pi - 0.6, closed=False)]

@@ -130,16 +130,24 @@ def wall(mb):
             a, b = sec[s], sec[s + 1]
             if joint:
                 col = JOINT
+            # one colour per strip of the wall's profile; the draws stay to keep the stream
             elif s == 0:
-                col = rng.choice(MOSS[:2]) if rng.random() < 0.3 else CONC_D[1]
+                if rng.random() < 0.3:
+                    rng.choice(MOSS[:2])
+                col = CONC_D[1]
             elif s == 1:
-                col = rng.choice(CONC)
+                rng.choice(CONC)
+                col = CONC[0]
             elif s == 2:
-                col = rng.choice(MOSS) if rng.random() < 0.45 else rng.choice(CONC)
+                rng.choice(MOSS) if rng.random() < 0.45 else rng.choice(CONC)
+                col = CONC[0]
             elif s in (3, 4):
-                col = rng.choice(MOSS[:3]) if rng.random() < 0.55 else CONC_D[0]
+                if rng.random() < 0.55:
+                    rng.choice(MOSS[:3])
+                col = CONC_D[0]
             else:
-                col = CONC_D[rng.randrange(2)]
+                rng.randrange(2)
+                col = CONC_D[0]
             mb.face([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], col, away=(centre_x, (y0 + y1) / 2, 0.5))
     for k in range(7):
         yc = -4.3 + k * 1.45 + rng.uniform(-0.2, 0.2)
@@ -172,8 +180,7 @@ def roof_slope(mb, y0, z0, y1, z1, x0, x1, strips, seed):
     for i in range(strips):
         xa, xb = x0 + i * dx, x0 + (i + 1) * dx
         col = TIN if i % 2 == 0 else TIN_D
-        if rng.random() < 0.18:
-            col = RUST
+        rng.random()  # drawn to keep the stream
         mb.face([(xa, y0, z0), (xb, y0, z0), (xb, y1, z1), (xa, y1, z1)], col, hint=(0, 0, 1))
     mb.face([(x0, y0, z0 - 0.06), (x1, y0, z0 - 0.06), (x1, y1, z1 - 0.06), (x0, y1, z1 - 0.06)], PLANK_D, hint=(0, 0, -1))
 

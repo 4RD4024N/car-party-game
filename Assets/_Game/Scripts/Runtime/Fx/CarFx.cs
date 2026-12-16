@@ -556,6 +556,8 @@ namespace CarParty.Fx
             if (lit) nitroKick = 1f;
             nitroKick = Mathf.MoveTowards(nitroKick, 0f, Time.deltaTime * 3.5f);
             nitroBurn = Mathf.MoveTowards(nitroBurn, boosting ? 1f : 0f, Time.deltaTime * (boosting ? 12f : 5f));
+            Vector3 mouths = Vector3.zero;
+            int mouthCount = 0;
             foreach (var fx in exhausts)
             {
                 var flameEmission = fx.flame.emission;
@@ -575,7 +577,48 @@ namespace CarParty.Fx
                 fx.idle.transform.SetPositionAndRotation(mouth, aim);
                 if (lit && fx.sparks) fx.sparks.Emit(14);
                 if (nitroBurn > 0.01f && fx.nitro) DrawNitro(fx, mouth, aim);
+                mouths += mouth;
+                mouthCount++;
             }
+            NitroLight(mouthCount > 0 ? mouths / mouthCount : Vector3.zero, mouthCount > 0);
+        }
+
+        static readonly Color NitroGas = new(0.55f, 0.72f, 1f), NitroLighting = new(1f, 0.62f, 0.32f);
+        Light nitroLight;
+        float nitroLightSeed;
+
+        // the flame lights the ground and whatever is behind: a short, flickering, shadowless light, stronger the darker the map
+        void NitroLight(Vector3 mouth, bool any)
+        {
+            bool on = any && nitroBurn > 0.01f;
+            if (!on)
+            {
+                if (nitroLight && nitroLight.enabled) nitroLight.enabled = false;
+                return;
+            }
+            if (!nitroLight)
+            {
+                var go = new GameObject("NitroLight");
+                go.transform.SetParent(transform, false);
+                nitroLight = go.AddComponent<Light>();
+                nitroLight.type = LightType.Point;
+                nitroLight.shadows = LightShadows.None;
+                nitroLightSeed = Random.value * 100f;
+                go.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
+            }
+            float dark = MapLook.Style switch
+            {
+                CarParty.Fx.SkyStyle.Night => 1.4f,
+                CarParty.Fx.SkyStyle.Dusk => 1.1f,
+                CarParty.Fx.SkyStyle.GoldenHour or CarParty.Fx.SkyStyle.Indoor or CarParty.Fx.SkyStyle.Underwater => 0.9f,
+                _ => 0.7f,
+            };
+            float flicker = 0.82f + 0.18f * Mathf.PerlinNoise(Time.time * 17f, nitroLightSeed);
+            nitroLight.enabled = true;
+            nitroLight.transform.position = mouth - transform.forward * 0.7f + transform.up * 0.25f;
+            nitroLight.color = Color.Lerp(NitroGas, NitroLighting, nitroKick * 0.7f);
+            nitroLight.intensity = nitroBurn * (1.6f + nitroKick * 2.4f) * flicker * dark;
+            nitroLight.range = 5.5f + nitroKick * 2f;
         }
 
         static void Emitting(ParticleSystem system, bool on)

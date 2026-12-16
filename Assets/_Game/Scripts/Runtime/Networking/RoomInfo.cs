@@ -31,6 +31,7 @@ namespace CarParty.Networking
         public int rimColor = -1;
         public int hat = -1;
         public int pearlColor = -1;
+        public int horn = -1;
 
         public byte[] ToBytes() => System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(this));
 

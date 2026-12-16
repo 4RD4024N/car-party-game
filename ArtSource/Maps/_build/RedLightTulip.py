@@ -252,7 +252,8 @@ def bridge(mb):
     for i in range(n):
         y0 = -7 + i * 0.5 + (0.012 if i else 0.0)
         y1 = -7 + (i + 1) * 0.5 - (0.012 if i < n - 1 else 0.0)
-        F.b2(mb, -2.74, 2.74, y0, y1, 0.26, 0.3, cols[int(j(0, 3.999))], skip=("-z",))
+        j(0, 3.999)  # drawn to keep the stream
+        F.b2(mb, -2.74, 2.74, y0, y1, 0.26, 0.3, cols[0], skip=("-z",))
     for s in (-1, 1):
         a, b = sorted((s * 2.76, s * 3.0))
         F.b2(mb, a, b, -7, 7, 0.26, 0.5, WHITE, skip=("-z",))

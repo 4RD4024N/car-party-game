@@ -69,6 +69,8 @@ namespace CarParty.Core
         public byte RaceLaps;
         /// <summary>Laps of a combat race round (0: the mode's own).</summary>
         public byte CombatLaps;
+        /// <summary>How cars come apart in a hit (see <see cref="WreckLevel"/>; 0: dents, falling panels and wheels).</summary>
+        public byte Wreck;
 
         public const int MinLaps = 1, MaxLaps = 5;
 
@@ -78,6 +80,10 @@ namespace CarParty.Core
         public RoundVoteRule Votes => VoteRule <= (byte)RoundVoteRule.Off ? (RoundVoteRule)VoteRule : RoundVoteRule.ModesAndRevenge;
 
         /// <summary>The bots' level the host picks from.</summary>
+        public enum WreckLevel : byte { Full = 0, NoWheels = 1, Off = 2, Glass = 3 }
+
+        public WreckLevel Wrecking => Wreck <= (byte)WreckLevel.Glass ? (WreckLevel)Wreck : WreckLevel.Full;
+
         public enum BotDifficulty : byte { Normal = 0, Easy = 1, Hard = 2 }
 
         public BotDifficulty Bots => BotLevel <= (byte)BotDifficulty.Hard ? (BotDifficulty)BotLevel : BotDifficulty.Normal;
@@ -246,6 +252,7 @@ namespace CarParty.Core
             serializer.SerializeValue(ref VoteRule);
             serializer.SerializeValue(ref RaceLaps);
             serializer.SerializeValue(ref CombatLaps);
+            serializer.SerializeValue(ref Wreck);
         }
 
         public bool Equals(MatchRules other) =>
@@ -259,7 +266,7 @@ namespace CarParty.Core
             && DerbyRed == other.DerbyRed && HillTeams == other.HillTeams && HillRed == other.HillRed
             && Mutators == other.Mutators && CatchUp == other.CatchUp && NoFinal == other.NoFinal
             && NoChaos == other.NoChaos && VoteRule == other.VoteRule
-            && RaceLaps == other.RaceLaps && CombatLaps == other.CombatLaps;
+            && RaceLaps == other.RaceLaps && CombatLaps == other.CombatLaps && Wreck == other.Wreck;
 
         public override bool Equals(object obj) => obj is MatchRules other && Equals(other);
 
@@ -267,6 +274,6 @@ namespace CarParty.Core
             HashCode.Combine(HashCode.Combine(Cops, FootballRed, FlagRed, SumoTeams, SumoRed, BoostPower, BoostDelay, BoostRefill),
                 HashCode.Combine(Creatures, MuffleSeconds, MuffleRefill, Chasers, Traffic, KingRed, BotLevel, Points),
                 HashCode.Combine(RoundTime, Goals, PaintTeams, PaintRed, DerbyTeams, DerbyRed, HillTeams, HillRed),
-                HashCode.Combine(Mutators, CatchUp, NoFinal, NoChaos, VoteRule, RaceLaps, CombatLaps));
+                HashCode.Combine(Mutators, CatchUp, NoFinal, NoChaos, VoteRule, RaceLaps, CombatLaps, Wreck));
     }
 }

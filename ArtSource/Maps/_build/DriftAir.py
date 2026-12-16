@@ -65,7 +65,8 @@ def slabs(mb, rnd, n=6, holes=()):
             if (i, j) in holes:
                 continue
             x0, y0 = -h + i * s, -h + j * s
-            col = rnd.choice((CONC_A, CONC_A, CONC_B, CONC_B, CONC_C, CONC_D))
+            rnd.choice((CONC_A, CONC_A, CONC_B, CONC_B, CONC_C, CONC_D))  # drawn to keep the stream
+            col = CONC_B
             b2(mb, x0 + g, x0 + s - g, y0 + g, y0 + s - g, TOP - 0.03 + 0.002, TOP, col, skip=("-z",))
 
 
@@ -195,7 +196,8 @@ def hangar(mb):
             for z0, z1, gone in ((0.15, 4.6, 0.0), (4.6, HE, 0.13)):
                 if rnd.random() < gone:
                     continue
-                col = rnd.choice(wall_cols)
+                rnd.choice(wall_cols)  # drawn to keep the stream
+                col = SHEET_B
                 xo, xi = side * 24.8, side * WIN
                 mb.face([(xo, y0, z0), (xo, y1, z0), (xo, y1, z1), (xo, y0, z1)], col, hint=(side, 0, 0))
                 mb.face([(xi, y0, z0), (xi, y1, z0), (xi, y1, z1), (xi, y0, z1)], SHEET_D, hint=(-side, 0, 0))
@@ -208,7 +210,8 @@ def hangar(mb):
             if rnd.random() < 0.07:
                 continue
             z0, z1 = roof_z(x0), roof_z(x1)
-            col = rnd.choice((RUST_A, RUST_B, RUST_B, RUST_C, SHEET_B, SHEET_D))
+            rnd.choice((RUST_A, RUST_B, RUST_B, RUST_C, SHEET_B, SHEET_D))  # drawn to keep the stream
+            col = RUST_B
             cx = (x0 + x1) / 2
             mb.face([(x0, y0, z0 + 0.0), (x1, y0, z1 + 0.0), (x1, y1, z1 + 0.0), (x0, y1, z0 + 0.0)], col, hint=(cx * 0.1, 0, 1))
             mb.face([(x0, y0, z0 - 0.18), (x1, y0, z1 - 0.18), (x1, y1, z1 - 0.18), (x0, y1, z0 - 0.18)], SHEET_D, hint=(-cx * 0.1, 0, -1))
@@ -235,7 +238,8 @@ def hangar(mb):
             z0, z1 = roof_z(x0), roof_z(x1)
             if max(z0, z1) <= 11.0:
                 continue
-            col = rnd.choice((SHEET_A, SHEET_B, RUST_B))
+            rnd.choice((SHEET_A, SHEET_B, RUST_B))  # drawn to keep the stream
+            col = SHEET_B
             mb.face([(x0, y, 11.0), (x1, y, 11.0), (x1, y, max(z1 - 0.2, 11.0)), (x0, y, max(z0 - 0.2, 11.0))], col, hint=(0, sidey, 0))
             mb.face([(x0, y - sidey * 0.1, 11.0), (x1, y - sidey * 0.1, 11.0), (x1, y - sidey * 0.1, max(z1 - 0.2, 11.0)), (x0, y - sidey * 0.1, max(z0 - 0.2, 11.0))],
                     SHEET_D, hint=(0, -sidey, 0))
@@ -256,7 +260,8 @@ def tower(mb):
     z = 4.2
     for i, z1 in enumerate((7.0, 10.0, 13.0, 16.4)):
         for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            col = rnd.choice((TOWER_A, TOWER_B, TOWER_C))
+            rnd.choice((TOWER_A, TOWER_B, TOWER_C))  # drawn to keep the stream
+            col = TOWER_B
             if sx:
                 x = sx * 2.9
                 mb.face([(x, -2.9, z), (x, 2.9, z), (x, 2.9, z1), (x, -2.9, z1)], col, hint=(sx, 0, 0))
@@ -347,7 +352,7 @@ def plane(mb):
             if -17.5 < ymid < -15.5 and 0.1 < s < 0.8:
                 col = GLASS
             if rnd.random() < 0.13 and not col.startswith("3"):
-                col = rnd.choice((RUST_A, RUST_B, AIR_G, CONC_B))
+                rnd.choice((RUST_A, RUST_B, AIR_G, CONC_B))  # drawn to keep the stream, no rust speckle
             mb.face([a[k], a[j], b[j], b[k]], col, away=mid)
     for rg, tip in ((rings[0], (0, -20.0, fuselage_z(-20.0))), (rings[-1], (0, 20.0, fuselage_z(20.0) + 1.2))):
         for k in range(12):

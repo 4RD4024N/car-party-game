@@ -80,19 +80,17 @@ def field_floor(mb):
             h = i * 57 + j
             ax, ay = abs(cx), abs(cy)
             if ax < 20 and ay > 62:
-                col = ("#D8D1BE", "#A89F8C")[(i + j) % 2]
+                col = "#D8D1BE"
             elif ax < 3.2 and ay < 62:
                 col = (TEAL, GOLD, TEAL2)[j % 3]
             elif ax < 8.5 and ay < 62:
-                col = pick(("#D8D1BE", "#BDB5A2", "#CFC8B6"), h, 1)
-            elif ax < 25 and hash01(h, 2) < 0.8:
-                col = pick(("#BDB5A2", "#A89F8C", "#B5AD98", "#9DB08A"), h, 3)
+                col = "#D8D1BE"
+            elif ax < 25:
+                col = "#BDB5A2"
             elif 25 <= ax < 28.2 and ay < 56:
-                col = pick(("#A89F8C", "#8A8270"), h, 4)
-            elif ax > 34 and ax < 54 and hash01(int(cx / 7) * 13 + int(cy / 7), 5) < 0.3:
-                col = pick(("#B5AD98", "#9DB08A", "#A89F8C"), h, 6)
+                col = "#A89F8C"
             else:
-                col = pick(SAND, h, 7)
+                col = SAND[0]
             mb.face([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], col, hint=(0, 0, 1))
     quad_x(mb, 62, -87, 87, -1, 0, "#8C8578", 1)
     quad_x(mb, -62, -87, 87, -1, 0, "#8C8578", -1)
@@ -118,14 +116,14 @@ def plaza_side(mb, k):
         ya, yb = RAMP_TOP - r * 2.0, RAMP_TOP - (r + 1) * 2.0
         for c in range(cols):
             xa, xb = -RAMP_HALF + c * 3.0, -RAMP_HALF + (c + 1) * 3.0
-            col = TEAL if r % 2 == 1 and c in (1, 2) else pick(MARBLE, r * 7 + c + k * 31, 11)
+            col = TEAL if r % 2 == 1 and c in (1, 2) else MARBLE[0]
             m.face([(xa, ya, ramp_z(ya)), (xb, ya, ramp_z(ya)), (xb, yb, ramp_z(yb)), (xa, yb, ramp_z(yb))], col, hint=(0, 0, 1))
     for sx in (-1, 1):
         xs = [7 + 17 * i / 8 for i in range(9)]
         for i in range(8):
             xa, xb = sorted((sx * xs[i], sx * xs[i + 1]))
             for row, (za, zb) in enumerate(((-3, -2.1), (-2.1, -1.0), (-1.0, 0.0))):
-                col = pick(MOSS, i * 5 + row + k * 17, 12) if row == 0 else pick(STONE, i * 3 + row * 11 + k * 7, 13)
+                col = MOSS[0] if row == 0 else STONE[0]
                 quad_y(m, 24.0, xa, xb, za, zb, col, -1)
         for x in (11.5, 18.0):
             F.b2(m, sx * x - 0.5, sx * x + 0.5, 23.7, 24.0, -3.0, -0.25, MARBLE2, skip=("+y", "-z"))
@@ -163,15 +161,15 @@ def plaza(mb):
             r = math.hypot(cx, cy)
             a = math.atan2(cy, cx)
             if r < 8.5:
-                col = pick(("#8A8270", "#A89F8C"), i * 31 + j, 21)
+                col = "#8A8270"
             elif r < 11:
                 col = GOLD if int((a + math.pi) / TAU * 16) % 2 == 0 else TEAL
             elif r < 15:
-                col = pick(("#D8D1BE", "#CFC8B6"), i * 31 + j, 22)
+                col = "#D8D1BE"
             elif r < 17.5:
                 col = TEAL2 if int((a + math.pi) / TAU * 24) % 2 == 0 else "#2F4468"
             else:
-                col = pick(("#BDB5A2", "#9DB08A", "#A89F8C"), i * 31 + j, 23)
+                col = "#BDB5A2"
             mb.face([(x0, y0, -3), (x1, y0, -3), (x1, y1, -3), (x0, y1, -3)], col, hint=(0, 0, 1))
     for k in range(4):
         plaza_side(mb, k)
@@ -209,8 +207,7 @@ def head(mb):
         zb, bx, by = rings[r + 1]
         for i in range(n):
             t0, t1 = TAU * i / n, TAU * (i + 1) / n
-            moss = hash01(r * 41 + i, 32) < (0.2 if r < 2 else 0.1)
-            col = pick(MOSS, r + i, 33) if moss else pick(("#CFC8B6", "#BDB5A2", "#B5AD98"), r * 17 + i, 34)
+            col = "#CFC8B6"
             mb.face([(ax * math.cos(t0), ay * math.sin(t0), za), (ax * math.cos(t1), ay * math.sin(t1), za),
                      (bx * math.cos(t1), by * math.sin(t1), zb), (bx * math.cos(t0), by * math.sin(t0), zb)], col,
                     hint=(math.cos((t0 + t1) / 2), math.sin((t0 + t1) / 2), 0.25))
@@ -345,14 +342,14 @@ def wall(mb):
         for r in range(len(zs) - 1):
             za, zb = zs[r], zs[r + 1]
             if r == 0:
-                col = pick(MOSS, i * 3, 51)
+                col = MOSS[0]
             elif r == 1:
-                col = ALGAE if hash01(i * 3 + 1, 52) < 0.25 else pick(STONE, i * 7, 53)
+                col = STONE[0]
             else:
-                col = pick(STONE, i * 7 + r * 13, 54)
+                col = STONE[0]
             quad_x(mb, 0.75, ya, yb, za, zb, col, 1)
             quad_x(mb, -0.75, ya, yb, za, zb, col, -1)
-        mb.face([(-0.75, ya, top), (0.75, ya, top), (0.75, yb, top), (-0.75, yb, top)], pick(("#CFC8B6", "#BDB5A2"), i, 55), hint=(0, 0, 1))
+        mb.face([(-0.75, ya, top), (0.75, ya, top), (0.75, yb, top), (-0.75, yb, top)], "#CFC8B6", hint=(0, 0, 1))
         if i + 1 < n and tops[i + 1] != top:
             hi, lo = max(top, tops[i + 1]), min(top, tops[i + 1])
             sign = 1 if top > tops[i + 1] else -1
@@ -441,7 +438,7 @@ def arch(mb):
         b = (rx * math.cos(t1), 5.6 + rz * math.sin(t1))
         c = (ox * math.cos(t1), 5.6 + oz * math.sin(t1))
         d = (ox * math.cos(t0), 5.6 + oz * math.sin(t0))
-        col = TEAL if i % 4 == 2 else pick(("#D8D1BE", "#CFC8B6", "#BDB5A2"), i, 61)
+        col = TEAL if i % 4 == 2 else "#D8D1BE"
         for y, sign in ((1.2, 1), (-1.2, -1)):
             mb.face([(a[0], y, a[1]), (b[0], y, b[1]), (c[0], y, c[1]), (d[0], y, d[1])], col, hint=(0, sign, 0))
         mb.face([(a[0], -1.2, a[1]), (b[0], -1.2, b[1]), (b[0], 1.2, b[1]), (a[0], 1.2, a[1])], "#A89F8C", hint=(-(a[0] + b[0]), 0, -(a[1] + b[1] - 11.2)))

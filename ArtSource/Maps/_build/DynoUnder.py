@@ -107,7 +107,8 @@ def floor(mb):
     ys = [-2.65 + 5.3 * j / 3 for j in range(4)]
     for i in range(10):
         for j in range(3):
-            rf(mb, "z", 1, 0.0, xs[i], xs[i + 1], ys[j], ys[j + 1], R.choice(C["floor"]))
+            R.choice(C["floor"])  # drawn to keep the stream: one floor colour
+            rf(mb, "z", 1, 0.0, xs[i], xs[i + 1], ys[j], ys[j + 1], C["floor"][0])
     for s in (-1, 1):
         b2(mb, s * 2.35 - 0.07, s * 2.35 + 0.07, -2.65, 2.65, 0.0, 0.012, C["yellow"], skip=("-z", "+y", "-y"))
     b2(mb, -0.3, 0.3, -0.55, 0.55, 0.0, 0.014, C["steel_d"], skip=("-z",))
@@ -142,7 +143,9 @@ def wall(mb, tag):
             if r in (4, 5):
                 col = C["navy"] if r == 4 else C["plum"]
             else:
-                col = R.choice(C["blk"]) if z0 > 3.0 or R.random() < 0.7 else R.choice(C["blk_d"])
+                # one block colour for the wall; the draws stay to keep the stream
+                R.choice(C["blk"]) if z0 > 3.0 or R.random() < 0.7 else R.choice(C["blk_d"])
+                col = C["blk"][0]
             rf(mb, "x", 1, 0.0, brk[i], brk[i + 1], z0, z0 + h, col)
     n = 8
     for k in range(n):
@@ -185,7 +188,8 @@ def end_wall(mb):
         off = 0.0 if r % 2 == 0 else 1.2
         brk = [X0] + [X0 + off + 2.4 * k for k in range(0, 10) if X0 < X0 + off + 2.4 * k < X1] + [X1]
         for i in range(len(brk) - 1):
-            rf(mb, "y", 1, 0.0, brk[i], brk[i + 1], z0, z0 + h, R.choice(C["blk_d"] + C["blk"][:2]))
+            R.choice(C["blk_d"] + C["blk"][:2])  # drawn to keep the stream
+            rf(mb, "y", 1, 0.0, brk[i], brk[i + 1], z0, z0 + h, C["blk_d"][0])
     for k in range(32):
         x0 = X0 + (X1 - X0) * k / 32
         x1 = X0 + (X1 - X0) * (k + 1) / 32
@@ -209,7 +213,8 @@ def back_wall(mb):
         off = 0.0 if r % 2 == 0 else 1.2
         brk = [X0] + [X0 + off + 2.4 * k for k in range(0, 10) if X0 < X0 + off + 2.4 * k < X1] + [X1]
         for i in range(len(brk) - 1):
-            col = R.choice(C["blk"])
+            R.choice(C["blk"])  # drawn to keep the stream
+            col = C["blk"][0]
             a, b = brk[i], brk[i + 1]
             if z0 >= Dz:
                 rf(mb, "y", 1, 0.0, a, b, z0, z1, col)
@@ -255,7 +260,8 @@ def ceiling(mb):
     ys = [-2.65, -0.4, 0.4, 2.65]
     for i in range(6):
         for j in (0, 2):
-            rf(mb, "z", -1, 0.9, xs[i], xs[i + 1], ys[j], ys[j + 1], R.choice(C["slab"]))
+            R.choice(C["slab"])  # drawn to keep the stream
+            rf(mb, "z", -1, 0.9, xs[i], xs[i + 1], ys[j], ys[j + 1], C["slab"][0])
     b2(mb, -11.2, 11.2, -0.4, 0.4, 0.15, 0.9, C["slab_d"], skip=("+x", "-x", "+z"))
     for s in (-1, 1):
         x0, x1 = sorted((s * 6.2, s * 7.4))
@@ -281,7 +287,7 @@ def column(mb):
         band(z0, z1, lambda i: (C["yellow"] if (k + i) % 2 else C["black"]))
     band(1.2, 2.6, lambda i: C["blk"][3])
     band(2.6, 3.2, lambda i: C["wine"])
-    band(3.2, 9.4, lambda i: C["blk"][i % 3])
+    band(3.2, 9.4, lambda i: C["blk"][0])
 
 def bay(mb):
     """The dyno plate: 4.6 wide, 7.6 long, top at 0.28, a pit for the rollers (model y = car z - 0.6), rails either side."""
@@ -302,7 +308,8 @@ def bay(mb):
         for j in range(len(ys) - 1):
             inside = xs[i] >= -PX and xs[i + 1] <= PX and ys[j] >= PY0 and ys[j + 1] <= PY1
             if not inside:
-                rf(mb, "z", 1, T, xs[i], xs[i + 1], ys[j], ys[j + 1], R.choice(tones))
+                R.choice(tones)  # drawn to keep the stream
+                rf(mb, "z", 1, T, xs[i], xs[i + 1], ys[j], ys[j + 1], tones[0])
     rf(mb, "z", 1, 0.1, -PX, PX, PY0, PY1, C["ink"])
     rf(mb, "y", 1, PY0, -PX, PX, 0.1, T, C["steel_dd"])
     rf(mb, "y", -1, PY1, -PX, PX, 0.1, T, C["steel_dd"])

@@ -174,15 +174,15 @@ def ground(mb):
         if rm < 40.0:
             return MUD_D
         if rm < 52.0:
-            return LAWN_A if (i // 2 + s) % 2 else LAWN_B
+            return LAWN_A
         if rm < 52.6 or 65.4 < rm < 66.0:
             return KERB
         if rm < 65.4:
-            return PATH if i % 2 else PATH_B
+            return PATH
         deg = math.degrees((ang[i] + ang[i + 1]) / 2)
         if 182.0 < deg < 268.0:
-            return DRY_A if (i // 3 + s) % 2 else DRY_B
-        return LAWN_A if (i // 3 + s) % 3 == 0 else LAWN_B if (i // 3 + s) % 3 == 1 else LAWN_C
+            return DRY_A
+        return LAWN_A
 
     for s in range(len(rings)):
         for i in range(n):

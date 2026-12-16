@@ -28,6 +28,7 @@ namespace CarParty.Fx
         static readonly int CloudLitId = Shader.PropertyToID("_CloudColor");
         static readonly int CloudShadeId = Shader.PropertyToID("_CloudShadowColor");
         static readonly int CloudsId = Shader.PropertyToID("_CloudCoverage");
+        static readonly int CloudEdgeId = Shader.PropertyToID("_CloudEdge");
         static readonly int StarsId = Shader.PropertyToID("_Stars");
 
         public const float BloomThreshold = 1.1f, BloomIntensity = 0.4f, BloomScatter = 0.6f, BloomClamp = 8f;
@@ -160,6 +161,9 @@ namespace CarParty.Fx
                 EnableCameraPostProcessing(Camera.main);
         }
 
+        /// <summary>Scene name of the loaded map, or "code:Mode" for a map built in code; empty in the room's own.</summary>
+        public static string MapKey => CurrentMapKey();
+
         static string CurrentMapKey()
         {
             string scene = null;
@@ -245,12 +249,20 @@ namespace CarParty.Fx
             return any;
         }
 
+        string themeKey = string.Empty;
+        float themeKeyAt;
+
         void UpdateSky()
         {
             if (!skyboxMaterial) return;
             bool held = skyHolder is UnityEngine.Object o ? o : skyHolder != null;
             if (!held) skyHolder = null;
-            var target = held ? heldLook : mapLook;
+            if (Time.unscaledTime >= themeKeyAt)
+            {
+                themeKeyAt = Time.unscaledTime + 1f;
+                themeKey = MapKey;
+            }
+            var target = MapSky.Themed(held ? heldLook : mapLook, themeKey);
             float k = snapSky ? 1f : 1f - Mathf.Exp(-Time.unscaledDeltaTime / 0.35f);
             snapSky = false;
             shownLook = SkyLook.Lerp(shownLook, target, k);
@@ -282,6 +294,7 @@ namespace CarParty.Fx
             m.SetFloat(SunGlowId, look.sunGlow);
             m.SetFloat(SunDiscId, look.sunDisc);
             m.SetFloat(HazeId, look.haze);
+            m.SetFloat(CloudEdgeId, look.cloudEdge);
         }
 
         static void ApplyPipelineShadowSettings()

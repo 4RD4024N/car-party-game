@@ -101,9 +101,39 @@ float RaceBeyondEdge(float4 uv, float width)
     return max(max(-uv.z, uv.z - 1.0), 0.0) * width;
 }
 
+// set by Fx.MapLook for the loaded map; all 0 (off) before it runs
+float _MapRim;                  // silhouette light on walls and rocks
+float4 _MapRimColour;
+float _MapGroundOn;
+float4 _MapGroundRect;          // xy: the height grid's corner (world xz), zw: 1 / its size
+float4 _MapDustColour;          // rgb: tint of a wall's foot, a: strength
+TEXTURE2D(_MapGroundHeight); SAMPLER(sampler_MapGroundHeight);
+
+// a wall's or a rock's foot takes the ground's dust: darker and warmer in a ragged band over the floor below it
+half3 RaceGroundDust(float3 positionWS, float3 n, half3 albedo)
+{
+    if (_MapGroundOn < 0.5) return albedo;
+    float2 guv = (positionWS.xz - _MapGroundRect.xy) * _MapGroundRect.zw;
+    if (any(guv < 0.0) || any(guv > 1.0)) return albedo;
+    float ground = SAMPLE_TEXTURE2D_LOD(_MapGroundHeight, sampler_MapGroundHeight, guv, 0).r;
+    float above = positionWS.y - ground;
+    float side = 1.0 - smoothstep(0.55, 0.85, n.y);
+    float reach = 0.45 + 0.5 * MapNoise(positionWS.xz * 0.9 + positionWS.y * 0.3);
+    float band = (1.0 - smoothstep(0.0, reach, above)) * step(-0.4, above) * side;
+    return lerp(albedo, albedo * _MapDustColour.rgb, saturate(band) * _MapDustColour.a);
+}
+
+// rim only on what stands up: level ground at a glancing angle would whiten the whole distance
+half3 RaceRim(float3 n, float3 view)
+{
+    half rim = pow(1.0 - saturate(dot(n, view)), 4.0) * (1.0 - smoothstep(0.45, 0.85, n.y));
+    return rim * _MapRim * _MapRimColour.rgb;
+}
+
 // URP lighting on the surface, fog over all
 half3 RaceLit(float3 positionWS, float4 positionCS, float fog, float3 n, half3 albedo, half metallic, half smoothness, half occlusion)
 {
+    albedo = RaceGroundDust(positionWS, n, albedo);
     InputData inputData = (InputData)0;
     inputData.positionWS = positionWS;
     inputData.positionCS = positionCS;
@@ -125,6 +155,7 @@ half3 RaceLit(float3 positionWS, float4 positionCS, float fog, float3 n, half3 a
     surface.alpha = 1;
     surface.emission = 0;
     half4 colour = UniversalFragmentPBR(inputData, surface);
+    colour.rgb += RaceRim(n, inputData.viewDirectionWS);
     colour.rgb = MixFog(colour.rgb, fog);
     return colour.rgb;
 }

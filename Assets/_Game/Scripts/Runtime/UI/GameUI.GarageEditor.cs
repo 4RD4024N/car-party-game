@@ -12,7 +12,7 @@ namespace CarParty.UI
     /// <summary>Garage station: the car on the lift is the editor; same rules as the flat page in GameUI.Garage.cs, which rooms still use</summary>
     public partial class GameUI
     {
-        enum EditorPart { Car, Paint, Finish, Pearl, Rims, Hat }
+        enum EditorPart { Car, Paint, Finish, Pearl, Rims, Hat, Horn }
 
         static readonly (EditorPart part, string key, string shot)[] EditorParts =
         {
@@ -20,6 +20,7 @@ namespace CarParty.UI
             (EditorPart.Finish, "ui.garage.finish", "CarSide"), (EditorPart.Pearl, "ui.garage.pearl", "CarSide"),
             (EditorPart.Rims, "ui.garage.rims", "CarWheel"),
             (EditorPart.Hat, "ui.garage.hat", "CarRoof"),
+            (EditorPart.Horn, "ui.garage.horn", "CarFront"),
         };
 
         EditorPart editorPart;
@@ -197,6 +198,7 @@ namespace CarParty.UI
             EditorPart.Finish => (0, CarVisuals.FinishCount - 1),
             EditorPart.Pearl => (-1, NetworkPlayer.PaintColors.Length - 1),
             EditorPart.Rims => (-1, CarVisuals.RimColors.Length - 1),
+            EditorPart.Horn => (-1, SoundBank.HornChoices.Length - 1),
             _ => (-1, CarVisuals.HatIds.Length - 1),
         };
 
@@ -207,6 +209,7 @@ namespace CarParty.UI
             EditorPart.Finish => CurrentFinish(),
             EditorPart.Pearl => CurrentPearl(),
             EditorPart.Rims => CurrentRim(),
+            EditorPart.Horn => CurrentHorn(),
             _ => CurrentHat(),
         };
 
@@ -253,6 +256,7 @@ namespace CarParty.UI
                 case EditorPart.Finish: EditorLook(CurrentModel(), CurrentColor(), next); break;
                 case EditorPart.Pearl: EditorExtras(CurrentRim(), CurrentHat(), next); break;
                 case EditorPart.Rims: EditorExtras(next, CurrentHat(), CurrentPearl()); break;
+                case EditorPart.Horn: PickHorn(next); RefreshEditor(); break;
                 default: EditorExtras(CurrentRim(), next, CurrentPearl()); break;
             }
         }
@@ -334,6 +338,9 @@ namespace CarParty.UI
                 case EditorPart.Rims:
                     editorItem.text = PlayerProfile.RimName(shown);
                     if (shown >= 0) swatch = CarVisuals.RimColors[shown];
+                    break;
+                case EditorPart.Horn:
+                    editorItem.text = PlayerProfile.HornName(shown);
                     break;
                 default:
                     editorItem.text = PlayerProfile.HatName(shown);

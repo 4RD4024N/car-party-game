@@ -41,7 +41,7 @@ namespace CarParty.UI
             var pearlButtons = new List<Button>();
             Button pearlShift = null;
             VisualElement pearlSection = null;
-            Label hatName = null;
+            Label hatName = null, hornName = null;
             // locked car being previewed, -1 for none
             int browsed = -1;
 
@@ -139,6 +139,17 @@ namespace CarParty.UI
             hatName = Text("", "picker-name");
             garage.Add(Row(Btn("◀", () => StepHat(-1), "btn-small"), hatName, Btn("▶", () => StepHat(1), "btn-small")));
 
+            garage.Add(Loc.Bind(Text("", "section"), "ui.garage.horn"));
+            hornName = Text("", "picker-name");
+            garage.Add(Row(Btn("◀", () => StepHorn(-1), "btn-small"), hornName, Btn("▶", () => StepHorn(1), "btn-small")));
+
+            void StepHorn(int step)
+            {
+                int count = SoundBank.HornChoices.Length + 1;
+                PickHorn(((CurrentHorn() + 1 + step) % count + count) % count - 1);
+                Refresh();
+            }
+
             void StepHat(int step)
             {
                 int count = CarVisuals.HatIds.Length + 1;
@@ -197,6 +208,7 @@ namespace CarParty.UI
                     rimButtons[i].tooltip = PlayerProfile.RimName(i);
                 }
                 hatName.text = PlayerProfile.HatName(CurrentHat());
+                hornName.text = PlayerProfile.HornName(CurrentHorn());
                 int finish = CurrentFinish();
                 for (int i = 0; i < finishButtons.Count; i++)
                 {
@@ -263,6 +275,24 @@ namespace CarParty.UI
         static int CurrentFinish() => NetworkPlayer.Local ? (int)NetworkPlayer.Local.Finish : PlayerProfile.Finish;
         static int CurrentRim() => NetworkPlayer.Local ? NetworkPlayer.Local.RimColor : PlayerProfile.RimColor;
         static int CurrentHat() => NetworkPlayer.Local ? NetworkPlayer.Local.Hat : PlayerProfile.Hat;
+        static int CurrentHorn() => PlayerProfile.Horn; // the owner writes it before the network value comes back
+
+        /// <summary>Puts a horn on the player's car and lets them hear it.</summary>
+        static void PickHorn(int choice)
+        {
+            var local = NetworkPlayer.Local;
+            if (local) local.ChangeHorn(choice);
+            else
+            {
+                PlayerProfile.Horn = choice;
+                var offline = FindAnyObjectByType<OfflineOnly>();
+                if (offline && offline.TryGetComponent(out CarLights lights)) lights.HornStyle = choice;
+            }
+            var car = local ? local.Car : null;
+            float length = car ? car.BodyBounds.size.z : 4.5f;
+            SoundBank.PlayUi(SoundBank.HornOf(choice, length), 0.55f);
+        }
+
         static int CurrentPearl() => NetworkPlayer.Local ? NetworkPlayer.Local.PearlColor : PlayerProfile.PearlColor;
 
         static void ApplyOfflineLook()

@@ -148,11 +148,11 @@ def desert_floor(mb):
         if abs(y) < 16 or abs(abs(y) - 32) < 6:
             continue
         for x in (-4, 0):
-            sh = j(0.9, 1.05)
+            j(0.9, 1.05)  # drawn to keep the stream
             if y == -16:
                 continue
             b2(mb, x + 0.1, x + 3.9, y + 0.1, y + 3.9, 0.96, L.add(rect(x + 0.1, x + 3.9, y + 0.1, y + 3.9), 0.986),
-               shade(K["sstone"], sh), skip=("-z",))
+               K["sstone"], skip=("-z",))
     for k in range(36):
         a0, a1 = 2 * math.pi * k / 36, 2 * math.pi * (k + 1) / 36
         for r0, r1 in ((12.5, 15.5),):
@@ -177,8 +177,9 @@ def desert_floor(mb):
     for s in (-1, 1):
         b2(mb, -58, 58, s * 32 - 5, s * 32 + 5, 0.96, L.add(rect(-58, 58, s * 32 - 5, s * 32 + 5), 0.98), K["sstone_d"], skip=("-z",))
         for x in [-56 + 4 * k for k in range(29)]:
+            j(0.92, 1.04)  # drawn to keep the stream
             b2(mb, x + 0.2, x + 3.8, s * 32 - 4.6, s * 32 + 4.6, 0.98, L.add(rect(x + 0.2, x + 3.8, s * 32 - 4.6, s * 32 + 4.6), 0.99),
-               shade(K["sstone"], j(0.92, 1.04)), skip=("-z",))
+               K["sstone"], skip=("-z",))
     for _ in range(60):
         x, y = j(-58, 58), j(-82, 82)
         if abs(x) < 6 or (x * x + y * y) < 17 ** 2 or abs(abs(y) - 32) < 6:
@@ -385,7 +386,8 @@ def ice_floor(mb):
         if abs(y) < 22:
             continue
         for x in (-4, 0):
-            b2(mb, x + 0.15, x + 3.85, y + 0.15, y + 3.85, 0.96, 0.985, shade(K["sstone_d"], j(0.92, 1.05)), skip=("-z",))
+            j(0.92, 1.05)  # drawn to keep the stream
+            b2(mb, x + 0.15, x + 3.85, y + 0.15, y + 3.85, 0.96, 0.985, K["sstone_d"], skip=("-z",))
     lake = [(20 * math.cos(a) * (1 + 0.08 * math.sin(3 * a)), 22 * math.sin(a) * (1 + 0.06 * math.cos(2 * a)))
             for a in [2 * math.pi * k / 40 for k in range(40)]]
     pprism(mb, [(x * 1.08, y * 1.08) for x, y in lake], 0.96, 0.975, K["snow_l"], bottom=False)
@@ -420,7 +422,8 @@ def ice_wall(mb):
         while y < 5.0 - 1e-6:
             L = 2.0 if k > 0 or off == 0 else 1.0
             y1 = min(5.0, y + L)
-            col = [K["ice"], K["ice_m"], K["ice"], K["ice_d"]][int(j(0, 3.99))]
+            j(0, 3.99)  # drawn to keep the stream
+            col = K["ice"]
             inset = j(0.0, 0.05)
             b2(mb, -0.7 + inset, 0.7 - inset, y + 0.03, y1 - 0.03, z0 + 0.03, z1 - 0.03, col, top=K["ice"])
             y = y1
@@ -445,7 +448,7 @@ def ice_tower(mb):
         for k in range(n):
             a0 = 2 * math.pi * (k + 0.5 * (r % 2)) / n
             a1 = a0 + 2 * math.pi / n
-            col = [K["ice"], K["ice_m"], K["ice"], K["ice_d"]][(k * 7 + r * 3) % 4]
+            col = K["ice"]
             R0, R1 = 2.6, 3.0
             pts = [(R0 * math.cos(a0), R0 * math.sin(a0)), (R1 * math.cos(a0), R1 * math.sin(a0)),
                    (R1 * math.cos(a1), R1 * math.sin(a1)), (R0 * math.cos(a1), R0 * math.sin(a1))]
@@ -603,7 +606,7 @@ def lava_volcano(mb):
             t0, t1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
             w0 = 1 + 0.07 * math.sin(i * 1.7 + k)
             w1 = 1 + 0.07 * math.sin((i + 1) * 1.7 + k)
-            col = [K["basalt"], K["basalt_d"], K["basalt_l"], K["ash"]][(i + k * 3) % 4] if k < 5 else K["basalt_d"]
+            col = [K["basalt"], K["basalt_d"], K["basalt_l"], K["ash"]][k % 4] if k < 5 else K["basalt_d"]   # one colour per ring
             if k == 6:
                 col = K["lava"]
             pts = [(r0 * w0 * math.cos(t0), r0 * w0 * math.sin(t0), z0), (r0 * w1 * math.cos(t1), r0 * w1 * math.sin(t1), z0),
@@ -708,8 +711,8 @@ def snow_peak(mb):
             t0, t1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
             w0 = 1 + 0.12 * math.sin(i * 2.3 + k * 1.1)
             w1 = 1 + 0.12 * math.sin((i + 1) * 2.3 + k * 1.1)
-            snowy = k >= 2 or (k == 1 and i % 3 == 0)
-            col = (K["snow"] if (i + k) % 3 else K["snow_l"]) if snowy else [K["rock2"], K["rock_d"], K["rock1"]][(i + k) % 3]
+            snowy = k >= 2
+            col = K["snow"] if snowy else [K["rock2"], K["rock_d"], K["rock1"]][k % 3]   # one colour per ring
             pts = [(r0 * w0 * math.cos(t0), r0 * w0 * math.sin(t0), z0), (r0 * w1 * math.cos(t1), r0 * w1 * math.sin(t1), z0),
                    (r1 * w1 * math.cos(t1), r1 * w1 * math.sin(t1), z1), (r1 * w0 * math.cos(t0), r1 * w0 * math.sin(t0), z1)]
             mb.face(pts, col, away=(0, 0, -30))

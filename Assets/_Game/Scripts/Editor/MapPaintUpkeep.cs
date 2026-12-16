@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using CarParty.Fx;
+using UnityEditor;
+using UnityEngine;
+
+namespace CarParty.EditorTools
+{
+    /// <summary>Flat-coloured URP Lit map materials (no texture, opaque, not glowing) onto CarParty/Map Painted with the detail
+    /// map their name says (MapPaint.TryKind), and the Map Track Palette materials given their cells' detail maps.
+    /// Runs when the editor loads and when a material is imported, so a builder's new material is caught too.</summary>
+    [InitializeOnLoad]
+    static class MapPaintUpkeep
+    {
+        const string Root = "Assets/_Game/";
+        const string DetailFolder = "/Art/MapPaint/";
+        const string LitName = "Universal Render Pipeline/Lit";
+
+        // cars, the garage, effects and UI keep their own looks
+        static readonly string[] Outside =
+        {
+            "/RealCars/", "/ImportedVehicles/", "/Cars/", "/Car/", "/Workshop/", "/Fx/", "/UI/", "/Weapons/", "/Hats/",
+            "/Cosmetics/", "/Garage/",
+        };
+
+        static readonly HashSet<string> due = new(StringComparer.OrdinalIgnoreCase);
+        static bool all = true;
+
+        static MapPaintUpkeep()
+        {
+            if (Application.isBatchMode) return;
+            EditorApplication.update -= Tick;
+            EditorApplication.update += Tick;
+        }
+
+        class Imports : AssetPostprocessor
+        {
+            void OnPreprocessTexture()
+            {
+                if (!assetPath.Replace('\\', '/').Contains(DetailFolder)) return;
+                var importer = (TextureImporter)assetImporter;
+                importer.sRGBTexture = false;
+                importer.mipmapEnabled = true;
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.anisoLevel = 4;
+                importer.maxTextureSize = 1024;
+                importer.textureCompression = TextureImporterCompression.Compressed;
+                importer.alphaSource = TextureImporterAlphaSource.None;
+            }
+
+            static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+            {
+                foreach (string raw in imported)
+                {
+                    string path = raw.Replace('\\', '/');
+                    if (path.StartsWith(Root) && path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)) due.Add(path);
+                    else if (path.Contains(DetailFolder)) all = true;
+                }
+            }
+        }
+
+        /// <summary>Command line (-executeMethod): the scatter LODs, every material, then the shader audit</summary>
+        public static void BatchApply()
+        {
+            var lods = Type.GetType("CarParty.TrackGen.EditorTools.ScatterLods, CarParty.TrackGen.Editor");
+            lods?.GetMethod("Run", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)?.Invoke(null, null);
+            all = true;
+            Tick();
+            ShaderAudit.Run();
+        }
+
+        static void Tick()
+        {
+            if (!all && due.Count == 0) return;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+            var shader = Shader.Find(MapPaint.ShaderName);
+            // the shader or the maps not imported yet: next time
+            if (!shader || !MapPaint.Detail(MapPaint.Kind.Paint)) return;
+
+            var paths = new List<string>(due);
+            due.Clear();
+            if (all)
+            {
+                all = false;
+                paths.Clear();
+                foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { Root.TrimEnd('/') }))
+                    paths.Add(AssetDatabase.GUIDToAssetPath(guid));
+            }
+
+            int painted = 0, palettes = 0;
+            foreach (string path in paths)
+            {
+                // a model's own materials can't be saved
+                if (!path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)) continue;
+                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!material) continue;
+                if (Convert(material, path, shader) || Restyle(material)) painted++;
+                else if (Palette(material)) palettes++;
+            }
+            if (painted + palettes == 0) return;
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[CarParty] Map Painted: {painted} flat materials given detail maps, {palettes} palettes.");
+        }
+
+        static bool Convert(Material material, string path, Shader painted)
+        {
+            if (!material.shader || material.shader.name != LitName) return false;
+            foreach (string folder in Outside)
+                if (path.IndexOf(folder, StringComparison.OrdinalIgnoreCase) >= 0) return false;
+            if (material.GetTexture("_BaseMap")) return false;
+            if (material.GetFloat("_Surface") != 0f || material.GetFloat("_AlphaClip") != 0f) return false;
+            if (material.IsKeywordEnabled("_EMISSION") && material.GetColor("_EmissionColor").maxColorComponent > 0.05f) return false;
+            if (!MapPaint.TryKind(material.name, out var kind)) return false;
+
+            var colour = material.GetColor("_BaseColor");
+            float smoothness = material.GetFloat("_Smoothness"), metallic = material.GetFloat("_Metallic");
+            float cull = material.HasProperty("_Cull") ? material.GetFloat("_Cull") : 2f;
+            // Lit drew emission only with its keyword; Map Painted always does
+            var emission = material.IsKeywordEnabled("_EMISSION") ? material.GetColor("_EmissionColor") : Color.black;
+            bool instancing = material.enableInstancing;
+            int queue = material.renderQueue;
+            material.shader = painted;
+            material.SetColor("_BaseColor", colour);
+            material.SetFloat("_Smoothness", smoothness);
+            material.SetFloat("_Metallic", metallic);
+            material.SetFloat("_Cull", cull);
+            material.SetColor("_EmissionColor", emission);
+            material.enableInstancing = instancing;
+            if (queue <= 2450) material.renderQueue = -1;
+            MapPaint.Style(material, kind);
+            EditorUtility.SetDirty(material);
+            return true;
+        }
+
+        // painted before tile, plaster and paver existed: move those whose name says one of them, leave hand-picked maps alone
+        static bool Restyle(Material material)
+        {
+            if (!material.shader || material.shader.name != MapPaint.ShaderName) return false;
+            var map = material.GetTexture("_DetailMap");
+            if (!map || !map.name.StartsWith("MapPaint_")) return false;
+            if (!MapPaint.TryKind(material.name, out var kind)) return false;
+            if (kind != MapPaint.Kind.Tile && kind != MapPaint.Kind.Plaster && kind != MapPaint.Kind.Paver) return false;
+            if (map.name == "MapPaint_" + kind) return false;
+            MapPaint.Style(material, kind);
+            EditorUtility.SetDirty(material);
+            return true;
+        }
+
+        // Map Track Palette draws its concrete, brick, wood, metal and stone cells with these
+        static bool Palette(Material material)
+        {
+            if (!material.shader || material.shader.name != "CarParty/Map Track Palette") return false;
+            bool changed = false;
+            foreach (var (property, kind) in new[]
+                     {
+                         ("_ConcreteMap", MapPaint.Kind.Concrete), ("_BrickMap", MapPaint.Kind.Brick), ("_WoodMap", MapPaint.Kind.Wood),
+                         ("_MetalMap", MapPaint.Kind.Metal), ("_StoneMap", MapPaint.Kind.Stone), ("_CorrugatedMap", MapPaint.Kind.Corrugated),
+                     })
+            {
+                if (!material.HasProperty(property) || material.GetTexture(property)) continue;
+                material.SetTexture(property, MapPaint.Detail(kind));
+                changed = true;
+            }
+            if (!changed) return false;
+            if (material.GetFloat("_CellDetail") <= 0f) material.SetFloat("_CellDetail", 0.6f);
+            EditorUtility.SetDirty(material);
+            return true;
+        }
+    }
+}

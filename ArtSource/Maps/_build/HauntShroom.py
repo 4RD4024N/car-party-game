@@ -173,9 +173,9 @@ def wall(mb):
         for s in (-1, 1):
             a = (s * offs[i], ys[i])
             b = (s * offs[i + 1], ys[i + 1])
-            mb.face([(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], tops[i + 1]), (a[0], a[1], tops[i])], BARK[i % 3], hint=(s, 0, 0))
+            mb.face([(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], tops[i + 1]), (a[0], a[1], tops[i])], BARK[0], hint=(s, 0, 0))
         mb.face([(-offs[i], ys[i], tops[i]), (offs[i], ys[i], tops[i]), (offs[i + 1], ys[i + 1], tops[i + 1]), (-offs[i + 1], ys[i + 1], tops[i + 1])],
-                MOUND[i % 4], hint=(0, 0, 1))
+                MOUND[0], hint=(0, 0, 1))
     for k in range(10):
         s = 1 if k % 2 == 0 else -1
         y = -8 + k * 1.75
@@ -342,23 +342,23 @@ def ramp(mb):
         k += 1
         rm = (R_IN + R_OUT) / 2
         for (ra, rb, shift) in ((R_IN, rm, 0), (rm, R_OUT, 1)):
-            col = DECK[(k + shift) % 3]
+            col = DECK[0]
             mb.face([polar(ra, d0) + (h0,), polar(rb, d0) + (h0,), polar(rb, d1) + (h1,), polar(ra, d1) + (h1,)], col, hint=(0, 0, 1))
         q0, q1 = polar(R_OUT, d0), polar(R_OUT, d1)
         mid = math.radians((d0 + d1) / 2)
         out = (math.cos(mid), math.sin(mid), 0)
         if d0 < ARCH_FROM:
             if h1 > 0.05:
-                mb.face([q0 + (0.0,), q1 + (0.0,), q1 + (h1,), q0 + (h0,)], BARK[i % 3], hint=out)
+                mb.face([q0 + (0.0,), q1 + (0.0,), q1 + (h1,), q0 + (h0,)], BARK[0], hint=out)
         else:
-            mb.face([q0 + (h0 - 0.5,), q1 + (h1 - 0.5,), q1 + (h1,), q0 + (h0,)], BARK[i % 3], hint=out)
+            mb.face([q0 + (h0 - 0.5,), q1 + (h1 - 0.5,), q1 + (h1,), q0 + (h0,)], BARK[0], hint=out)
             mb.face([q0 + (h0 - 0.5,), q1 + (h1 - 0.5,), polar(R_IN, d1) + (h1 - 0.5,), polar(R_IN, d0) + (h0 - 0.5,)], BARK[2], hint=(0, 0, -1))
         a0, a1 = polar(R_IN, d0), polar(R_IN, d1)
         inward = (-math.cos(mid), -math.sin(mid), 0)
         if h1 > 0.05:
-            mb.face([a0 + (0.0,), a1 + (0.0,), a1 + (h1,), a0 + (h0,)], BARK[(i + 1) % 3], hint=inward)
+            mb.face([a0 + (0.0,), a1 + (0.0,), a1 + (h1,), a0 + (h0,)], BARK[0], hint=inward)
             if d0 >= ARCH_FROM:
-                mb.face([a0 + (0.0,), a1 + (0.0,), a1 + (h1,), a0 + (h0,)], BARK[(i + 1) % 3], hint=out)
+                mb.face([a0 + (0.0,), a1 + (0.0,), a1 + (h1,), a0 + (h0,)], BARK[0], hint=out)
     w, inset = 0.7, 0.15
     for d in range(20, int(ARCH_FROM) - 5, 28):
         h = rise(d) - 0.1
@@ -381,11 +381,11 @@ def ramp(mb):
         d0, d1 = i * STEP, (i + 1) * STEP
         mid = math.radians((d0 + d1) / 2)
         out = (math.cos(mid), math.sin(mid), 0)
-        mb.face([polar(R_LAND, d0) + (z,), polar(R_IN, d0) + (z,), polar(R_IN, d1) + (z,), polar(R_LAND, d1) + (z,)], DECK[(i + 2) % 3], hint=(0, 0, 1))
+        mb.face([polar(R_LAND, d0) + (z,), polar(R_IN, d0) + (z,), polar(R_IN, d1) + (z,), polar(R_LAND, d1) + (z,)], DECK[0], hint=(0, 0, 1))
         rm = (R_IN + R_OUT) / 2
         for (ra, rb, sh) in ((R_IN, rm, 0), (rm, R_OUT, 1)):
-            mb.face([polar(ra, d0) + (z,), polar(rb, d0) + (z,), polar(rb, d1) + (z,), polar(ra, d1) + (z,)], DECK[(i + sh) % 3], hint=(0, 0, 1))
-        mb.face([polar(R_OUT, d0) + (z - 0.5,), polar(R_OUT, d1) + (z - 0.5,), polar(R_OUT, d1) + (z,), polar(R_OUT, d0) + (z,)], BARK[i % 3], hint=out)
+            mb.face([polar(ra, d0) + (z,), polar(rb, d0) + (z,), polar(rb, d1) + (z,), polar(ra, d1) + (z,)], DECK[0], hint=(0, 0, 1))
+        mb.face([polar(R_OUT, d0) + (z - 0.5,), polar(R_OUT, d1) + (z - 0.5,), polar(R_OUT, d1) + (z,), polar(R_OUT, d0) + (z,)], BARK[0], hint=out)
         mb.face([polar(R_OUT, d0) + (z - 0.5,), polar(R_OUT, d1) + (z - 0.5,), polar(R_LAND, d1) + (z - 0.5,), polar(R_LAND, d0) + (z - 0.5,)], BARK[2], hint=(0, 0, -1))
     e0, e1 = polar(R_LAND, LAND_DEG), polar(R_OUT, LAND_DEG)
     a = math.radians(LAND_DEG + 90)
@@ -455,10 +455,10 @@ def log(mb):
         y0, y1 = ys[j], ys[j + 1]
         for i in range(len(outer) - 1):
             a, b = outer[i], outer[i + 1]
-            mb.face([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], BARK[(i + j) % 3], away=(0, (y0 + y1) / 2, 2.0))
+            mb.face([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], BARK[0], away=(0, (y0 + y1) / 2, 2.0))
             a, b = inner[i], inner[i + 1]
             mid = ((a[0] + b[0]) / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2)
-            mb.face([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], STEM[2] if (i + j) % 2 == 0 else STEM_D,
+            mb.face([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], STEM[2],
                     hint=(-mid[0], 0, 2.0 - mid[2]))
     for y, sy in ((-9, -1), (9, 1)):
         for i in range(len(outer) - 1):

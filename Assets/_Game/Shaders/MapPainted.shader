@@ -1,0 +1,241 @@
+// flat-coloured map surfaces with a stylized detail map (Art/MapPaint): the colour stays the material's, the map adds
+// tone, seams and a slow shade. Mapped in the object's own metres from three sides, so moving props don't swim.
+// Upward faces take less of it (roads and targets stay readable), it fades with distance and the global
+// _MapPaintDetailOff (low Detail setting) turns it off
+Shader "CarParty/Map Painted"
+{
+    Properties
+    {
+        [MainColor] _BaseColor ("Colour", Color) = (1, 1, 1, 1)
+        [MainTexture] _BaseMap ("Albedo (optional)", 2D) = "white" {}
+        _Metallic ("Metallic", Range(0, 1)) = 0
+        _Smoothness ("Smoothness", Range(0, 1)) = 0.3
+        [HDR] _EmissionColor ("Emission (state lights set it per renderer)", Color) = (0, 0, 0, 0)
+        [NoScaleOffset] _DetailMap ("Detail (R tone, G cavity, B smoothness)", 2D) = "grey" {}
+        _DetailTile ("Detail tile (m)", Float) = 2.5
+        _DetailStrength ("Detail strength", Range(0, 1)) = 0.5
+        _FloorStrength ("On upward faces", Range(0, 1)) = 0.4
+        _Mottle ("Slow shade", Range(0, 0.2)) = 0.05
+        _DetailFar ("Detail gone by (m)", Float) = 70
+        _DetailBump ("Joint depth (m)", Float) = 0.015
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+    }
+
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+        Cull [_Cull]
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+        CBUFFER_START(UnityPerMaterial)
+            float4 _BaseMap_ST;
+            half4 _BaseColor, _EmissionColor;
+            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull;
+        CBUFFER_END
+
+        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
+        float _MapPaintDetailOff;
+
+        #define CARPARTY_RACE_DEPTH_PASSES
+        #include "RaceShared.hlsl"
+        ENDHLSL
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_instancing
+            #pragma multi_compile _ LIGHTMAP_ON
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fog
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+                float2 lightmapUV : TEXCOORD1;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float3 normalWS : TEXCOORD1;
+                float4 uvLightmap : TEXCOORD2;  // xy: UV0, zw: lightmap
+                float3 positionMS : TEXCOORD3;  // object space in metres
+                float3 normalOS : TEXCOORD4;
+                float fog : TEXCOORD5;
+            };
+
+            Varyings Vert(Attributes input)
+            {
+                Varyings o;
+                UNITY_SETUP_INSTANCE_ID(input);
+                o.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
+                float4x4 m = GetObjectToWorldMatrix();
+                float3 scale = float3(length(m._m00_m10_m20), length(m._m01_m11_m21), length(m._m02_m12_m22));
+                o.positionMS = input.positionOS.xyz * scale;
+                o.normalOS = input.normalOS;
+                float2 lightmap = 0;
+                #if defined(LIGHTMAP_ON)
+                    lightmap = input.lightmapUV * unity_LightmapST.xy + unity_LightmapST.zw;
+                #endif
+                o.uvLightmap = float4(input.uv * _BaseMap_ST.xy + _BaseMap_ST.zw, lightmap);
+                o.fog = ComputeFogFactor(o.positionCS.z);
+                return o;
+            }
+
+            // three sides blended by the normal; gradients taken outside the branches (a face is mostly one side)
+            half3 Detail(float3 p, float3 n, float3 dx, float3 dy)
+            {
+                float3 w = pow(abs(n), 4.0);
+                w /= max(w.x + w.y + w.z, 1e-4);
+                float s = 1.0 / _DetailTile;
+                half3 d = 0;
+                float used = 0;
+                [branch] if (w.x > 0.02)
+                {
+                    d += SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, p.zy * s, dx.zy * s, dy.zy * s).rgb * w.x;
+                    used += w.x;
+                }
+                [branch] if (w.y > 0.02)
+                {
+                    d += SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, p.xz * s, dx.xz * s, dy.xz * s).rgb * w.y;
+                    used += w.y;
+                }
+                [branch] if (w.z > 0.02)
+                {
+                    d += SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, p.xy * s, dx.xy * s, dy.xy * s).rgb * w.z;
+                    used += w.z;
+                }
+                return d / max(used, 1e-4);
+            }
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                float3 p = input.positionWS;
+                float3 n = normalize(input.normalWS);
+                half3 albedo = _BaseColor.rgb * SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvLightmap.xy).rgb;
+                half smoothness = _Smoothness;
+                half occlusion = 1;
+
+                float strength = _DetailStrength * (1.0 - _MapPaintDetailOff) * RaceNear(p, _DetailFar);
+                strength *= lerp(1.0, _FloorStrength, smoothstep(0.6, 0.85, n.y));
+                float3 dx = ddx(input.positionMS), dy = ddy(input.positionMS);
+                half3 d = half3(0.5, 1, 0.5);
+                [branch] if (strength > 0.01)
+                    d = Detail(input.positionMS, normalize(input.normalOS), dx, dy);
+                // G is a height now (joints, rivets, domes): only the deep part darkens, the rest is left to the bent normal
+                half cavity = saturate(d.g * 1.5);
+                albedo *= 1.0 + (d.r - 0.5) * 1.6 * strength;
+                occlusion = lerp(1.0, cavity, strength);
+                albedo *= lerp(1.0, cavity, strength * 0.6);
+                smoothness = saturate(smoothness + (d.b - 0.5) * 0.6 * strength);
+
+                // bump from the screen-space slope of that height, outside flow control; fades once a pixel covers a joint
+                float3 dpdx = ddx(p), dpdy = ddy(p);
+                float h = (d.g - 1.0) * strength * _DetailBump * saturate(1.0 - length(dpdx + dpdy) / 0.03);
+                float3 r1 = cross(dpdy, n), r2 = cross(n, dpdx);
+                float det = dot(dpdx, r1);
+                float3 grad = (det < 0 ? -1.0 : 1.0) * (ddx(h) * r1 + ddy(h) * r2);
+                float3 bent = abs(det) * n - grad;
+                float3 lit = dot(bent, bent) > 1e-30 ? bent * rsqrt(dot(bent, bent)) : n;
+                // a slow shade over the whole surface, so big flat walls are not one colour edge to edge
+                float slow = MapFbm(p.xz * 0.04 + p.y * 0.06 + 1.7);
+                albedo *= 1.0 + (slow - 0.5) * 2.0 * _Mottle * (1.0 - _MapPaintDetailOff);
+                albedo = RaceGroundDust(p, n, albedo);
+
+                InputData inputData = (InputData)0;
+                inputData.positionWS = p;
+                inputData.positionCS = input.positionCS;
+                inputData.normalWS = lit;
+                inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(p);
+                inputData.shadowCoord = TransformWorldToShadowCoord(p);
+                inputData.fogCoord = input.fog;
+                #if defined(LIGHTMAP_ON)
+                    inputData.bakedGI = SampleLightmap(input.uvLightmap.zw, lit);
+                #else
+                    inputData.bakedGI = SampleSH(lit);
+                #endif
+                inputData.vertexLighting = VertexLighting(p, lit);
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                inputData.shadowMask = half4(1, 1, 1, 1);
+                SurfaceData surface = (SurfaceData)0;
+                surface.albedo = albedo;
+                surface.metallic = _Metallic;
+                surface.smoothness = smoothness;
+                surface.normalTS = half3(0, 0, 1);
+                surface.occlusion = occlusion;
+                surface.alpha = 1;
+                surface.emission = _EmissionColor.rgb;
+                half3 colour = UniversalFragmentPBR(inputData, surface).rgb + RaceRim(n, inputData.viewDirectionWS);
+                colour = MixFog(colour, input.fog);
+                return half4(colour, 1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+
+            HLSLPROGRAM
+            #pragma vertex RaceShadowVert
+            #pragma fragment RaceShadowFrag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+
+            HLSLPROGRAM
+            #pragma vertex RaceDepthVert
+            #pragma fragment RaceDepthFrag
+            #pragma multi_compile_instancing
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma vertex RaceDepthVert
+            #pragma fragment RaceNormalsFrag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            ENDHLSL
+        }
+    }
+    FallBack Off
+}

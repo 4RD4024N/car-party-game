@@ -14,7 +14,7 @@ Material:
   m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
@@ -27,12 +27,37 @@ Material:
         m_Texture: {fileID: 2800000, guid: 67a3923e28903e7418f0a83333aeb73a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _BrickMap:
+        m_Texture: {fileID: 2800000, guid: c33eb35e53a9a6e49b5d64e8f1be37c2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ConcreteMap:
+        m_Texture: {fileID: 2800000, guid: 691f641728120114c955995e975eec68, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CorrugatedMap:
+        m_Texture: {fileID: 2800000, guid: ce75aec20c849d647862a80d011740d9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetalMap:
+        m_Texture: {fileID: 2800000, guid: a8c75486c449a614494d990b8726972d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _StoneMap:
+        m_Texture: {fileID: 2800000, guid: 6b3f2ef9a706a324b92cd5f58e0b3614, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _SurfaceIds:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _WoodMap:
+        m_Texture: {fileID: 2800000, guid: 089a85885cee03f4785efdd78482f748, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _CellDetail: 0.6
     - _DetailFar: 26
     - _Drift: 0
     - _DryAmount: 0.2

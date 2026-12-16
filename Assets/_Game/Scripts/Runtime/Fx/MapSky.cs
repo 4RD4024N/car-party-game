@@ -10,6 +10,8 @@ namespace CarParty.Fx
     {
         public Color zenith, mid, horizon, ground, sun, cloudLit, cloudShade;
         public float clouds, stars, sunGlow, sunDisc, haze;
+        /// <summary>0: soft frayed clouds; 1: crisp two-tone ones (see PartySkybox's _CloudEdge).</summary>
+        public float cloudEdge;
 
         public static SkyLook Lerp(in SkyLook a, in SkyLook b, float t) => new()
         {
@@ -25,6 +27,7 @@ namespace CarParty.Fx
             sunGlow = Mathf.Lerp(a.sunGlow, b.sunGlow, t),
             sunDisc = Mathf.Lerp(a.sunDisc, b.sunDisc, t),
             haze = Mathf.Lerp(a.haze, b.haze, t),
+            cloudEdge = Mathf.Lerp(a.cloudEdge, b.cloudEdge, t),
         };
 
         /// <summary>How far apart two looks are, to decide when reflections need redoing.</summary>
@@ -202,7 +205,69 @@ namespace CarParty.Fx
                     look.cloudShade = Color.Lerp(Color.Lerp(horizon, zenith, 0.5f), new Color(0.6f, 0.64f, 0.7f), 0.5f);
                     break;
             }
+            // the open skies get the world's bold forms; the enclosed ones have no clouds to shape
+            look.cloudEdge = style switch
+            {
+                SkyStyle.Overcast => 0.35f,
+                SkyStyle.Night => 0.6f,
+                SkyStyle.Indoor or SkyStyle.Space or SkyStyle.Underwater => 0f,
+                _ => 0.75f,
+            };
             look.zenith.a = look.mid.a = look.cloudLit.a = look.cloudShade.a = look.ground.a = 1f;
+            return look;
+        }
+
+        enum SkyTheme { None, Arid, Cold, Sea }
+
+        static string themeKey;
+        static SkyTheme theme;
+
+        static readonly string[] AridWords = { "desert", "wadi", "mars", "savanna", "west", "canyon", "salt", "dune" };
+        static readonly string[] ColdWords = { "ski", "icelake", "_ice", "snow", "summit", "fjord", "alpine", "frost" };
+        static readonly string[] SeaWords = { "beach", "pirate", "marina", "_port", "ferry", "bayou", "island", "lighthouse", "harbor", "kiyi" };
+
+        static SkyTheme ThemeOf(string mapKey)
+        {
+            if (mapKey == themeKey) return theme;
+            themeKey = mapKey;
+            string key = (mapKey ?? string.Empty).ToLowerInvariant();
+            static bool Any(string key, string[] words)
+            {
+                foreach (var w in words)
+                    if (key.Contains(w)) return true;
+                return false;
+            }
+            theme = Any(key, AridWords) ? SkyTheme.Arid : Any(key, ColdWords) ? SkyTheme.Cold : Any(key, SeaWords) ? SkyTheme.Sea : SkyTheme.None;
+            return theme;
+        }
+
+        /// <summary>The map's theme read from its name in its open sky: a dry one clear and warm at the horizon, a cold one
+        /// pale and soft, a seaside one with big crisp clouds. Enclosed skies and maps that draw their own sun stay as they are</summary>
+        public static SkyLook Themed(SkyLook look, string mapKey)
+        {
+            if (look.cloudEdge <= 0f) return look;
+            switch (ThemeOf(mapKey))
+            {
+                case SkyTheme.Arid:
+                    look.clouds *= 0.35f;
+                    look.haze = Mathf.Min(1f, look.haze + 0.15f);
+                    look.horizon = Color.Lerp(look.horizon, new Color(0.98f, 0.86f, 0.66f), 0.18f);
+                    look.mid = Color.Lerp(look.mid, look.horizon, 0.1f);
+                    break;
+                case SkyTheme.Cold:
+                    look.zenith = Color.Lerp(look.zenith, new Color(0.32f, 0.55f, 0.9f), 0.2f);
+                    look.horizon = Color.Lerp(look.horizon, new Color(0.9f, 0.95f, 1f), 0.2f);
+                    look.clouds = Mathf.Min(0.6f, look.clouds * 1.15f);
+                    look.cloudEdge = Mathf.Max(0.05f, look.cloudEdge - 0.15f);
+                    look.cloudLit = Color.Lerp(look.cloudLit, Color.white, 0.2f);
+                    break;
+                case SkyTheme.Sea:
+                    look.clouds = Mathf.Max(look.clouds, 0.48f);
+                    look.cloudEdge = Mathf.Min(1f, look.cloudEdge + 0.15f);
+                    look.zenith = Color.Lerp(look.zenith, new Color(0.18f, 0.45f, 0.85f), 0.15f);
+                    break;
+            }
+            look.zenith.a = look.mid.a = look.horizon.a = look.cloudLit.a = 1f;
             return look;
         }
 

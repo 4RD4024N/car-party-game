@@ -79,6 +79,7 @@ namespace CarParty.Cars
         {
             float steer = IsSteerable ? steerAngle : 0f;
             Compression = 0f;
+            Scraping = false;
             SuspensionForce = Vector3.zero;
             SurfaceDragForce = Vector3.zero;
 
@@ -86,6 +87,11 @@ namespace CarParty.Cars
             Vector3 center = RestCenter;
             Vector3 anchor = center + hullUp * suspensionTravel;
             SuspensionAnchor = anchor;
+            if (Source.lost)
+            {
+                Scrape(anchor, hullUp, hullForward, massShare);
+                return;
+            }
 
             IsGrounded = FindGround(anchor, -hullUp, maxSpring + Radius, out RaycastHit hit);
             if (!IsGrounded)
@@ -155,6 +161,42 @@ namespace CarParty.Cars
         // slip ratio: positive spinning, negative locking
         public float SurfaceSpeed { get; private set; }
         public float Slip { get; private set; }
+        const float HubShare = 0.4f;      // of the radius: what is left to stand on once the wheel is gone
+        const float ScrapeGrip = 0.75f;   // friction of the hub on the road
+        const float ScrapeStiffness = 6f; // 1/s: how fast the drag takes up a slide, per kg the corner carries
+
+        /// <summary>True while a lost wheel's hub is down on the road.</summary>
+        public bool Scraping { get; private set; }
+
+        // a torn-off wheel: the corner stands on its hub, low, and drags on the road instead of rolling; no tyre forces
+        void Scrape(Vector3 anchor, Vector3 hullUp, Vector3 hullForward, float massShare)
+        {
+            IsGrounded = false;
+            Scraping = false;
+            lateralSlip = 0f;
+            Load = 0f;
+            float maxSpring = suspensionTravel * 2f;
+            springLength = maxSpring;
+            ForwardSpeed = Vector3.Dot(body.GetPointVelocity(anchor), hullForward);
+            float hub = Radius * HubShare;
+            if (!FindGround(anchor, -hullUp, maxSpring + hub, out RaycastHit hit)) return;
+            springLength = Mathf.Clamp(hit.distance - hub, 0f, maxSpring);
+            float compression = maxSpring - springLength;
+            Compression = compression;
+            float compressionSpeed = -Vector3.Dot(body.GetPointVelocity(anchor), hullUp);
+            float damping = damperStrength * (compressionSpeed > 0f ? BumpShare : ReboundShare);
+            float support = Mathf.Clamp(springStrength * compression + damping * compressionSpeed, 0f, massShare * UnityEngine.Physics.gravity.magnitude * 6f);
+            body.AddForceAtPosition(hullUp * support, anchor, ForceMode.Force);
+            SuspensionForce = hullUp * support;
+
+            Vector3 slide = Vector3.ProjectOnPlane(body.GetPointVelocity(hit.point), hit.normal);
+            Vector3 drag = -slide * (massShare * ScrapeStiffness);
+            float most = support * ScrapeGrip;
+            if (drag.sqrMagnitude > most * most) drag = drag.normalized * most;
+            body.AddForceAtPosition(drag, hit.point, ForceMode.Force);
+            Scraping = true;
+        }
+
         public float SlipAngle => Mathf.Atan(lateralSlip) * Mathf.Rad2Deg;
         bool surfaceKnown;
 

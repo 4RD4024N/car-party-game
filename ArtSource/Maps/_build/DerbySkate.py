@@ -258,7 +258,7 @@ def bowl_big(mb):
                 return ORANGE if sector == 1 else PINK
             if sector in (3, 7) and 3 <= k <= 6 and i % 3:
                 return TEAL if sector == 3 else YELLOW
-            return CON[(k + i // 6) % 3]
+            return CON[0]
         if k == len(BIG_US) - 1:
             return CON_L
         if k == len(BIG_US):
@@ -286,10 +286,10 @@ def bowl_kidney(mb):
         if k < len(KID_US) - 1:
             if band % 3 == 0 and 2 <= k <= 5 and i % 2 == 0:
                 return PURPLE if band % 2 else ORANGE
-            return CON[(k + band) % 3]
+            return CON[0]
         if k == len(KID_US) - 1:
             return TILE_L
-        return CON_L if i % 3 else CON[3]
+        return CON_L
 
     for k in range(1, len(rings) - 1):
         ring_strip(mb, rings[k], rings[k + 1], lambda i, k=k: paint(k, i))
@@ -306,9 +306,9 @@ def spine(mb):
             elif mid < 0.3 * SPINE_W:
                 col = ORANGE if (r % 2 == 0) else YELLOW
             elif mid < 0.6 * SPINE_W:
-                col = TEAL if (r + c) % 4 == 0 else CON[r % 3]
+                col = TEAL if (r + c) % 4 == 0 else CON[0]
             else:
-                col = CON[(r + c) % 3]
+                col = CON[0]
             mb.face([rows[r][c], rows[r][c + 1], rows[r + 1][c + 1], rows[r + 1][c]], col, hint=(0, 0, 1))
     F.beam(mb, (0, -6.0, SPINE_H + 0.02), (0, 6.0, SPINE_H + 0.02), 0.12, STEEL, h=0.1)
 

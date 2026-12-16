@@ -94,7 +94,8 @@ def courses(mb, r, cx, cy, half, z0, z1, lo, hi):
         if z1 - z - h < lo * 0.5:
             h = z1 - z
         w = half + r.uniform(-0.12, 0.0)
-        F.b2(mb, cx - w, cx + w, cy - w, cy + w, z, z + h - 0.14, r.choice(STONE), skip=() if first else ("-z",))
+        r.choice(STONE)  # drawn to keep the stream
+        F.b2(mb, cx - w, cx + w, cy - w, cy + w, z, z + h - 0.14, STONE[0], skip=() if first else ("-z",))
         F.b2(mb, cx - w + 0.16, cx + w - 0.16, cy - w + 0.16, cy + w - 0.16, z + h - 0.14, z + h, SEAM, skip=("+z", "-z"))
         z += h
         first = False
@@ -112,7 +113,8 @@ def cracked(mb, r, x0, x1, y0, y1, col):
     yb = y0 + (y1 - y0) * r.uniform(0.3, 0.7)
     xm = x0 + (x1 - x0) * r.uniform(0.4, 0.6)
     ym = (ya + yb) / 2 + r.uniform(-0.3, 0.3)
-    other = r.choice(STONE)
+    r.choice(STONE)  # drawn to keep the stream
+    other = STONE[0]
     side = STONE_DD[1]
     prism(mb, [(x0, y0), (xm, y0), (xm, ym - e), (x0, ya - e)], DECK, 1.0, col, side, skip=(1,))
     prism(mb, [(xm, y0), (x1, y0), (x1, yb - e), (xm, ym - e)], DECK, 1.0, col, side, skip=(3,))
@@ -151,7 +153,8 @@ def paving(mb, seed, moss, cracks, seams):
         for a in range(len(xs) - 1):
             x0 = xs[a] + (g if a else 0.0)
             x1 = xs[a + 1] - (g if a < len(xs) - 2 else 0.0)
-            col = r.choice(STONE)
+            r.choice(STONE)  # drawn to keep the stream
+            col = STONE[0]
             roll = r.random()
             if roll < cracks and x1 - x0 > 2.4:
                 cracked(mb, r, x0, x1, y0, y1, col)
@@ -376,7 +379,7 @@ def pyramid(mb):
     for s in range(steps):
         # the last tread a hair over the platform it meets
         top = 45.0 + rise * (s + 1) + (0.03 if s == steps - 1 else 0.0)
-        F.b2(mb, -8.0, 8.0, 20.5, 21.0 + run * (steps - s), 45.0 + rise * s, top, STONE_L[s % 2], skip=("-z", "-y"))
+        F.b2(mb, -8.0, 8.0, 20.5, 21.0 + run * (steps - s), 45.0 + rise * s, top, STONE_L[0], skip=("-z", "-y"))
     for c in range(6):
         za = 45.0 + 5.5 * c + (1.2 if c else 0.0)
         zb = 45.0 + 5.5 * (c + 1) + 1.2
@@ -443,13 +446,13 @@ def cliff(mb, seed, falls, key):
             if falls and i in (NX // 2 - 1, NX // 2):
                 col = ROCK_WET
             elif m > 0.5 - zc * 0.4:
-                col = MOSS[(i + k) % 4] if m < 0.42 else MOSS_D
+                col = MOSS[0] if m < 0.42 else MOSS_D
             else:
                 # beds of rock, bent a little along the face
                 col = ROCK[int(k * 0.8 + bend * 2.2 + 8) % len(ROCK)]
             mb.face([at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], col, hint=(0, 1, 0))
         a, b = at(i, NZ), at(i + 1, NZ)
-        mb.face([a, b, (b[0], back, H), (a[0], back, H)], MOSS_D if i % 2 else LEAF_D, hint=(0, 0, 1))
+        mb.face([a, b, (b[0], back, H), (a[0], back, H)], LEAF_D, hint=(0, 0, 1))
     for k in range(NZ):
         for i, hx in ((0, -1), (NX, 1)):
             a, b = at(i, k), at(i, k + 1)

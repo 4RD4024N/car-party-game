@@ -63,6 +63,7 @@ namespace CarParty.UI
                 if (!hit.transform.IsChildOf(local.transform) && hit.distance > 0f) reach = Mathf.Min(reach, hit.distance - 0.1f);
             wanted = focus + toCamera.normalized * Mathf.Max(1.5f, reach);
             cam.position = wanted;
+            Fx.ModeGrading.FocusOn(focus);
             return true;
         }
 
@@ -100,6 +101,7 @@ namespace CarParty.UI
             roomOrbitAt = Vector3.Lerp(roomOrbitAt, wanted, 1f - Mathf.Exp(-dt / 0.2f));
             cam.position = roomOrbitAt;
             cam.rotation = Quaternion.LookRotation(focus + look * Vector3.right * (roomDrawerOpen ? 1.8f : 0f) - roomOrbitAt, Vector3.up);
+            Fx.ModeGrading.FocusOn(focus);
             return true;
         }
     }

@@ -511,6 +511,13 @@ namespace CarParty.UI
             roomRules.Add(ChoiceRow(Loc.T("ui.rules.vote"), new[] { Loc.T("ui.off"), Loc.T("ui.rules.vote.modes"), Loc.T("ui.rules.vote.revenge") },
                 rules.Votes switch { MatchRules.RoundVoteRule.Off => 0, MatchRules.RoundVoteRule.ModesOnly => 1, _ => 2 }, host,
                 i => EditRules((ref MatchRules r) => r.VoteRule = (byte)(i == 0 ? MatchRules.RoundVoteRule.Off : i == 1 ? MatchRules.RoundVoteRule.ModesOnly : MatchRules.RoundVoteRule.ModesAndRevenge))));
+            roomRules.Add(ChoiceRow(Loc.T("ui.rules.wreck"),
+                new[] { Loc.T("ui.off"), Loc.T("ui.rules.wreck.nowheels"), Loc.T("ui.rules.normal"), Loc.T("ui.rules.wreck.glass") },
+                rules.Wrecking switch { MatchRules.WreckLevel.Off => 0, MatchRules.WreckLevel.NoWheels => 1, MatchRules.WreckLevel.Glass => 3, _ => 2 }, host,
+                i => EditRules((ref MatchRules r) => r.Wreck = (byte)(i switch
+                {
+                    0 => MatchRules.WreckLevel.Off, 1 => MatchRules.WreckLevel.NoWheels, 3 => MatchRules.WreckLevel.Glass, _ => MatchRules.WreckLevel.Full,
+                }))));
             if (bots)
                 roomRules.Add(ChoiceRow(Loc.T("ui.rules.bots"), new[] { Loc.T("ui.rules.bots.easy"), Loc.T("ui.rules.normal"), Loc.T("ui.rules.bots.hard") },
                     rules.Bots switch { MatchRules.BotDifficulty.Easy => 0, MatchRules.BotDifficulty.Hard => 2, _ => 1 }, host,

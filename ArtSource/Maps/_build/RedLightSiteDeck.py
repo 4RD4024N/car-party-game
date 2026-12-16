@@ -119,7 +119,7 @@ def yard(mb):
     for ix in range(nx):
         for iy in range(ny):
             x0, y0 = -YARD_X + ix * step, YARD_Y0 + iy * step
-            col = DIRT[int(h01(ix * 37 + iy, 3) * len(DIRT)) % len(DIRT)]
+            col = DIRT[0]
             yard_face(mb, [(x0, y0), (x0 + step, y0), (x0 + step, y0 + step), (x0, y0 + step)], 0.0, col)
     yc0, yc1 = YARD_Y0 - YARD_YC, YARD_Y1 - YARD_YC
     F.b2(mb, -YARD_X, YARD_X, yc0, yc1, -1.0, -0.001, DIRT[0], skip=("+z", "-z"))
@@ -136,7 +136,7 @@ def yard(mb):
                 u0 = (a + (b - a) * k / n - s0) / (s1 - s0)
                 u1 = (a + (b - a) * (k + 1) / n - s0) / (s1 - s0)
                 for c in range(3):
-                    col = ROAD[int(h01(i * 91 + k * 7 + c, 5) * 3.3)]
+                    col = ROAD[0]
                     road_cell(mb, i, u0, u1, lanes[c], lanes[c + 1], col)
 
     for i in range(len(NODES) - 1):
@@ -214,7 +214,7 @@ def ramp(mb):
                 col = AMBER if (c + k) % 2 == 0 else BLACK
                 mb.face([(x0, y0, rise(y0)), (x1, y0, rise(y0)), (x1, y1, rise(y1)), (x0, y1, rise(y1))], col, hint=(0, -0.15, 1))
         else:
-            col = WOOD[int(h01(k, 4) * 4) % 4]
+            col = WOOD[0]
             mb.face([(-12, y0, rise(y0)), (12, y0, rise(y0)), (12, y1, rise(y1)), (-12, y1, rise(y1))], col, hint=(0, -0.15, 1))
     for side in (-1, 1):
         mb.face([(side * 12, -10, 0), (side * 12, 10, 0), (side * 12, 10, 3)], STEEL, hint=(side, 0, 0))
@@ -371,11 +371,11 @@ def block(mb):
     floors = 9
     for f in range(floors):
         z = f * H
-        col = CONC[f % 3]
+        col = CONC[0]
         F.b2(mb, -17, 17, -17, 17, z + 3.55, z + 4.0, col)
         for x in (-15, -5, 5, 15):
             for y in (-15, -5, 5, 15):
-                F.b2(mb, x - 0.45, x + 0.45, y - 0.45, y + 0.45, z, z + 3.55, CONC[(f + 1) % 3], skip=("-z", "+z"))
+                F.b2(mb, x - 0.45, x + 0.45, y - 0.45, y + 0.45, z, z + 3.55, CONC[1], skip=("-z", "+z"))
         if f < 3:
             for x0, x1 in ((-14.55, -5.45), (5.45, 14.55)):
                 for sy in (-1, 1):

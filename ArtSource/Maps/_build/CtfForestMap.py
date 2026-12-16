@@ -267,7 +267,7 @@ def crag(mb, cx, cy, z0, r, h, rnd, n=8, sx=1.0, sy=1.0, rot=0.0, taper=0.68, to
     peak = sum(rings[-1], Vector()) / n + Vector((0, 0, h * 0.04))
     mossy = rnd.random() < 0.62
     for i in range(n):
-        cap = top[i % len(top)] if top else ((MOSS[0] if i % 4 else MOSS[1]) if mossy else (ROCK_LT if i % 3 else cols[2]))
+        cap = top[i % len(top)] if top else (MOSS[0] if mossy else ROCK_LT)
         tri(rings[-1][i], rings[-1][(i + 1) % n], peak, cap)
     return [(p.x, p.y) for p in rings[0]]
 
@@ -319,42 +319,42 @@ def build_land(root):
     regions = []
     for k, (gx, gy) in enumerate(BASES):
         p = blob_poly(BASE_RED[0] + 1.5, BASE_RED[1], 17.5, random.Random(60), n=26, sx=0.92, sy=1.08, rough=0.1)
-        regions.append(Region(p if k == 0 else [(-x, -y) for x, y in p], lambda x, y, r: CAMP[r < 0.5]))
+        regions.append(Region(p if k == 0 else [(-x, -y) for x, y in p], lambda x, y, r: CAMP[0]))
     for k, (x, y, h) in enumerate(PINES):
         half = len(PINES) // 2
         rx, ry = (x, y) if k < half else (-x, -y)
         p = blob_poly(rx, ry, 2.7, random.Random(100 + k % half), n=9, rough=0.2)
-        regions.append(Region(p if k < half else [(-px, -py) for px, py in p], lambda x, y, r: NEEDLE[int(r * 2.999)]))
+        regions.append(Region(p if k < half else [(-px, -py) for px, py in p], lambda x, y, r: NEEDLE[0]))
     for t in TRACK_PTS:
         b = band(t, 1.75)
-        regions.append(Region(b, lambda x, y, r: TRACK[r < 0.45]))
-        regions.append(Region([(-x, -y) for x, y in b], lambda x, y, r: TRACK[r < 0.45]))
+        regions.append(Region(b, lambda x, y, r: TRACK[0]))
+        regions.append(Region([(-x, -y) for x, y in b], lambda x, y, r: TRACK[0]))
     for side, (gx, gy) in zip((1, -1), BASES):
         regions.append(Region(circle(40, RING_R, gx, gy), TEAM[side]["a"]))
-        regions.append(Region(circle(36, PAD_R, gx, gy), lambda x, y, r: TRACK[r < 0.45]))
+        regions.append(Region(circle(36, PAD_R, gx, gy), lambda x, y, r: TRACK[0]))
         regions.append(Region(circle(24, 2.3, gx, gy), TEAM[side]["b"]))
         regions.append(Region(circle(20, 1.5, gx, gy), TEAM[side]["a"]))
-    regions.append(Region(band(RIVER_PTS, LIP + 0.75), lambda x, y, r: ROCK[1 + (r < 0.5)] if r < 0.62 else MOSS[2]))
-    regions.append(Region(band(RIVER_PTS, LIP), lambda x, y, r: WALL[int(r * 2.999)]))
-    regions.append(Region(band(RIVER_PTS, FOOT_S), lambda x, y, r: GRAVEL[int(r * 2.999)]))
-    regions.append(Region(band(RIVER_PTS, SHELF_S), lambda x, y, r: BEDC[r < 0.4]))
+    regions.append(Region(band(RIVER_PTS, LIP + 0.75), lambda x, y, r: ROCK[1]))
+    regions.append(Region(band(RIVER_PTS, LIP), lambda x, y, r: WALL[1]))
+    regions.append(Region(band(RIVER_PTS, FOOT_S), lambda x, y, r: GRAVEL[0]))
+    regions.append(Region(band(RIVER_PTS, SHELF_S), lambda x, y, r: BEDC[0]))
     regions.append(Region(band(RIVER_PTS, CHAN_S), lambda x, y, r: BEDC[1]))
     for poly in SLIP_POLYS:
-        regions.append(Region(poly, lambda x, y, r: (None if RIVER.dist(x, y, reach=20.0) < FOOT_S else CAMP[r < 0.5])))
+        regions.append(Region(poly, lambda x, y, r: (None if RIVER.dist(x, y, reach=20.0) < FOOT_S else CAMP[0])))
 
     def colour_in(x, y, r, n):
-        return FLOOR[int(r * 2.999)]
+        return FLOOR[0]
 
     def colour_out(x, y, r, n):
-        return OUT_FLOOR[int(r * 2.999)]
+        return OUT_FLOOR[0]
 
     def colour_far(c, n, i, j):
         r = h2(i, j, 5)
         if c.z > 84.0:
-            return SNOW[r < 0.4]
+            return SNOW[0]
         if c.z > 58.0 or n.z < 0.78:
-            return ROCK[int(r * 2.999)]
-        return FOREST[int(r * 3.999)]
+            return ROCK[1]
+        return FOREST[0]
 
     objs, count, tris = build_ground(root, N_, height, OUTLINE, regions, [], RECT, GRID, colour_in, colour_out)
     far, n_far = build_far(root, N_, height, RECT, GRID, (FAR, FAR), colour_far, near=150.0)

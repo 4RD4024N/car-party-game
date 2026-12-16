@@ -264,6 +264,8 @@ namespace CarParty.Networking
                 SteamFriends.ClearRichPresence();
             }
             CurrentLobby = CSteamID.Nil;
+            shownStatus = shownGroup = null;
+            presenceAt = 0f;
         }
 
         /// <summary>Host only: marks the room as in a match for the browser. It stays open: a player joining mid-match watches until the next round.</summary>
@@ -275,16 +277,78 @@ namespace CarParty.Networking
             UpdatePresence(inGame);
         }
 
-        /// <summary>"Join Game" for friends, plus the friends list's status.</summary>
-        void UpdatePresence(bool inGame)
+        const float PresenceEvery = 4f;
+        float presenceAt;
+        string shownStatus, shownGroup;
+
+        void Update()
         {
-            if (!InLobby) return;
-            SteamFriends.SetRichPresence("connect", $"{ConnectLobbyArg} {CurrentLobby.m_SteamID}");
-            // in this player's language: Steam's localized rich presence tokens are not set up
-            SteamFriends.SetRichPresence("status", Loc.T(inGame ? "steam.presence.match" : "steam.presence.room"));
+            if (!SteamBootstrap.IsReady || Time.unscaledTime < presenceAt) return;
+            presenceAt = Time.unscaledTime + PresenceEvery;
+            RefreshPresence();
+        }
+
+        void UpdatePresence(bool inGame) => RefreshPresence();
+
+        /// <summary>"Join Game" for friends, the friends list's status (mode, players) and the room as a group there; every member keeps its own</summary>
+        void RefreshPresence()
+        {
+            if (!SteamBootstrap.IsReady) return;
+            string status, group = null;
+            if (InLobby)
+            {
+                int members = SteamMatchmaking.GetNumLobbyMembers(CurrentLobby);
+                int max = SteamMatchmaking.GetLobbyMemberLimit(CurrentLobby);
+                var game = Core.GameManager.Instance;
+                var mode = game && game.State != Core.GameState.Lobby ? game.Mode : null;
+                // in this player's language: Steam's localized rich presence tokens are not set up
+                status = mode
+                    ? Loc.T("steam.presence.mode", ("mode", mode.DisplayName), ("a", members), ("b", max))
+                    : Loc.T("steam.presence.roomsize", ("a", members), ("b", max));
+                group = CurrentLobby.m_SteamID.ToString();
+                SteamFriends.SetRichPresence("connect", $"{ConnectLobbyArg} {CurrentLobby.m_SteamID}");
+                SteamFriends.SetRichPresence("steam_player_group_size", members.ToString());
+            }
+            else
+            {
+                var session = SessionManager.Instance;
+                bool solo = session && session.Mode == SessionMode.Solo && session.Status == SessionStatus.InRoom;
+                status = Loc.T(solo ? "steam.presence.solo" : "steam.presence.menu");
+            }
+            if (group != shownGroup)
+            {
+                shownGroup = group;
+                SteamFriends.SetRichPresence("steam_player_group", group ?? string.Empty);
+                if (group == null) SteamFriends.SetRichPresence("connect", string.Empty);
+            }
+            if (status == shownStatus) return;
+            shownStatus = status;
+            SteamFriends.SetRichPresence("status", status);
         }
 
         public RoomInfo CurrentRoom => InLobby ? ReadRoom(CurrentLobby) : null;
+
+        /// <summary>Who owns the room now: Steam hands it to another member when its owner leaves.</summary>
+        public CSteamID Owner => InLobby && SteamBootstrap.IsReady ? SteamMatchmaking.GetLobbyOwner(CurrentLobby) : CSteamID.Nil;
+
+        public bool IsMember(CSteamID player)
+        {
+            if (!InLobby || !SteamBootstrap.IsReady) return false;
+            int count = SteamMatchmaking.GetNumLobbyMembers(CurrentLobby);
+            for (int i = 0; i < count; i++)
+                if (SteamMatchmaking.GetLobbyMemberByIndex(CurrentLobby, i) == player) return true;
+            return false;
+        }
+
+        /// <summary>The room's new owner after its host left: puts its own name on it and opens it again as a room.</summary>
+        public void TakeOver()
+        {
+            if (!InLobby || Owner != SteamBootstrap.LocalSteamId) return;
+            SteamMatchmaking.SetLobbyData(CurrentLobby, KeyHost, SteamBootstrap.LocalName);
+            SteamMatchmaking.SetLobbyData(CurrentLobby, KeyState, StateLobby);
+            SteamMatchmaking.SetLobbyJoinable(CurrentLobby, true);
+            UpdatePresence(inGame: false);
+        }
 
         /// <summary>Host: the room's token for direct UDP links, and the address they go to (empty: none).</summary>
         public void SetDirect(string token, string address)

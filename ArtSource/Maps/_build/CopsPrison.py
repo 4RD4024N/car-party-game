@@ -215,18 +215,11 @@ def hsh(x, y, k=0):
 
 def ground_colour(x, y, poly):
     if abs(x) < 42 and abs(y) < 30:
-        return CONC[int(hsh(x, y) * 3)]
+        return CONC[0]
     coast = inside(poly, x, y, 7.0)
     if not coast:
-        return ROCK[int(hsh(x, y, 2) * 3)] if hsh(x, y, 3) < 0.6 else STONE_DARK
-    t = hsh(x, y, 1)
-    if t < 0.56:
-        return GRASS[int(hsh(x, y, 4) * 4)]
-    if t < 0.82:
-        return GRAVEL
-    if t < 0.93:
-        return DIRT
-    return STONE_DARK
+        return ROCK[0]
+    return GRASS[0]
 
 
 def build_land(name, poly, step=6.0):
@@ -254,7 +247,7 @@ def build_land(name, poly, step=6.0):
         for seg in pieces(a, b, []):
             A = lerp2(a, b, seg[0])
             B = lerp2(a, b, seg[1])
-            mb.face([(A[0], A[1], 0.0), (B[0], B[1], 0.0), (B[0], B[1], SKIRT_Z), (A[0], A[1], SKIRT_Z)], ROCK[i % 3],
+            mb.face([(A[0], A[1], 0.0), (B[0], B[1], 0.0), (B[0], B[1], SKIRT_Z), (A[0], A[1], SKIRT_Z)], ROCK[0],
                     away=(sum(xs) / len(xs), sum(ys) / len(ys), 0))
     return mb.build(name)
 
@@ -304,7 +297,7 @@ def build_seawall(tag, poly, gaps, skip_edge=None):
         for k, (t0, t1) in enumerate(pieces(a, b, gaps)):
             A, B = lerp2(a, b, t0), lerp2(a, b, t1)
             Ai, Bi = lerp2(ai, bi, t0), lerp2(ai, bi, t1)
-            shade = STONE[(i + k) % 3]
+            shade = STONE[0]
             mb.face([(A[0], A[1], 0), (B[0], B[1], 0), (B[0], B[1], H), (A[0], A[1], H)], shade, away=(Ai[0], Ai[1], 0.5))
             mb.face([(Ai[0], Ai[1], 0), (Bi[0], Bi[1], 0), (Bi[0], Bi[1], H), (Ai[0], Ai[1], H)], shade, away=(A[0], A[1], 0.5))
             mb.face([(A[0], A[1], H), (B[0], B[1], H), (Bi[0], Bi[1], H), (Ai[0], Ai[1], H)], STONE_PALE, hint=UP)
@@ -408,12 +401,12 @@ def strip_rect(mb, x0, x1, y0, y1, z, cols, along="y", step=6.0):
         n = max(1, int(round((y1 - y0) / step)))
         for i in range(n):
             a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
-            mb.face([(x0, a, z), (x1, a, z), (x1, b, z), (x0, b, z)], cols[i % len(cols)], hint=UP)
+            mb.face([(x0, a, z), (x1, a, z), (x1, b, z), (x0, b, z)], cols[0], hint=UP)
     else:
         n = max(1, int(round((x1 - x0) / step)))
         for i in range(n):
             a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
-            mb.face([(a, y0, z), (b, y0, z), (b, y1, z), (a, y1, z)], cols[i % len(cols)], hint=UP)
+            mb.face([(a, y0, z), (b, y0, z), (b, y1, z), (a, y1, z)], cols[0], hint=UP)
 
 
 def ring_loop(hx, hy, ch):
@@ -435,7 +428,7 @@ def build_roads():
         for j in range(n):
             t0, t1 = j / n, (j + 1) / n
             a, b, c, d = lerp2(o0, o1, t0), lerp2(o0, o1, t1), lerp2(n0, n1, t1), lerp2(n0, n1, t0)
-            mb.face([(a[0], a[1], Z), (b[0], b[1], Z), (c[0], c[1], Z), (d[0], d[1], Z)], cols[j % 2], hint=UP)
+            mb.face([(a[0], a[1], Z), (b[0], b[1], Z), (c[0], c[1], Z), (d[0], d[1], Z)], cols[0], hint=UP)
     for i in range(8):
         a, b = centre[i], centre[(i + 1) % 8]
         l = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -483,7 +476,7 @@ def wall_run_x(mb, y_outer, y_inner, x0, x1, H=WALL_H):
     n = max(1, int(round((x1 - x0) / 4.0)))
     for i in range(n):
         a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
-        shade = STONE[i % 3]
+        shade = STONE[0]
         for yy, s in ((ym, -1), (yM, 1)):
             for z0, z1, c in ((0.0, 1.3, STONE_DARK), (1.3, H - 0.7, shade)):
                 mb.face([(a, yy, z0), (b, yy, z0), (b, yy, z1), (a, yy, z1)], c, hint=(0, s, 0))
@@ -501,7 +494,7 @@ def wall_run_y(mb, x_outer, x_inner, y0, y1, H=WALL_H):
     n = max(1, int(round((y1 - y0) / 4.0)))
     for i in range(n):
         a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
-        shade = STONE[i % 3]
+        shade = STONE[0]
         for xx, s in ((xm, -1), (xM, 1)):
             for z0, z1, c in ((0.0, 1.3, STONE_DARK), (1.3, H - 0.7, shade)):
                 mb.face([(xx, a, z0), (xx, b, z0), (xx, b, z1), (xx, a, z1)], c, hint=(s, 0, 0))
@@ -978,7 +971,7 @@ def build_boathouse():
     for side, xe in ((-1, x0 - over), (1, x1 + over)):
         for k in range(n):
             a, b = y0 - over + (y1 - y0 + 2 * over) * k / n, y0 - over + (y1 - y0 + 2 * over) * (k + 1) / n
-            c = (ROOF, RUST, ROOF2, ROOF)[(k * 5 + (side > 0)) % 4]
+            c = ROOF
             r.face([(xe, a, H), (xc, a, ridge), (xc, b, ridge), (xe, b, H)], c, hint=UP)
             r.face([(xe, a, H - 0.06), (xc, a, ridge - 0.06), (xc, b, ridge - 0.06), (xe, b, H - 0.06)], WOOD_DARK, hint=DOWN)
     r.face([(x0, y1, H), (x1, y1, H), (xc, y1, ridge - 0.08)], WOOD[0], hint=(0, 1, 0))
@@ -1218,11 +1211,11 @@ def build_causeway():
             t0, t1 = k / n, (k + 1) / n
             a, b = lerp2(Lp[i], Lp[i + 1], t0), lerp2(Lp[i], Lp[i + 1], t1)
             c, d = lerp2(Rp[i], Rp[i + 1], t1), lerp2(Rp[i], Rp[i + 1], t0)
-            cc = ASPH if k % 2 == 0 else ASPH2
+            cc = ASPH
             deck.face([(a[0], a[1], Z), (b[0], b[1], Z), (c[0], c[1], Z), (d[0], d[1], Z)], cc, hint=UP)
             for pa, pb, qa, qb in ((a, b, lerp2(Lo[i], Lo[i + 1], t0), lerp2(Lo[i], Lo[i + 1], t1)),
                                    (d, c, lerp2(Ro[i], Ro[i + 1], t0), lerp2(Ro[i], Ro[i + 1], t1))):
-                shade = CONC[k % 3]
+                shade = CONC[0]
                 mid = ((pa[0] + qb[0]) / 2, (pa[1] + qb[1]) / 2, Hp / 2)
                 rail.face([(pa[0], pa[1], Z), (pb[0], pb[1], Z), (pb[0], pb[1], Hp), (pa[0], pa[1], Hp)], shade, away=(qa[0], qa[1], Hp / 2))
                 rail.face([(pa[0], pa[1], Hp), (pb[0], pb[1], Hp), (qb[0], qb[1], Hp), (qa[0], qa[1], Hp)], CONC_PALE, hint=UP)
@@ -1257,7 +1250,7 @@ def build_causeway():
         for k in range(1, n + 1):
             s = k * length / (n + 1)
             x, y = P[i][0] + ux * s, P[i][1] + uy * s
-            S.obox(deco, x, y, ang, 1.2, W + 0.5, SKIRT_Z, ZB - 0.02, STONE[k % 3], skip=("top", "bottom"))
+            S.obox(deco, x, y, ang, 1.2, W + 0.5, SKIRT_Z, ZB - 0.02, STONE[0], skip=("top", "bottom"))
             S.obox(deco, x, y, ang, 1.7, W + 1.1, SEA_Z - 0.1, SEA_Z + 0.5, STONE_DARK, skip=("bottom",))
     deck.build("ROAD_CopsPrisonCauseway")
     rail.build("SOLID_CopsPrisonCausewayRail")
@@ -1348,10 +1341,10 @@ def build_mainland():
         for r in range(len(rows) - 1):
             x0, b0 = rows[r]
             x1, b1 = rows[r + 1]
-            cc = ROCK[(j + r) % 4]
+            cc = ROCK[0]
             c.face([(x0, y0, h(x0, y0, b0)), (x0, y1, h(x0, y1, b0)), (x1, y1, h(x1, y1, b1)), (x1, y0, h(x1, y0, b1))], cc, hint=UP)
         x0, b0 = rows[0]
-        c.face([(x0, y0, SKIRT_Z), (x0, y1, SKIRT_Z), (x0, y1, h(x0, y1, b0)), (x0, y0, h(x0, y0, b0))], ROCK[j % 3], hint=(1, 0, 0))
+        c.face([(x0, y0, SKIRT_Z), (x0, y1, SKIRT_Z), (x0, y1, h(x0, y1, b0)), (x0, y0, h(x0, y0, b0))], ROCK[0], hint=(1, 0, 0))
     c.build("SOLID_CopsPrisonCliff")
     solid_seg((-262.0, -148.0), (-262.0, 148.0))
     p = MB()

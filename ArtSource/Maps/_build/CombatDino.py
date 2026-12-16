@@ -339,7 +339,7 @@ def short_bridge():
     while y > F1 + 1e-6:
         y2 = max(F1, y - 1.0)
         ym = (y + y2) / 2
-        col = (WOOD2, WOOD3, WOOD, WOOD3)[k % 4] if on_deck(ym) else (SHOULDER if k % 8 < 7 else "8a6e48")
+        col = (WOOD2, WOOD3, WOOD, WOOD3)[k % 4] if on_deck(ym) else SHOULDER
         mb.face([(BX0, y, Z_FORK), (BX1, y, Z_FORK), (BX1, y2, Z_FORK), (BX0, y2, Z_FORK)], col, hint=UP)
         if on_deck(ym):
             under.face([(BX0, y, Z_FORK - 1.2), (BX1, y, Z_FORK - 1.2), (BX1, y2, Z_FORK - 1.2), (BX0, y2, Z_FORK - 1.2)], WOOD4, hint=(0, 0, -1))
@@ -669,12 +669,12 @@ def land_colour(z, x, y, steep):
     if z < -0.8:
         return "66543d"
     if steep > 0.75:
-        return ROCK if (int(x) // 30 + int(y) // 30) % 2 else ROCK2
+        return ROCK
     if abs(z - (NS_Z - 0.25)) < 1e-3:
-        return ("579940", "6fa84a", "4f8f45", "5b9040")[(int(x) // 20 + int(y) // 20) % 4]
+        return "579940"
     if z > 60.0:
-        return ("2f4a2b", "35402f", "3f4d33")[(int(x) // 80 + int(y) // 80) % 3]
-    return ("266b33", "38853d", "3f7a3a", "4a7838", "2f6a32", "4c7a38")[(int(x) // 40 * 3 + int(y) // 40 * 5) % 6]
+        return "2f4a2b"
+    return "266b33"
 
 
 CORE_X, CORE_Y = (-900.0, 640.0), (-460.0, 680.0)
@@ -756,7 +756,7 @@ def cliff():
     x0, xr, xe, x1 = BLOCK_X0, 416.4, 434.0, BLOCK_X1
     top, roof = BLOCK_TOP, ROOF
     ledge = TUN_Z - 0.7
-    colr = lambda k: (ROCK, ROCK2, ROCK3)[k % 3]
+    colr = lambda k: ROCK
     rock.face([(x0, Y0, top), (x1, Y0, top), (x1, Y1, top), (x0, Y1, top)], MOSS2, hint=UP)
     rock.face([(x0, Y0, roof), (xe, Y0, roof), (xe, Y1, roof), (x0, Y1, roof)], "45423d", hint=(0, 0, -1))
     n = 7

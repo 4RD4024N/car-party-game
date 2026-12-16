@@ -171,7 +171,8 @@ def floor(mb):
     for i in range(n):
         for k in range(n):
             x0, y0 = -DECK + i * tile, -DECK + k * tile
-            rect(mb, x0, x0 + tile, y0, y0 + tile, rnd.choice(ASPHALT), 0.0)
+            rnd.choice(ASPHALT)  # drawn to keep the stream
+            rect(mb, x0, x0 + tile, y0, y0 + tile, ASPHALT[0], 0.0)
     for s in (-1, 1):
         mb.face([(s * DECK, -DECK, -1.6), (s * DECK, DECK, -1.6), (s * DECK, DECK, 0.0), (s * DECK, -DECK, 0.0)], SKIRT, hint=(s, 0, 0))
         mb.face([(-DECK, s * DECK, -1.6), (DECK, s * DECK, -1.6), (DECK, s * DECK, 0.0), (-DECK, s * DECK, 0.0)], SKIRT, hint=(0, s, 0))

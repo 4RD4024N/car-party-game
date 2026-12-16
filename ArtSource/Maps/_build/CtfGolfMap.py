@@ -236,22 +236,22 @@ def green_lines():
     return out
 
 def build_land(root):
-    regions = [Region(FAIRWAY, lambda x, y, r: (FAIR_L if stripe(x, y) else FAIR_D)[r < 0.5])]
+    regions = [Region(FAIRWAY, lambda x, y, r: (FAIR_L if stripe(x, y) else FAIR_D)[0])]
     for k, (x, y, rad, sx, sy, rot) in enumerate(OTHER_FAIRWAYS):
-        regions.append(Region(blob_poly(x, y, rad, random.Random(70 + k), n=22, sx=sx, sy=sy, rot=rot, rough=0.14), lambda x, y, r: FAIR_L[r < 0.5]))
-    regions.append(Region(LOOP_OUT, lambda x, y, r: None if LOOP_IN.inside(x, y) else PATH[r < 0.4]))
+        regions.append(Region(blob_poly(x, y, rad, random.Random(70 + k), n=22, sx=sx, sy=sy, rot=rot, rough=0.14), lambda x, y, r: FAIR_L[0]))
+    regions.append(Region(LOOP_OUT, lambda x, y, r: None if LOOP_IN.inside(x, y) else PATH[0]))
     for px, py, pr in PONDS:
-        regions.append(Region(circle(28, pr * 1.16, px, py), lambda x, y, r: SAND[int(r * 2.999)]))
-    regions.append(Region(band(PATH_PTS, 1.9), lambda x, y, r: PATH[r < 0.4]))
-    regions.append(Region(band(STREAM_PTS, 4.3), lambda x, y, r: BANK[r < 0.5]))
-    regions.append(Region(band(STREAM_PTS, 3.2), lambda x, y, r: BEDC[int(r * 2.999)]))
+        regions.append(Region(circle(28, pr * 1.16, px, py), lambda x, y, r: SAND[0]))
+    regions.append(Region(band(PATH_PTS, 1.9), lambda x, y, r: PATH[0]))
+    regions.append(Region(band(STREAM_PTS, 4.3), lambda x, y, r: BANK[0]))
+    regions.append(Region(band(STREAM_PTS, 3.2), lambda x, y, r: BEDC[0]))
     for side, (gx, gy) in zip((1, -1), GREENS):
         regions.append(Region(circle(44, RING_R, gx, gy), TEAM[side]["a"]))
         regions.append(Region(circle(44, FRINGE_R, gx, gy), FRINGE))
         regions.append(Region(circle(40, GREEN_R, gx, gy),
                               lambda x, y, r, gx=gx, gy=gy: GREEN_B if (int(math.floor((x - gx) / CHECK + 0.5)) + int(math.floor((y - gy) / CHECK + 0.5))) & 1 else GREEN_A))
     for poly in BUNKER_POLYS:
-        regions.append(Region(poly, lambda x, y, r, poly=poly: SAND_DK if poly.dist(x, y) < 0.55 else SAND[int(r * 2.999)]))
+        regions.append(Region(poly, lambda x, y, r, poly=poly: SAND_DK if poly.dist(x, y) < 0.55 else SAND[0]))
     hw = BRIDGE_W / 2
     regions.append(Region([(-9.0, -hw), (-4.0, -hw), (-4.0, hw), (-9.0, hw)], None, drawn=False))
     regions.append(Region([(-4.0, -hw), (4.0, -hw), (4.0, hw), (-4.0, hw)], None))
@@ -262,17 +262,17 @@ def build_land(root):
         lines.append(inner + inner[:1])
 
     def colour_in(x, y, r, n):
-        return ROUGH[int(r * 2.999)]
+        return ROUGH[0]
 
     def colour_out(x, y, r, n):
-        return OUT_ROUGH[int(r * 2.999)]
+        return OUT_ROUGH[0]
 
     def colour_far(c, n, i, j):
         r = h2(i, j, 5)
         d = OUTLINE.dist(c.x, c.y)
         if d > 120.0 and (fbm(c.x / 90.0, c.y / 90.0, 31) > -0.1 or d > 300.0):
-            return FOREST[int(r * 3.999)]
-        return OUT_ROUGH[int(r * 2.999)]
+            return FOREST[0]
+        return OUT_ROUGH[0]
 
     objs, count, tris = build_ground(root, N_, height, OUTLINE, regions, lines, RECT, GRID, colour_in, colour_out)
     far, n_far = build_far(root, N_, height, RECT, GRID, (FAR, FAR), colour_far, near=150.0)
@@ -337,14 +337,15 @@ def build_hedge(root):
             mb.face(a, STONE[0] if kinds[i] else HEDGE[0], hint=(-along[0], -along[1], 0.0))
             mb.face(ring(i, kinds[i - 1]), STONE[0] if kinds[i - 1] else HEDGE[0], hint=along)
         mid = Vector(((a[0][0] + a[-1][0]) / 2, (a[0][1] + a[-1][1]) / 2, a[0][2] + 1.0))
-        tone = HEDGE[(i // 3 + int(rnd.random() * 1.3)) % 3]
+        rnd.random()  # drawn to keep the stream
+        tone = HEDGE[0]
         for k in range(len(a) - 1):
             if kinds[i]:
-                col = STONE[(i + k) % 2] if k != 2 else STONE_LT
+                col = STONE[0] if k != 2 else STONE_LT
             elif k in (0, 1, 7, 8):
-                col = STONE[(i // 2) % 2]
+                col = STONE[0]
             elif k == 4:
-                col = HEDGE_TOP[(i // 2) % 2]
+                col = HEDGE_TOP[0]
             elif k in (3, 5):
                 col = "4A8442"
             else:

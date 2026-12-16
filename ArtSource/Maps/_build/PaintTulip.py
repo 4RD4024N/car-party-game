@@ -706,13 +706,13 @@ def build_terrain(root):
             if len(q) < 3:
                 continue
             if dm < 27.6:
-                col = pick(GRASS, i, j, 5) if ON_PATH[i] else pick(SOIL, i, j, 6)
+                col = GRASS[0] if ON_PATH[i] else SOIL[0]
             elif ROAD_D[0] < dm < ROAD_D[1]:
-                col = pick(ROAD, i // 2, j, 7)
+                col = ROAD[0]
             elif dm < 37.5:
-                col = pick(GRASS[:3], i // 2, j, 8)
+                col = GRASS[0]
             else:
-                col = pick(GRASS[2:], i // 3, j, 9)
+                col = GRASS[2]
             if len(q) == 4:
                 tris = ((q[0], q[1], q[2]), (q[0], q[2], q[3])) if (i + j) % 2 == 0 else ((q[0], q[1], q[3]), (q[1], q[2], q[3]))
             else:
@@ -731,10 +731,10 @@ def build_kerb(root):
             continue
         a, b, ao, bo = ring_pt(i, 0.0), ring_pt(k, 0.0), ring_pt(i, KERB_W), ring_pt(k, KERB_W)
         inn = (-(a[0] + b[0]), -(a[1] + b[1]), 0)
-        col = pick(BRICK, i, 0, 31)
+        col = BRICK[0]
         mb.face([(a[0], a[1], -0.06), (b[0], b[1], -0.06), (b[0], b[1], KERB_TOP - 0.08), (a[0], a[1], KERB_TOP - 0.08)], col, hint=inn)
-        mb.face([(a[0], a[1], KERB_TOP - 0.08), (b[0], b[1], KERB_TOP - 0.08), (b[0], b[1], KERB_TOP), (a[0], a[1], KERB_TOP)], STONE[i % 2], hint=inn)
-        mb.face([(a[0], a[1], KERB_TOP), (b[0], b[1], KERB_TOP), (bo[0], bo[1], KERB_TOP), (ao[0], ao[1], KERB_TOP)], STONE[i % 2], hint=UP)
+        mb.face([(a[0], a[1], KERB_TOP - 0.08), (b[0], b[1], KERB_TOP - 0.08), (b[0], b[1], KERB_TOP), (a[0], a[1], KERB_TOP)], STONE[0], hint=inn)
+        mb.face([(a[0], a[1], KERB_TOP), (b[0], b[1], KERB_TOP), (bo[0], bo[1], KERB_TOP), (ao[0], ao[1], KERB_TOP)], STONE[0], hint=UP)
         mb.face([(ao[0], ao[1], 0.0), (bo[0], bo[1], 0.0), (bo[0], bo[1], KERB_TOP), (ao[0], ao[1], KERB_TOP)], col, hint=(-inn[0], -inn[1], 0))
     at = [(QUAY_X0 - 0.15, QUAY_Y + 0.25), (QUAY_X1 + 0.15, QUAY_Y + 0.25)] + [ring_pt(p + s, 0.24) for p in PATH_I for s in (0, 2)]
     for x, y in at:
@@ -835,10 +835,10 @@ def build_canal(root):
     for a, b in zip(xs[:-1], xs[1:]):
         near = abs(a + b) / 2 < 110.0
         k = int(a // 6)
-        mb.face([(a, CANAL_Y0, BED_Z), (b, CANAL_Y0, BED_Z), (b, CANAL_Y1, BED_Z), (a, CANAL_Y1, BED_Z)], BED[k % 2], hint=UP)
-        mb.face([(a, CANAL_Y0, BED_Z), (b, CANAL_Y0, BED_Z), (b, CANAL_Y0, FLAT), (a, CANAL_Y0, FLAT)], (WOOD_DK if k % 2 else WOOD_MD) if near else GRASS_DK[2], hint=(0, 1, 0))
+        mb.face([(a, CANAL_Y0, BED_Z), (b, CANAL_Y0, BED_Z), (b, CANAL_Y1, BED_Z), (a, CANAL_Y1, BED_Z)], BED[0], hint=UP)
+        mb.face([(a, CANAL_Y0, BED_Z), (b, CANAL_Y0, BED_Z), (b, CANAL_Y0, FLAT), (a, CANAL_Y0, FLAT)], WOOD_MD if near else GRASS_DK[2], hint=(0, 1, 0))
         if not (a >= BRANCH_X0 - 1e-6 and b <= BRANCH_X1 + 1e-6):
-            mb.face([(a, CANAL_Y1, BED_Z), (b, CANAL_Y1, BED_Z), (b, CANAL_Y1, FLAT), (a, CANAL_Y1, FLAT)], (WOOD_MD if k % 2 else WOOD_DK) if near else GRASS_DK[2], hint=(0, -1, 0))
+            mb.face([(a, CANAL_Y1, BED_Z), (b, CANAL_Y1, BED_Z), (b, CANAL_Y1, FLAT), (a, CANAL_Y1, FLAT)], WOOD_MD if near else GRASS_DK[2], hint=(0, -1, 0))
     ys = [CANAL_Y1, 75.0, 100.0, 140.0, 200.0, 320.0, 520.0, far]
     for a, b in zip(ys[:-1], ys[1:]):
         mb.face([(BRANCH_X0, a, BED_Z), (BRANCH_X1, a, BED_Z), (BRANCH_X1, b, BED_Z), (BRANCH_X0, b, BED_Z)], BED[0], hint=UP)
@@ -849,7 +849,7 @@ def build_canal(root):
     m = int(round((x1 - x0) / 1.5))
     for k in range(m):
         a, b = x0 + (x1 - x0) * k / m, x0 + (x1 - x0) * (k + 1) / m
-        box(quay, a, b, QUAY_Y, CANAL_Y0 + 0.06, -0.06, QUAY_TOP, WOOD_DK if k % 2 else WOOD_MD, top=WOOD[k % 3], skip=("-z",) + (("-x",) if k else ()) + (("+x",) if k < m - 1 else ()))
+        box(quay, a, b, QUAY_Y, CANAL_Y0 + 0.06, -0.06, QUAY_TOP, WOOD_MD, top=WOOD[0], skip=("-z",) + (("-x",) if k else ()) + (("+x",) if k < m - 1 else ()))
     posts = int(round((x1 - x0 - 1.0) / 3.0))
     rbox = random.Random(77)
     marks = []
@@ -1005,7 +1005,7 @@ def build_far(root):
                     mb.face([(a[0], a[1], low), (b[0], b[1], low), (b[0], b[1], FLAT), (a[0], a[1], FLAT)], GRASS_DK[0], hint=hint)
             n_par += 1
             if kind != "tulip" or first:
-                col = pick(GRASS, i, j, 41) if kind == "grass" else pick(SOIL, i, j, 42)
+                col = GRASS[0] if kind == "grass" else SOIL[0]
                 mb.face([(x0, y0, FLAT), (x1, y0, FLAT), (x1, y1, FLAT), (x0, y1, FLAT)], col, hint=UP)
                 if yard:
                     yards.append((x0, x1, y0, y1))
@@ -1035,7 +1035,7 @@ def build_far(root):
     for rx in (ROAD_XE, ROAD_XW):
         ysr = [CANAL_Y1] + [y for y in ys if y > CANAL_Y1] 
         for a, b in zip(ysr[:-1], ysr[1:]):
-            box(mb, rx - 2.4, rx + 2.4, a, b, low, FLAT, ROAD[int(a) % 3], skip=("-z", "-y", "+y"))
+            box(mb, rx - 2.4, rx + 2.4, a, b, low, FLAT, ROAD[0], skip=("-z", "-y", "+y"))
     for x0, x1, y0, y1 in ((-FAR, FAR, -FAR, CANAL_Y0), (-FAR, BRANCH_X0, CANAL_Y1, FAR), (BRANCH_X1, FAR, CANAL_Y1, FAR)):
         mb.face([(x0, y0, low), (x1, y0, low), (x1, y1, low), (x0, y1, low)], GRASS_DK[1], hint=UP)
     E = 2600.0
@@ -1043,7 +1043,7 @@ def build_far(root):
     outer = [(-E, -E), (E, -E), (E, E), (-E, E)]
     for k in range(4):
         a, b, c, d = ring[k], ring[(k + 1) % 4], outer[(k + 1) % 4], outer[k]
-        mb.face([(a[0], a[1], low), (b[0], b[1], low), (c[0], c[1], low), (d[0], d[1], low)], GRASS[3 + k % 2], hint=UP)
+        mb.face([(a[0], a[1], low), (b[0], b[1], low), (c[0], c[1], low), (d[0], d[1], low)], GRASS[3], hint=UP)
     return [mb.build("DECO_%s_terrain_far" % N_, parent=root), rows.build("DECO_%s_beds_north" % N_, parent=root)], n_par, n_str, yards, (xs, ys)
 
 
@@ -1144,7 +1144,7 @@ def build_mill(root):
     inn, out = circle(8, 5.2, mx, my, a8), circle(8, 8.0, mx, my, a8)
     for i in range(8):
         j = (i + 1) % 8
-        mb.face([(inn[i][0], inn[i][1], zs + 0.2), (inn[j][0], inn[j][1], zs + 0.2), (out[j][0], out[j][1], zs + 0.2), (out[i][0], out[i][1], zs + 0.2)], WOOD[i % 3], hint=UP)
+        mb.face([(inn[i][0], inn[i][1], zs + 0.2), (inn[j][0], inn[j][1], zs + 0.2), (out[j][0], out[j][1], zs + 0.2), (out[i][0], out[i][1], zs + 0.2)], WOOD[0], hint=UP)
         mb.face([(inn[i][0], inn[i][1], zs), (inn[j][0], inn[j][1], zs), (out[j][0], out[j][1], zs), (out[i][0], out[i][1], zs)], WOOD_DK, hint=DOWN)
         mb.face([(out[i][0], out[i][1], zs), (out[j][0], out[j][1], zs), (out[j][0], out[j][1], zs + 0.2), (out[i][0], out[i][1], zs + 0.2)], WOOD_MD, hint=(out[i][0] + out[j][0] - 2 * mx, out[i][1] + out[j][1] - 2 * my, 0))
         for k in range(2):
@@ -1269,7 +1269,7 @@ def build_barn(root):
     for s in (-1, 1):
         for k in range(m):
             a, b = -D + 2 * D * k / m, -D + 2 * D * (k + 1) / m
-            x.face([(s * W, a, 0.5), (s * W, b, 0.5), (s * W, b, hw), (s * W, a, hw)], BARN[(k + (s > 0)) % 2 * 0 + (0 if k % 3 else 1)], hint=(s, 0, 0))
+            x.face([(s * W, a, 0.5), (s * W, b, 0.5), (s * W, b, hw), (s * W, a, hw)], BARN[0], hint=(s, 0, 0))
         prof = [(-W, 0.5), (-W, hw), (-3.3, 7.7), (0.0, 9.5), (3.3, 7.7), (W, hw), (W, 0.5)]
         x.face([(px, s * D, pz) for px, pz in prof], BARN[0], hint=(0, s, 0))
         for (ax, az), (bx2, bz) in zip(prof[1:-2], prof[2:-1]):
@@ -1280,7 +1280,7 @@ def build_barn(root):
     segs = [((-W - 0.5, hw - 0.42), (-3.3, 7.7)), ((-3.3, 7.7), (0.0, 9.5)), ((0.0, 9.5), (3.3, 7.7)), ((3.3, 7.7), (W + 0.5, hw - 0.42))]
     for k, ((ax, az), (bx2, bz)) in enumerate(segs):
         nrm = (-(bz - az), 0, bx2 - ax)
-        x.face([(ax, -D - over, az + th), (bx2, -D - over, bz + th), (bx2, D + over, bz + th), (ax, D + over, az + th)], SLATE[k % 2], hint=nrm)
+        x.face([(ax, -D - over, az + th), (bx2, -D - over, bz + th), (bx2, D + over, bz + th), (ax, D + over, az + th)], SLATE[0], hint=nrm)
         x.face([(ax, -D - over, az), (bx2, -D - over, bz), (bx2, D + over, bz), (ax, D + over, az)], SLATE[2], hint=(-nrm[0], 0, -nrm[2]))
         for e in (-1, 1):
             x.face([(ax, e * (D + over), az), (bx2, e * (D + over), bz), (bx2, e * (D + over), bz + th), (ax, e * (D + over), az + th)], WHITE[1], hint=(0, e, 0))
@@ -1410,13 +1410,13 @@ def build_bridges(root):
     for k in range(len(ys) - 1):
         a, b = ys[k], ys[k + 1]
         za, zb = zd(a), zd(b)
-        mb.face([(cx - w, a, za), (cx + w, a, za), (cx + w, b, zb), (cx - w, b, zb)], STONE[k % 3], hint=UP)
+        mb.face([(cx - w, a, za), (cx + w, a, za), (cx + w, b, zb), (cx - w, b, zb)], STONE[0], hint=UP)
         if abs((a + b) / 2 - yc) < 3.7:
             mb.face([(cx - w - 0.3, a, zi(a)), (cx + w + 0.3, a, zi(a)), (cx + w + 0.3, b, zi(b)), (cx - w - 0.3, b, zi(b))], BRICK_DK, hint=DOWN)
         for s in (-1, 1):
             xo = cx + s * (w + 0.3)
-            mb.face([(xo, a, zi(a)), (xo, b, zi(b)), (xo, b, zb + 0.75), (xo, a, za + 0.75)], BRICK[k % 4], hint=(s, 0, 0))
-            mb.face([(cx + s * w, a, za), (cx + s * w, b, zb), (cx + s * w, b, zb + 0.75), (cx + s * w, a, za + 0.75)], BRICK[(k + 2) % 4], hint=(-s, 0, 0))
+            mb.face([(xo, a, zi(a)), (xo, b, zi(b)), (xo, b, zb + 0.75), (xo, a, za + 0.75)], BRICK[0], hint=(s, 0, 0))
+            mb.face([(cx + s * w, a, za), (cx + s * w, b, zb), (cx + s * w, b, zb + 0.75), (cx + s * w, a, za + 0.75)], BRICK[0], hint=(-s, 0, 0))
             mb.face([(cx + s * w, a, za + 0.75), (cx + s * w, b, zb + 0.75), (xo, b, zb + 0.75), (xo, a, za + 0.75)], STONE[1], hint=UP)
     for y in (ys[0], ys[-1]):
         for s in (-1, 1):
@@ -1554,9 +1554,9 @@ def ring_bed(mb, heads, cx, cy, la, lb, turn, fams, rnd, z=0.42):
     inn = oval(1.0)
     for i in range(n):
         j = (i + 1) % n
-        col = pick(BRICK, i, 3, int(cx))
+        col = BRICK[0]
         mb.face([(out[i][0], out[i][1], -0.05), (out[j][0], out[j][1], -0.05), (out[j][0], out[j][1], KERB_TOP), (out[i][0], out[i][1], KERB_TOP)], col, hint=(out[i][0] - cx, out[i][1] - cy, 0))
-        mb.face([(out[i][0], out[i][1], KERB_TOP), (out[j][0], out[j][1], KERB_TOP), (inn[j][0], inn[j][1], KERB_TOP), (inn[i][0], inn[i][1], KERB_TOP)], STONE[i % 2], hint=UP)
+        mb.face([(out[i][0], out[i][1], KERB_TOP), (out[j][0], out[j][1], KERB_TOP), (inn[j][0], inn[j][1], KERB_TOP), (inn[i][0], inn[i][1], KERB_TOP)], STONE[0], hint=UP)
     m = len(fams)
     for b, fam in enumerate(fams):
         k0, k1 = 1.0 - b / m, 1.0 - (b + 1) / m

@@ -21,7 +21,7 @@ namespace CarParty.Networking
     [RequireComponent(typeof(NetworkManager))]
     public class SessionManager : MonoBehaviour
     {
-        const int GameProtocol = 4, DemoProtocol = 1003;
+        const int GameProtocol = 5, DemoProtocol = 1003;
         /// <summary>The network demo's build (one scene, Car Party/Network Demo).</summary>
         public const string DemoScene = "NetDemo";
         /// <summary>The demo's rooms and the game's never see or join each other: their scenes differ.</summary>
@@ -77,6 +77,17 @@ namespace CarParty.Networking
             ForgetRejoin();
             rejoinUntil = 0f;
         }
+
+        // a Steam room whose link broke is kept, not left: its owner (the old host, or whoever Steam handed it to when the
+        // host left) opens it again and the rest connect to that one; a dropped player comes back the same way
+        ulong carryLobby, carryHost;
+        float carryNext, carryUntil;
+        string carryError;
+        bool joinedRoom;
+        const float CarrySeconds = 45f, CarryRetry = 2.5f, CarryFirstTry = 1.5f;
+
+        /// <summary>Reconnecting after a lost link: to the same host, or to the room's next owner if the host left.</summary>
+        public bool Carrying => carryLobby != 0;
 
         readonly Dictionary<ulong, PendingPlayer> approvedPlayers = new();
         readonly List<(NetworkPlayer player, int slot)> bots = new();
@@ -177,6 +188,7 @@ namespace CarParty.Networking
 
         void Update()
         {
+            if (Carrying) UpdateCarry();
             UpdateOfflineScene();
             // solo: bots come in once the host's own car is there
             if (pendingBots > 0 && network.IsServer && GameManager.Instance && GameManager.Instance.IsSpawned && NetworkPlayer.Local)
@@ -251,18 +263,87 @@ namespace CarParty.Networking
                     return;
                 }
                 SetStatus(SessionStatus.Connecting, Loc.T("net.status.connecting"));
-                steamTransport.TargetSteamId = host.m_SteamID;
-                var hybrid = Hybrid;
-                // the host's direct UDP address if its router forwards one; else (or if it doesn't answer) Steam
-                if (lobbies.TryGetDirect(host, out string roomToken, out string ip, out ushort port))
-                {
-                    hybrid.Token = roomToken;
-                    hybrid.SetDirectTarget(ip, port);
-                }
-                else hybrid.SetDirectTarget(null, 0);
-                UseTransport(hybrid);
-                StartNetwork(network.StartClient, Loc.T("net.error.clientstart"), lobbies.LeaveLobby);
+                ConnectTo(host, lobbies.LeaveLobby);
             });
+        }
+
+        void ConnectTo(CSteamID host, Action onFailure)
+        {
+            steamTransport.TargetSteamId = host.m_SteamID;
+            var hybrid = Hybrid;
+            // the host's direct UDP address if its router forwards one; else (or if it doesn't answer) Steam
+            if (lobbies.TryGetDirect(host, out string roomToken, out string ip, out ushort port))
+            {
+                hybrid.Token = roomToken;
+                hybrid.SetDirectTarget(ip, port);
+            }
+            else hybrid.SetDirectTarget(null, 0);
+            UseTransport(hybrid);
+            StartNetwork(network.StartClient, Loc.T("net.error.clientstart"), onFailure);
+        }
+
+        void StartCarry(string error)
+        {
+            float now = Time.realtimeSinceStartup;
+            carryLobby = lobbies.CurrentLobby.m_SteamID;
+            carryHost = steamTransport.TargetSteamId;
+            carryError = error;
+            // Steam needs a moment to hand the room on when its owner leaves
+            carryNext = now + CarryFirstTry;
+            carryUntil = now + CarrySeconds;
+        }
+
+        void StopCarry()
+        {
+            carryLobby = 0;
+            carryError = null;
+        }
+
+        void UpdateCarry()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (network.IsListening || network.ShutdownInProgress || now < carryNext) return;
+            if (!SteamBootstrap.IsReady || !lobbies.InLobby || lobbies.CurrentLobby.m_SteamID != carryLobby || now > carryUntil)
+            {
+                GiveUpCarry();
+                return;
+            }
+            carryNext = now + CarryRetry;
+            var owner = lobbies.Owner;
+            if (owner == CSteamID.Nil) return;
+
+            Status = SessionStatus.Offline;
+            if (!CanStartNewSession())
+            {
+                Status = SessionStatus.Connecting;
+                return;
+            }
+            Mode = SessionMode.Steam;
+            SetStatus(SessionStatus.Connecting, Loc.T(owner.m_SteamID == carryHost ? "net.status.reconnect" : "net.status.carry"));
+            if (owner == SteamBootstrap.LocalSteamId)
+            {
+                // this machine owns the room now: it hosts, the others come to it
+                lobbies.TakeOver();
+                var hybrid = Hybrid;
+                hybrid.Token = NewToken();
+                hybrid.DirectPort = directPort;
+                lobbies.SetDirect(hybrid.Token, null);
+                UseTransport(hybrid);
+                StartNetwork(network.StartHost, Loc.T("net.error.hoststart"), null, OpenDirect);
+                return;
+            }
+            joiningLobby = carryLobby;
+            joiningAddress = null;
+            ConnectTo(owner, null);
+        }
+
+        void GiveUpCarry()
+        {
+            string error = carryError;
+            StopCarry();
+            lobbies.LeaveLobby();
+            LastError = string.IsNullOrEmpty(error) ? Loc.T("net.error.lost.room") : error;
+            SetStatus(SessionStatus.Offline, null);
         }
 
         public void JoinByCode(string code)
@@ -359,7 +440,7 @@ namespace CarParty.Networking
         // offline, the ground under the main menu is there; a session takes it away first (StartNetwork), leaving reloads the scene and it returns here
         void UpdateOfflineScene()
         {
-            if (string.IsNullOrEmpty(offlineScene) || Status != SessionStatus.Offline || network.IsListening || network.ShutdownInProgress) return;
+            if (string.IsNullOrEmpty(offlineScene) || Status != SessionStatus.Offline || Carrying || network.IsListening || network.ShutdownInProgress) return;
             if (Time.frameCount - offlineSceneAsked < 3) return;
             if (SceneManager.GetSceneByName(offlineScene).IsValid() || !Application.CanStreamedLevelBeLoaded(offlineScene)) return;
             // at once (next frame), not async: the menu's car stands on it
@@ -399,6 +480,7 @@ namespace CarParty.Networking
         {
             attempt++;
             ForgetRejoin();
+            StopCarry();
             if (network.IsListening || network.ShutdownInProgress)
             {
                 leavingVoluntarily = true;
@@ -450,6 +532,7 @@ namespace CarParty.Networking
                 rimColor = Players.PlayerProfile.RimColor,
                 hat = Players.PlayerProfile.Hat,
                 pearlColor = Players.PlayerProfile.PearlColor,
+                horn = Players.PlayerProfile.Horn,
             }.ToBytes();
             return true;
         }
@@ -548,6 +631,8 @@ namespace CarParty.Networking
         void OnClientConnected(ulong clientId)
         {
             if (clientId != network.LocalClientId) return;
+            joinedRoom = true;
+            StopCarry();
             SetStatus(SessionStatus.InRoom, null);
             // as a client, remember the room in case the connection drops
             if (!network.IsServer)
@@ -570,8 +655,16 @@ namespace CarParty.Networking
             // our own connection ended (rejected, kicked, host left or timed out)
             if (leavingVoluntarily) return;
             string reason = network.DisconnectReason;
+            // reasons we send (approval, kick) are table keys; NGO's own start with '['
+            bool refused = !string.IsNullOrEmpty(reason) && !reason.StartsWith("[");
+            if (Carrying)
+            {
+                // a try that did not get in: the next one follows, unless the room turned us away
+                if (!refused) return;
+                StopCarry();
+            }
             // lost in the room (no reason): can be rejoined for a while; kicked or refused: not
-            bool lost = Status == SessionStatus.InRoom && (string.IsNullOrEmpty(reason) || reason.StartsWith("["));
+            bool lost = Status == SessionStatus.InRoom && !refused;
             if (lost && (rejoinLobby != 0 || !string.IsNullOrEmpty(rejoinAddress))) rejoinUntil = Time.realtimeSinceStartup + RejoinSeconds;
             else ForgetRejoin();
             // reasons we send (approval, kick) are table keys read in this player's language; NGO's own start with '['
@@ -581,19 +674,23 @@ namespace CarParty.Networking
             // the host writes it: plain text, short
             reason = SteamLobbyService.PlainText(reason, 120);
             LastError ??= reason.Length > 0 ? reason : Loc.T("net.error.lost");
+            if (lost && Mode == SessionMode.Steam && SteamBootstrap.IsReady && lobbies.InLobby) StartCarry(LastError);
         }
 
         void OnSessionStopped(bool wasHost)
         {
             leavingVoluntarily = false;
             CloseDirect();
-            lobbies.LeaveLobby();
+            if (!Carrying) lobbies.LeaveLobby();
             approvedPlayers.Clear();
             bots.Clear();
             pendingBots = 0;
-            SetStatus(SessionStatus.Offline, null);
-            // reload so in-scene network objects and the arena start fresh
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            bool joined = joinedRoom;
+            joinedRoom = false;
+            if (Carrying) SetStatus(SessionStatus.Connecting, Loc.T("net.status.reconnect"));
+            else SetStatus(SessionStatus.Offline, null);
+            // reload so in-scene network objects and the arena start fresh (a reconnect try that never got in left nothing behind)
+            if (joined || !Carrying) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         void Fail(string error)

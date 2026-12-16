@@ -315,8 +315,10 @@ def build_floor(root):
             cell = clip_rect(outer, xs[i], xs[i + 1], ys[j], ys[j + 1])
             if len(cell) < 3: continue
             if ys[j] == LANE_LO: col = C_LANE
-            elif xs[i] >= 24.0 and xs[i + 1] <= 64.0 and ys[j] == -42.0: col = (C_FORE_A, C_FORE_B)[i % 2]
-            else: col = RND.choice(C_ASPHALT)
+            elif xs[i] >= 24.0 and xs[i + 1] <= 64.0 and ys[j] == -42.0: col = C_FORE_A
+            else:
+                RND.choice(C_ASPHALT)  # drawn to keep the stream
+                col = C_ASPHALT[0]
             mb.face([(x, y, 0.0) for x, y in cell], col, hint=UP)
     n = len(outer)
     for i in range(n):
@@ -412,8 +414,8 @@ def build_walls(root):
             q0 = (oa[0] + (ob[0] - oa[0]) * t0, oa[1] + (ob[1] - oa[1]) * t0)
             q1 = (oa[0] + (ob[0] - oa[0]) * t1, oa[1] + (ob[1] - oa[1]) * t1)
             hint_in, hint_out = (nx, ny, 0), (-nx, -ny, 0)
-            mb.face([(p0[0], p0[1], 0), (p1[0], p1[1], 0), (p1[0], p1[1], 1.0), (p0[0], p0[1], 1.0)], (CONC, "8E8D86")[cnt % 2], hint=hint_in)
-            mb.face([(p0[0], p0[1], 1.0), (p1[0], p1[1], 1.0), (p1[0], p1[1], WALL_H), (p0[0], p0[1], WALL_H)], (PANEL_A, PANEL_B)[cnt % 2], hint=hint_in)
+            mb.face([(p0[0], p0[1], 0), (p1[0], p1[1], 0), (p1[0], p1[1], 1.0), (p0[0], p0[1], 1.0)], CONC, hint=hint_in)
+            mb.face([(p0[0], p0[1], 1.0), (p1[0], p1[1], 1.0), (p1[0], p1[1], WALL_H), (p0[0], p0[1], WALL_H)], PANEL_A, hint=hint_in)
             mb.face([(q0[0], q0[1], 0), (q1[0], q1[1], 0), (q1[0], q1[1], WALL_H), (q0[0], q0[1], WALL_H)], PANEL_A, hint=hint_out)
             mb.face([(p0[0], p0[1], WALL_H), (p1[0], p1[1], WALL_H), (q1[0], q1[1], WALL_H), (q0[0], q0[1], WALL_H)], STEEL_DK, hint=UP)
             if s > 0:
@@ -1012,7 +1014,7 @@ def build_tanker():
     for k in range(n):
         j = (k + 1) % n
         mb.face([(ring[k][0], Y0, ring[k][1]), (ring[j][0], Y0, ring[j][1]), (ring[j][0], Y1, ring[j][1]), (ring[k][0], Y1, ring[k][1])],
-                ("C9CDD2", "B6BDC4")[k % 2], away=(0, (Y0 + Y1) / 2, cz))
+                "C9CDD2", away=(0, (Y0 + Y1) / 2, cz))
         mb.face([(ring[k][0], Y1, ring[k][1]), (ring[j][0], Y1, ring[j][1]), (0, Y1 + 0.35, cz)], "9AA0A8", away=(0, Y1 - 1, cz))
         mb.face([(ring[k][0], Y0, ring[k][1]), (ring[j][0], Y0, ring[j][1]), (0, Y0 - 0.25, cz)], "9AA0A8", away=(0, Y0 + 1, cz))
     for y in (-1.2, 1.5, 4.2, 6.6):

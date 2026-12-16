@@ -597,9 +597,9 @@ def build_docks(root):
         for k in range(nseg):
             a, b = s0 + length * k / nseg, s0 + length * (k + 1) / nseg
             for d0, d1, col in bands:
-                c = col or (DOCK_A, DOCK_B)[(k + (1 if d0 > D0 + 3 else 0)) % 2]
+                c = col or DOCK_A
                 mb.face([P(a, d0, DOCK_Z), P(b, d0, DOCK_Z), P(b, d1, DOCK_Z), P(a, d1, DOCK_Z)], c, hint=UP)
-            mb.face([P(a, D0, 0), P(b, D0, 0), P(b, D0, 0.85), P(a, D0, 0.85)], (DOCK_FACE, "7C7F76")[k % 2], hint=nrm)
+            mb.face([P(a, D0, 0), P(b, D0, 0), P(b, D0, 0.85), P(a, D0, 0.85)], DOCK_FACE, hint=nrm)
         chevrons(mb, lambda s, z: P(s0 + s, D0, z), length, 0.85, DOCK_Z, nrm)
     side(lambda s, d, z: (s, d, z), 2 * WALL, (0, -1, 0))
     side(lambda s, d, z: (-s, -d, z), 2 * WALL, (0, 1, 0))
@@ -717,7 +717,11 @@ def build_walls(root):
                 for sa, sb in spans:
                     if sb - sa < 1e-6:
                         continue
-                    col = fixed[0] if fixed else (BRICK_C if rnd.random() < 0.07 else (BRICK_A, BRICK_B)[bi % 2])
+                    if fixed:
+                        col = fixed[0]
+                    else:
+                        rnd.random()  # drawn to keep the stream
+                        col = BRICK_A
                     mb.face([P(sa, 0, z0), P(sb, 0, z0), P(sb, 0, z1), P(sa, 0, z1)], col, hint=n)
             for hi, (ha, hb, hz0, hz1) in enumerate(holes):
                 if kind == "door" and hi == 0:
@@ -798,7 +802,7 @@ def build_roof(root):
         y1 = y0 + TOOTH
         for k in range(12):
             x0, x1 = -WALL + BAY * k, -WALL + BAY * (k + 1)
-            rb.face([(x0, y0, RIDGE), (x1, y0, RIDGE), (x1, y1, EAVE), (x0, y1, EAVE)], (ROOF_A, ROOF_B)[(k + ti) % 2], hint=DOWN)
+            rb.face([(x0, y0, RIDGE), (x1, y0, RIDGE), (x1, y1, EAVE), (x0, y1, EAVE)], ROOF_A, hint=DOWN)
         rb.face([(-WALL - 2.5, y0, RIDGE + 0.3), (WALL + 2.5, y0, RIDGE + 0.3), (WALL + 2.5, y1, EAVE + 0.3), (-WALL - 2.5, y1, EAVE + 0.3)], ROOF_TOP, hint=UP)
         # glazing faces the sun (-y); seen from inside it is the bright band of each tooth
         za, zb = EAVE + 0.7, RIDGE - 0.6

@@ -225,6 +225,8 @@ namespace CarParty.Surfaces
                 s.keywords = new[] { "concrete", "paving", "paver", "showroomtile" };
                 s.grip = 0.97f;
                 s.skidColor = new Color(0.08f, 0.08f, 0.08f, 0.5f);
+                s.rollSound = SurfaceRollSound.Concrete;
+                s.rollVolume = 0.3f;
             });
             var asphalt = Make("Asphalt", s => s.keywords = new[] { "asphalt", "tarmac" });
 

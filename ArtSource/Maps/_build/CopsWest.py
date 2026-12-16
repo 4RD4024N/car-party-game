@@ -260,7 +260,7 @@ def blob(mb, cx, cy, r, h, seed, cols, sink=0.6):
     top = rings[-1]
     c = (cx, cy, h + 0.45)
     for i in range(n):
-        mb.face([top[i], top[(i + 1) % n], c], cols[(i + seed) % len(cols)], hint=(0, 0, 1))
+        mb.face([top[i], top[(i + 1) % n], c], cols[(len(rings) - 2 + seed) % len(cols)], hint=(0, 0, 1))
 
 
 class Front:
@@ -348,7 +348,7 @@ def building(name, x0, x1, yf, sgn, depth, eave, top, wall, wall2, trim, roof=RO
     for k in range(nrow):
         v0 = va + (vb - va) * k / nrow
         v1 = va + (vb - va) * (k + 1) / nrow
-        c = roof if k % 2 == 0 else roof2
+        c = roof
         ya, yb = F.Y(v0), F.Y(v1)
         for (xe, sx) in ((x0 - 0.25, -1.0), (x1 + 0.25, 1.0)):
             mb.face([(xe, ya, eave - 0.06), (xm, ya, rz), (xm, yb, rz), (xe, yb, eave - 0.06)], c, hint=(sx, 0, 1))
@@ -448,26 +448,26 @@ def ground_col(x, y):
     in_tun = any(t[0] <= x <= t[1] for t in (TUN_A, TUN_B)) and MESA_S <= y <= MESA_N
     in_gal = TUN_A[1] <= x <= TUN_B[0] and GAL_Y[0] <= y <= GAL_Y[1]
     if in_tun or in_gal:
-        return TUNFLOOR if h < 0.6 else TUNFLOOR2
+        return TUNFLOOR
     if x > 28.0 and -60.0 < y < -20.0:
-        return GRAVEL if h < 0.6 else GRAVEL2
+        return GRAVEL
     if x > 28.0 and 26.0 < y < 40.0:
-        return GRAVEL if h < 0.6 else GRAVEL2
+        return GRAVEL
     if -58.0 < y < -40.0:
         if -53.0 < y < -51.0 or -47.0 < y < -45.0:
             return RUT
-        return STREET if h < 0.55 else STREET2
+        return STREET
     if -66.0 < x < -50.0 and -40.0 <= y < -10.0:
-        return ROADD if h < 0.55 else ROADD2
+        return ROADD
     if -27.0 < y < -12.0 and x < 30.0:
-        return ROADD if h < 0.55 else ROADD2
+        return ROADD
     if -88.0 < y < -78.0:
-        return ROADD2 if h < 0.5 else STREET
+        return ROADD2
     if y >= 12.0 and -66.0 < x < -50.0 and y < 30.0:
-        return ROADD if h < 0.55 else ROADD2
+        return ROADD
     if y > 40.0 and (abs(y - (58.0 + 8.0 * math.sin(x / 26.0))) < 5.0):
         return ROADD2
-    return BAD[int(h * 5.999)]
+    return BAD[0]
 
 
 def build_ground():
@@ -494,7 +494,7 @@ def build_ground():
             if cx < -2.0 and dd < 12.0 and warp_f(cy) >= 1.0:
                 f = ford_weight(cx)
                 if f > 0.5:
-                    colr = FORDBED if hsh(i, j) < 0.6 else FORDBED2
+                    colr = FORDBED
                     if dd > 9.0:
                         colr = GRAVEL2
                 elif dd < 7.5:
@@ -699,7 +699,7 @@ def build_canyon():
             j = (i + 1) % n
             q = [rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]]
             v = out(P[i])
-            colr = STRATA[(k + (i // 3)) % len(STRATA)]
+            colr = STRATA[k % len(STRATA)]
             hint = (-v.x, -v.y, 0.15) if k < 5 else (0, 0, 1)
             mb.face(q[:3], colr, hint=hint)
             mb.face([q[0], q[2], q[3]], colr, hint=hint)
@@ -765,7 +765,7 @@ def build_mesa():
                 mx = (a[0] + b[0]) / 2.0
                 if k < 2 and nrm[1] != 0 and any(t[0] - 1e-6 <= mx <= t[1] + 1e-6 for t in (TUN_A, TUN_B)):
                     continue
-                colr = STRATA[(k * 2 + i) % len(STRATA)]
+                colr = STRATA[(k * 2) % len(STRATA)]
                 q = [rings[k][i], rings[k][i + 1], rings[k + 1][i + 1], rings[k + 1][i]]
                 hint = (nrm[0], nrm[1], 0.15)
                 mb.face(q[:3], colr, hint=hint)
@@ -781,7 +781,7 @@ def build_mesa():
         a, b = tops[i], tops[(i + 1) % m]
         if math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-3:
             continue
-        mb.face([a, b, c], STRATA[i % len(STRATA)], hint=(0, 0, 1))
+        mb.face([a, b, c], STRATA[0], hint=(0, 0, 1))
     mb.build("SOLID_CopsWestMesa")
 
     hd = MB()
@@ -823,7 +823,7 @@ def wall_panels(mb, axis, fixed, a, b, z0, z1, into, step, cols, seed, holes=(),
         for k in range(len(zs) - 1):
             if hole:
                 continue
-            c = cols[(i + k + seed) % len(cols)]
+            c = cols[(k + seed) % len(cols)]
             mb.face([P(u0, zs[k], i, k), P(u1, zs[k], i + 1, k), P(u1, zs[k + 1], i + 1, k + 1), P(u0, zs[k + 1], i, k + 1)], c, hint=nrm)
         if hole and hdr_z is not None:
             q = [(fixed, u0, hdr_z), (fixed, u1, hdr_z), (fixed, u1, z1), (fixed, u0, z1)] if axis == "y" else [(u0, fixed, hdr_z), (u1, fixed, hdr_z), (u1, fixed, z1), (u0, fixed, z1)]
@@ -843,14 +843,14 @@ def build_tunnels():
         i = 0
         while y < MESA_N - 1e-6:
             y1 = min(y + 4.0, MESA_N)
-            mb.face([(t[0], y, TUN_TOP), (t[1], y, TUN_TOP), (t[1], y1, TUN_TOP), (t[0], y1, TUN_TOP)], TUNROCK[i % 2], hint=(0, 0, -1))
+            mb.face([(t[0], y, TUN_TOP), (t[1], y, TUN_TOP), (t[1], y1, TUN_TOP), (t[0], y1, TUN_TOP)], TUNROCK[0], hint=(0, 0, -1))
             y = y1
             i += 1
     x = TUN_A[1]
     i = 0
     while x < TUN_B[0] - 1e-6:
         x1 = min(x + 4.0, TUN_B[0])
-        mb.face([(x, GAL_Y[0], GAL_TOP), (x1, GAL_Y[0], GAL_TOP), (x1, GAL_Y[1], GAL_TOP), (x, GAL_Y[1], GAL_TOP)], TUNROCK[(i + 1) % 2], hint=(0, 0, -1))
+        mb.face([(x, GAL_Y[0], GAL_TOP), (x1, GAL_Y[0], GAL_TOP), (x1, GAL_Y[1], GAL_TOP), (x, GAL_Y[1], GAL_TOP)], TUNROCK[0], hint=(0, 0, -1))
         x = x1
         i += 1
     mb.build("SOLID_CopsWestTunnels")

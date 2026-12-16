@@ -101,7 +101,9 @@ def floor(mb):
         x, y = j(-XH + IN + r * 1.3, XH - IN - r * 1.3), j(-YH + IN + r * 1.3, YH - IN - r * 1.3)
         if road_dist(x, y) < ROAD_W / 2 + 2.0 + r * 1.3:
             continue
-        dk.flat(blob(x, y, r, 7, j, rot=j(0, 1)), 0.951, GRASS_L if j(0, 1) < 0.5 else GRASS_D)
+        patch = blob(x, y, r, 7, j, rot=j(0, 1))
+        j(0, 1)  # drawn to keep the stream: one grass colour
+        dk.flat(patch, 0.951, GRASS_L)
     for _ in range(46):
         s = j(-1, 1)
         pts = lane(1 if s > 0 else -1, ROAD_W / 2 + 2.2, 13.0)
@@ -116,7 +118,9 @@ def floor(mb):
         pts = lane(sign, j(-5.5, 5.5), 12.0)
         x, y = pts[int(j(0, len(pts) - 0.01))]
         r = j(2.0, 3.8)
-        dk.flat(blob(x, y, r, 8, j, sx=j(0.8, 1.3), rot=j(0, 3)), 0.965, [MUD2, MUD3, MUDL, MUD2][int(j(0, 3.99))])
+        patch = blob(x, y, r, 8, j, sx=j(0.8, 1.3), rot=j(0, 3))
+        j(0, 3.99)  # drawn to keep the stream: one mud colour
+        dk.flat(patch, 0.965, MUD2)
     for sign in (1, -1):
         for lan, ph in ((-5.2, 0.3), (0.0, 1.4), (5.2, 2.2)):
             for off in (-0.85, 0.85):
@@ -151,7 +155,9 @@ def crossing(mb):
     dk.flat(diamond(half), 0.0025, MUD3)
     for _ in range(14):
         a, k = j(0, 2 * math.pi), j(0.1, 0.5)
-        dk.flat(blob(half * k * math.cos(a), half * k * math.sin(a), j(1.5, 3.0), 8, j, sx=j(0.9, 1.4), rot=j(0, 3)), 0.004, MUD if j(0, 1) < 0.6 else MUD2)
+        patch = blob(half * k * math.cos(a), half * k * math.sin(a), j(1.5, 3.0), 8, j, sx=j(0.9, 1.4), rot=j(0, 3))
+        j(0, 1)  # drawn to keep the stream: one mud colour
+        dk.flat(patch, 0.004, MUD)
     for (cx, cy) in ((8.7, 0.0), (-8.7, 0.0), (0.0, 8.7), (0.0, -8.7)):
         for k in range(-2, 3):
             ln = 2.6 - abs(k) * 0.38
@@ -231,7 +237,9 @@ def infield_barn(mb):
     mb.face([(p[0], p[1], 0.0) for p in F.ccw(teardrop(-1))], GRASS_D, hint=(0, 0, 1))
     for _ in range(26):
         a, r = j(0, 2 * math.pi), j(2, 13)
-        dk.flat(blob(r * math.cos(a), r * math.sin(a), j(1.2, 2.8), 7, j, rot=j(0, 1)), 0.003, GRASS if j(0, 1) < 0.6 else GRASS_L)
+        patch = blob(r * math.cos(a), r * math.sin(a), j(1.2, 2.8), 7, j, rot=j(0, 1))
+        j(0, 1)  # drawn to keep the stream: one grass colour
+        dk.flat(patch, 0.003, GRASS)
     dk.flat([(3.5, -3.0), (13, -3.0), (21.5, -1.6), (21.5, 1.6), (13, 3.0), (3.5, 3.0)], 0.006, MUDL)
     dk.flat([(5.0, 4.4), (11.6, 4.4), (11.6, 10.6), (5.0, 10.6)], 0.006, MUD2)
     dk.flat([(5.0, -10.6), (11.6, -10.6), (11.6, -4.4), (5.0, -4.4)], 0.006, MUD2)

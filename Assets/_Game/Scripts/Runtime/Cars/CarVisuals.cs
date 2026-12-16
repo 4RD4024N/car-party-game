@@ -59,6 +59,8 @@ namespace CarParty.Cars
             if (Application.isPlaying && !TryGetComponent<CarDirt>(out _)) gameObject.AddComponent<CarDirt>();
             if (Application.isPlaying && !TryGetComponent<WheelBlur>(out _)) gameObject.AddComponent<WheelBlur>();
             if (Application.isPlaying && !TryGetComponent<CarBreakaway>(out _)) gameObject.AddComponent<CarBreakaway>();
+            if (Application.isPlaying && TryGetComponent<CarController>(out _) && !TryGetComponent<CarContactShadow>(out _))
+                gameObject.AddComponent<CarContactShadow>();
         }
 
         void OnDestroy()
@@ -434,6 +436,8 @@ namespace CarParty.Cars
             body.localRotation = entry.localRotation;
             body.localScale = Vector3.one * entry.scale;
             foreach (var c in instance.GetComponentsInChildren<Collider>()) Destroy(c);
+            // its steering wheel set straight (spokes level), the same as on a driven car
+            SteeringWheelVisual.Find(body, parent);
             if (entry.ownMaterials)
             {
                 // no CarLights to drive them

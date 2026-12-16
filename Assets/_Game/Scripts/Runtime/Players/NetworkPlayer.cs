@@ -80,6 +80,7 @@ namespace CarParty.Players
         readonly NetworkVariable<sbyte> hat = new(-1);
         // -1: pearl's plain hue shift
         readonly NetworkVariable<sbyte> pearlColor = new(-1);
+        readonly NetworkVariable<sbyte> horn = new(-1);
         // alpha 0 means none
         readonly NetworkVariable<Color32> teamColor = new();
         // -1 means the player's own
@@ -130,6 +131,7 @@ namespace CarParty.Players
         public int RimColor => rimColor.Value;
         public int Hat => hat.Value;
         public int PearlColor => pearlColor.Value;
+        public int Horn => horn.Value;
 
         /// <summary>The pearl finish's second colour for a choice; clear for the plain hue shift.</summary>
         public static Color PearlTint(int index) =>
@@ -247,6 +249,7 @@ namespace CarParty.Players
             rimColor.OnValueChanged += OnLookChanged;
             hat.OnValueChanged += OnLookChanged;
             pearlColor.OnValueChanged += OnLookChanged;
+            horn.OnValueChanged += OnHornChanged;
             teamColor.OnValueChanged += OnLookChanged;
             modelOverride.OnValueChanged += OnLookChanged;
             handling.OnValueChanged += OnHandlingChanged;
@@ -270,10 +273,12 @@ namespace CarParty.Players
                 {
                     ApplyLookChoice(approved.Payload.carModel, approved.Payload.colorIndex, approved.Payload.paintFinish);
                     ApplyExtras(approved.Payload.rimColor, approved.Payload.hat, approved.Payload.pearlColor);
+                    ApplyHorn(approved.Payload.horn);
                 }
             }
 
             ApplyLook();
+            ShowHorn();
             car.SetInWorld(inWorld.Value);
             car.InputEnabled = inputEnabled.Value;
             car.SetHandling(handling.Value);
@@ -315,6 +320,7 @@ namespace CarParty.Players
             rimColor.OnValueChanged -= OnLookChanged;
             hat.OnValueChanged -= OnLookChanged;
             pearlColor.OnValueChanged -= OnLookChanged;
+            horn.OnValueChanged -= OnHornChanged;
             teamColor.OnValueChanged -= OnLookChanged;
             modelOverride.OnValueChanged -= OnLookChanged;
             handling.OnValueChanged -= OnHandlingChanged;
@@ -874,6 +880,31 @@ namespace CarParty.Players
         }
 
         void OnLookChanged<T>(T previous, T current) => ApplyLook();
+
+        void OnHornChanged(sbyte previous, sbyte current) => ShowHorn();
+
+        void ShowHorn()
+        {
+            if (!lights) lights = GetComponent<CarLights>();
+            if (lights) lights.HornStyle = Horn;
+        }
+
+        /// <summary>Owner: picks the horn (garage); kept in the profile and sent to everyone. Unlike the look it never rebuilds the car.</summary>
+        public void ChangeHorn(int choice)
+        {
+            if (!IsOwner) return;
+            PlayerProfile.Horn = choice;
+            ChangeHornRpc(choice);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void ChangeHornRpc(int choice)
+        {
+            if (!TakeLookToken()) return;
+            ApplyHorn(choice);
+        }
+
+        void ApplyHorn(int choice) => horn.Value = (sbyte)(choice >= 0 && choice < Audio.SoundBank.HornChoices.Length ? choice : -1);
 
         void ApplyLook()
         {

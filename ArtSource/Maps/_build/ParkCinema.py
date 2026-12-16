@@ -251,7 +251,7 @@ def terraces():
                 ta, tb = TH[i], TH[i + 1]
                 if r0 >= rmax(ta) and r0 >= rmax(tb):
                     continue
-                col = cols[i % 2]
+                col = cols[0]
                 if r0 <= 1e-6:
                     pts = [(0.0, 0.0, 0.0), clip_r(tb, r1, r0, r1, z0, z1), clip_r(ta, r1, r0, r1, z0, z1)]
                 else:
@@ -458,7 +458,7 @@ def fence(rnd):
             a, b = path[i], path[i + 1]
             nx, ny = outward(a, b)
             ha, hb = height_at(a), height_at(b)
-            col = (PLANK_A, PLANK_B, PLANK_C)[i % 3]
+            col = PLANK_A
             za0, zb0 = ha - 0.7, hb - 0.7
             za1, zb1 = ha + FENCE_H, hb + FENCE_H
             ao, bo = (a[0] + nx * T, a[1] + ny * T), (b[0] + nx * T, b[1] + ny * T)
@@ -670,7 +670,7 @@ def surroundings(rnd):
     for i in range(N):
         j = (i + 1) % N
         a0, a1 = 2 * math.pi * i / N, 2 * math.pi * j / N
-        c = HILL_A if i % 2 else HILL_B
+        c = HILL_A
         near_r = 240.0
         P = lambda r, a, z: (r * math.cos(a), r * math.sin(a) - 45, z)
         h.face([P(near_r, a0, -0.4), P(near_r, a1, -0.4), P(far[j], a1, tops[j]), P(far[i], a0, tops[i])], c, hint=(-math.cos((a0 + a1) / 2), -math.sin((a0 + a1) / 2), 1))

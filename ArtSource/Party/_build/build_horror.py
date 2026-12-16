@@ -144,7 +144,7 @@ def f_chapel_roof(mb):
     holes = {(1, 2), (2, 5), (6, 3), (5, 6), (7, 1), (0, 6), (3, 3)}
     ROOF = ['3d3a37', '4a4540', '35402f', '2f2c2a']
     T = 0.22
-    sheet(mb, xs, ys, h, T, holes, ctop=lambda i, j: ROOF[(i * 3 + j * 5) % 4], cbot=WOOD_D, cwall=WOOD)
+    sheet(mb, xs, ys, h, T, holes, ctop=ROOF[0], cbot=WOOD_D, cwall=WOOD)
     for j in (0, 2, 4, 6, 8):
         for sx in (-1, 1):
             xl = [12, 9, 6, 3, 0]
@@ -194,7 +194,7 @@ def f_steeple(mb):
     obox(mb, (0.2, 0, 14.55), (4.0, 0.28, 0.28), WOOD_D)
     bell = pivot_rot(mb, (0.2, 0, 14.4), ry=14)
     rings = [ring_pts(0.2, 0, z, r, 8) for z, r in ((12.0, 0.95), (12.4, 0.85), (13.2, 0.55), (13.8, 0.3), (14.15, 0.18))]
-    frame_loft(bell, rings, lambda k, i: BELL if (i + k) % 2 else RUST_D, cap_first=DARK, cap_last=BELL)
+    frame_loft(bell, rings, lambda k, i: BELL, cap_first=DARK, cap_last=BELL)
     obox(bell, (0.2, 0, 12.3), (0.16, 0.16, 0.5), IRON)
     hexa(mb, sq(15.5, 5.4, 0.2), sq(17.3, 0.3, 0.2), RUST_D, bottom=False)
     cr = pivot_rot(mb, (0.2, 0, 17.2), ry=-14)
@@ -318,7 +318,7 @@ def f_tree(mb):
     cs = [(0, 0), (0.04, 0.0), (0.12, -0.08), (0.05, -0.14), (-0.08, -0.08), (-0.12, 0.04), (-0.04, 0.14), (0.06, 0.18)]
     rs = [0.5, 0.4, 0.36, 0.31, 0.25, 0.18, 0.11, 0.05]
     rings = [ring_pts(cx, cy, z, r, 7, rot=k * 13, jit=0.12, k=k) for k, ((cx, cy), z, r) in enumerate(zip(cs, zs, rs))]
-    frame_loft(mb, rings, lambda k, i: TREE_A if (i + k) % 2 else TREE_B, cap_first=TREE_B, cap_last=TREE_A)
+    frame_loft(mb, rings, lambda k, i: TREE_B, cap_first=TREE_B, cap_last=TREE_A)
     beam(mb, (0.06, 0.18, 9.3), (0.1, 0.25, 10.0), 0.1, 0.0, TREE_A)
     for a in (20, 110, 200, 290):
         r = math.radians(a)
@@ -413,7 +413,7 @@ def f_shedroof(mb):
         return zz
     holes = {(19, 3), (6, 1), (11, 2), (12, 2), (3, 3)}
     cols = [RUST, RUST_D, RUST_L, '6a3a1c']
-    sheet(mb, xs, ys, z, 0.05, holes, ctop=lambda i, j: cols[(i * 7 + j * 3) % 4], cbot=RUST_D, cwall=RUST_D)
+    sheet(mb, xs, ys, z, 0.05, holes, ctop=cols[0], cbot=RUST_D, cwall=RUST_D)
 
 
 def f_well(mb):
@@ -425,7 +425,7 @@ def f_well(mb):
     cols = [STONE, STONE_D, MOSS]
     for i in range(n):
         j = (i + 1) % n
-        c = cols[(i * 2 + i // 5) % 3]
+        c = cols[0]
         mb.face([(ob[i][0], ob[i][1], 0), (ob[j][0], ob[j][1], 0), (ob[j][0], ob[j][1], hz[j]), (ob[i][0], ob[i][1], hz[i])], c, away=(0, 0, 0.4))
         mb.face([(ob[i][0], ob[i][1], hz[i]), (ob[j][0], ob[j][1], hz[j]), (ib[j][0], ib[j][1], hz[j]), (ib[i][0], ib[i][1], hz[i])], STONE_L, hint=(0, 0, 1))
         mb.face([(ib[i][0], ib[i][1], hz[i]), (ib[j][0], ib[j][1], hz[j]), (ib[j][0], ib[j][1], 0.12), (ib[i][0], ib[i][1], 0.12)], DARK, hint=(-(ib[i][0] + ib[j][0]), -(ib[i][1] + ib[j][1]), 0))
@@ -534,7 +534,7 @@ def f_hay(mb):
             ring.append((x, yy * (1 + 0.04 * G._h(i, k, 1)), zz))
         rings.append(ring)
     cols = [STRAW, STRAW_D, MOLD, STRAW]
-    frame_loft(mb, rings, lambda k, i: cols[(i + k) % 4], cap_first=STRAW_D, cap_last=STRAW_D)
+    frame_loft(mb, rings, lambda k, i: cols[0], cap_first=STRAW_D, cap_last=STRAW_D)
     for x in (-0.95, 0.15):
         for i in range(n):
             pass
@@ -554,7 +554,7 @@ def f_lamp(mb):
     cs = [(0, 0), (0, 0), (0.04, 0), (0.1, 0)]
     rs = [0.3, 0.15, 0.12, 0.1]
     rings = [ring_pts(cx, cy, z, r, 6, rot=10) for ((cx, cy), z, r) in zip(cs, zs, rs)]
-    frame_loft(mb, rings, lambda k, i: IRON if (i + k) % 2 else IRON_L, cap_first=IRON, cap_last=IRON_L)
+    frame_loft(mb, rings, lambda k, i: IRON, cap_first=IRON, cap_last=IRON_L)
     beam(mb, (0.1, 0, 4.75), (0.5, 0, 4.82), 0.1, 0.09, IRON)
     beam(mb, (0.1, 0, 4.45), (0.4, 0, 4.7), 0.07, 0.06, RUST)
     for (px, py) in ((0.34, -0.17), (0.34, 0.17), (0.66, -0.17), (0.66, 0.17)):

@@ -68,7 +68,8 @@ def crust(mb, seed):
             seeds.append((-2.5 + (i + 0.5 + rng.uniform(-0.32, 0.32)) * 1.25, -2.5 + (j + 0.5 + rng.uniform(-0.32, 0.32)) * 1.25))
     tones = ["salt", "salt", "salt2", "salt3", "salt4", "salt4", "peach"]
     for k, p in enumerate(voronoi(seeds, -2.5, 2.5, -2.5, 2.5, 0.12)):
-        mb.face([(q[0], q[1], 0.03) for q in F.ccw(p)], C[rng.choice(tones)], hint=(0, 0, 1))
+        rng.choice(tones)  # drawn to keep the stream
+        mb.face([(q[0], q[1], 0.03) for q in F.ccw(p)], C[tones[0]], hint=(0, 0, 1))
     mb.face([(-2.5, -2.5, 0), (2.5, -2.5, 0), (2.5, 2.5, 0), (-2.5, 2.5, 0)], C["crack"], hint=(0, 0, 1))
 
 
@@ -242,7 +243,7 @@ def mound(mb):
         for li in range(len(rings) - 1):
             for i in range(n):
                 k = (i + 1) % n
-                mb.face([rings[li][i], rings[li][k], rings[li + 1][k], rings[li + 1][i]], C[tones[(li + i) % len(tones)]], away=c)
+                mb.face([rings[li][i], rings[li][k], rings[li + 1][k], rings[li + 1][i]], C[tones[li % len(tones)]], away=c)
         top = (cx, cy, h)
         for i in range(n):
             mb.face([rings[-1][i], rings[-1][(i + 1) % n], top], C["salt"], away=c)
@@ -300,7 +301,7 @@ def far_hills(mb):
         k = (i + 1) % n
         t0, t1 = 6.28318530718 * i / n, 6.28318530718 * k / n
         c0, s0, c1, s1 = math.cos(t0), math.sin(t0), math.cos(t1), math.sin(t1)
-        col = C[tones[i % len(tones)]]
+        col = C[tones[0]]
         col2 = F.shade(col, 0.86)
         mb.face([(ri * c0, ri * s0, 0), (ri * c1, ri * s1, 0), (mids[k] * c1, mids[k] * s1, hs[k]), (mids[i] * c0, mids[i] * s0, hs[i])], col, away=(0, 0, 1500))
         mb.face([(mids[i] * c0, mids[i] * s0, hs[i]), (mids[k] * c1, mids[k] * s1, hs[k]), (ro * c1, ro * s1, 0), (ro * c0, ro * s0, 0)], col2, hint=(c0 + c1, s0 + s1, 1.5))

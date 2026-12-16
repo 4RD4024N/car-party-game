@@ -131,6 +131,7 @@ namespace CarParty.UI
 
             into.Add(Loc.Bind(Text("", "section"), "ui.settings.graphics"));
             into.Add(Loc.Bind(Text("", "muted"), "ui.settings.graphics.hint"));
+            into.Add(PresetRow());
             foreach (var setting in GraphicsOptions.All) into.Add(GraphicsRow(setting));
         }
 
@@ -364,6 +365,34 @@ namespace CarParty.UI
             }
             Mark();
             row.Add(chips);
+            // a preset changes several rows at once
+            row.RegisterCallback<AttachToPanelEvent>(_ => GraphicsOptions.Changed += Mark);
+            row.RegisterCallback<DetachFromPanelEvent>(_ => GraphicsOptions.Changed -= Mark);
+            return row;
+        }
+
+        static VisualElement PresetRow()
+        {
+            var row = With(new VisualElement(), "graphics-row");
+            row.Add(Loc.Bind(Text("", "graphics-name"), "gfx.preset"));
+            var chips = With(new VisualElement(), "chips");
+            var buttons = new List<Button>();
+            void Mark()
+            {
+                int preset = GraphicsOptions.Preset;
+                for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("chip--active", i == preset);
+            }
+            for (int i = 0; i < GraphicsOptions.PresetNames.Length; i++)
+            {
+                int index = i;
+                var chip = Loc.Bind(Btn("", () => GraphicsOptions.Preset = index, "chip"), GraphicsOptions.PresetNames[index]);
+                buttons.Add(chip);
+                chips.Add(chip);
+            }
+            Mark();
+            row.Add(chips);
+            row.RegisterCallback<AttachToPanelEvent>(_ => GraphicsOptions.Changed += Mark);
+            row.RegisterCallback<DetachFromPanelEvent>(_ => GraphicsOptions.Changed -= Mark);
             return row;
         }
 

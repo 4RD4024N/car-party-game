@@ -51,6 +51,15 @@ namespace CarParty.Players
             Save();
         }
 
+        /// <summary>Panels and wheels knocked off the local player's own car, and the loose decor it smashed.</summary>
+        public static int PanelsLost => Get("panelsLost");
+        public static int WheelsLost => Get("wheelsLost");
+        public static int DecorSmashed => Get("smashed");
+
+        // these come many to a round: kept in memory and written with the round's own save
+        public static void AddLostPiece(bool wheel) => Add(wheel ? "wheelsLost" : "panelsLost", 1);
+        public static void AddSmashed() => Add("smashed", 1);
+
         public static int ModeRounds(string mode) => Get("mode." + mode + ".rounds");
         public static int ModeWins(string mode) => Get("mode." + mode + ".wins");
 

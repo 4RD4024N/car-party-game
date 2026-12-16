@@ -1274,6 +1274,15 @@
     align-items: center;
 }
 
+/* the car from above, left of the speedometer, drawn by HudCarDamage */
+.car-damage {
+    position: absolute;
+    right: 250px;
+    bottom: 40px;
+    width: 58px;
+    height: 104px;
+}
+
 /* the dial is drawn by HudGauge; the number lies over its face */
 .speedo-dial {
     width: 220px;
@@ -4138,6 +4147,10 @@
 
 .lap-running--best {
     color: var(--green-text);
+}
+
+.lap-running--invalid {
+    color: var(--red-text);
 }
 
 .lap-row {

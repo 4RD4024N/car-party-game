@@ -415,18 +415,21 @@ namespace CarParty.Modes
             var body = car.transform.Find("Body");
             Bounds bounds = default;
             bool any = false;
+            // from the meshes' own boxes, corner by corner into the car's frame: the renderers' world boxes are axis-aligned,
+            // so a car turned across the world gave a skewed box and the tail's kit and the nitro jets hung in the air behind it
             if (body)
                 foreach (var r in body.GetComponentsInChildren<MeshRenderer>())
                 {
-                    if (r.name != "body") continue;
-                    var b = r.bounds;
-                    var min = car.transform.InverseTransformPoint(b.min);
-                    var max = car.transform.InverseTransformPoint(b.max);
-                    var local = new Bounds((min + max) * 0.5f, Vector3.zero);
-                    local.Encapsulate(min);
-                    local.Encapsulate(max);
-                    if (!any) bounds = local; else bounds.Encapsulate(local);
-                    any = true;
+                    if (r.name != "body" || !r.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh) continue;
+                    var b = filter.sharedMesh.bounds;
+                    var toCar = car.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
+                    for (int c = 0; c < 8; c++)
+                    {
+                        var corner = toCar.MultiplyPoint3x4(new Vector3(
+                            (c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z));
+                        if (!any) bounds = new Bounds(corner, Vector3.zero); else bounds.Encapsulate(corner);
+                        any = true;
+                    }
                 }
             return any ? bounds : new Bounds(new Vector3(0f, 0.8f, 0f), new Vector3(1.8f, 1.4f, 4f));
         }

@@ -128,6 +128,8 @@ namespace CarParty.Fx
             {
                 look.sunDisc = 0f;
                 look.sunGlow *= 0.5f;
+                // its sky is styled with its sun: the clouds stay as they were drawn for it
+                look.cloudEdge = 0f;
             }
         }
 

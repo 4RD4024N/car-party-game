@@ -31,8 +31,6 @@ ROCK_ROSE = ["c46a45", "c66a3d", "9c4f32"]
 ROCK_TOP = ["9e9c94", "b5ad98", "8d8478"]
 HAT = ["5b5146", "6b5f48", "47494f"]
 FLOOR = ["e6d3a8", "e6d3a8", "b5a784", "d9c79e"]
-FLOOR_WORN = ["b5a784", "8c7f6b"]
-FLOOR_EDGE = ["e6d3a8", "d9c79e"]
 WOOD, WOOD_D, WOOD_L = "734c2e", "4b3524", "b07a45"
 DARK = "221e19"
 LAMP, WINDOW = "fff2bf", "ffe27a"
@@ -222,16 +220,16 @@ def in_hole(x, y):
     return any(h[0] <= x <= h[1] and h[2] <= y <= h[3] for h in HOLES)
 
 
+# one colour per height band (n kept for the callers' random draws): layered rock, not a patchwork of faces
 def rock_col(z, n):
-    z2 = z + (n - 0.5) * 3.0
-    band = math.sin(z2 * 0.85 + 1.2)
-    if 3.0 < z2 < 24 and band > 0.72:
-        return ROCK_ROSE[int(n * 37) % 3]
-    if z2 < 5:
-        return ROCK_LOW[int(n * 31) % 3]
-    if z2 < 15:
-        return ROCK_MID[int(n * 41) % 4]
-    return ROCK_TOP[int(n * 29) % 3]
+    band = math.sin(z * 0.85 + 1.2)
+    if 3.0 < z < 24 and band > 0.72:
+        return ROCK_ROSE[0]
+    if z < 5:
+        return ROCK_LOW[0]
+    if z < 15:
+        return ROCK_MID[2]
+    return ROCK_TOP[1]
 
 
 def terrain():
@@ -245,22 +243,16 @@ def terrain():
             p = [(x0, y0, GH[i, j]), (x1, y0, GH[i + 1, j]), (x1, y1, GH[i + 1, j + 1]), (x0, y1, GH[i, j + 1])]
             fmax = float(max(FH[i, j], FH[i + 1, j], FH[i + 1, j + 1], FH[i, j + 1]))
             fmin = float(min(FH[i, j], FH[i + 1, j], FH[i + 1, j + 1], FH[i, j + 1]))
-            fc = float((FH[i, j] + FH[i + 1, j] + FH[i + 1, j + 1] + FH[i, j + 1]) / 4)
             if fmax > 1.0 and fmin <= 1.5:
                 # wall's foot: shown as rock, driven on as floor (1.5 cm under)
                 edge.face([(x0, y0, GF[i, j] - 0.015), (x1, y0, GF[i + 1, j] - 0.015), (x1, y1, GF[i + 1, j + 1] - 0.015), (x0, y1, GF[i, j + 1] - 0.015)], "8e8e88", hint=(0, 0, 1))
             tris = [(p[0], p[1], p[2]), (p[0], p[2], p[3])] if (i + j) % 2 else [(p[0], p[1], p[3]), (p[1], p[2], p[3])]
             for t in tris:
-                n = rnd.random()
+                n = rnd.random()  # still drawn: the chimneys after this take their places from the same stream
                 z = (t[0][2] + t[1][2] + t[2][2]) / 3
                 if fmax <= 1.0:
-                    if fc < -5.5:
-                        col = FLOOR_WORN[0] if n < 0.45 else (FLOOR_WORN[1] if n < 0.75 else FLOOR[int(n * 40) % 4])
-                    elif fc > -1.5:
-                        col = FLOOR_EDGE[int(n * 19) % 2]
-                    else:
-                        col = FLOOR[int(n * 43) % 4]
-                    road.face(t, col, hint=(0, 0, 1))
+                    # one sand colour: the shader's mottle and grain break it up, not per-face tints
+                    road.face(t, FLOOR[0], hint=(0, 0, 1))
                 else:
                     rock.face(t, rock_col(z, n), hint=(0, 0, 1))
     built(edge, "COL_CopsCappGroundEdge")
@@ -472,7 +464,7 @@ def hat(m, cx, cy, z, r, n, rng):
     h = r * rng.uniform(0.55, 0.8)
     prof = [(z - 0.25, r * 0.55), (z, r * 1.32), (z + h * 0.35, r * 1.4), (z + h * 0.8, r * 0.95), (z + h, r * 0.42), (z + h * 1.28, r * 0.08)]
     rs = [ring(cx, cy, a, b, n, rng.uniform(0, 1) * 0.0, 0.05, rng) for (a, b) in prof]
-    rings_loft(m, rs, lambda k, i, zc: HAT[(k + i) % 3], cx, cy)
+    rings_loft(m, rs, lambda k, i, zc: HAT[0], cx, cy)
 
 
 def windows_on(m_dark, m_glow, rings, rng, cx, cy, count, zmin, zmax):
@@ -896,8 +888,8 @@ def cave_house(m_, glow, o, rot, w, floors, seed, smoke=None, dovecote=False):
     tops[0] *= 0.7
     tops[-1] *= 0.7
     for i in range(n):
-        m.face([(xs[i], 0, -0.4), (xs[i + 1], 0, -0.4), (xs[i + 1], 0, tops[i + 1]), (xs[i], 0, tops[i])], ROCK_LOW[i % 3] if not dovecote else "eae6dc", hint=(0, -1, 0))
-        m.face([(xs[i], 0, tops[i]), (xs[i + 1], 0, tops[i + 1]), (xs[i + 1], 3.0, tops[i + 1] + 1.4), (xs[i], 3.0, tops[i] + 1.4)], ROCK_MID[i % 4], hint=(0, -0.2, 1))
+        m.face([(xs[i], 0, -0.4), (xs[i + 1], 0, -0.4), (xs[i + 1], 0, tops[i + 1]), (xs[i], 0, tops[i])], ROCK_LOW[0] if not dovecote else "eae6dc", hint=(0, -1, 0))
+        m.face([(xs[i], 0, tops[i]), (xs[i + 1], 0, tops[i + 1]), (xs[i + 1], 3.0, tops[i + 1] + 1.4), (xs[i], 3.0, tops[i] + 1.4)], ROCK_MID[2], hint=(0, -0.2, 1))
     for s, x in ((-1, xs[0]), (1, xs[-1])):
         ii = 0 if s < 0 else n
         m.face([(x, 0, -0.4), (x, 3.0, -0.4), (x, 3.0, tops[ii] + 1.4), (x, 0, tops[ii])], ROCK_MID[1], hint=(s, 0, 0))

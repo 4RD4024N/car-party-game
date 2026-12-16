@@ -46,6 +46,14 @@ namespace CarParty.Modes
                 lit[key] = material;
                 return material;
             }
+            // flat colours get the map paint's detail map where the shader is in the build
+            material = Fx.MapPaint.Create(color, 0.25f);
+            if (material)
+            {
+                material.name = $"Arena_{key.r:X2}{key.g:X2}{key.b:X2}";
+                lit[key] = material;
+                return material;
+            }
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             material = new Material(shader) { name = $"Arena_{key.r:X2}{key.g:X2}{key.b:X2}" };
             material.SetColor(BaseColorId, color);

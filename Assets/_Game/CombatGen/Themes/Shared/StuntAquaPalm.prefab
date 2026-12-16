@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 3685509298111366227}
   - component: {fileID: 6178274392960307080}
   - component: {fileID: 723178415799403198}
+  - component: {fileID: 4003879401619056219}
   m_Layer: 0
   m_Name: StuntAquaPalm
   m_TagString: Untagged
@@ -90,3 +91,23 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!205 &4003879401619056219
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3228373425680345453}
+  serializedVersion: 3
+  m_LocalReferencePoint: {x: -0.7624874, y: 0, z: 0.00042200089}
+  m_Size: 16
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.004040404
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 723178415799403198}
+  m_Enabled: 1
+  m_GlobalIlluminationLOD: 0

@@ -16,13 +16,28 @@ namespace CarParty.Modes
         [SerializeField] RaceTrackSet.Track track = new();
 
         const float Fastest = 100f;    // m/s: nobody laps it quicker
+        const float DeletedShownFor = 3f;
+
+        /// <summary>Set by the track's side (TrackGen): true where a point is past the white line on kerb, grass, gravel or run-off; null: no limits known.</summary>
+        public static System.Func<LapCircuit, Vector3, bool> Beyond;
 
         /// <summary>One car's way round: gates passed since it crossed the line, and when that was.</summary>
         public sealed class Run
         {
             public int Passed { get; private set; }
             public float LineAt { get; private set; }
+            /// <summary>The lap under way went beyond the track's limits: it will not count.</summary>
+            public bool Invalid { get; private set; }
+            /// <summary>The last lap the line deleted, and when (s); 0 when none.</summary>
+            public float Deleted { get; private set; }
+            public float DeletedAt { get; private set; }
             Vector3 last;
+
+            /// <summary>Every wheel was past the white line: like F1, the lap under way is deleted.</summary>
+            public void WentOff()
+            {
+                if (Passed > 0) Invalid = true;
+            }
 
             public Run(Vector3 here) => last = here;
 
@@ -44,8 +59,16 @@ namespace CarParty.Modes
                     // gates left out (cut across the infield): no lap, a new one starts all the same
                     bool whole = Passed == gates;
                     lap = whole ? at - LineAt : 0f;
+                    if (whole && Invalid)
+                    {
+                        Deleted = lap;
+                        DeletedAt = now;
+                        whole = false;
+                        lap = 0f;
+                    }
                     Passed = 1;
                     LineAt = at;
+                    Invalid = false;
                     return whole;
                 }
                 if (Passed > 0 && Passed < gates && track.WentThroughGate(Passed, before, here)) Passed++;
@@ -86,8 +109,27 @@ namespace CarParty.Modes
         void Follow(NetworkPlayer p)
         {
             Vector3 here = p.transform.position;
-            if (!runs.TryGetValue(p, out var run)) runs[p] = new Run(here);
-            else if (run.Step(track, here, p.IsInWorld, Time.time, Time.deltaTime, out float lap)) p.ReportLobbyLap(lap);
+            if (!runs.TryGetValue(p, out var run))
+            {
+                runs[p] = new Run(here);
+                return;
+            }
+            if (run.Step(track, here, p.IsInWorld, Time.time, Time.deltaTime, out float lap)) p.ReportLobbyLap(lap);
+            if (run.Passed > 0 && !run.Invalid && OffTrack(p.Car)) run.WentOff();
+        }
+
+        // F1: the white lines are the track, kerbs are not; a car is off when no part of it is on the track
+        bool OffTrack(Cars.CarController car)
+        {
+            if (Beyond == null || !car) return false;
+            bool touching = false;
+            foreach (var wheel in car.Wheels)
+            {
+                if (!wheel.anchor) return false;
+                if (!Beyond(this, wheel.anchor.position)) return false;
+                touching |= wheel.grounded;
+            }
+            return touching; // jumped across: judged where it lands
         }
 
         /// <summary>Host: a lap a player's machine says it did here can be one.</summary>
@@ -109,8 +151,16 @@ namespace CarParty.Modes
         {
             if (!open || !local) return;
             into.TakeLaps(local);
-            if (runs.TryGetValue(local, out var run) && run.Passed > 0) into.Running = Time.time - run.LineAt;
-            into.On = into.Running >= 0f || into.Best > 0f;
+            if (runs.TryGetValue(local, out var run))
+            {
+                if (run.Passed > 0)
+                {
+                    into.Running = Time.time - run.LineAt;
+                    into.RunningInvalid = run.Invalid;
+                }
+                if (run.Deleted > 0f && Time.time - run.DeletedAt < DeletedShownFor) into.Deleted = run.Deleted;
+            }
+            into.On = into.Running >= 0f || into.Best > 0f || into.Deleted > 0f;
         }
 
         /// <summary>The room's board: best laps, the fastest first with its time, the others by how much slower; no lap yet: last, without a place.</summary>

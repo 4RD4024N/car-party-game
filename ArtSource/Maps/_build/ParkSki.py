@@ -431,17 +431,20 @@ def build_floor(root):
     for i in range(len(xs) - 1):
         for j in range(len(ys) - 1):
             k = floor_kind((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2, False)
-            mb.face([(xs[i], ys[j], 0.0), (xs[i + 1], ys[j], 0.0), (xs[i + 1], ys[j + 1], 0.0), (xs[i], ys[j + 1], 0.0)], RND.choice(cols[k]), hint=UP)
+            RND.choice(cols[k])  # drawn to keep the stream
+            mb.face([(xs[i], ys[j], 0.0), (xs[i + 1], ys[j], 0.0), (xs[i + 1], ys[j + 1], 0.0), (xs[i], ys[j + 1], 0.0)], cols[k][0], hint=UP)
     xs = [-60.0, -58.9, -47.2, -29.75, -25.6, -12.0, -8.0, 0.0, 8.0, 12.0, 25.6, 29.75, 47.2, 58.9, 60.0]
     ys = [2.0, 3.7, 9.7, 10.7, 16.0, 17.75, 18.75, 25.25, 26.25, 34.0, 45.5, 52.0]
     for i in range(len(xs) - 1):
         for j in range(len(ys) - 1):
             if -RW <= xs[i] and xs[i + 1] <= RW and ys[j + 1] <= RAMP_END: continue
             k = floor_kind((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2, True)
-            mb.face([(xs[i], ys[j], H), (xs[i + 1], ys[j], H), (xs[i + 1], ys[j + 1], H), (xs[i], ys[j + 1], H)], RND.choice(cols[k]), hint=UP)
+            RND.choice(cols[k])  # drawn to keep the stream
+            mb.face([(xs[i], ys[j], H), (xs[i + 1], ys[j], H), (xs[i + 1], ys[j + 1], H), (xs[i], ys[j + 1], H)], cols[k][0], hint=UP)
     for (ya, za), (yb, zb) in zip(RAMP, RAMP[1:]):
         for xa, xb in ((-RW, 0.0), (0.0, RW)):
-            mb.face([(xa, ya, za), (xb, ya, za), (xb, yb, zb), (xa, yb, zb)], RND.choice(C_WET), hint=UP)
+            RND.choice(C_WET)  # drawn to keep the stream
+            mb.face([(xa, ya, za), (xb, ya, za), (xb, yb, zb), (xa, yb, zb)], C_WET[0], hint=UP)
     return mb.build("ROAD_ParkSki_asphalt", parent=root)
 
 def paint_lines(mb, frost):
@@ -575,13 +578,15 @@ def bank_strip(mb, path, base, taper_ends=(False, False)):
         rings.append(ring)
     for i in range(n - 1):
         for k in range(len(BANK) - 1):
-            col = RND.choice(SNOW_SH) if k == 1 else RND.choice(SNOW)
+            RND.choice(SNOW_SH) if k == 1 else RND.choice(SNOW)  # drawn to keep the stream
+            col = SNOW_SH[0] if k == 1 else SNOW[0]
             a, b, c, d = rings[i][k], rings[i + 1][k], rings[i + 1][k + 1], rings[i][k + 1]
             mid = ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, -40.0)
             mb.face([a, b, c, d], col, away=mid)
     for ring, sgn, j in ((rings[0], -1, 1), (rings[-1], 1, n - 2)):
         dx, dy = P[j][0] - P[0 if sgn < 0 else n - 1][0], P[j][1] - P[0 if sgn < 0 else n - 1][1]
-        mb.face(list(ring), RND.choice(SNOW_SH), hint=(-dx, -dy, 0))
+        RND.choice(SNOW_SH)  # drawn to keep the stream
+        mb.face(list(ring), SNOW_SH[0], hint=(-dx, -dy, 0))
     return n
 
 BANK_PATHS = [([(-60.2, 2.0), (-68.0, 2.0), (-68.0, -50.0), (-GATE, -50.0)], 0.0), ([(GATE, -50.0), (68.0, -50.0), (68.0, 2.0), (60.2, 2.0)], 0.0),
@@ -611,8 +616,10 @@ def build_ridge(root):
         for i in range(n - 1):
             for k in range(len(RIDGE) - 1):
                 a, b, c, d = rings[i][k], rings[i + 1][k], rings[i + 1][k + 1], rings[i][k + 1]
-                mb.face([a, b, c, d], RND.choice(SNOW), away=((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, -40.0))
-        mb.face(list(rings[-1]), RND.choice(SNOW_SH), hint=(0, 1, 0))
+                RND.choice(SNOW)  # drawn to keep the stream
+                mb.face([a, b, c, d], SNOW[0], away=((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, -40.0))
+        RND.choice(SNOW_SH)  # drawn to keep the stream
+        mb.face(list(rings[-1]), SNOW_SH[0], hint=(0, 1, 0))
     return smooth(mb.build("DECO_ParkSki_snow_ridge", parent=root), 55.0)
 
 def build_retaining(root):
@@ -623,7 +630,7 @@ def build_retaining(root):
         while x < 60.2 - 0.01:
             x1 = min(x + 4.0, 60.2)
             a, b = sorted((s * x, s * x1))
-            for z0, z1, col in ((0.0, 0.8, (STONE_A, STONE_B)[k % 2]), (0.8, 1.6, (STONE_B, STONE_C)[k % 2]), (1.6, H, (STONE_C, STONE_A)[k % 2])):
+            for z0, z1, col in ((0.0, 0.8, STONE_A), (0.8, 1.6, STONE_B), (1.6, H, STONE_C)):
                 mb.face([(a, YS, z0), (b, YS, z0), (b, YS, z1), (a, YS, z1)], col, hint=(0, -1, 0))
             if k > 0:
                 px = s * x
@@ -678,8 +685,10 @@ def mound(mb, cx, cy, rx, ry, z, h, n=9, seed=0.0):
     top = (cx + rx * 0.08, cy - ry * 0.06, z + h)
     for i in range(n):
         j = (i + 1) % n
-        mb.face([(rim[i][0], rim[i][1], z), (rim[j][0], rim[j][1], z), mid[j], mid[i]], RND.choice(SNOW_SH + SNOW), away=(cx, cy, z - 20))
-        mb.face([mid[i], mid[j], top], RND.choice(SNOW), away=(cx, cy, z - 20))
+        RND.choice(SNOW_SH + SNOW)  # drawn to keep the stream
+        mb.face([(rim[i][0], rim[i][1], z), (rim[j][0], rim[j][1], z), mid[j], mid[i]], SNOW[0], away=(cx, cy, z - 20))
+        RND.choice(SNOW)  # drawn to keep the stream
+        mb.face([mid[i], mid[j], top], SNOW[0], away=(cx, cy, z - 20))
 
 def ski_rack(mb, cx, cy, z, along_x=True, n=7):
     cols = [RED, BLUE, YELLOW, "2E9E45", ORANGE, "E6E6EA", "7A3CFF", "22E6FF"]
@@ -745,7 +754,7 @@ def build_islands(root):
         for a in range(4):
             b = (a + 1) % 4
             mb.face([(o[a][0], o[a][1], z), (o[b][0], o[b][1], z), (i[b][0], i[b][1], z + h), (i[a][0], i[a][1], z + h)], STONE_C, hint=UP)
-        mb.face([(p[0], p[1], z + h) for p in i], SNOW_SH[k % 3], hint=UP)
+        mb.face([(p[0], p[1], z + h) for p in i], SNOW_SH[0], hint=UP)
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         w, d = (x1 - x0) / 2 - l, (y1 - y0) / 2 - l
         if d > w * 2:
@@ -783,7 +792,8 @@ def snow_patch(mb, cx, cy, z, rx, ry, seed):
     rim = [(cx + rx * (0.75 + 0.35 * vnoise(i * 1.1 + seed, 5.5)) * math.cos(2 * math.pi * i / n), cy + ry * (0.75 + 0.35 * vnoise(i * 1.1 + seed, 5.5)) * math.sin(2 * math.pi * i / n)) for i in range(n)]
     for i in range(n):
         j = (i + 1) % n
-        mb.face([(rim[i][0], rim[i][1], z + 0.012), (rim[j][0], rim[j][1], z + 0.012), (cx, cy, z + 0.09)], RND.choice(SNOW + SNOW_SH), hint=UP)
+        RND.choice(SNOW + SNOW_SH)  # drawn to keep the stream
+        mb.face([(rim[i][0], rim[i][1], z + 0.012), (rim[j][0], rim[j][1], z + 0.012), (cx, cy, z + 0.09)], SNOW[0], hint=UP)
 
 def build_snow_patches(root):
     mb = MB()
@@ -894,17 +904,18 @@ def build_lodge(root):
             return (x, y, roof_z(min(max(y, ye_f), ye_b)) + t)
         for i in range(len(xs) - 1):
             for j in range(len(ys) - 1):
-                snow.face([top(xs[i], ys[j]), top(xs[i + 1], ys[j]), top(xs[i + 1], ys[j + 1]), top(xs[i], ys[j + 1])], RND.choice(SNOW), hint=UP)
+                RND.choice(SNOW)  # drawn to keep the stream
+                snow.face([top(xs[i], ys[j]), top(xs[i + 1], ys[j]), top(xs[i + 1], ys[j + 1]), top(xs[i], ys[j + 1])], SNOW[0], hint=UP)
         ye = ya if ya < ym else yb
         s = -1 if ya < ym else 1
         for i in range(len(xs) - 1):
             a, b = top(xs[i], ye), top(xs[i + 1], ye)
-            snow.face([a, b, (b[0], ye - s * 0.1, roof_z(ye - s * 0.22) + 0.04), (a[0], ye - s * 0.1, roof_z(ye - s * 0.22) + 0.04)], SNOW_SH[i % 3], hint=(0, s, 0))
+            snow.face([a, b, (b[0], ye - s * 0.1, roof_z(ye - s * 0.22) + 0.04), (a[0], ye - s * 0.1, roof_z(ye - s * 0.22) + 0.04)], SNOW_SH[0], hint=(0, s, 0))
         for x, sx in ((xs[0], -1), (xs[-1], 1)):
             for j in range(len(ys) - 1):
                 a, b = top(x, ys[j]), top(x, ys[j + 1])
                 ca, cb = min(max(ys[j], ye_f), ye_b), min(max(ys[j + 1], ye_f), ye_b)
-                snow.face([a, b, (x - sx * 0.1, ys[j + 1], roof_z(cb) + 0.04), (x - sx * 0.1, ys[j], roof_z(ca) + 0.04)], SNOW_SH[j % 3], hint=(sx, 0, 0))
+                snow.face([a, b, (x - sx * 0.1, ys[j + 1], roof_z(cb) + 0.04), (x - sx * 0.1, ys[j], roof_z(ca) + 0.04)], SNOW_SH[0], hint=(sx, 0, 0))
 
     posts = [-19.6, -15.0, -10.4, -6.0, 6.0, 10.4, 15.0, 19.6]
     py = 37.25
@@ -934,9 +945,10 @@ def build_lodge(root):
         xa, xb = (0.0, xo + s * 0.18)
         ysn = [gy - 0.8, 38.0, 41.5]
         for j in range(2):
-            snow.face([gtop(xa, ysn[j], j == 0), gtop(xb, ysn[j], True), gtop(xb, ysn[j + 1], True), gtop(xa, ysn[j + 1])], RND.choice(SNOW), hint=UP)
+            RND.choice(SNOW)  # drawn to keep the stream
+            snow.face([gtop(xa, ysn[j], j == 0), gtop(xb, ysn[j], True), gtop(xb, ysn[j + 1], True), gtop(xa, ysn[j + 1])], SNOW[0], hint=UP)
             a, b = gtop(xb, ysn[j], True), gtop(xb, ysn[j + 1], True)
-            snow.face([a, b, (xb - s * 0.1, ysn[j + 1], gable_z(xb) + 0.04), (xb - s * 0.1, ysn[j], gable_z(xb) + 0.04)], SNOW_SH[j], hint=(s, 0, 0))
+            snow.face([a, b, (xb - s * 0.1, ysn[j + 1], gable_z(xb) + 0.04), (xb - s * 0.1, ysn[j], gable_z(xb) + 0.04)], SNOW_SH[0], hint=(s, 0, 0))
         a, b = gtop(xa, ysn[0], True), gtop(xb, ysn[0], True)
         snow.face([a, b, (xb, ysn[0] + 0.1, gable_z(xb) + 0.04), (xa, ysn[0] + 0.1, gable_z(xa) + 0.04)], SNOW_SH[2], hint=(0, -1, 0))
         fy = gy - 0.03
@@ -1062,7 +1074,8 @@ def build_gate(root):
     zs = [0.0] + [terrain_h(0.0, y) + 0.06 for y in ys[1:]]
     for (ya, za), (yb, zb) in zip(zip(ys, zs), zip(ys[1:], zs[1:])):
         if yb < -620: break
-        road.face([(-6.0, ya, za), (6.0, ya, za), (6.0, yb, zb), (-6.0, yb, zb)], RND.choice(C_WET), hint=UP)
+        RND.choice(C_WET)  # drawn to keep the stream
+        road.face([(-6.0, ya, za), (6.0, ya, za), (6.0, yb, zb), (-6.0, yb, zb)], C_WET[0], hint=UP)
         if yb > -240:
             for s in (-1, 1):
                 box(mb, s * 6.6 - 0.04, s * 6.6 + 0.04, yb - 0.04, yb + 0.04, zb - 0.3, zb + 2.2, ORANGE, top=DARK, skip=("-z",))
@@ -1089,8 +1102,12 @@ def build_terrain(root):
                 n = (b - a).cross(c - a)
                 steep = math.degrees(math.acos(min(1.0, abs(n.z) / max(n.length, 1e-9))))
                 far = math.hypot(*(a.xy + b.xy + c.xy) / 3) > 180
-                if steep > 33.0 and far: rock.face(tri, RND.choice(ROCK), hint=UP)
-                else: snow.face(tri, RND.choice(SNOW), hint=UP)
+                if steep > 33.0 and far:
+                    RND.choice(ROCK)  # drawn to keep the stream
+                    rock.face(tri, ROCK[0], hint=UP)
+                else:
+                    RND.choice(SNOW)  # drawn to keep the stream
+                    snow.face(tri, SNOW[0], hint=UP)
     return smooth(snow.build("DECO_ParkSki_snow_terrain", parent=root), 60.0), rock.build("DECO_ParkSki_env_rock", parent=root), hid
 
 PEAKS = [(420, 560, 300, 330), (640, 330, 270, 285), (230, 740, 290, 300), (700, 600, 300, 350), (-80, 800, 300, 265), (-400, 660, 290, 305),
@@ -1118,10 +1135,12 @@ def build_peaks(root):
             for i in range(n):
                 j = (i + 1) % n
                 bare = (li == 0 and rr.random() < 0.72) or (li == 1 and rr.random() < 0.28)
-                (rock if bare else snow).face([a[i], a[j], b[j], b[i]], RND.choice(ROCK) if bare else RND.choice(SNOW + ["BFEAFA"]), away=mid)
+                RND.choice(ROCK) if bare else RND.choice(SNOW + ["BFEAFA"])  # drawn to keep the stream
+                (rock if bare else snow).face([a[i], a[j], b[j], b[i]], ROCK[0] if bare else SNOW[0], away=mid)
         for i in range(n):
             j = (i + 1) % n
-            snow.face([rings[2][i], rings[2][j], top], RND.choice(SNOW), away=mid)
+            RND.choice(SNOW)  # drawn to keep the stream
+            snow.face([rings[2][i], rings[2][j], top], SNOW[0], away=mid)
     return smooth(snow.build("DECO_ParkSki_snow_peaks", parent=root), 28.0), rock.build("DECO_ParkSki_env_crags", parent=root)
 
 def near_lift(x, y, m):

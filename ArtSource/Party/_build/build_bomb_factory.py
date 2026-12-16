@@ -882,7 +882,7 @@ def boulder(mb):
         elif abs(cr) < 0.06:
             col = K["rock_d"]
         else:
-            col = rock[int((noise.noise(cn * 3.1) + 1.0) * 2) % 4]
+            col = rock[0]
         mb.face([tuple(v.co) for v in f.verts], col, away=(0, 0, 0))
     bm.free()
 

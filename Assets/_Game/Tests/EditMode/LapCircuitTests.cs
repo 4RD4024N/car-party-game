@@ -61,6 +61,24 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void OffTheTrack_DeletesThatLapOnly()
+        {
+            var track = Circle();
+            var laps = new List<float>();
+            var run = new LapCircuit.Run(At(-0.05f));
+            float deleted = 0f;
+            for (float t = Dt; t < LapTime * 3.1f + 0.5f; t += Dt)
+            {
+                if (run.Step(track, At(t / LapTime - 0.05f), true, t, Dt, out float lap)) laps.Add(lap);
+                // half way round the second lap, off the track
+                if (t > LapTime * 1.5f && t < LapTime * 1.6f) run.WentOff();
+                if (run.Deleted > 0f) deleted = run.Deleted;
+            }
+            Assert.AreEqual(2, laps.Count);
+            Assert.AreEqual(LapTime, deleted, 0.05f);
+        }
+
+        [Test]
         public void PutSomewhereElse_EndsTheLap()
         {
             // half way round it is set down at the far side's next gate

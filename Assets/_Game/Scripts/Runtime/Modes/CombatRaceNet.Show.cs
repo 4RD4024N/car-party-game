@@ -99,16 +99,17 @@ namespace CarParty.Modes
                 }
         }
 
-        /// <summary>The kit for type on car's body (leans with it): at the roof's top centre or tail top; shows once the previous kit on that spot is out of the way</summary>
+        /// <summary>The kit for type on car's body (leans with it): at the roof's top centre (the bonnet's, under a hat) or tail top;
+        /// shows once the previous kit on that spot is out of the way</summary>
         CombatKit KitOn(NetworkPlayer car, WeaponType type)
         {
             var body = car.transform.Find("Body");
             if (!body) return null;
             var bounds = BodyBounds(car);
             bool roof = OnRoof(type);
-            Vector3 spot = roof
-                ? new Vector3(bounds.center.x, bounds.max.y - 0.02f, bounds.center.z - bounds.extents.z * 0.1f)
-                : new Vector3(bounds.center.x, bounds.center.y + bounds.extents.y * 0.1f, bounds.min.z + 0.05f);
+            Vector3 spot = !roof ? new Vector3(bounds.center.x, bounds.center.y + bounds.extents.y * 0.1f, bounds.min.z + 0.05f)
+                : car.Hat >= 0 ? Bonnet(car, bounds)
+                : new Vector3(bounds.center.x, bounds.max.y - 0.02f, bounds.center.z - bounds.extents.z * 0.1f);
 
             var holder = new GameObject($"Kit_{type}").transform;
             holder.SetParent(body, false);
@@ -122,6 +123,43 @@ namespace CarParty.Modes
             var kit = new CombatKit(type, holder, model.transform, roof);
             kit.Wait(BusyOn(car.NetworkObjectId, roof));
             return kit;
+        }
+
+        static readonly Dictionary<Mesh, float> BonnetTops = new();
+
+        /// <summary>The bonnet's top in the middle (car frame): the highest point of the body a third of the way back from the nose.</summary>
+        static Vector3 Bonnet(NetworkPlayer car, Bounds bounds)
+        {
+            float z = bounds.max.z - bounds.size.z * 0.26f;
+            float top = float.NegativeInfinity;
+            var body = car.transform.Find("Body");
+            if (body)
+                foreach (var r in body.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (r.name != "body" || !r.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable) continue;
+                    var mesh = filter.sharedMesh;
+                    var toCar = car.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
+                    // cached per mesh as an offset from the box's top: the same model is the same shape on every car
+                    if (BonnetTops.TryGetValue(mesh, out float drop))
+                    {
+                        top = Mathf.Max(top, bounds.max.y - drop);
+                        continue;
+                    }
+                    float found = float.NegativeInfinity;
+                    foreach (var v in mesh.vertices)
+                    {
+                        var p = toCar.MultiplyPoint3x4(v);
+                        if (Mathf.Abs(p.z - z) < bounds.size.z * 0.08f && Mathf.Abs(p.x - bounds.center.x) < bounds.extents.x * 0.35f)
+                            found = Mathf.Max(found, p.y);
+                    }
+                    if (found > float.NegativeInfinity)
+                    {
+                        BonnetTops[mesh] = bounds.max.y - found;
+                        top = Mathf.Max(top, found);
+                    }
+                }
+            if (top == float.NegativeInfinity) top = bounds.center.y + bounds.extents.y * 0.25f;
+            return new Vector3(bounds.center.x, top - 0.02f, z);
         }
 
         /// <summary>How long (s) the roof (or the tail) of <paramref name="car"/> is still taken by a kit playing out.</summary>

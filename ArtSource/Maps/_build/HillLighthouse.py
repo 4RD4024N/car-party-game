@@ -261,17 +261,14 @@ def build_isle():
         zc = sum(Z) / len(Z)
         dl = loop_dist(cx, cy, ISLE)
         if cx > beach_edge(cy):
-            col = SAND_WET if zc < -0.75 else (PEBBLE if cx < beach_edge(cy) + 1.2 and hsh(cx, cy, 3) < 0.5 else SAND)
+            col = SAND_WET if zc < -0.75 else SAND
         else:
-            n = smooth_noise(cx, cy)
             if dl < 1.4:
-                col = WET if hsh(cx, cy, 5) < 0.55 else ALGAE
+                col = WET
             elif dl < 2.6:
-                col = ROCK_DARK if hsh(cx, cy, 6) < 0.7 else ALGAE
+                col = ROCK_DARK
             else:
-                col = ROCK[min(2, int(n * 3))]
-                if hsh(cx, cy, 7) < 0.07:
-                    col = LICHEN
+                col = ROCK[1]
         mb.face([(p.x, p.y, z) for p, z in zip(P, Z)], col, hint=UP)
         ntri += 1
     INFO["isle_tris"] = ntri
@@ -290,11 +287,11 @@ def build_isle():
         for i in range(n):
             j = (i + 1) % n
             if k == 0:
-                col = WET if hsh(i, 0, 9) < 0.5 else ROCK_DARK
+                col = ROCK_DARK
                 if ra[i][0] > BEACH_X0 + 1:
                     col = SAND_WET
             elif k == 1:
-                col = ALGAE if hsh(i, 1, 9) < 0.6 else ALGAE2
+                col = ALGAE
             else:
                 col = ALGAE2
             q = [ra[i], ra[j], rb[j], rb[i]]
@@ -325,13 +322,13 @@ def build_plateau():
             continue
         r = math.hypot(cx, cy)
         if r < 6.9:
-            col = PAVE[int(hsh(cx, cy, 13) * 3)]
+            col = PAVE[0]
         elif abs(cy) < RHW and abs(cx) > 6.5:
             col = PATH
         elif loop_dist(cx, cy, PLAT) < 0.9:
-            col = ROCK[1] if hsh(cx, cy, 14) < 0.6 else ROCK_LIGHT
+            col = ROCK[1]
         else:
-            col = GRASS[int(hsh(cx, cy, 15) * 3)]
+            col = GRASS[0]
         mb.face([(p.x, p.y, PH) for p in P], col, hint=UP)
     build(mb, "ROAD_HillLighthousePlateau")
 
@@ -352,7 +349,7 @@ def build_plateau():
         ra, rb = rings[k], rings[k + 1]
         for i in range(n):
             j = (i + 1) % n
-            col = strata[k][0] if hsh(i, k, 18) < 0.65 else strata[k][1]
+            col = strata[k][0]
             mb.face([ra[i], ra[j], rb[j], rb[i]], col, away=(0, 0, (ra[i][2] + rb[i][2]) / 2))
     build(mb, "SOLID_HillLighthousePlateauCliff")
 
@@ -455,7 +452,7 @@ def build_tower():
     for k in range(len(rings) - 1):
         for i in range(n):
             j = (i + 1) % n
-            col = PAVE[(i + k) % 2] if k < 2 else PAVE[2]
+            col = PAVE[0] if k < 2 else PAVE[2]
             mb.face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], col, away=(tx, ty, (rings[k][i][2] + rings[k + 1][i][2]) / 2))
     mb.face(rings[-1], PAVE[2], hint=UP)
     zc = [1.3, 4.25, 7.2, 10.15, 13.1, 16.05, 18.6]
@@ -755,8 +752,8 @@ def build_sea():
             for i in range(9):
                 j = (i + 1) % 9
                 col = [ALGAE2, ROCK[0], ROCK[1], ROCK[2]][q]
-                if q == 3 and R.random() < 0.4:
-                    col = "d8d1be"
+                if q == 3:
+                    R.random()  # drawn to keep the stream
                 mb.face([rings[q][i], rings[q][j], rings[q + 1][j], rings[q + 1][i]], col, away=(x, y, (rings[q][i][2] + rings[q + 1][i][2]) / 2))
         mb.face(rings[-1], "d8d1be", hint=UP)
     build(mb, "DECO_HillLighthouseStacks")
@@ -770,9 +767,13 @@ def build_sea():
     for i in range(len(xs) - 1):
         a, b = front[i], front[i + 1]
         za, zb = tops[i], tops[i + 1]
-        mb.face([(a[0], a[1], -2.0), (b[0], b[1], -2.0), (b[0], b[1] + 3, zb * 0.55), (a[0], a[1] + 3, za * 0.55)], ROCK[R.randrange(3)] if R.random() < 0.7 else ROCK_LIGHT, hint=(0, -1, 0.1))
-        mb.face([(a[0], a[1] + 3, za * 0.55), (b[0], b[1] + 3, zb * 0.55), (b[0], b[1] + 6, zb), (a[0], a[1] + 6, za)], (ROCK_LIGHT, ROCK[1], PAVE[2])[R.randrange(3)], hint=(0, -1, 0.2))
-        mb.face([(a[0], a[1] + 6, za), (b[0], b[1] + 6, zb), (back[i + 1][0], back[i + 1][1], zb + 14), (back[i][0], back[i][1], za + 14)], GRASS[i % 3], hint=UP)
+        # draws kept in order (randrange only ran when the random() < 0.7 test passed); one colour per band
+        if R.random() < 0.7:
+            R.randrange(3)
+        mb.face([(a[0], a[1], -2.0), (b[0], b[1], -2.0), (b[0], b[1] + 3, zb * 0.55), (a[0], a[1] + 3, za * 0.55)], ROCK[1], hint=(0, -1, 0.1))
+        R.randrange(3)
+        mb.face([(a[0], a[1] + 3, za * 0.55), (b[0], b[1] + 3, zb * 0.55), (b[0], b[1] + 6, zb), (a[0], a[1] + 6, za)], ROCK_LIGHT, hint=(0, -1, 0.2))
+        mb.face([(a[0], a[1] + 6, za), (b[0], b[1] + 6, zb), (back[i + 1][0], back[i + 1][1], zb + 14), (back[i][0], back[i][1], za + 14)], GRASS[0], hint=UP)
     build(mb, "BLD_HillLighthouseCoast")
     mb = MB()
     for k in range(14):

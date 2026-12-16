@@ -353,14 +353,18 @@ def rock_face(mb, pts, c, rng, low):
     if nz.dot((P[0] + P[1] + P[2]) / 3 - F.Vector(c)) < 0:
         nz = -nz
     up = nz.normalized().z if nz.length > 1e-9 else 0.0
+    # one colour per zone of the boulder (top, belly, foot); the draws stay to keep the stream
     if up > 0.55:
-        col = rng.choice(MOSS)
+        rng.choice(MOSS)
+        col = MOSS[0]
     elif up < -0.05:
         col = STONE_K
     elif low:
-        col = rng.choice((STONE_D, STONE_W, STONE_D, STONE))
+        rng.choice((STONE_D, STONE_W, STONE_D, STONE))
+        col = STONE_D
     else:
-        col = rng.choice((STONE, STONE_L, STONE, STONE_W))
+        rng.choice((STONE, STONE_L, STONE, STONE_W))
+        col = STONE
     mb.face(pts, col, away=c)
 
 
@@ -408,8 +412,10 @@ def cascade(mb):
         mb.face([(-xw, ya, za), (xw, ya, za), (xw, yb, zb), (-xw, yb, zb)], wet[s], hint=(0, 0.3, 1))
         dry = (STONE, STONE_D, STONE_W, STONE_L)[s % 4]
         for sx in (-1, 1):
+            if s in (0, 3, 6):
+                rng.choice(MOSS)  # drawn to keep the stream
             mb.face([(sx * xw, ya, za + lift), (sx * xb, ya, za + lift), (sx * xb, yb, zb + lift), (sx * xw, yb, zb + lift)],
-                    rng.choice(MOSS) if s in (0, 3, 6) else dry, hint=(0, 0.3, 1))
+                    MOSS[0] if s in (0, 3, 6) else dry, hint=(0, 0.3, 1))
             mb.face([(sx * xw, ya, za), (sx * xw, yb, zb), (sx * xw, yb, zb + lift), (sx * xw, ya, za + lift)], STONE_K, hint=(-sx, 0, 0))
     yf, ye = bed[-1][0], 2.25
     zr = bed[-1][1] + lift

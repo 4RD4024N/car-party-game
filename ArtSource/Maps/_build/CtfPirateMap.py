@@ -258,13 +258,12 @@ def ground_colour(x, y, z):
     ki, kj = int(abs(x) * 2.7), int(y * 2.7) + 500
     r = h2(ki, kj, 3)
     if z < -0.2:
-        return BED_COL[1] if z < -0.4 or r < 0.3 else BED_COL[0]
+        return BED_COL[1] if z < -0.4 else BED_COL[0]
     if z < 0.03:
-        return SAND_WET[1] if z < -0.07 or r < 0.25 else SAND_WET[0]
-    v = fbm(abs(x) / 13.0, y / 13.0, 11) + 0.5 * (r - 0.5)
+        return SAND_WET[1] if z < -0.07 else SAND_WET[0]
     if abs(x) < 13.0 and abs(y) < TUN_HW + 0.6:
-        return SAND[3] if r < 0.7 else SAND_WET[1]
-    return SAND[2] if v > 0.38 else SAND[0] if v > 0.0 else SAND[1] if v > -0.4 else SAND[3]
+        return SAND[3]
+    return SAND[0]
 
 # the cove's wall off the outline, the land and the sea bed beyond
 
@@ -307,17 +306,14 @@ def build_cliff(root):
             q = [rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]]
             cx, cy, cz = sum(p[0] for p in q) / 4, sum(p[1] for p in q) / 4, sum(p[2] for p in q) / 4
             m = land(cx, cy)
-            tone = vnoise(cx / 13.0, cy / 13.0, 40 + k)
-            col = CLIFF_COL[k][0 if tone < 0.55 else 1]
-            if h2(i, k, 5) < 0.07:
-                col = CLIFF_COL[(k + 1) % len(CLIFF_COL)][0]
+            col = CLIFF_COL[k][0]
             flat = k in (2, 5, 8)
             if m < 0.35:
-                col = ROCK_DK[(i // 3 + k) % 3] if not flat else ROCKS[(i // 4) % 3]
-            elif flat and (k == 8 or vnoise(cx / 7.0, cy / 7.0, 60 + k) > 0.45):
-                col = GRASS[(i // 5 + k) % len(GRASS)]
+                col = ROCK_DK[0] if not flat else ROCKS[0]
+            elif flat and k == 8:
+                col = GRASS[0]
             elif cz < 0.5:
-                col = ROCK_DK[(i // 4) % 2]
+                col = ROCK_DK[0]
             tris = ((q[0], q[1], q[2]), (q[0], q[2], q[3])) if (i + k) % 2 else ((q[0], q[1], q[3]), (q[1], q[2], q[3]))
             for t in tris:
                 mb.face(t, col, hint=(OUT_N[i][0] * -1.0, OUT_N[i][1] * -1.0, 0.6))
@@ -382,12 +378,11 @@ def build_far_land(root):
         if c.z < WATER_Z + 0.05:
             col = BED_COL[1] if c.z > -2.0 else "8C7F6B"
         elif c.z < 0.9 and abs(nrm.z) > 0.8:
-            col = SAND[int(r * 3.99)]
+            col = SAND[0]
         elif abs(nrm.z) < 0.8:
             col = ROCKS[(int((c.z + 0.8 * vnoise(c.x / 7.0, c.y / 7.0, 4) + 40.0) / 1.1) * 3 + 1) % len(ROCKS)]
         else:
-            v = fbm(c.x / 38.0, c.y / 38.0, 19) + 0.3 * (r - 0.5)
-            col = GRASS[2] if v > 0.45 else GRASS[0] if v > 0.15 else GRASS[1] if v > -0.15 else JUNGLE[2] if v > -0.45 else JUNGLE[0]
+            col = GRASS[0]
         if mb.face(tri, col, hint=UP):
             n_tri += 1
     return mb.build("DECO_%s_terrain" % N_, parent=root), n_tri
@@ -787,12 +782,12 @@ def build_skull(mb, rk, glow, gl, extra):
             zc = sum(p[2] for p in q) / 4
             r = h2(i, k, 7)
             if zc > 10.6 and vnoise(q[0][0] / 4.0 + 3.0, q[0][1] / 4.0, 8) > 0.42:
-                col = GRASS[0] if r > 0.4 else GRASS[1]
+                col = GRASS[0]
             elif zc < 1.6:
-                col = BONE_DK[(i + k) % 2 * 2]
+                col = BONE_DK[0]
             else:
-                col = BONE[0] if r > 0.55 else BONE[1] if r > 0.2 else BONE[3]
-                if i in (4, n - 5) and r < 0.75:
+                col = BONE[0]
+                if i in (4, n - 5):
                     col = BONE_DK[0]
             rk.face(q, col, away=((xs[k] + xs[k + 1]) / 2, 0.0, 3.0))
     xi = [-SKULL_X, -7.0, -2.5, 2.5, 7.0, SKULL_X]
@@ -802,15 +797,15 @@ def build_skull(mb, rk, glow, gl, extra):
         for i in range(n):
             q = [a0[i], a0[i + 1], a1[i + 1], a1[i]]
             ym, zm = sum(p[1] for p in q) / 4, sum(p[2] for p in q) / 4
-            rk.face(q, ROCKS[(i * 2 + k) % 3] if h2(i, k, 9) > 0.3 else ROCK_DK[2], hint=(0.0, -ym, 2.2 - zm))
+            rk.face(q, ROCKS[0], hint=(0.0, -ym, 2.2 - zm))
     for sgn in (1, -1):
         face, arch = rings[-1 if sgn > 0 else 0], arcs[-1 if sgn > 0 else 0]
         xf = sgn * SKULL_X
         for i in range(n):
             r = h2(i, 40 + sgn, 5)
-            col = BONE[2] if r > 0.6 else BONE[0] if r > 0.25 else BONE[1]
+            col = BONE[0]
             if i < 2 or i > n - 3:
-                col = BONE[1] if r > 0.5 else BONE_DK[1]
+                col = BONE_DK[1]
             rk.face([face[i], face[i + 1], arch[i + 1], arch[i]], col, hint=(sgn, 0, 0))
         for i in range(4, n - 3):
             p = Vector(arch[i])

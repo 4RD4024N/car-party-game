@@ -152,7 +152,7 @@ def rl_haybale(mb):
     for i in range(n):
         j = (i + 1) % n
         mb.face([(ring[i][0], ring[i][1], 0), (ring[j][0], ring[j][1], 0), (ring[j][0], ring[j][1], H), (ring[i][0], ring[i][1], H)],
-                K["hay"] if i % 3 else K["hay_d"], away=(0, 0, H / 2))
+                K["hay"], away=(0, 0, H / 2))
     radii = [R, 0.8, 0.53, 0.27, 0.0]
     for z, sg in ((H, 1), (0.0, -1)):
         for k in range(len(radii) - 1):

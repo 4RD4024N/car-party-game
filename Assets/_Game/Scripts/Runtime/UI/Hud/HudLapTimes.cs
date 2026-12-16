@@ -56,14 +56,17 @@ namespace CarParty.UI.Hud
             }
             else shownUntil = 0f;
 
-            bool done = data.Last > 0f && Time.unscaledTime < shownUntil;
-            bool clock = done || data.Running >= 0f;
+            bool deleted = data.Deleted > 0f;
+            bool done = !deleted && data.Last > 0f && Time.unscaledTime < shownUntil;
+            bool clock = deleted || done || data.Running >= 0f;
             bool any = data.On && (clock || data.Last > 0f || data.Ahead || data.Behind);
             Show(this, any);
             if (!any) return;
 
             Show(running, clock);
-            if (clock) Set(running, done ? Loc.LapTime(data.Last) : Loc.LapTime(data.Running, 1));
+            if (clock) Set(running, deleted ? Loc.LapTime(data.Deleted) : done ? Loc.LapTime(data.Last) : Loc.LapTime(data.Running, 1));
+            // off the track: the lap's time goes red, and stays so at the line where it is deleted
+            running.EnableInClassList("lap-running--invalid", deleted || !done && data.RunningInvalid);
             running.EnableInClassList("lap-running--done", done);
             running.EnableInClassList("lap-running--best", done && data.Last <= data.Best);
 

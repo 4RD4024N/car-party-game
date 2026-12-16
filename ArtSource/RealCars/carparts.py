@@ -1358,7 +1358,9 @@ def steering_wheel(geo, c, tilt=24.0, r=0.185, rim_r=0.014, spokes=3, mat_name="
     axis = Vector((0, math.cos(a), math.sin(a)))
     turning = Geo()
     turning.torus(c, axis, r, rim_r, mat_name, 20, 6)
-    u, w = _perp(axis)
+    # u across the car, w up the rim (not _perp's, which runs u up the rim and lays the spokes a quarter turn round)
+    u = Vector((1, 0, 0))
+    w = Vector((0, -math.sin(a), math.cos(a)))
     C = Vector(c)
     hub = C - axis * 0.035
     turning.cyl(hub - axis * 0.02, hub + axis * 0.025, 0.045, mat_name, 10)

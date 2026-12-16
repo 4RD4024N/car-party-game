@@ -205,6 +205,8 @@ namespace CarParty.UI
             muffleRow.Add(muffleBar);
             speedo.Add(muffleRow);
             hud.Add(speedo);
+            carDamage = new Hud.HudCarDamage();
+            hud.Add(carDamage);
             dynoHud = new DynoHud();
             hud.Add(dynoHud.Tach);
 
@@ -289,7 +291,14 @@ namespace CarParty.UI
             }
             CarController myCar = NetworkPlayer.Local ? NetworkPlayer.Local.Car
                 : offlineCar && offlineCar.isActiveAndEnabled ? offlineCar : null;
-            Show(speedo, myCar && myCar.IsInWorld && view != View.Connecting && !(view is View.Room or View.Main && menuOpen) && !dynoHud.Shown);
+            bool speedoShown = myCar && myCar.IsInWorld && view != View.Connecting && !(view is View.Room or View.Main && menuOpen) && !dynoHud.Shown;
+            Show(speedo, speedoShown);
+            if (myCar != damageCar)
+            {
+                damageCar = myCar;
+                myDamage = myCar ? myCar.GetComponent<CarParty.Cars.CarDamage>() : null;
+            }
+            carDamage.Drive(myDamage, speedoShown);
             if (myCar)
             {
                 int kmh = Mathf.RoundToInt(Mathf.Abs(myCar.ForwardSpeed) * 3.6f);

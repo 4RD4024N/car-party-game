@@ -416,21 +416,23 @@ def build_road():
         j = (i + 1) % N
         patch = rnd.random() < 0.08
         for side, (A, B) in enumerate(((LE[i], LE[j]), (RE[i], RE[j]))):
-            col = ROADPATCH if patch and side == (i % 2) else ROADC[(i * 3 + side * 5 + int(rnd.random() * 1.3)) % len(ROADC)]
+            if not (patch and side == (i % 2)):
+                rnd.random()  # drawn to keep the stream
+            col = ROADC[0]
             road.face([(A[0], A[1], 0.0), (R[i, 0], R[i, 1], 0.0), (R[j, 0], R[j, 1], 0.0), (B[0], B[1], 0.0)], col, hint=(0, 0, 1))
     ro = road.build("ROAD_CombatPoligon_route")
     lane = MB()
     for k in range(i_d - 1, j1):
-        lane.face([(F1[0], F1[1], 0.0), (LE[k, 0], LE[k, 1], 0.0), (LE[k + 1, 0], LE[k + 1, 1], 0.0)], ROADC[k % 3], hint=(0, 0, 1))
+        lane.face([(F1[0], F1[1], 0.0), (LE[k, 0], LE[k, 1], 0.0), (LE[k + 1, 0], LE[k + 1, 1], 0.0)], ROADC[0], hint=(0, 0, 1))
     for k in range(j2, i_m + 1):
-        lane.face([(F2[0], F2[1], 0.0), (LE[k, 0], LE[k, 1], 0.0), (LE[k + 1, 0], LE[k + 1, 1], 0.0)], ROADC[k % 3], hint=(0, 0, 1))
+        lane.face([(F2[0], F2[1], 0.0), (LE[k, 0], LE[k, 1], 0.0), (LE[k + 1, 0], LE[k + 1, 1], 0.0)], ROADC[0], hint=(0, 0, 1))
     hx0, hx1 = HANGAR_X - HANGAR_HL, HANGAR_X + HANGAR_HL
     for k in range(len(LX) - 1):
         xa, xb = LX[k], LX[k + 1]
         ya, yb = (LANE_S[k] + LANE_N[k]) / 2, (LANE_S[k + 1] + LANE_N[k + 1]) / 2
         inside = hx0 < (xa + xb) / 2 < hx1
-        col0 = LANEC[k % 3] if inside else ROADC[k % 3]
-        col1 = LANEC[(k + 1) % 3] if inside else ROADC[(k + 2) % 3]
+        col0 = LANEC[0] if inside else ROADC[0]
+        col1 = LANEC[0] if inside else ROADC[0]
         lane.face([(xa, LANE_S[k], 0.0), (xb, LANE_S[k + 1], 0.0), (xb, yb, 0.0), (xa, ya, 0.0)], col0, hint=(0, 0, 1))
         lane.face([(xa, ya, 0.0), (xb, yb, 0.0), (xb, LANE_N[k + 1], 0.0), (xa, LANE_N[k], 0.0)], col1, hint=(0, 0, 1))
     lane.build("ROAD_CombatPoligon_lane")
@@ -532,7 +534,7 @@ def build_rails():
             hz = int(run / 24.0) % 2 == 0
             inside = HANGAR_X - HANGAR_HL < mid[0] < HANGAR_X + HANGAR_HL and abs(mid[1] - NORTH) < 15
             for s in range(len(prof) - 1):
-                c = CONC[(i // 3 + s) % 2]
+                c = CONC[0]
                 if s == 3:
                     c = (YEL if hz else BLK) if inside or run % 96 < 12 else "d0cfc8"
                 elif s == 1 or s == 2:
@@ -611,14 +613,9 @@ def build_terrain():
             x0, x1, y0, y1 = GX[i], GX[i + 1], GY[j], GY[j + 1]
             n = fbm((x0 + x1) * 0.5, (y0 + y1) * 0.5)
             h = (Z[i, j] + Z[i + 1, j] + Z[i, j + 1] + Z[i + 1, j + 1]) / 4
-            if h > 18:
-                c = ROCK[(i + j) % 3]
-            elif n > 0.75:
-                c = DUSTDRY[(i * 3 + j) % 3]
-            elif n < -0.7:
-                c = "a8845a"
-            else:
-                c = DUST[(i * 5 + j * 3 + int(rnd.random() * 2)) % 4]
+            if not (h > 18 or n > 0.75 or n < -0.7):
+                rnd.random()  # drawn to keep the stream
+            c = ROCK[0] if h > 18 else DUST[0]
             mb.face([(x0, y0, Z[i, j]), (x1, y0, Z[i + 1, j]), (x1, y1, Z[i + 1, j + 1]), (x0, y1, Z[i, j + 1])], c, hint=(0, 0, 1))
     mb.build("DECO_CombatPoligon_terrain")
 
@@ -694,14 +691,14 @@ def bunker(x):
     rings = [[(-5, -4, 0), (5, -4, 0), (5, 4, 0), (-5, 4, 0)], [(-4.5, -3.5, 2.7), (4.5, -3.5, 2.7), (4.5, 3.5, 2.7), (-4.5, 3.5, 2.7)]]
     for k in range(4):
         j = (k + 1) % 4
-        x.face([rings[0][k], rings[0][j], rings[1][j], rings[1][k]], CONC[k % 2], away=(0, 0, 1.2))
+        x.face([rings[0][k], rings[0][j], rings[1][j], rings[1][k]], CONC[0], away=(0, 0, 1.2))
     x.box(-4.8, 4.8, -3.8, 3.8, 2.7, 3.2, CONC[2], top=CONC[3], skip=("-z",))
     # the roof slab: a low hip on the box's top, its foot on the top's plane with no bottom of its own
     low = [(-4.3, -3.3, 3.2), (4.3, -3.3, 3.2), (4.3, 3.3, 3.2), (-4.3, 3.3, 3.2)]
     high = [(-3.7, -2.8, 3.5), (3.7, -2.8, 3.5), (3.7, 2.8, 3.5), (-3.7, 2.8, 3.5)]
     for k in range(4):
         j = (k + 1) % 4
-        x.face([low[k], low[j], high[j], high[k]], CONCD[k % 3], away=(0, 0, 3.0))
+        x.face([low[k], low[j], high[j], high[k]], CONCD[0], away=(0, 0, 3.0))
     x.face(high, CONCD[0], hint=(0, 0, 1))
     # the slit: a black band a hair off the sloped front (the front runs y 4 -> 3.5 over z 0 -> 2.7)
     def fy(z):
@@ -759,9 +756,9 @@ def hangar(x, y_dummy=None):
         y0 = -HL + b * 10.0; y1 = y0 + 10.0
         for k in range(len(arch) - 1):
             a, c = arch[k], arch[k + 1]
-            col = STEEL[(b + k) % 2]
+            col = STEEL[0]
             if rnd.random() < 0.35:
-                col = OLIVE[rnd.randrange(4)]
+                rnd.randrange(4)  # drawn to keep the stream
             if k in (3, 4) and b in (3, 4):
                 col = "e6e6e6" if k == 3 else RED
             mid = ((a[0] + c[0]) / 2, (y0 + y1) / 2, (a[1] + c[1]) / 2)
@@ -926,8 +923,8 @@ def igloo(x, rnd):
     for k in range(n):
         t0 = math.pi * k / n; t1 = math.pi * (k + 1) / n
         a = (6 * math.cos(t0), 5 * math.sin(t0)); b = (6 * math.cos(t1), 5 * math.sin(t1))
-        x.face([(a[0], -9, a[1]), (b[0], -9, b[1]), (b[0], 7, b[1]), (a[0], 7, a[1])], DUST[k % 4] if k % 2 else "6b5c33", away=(0, 0, 0))
-        x.face([(a[0], 7, a[1]), (b[0], 7, b[1]), (0, 9, 0.0)], DUST[(k + 1) % 4], away=(0, 0, 0))
+        x.face([(a[0], -9, a[1]), (b[0], -9, b[1]), (b[0], 7, b[1]), (a[0], 7, a[1])], DUST[0], away=(0, 0, 0))
+        x.face([(a[0], 7, a[1]), (b[0], 7, b[1]), (0, 9, 0.0)], DUST[0], away=(0, 0, 0))
     x.face([(6 * math.cos(math.pi * k / n), -9, 5 * math.sin(math.pi * k / n)) for k in range(n + 1)], CONCD[0], hint=(0, -1, 0))
     x.face([(-2.2, -9.03, 0.0), (2.2, -9.03, 0.0), (2.2, -9.03, 2.9), (-2.2, -9.03, 2.9)], STEEL[0], hint=(0, -1, 0))
     x.face([(-0.09, -9.05, 0.0), (0.09, -9.05, 0.0), (0.09, -9.05, 2.9), (-0.09, -9.05, 2.9)], BLK, hint=(0, -1, 0))
@@ -1006,7 +1003,7 @@ def berm(mb, rnd, x0, x1, yfoot, ytop0, ytop1, yback):
         ring = [(x, yfoot, TERR_Z0 - 0.4), (x, yfoot - 4.0, TERR_Z0 + 0.35 * h), (x, ytop0, TERR_Z0 + h), (x, ytop1, TERR_Z0 + h + 0.3 * env), (x, yback, TERR_Z0 - 0.4)]
         if prev is not None:
             for s in range(len(ring) - 1):
-                col = ["8a6e48", "a8845a", "b08a5a", "8a6e48"][s] if (k + s) % 3 else ["66543d", "8a6a44", "8e7f4c", "66543d"][s]
+                col = ["8a6e48", "a8845a", "b08a5a", "8a6e48"][s]
                 mb.face([prev[s], ring[s], ring[s + 1], prev[s + 1]], col, hint=(0, 0, 1))
         prev = ring
     return lambda x: (8.2 + 1.3 * math.sin((x - x0) / step * 0.9) + 0.6 * math.sin((x - x0) / step * 2.1)) * smooth(x0, x0 + 60, x) * (1 - smooth(x1 - 60, x1, x))

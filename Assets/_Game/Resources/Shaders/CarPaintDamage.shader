@@ -42,6 +42,9 @@ Shader "CarParty/Car Paint Damage"
             float _Metallic, _Smoothness, _ClearCoat, _ClearCoatSmoothness, _ScratchScale, _Cutoff, _Cull, _Crack, _CrackScale;
             float _Flake, _Pearl, _Dirt;
         CBUFFER_END
+        // globals from Fx.MapLook (0 when it has not run)
+        float _CarRim;
+        float4 _MapRimColour;
         #include "CarSurface.hlsl"
 
         // uv.x runs along the line (m), density rows per metre across; px is metres per pixel
@@ -285,6 +288,9 @@ Shader "CarParty/Car Paint Damage"
                 surface.emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, v.uv).rgb * _EmissionColor.rgb;
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
+                // rim from the sky behind the car (Fx.MapLook): lifts the body off the road, strongest on its sides
+                half rim = pow(1.0 - saturate(dot(n, view)), 4.0) * _CarRim;
+                color.rgb += rim * _MapRimColour.rgb * (0.5 + 0.5 * saturate(n.y + 0.6));
                 color.rgb = MixFog(color.rgb, v.fog);
                 return half4(color.rgb, 1);
             }

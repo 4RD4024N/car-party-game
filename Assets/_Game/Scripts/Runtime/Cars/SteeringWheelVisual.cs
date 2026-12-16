@@ -14,14 +14,18 @@ namespace CarParty.Cars
         readonly Vector3 restPosition, pivot, axis;
         readonly Quaternion restRotation;
 
-        SteeringWheelVisual(Transform node, Vector3 pivot, Vector3 axis)
+        SteeringWheelVisual(Transform node, Vector3 pivot, Vector3 axis, float spokeTurn)
         {
             this.node = node;
-            restPosition = node.localPosition;
-            restRotation = node.localRotation;
             // parent space, so the turn is about a fixed line however the node rests
-            this.pivot = restPosition + restRotation * pivot;
-            this.axis = (restRotation * axis).normalized;
+            this.pivot = node.localPosition + node.localRotation * pivot;
+            this.axis = (node.localRotation * axis).normalized;
+            // rest with the spokes the right way up (models whose spokes were built a quarter turn round)
+            var fix = Quaternion.AngleAxis(spokeTurn, this.axis);
+            restRotation = fix * node.localRotation;
+            restPosition = this.pivot + fix * (node.localPosition - this.pivot);
+            node.localRotation = restRotation;
+            node.localPosition = restPosition;
         }
 
         // car: its forward tells which way the driver sits
@@ -36,7 +40,7 @@ namespace CarParty.Cars
             // toward the driver: back along the car
             Vector3 world = node.TransformDirection(axis);
             if (Vector3.Dot(world, car.forward) > 0f) axis = -axis;
-            return new SteeringWheelVisual(node, pivot, axis);
+            return new SteeringWheelVisual(node, pivot, axis, SpokeTurn(mesh, node, car, pivot, axis));
         }
 
         public void Apply(float steerAngle)
@@ -53,6 +57,43 @@ namespace CarParty.Cars
             if (!node) return;
             node.localRotation = restRotation;
             node.localPosition = restPosition;
+        }
+
+        // quarter turns (clockwise as the driver sees) that bring the spokes level, an odd spoke at the bottom: the spokes make
+        // the rim's spread wider along them, and pull the mass toward the odd one. A wheel already right gets 0
+        static float SpokeTurn(Mesh mesh, Transform node, Transform car, Vector3 pivot, Vector3 axis)
+        {
+            if (!mesh.isReadable) return 0f;
+            Vector3 up = Vector3.ProjectOnPlane(node.InverseTransformDirection(car.up), axis).normalized;
+            Vector3 right = Vector3.ProjectOnPlane(node.InverseTransformDirection(car.right), axis).normalized;
+            if (up.sqrMagnitude < 0.5f || right.sqrMagnitude < 0.5f) return 0f;
+            float xx = 0f, yy = 0f, mx = 0f, my = 0f, reach = 1e-4f;
+            var vertices = mesh.vertices;
+            foreach (var v in vertices)
+            {
+                Vector3 d = v - pivot;
+                float x = Vector3.Dot(d, right), y = Vector3.Dot(d, up);
+                xx += x * x; yy += y * y; mx += x; my += y;
+                reach = Mathf.Max(reach, Mathf.Abs(x), Mathf.Abs(y));
+            }
+            int n = Mathf.Max(vertices.Length, 1);
+            xx /= n; yy /= n; mx /= n; my /= n;
+            float best = 0f, bestScore = float.MinValue;
+            for (int k = 0; k < 4; k++)
+            {
+                float t = k * 90f * Mathf.Deg2Rad, sin = Mathf.Sin(t), cos = Mathf.Cos(t);
+                bool swapped = (k & 1) == 1;
+                float wide = swapped ? yy - xx : xx - yy;
+                float mass = -mx * sin + my * cos;
+                // level spokes first, then the mass low; a small margin keeps a level wheel where it is
+                float score = wide / Mathf.Max(xx + yy, 1e-9f) - mass / reach - (k == 0 ? 0f : 0.01f);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = k * 90f;
+                }
+            }
+            return best;
         }
 
         // rim normal: least-spread direction of the vertices; unreadable meshes fall back on bounds

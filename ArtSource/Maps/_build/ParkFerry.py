@@ -351,8 +351,10 @@ def build_quay(root):
     for i in range(len(xs) - 1):
         for j in range(len(ys) - 1):
             if xs[i] == -LANE_HALF: col = C_LANE
-            elif ys[j] == 20.6: col = (PAVE_A, PAVE_B)[i % 2]
-            else: col = RND.choice(C_ASPHALT)
+            elif ys[j] == 20.6: col = PAVE_A
+            else:
+                RND.choice(C_ASPHALT)  # drawn to keep the stream
+                col = C_ASPHALT[0]
             mb.face([(xs[i], ys[j], 0.0), (xs[i + 1], ys[j], 0.0), (xs[i + 1], ys[j + 1], 0.0), (xs[i], ys[j + 1], 0.0)], col, hint=UP)
     mb.face([(-81.0, -49.0, -0.3), (XW, -49.0, -0.3), (XW, -49.0, 0.0), (-81.0, -49.0, 0.0)], CONC_D, hint=(0, -1, 0))
     mb.face([(-81.0, -49.0, -0.3), (-81.0, YN, -0.3), (-81.0, YN, 0.0), (-81.0, -49.0, 0.0)], CONC_D, hint=(-1, 0, 0))
@@ -360,14 +362,14 @@ def build_quay(root):
     x = -81.0
     while x < XW - 0.01:
         x1 = min(XW, x + 11.5)
-        mb.face([(x, YN, -1.2), (x1, YN, -1.2), (x1, YN, 0.0), (x, YN, 0.0)], (CONC, PAVE_A)[k % 2], hint=(0, 1, 0))
-        mb.face([(x, YN, -4.4), (x1, YN, -4.4), (x1, YN, -1.2), (x, YN, -1.2)], ("33333B", "2B2B30")[k % 2], hint=(0, 1, 0))
+        mb.face([(x, YN, -1.2), (x1, YN, -1.2), (x1, YN, 0.0), (x, YN, 0.0)], CONC, hint=(0, 1, 0))
+        mb.face([(x, YN, -4.4), (x1, YN, -4.4), (x1, YN, -1.2), (x, YN, -1.2)], "33333B", hint=(0, 1, 0))
         x, k = x1, k + 1
     y = -49.0
     while y < YN - 0.01:
         y1 = min(YN, y + 12.2)
-        mb.face([(XW, y, -1.2), (XW, y1, -1.2), (XW, y1, 0.0), (XW, y, 0.0)], (CONC, PAVE_A)[k % 2], hint=(1, 0, 0))
-        mb.face([(XW, y, -4.4), (XW, y1, -4.4), (XW, y1, -1.2), (XW, y, -1.2)], ("33333B", "2B2B30")[k % 2], hint=(1, 0, 0))
+        mb.face([(XW, y, -1.2), (XW, y1, -1.2), (XW, y1, 0.0), (XW, y, 0.0)], CONC, hint=(1, 0, 0))
+        mb.face([(XW, y, -4.4), (XW, y1, -4.4), (XW, y1, -1.2), (XW, y, -1.2)], "33333B", hint=(1, 0, 0))
         y, k = y1, k + 1
     return mb.build("ROAD_ParkFerry_quay", parent=root)
 
@@ -485,8 +487,8 @@ def build_walls(root):
             p1 = (a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1)
             q0, q1 = (p0[0] - nx * WALL_T, p0[1] - ny * WALL_T), (p1[0] - nx * WALL_T, p1[1] - ny * WALL_T)
             hin, hout = (nx, ny, 0), (-nx, -ny, 0)
-            mb.face([(p0[0], p0[1], 0), (p1[0], p1[1], 0), (p1[0], p1[1], 1.1), (p0[0], p0[1], 1.1)], (CONC, PAVE_A)[cnt % 2], hint=hin)
-            mb.face([(p0[0], p0[1], 1.1), (p1[0], p1[1], 1.1), (p1[0], p1[1], WALL_H), (p0[0], p0[1], WALL_H)], (PANEL_A, PANEL_B)[cnt % 2], hint=hin)
+            mb.face([(p0[0], p0[1], 0), (p1[0], p1[1], 0), (p1[0], p1[1], 1.1), (p0[0], p0[1], 1.1)], CONC, hint=hin)
+            mb.face([(p0[0], p0[1], 1.1), (p1[0], p1[1], 1.1), (p1[0], p1[1], WALL_H), (p0[0], p0[1], WALL_H)], PANEL_A, hint=hin)
             mb.face([(q0[0], q0[1], -0.3), (q1[0], q1[1], -0.3), (q1[0], q1[1], WALL_H), (q0[0], q0[1], WALL_H)], PANEL_A, hint=hout)
             mx0, my0 = p0[0] - nx * WALL_T / 2, p0[1] - ny * WALL_T / 2
             mx1, my1 = p1[0] - nx * WALL_T / 2, p1[1] - ny * WALL_T / 2
@@ -803,7 +805,7 @@ def build_ramp(root):
     n = 4
     for i in range(n):
         a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
-        road.face([(-H, a, ramp_z(a)), (H, a, ramp_z(a)), (H, b, ramp_z(b)), (-H, b, ramp_z(b))], (STEEL_DK, "62666C")[i % 2], hint=UP)
+        road.face([(-H, a, ramp_z(a)), (H, a, ramp_z(a)), (H, b, ramp_z(b)), (-H, b, ramp_z(b))], STEEL_DK, hint=UP)
     r = road.build("ROAD_ParkFerry_ramp", parent=root)
     for s in (1, -1):
         x = s * (H + 0.2)
@@ -894,7 +896,7 @@ def build_ferry(root):
     ys = [DECK_Y0, 46.0, 59.0, 71.6, 74.0, 86.5, 99.6, DECK_Y1]
     for i in range(len(xs) - 1):
         for j in range(len(ys) - 1):
-            col = "33333B" if i == 2 else C_DECK[(i + j) % 3]
+            col = "33333B" if i == 2 else C_DECK[0]
             deck.face([(xs[i], ys[j], DECK_Z), (xs[i + 1], ys[j], DECK_Z), (xs[i + 1], ys[j + 1], DECK_Z), (xs[i], ys[j + 1], DECK_Z)], col, hint=UP)
     d = deck.build("ROAD_ParkFerry_deck", parent=root)
 
@@ -904,7 +906,7 @@ def build_ferry(root):
         y = DECK_Y0 + 0.4
         while y < DECK_Y1 - 0.01:
             y1 = min(DECK_Y1, y + 8.2)
-            solid.face([(x, y, DECK_Z), (x, y1, DECK_Z), (x, y1, BULWARK_Z), (x, y, BULWARK_Z)], (HULL_WHITE, "D9D9D3")[k % 2], hint=(-s, 0, 0))
+            solid.face([(x, y, DECK_Z), (x, y1, DECK_Z), (x, y1, BULWARK_Z), (x, y, BULWARK_Z)], HULL_WHITE, hint=(-s, 0, 0))
             a, b = sorted((x - s * 0.22, x))
             box(solid, a, b, y - 0.07 + 0.2, y + 0.07 + 0.2, DECK_Z, BULWARK_Z - 0.1, STEEL, skip=("-z", "+x" if s > 0 else "-x"))
             y, k = y1, k + 1
@@ -1374,7 +1376,7 @@ def build_tug_tank():
     for k in range(n):
         j = (k + 1) % n
         mb.face([(ring[k][0], y0 + 0.35, ring[k][1]), (ring[j][0], y0 + 0.35, ring[j][1]), (ring[j][0], y1 - 0.35, ring[j][1]), (ring[k][0], y1 - 0.35, ring[k][1])],
-                ("C9CDD2", "B6BDC4")[k % 2], away=(0, (y0 + y1) / 2, cz))
+                "C9CDD2", away=(0, (y0 + y1) / 2, cz))
         mb.face([(ring[k][0], y1 - 0.35, ring[k][1]), (ring[j][0], y1 - 0.35, ring[j][1]), (0, y1 - 0.1, cz)], "9AA0A8", away=(0, y1 - 1, cz))
         mb.face([(ring[k][0], y0 + 0.35, ring[k][1]), (ring[j][0], y0 + 0.35, ring[j][1]), (0, y0 + 0.1, cz)], "9AA0A8", away=(0, y0 + 1, cz))
     for sx in (x0 + 0.07, x1 - 0.07):

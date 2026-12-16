@@ -16,6 +16,7 @@ Shader "CarParty/PartySkybox"
         _CloudShadowColor ("Cloud Shadow Color", Color) = (0.66, 0.72, 0.82, 1)
         _CloudCoverage ("Cloud Coverage", Range(0.0, 1.0)) = 0.42
         _CloudSpeed ("Cloud Speed", Float) = 0.012
+        _CloudEdge ("Cloud Edge (0 soft, 1 crisp two-tone)", Range(0.0, 1.0)) = 0
         _Stars ("Stars", Range(0.0, 1.0)) = 0
     }
     SubShader
@@ -45,6 +46,7 @@ Shader "CarParty/PartySkybox"
                 half4 _CloudShadowColor;
                 float _CloudCoverage;
                 float _CloudSpeed;
+                float _CloudEdge;
                 float _Stars;
             CBUFFER_END
 
@@ -93,18 +95,27 @@ Shader "CarParty/PartySkybox"
                 return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
             }
 
-            float CloudFbm(float2 uv)
+            // the first octaves alone: the big shapes, for crisp clouds that are not frayed at the edge
+            float CloudFbm(float2 uv, out float coarse)
             {
                 float v = 0.0;
                 float amp = 0.55;
                 float2 shift = float2(37.2, 19.8);
-                for (int i = 0; i < 5; i++)
+                coarse = 0.0;
+                [unroll] for (int i = 0; i < 5; i++)
                 {
                     v += amp * ValueNoise(uv);
+                    if (i == 2) coarse = v / 0.93;
                     uv = uv * 2.07 + shift;
                     amp *= 0.47;
                 }
                 return v;
+            }
+
+            float CloudFbm(float2 uv)
+            {
+                float coarse;
+                return CloudFbm(uv, coarse);
             }
 
             // 3D cell grid so there are no seams
@@ -166,20 +177,26 @@ Shader "CarParty/PartySkybox"
                     float2 cloudUv = dir.xz / (y + 0.24) * 1.3;
                     float t = _Time.y * _CloudSpeed;
 
-                    float nBase = CloudFbm(cloudUv + float2(t, t * 0.41));
+                    float coarse;
+                    float nBase = CloudFbm(cloudUv + float2(t, t * 0.41), coarse);
                     float nTop = CloudFbm(cloudUv * 1.03 + float2(t + 0.07, t * 0.41 + 0.11));
+                    float edge = _CloudEdge;
+                    // crisp: mostly the big shapes, a hard rim and two tones of light, like the world's bold forms
+                    float shape = lerp(nBase, lerp(nBase, coarse, 0.65), edge);
 
-                    float threshold = 1.0 - _CloudCoverage;
-                    cloudDensity = smoothstep(threshold - 0.04, threshold + 0.3, nBase) * heightMask;
+                    // a crisp cloud is whole where a soft one was half see-through: its edge sits there
+                    float threshold = 1.0 - _CloudCoverage + 0.08 * edge;
+                    cloudDensity = smoothstep(threshold - 0.04 * (1.0 - edge), threshold + lerp(0.3, 0.035, edge), shape) * heightMask;
 
                     if (cloudDensity > 0.001)
                     {
                         float cloudHighlight = saturate((nTop - nBase) * 2.8 + 0.5);
+                        cloudHighlight = lerp(cloudHighlight, smoothstep(0.4, 0.56, cloudHighlight), edge);
                         float sunFacing = pow(sunDot, 5.0) * 0.4;
                         half3 cloudCol = lerp(_CloudShadowColor.rgb, _CloudColor.rgb, cloudHighlight);
                         cloudCol += _SunColor.rgb * (sunFacing * _SunGlow * 0.5);
                         cloudCol = lerp(sky, cloudCol, saturate(cloudDensity * 1.4));
-                        sky = lerp(sky, cloudCol, cloudDensity * 0.9);
+                        sky = lerp(sky, cloudCol, cloudDensity * lerp(0.9, 0.97, edge));
                     }
                 }
                 sky += stars * (1.0 - saturate(cloudDensity * 1.6));

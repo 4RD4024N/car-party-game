@@ -286,14 +286,18 @@ def street(mb):
         plaza = y0 >= 10.0
         for s in (-1, 1):
             for b0, b1, kind in bands:
+                # one colour per band of the street; the draws stay to keep the stream
                 if kind == "road":
-                    col = r.choice([ASPH_A, ASPH_B, ASPH_C])
+                    r.choice([ASPH_A, ASPH_B, ASPH_C])
+                    col = ASPH_A
                 elif kind == "gut":
                     col = CONC_D if not plaza else ASPH_W
                 elif kind == "apron":
-                    col = r.choice([CONC_A, CONC_B, CONC_C]) if not plaza else r.choice([ASPH_W, ASPH_A])
+                    r.choice([CONC_A, CONC_B, CONC_C]) if not plaza else r.choice([ASPH_W, ASPH_A])
+                    col = CONC_A if not plaza else ASPH_W
                 elif kind == "shop":
-                    col = r.choice([SHOP_A, SHOP_B, SHOP_C]) if not plaza else r.choice([ASPH_W, ASPH_C, ASPH_A])
+                    r.choice([SHOP_A, SHOP_B, SHOP_C]) if not plaza else r.choice([ASPH_W, ASPH_C, ASPH_A])
+                    col = SHOP_A if not plaza else ASPH_W
                 else:
                     col = GRAVEL
                 x0, x1 = (b0, b1) if s > 0 else (-b1, -b0)
@@ -369,8 +373,7 @@ def fence(mb):
     for i in range(n):
         y0, y1 = -L + i * 2 * L / n, -L + (i + 1) * 2 * L / n
         col = CORR if i % 2 == 0 else CORR_L
-        if r.random() < 0.14:
-            col = RUST
+        r.random()  # drawn to keep the stream
         for s in (-1, 1):
             mb.face([(s * T, y0, 0), (s * T, y1, 0), (s * T, y1, H), (s * T, y0, H)], col, hint=(s, 0, 0))
     mb.face([(-T, -L, H), (T, -L, H), (T, L, H), (-T, L, H)], IRON_M, hint=(0, 0, 1))

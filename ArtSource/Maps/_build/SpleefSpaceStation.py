@@ -238,7 +238,7 @@ def dish(mb):
         for k in range(len(radii) - 1):
             for i in range(n):
                 mb.face([tuple(P(radii[k], i, back)), tuple(P(radii[k], i + 1, back)), tuple(P(radii[k + 1], i + 1, back)), tuple(P(radii[k + 1], i, back))],
-                        cols[(i + k) % 2], hint=tuple(hint))
+                        cols[0], hint=tuple(hint))
     focus = v0 + a * 3.4
     for i in (1, 6, 11):
         F.beam(mb, tuple(P(5.0, i)), tuple(focus), 0.12, GREY)

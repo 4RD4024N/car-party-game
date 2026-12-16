@@ -57,8 +57,7 @@ def rock(mb, X, Y, H, seed, n, profile, cols, top_cols, ledges=10, tufts=6):
         for i in range(n):
             j = (i + 1) % n
             mid = ((lo[i][0] + lo[j][0]) / 2, (lo[i][1] + lo[j][1]) / 2, 0.0)
-            shade = col if (i * 7 + k * 3) % 5 else ROCK_D
-            mb.face([lo[i], lo[j], hi[j], hi[i]], shade, hint=mid)
+            mb.face([lo[i], lo[j], hi[j], hi[i]], col, hint=mid)
     # turf inset and a hair lower so no face lies on another
     top = rings[-1]
     inner = [(p[0] * 0.86, p[1] * 0.86, H) for p in top]
@@ -123,7 +122,7 @@ def make_headland(mb):
         for i in range(n):
             j = (i + 1) % n
             mid = ((lo[i][0] + lo[j][0]) / 2, (lo[i][1] + lo[j][1]) / 2, 0.0)
-            mb.face([lo[i], lo[j], hi[j], hi[i]], cols[k] if (i + k) % 4 else ROCK_D, hint=mid)
+            mb.face([lo[i], lo[j], hi[j], hi[i]], cols[k], hint=mid)
     top = rings[-1]
     inner = [(p[0] * 0.9, p[1] * 0.9, 80.0) for p in top]
     for i in range(n):

@@ -388,7 +388,7 @@ def bank(mb):
                 continue
             for k, tri in enumerate(((p[0], p[1], p[2]), (p[0], p[2], p[3]))):
                 z = sum(q[2] for q in tri) / 3
-                col = MUD2 if z < 1.2 else MUD if z < 1.8 else pick(grass, i * 7 + j * 3 + k, 94)
+                col = MUD2 if z < 1.2 else MUD if z < 1.8 else grass[0]
                 mb.face(list(tri), col, hint=(0, 0, 1))
     # the very ends, so the frame is the island's size
     for sx in (-1, 1):

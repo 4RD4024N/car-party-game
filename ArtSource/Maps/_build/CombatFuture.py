@@ -327,7 +327,7 @@ def road():
         mb = MB()
         j = min(i + 6, M.n - 1)
         for a in range(i, j):
-            col = ASPH if (a // 3) % 2 == 0 else ASPH2
+            col = ASPH
             q(mb, M.at(a, ROAD_O), M.at(a, -ROAD_O), M.at(a + 1, -ROAD_O), M.at(a + 1, ROAD_O), col, hint=(0, 0, 1))
         build(mb, "ROAD_CombatFutureRoad_%03d" % k)
         k += 1

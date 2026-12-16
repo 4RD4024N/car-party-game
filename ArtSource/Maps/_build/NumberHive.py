@@ -137,12 +137,16 @@ def wall(seed):
                         mb.face(poly, WAX_CAP, hint=(-1, 0, 0))
                     continue
                 pick = rnd.random()
+                # one colour per cell type; the choice is still drawn to keep the stream
                 if pick < 0.42:
-                    deep, back, rim = WALL_DEEP, rnd.choice((DARK, PLATE, DARKEST)), WAX
+                    rnd.choice((DARK, PLATE, DARKEST))
+                    deep, back, rim = WALL_DEEP, DARK, WAX
                 elif pick < 0.70:
-                    deep, back, rim = 1.0, rnd.choice((HONEY, HONEY_M, HONEY_L)), WAX_D
+                    rnd.choice((HONEY, HONEY_M, HONEY_L))
+                    deep, back, rim = 1.0, HONEY, WAX_D
                 else:
-                    deep, back, rim = 0.28, rnd.choice((WAX_CAP, WAX_PALE, WAX)), WAX
+                    rnd.choice((WAX_CAP, WAX_PALE, WAX))
+                    deep, back, rim = 0.28, WAX_CAP, WAX
                 inner = [(deep, y + px, z + pz) for px, pz in hex_pts(0, 0, WALL_CW * 0.8)]
                 for i in range(6):
                     j = (i + 1) % 6
@@ -194,7 +198,8 @@ def dome(mb):
                 cx = sum(p[0] for p in face) / 4
                 cy = sum(p[1] for p in face) / 4
                 cz = sum(p[2] for p in face) / 4
-                mb.face(face, rnd.choice(cols), hint=(-cx, -cy, -cz - 20.0))
+                rnd.choice(cols)  # drawn to keep the stream
+                mb.face(face, cols[0], hint=(-cx, -cy, -cz - 20.0))
 
 
 COMB_W, COMB_H = 30.0, 54.0
@@ -230,7 +235,16 @@ def comb(mb):
                 continue
             for side in (1, -1):
                 pick = rnd.random()
-                top = rnd.choice((HONEY, HONEY_L, HONEY_Y)) if pick < 0.4 else rnd.choice((WAX_CAP, WAX_PALE)) if pick < 0.75 else rnd.choice((HONEY_D, HONEY_M))
+                # one colour per cell type; the choice is still drawn to keep the stream
+                if pick < 0.4:
+                    rnd.choice((HONEY, HONEY_L, HONEY_Y))
+                    top = HONEY
+                elif pick < 0.75:
+                    rnd.choice((WAX_CAP, WAX_PALE))
+                    top = WAX_CAP
+                else:
+                    rnd.choice((HONEY_D, HONEY_M))
+                    top = HONEY_D
                 raised = [(x + (px - x) * 0.82, side * (COMB_T + COMB_RAISE), z + (pz - z) * 0.82) for px, pz in pts]
                 base = [(px, side * COMB_T, pz) for px, pz in pts]
                 for i in range(6):

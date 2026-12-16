@@ -16,6 +16,8 @@ Shader "CarParty/Map Water"
         _FoamStrength ("Shore foam", Range(0, 2)) = 1
         _VertexFoam ("Foam from vertex red", Range(0, 2)) = 1
         _CrestFoam ("Crest foam", Range(0, 1)) = 0
+        _ShoreLines ("Foam lines running in to the shore", Range(0, 1)) = 0
+        _ShoreReach ("Shore lines reach (m of depth)", Float) = 0.6
         [NoScaleOffset] _RippleNormal ("Ripples (normal map)", 2D) = "bump" {}
         [NoScaleOffset] _FoamNoise ("Foam noise", 2D) = "gray" {}
         _RippleSize ("Ripple tile (m)", Float) = 6
@@ -60,6 +62,7 @@ Shader "CarParty/Map Water"
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor, _DeepColor, _SkyZenith, _FoamColor;
                 float _DepthFade, _Clarity, _BedTint, _Reflection, _FoamWidth, _FoamStrength, _VertexFoam, _CrestFoam;
+                float _ShoreLines, _ShoreReach;
                 float _RippleSize, _RippleStrength, _RippleSpeed, _Refraction, _Caustics, _Gloss, _Glint;
                 float _WaveHeight, _WaveLength, _WaveSpeed, _WindAngle, _FlowSpeed, _FlowFoam, _Flow;
             CBUFFER_END
@@ -243,6 +246,11 @@ Shader "CarParty/Map Water"
                 foam += Lace(input.tint.r * _VertexFoam, foamNoise);
                 foam += streaks * (0.45 + 0.55 * foamNoise);
                 foam += smoothstep(0.72, 0.95, input.tint.a + foamNoise * 0.25) * _CrestFoam * input.tint.b;
+                // thin crisp lines that keep running in to the shore and fade out further off it
+                float offshore = depthStraight / max(_ShoreReach, 0.01);
+                float lineAt = frac(offshore * 2 + time * 0.22 + foamNoise * 0.25);
+                float shoreLine = smoothstep(0, 0.05, lineAt) * (1 - smoothstep(0.1, 0.16, lineAt));
+                foam += shoreLine * saturate(1 - offshore) * step(0.001, depthStraight) * (1 - shore * 0.5) * 0.75 * _ShoreLines;
                 half3 foamLit = _FoamColor.rgb * (sunColour * (0.8 * lerp(0.62, 1, shadow)) + ambient * 0.3);
                 color = lerp(color, foamLit, saturate(foam));
 

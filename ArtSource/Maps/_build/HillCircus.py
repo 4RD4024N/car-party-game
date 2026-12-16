@@ -657,9 +657,9 @@ def stands(rnd):
     for i in range(TIERS):
         r0, r1 = TIER_R0 + TIER_D * i, TIER_R0 + TIER_D * (i + 1)
         z = PIT_TOP + TIER_H * i + (LIFT0 if i == 0 else 0.0)
-        band(mb, r0, r1, z, A, lambda k, i=i: WOOD_DD if (k + i) % 6 else WOOD_D)
+        band(mb, r0, r1, z, A, lambda k, i=i: WOOD_DD)
         ztop = z + TIER_H if i < TIERS - 1 else z + 1.4
-        wall(mb, r1, z, ztop, A, lambda k: RED_DD if k % 2 else "5a1618", inward=True)
+        wall(mb, r1, z, ztop, A, lambda k: RED_DD, inward=True)
         if i == TIERS - 1:
             band(mb, r1, r1 + 0.5, ztop, A, lambda k: GOLD_M)
     for ang, sgn in ((a0, 1), (a1, -1)):

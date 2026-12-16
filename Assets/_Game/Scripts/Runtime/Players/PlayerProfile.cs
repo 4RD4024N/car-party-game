@@ -96,6 +96,25 @@ namespace CarParty.Players
 
         public static string RimName(int index) => Localization.Loc.T(index < 0 ? "rim.stock" : "rim." + index);
 
+        public static string HornName(int index) => Localization.Loc.T(index < 0 ? "horn.none" : "horn." + index);
+
+        const string HornKey = "carparty.horn";
+
+        /// <summary>Index into <see cref="Audio.SoundBank.HornChoices"/>, -1 for the car's own horn.</summary>
+        public static int Horn
+        {
+            get
+            {
+                int v = PlayerPrefs.GetInt(HornKey, -1);
+                return v >= 0 && v < Audio.SoundBank.HornChoices.Length ? v : -1;
+            }
+            set
+            {
+                PlayerPrefs.SetInt(HornKey, value);
+                PlayerPrefs.Save();
+            }
+        }
+
         public static string HatName(int index) => Localization.Loc.T(index < 0 ? "hat.none" : "hat." + index);
 
         /// <summary>Index into <see cref="NetworkPlayer.PaintColors"/>, or <see cref="AutoColor"/> for the room slot's colour.</summary>

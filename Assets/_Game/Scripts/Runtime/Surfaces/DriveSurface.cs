@@ -20,6 +20,8 @@ namespace CarParty.Surfaces
         Stone,
         Snow,
         Ice,
+        /// <summary>Concrete slabs: a short knock as each axle crosses a joint (pitched with speed)</summary>
+        Concrete,
     }
 
     /// <summary>A row of the debris atlas (Art/Surfaces/Debris).</summary>

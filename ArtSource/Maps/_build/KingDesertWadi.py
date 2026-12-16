@@ -68,16 +68,11 @@ OUTER_ROWS = 12
 
 def land_colour(x, z):
     if abs(x) < 19.25 and abs(z) > 62.75:
-        return COBBLE[(int(math.floor(x / 3.0)) + int(math.floor(z / 3.0))) % 3]
+        return COBBLE[0]
     if abs(x) < 7.0 and 62.0 >= abs(z) > 60.5:
         return COBBLE[2]
-    n = fbm(x / 13.0, z / 21.0, 5)
-    ripple = vnoise(x / 3.0 + z / 7.0, z / 11.0, 8)
-    if n > 0.66:
-        return SAND_WARM[0] if ripple > 0.5 else SAND_WARM[1]
-    if n < 0.34:
-        return SAND_PALE
-    return ADOBE if ripple > 0.74 else SAND
+    # one sand colour: the shader's mottle breaks it up
+    return SAND
 
 
 def tri2(mb, a, b, c, d, col):
@@ -126,13 +121,12 @@ def floor_ground(mb):
         def bed(i, cx, cz):
             if head:
                 return RAMP_A if k % 2 else RAMP_B
-            n = fbm(cx / 5.0, cz / 5.0, 21)
-            return BED[min(4, int(n * 5))]
+            return BED[0]
 
         strip(mb, a2, a3, ay, ay, z0, b2_, b3, by, by, z1, 4, bed)
 
         def rock(i, cx, cz):
-            return STRATA[(i + int(abs(cz) / 6.0)) % len(STRATA)]
+            return STRATA[i % len(STRATA)]
 
         ramp_right = L.RAMP_Z[0] - 1e-6 <= z0 and z1 <= L.RAMP_Z[1] + 1e-6
         ramp_left = L.RAMP_Z[0] - 1e-6 <= -z1 and -z0 <= L.RAMP_Z[1] + 1e-6
@@ -222,7 +216,7 @@ def part_bank(mb):
     for j in range(len(zs) - 1):
         for i in range(len(ys) - 1):
             a, b, c, d = grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]
-            col = cols[(j * 2 + i + (i * j) % 3) % len(cols)]
+            col = cols[0]
             mb.face([a, b, c], col, hint=(1, 0, 0.3))
             mb.face([a, c, d], col, hint=(1, 0, 0.3))
     back = -0.95
@@ -248,7 +242,7 @@ def part_bridge(mb):
     for i in range(n):
         y0, y1 = -span + 2 * span * i / n, -span + 2 * span * (i + 1) / n
         for k, (x0, x1) in enumerate(((-wide, -1.6), (-1.6, 1.6), (1.6, wide))):
-            col = COBBLE[(i + k) % 3] if k != 1 else (COBBLE[2] if i % 2 else "#8C8578")
+            col = COBBLE[0] if k != 1 else "#8C8578"
             mb.face([(x0, y0, top), (x1, y0, top), (x1, y1, top), (x0, y1, top)], col, hint=(0, 0, 1))
     for s in (-1, 1):
         steps = 5
@@ -257,10 +251,10 @@ def part_bridge(mb):
             y0, y1 = s * (span + (foot - span) * t0), s * (span + (foot - span) * t1)
             z0, z1 = top * (1 - t0), top * (1 - t1)
             for k, (x0, x1) in enumerate(((-wide, -1.6), (-1.6, 1.6), (1.6, wide))):
-                col = COBBLE[(i + k) % 3] if k != 1 else ("#8C8578" if i % 2 else COBBLE[2])
+                col = COBBLE[0] if k != 1 else "#8C8578"
                 mb.face([(x0, y0, z0), (x1, y0, z0), (x1, y1, z1), (x0, y1, z1)], col, hint=(0, 0, 1))
             for xs in (-1, 1):
-                col = ADOBE if i % 2 else ADOBE_D
+                col = ADOBE
                 # each side down past the ground (.02 under, so no sliver shows at the foot)
                 mb.face([(xs * wide, y0, z0), (xs * wide, y1, z1), (xs * wide, y1, -0.05), (xs * wide, y0, -0.05)], col, hint=(xs, 0, 0))
     steps = 14
@@ -350,12 +344,8 @@ def part_dunes(mb):
             lean = (c[2] + b[2]) - (a[2] + d[2])
             if abs(cx) < 72 and abs(cy) < 96:
                 col = "#B89868"
-            elif lean > 3.0:
-                col = SAND_WARM[0]
-            elif lean < -3.0:
-                col = SAND_PALE
             else:
-                col = SAND if (i + j) % 3 else ADOBE
+                col = SAND
             mb.face([a, b, c], col, hint=(0, 0, 1))
             mb.face([a, c, d], col, hint=(0, 0, 1))
     rng = random.Random(53)

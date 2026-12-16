@@ -79,6 +79,9 @@ namespace CarParty.UI
 
         VisualElement hud, hudTop, hudCenter, speedo, loadingPanel, loadingLogo;
         Hud.HudGauge gauge;
+        Hud.HudCarDamage carDamage;
+        CarParty.Cars.CarController damageCar;
+        CarParty.Cars.CarDamage myDamage;
         Hud.HudStartShow startShow;
         // zones from UI_HUD_PLAN: A standings, B under the clock, C match points, G personal plate
         HudTower tower;

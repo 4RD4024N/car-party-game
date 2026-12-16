@@ -98,7 +98,7 @@ def floor(mb):
                 worn = 0.35
             col = SAND
             if r.random() < worn:
-                col = SAND_W[r.randrange(2)]
+                r.randrange(2)  # drawn to keep the stream: one sand colour, the shader breaks it up
             mb.face([(x0, y0, 1), (x0 + dx, y0, 1), (x0 + dx, y0 + dy, 1), (x0, y0 + dy, 1)], col, hint=(0, 0, 1))
     for (a, b) in (((-65, -49), (65, -49)), ((65, -49), (65, 49)), ((65, 49), (-65, 49)), ((-65, 49), (-65, -49))):
         mb.face([(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], 1), (a[0], a[1], 1)], TRAV_DD, away=(0, 0, 0.5))

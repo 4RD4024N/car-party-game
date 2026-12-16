@@ -485,7 +485,7 @@ def rim_run(pts, ztops, zbed, zdrop, curtain_seed=0):
         nx, ny = -dy / l, dx / l
         pool_rim.face([(a[0], a[1], zbed), (b[0], b[1], zbed), (b[0], b[1], zt), (a[0], a[1], zt)], CREAM, hint=(-nx, -ny, 0))
         pool_rim.face([(a[0], a[1], zt), (b[0], b[1], zt), (ob[0], ob[1], zt), (oa[0], oa[1], zt)], WHITE, hint=UP)
-        col = CURTAINS[(j * 7 + curtain_seed) % len(CURTAINS)]
+        col = CURTAINS[0]
         pool_rim.face([(oa[0], oa[1], zdrop), (ob[0], ob[1], zdrop), (ob[0], ob[1], zt), (oa[0], oa[1], zt)], col, hint=(nx, ny, 0))
         if j > 0 and abs(ztops[j - 1] - zt) > 1e-6:
             lo, hi = sorted((ztops[j - 1], zt))
@@ -742,7 +742,7 @@ def terrace_patch(name, xs, ys, H, M, dz, F=None, chunk=90.0, rim_t=0.18, lit=Tr
                         if len(wet) >= 3:
                             wb.face([(p[0], p[1], z_wat) for p in wet], WATERS[h % len(WATERS)], hint=UP)
                         if len(dry) >= 3:
-                            mb.face([(p[0], p[1], z_wat) for p in dry], CURTAINS[h % len(CURTAINS)], hint=UP)
+                            mb.face([(p[0], p[1], z_wat) for p in dry], CURTAINS[0], hint=UP)
                     seg = iso_segment(tri, band + rim_t)
                     if seg:
                         q = [(seg[0][0], seg[0][1], z_wat), (seg[1][0], seg[1][1], z_wat), (seg[1][0], seg[1][1], z_rim), (seg[0][0], seg[0][1], z_rim)]
@@ -752,7 +752,7 @@ def terrace_patch(name, xs, ys, H, M, dz, F=None, chunk=90.0, rim_t=0.18, lit=Tr
                     if seg and min(hs) < band + 1.0 < max(hs):
                         if min(p[4] for p in tri) >= 0 or _inside(seg, tri):
                             z_top = (band + 1) * dz + RIMH
-                            col = CURTAINS[int(abs(seg[0][0] * 0.37 + seg[0][1] * 0.21)) % len(CURTAINS)]
+                            col = CURTAINS[0]
                             mb.face([(seg[0][0], seg[0][1], z_wat), (seg[1][0], seg[1][1], z_wat), (seg[1][0], seg[1][1], z_top), (seg[0][0], seg[0][1], z_top)],
                                     col, hint=(-gdir[0], -gdir[1], 0))
     k = 0
@@ -873,7 +873,7 @@ def massif():
         if prev:
             pp, pzb, pzt, pband = prev
             hint = (float(-NL[i, 0]), float(-NL[i, 1]), 0.0)
-            col = CURTAINS[(k * 3) % len(CURTAINS)]
+            col = CURTAINS[0]
             wall.face([(pp[0], pp[1], pzb), (p[0], p[1], zb), (p[0], p[1], band), (pp[0], pp[1], pband)], STONE, hint=hint)
             wall.face([(pp[0], pp[1], pband), (p[0], p[1], band), (p[0], p[1], zt), (pp[0], pp[1], pzt)], col, hint=hint)
         prev = (p, zb, zt, band)
@@ -884,7 +884,7 @@ def massif():
     Xf = np.full_like(ysf, MASSIF_E)
     zf = massif_z(Xf[None, :], ysf[None, :])[0]
     for k in range(len(ysf) - 1):
-        col = CURTAINS[(k * 5) % len(CURTAINS)]
+        col = CURTAINS[0]
         xa = MASSIF_E + (0.8 if k % 2 else 0.0)
         xb = MASSIF_E + (0.0 if k % 2 else 0.8)
         za, zb = float(zf[k]) + 0.6, float(zf[k + 1]) + 0.6
@@ -942,10 +942,10 @@ def land():
         if zc < -24.5:
             return "e6d3a8"
         if steep > 0.55:
-            return "9e9c94" if (int(x) // 40 + int(y) // 40) % 2 else "8d8478"
+            return "9e9c94"
         if zc > 12.0:
-            return ("cfc8b6", "d9c79e", "b5a784")[(int(x) // 60 + int(y) // 40) % 3]
-        return ("8fc35a", "6fa84a", "c8d88a", "9db08a", "a38d3e")[(int(x) // 60 * 3 + int(y) // 60 * 7) % 5]
+            return "cfc8b6"
+        return "8fc35a"
 
     chunks = {}
     for iy in range(len(ys) - 1):

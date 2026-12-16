@@ -83,6 +83,14 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 - Yeni haritada `CityPalette` (Surface Triplanar) kullanılmaz: üstüne gerçekçi doku, toz ve akıntı basar, renkleri soldurur.
   Eski haritalar ona bağlıdır: materyalin kendisi değiştirilmez, eski haritalar da istenmeden `Palette_Track`'e çevrilmez.
 - Boyada metallic 0, smoothness yaklaşık 0,3. Cam 0,7-0,85.
+- Düz renkli yüzey çıplak kalmaz (sahibinin kararı, 2026-12-15). Dokusuz, opak, parlamayan harita materyalleri
+  `CarParty/Map Painted`'e geçer: renk materyalin kalır, `Art/MapPaint` altındaki stilize detay haritası (beton, tuğla, ahşap,
+  metal, oluklu sac, kumaş, kiremit, taş, fayans, sıva, kaldırım taşı, boya) ton ve derz ekler. Haritanın G kanalı bir
+  yüksekliktir: derzler, perçinler ve taş kubbeleri ışıkta hafif kabartma olarak görünür (`_DetailBump`, metre), yalnız
+  derin yerler koyulaşır. Tür materyalin adından seçilir (`MapPaint.TryKind`); dönüşümü `MapPaintUpkeep` kendisi yapar.
+  Yerde etkisi azdır, uzakta söner, grafik ayarında Detay düşükken kapanır.
+  `Map Track Palette`'in beton, tuğla, ahşap, metal ve taş hücreleri de aynı haritaları alır (`_CellDetail`).
+  Dokular `ArtSource/MapPaint/make_textures.py` ile üretilir; gerçekçi fotoğraf dokusu kullanılmaz.
 - Yarış ve savaş yarışı yollarındaki lastik izi, yama, çatlak ve yıpranmış kerb boyası bilerek vardır; temizlenmez. Yarış olmayan
   haritaya taşınmaz.
 
@@ -95,8 +103,18 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 
 Bunlar başlangıç değerleridir. Karanlığı oynanışın parçası olan modlar (gece avı) ve temalı haritalar kendi ışığını kullanır.
 
+Her haritanın üstüne `Fx.MapLook` ortak bir katman kurar (sahibinin kararı, 2026-12-15); haritaya ayrıca eklenmez:
+alçakta duran sis ve ufuk pusu (`Map Haze`), haritanın çevresinde havanın renginde düz yüzlü uzak sırtlar, haritanın tamamını
+kapsayan tek yansıma probu, duvar ve kaya dibinde toz bandı, dik yüzeylerde ve arabada kenar ışığı, gece küçük lambaların altında
+gölgesiz nokta ışığı (koni yok) ve düz boyalı suya `Map Water` (kalın kıyı köpüğü ve kıyıya yürüyen ince köpük çizgileri,
+`_ShoreLines`; gökyüzü yansıması saatle değişir). Çim zemine kameranın çevresinde kısa çim öbekleri `Fx.MapGrass`
+ile çizilir; TrackGen arazisi kendi çimini kullanır. Saatin rengi `ModeGrading`'in split toning'indedir. Kapalı mekân, uzay ve su
+altı haritaları sis, sırt ve puslu ufuk almaz.
+
 Yeni haritada gökyüzü oyunun kendi gökyüzüdür (`DriftAtmosphere` + `SkyStyle`), modelden kubbe yapılmaz. Temaya özel gökyüzü
-(uzay, gece şehri) olan haritalar olduğu gibi kalır.
+(uzay, gece şehri) olan haritalar olduğu gibi kalır. Açık gökyüzünde bulutlar dünyanın biçim diline uyar: net kenarlı, iki tonlu
+(`SkyLook.cloudEdge`). Haritanın adı temasını söyler (`MapSky.Themed`): çöl açık ve ufku sıcak, kar soluk ve yumuşak, deniz kenarı
+iri bulutlu. Kendi güneşini çizen haritalar eski yumuşak bulutta kalır.
 
 ### Renk ve anlam
 - Oyuncuya yer gösteren **harita lambalarında** (park yeri, hedef, geçiş) yeşil "buraya git", kırmızı "dolu ya da tehlike" demektir.

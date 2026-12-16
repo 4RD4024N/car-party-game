@@ -305,7 +305,12 @@ def raft_cell(mb):
 def pond_reeds(mb):
     # 4 x 4 x 3
     j = J(81)
-    ellipsoid(mb, (0, 0, 0.0), (0.95, 0.85, 0.22), 9, 4, colfn=lambda i, k, q: K["mud"] if i < 3 else pick(j, ["#2F3A27", "#35402F", "#4C4729"]), zmin=0.0)
+    def mud_col(i, k, q):
+        if i < 3:
+            return K["mud"]
+        pick(j, ["#2F3A27", "#35402F", "#4C4729"])  # drawn to keep the stream
+        return "#2F3A27"
+    ellipsoid(mb, (0, 0, 0.0), (0.95, 0.85, 0.22), 9, 4, colfn=mud_col, zmin=0.0)
     for k in range(34):
         a = j(0, 2 * math.pi) if k >= 4 else math.pi / 2 * k + j(-0.05, 0.05)
         r0 = j(0.0, 0.7)
@@ -441,11 +446,16 @@ def pond_rock(mb):
                 nrm = e1.cross(e2)
             nrm = nrm.normalized() if nrm.length > 1e-9 else Vector((0, 0, 1))
             cz = sum((p.z for p in q), 0.0) / 4
-            if abs(nrm.z) > 0.55 and cz > 0.35 and js(0, 1) < 0.8:
-                return K["moss"] if js(0, 1) < 0.6 else K["moss2"]
+            if abs(nrm.z) > 0.55 and cz > 0.35:
+                if js(0, 1) < 0.8:
+                    js(0, 1)  # drawn to keep the stream
+                else:
+                    pick(js, K["rock"][1:])  # drawn to keep the stream
+                return K["moss"]
             if cz < 0.22:
                 return K["rock"][0]
-            return pick(js, K["rock"][1:])
+            pick(js, K["rock"][1:])  # drawn to keep the stream
+            return K["rock"][1]
         ellipsoid(mb, (x, y, z), r, 9, 6, colfn=colfn, rot=(0, 0, j(0, 3)), jit=jit, zmin=0.0, open_base=True)
     for _ in range(10):
         a = j(0, 2 * math.pi)

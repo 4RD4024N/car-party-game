@@ -85,12 +85,16 @@ namespace CarParty.Cars
         CarFx fx;
         CarDamage damage;
         AudioSource hornSource;
-        bool hornHeld;
+        bool hornHeld, hornTune;
         float hornSince, hornLevel;
+
+        /// <summary>The horn picked in the garage (SoundBank.HornOf); -1 is the car's own.</summary>
+        public int HornStyle { get; set; } = -1;
         const float HornVolume = 0.6f, HornShortest = 0.16f, HornAttack = 0.012f, HornRelease = 0.07f;
         MaterialPropertyBlock block;
         Transform rig;
         Renderer[] headlights, frontSignals;
+        LampFlares flares;
         Renderer[] rearBrake, rearSignal, reverseLights;
         Light[] beams, rearBeams;
         Quaternion[] beamAims;
@@ -125,10 +129,27 @@ namespace CarParty.Cars
         {
             if (value.Horn && !state.Horn && hornSource && car && car.IsInWorld && car.InputEnabled)
             {
-                hornSource.clip = SoundBank.HornLoop(car.BodyBounds.size.z);
-                hornSource.loop = true;
-                hornSource.pitch = Random.Range(0.97f, 1.03f);
-                if (!hornSource.isPlaying) { hornLevel = 0f; hornSource.volume = 0f; hornSource.Play(); }
+                var clip = SoundBank.HornOf(HornStyle, car.BodyBounds.size.z);
+                if (SoundBank.HornIsTune(HornStyle))
+                {
+                    // a tune plays through once per press; pressing again starts it over
+                    hornTune = true;
+                    hornSource.Stop();
+                    hornSource.clip = clip;
+                    hornSource.loop = false;
+                    hornSource.pitch = 1f;
+                    hornLevel = 1f;
+                    hornSource.volume = HornVolume * VolumeScale();
+                    hornSource.Play();
+                }
+                else
+                {
+                    if (hornTune || hornSource.clip != clip) hornSource.Stop();
+                    hornTune = false;
+                    hornSource.clip = clip;
+                    hornSource.loop = true;
+                    if (!hornSource.isPlaying) { hornSource.pitch = Random.Range(0.97f, 1.03f); hornLevel = 0f; hornSource.volume = 0f; hornSource.Play(); }
+                }
                 hornHeld = true;
                 hornSince = Time.time;
             }
@@ -139,14 +160,21 @@ namespace CarParty.Cars
         void UpdateHorn()
         {
             if (!hornSource || !hornSource.isPlaying) return;
+            if (hornTune)
+            {
+                if (!car || !car.IsInWorld) hornSource.Stop();
+                else hornSource.volume = HornVolume * VolumeScale();
+                return;
+            }
             bool on = (hornHeld || Time.time - hornSince < HornShortest) && car && car.IsInWorld;
             if (!on) hornHeld = false;
             float step = Time.deltaTime / (on ? HornAttack : HornRelease);
             hornLevel = Mathf.MoveTowards(hornLevel, on ? 1f : 0f, step);
-            float scale = TryGetComponent(out CarAudio carAudio) ? carAudio.VolumeScale : 1f;
-            hornSource.volume = hornLevel * HornVolume * scale;
+            hornSource.volume = hornLevel * HornVolume * VolumeScale();
             if (!on && hornLevel <= 0f) hornSource.Stop();
         }
+
+        float VolumeScale() => TryGetComponent(out CarAudio carAudio) ? carAudio.VolumeScale : 1f;
 
         void LateUpdate()
         {
@@ -271,11 +299,13 @@ namespace CarParty.Cars
             if (beams != null)
             {
                 var style = Beam;
-                float level = style.intensity * Flicker(style.flicker) * headlightGlow;
+                float glow = Flicker(style.flicker) * headlightGlow;
+                float level = style.intensity * glow;
                 for (int i = 0; i < beams.Length; i++)
                 {
                     if (!beams[i]) continue;
                     beams[i].enabled = headlightsActive && Working(headlights[i]);
+                    flares?.Drive(i, beams[i].enabled, glow);
                     if (beams[i].enabled)
                     {
                         beams[i].range = style.range;
@@ -412,6 +442,9 @@ namespace CarParty.Cars
                 holder.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
                 beams[i] = beam;
             }
+
+            flares?.Destroy();
+            flares = LampFlares.Make(transform, rig, headlights);
 
             rearBeams = new Light[2];
             for (int i = 0; i < rearBeams.Length; i++)

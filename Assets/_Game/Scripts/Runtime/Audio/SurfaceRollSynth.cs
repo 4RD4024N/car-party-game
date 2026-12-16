@@ -18,7 +18,8 @@ namespace CarParty.Audio
 
         /// <summary>Loops of hits at the ground's seams, so pitched with the car's speed (kerb, planks, plates, flagstones)</summary>
         public static bool Seamed(SurfaceRollSound sound) =>
-            sound is SurfaceRollSound.Rumble or SurfaceRollSound.Wood or SurfaceRollSound.Metal or SurfaceRollSound.Stone;
+            sound is SurfaceRollSound.Rumble or SurfaceRollSound.Wood or SurfaceRollSound.Metal or SurfaceRollSound.Stone
+                or SurfaceRollSound.Concrete;
 
         public static AudioClip Clip(SurfaceRollSound sound)
         {
@@ -52,11 +53,13 @@ namespace CarParty.Audio
                 case SurfaceRollSound.Wood:
                 case SurfaceRollSound.Metal:
                 case SurfaceRollSound.Stone:
+                case SurfaceRollSound.Concrete:
                     // whole hits to the loop's end, a crossfade would smear them
                     var drum = new float[length];
                     if (sound == SurfaceRollSound.Rumble) Rumble(drum, Noise, random);
                     else if (sound == SurfaceRollSound.Wood) Planks(drum, Noise, random);
                     else if (sound == SurfaceRollSound.Metal) Plates(drum, Noise, random);
+                    else if (sound == SurfaceRollSound.Concrete) Slabs(drum, Noise, random);
                     else Flagstones(drum, Noise, random);
                     Normalize(drum, 0.8f);
                     return drum;
@@ -214,6 +217,35 @@ namespace CarParty.Audio
                 float level = Range(0.4f, 1f), note = Range(60f, 95f), decay = Range(35f, 60f), grit = Range(0.3f, 0.6f);
                 Hit(s, at, period * 2, level * load[at % s.Length], t =>
                     Mathf.Sin(t * Mathf.PI * 2f * note) * Mathf.Exp(-t * decay) + noise() * grit * Mathf.Exp(-t * 260f));
+                at += period;
+            }
+        }
+
+        // slabs about 4 m long at the mixer's 16 m/s: a joint every quarter second, the front axle's knock then the rear's
+        static void Slabs(float[] s, System.Func<float> noise, System.Random random)
+        {
+            float Range(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+            var load = Wander(s.Length, random, 0.2f, 0.1f);
+            float lp = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                lp += (noise() - lp) * 0.35f;
+                s[i] += lp * 0.025f * load[i];
+            }
+            int rear = Mathf.RoundToInt(Rate * 0.16f);
+            int at = 0;
+            while (at < s.Length)
+            {
+                int period = Mathf.RoundToInt(Rate / 4f * Range(0.94f, 1.06f));
+                // some joints are worn wider and knock harder
+                float level = Range(0.55f, 0.9f) * (random.NextDouble() < 0.15 ? 1.4f : 1f);
+                float note = Range(115f, 150f), decay = Range(70f, 105f), click = Range(0.25f, 0.45f);
+                for (int axle = 0; axle < 2; axle++)
+                {
+                    float hit = level * (axle == 0 ? 1f : Range(0.75f, 0.9f));
+                    Hit(s, at + axle * rear, Rate / 8, hit * load[(at + axle * rear) % s.Length], t =>
+                        Mathf.Sin(t * Mathf.PI * 2f * note) * Mathf.Exp(-t * decay) + noise() * click * Mathf.Exp(-t * 700f));
+                }
                 at += period;
             }
         }

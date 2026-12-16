@@ -445,7 +445,7 @@ def gravel_pile(mb):
             rb1 = b[0] * (1 + 0.06 * noise.noise(Vector((math.cos(t1) * 2, math.sin(t1) * 2, k + 1))))
             q = [(ra0 * math.cos(t0), ra0 * math.sin(t0), a[1]), (ra1 * math.cos(t1), ra1 * math.sin(t1), a[1]),
                  (rb1 * math.cos(t1), rb1 * math.sin(t1), b[1]), (rb0 * math.cos(t0), rb0 * math.sin(t0), b[1])]
-            mb.face(q, cols[(k + i // 4) % len(cols)], away=(0, 0, a[1] * 0.3))
+            mb.face(q, cols[k % len(cols)], away=(0, 0, a[1] * 0.3))   # one colour per ring
     mb.face([(5.0 * math.cos(2 * math.pi * i / n), 5.0 * math.sin(2 * math.pi * i / n), 0) for i in range(n)], K["gravel_d"], hint=(0, 0, -1))
     for _ in range(14):
         a = J(0, 6.28)
@@ -537,7 +537,7 @@ def rock_pile(mb):
             v.co += Vector((x, y, s * 0.55))
         for f in bm.faces:
             cn = f.calc_center_median()
-            col = [K["rock1"], K["rock2"], K["rock3"], K["lime_d"]][int((noise.noise(cn * 0.9) + 1) * 2) % 4]
+            col = K["rock1"]
             mb.face([tuple(v.co) for v in f.verts], col, away=(x, y, s * 0.55))
         bm.free()
 

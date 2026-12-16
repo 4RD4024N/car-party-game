@@ -554,6 +554,8 @@ namespace CarParty.UI
             LookAround(ref camAt, ref camTurn, Time.unscaledDeltaTime);
             garageCam.transform.SetPositionAndRotation(outside ? camAt : garage.KeepInside(camAt, 0.3f), camTurn);
             garageCam.fieldOfView = rig.Fov;
+            // in the room: sharp on what the camera looks at, the room behind soft (not out on the drive)
+            if (!outside) Fx.ModeGrading.FocusMiddle();
             PlaceLabels();
             PlaceChestLabels();
             PlacePlaque();

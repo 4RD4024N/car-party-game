@@ -9,7 +9,7 @@ namespace CarParty.Cars
 {
     /// <summary>Visual crash damage: dents, scratches (UV3: x scratches, y soot), cracked glass, smoke; replayed on every machine, no effect on handling</summary>
     [RequireComponent(typeof(CarController))]
-    public class CarDamage : MonoBehaviour
+    public partial class CarDamage : MonoBehaviour
     {
         [Tooltip("Impact (closing speed, m/s) below which a hit leaves no mark.")]
         [SerializeField] float minImpact = 4f;
@@ -175,6 +175,7 @@ namespace CarParty.Cars
             dents.Clear();
             scratchColorStrength = 0f;
             FindGlass();
+            FindPanels(wheels);
         }
 
         void FindGlass()
@@ -441,8 +442,11 @@ namespace CarParty.Cars
             finally { HitTaken?.Invoke(e); }
         }
 
+        static MatchRules.WreckLevel Wrecking => GameManager.Instance ? GameManager.Instance.Rules.Wrecking : MatchRules.WreckLevel.Full;
+
         void Dent(in ImpactEvent e)
         {
+            if (Wrecking == MatchRules.WreckLevel.Off) return;
             Vector3 point = e.point;
             var shape = ShapeOf(e, Settings);
             // past the dent list's end the body still dents (only DentAt stops counting)
@@ -491,6 +495,7 @@ namespace CarParty.Cars
             Vector3 localHit = transform.InverseTransformPoint(point);
             if (dents.Count < MaxDents) dents.Add((localHit, shape.depth, shape.radius));
             if (glass.Count > 0) CheckGlass(e, localHit);
+            WearPanels(e, localHit, shape);
         }
 
         /// <summary>Dent and scratch from equivalent speed (none below minImpact), scaled by the surface's dent factor; same on every machine</summary>
@@ -640,6 +645,7 @@ namespace CarParty.Cars
             dents.Clear();
             ClearPaint();
             Uncrack();
+            MendPanels();
             Repaired?.Invoke();
         }
 

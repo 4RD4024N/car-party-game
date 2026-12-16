@@ -115,7 +115,8 @@ def plank_poly(mb, poly, z, w, cols, seed):
         if len(strip) >= 3:
             strip = A.clip_poly(strip, 0, x + w, False)
         if len(strip) >= 3:
-            mb.face([(p[0], p[1], z) for p in strip], cols[int(j(0, len(cols) - 0.001))], hint=(0, 0, 1))
+            j(0, len(cols) - 0.001)  # drawn to keep the stream
+            mb.face([(p[0], p[1], z) for p in strip], cols[0], hint=(0, 0, 1))
         x += w
 
 
@@ -147,7 +148,8 @@ def cell(mb):
         for s in range(len(cuts) - 1):
             y0 = cuts[s] + (groove / 2 if s else 0.0)
             y1 = cuts[s + 1] - (groove / 2 if s < len(cuts) - 2 else 0.0)
-            F.b2(mb, x0, x1, y0, y1, bed, 0.0, PLANK[int(j(0, len(PLANK) - 0.001))], skip=("-z",))
+            j(0, len(PLANK) - 0.001)  # drawn to keep the stream
+            F.b2(mb, x0, x1, y0, y1, bed, 0.0, PLANK[0], skip=("-z",))
             for dx in (-0.24, 0.24):
                 if s:
                     nail(xm + dx, y0 + 0.16)
@@ -570,7 +572,7 @@ def island(mb):
         zm = (levels[k][1] + levels[k + 1][1]) / 2
         for i in range(n):
             q = (i + 1) % n
-            mb.face([rings[k][i], rings[k][q], rings[k + 1][q], rings[k + 1][i]], cols[k][i % 2], away=(8.0, -5.0, zm - 30.0))
+            mb.face([rings[k][i], rings[k][q], rings[k + 1][q], rings[k + 1][i]], cols[k][0], away=(8.0, -5.0, zm - 30.0))
     top = rings[-1]
     c = (sum(p[0] for p in top) / n, sum(p[1] for p in top) / n, 55.0)
     for i in range(n):
