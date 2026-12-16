@@ -18,8 +18,6 @@ namespace CarParty.TrackGen.Game.EditorTools
         /// </summary>
         sealed class Port : Map
         {
-            const string PortPath = MapsFolder + DriftCourses.PortScene + ".unity";
-            const string PortRoot = "Drift Port";
             const string BiomePath = "Assets/_Game/TrackGen/Biomes/Biome_Port.asset";
             const string GulfPath = "Assets/_Game/TrackGen/Biomes/Biome_GulfNight.asset";
             const string MeadowPath = "Assets/_Game/TrackGen/Biomes/Biome_Meadow.asset";
@@ -110,7 +108,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                 var quay = generator.AddComponent<HarbourQuay>();
                 var outline = new List<Vector2>();
                 var open = new List<Vector4>();
-                FromScene(PortPath, PortRoot, old => Outline(old, outline, open));
+                FromParts("Port", old => Outline(old, outline, open));
                 if (outline.Count == 0) Debug.LogError("[DriftTracks] the old port's yard was not found: the harbour has no ground inside.");
                 quay.Set(outline, open, Load<Material>(PortArt + "Concrete_Yard.mat"), Load<Material>(PortArt + "Concrete_QuayWall.mat"), Load<Material>(CopingPath));
             }
@@ -239,7 +237,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                 var harbour = on.Group("Harbour");
                 var moving = on.Group("Moving life");
                 Renderer[] sea = null;
-                FromScene(PortPath, PortRoot, old =>
+                FromParts("Port", old =>
                 {
                     Transform Raised(Transform t, Transform into)
                     {
@@ -384,7 +382,7 @@ namespace CarParty.TrackGen.Game.EditorTools
 
                 // smoke off the chimneys: the tea valley's, grown
                 var moving = on.Group("Moving smoke");
-                FromScene(MapsFolder + DriftCourses.PassScene + ".unity", "Drift Tea", old =>
+                FromParts("Tea", old =>
                 {
                     var smoke = old.Find("Huts").Cast<Transform>().FirstOrDefault(t => t.name == "Chimney smoke");
                     if (!smoke) return;

@@ -204,6 +204,7 @@ MonoBehaviour:
       water: 1
       waterLevel: -1.5
       waterMaterial: {fileID: 0}
+      waterSurface: 1
       skyline: []
       skylineCount: 18
       yacht: {fileID: 0}

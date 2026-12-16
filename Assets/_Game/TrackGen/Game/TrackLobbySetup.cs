@@ -27,6 +27,10 @@ namespace CarParty.TrackGen.Game
         [SerializeField] Material concreteMaterial;
         [SerializeField] Material driftAsphaltMaterial;
         [SerializeField] Material pavingMaterial;
+        [Tooltip("The yards cars drive on (CarParty/Lobby Ground). Empty: the plain ones above.")]
+        [SerializeField] Material pitFloorMaterial;
+        [SerializeField] Material driftFloorMaterial;
+        [SerializeField] Material plazaFloorMaterial;
         [SerializeField] Material showroomTileMaterial;
         [SerializeField] Material glassMaterial;
         [SerializeField] Material glowMaterial;
@@ -128,16 +132,18 @@ namespace CarParty.TrackGen.Game
 
             // pit lane and paddock slab, flush with the south straight's north edge (x -86..86, z -28.5..22)
             CreateGroundSlab(pads, "PitPaddockPad", new Vector3(0f, 0f, -3.25f), new Vector2(172f, 50.5f), 0.25f,
-                concreteMaterial, asphaltSurface, tileMeters: 4f);
+                PitGround, asphaltSurface, tileMeters: 4f);
 
             // drift park, 64 x 64 m (x 26..90, z -6..58)
             CreateGroundSlab(pads, "DriftParkPad", new Vector3(58f, 0.01f, 26f), new Vector2(64f, 64f), 0.25f,
-                driftAsphaltMaterial ? driftAsphaltMaterial : concreteMaterial, asphaltSurface, tileMeters: 4f);
+                driftFloorMaterial ? driftFloorMaterial : driftAsphaltMaterial ? driftAsphaltMaterial : concreteMaterial, asphaltSurface, tileMeters: 4f);
 
             // west paddock plaza (x -76..-29, z 1..21)
             CreateGroundSlab(pads, "WestPaddockPlaza", new Vector3(-52.5f, 0.012f, 11f), new Vector2(47f, 20f), 0.25f,
-                pavingMaterial ? pavingMaterial : concreteMaterial, asphaltSurface, tileMeters: 4f);
+                plazaFloorMaterial ? plazaFloorMaterial : pavingMaterial ? pavingMaterial : concreteMaterial, asphaltSurface, tileMeters: 4f);
         }
+
+        Material PitGround => pitFloorMaterial ? pitFloorMaterial : concreteMaterial;
 
         // the pit lane beside the start straight (z -36): its wall, and how far either side of the start line things lie
         const float RoadEdge = -28.5f, WallZ = -26f, LaneZ = -17f, LaneOuter = -9.2f;
@@ -218,8 +224,9 @@ namespace CarParty.TrackGen.Game
                 int k = vertices.Count;
                 vertices.Add(road);
                 vertices.Add(pad);
-                uvs.Add(new Vector2(road.x, road.z));
-                uvs.Add(new Vector2(pad.x, pad.z));
+                // on from the slab's own corner, so its joints run through
+                uvs.Add(new Vector2(road.x + MouthOuter, road.z - RoadEdge));
+                uvs.Add(new Vector2(pad.x + MouthOuter, pad.z - RoadEdge));
                 if (k > 0) triangles.AddRange(new[] { k - 2, k - 1, k + 1, k - 2, k + 1, k });
             }
 
@@ -234,7 +241,7 @@ namespace CarParty.TrackGen.Game
             go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            if (concreteMaterial) renderer.sharedMaterial = concreteMaterial;
+            if (PitGround) renderer.sharedMaterial = PitGround;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             if (surface) DriveSurfaceTag.Set(go, surface);
@@ -336,78 +343,132 @@ namespace CarParty.TrackGen.Game
             paint.Add((P(0.6f, 1f), P(2.4f, 0f), P(0.6f, -1f), P(0.6f, -1f), PaintWhite)); // a triangle: its last corner twice
         }
 
+        // the drift park's two rings (infield frame): their middles, the lane between the lines, the kerb outside it
+        static readonly Vector2 RingSouth = new(58f, 12f), RingNorth = new(58f, 40f);
+        const float RingInner = 6.5f, RingOuter = 12.7f, RingKerb = 13.6f;
+        const float SlalomX = 81f, SlalomFrom = 4f, SlalomStep = 8f;
+        const int SlalomCones = 6;
+
         void BuildPitAndDriftMarkings(Transform root)
         {
             var markings = new GameObject("Markings").transform;
             markings.SetParent(root, false);
-
-            for (float x = -42f; x <= 42f; x += 6f)
-                Strip(markings, "PitDash", new Vector3(x, 0.02f, LaneZ), new Vector3(3.4f, 0.01f, 0.24f), 0f, paintYellowMaterial);
-
-            // hazard band along the garage's lip
-            int hazards = Mathf.FloorToInt(PitGarages * PitBayWidth);
-            for (int k = 0; k < hazards; k++)
-                Strip(markings, $"BayHazard_{k:00}", new Vector3(PitAt.x - (hazards - 1) * 0.5f + k * 1f, 0.02f, PitAt.z - 1.1f),
-                    new Vector3(0.55f, 0.01f, 0.5f), 0f, k % 2 == 0 ? paintYellowMaterial : paintDarkMaterial);
-
-            // the plaza's kerb stops short of the garage's west tower
-            for (int k = 0; k < 17; k++)
-                Strip(markings, $"WestKerb_{k:00}", new Vector3(-75f + k * 2f, 0.024f, 0.75f),
-                    new Vector3(1.96f, 0.02f, 0.45f), 0f, k % 2 == 0 ? paintRedMaterial : paintWhiteMaterial);
-            foreach (float bx in new[] { -50f, -62f })
-            {
-                Strip(markings, $"TeamBayN_{bx:0}", new Vector3(bx, 0.026f, 10.6f), new Vector3(7.6f, 0.01f, 0.16f), 0f, paintWhiteMaterial);
-                Strip(markings, $"TeamBayW_{bx:0}", new Vector3(bx - 3.8f, 0.026f, 6.8f), new Vector3(0.16f, 0.01f, 7.6f), 0f, paintWhiteMaterial);
-                Strip(markings, $"TeamBayE_{bx:0}", new Vector3(bx + 3.8f, 0.026f, 6.8f), new Vector3(0.16f, 0.01f, 7.6f), 0f, paintWhiteMaterial);
-            }
-
-            for (int i = 0; i < 3; i++)
-            {
-                float cz = -7.4f + i * 1.5f;
-                Strip(markings, $"TireApproachL_{i + 1}", new Vector3(20.42f, 0.022f, cz), new Vector3(1.45f, 0.01f, 0.26f), -35f, paintYellowMaterial);
-                Strip(markings, $"TireApproachR_{i + 1}", new Vector3(21.58f, 0.022f, cz), new Vector3(1.45f, 0.01f, 0.26f), 35f, paintYellowMaterial);
-            }
-
-            BuildDriftRing(markings, "DriftRing_South", new Vector3(58f, 0.025f, 12f), 9.5f);
-            BuildDriftRing(markings, "DriftRing_North", new Vector3(58f, 0.025f, 40f), 9.5f);
-
-            for (int i = 0; i < 3; i++)
-                Strip(markings, $"DriftArrow_{i + 1}", new Vector3(28f + i * 3.5f, 0.025f, 1f),
-                    new Vector3(1.6f, 0.01f, 2.2f), 0f, paintYellowMaterial);
+            var paint = new FloorPaint();
+            PaintEdges(paint);
+            PaintPits(paint, markings);
+            PaintPlaza(paint);
+            PaintDriftPark(paint, markings);
+            paint.Show(markings, "FloorPaint");
         }
 
-        void BuildDriftRing(Transform parent, string name, Vector3 center, float radius)
+        /// <summary>A pale border where the yards meet the grass.</summary>
+        static void PaintEdges(FloorPaint paint)
         {
-            var ring = new GameObject(name).transform;
-            ring.SetParent(parent, false);
-            ring.localPosition = center;
+            const float w = 0.7f, h = w * 0.5f;
+            var stone = FloorPaint.Stone;
+            paint.layer = 0;
+            paint.ground = 0f;
+            paint.Line(new Vector2(-86f + h, -28.5f), new Vector2(-86f + h, 22f), w, stone);
+            paint.Line(new Vector2(-86f + w, 22f - h), new Vector2(26f, 22f - h), w, stone);
+            paint.Line(new Vector2(86f - h, -28.5f), new Vector2(86f - h, -6f), w, stone);
+        }
 
-            const int segments = 32;
-            float outerR = radius + 3.2f;
-            float innerR = radius - 3.0f;
-            float segAngle = 360f / segments;
-            for (int i = 0; i < segments; i++)
+        static void PaintPits(FloorPaint paint, Transform words)
+        {
+            paint.ground = 0f;
+            float left = PitAt.x - PitGarages * PitBayWidth * 0.5f, right = PitAt.x + PitGarages * PitBayWidth * 0.5f;
+            const float near = -4.6f, far = -12.6f; // the working lane before the garages
+            paint.layer = 0;
+            paint.Rect(left - 4.4f, right + 4.4f, far, near, FloorPaint.Navy);
+            // the fast lane's edges and middle
+            paint.layer = 1;
+            paint.Line(new Vector2(-GantryAt, far - 0.35f), new Vector2(GantryAt - 20f, far - 0.35f), 0.2f, FloorPaint.White);
+            paint.Line(new Vector2(-GantryAt, -23.4f), new Vector2(GantryAt, -23.4f), 0.2f, FloorPaint.White);
+            for (float x = -42f; x <= 42f; x += 6f) paint.Line(new Vector2(x - 1.7f, LaneZ), new Vector2(x + 1.7f, LaneZ), 0.24f, FloorPaint.Yellow);
+            // a box before every car's place, its number at the foot, the team's bar at the head
+            for (int i = 0; i < LobbySpots; i++)
             {
-                float rad = (i + 0.5f) * segAngle * Mathf.Deg2Rad;
-                float yaw = -(i + 0.5f) * segAngle;
-                Vector3 dir = new(Mathf.Cos(rad), 0f, Mathf.Sin(rad));
+                float x = SpotAt(i).x;
+                paint.layer = 1;
+                paint.Frame(x - 1.5f, x + 1.5f, far + 0.9f, near - 0.5f, 0.14f, FloorPaint.White);
+                paint.Rect(x - 1.43f, x + 1.43f, near - 1.3f, near - 0.57f, i / CarsPerGarage % 2 == 0 ? FloorPaint.Red : FloorPaint.Teal);
+                FloorPaint.Word(words, $"Box_{i + 1}", new Vector2(x, far + 3.1f), 0f, Vector2.up, (i + 1).ToString(), 2.4f, FloorPaint.White);
+            }
+            // hazard band along the garages' lip
+            paint.layer = 1;
+            for (float x = left; x < right - 0.2f; x += 1f)
+            {
+                var a = new Vector2(x, PitAt.z - 1.45f);
+                paint.Quad(a, a + new Vector2(0.45f, 0.7f), a + new Vector2(0.95f, 0.7f), a + new Vector2(0.5f, 0f), FloorPaint.Yellow);
+            }
+            // chevrons into the tyre bay
+            for (int i = 0; i < 3; i++) paint.Chevron(new Vector2(21f, -6.2f + i * 1.5f), Vector2.up, 1.5f, 0.55f, FloorPaint.Yellow);
+        }
 
-                float kerbLen = 2f * Mathf.PI * (outerR + 0.45f) / segments + 0.06f;
-                Strip(ring, $"Kerb_{i:00}", dir * (outerR + 0.45f), new Vector3(0.85f, 0.03f, kerbLen), yaw,
-                    i % 2 == 0 ? paintRedMaterial : paintWhiteMaterial);
+        static void PaintPlaza(FloorPaint paint)
+        {
+            paint.ground = 0.012f;
+            paint.layer = 1;
+            // the kerb stops short of the garage's west tower
+            paint.Blocks(new Vector2(-76f, 1.4f), new Vector2(-42f, 1.4f), 0.8f, 1.5f, FloorPaint.Red, FloorPaint.White);
+            foreach (float x in new[] { -50f, -62f })
+            {
+                paint.layer = 0;
+                paint.Rect(x - 3.8f, x + 3.8f, 3f, 10.6f, FloorPaint.Navy);
+                paint.layer = 1;
+                paint.Frame(x - 3.8f, x + 3.8f, 3f, 10.6f, 0.18f, FloorPaint.White);
+                paint.Rect(x - 3.7f, x + 3.7f, 9.5f, 10.5f, x > -55f ? FloorPaint.Orange : FloorPaint.Teal);
+            }
+        }
 
-                float outLen = 2f * Mathf.PI * outerR / segments + 0.04f;
-                Strip(ring, $"OutLine_{i:00}", dir * outerR, new Vector3(0.22f, 0.015f, outLen), yaw, paintWhiteMaterial);
+        static void PaintDriftPark(FloorPaint paint, Transform words)
+        {
+            const float ground = 0.01f, west = 26f, east = 90f, south = -6f, north = 58f;
+            paint.ground = ground;
+            // kerbed all round inside the tyres, open towards the pits
+            paint.layer = 1;
+            const float inset = 2.4f;
+            paint.Blocks(new Vector2(west + inset, north - inset), new Vector2(east - inset, north - inset), 1f, 1.5f, FloorPaint.Red, FloorPaint.White);
+            paint.Blocks(new Vector2(east - inset, north - inset - 0.5f), new Vector2(east - inset, south + 1f), 1f, 1.5f, FloorPaint.White, FloorPaint.Red);
+            paint.Blocks(new Vector2(west + inset, 22f), new Vector2(west + inset, north - inset - 0.5f), 1f, 1.5f, FloorPaint.Red, FloorPaint.White);
+            // chequers across the way in
+            for (int k = 0; k < 20; k++)
+                for (int row = 0; row < 3; row++)
+                    paint.Rect(west + 0.4f + row * 0.8f, west + 1.2f + row * 0.8f, south + 1f + k * 0.8f, south + 1.8f + k * 0.8f, (k + row) % 2 == 0 ? FloorPaint.White : FloorPaint.Dark);
 
-                float inLen = 2f * Mathf.PI * innerR / segments + 0.04f;
-                Strip(ring, $"InLine_{i:00}", dir * innerR, new Vector3(0.20f, 0.015f, inLen), yaw, paintWhiteMaterial);
-
-                if (i % 2 == 0)
+            // two rings driven as a figure of eight: one round each way
+            foreach (var (middle, colour, way) in new[] { (RingSouth, FloorPaint.Orange, 1f), (RingNorth, FloorPaint.Teal, -1f) })
+            {
+                paint.layer = 0;
+                paint.Ring(middle, 1.5f, RingInner - 0.55f, 16, colour, Color.Lerp(colour, FloorPaint.Dark, 0.28f));
+                paint.Ring(middle, 0f, 1.2f, 1, FloorPaint.White, FloorPaint.White);
+                paint.layer = 1;
+                paint.Ring(middle, RingInner - 0.25f, RingInner, 1, FloorPaint.White, FloorPaint.White);
+                paint.Ring(middle, RingOuter - 0.12f, RingOuter + 0.1f, 1, FloorPaint.White, FloorPaint.White);
+                paint.Ring(middle, RingOuter + 0.1f, RingKerb, 56, FloorPaint.Red, FloorPaint.White);
+                for (int k = 0; k < 8; k++)
                 {
-                    float midLen = 2f * Mathf.PI * radius / segments * 0.72f;
-                    Strip(ring, $"MidDash_{i:00}", dir * radius, new Vector3(0.18f, 0.015f, midLen), yaw, paintYellowMaterial);
+                    float a = (k + 0.5f) * Mathf.PI / 4f;
+                    Vector2 out1 = new(Mathf.Cos(a), Mathf.Sin(a));
+                    paint.Chevron(middle + out1 * ((RingInner + RingOuter) * 0.5f), new Vector2(-out1.y, out1.x) * way, 1.35f, 0.75f, FloorPaint.Yellow);
                 }
             }
+
+            // the slalom down the east side: a spot under each cone and the line round them
+            float end = SlalomFrom + SlalomStep * (SlalomCones - 1);
+            paint.layer = 1;
+            for (int k = 0; k < SlalomCones; k++)
+            {
+                var at = new Vector2(SlalomX, SlalomFrom + k * SlalomStep);
+                paint.Ring(at, 0.75f, 1.05f, 1, FloorPaint.Orange, FloorPaint.Orange);
+            }
+            Vector2 Weave(float z) => new(SlalomX + Mathf.Sin((z - SlalomFrom) / SlalomStep * Mathf.PI + Mathf.PI * 0.5f) * 3f, z);
+            for (float z = SlalomFrom - 5f; z < end + 5f; z += 2.4f) paint.Line(Weave(z), Weave(z + 1.3f), 0.2f, FloorPaint.White);
+
+            // the park's name, read on the way in from the pits
+            paint.Line(new Vector2(31.2f, 26f), new Vector2(31.2f, 52f), 0.5f, FloorPaint.Orange);
+            paint.Line(new Vector2(40.2f, 26f), new Vector2(40.2f, 52f), 0.5f, FloorPaint.Teal);
+            FloorPaint.Word(words, "ParkName", new Vector2(35.7f, 39f), ground, Vector2.right, "DRIFT", 5.6f, FloorPaint.White);
         }
 
         // the pit garage: the race tracks' own bays in a row, two cars to each, the room spawning in their boxes nose out.
@@ -630,12 +691,14 @@ namespace CarParty.TrackGen.Game
             {
                 Vector3[] coneSpots =
                 {
-                    new(45f, 0f, 12f), new(71f, 0f, 12f), new(58f, 0f, -1f), new(58f, 0f, 26f),
-                    new(45f, 0f, 40f), new(71f, 0f, 40f), new(58f, 0f, 53f),
-                    new(32f, 0f, 6f), new(32f, 0f, -4f), new(40f, 0f, 26f), new(76f, 0f, 26f),
+                    new(43.9f, 0f, 12f), new(72.1f, 0f, 12f), new(58f, 0f, -2.2f), new(47f, 0f, 26f), new(69f, 0f, 26f),
+                    new(43.9f, 0f, 40f), new(72.1f, 0f, 40f), new(58f, 0f, 54.2f),
+                    new(32f, 0f, 12.5f), new(32f, 0f, -4f), new(40f, 0f, 22f),
                 };
                 foreach (var p in coneSpots)
                     PlaceProp(props, conePrefab, p, 0f, loose: true, mass: 4f);
+                for (int k = 0; k < SlalomCones; k++)
+                    PlaceProp(props, conePrefab, new Vector3(SlalomX, 0f, SlalomFrom + k * SlalomStep), 0f, loose: true, mass: 4f);
             }
 
             if (tireRackPrefab)
@@ -751,6 +814,19 @@ namespace CarParty.TrackGen.Game
             go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             if (loose)
             {
+                // the cone's model brings no colliders: cars would drive through it
+                if (!go.GetComponentInChildren<Collider>() && go.TryGetComponent(out MeshFilter look) && look.sharedMesh)
+                {
+                    var bounds = look.sharedMesh.bounds;
+                    float foot = bounds.size.y * 0.08f, wide = Mathf.Min(bounds.size.x, bounds.size.z);
+                    var sole = go.AddComponent<BoxCollider>();
+                    sole.center = new Vector3(bounds.center.x, bounds.min.y + foot * 0.5f, bounds.center.z);
+                    sole.size = new Vector3(bounds.size.x, foot, bounds.size.z);
+                    var cone = go.AddComponent<CapsuleCollider>();
+                    cone.radius = wide * 0.22f;
+                    cone.height = bounds.size.y - foot;
+                    cone.center = new Vector3(bounds.center.x, bounds.min.y + foot + cone.height * 0.5f, bounds.center.z);
+                }
                 var body = go.GetComponent<Rigidbody>();
                 if (!body) body = go.AddComponent<Rigidbody>();
                 body.mass = mass;

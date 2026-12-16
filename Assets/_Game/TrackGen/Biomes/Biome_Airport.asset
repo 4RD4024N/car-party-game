@@ -1,0 +1,220 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d414299f756d4497ca82b2c5161f4f62, type: 3}
+  m_Name: Biome_Airport
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
+  scatter:
+  - name: Pine (Pine0)
+    prefab: {fileID: 5108331130989926204, guid: a27a01e9c273c5047886efca7a6a66c6, type: 3}
+    scale: {x: 9, y: 15}
+    spacing: 8
+    density: 0.42
+    minBeyondBarrier: 100
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.6
+    patchScale: 180
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Pine (Pine1)
+    prefab: {fileID: 4980025285703583882, guid: 1739d4dfe69c2844da1bb40e52244ab0, type: 3}
+    scale: {x: 9, y: 15}
+    spacing: 8
+    density: 0.42
+    minBeyondBarrier: 100
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.6
+    patchScale: 180
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Pine (Pine2)
+    prefab: {fileID: 2473232135272156969, guid: 4db55f630901ade4295b53797663d6de, type: 3}
+    scale: {x: 9, y: 15}
+    spacing: 8
+    density: 0.42
+    minBeyondBarrier: 100
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.6
+    patchScale: 180
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Spruce (Spruce0)
+    prefab: {fileID: 4228688021564312457, guid: 16b1cb73da6619242a743186db19e1c7, type: 3}
+    scale: {x: 7, y: 12}
+    spacing: 7
+    density: 0.38
+    minBeyondBarrier: 100
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.6
+    patchScale: 180
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Spruce (Spruce1)
+    prefab: {fileID: 2143354228969744834, guid: 25b56969b9d441a46a39eaf073501fdb, type: 3}
+    scale: {x: 7, y: 12}
+    spacing: 7
+    density: 0.38
+    minBeyondBarrier: 100
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.6
+    patchScale: 180
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  terrainLayers: []
+  grassTexture: {fileID: 2800000, guid: 72bc8abe1025e4c04a2bd2d9df3411ea, type: 3}
+  grassHealthy: {r: 0.4, g: 0.58, b: 0.26, a: 1}
+  grassDry: {r: 0.58, g: 0.62, b: 0.34, a: 1}
+  grassDensity: 2
+  grassPatchiness: 0.3
+  venue:
+    enabled: 1
+    bands:
+      asphalt: {fileID: 0}
+      kerb: {fileID: 0}
+      runoff: {fileID: 0}
+      gravel: {fileID: 0}
+      grass: {fileID: 0}
+      edgeLine: {fileID: 0}
+      concreteWall: {fileID: 0}
+    floodlights:
+      enabled: 1
+      mast: {fileID: 919132149155446097, guid: 539ea2c4b6fce4b878a7e36882c9b58b, type: 3}
+      spacing: 80
+      gap: 4
+      bothSides: 0
+      realLights: 20
+      lampAt: {x: 26, y: 0.9}
+      colour: {r: 1, g: 0.9, b: 0.74, a: 1}
+      intensity: 900
+      range: 80
+      spotAngle: 82
+    pit:
+      garage: {fileID: 919132149155446097, guid: f87707c204d8145319386834882bea24, type: 3}
+      garageEnd: {fileID: 919132149155446097, guid: a681ae9c6563045a389fefd79561f5e9, type: 3}
+      wallStand: {fileID: 919132149155446097, guid: d9030559aaf634246ab802bc6973ec7e, type: 3}
+      pitBox: {fileID: 919132149155446097, guid: d23c2e4c5c06a44d9973fe5afe4fa879, type: 3}
+      gantry: {fileID: 919132149155446097, guid: 3d5590a5f3090425e8772df6b824c90e, type: 3}
+      bayWidth: 12
+      garageDepth: 20
+      teamColours:
+      - {fileID: 2100000, guid: c5c7804c91c5a48899512cb19c8f8471, type: 2}
+      - {fileID: 2100000, guid: 7c01785bc03a34ea789c612067482d62, type: 2}
+      - {fileID: 2100000, guid: 0a477c3272e7143d8974ddf32f8b02e7, type: 2}
+      - {fileID: 2100000, guid: 25732491e27a547d09799fbc3d1a1cdf, type: 2}
+      - {fileID: 2100000, guid: ae077561513534e9e9e08ff993f31c53, type: 2}
+      - {fileID: 2100000, guid: 863629a6be72442408e2c7f007060d2f, type: 2}
+      - {fileID: 2100000, guid: 42f5e88b99a9a4cf0bc759aed51606b8, type: 2}
+      - {fileID: 2100000, guid: 8b9da02c3d62a4c10aaba964abfda3b6, type: 2}
+      wallStandSpacing: 24
+    stands:
+      curved: 1
+      maxCount: 4
+      rows: 7
+      rowDepth: 0.85
+      rowRise: 0.5
+      frontHeight: 1.6
+      gap: 4
+      lead: 0
+      minLength: 25
+      maxLength: 80
+      aisleSpacing: 16
+      crowd: 0.5
+      roof: 1
+      bayWidth: 7
+      structure: {fileID: 2100000, guid: a026d08a6ed5a4776a90160d9a0c93ce, type: 2}
+      seat: {fileID: 2100000, guid: 80653d2a09a5e4aecb440c3779b13817, type: 2}
+      skin: {fileID: 2100000, guid: d995cac7120aa4b25962029aa8a93991, type: 2}
+      membrane: {fileID: 2100000, guid: 12cb0b2422def41e9801d9bdab29c444, type: 2}
+      steel: {fileID: 2100000, guid: cbf7822a712b14b27a0409c0b465ed63, type: 2}
+      fascia: {fileID: 2100000, guid: c00ba00c1ccec4fa88ab2b000eb9db64, type: 2}
+      crowdColours:
+      - {fileID: 2100000, guid: eedd9f20ab74945b3a1aaa2cc885c8cf, type: 2}
+      - {fileID: 2100000, guid: 9597a694ed83140dbbc907c4e475703c, type: 2}
+      - {fileID: 2100000, guid: 9c45a9eea54c44f38bebab58971bb10e, type: 2}
+      - {fileID: 2100000, guid: c3b57f738e7ab4070b0732645786766d, type: 2}
+      - {fileID: 2100000, guid: bdfeaccc646474ae8a7c03e0039d28a1, type: 2}
+      module: {fileID: 919132149155446097, guid: 041076d33f6c04333ad9666c3dd37cfa, type: 3}
+      end: {fileID: 919132149155446097, guid: f973efe0c8af6409685b72b672e6f270, type: 3}
+      moduleWidth: 12
+    city:
+      enabled: 1
+      low:
+      - {fileID: 919132149155446097, guid: 8c4be26a0cd7f4aebbd462a82de97e63, type: 3}
+      - {fileID: 919132149155446097, guid: 22921250202b64ed9b7e37f4ce621536, type: 3}
+      - {fileID: 919132149155446097, guid: 7c162fe44369d406784f97deb50a1a6e, type: 3}
+      mid:
+      - {fileID: 919132149155446097, guid: 8c4be26a0cd7f4aebbd462a82de97e63, type: 3}
+      - {fileID: 919132149155446097, guid: d0c7efe6c42574e519fde5a1d5c61ef9, type: 3}
+      - {fileID: 919132149155446097, guid: 3caf8c0905f0f4745bf9ca3051aa3a0c, type: 3}
+      high:
+      - {fileID: 919132149155446097, guid: e95213d66ea8d4da491d9792e1184269, type: 3}
+      - {fileID: 919132149155446097, guid: b885c1d460f4d4b90832e700b6102f67, type: 3}
+      - {fileID: 919132149155446097, guid: f5dd526c6e1164d6abf0773426b2cd33, type: 3}
+      - {fileID: 919132149155446097, guid: d0c7efe6c42574e519fde5a1d5c61ef9, type: 3}
+      clearance: 235
+      midFrom: 285
+      highFrom: 365
+      lot: 46
+      density: 0.6
+      patchiness: 0.56
+      patchScale: 260
+      max: 260
+    fences:
+      enabled: 0
+      height: 3.2
+      postSpacing: 4
+      mesh: {fileID: 2100000, guid: 3a687eff1b5da483cab8d141aafa3c78, type: 2}
+      posts: {fileID: 2100000, guid: cbf7822a712b14b27a0409c0b465ed63, type: 2}
+    surroundings:
+      water: 0
+      waterLevel: -1.5
+      waterMaterial: {fileID: 2100000, guid: 024c355f6ace544eab01be1bf7986bde, type: 2}
+      waterSurface: 1
+      skyline:
+      - {fileID: 919132149155446097, guid: e95213d66ea8d4da491d9792e1184269, type: 3}
+      - {fileID: 919132149155446097, guid: b885c1d460f4d4b90832e700b6102f67, type: 3}
+      - {fileID: 919132149155446097, guid: f5dd526c6e1164d6abf0773426b2cd33, type: 3}
+      skylineCount: 0
+      yacht: {fileID: 919132149155446097, guid: dc8509c53dc454a779f59765d669c365, type: 3}
+      yachtCount: 0
+    atmosphere:
+      enabled: 0
+      sky: 4
+      sunAngles: {x: 42, y: -60, z: 0}
+      sunColour: {r: 0.72, g: 0.8, b: 1, a: 1}
+      sunIntensity: 0.58
+      fogColour: {r: 0.2, g: 0.25, b: 0.36, a: 1}
+      fogDensity: 0.0011
+      skyColour: {r: 0.16, g: 0.22, b: 0.36, a: 1}
+      ambientSky: {r: 0.36, g: 0.42, b: 0.6, a: 1}
+      ambientEquator: {r: 0.32, g: 0.36, b: 0.48, a: 1}
+      ambientGround: {r: 0.2, g: 0.21, b: 0.26, a: 1}
+      ambientIntensity: 1

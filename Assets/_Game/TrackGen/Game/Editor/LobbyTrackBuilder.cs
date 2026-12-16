@@ -18,6 +18,8 @@ namespace CarParty.TrackGen.Game.EditorTools
         const string AsphaltPath = MaterialsFolder + "/M_TrackGen_Asphalt.mat";
         const string MeadowBiomePath = "Assets/_Game/TrackGen/Biomes/Biome_Meadow.asset";
         const string PineBiomePath = "Assets/_Game/TrackGen/Biomes/Biome_PineHills.asset";
+        const string LobbyProps = "Assets/_Game/TrackGen/Prefabs/Lobby";
+        const string LobbyKitPath = "Assets/_Game/TrackGen/Biomes/Biome_LobbyKit.asset";
         const string LobbyArt = "Assets/_Game/Art/Lobby/";
         const string WorkshopPrefabs = "Assets/_Game/Prefabs/Party/Workshop/";
         const string DriftProps = "Assets/_Game/Art/Drift/Prefabs/Individual/";
@@ -175,8 +177,40 @@ namespace CarParty.TrackGen.Game.EditorTools
         {
             GulfNightKit.ApplyCircuit(definition);
             definition.pit.enabled = false;
+            definition.circuit = LobbyKit(definition.circuit);
+            // room for the town beyond the woods
+            definition.terrain.margin = 300f;
+            definition.terrain.resolution = HeightmapResolution._513; // it loads with the game: kept quick
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>The race tracks' circuit kit with a town scattered round it: villas at the wood's edge, flats behind, a few towers far off.</summary>
+        static TrackBiome LobbyKit(TrackBiome from)
+        {
+            var kit = AssetDatabase.LoadAssetAtPath<TrackBiome>(LobbyKitPath);
+            bool fresh = !kit;
+            if (fresh) kit = ScriptableObject.CreateInstance<TrackBiome>();
+            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(from), kit);
+            kit.name = "Biome_LobbyKit";
+            GameObject Building(string name) => LoadPrefab($"Assets/_Game/TrackGen/Biomes/GulfNight/Models/{name}.fbx");
+            var city = kit.venue.city;
+            city.enabled = true;
+            city.low = new[] { Building("GV_Villa"), Building("GV_Villa"), Building("GV_Villa"), Building("GV_Shops") };
+            city.mid = new[] { Building("GV_Block0"), Building("GV_Block1"), Building("GV_Hotel"), Building("GV_Block0") };
+            city.high = new[] { Building("GV_Block0"), Building("GV_Block1"), Building("GV_Tower2"), Building("GV_Hotel"), Building("GV_Tower0") };
+            city.clearance = 140f;
+            city.lot = 44f;
+            city.density = 0.42f;
+            // in loose knots, open country between them
+            city.patchiness = 0.47f;
+            city.patchScale = 130f;
+            city.midFrom = 225f;
+            city.highFrom = 275f;
+            city.max = 110;
+            if (fresh) AssetDatabase.CreateAsset(kit, LobbyKitPath);
+            EditorUtility.SetDirty(kit);
+            return kit;
         }
 
         static string Report(TrackDefinition definition, TrackBuildResult result)
@@ -279,6 +313,14 @@ namespace CarParty.TrackGen.Game.EditorTools
             SetObj(so, "concreteMaterial", LoadMat(LobbyArt + "LobbyGround_Concrete.mat") ?? LoadMat(MaterialsFolder + "/M_TrackGen_Concrete.mat"));
             SetObj(so, "driftAsphaltMaterial", LoadMat(LobbyArt + "LobbyGround_AsphaltWorn.mat") ?? LoadMat(AsphaltPath));
             SetObj(so, "pavingMaterial", LoadMat(LobbyArt + "LobbyGround_Paving.mat") ?? LoadMat(LobbyArt + "LobbyGround_Concrete.mat"));
+            SetObj(so, "pitFloorMaterial", Floor("M_Lobby_PitFloor", new Color(0.46f, 0.48f, 0.5f), new Color(0.53f, 0.54f, 0.55f), 0.72f, 6f, 0.6f, m => m.SetVector("_Lane", new Vector4(6f, 166f, 11.5f, 4.6f))));
+            SetObj(so, "driftFloorMaterial", Floor("M_Lobby_DriftFloor", new Color(0.25f, 0.265f, 0.295f), new Color(0.31f, 0.325f, 0.355f), 0.62f, 0f, 1f, m =>
+            {
+                // the two rings, from the yard's corner (TrackLobbySetup.RingSouth, RingNorth)
+                m.SetVector("_RingA", new Vector4(32f, 18f, 9.6f, 2.7f));
+                m.SetVector("_RingB", new Vector4(32f, 46f, 9.6f, 2.7f));
+            }));
+            SetObj(so, "plazaFloorMaterial", Floor("M_Lobby_PlazaFloor", new Color(0.62f, 0.61f, 0.58f), new Color(0.68f, 0.67f, 0.64f), 0.5f, 2f, 0f, null));
             SetObj(so, "showroomTileMaterial", LoadMat(LobbyArt + "LobbyGround_ShowroomTile.mat") ?? LoadMat(LobbyArt + "LobbyGround_Concrete.mat"));
             SetObj(so, "glassMaterial", LoadMat(LobbyArt + "LobbyGlass.mat"));
             SetObj(so, "glowMaterial", LoadMat(LobbyArt + "LobbyGarage_Glow.mat"));
@@ -311,27 +353,27 @@ namespace CarParty.TrackGen.Game.EditorTools
             SetObj(so, "pitGarage", LoadPrefab("Assets/_Game/TrackGen/Biomes/GulfNight/Models/GV_PitGarageLobby.fbx"));
             SetObj(so, "pitGarageEnd", LoadPrefab("Assets/_Game/TrackGen/Biomes/GulfNight/Models/GV_PitEnd.fbx"));
 
-            SetObj(so, "conePrefab", LoadPrefab(DriftProps + "TrafficCone.prefab"));
-            SetObj(so, "tireBarrierPrefab", LoadPrefab(DriftProps + "TireBarrier.prefab"));
-            SetObj(so, "floodlightPrefab", LoadPrefab(DriftProps + "Floodlight.prefab"));
-            SetObj(so, "serviceTentPrefab", LoadPrefab(DriftProps + "ServiceTent.prefab"));
-            SetObj(so, "flagBannerPrefab", LoadPrefab(DriftProps + "FlagBanner.prefab"));
-            SetObj(so, "toolChestPrefab", LoadPrefab(DriftProps + "ToolChest.prefab"));
-            SetObj(so, "tireRackPrefab", LoadPrefab(DriftProps + "TireRack.prefab"));
-            SetObj(so, "sponsorBarrierPrefab", LoadPrefab(DriftProps + "SponsorBarrier.prefab"));
-            SetObj(so, "grandstandPrefab", LoadPrefab(DriftProps + "Grandstand.prefab"));
-            SetObj(so, "containerPrefab", LoadPrefab(DriftProps + "Container.prefab"));
-            SetObj(so, "eventDisplayPrefab", LoadPrefab(DriftProps + "EventDisplay.prefab"));
-            SetObj(so, "crowdFencePrefab", LoadPrefab(DriftProps + "CrowdFence.prefab"));
-            SetObj(so, "generatorPrefab", LoadPrefab(DriftProps + "Generator.prefab"));
-            SetObj(so, "floorJackPrefab", LoadPrefab(DriftProps + "FloorJack.prefab"));
-            SetObj(so, "spareWheelPrefab", LoadPrefab(DriftProps + "SpareWheel.prefab"));
-            SetObj(so, "oilDrumPrefab", LoadPrefab(DriftProps + "OilDrum.prefab"));
-            SetObj(so, "cargoCratePrefab", LoadPrefab(DriftProps + "CargoCrate.prefab"));
-            SetObj(so, "flightCasePrefab", LoadPrefab(DriftProps + "FlightCase.prefab"));
-            SetObj(so, "palletPrefab", LoadPrefab(DriftProps + "Pallet.prefab"));
-            SetObj(so, "spectatorStandingPrefab", LoadPrefab(DriftProps + "SpectatorStanding.prefab"));
-            SetObj(so, "spectatorCheeringPrefab", LoadPrefab(DriftProps + "SpectatorCheering.prefab"));
+            SetObj(so, "conePrefab", Prop("TrafficCone"));
+            SetObj(so, "tireBarrierPrefab", Prop("TireBarrier"));
+            SetObj(so, "floodlightPrefab", Prop("Floodlight"));
+            SetObj(so, "serviceTentPrefab", Prop("ServiceTent"));
+            SetObj(so, "flagBannerPrefab", Prop("FlagBanner"));
+            SetObj(so, "toolChestPrefab", Prop("ToolChest"));
+            SetObj(so, "tireRackPrefab", Prop("TireRack"));
+            SetObj(so, "sponsorBarrierPrefab", Prop("SponsorBarrier"));
+            SetObj(so, "grandstandPrefab", Prop("Grandstand"));
+            SetObj(so, "containerPrefab", Prop("Container"));
+            SetObj(so, "eventDisplayPrefab", Prop("EventDisplay"));
+            SetObj(so, "crowdFencePrefab", Prop("CrowdFence"));
+            SetObj(so, "generatorPrefab", Prop("Generator"));
+            SetObj(so, "floorJackPrefab", Prop("FloorJack"));
+            SetObj(so, "spareWheelPrefab", Prop("SpareWheel"));
+            SetObj(so, "oilDrumPrefab", Prop("OilDrum"));
+            SetObj(so, "cargoCratePrefab", Prop("CargoCrate"));
+            SetObj(so, "flightCasePrefab", Prop("FlightCase"));
+            SetObj(so, "palletPrefab", Prop("Pallet"));
+            SetObj(so, "spectatorStandingPrefab", Prop("SpectatorStanding"));
+            SetObj(so, "spectatorCheeringPrefab", Prop("SpectatorCheering"));
 
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(setup);
@@ -427,6 +469,34 @@ namespace CarParty.TrackGen.Game.EditorTools
             mat.SetFloat("_Smoothness", 0.2f);
             AssetDatabase.CreateAsset(mat, path);
             return mat;
+        }
+
+        /// <summary>A yard's ground; made once, then the inspector's to change.</summary>
+        static Material Floor(string name, Color colour, Color alt, float sheen, float slab, float rubber, System.Action<Material> more)
+        {
+            string path = $"{MaterialsFolder}/{name}.mat";
+            var mat = LoadMat(path);
+            if (mat) return mat;
+            var shader = Shader.Find("CarParty/Lobby Ground");
+            if (!shader) throw new System.InvalidOperationException("CarParty/Lobby Ground is missing.");
+            mat = new Material(shader) { name = name };
+            mat.SetColor("_Color", colour);
+            mat.SetColor("_ColorAlt", alt);
+            mat.SetFloat("_Smoothness", sheen);
+            mat.SetFloat("_Slab", slab);
+            mat.SetFloat("_Rubber", rubber);
+            more?.Invoke(mat);
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        /// <summary>One of the drift props in one piece: thirty parts each, they were most of what the lobby drew.</summary>
+        static GameObject Prop(string name)
+        {
+            var prefab = LoadPrefab(DriftProps + name + ".prefab");
+            if (!prefab) return null;
+            EnsureFolder(LobbyProps);
+            return DriftTracks.OnePiece(prefab, LobbyProps, LobbyProps + "/LobbyProps.asset");
         }
 
         static Material LoadMat(string path) => AssetDatabase.LoadAssetAtPath<Material>(path);

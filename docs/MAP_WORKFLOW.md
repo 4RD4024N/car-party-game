@@ -1,0 +1,125 @@
+# Harita yapma ve yenileme yolu
+
+Bir haritayı baştan kuran ya da elden geçiren herkes (insan ya da ajan) bu sırayı izler. Çöl, Rize, Liman ve Havalimanı drift
+haritaları, bina pencereleri ve lobi bu yolla yapıldı; buradaki sayılar o işlerin ölçümüdür.
+
+| Soru | Dosya |
+|---|---|
+| Nasıl görünecek? | [ART_DIRECTION.md](ART_DIRECTION.md) |
+| Zemin nasıl sürülecek? | [SURFACES.md](SURFACES.md) |
+| Üretici nasıl çalışır? | [RaceTrackGenerator.md](RaceTrackGenerator.md), [CombatTrackGenerator.md](CombatTrackGenerator.md), [CityGenerator.md](CityGenerator.md) |
+| **İş hangi sırayla, neye dikkat ederek yapılır?** | **bu dosya** |
+
+**Kapsam:** yalnızca istenen harita. Yol üstünde başka haritada bir sorun görülürse söylenir, topluca düzeltmeye girişilmez.
+Kullanıcının isteği bu kurallardan önce gelir; çelişki varsa bir cümleyle söylenir ve istek yapılır.
+
+**Tek cümle:** önce ölç ve bak, ortak parçadan kur, oyuncunun gözünden kontrol et, yükünü ölç, sonra bitti de.
+
+## 1. Önce anla
+
+1. Haritayı kuran kodu, ayar dosyasını ve sahneyi oku. Elle mi yapılmış, üreticiyle mi?
+2. Hiçbir şeye dokunmadan **önce** kareleri al: kuşbakışı ve oyuncu kamerası. Sonra aynı açılardan karşılaştırılacak.
+3. Yükü ölç: üçgen, çizim çağrısı, kurulum süresi. Sorunun nerede olduğunu tahmin etme. (Binalar ağır sanılıyordu; asıl yük 12.900
+   üçgenlik lastik yığınlarıydı.)
+4. Oynanışın haritadan ne beklediğini bul: puan çizgisi, doğma yerleri, tetikler. Bunlar kaymamalı.
+
+## 2. Kurma ilkeleri
+
+**Ortak yerden al.** Yol, bariyer, kerb, arazi, tribün ve ağaç TrackGen'den gelir. Binalar tek settendir (`GulfNightKit`, `GV_*`):
+pencere tek shader'dan çizilir, orada yapılan düzeltme bütün haritalara yansır. Önce var olan prefab'a bakılır; yeni model yalnızca
+ihtiyaç duyulan şey projede hiç yoksa yapılır (uçak, terminal gibi) ve haritaya değil ortak sete eklenir.
+
+**Harita bir tariftir.** Sahneye elle dizmek yerine kodda kurulur (`DriftTracks.<Harita>.cs`, `LobbyTrackBuilder`), böylece yeniden
+kurulabilir. Pistin ve arazinin mesh'leri sahneye yazılmaz, yüklenirken kurulur; dekorun mesh'leri kendi asset'inde durur. Yeniden kurmadan önce sahnede elle yapılmış değişiklik var mı bakılır.
+
+**Aynı veri, tek kaynak.** Görünen ile sayılan aynı veriden gelir. Drift'te yol, puan bölgesi, yer boyası ve botlar aynı `DriftCourse`'u
+okur; boyanan yer ile puan veren yer ayrı hesaplanmaz.
+
+**Eğri olan eğri kalır.** Yol boyası, bordür ve şerit yolun eğrisinden üretilir. Düz kutuları yan yana dizip viraj yapılmaz.
+
+**Her haritanın bir fikri olur.** Tema bir cümleyle söylenebilmeli ve sürerken hissedilmeli: havalimanında hangarın içinden geçiş, limanda
+yarımada. Dekor yalnızca kenara serpilmez, yolun bakış yönüne yerleştirilir.
+
+**Atmosfer bütün olarak kurulur:** güneş açısı, ortam ışığı, sis ve gökyüzü (`DriftAtmosphere` + `SkyStyle`) birlikte ayarlanır. Gecede pencere
+ve lambalar düzensiz yanar, bant gibi sıralı değil.
+
+**Hareket eden bir şeyler olur:** inen uçak, dönen radar, dolaşan araç. Hareket `PortClock` saatinden hesaplanır; böylece bütün oyuncular aynı
+anı görür ve ağdan veri gitmez.
+
+**Uzak, uzakta kalır.** Ufuktaki şehir gevşek kümeler halindedir, aralarında gökyüzü görünür. Haritayı çepeçevre saran kule duvarı mekân hissini boğar.
+
+## 3. Sürülen yer
+
+Oyuncu en çok yere bakar; en çok emek oraya gider.
+
+- Yüzey temiz ve sakin: geniş ton geçişi, net derz, az leke. Parlaklık ölçülü.
+- Zeminler arasındaki sınır kerb, bordür ya da çizgiyle kapanır; beton çimene bıçak gibi kesilmez.
+- Boya bir şey anlatır: ok gidiş yönünü, numara yeri, damalı girişi gösterir. Lastik izi gerçekten kayılan yerdedir.
+- Lobi ve meydan gibi döşeli alanlar `CarParty/Lobby Ground`, bunların boyası `FloorPaint` ile yapılır. Yeni harita için yeni zemin
+  shader'ı yazılmaz, bunlara özellik eklenir.
+- Üst üste gelen düz yüzeyler aynı yükseklikte durmaz (titreşir): zemin, alan boyası, çizgi ve yazı ayrı katmanlardadır.
+- Sürülen her zemin türünü söyler (`SURFACES.md`).
+
+## 4. Performans
+
+Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçülür.
+
+| Ölçü | Elde edilen |
+|---|---|
+| En ağır bakışta üçgen | 0,6 milyon (Havalimanı) ile 1,6 milyon (Liman) arası |
+| Harita kurulumu (editörde) | Lobi 0,8 sn, Havalimanı 2,4 sn |
+| Lobi iç alanı, çizim | 2.115 → 600 |
+
+- **Çok parçalı eşya tek mesh'e toplanır** (`DriftTracks.OnePiece`, haritada `Bake`). Çarpışma kutuları olduğu gibi kalır. Yüzlerce küp yerine tek boya mesh'i.
+- **LOD üç kademelidir:** yakında Unity Mesh LOD, uzakta 1-3 materyalli hafif kopya, çok uzakta küçük eşya hiç çizilmez. Binada `FarLook.Add`.
+- **LOD, tanıtan şeyi yok etmez.** Viraj okunun turuncusu, bacanın kırmızısı, kulenin ışığı uzakta da kalır. Düz yüzlü basit model (konteyner) fazla
+  sadeleştirilince eğrilir; onda yalnızca materyaller birleştirilir.
+- Mesh LOD'lu nesne static batching'e girmez, kademelerini kaybeder.
+- Pahalı shader yakında çalışır, uzakta ortalamasına iner. Cam pikselinde arkadaki duvarın ışığı hesaplanmaz.
+- Bitki terrain üzerinden instancing ile çizilir. Gerçek ışık az ve gölgesizdir; lambaların çoğu yalnızca parlayan yüzeydir.
+- Süre ve sayı birkaç kez ölçülür: derlemeden hemen sonraki ilk ölçüm 3-4 kat yüksek çıkar. `UnityStats` yalnızca oyun görünümü yenilenince güncellenir.
+
+## 5. Bitti demeden önce
+
+**Gözle** (kareler editörde, oyun başlatılmadan):
+
+- [ ] Kareyi gerçekten açıp baktın mı? Dosyanın saati yeni mi? Derleme sürerken alınan kare eski kodu gösterir.
+- [ ] Oyuncu kamerasından (arabanın 8 m arkası, 3,4 m yukarısı) yol, hedef ve viraj okunuyor mu?
+- [ ] Önceki kareyle yan yana: kaybolan, havada duran, yola taşan, üst üste binen bir şey var mı?
+- [ ] Yakınlaştırıp uzaktaki nesnelere de baktın mı? LOD hataları orada görünür.
+- [ ] Gündüz ve gece, varsa ikisi de.
+
+**Ölçerek:**
+
+- [ ] Yolun yüksekliği ile modun çizgisi aynı mı? (Çizgi aynı adımla örneklenmeli: `Line3(3f)`.)
+- [ ] Yol boyunca iki yana ışın: bariyerde boşluk var mı? Doğma yerlerinde çakışma var mı?
+- [ ] Sahnelerde eksik script, materyal ya da mesh var mı?
+- [ ] Çarpması gereken eşyanın çarpışma kutusu var mı? (Lobinin konilerinde hiç yoktu, araba içlerinden geçiyordu.)
+- [ ] EditMode testleri geçiyor mu? Yeni bir kural geldiyse (puan bölgesi, hareket döngüsü) testi de eklendi mi?
+- [ ] Yük önceki ölçümden kötü değil mi?
+
+**Oyun başlatılmaz, PlayMode testi çalıştırılmaz** (bilgisayarın belleği yetmiyor). Yalnızca sürerek anlaşılacaklar (his, FPS, titreşim, botlar)
+kullanıcıya madde madde yazılır ve denenmediği açıkça söylenir.
+
+## 6. Silme ve değiştirme
+
+- Eski harita, yenisi kurulup doğrulandıktan ve kullanıcı istedikten sonra silinir.
+- Yeni harita eskisinden parça alıyorsa önce o parçalar ayrı prefab'a çıkarılır (`TrackGen/Tracks/Parts`), yeni harita onlardan yeniden kurulup
+  karşılaştırılır, sonra eski silinir.
+- Silinecek dosyanın kullanılmadığı bağımlılık listesiyle **ve** koddaki adlarla kontrol edilir. Genel amaçlı prefab ve doku kütüphanesi "şu an
+  kullanılmıyor" diye silinmez.
+- Riskli toplu işlemden önce yedek alınır ve yedeğin birebir aynı olduğu doğrulanır.
+- Ortak mesh dosyasını baştan yazan kurucu, ona bağlı sahneleri koparır. Var olan mesh yerinde güncellenir, kimliği korunur.
+
+## 7. Commit
+
+- Kullanıcı istemeden commit ve push yapılmaz. "Pushla" `main` demektir.
+- Yalnızca bu işin dosyaları, adıyla eklenir. Unity'nin kendi yeniden kaydettiği sahne, materyal ve `.meta` dosyaları ile kullanıcının dosyaları dışarıda
+  kalır. `Playground.unity` gibi karışık dosyaya yalnızca ilgili satırlar girer.
+- Push'tan önce: `main` ilerlemiş mi, commit'teki bütün kimlikler (guid) commit'in içinde ya da `main`'de var mı, silinene bağlı kalan var mı? Yalnızca bu
+  bilgisayarda üretilmiş bir kimliğe bağlanan materyal başkasında dokusuz kalır.
+
+## 8. Kullanıcıya rapor
+
+Önce sonuç, sonra ne değişti, sonra oyunda bakılacaklar. Önce/sonra karesi gönderilir. Denenmeyen şey denenmiş gibi yazılmaz; yolda bulunan hata ve verilen
+karar (açılan viraj, değişen puan alanı) gizlenmez.

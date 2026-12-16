@@ -188,6 +188,12 @@ MonoBehaviour:
     tyreRadius: 0.32
     tyreStack: 3
     tyreRows: 2
+    tyresAtCorners: 0
+    tyreMinTurn: 25
+    tyreLead: 14
+    tyreTrail: 24
+    apexTyres: 10
+    paintBlock: 0
     armcoHeight: 0.8
     armcoPostSpacing: 4
     concreteHeight: 1
@@ -210,7 +216,7 @@ MonoBehaviour:
       blend: 16
       sink: 0.14
       yaw: 0
-    margin: 240
+    margin: 300
     resolution: 513
     platform: 4
     blend: 60
@@ -238,7 +244,7 @@ MonoBehaviour:
     bridgeAbove: 2.5
     pierSpacing: 14
   biome: {fileID: 11400000, guid: 72b30c92bc18b4f6690e710bfdb2875c, type: 2}
-  circuit: {fileID: 11400000, guid: b4997ba9792d743849553468b0807679, type: 2}
+  circuit: {fileID: 11400000, guid: 2f262be7a3c304b70afbe1f5224e4026, type: 2}
   trackside:
     enabled: 1
     grandstandBelowSpeed: 28
@@ -267,6 +273,7 @@ MonoBehaviour:
     marbles: 1
     gravelSpill: 1
     dirtTracks: 1
+    driftArcs: 0
     intensity: 0.45
     lift: 0.02
     chicaneCones: 1

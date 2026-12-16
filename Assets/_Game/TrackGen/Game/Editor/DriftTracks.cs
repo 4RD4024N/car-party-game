@@ -63,7 +63,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             public virtual float? Floor(Dresser on, Vector3 at) => null;
         }
 
-        static readonly Map[] Maps = { new Desert(), new Rize(), new Port() };
+        static readonly Map[] Maps = { new Desert(), new Rize(), new Port(), new Airport() };
 
         static Map Find(string key) => Maps.First(m => m.Key == key);
 
@@ -75,6 +75,9 @@ namespace CarParty.TrackGen.Game.EditorTools
 
         [MenuItem("Car Party/Drift Generator/Rebuild Port (Konteyner Limanı)")]
         static void BuildPort() => BuildMenu("Port");
+
+        [MenuItem("Car Party/Drift Generator/Rebuild Airport (Uluslararası Havalimanı)")]
+        static void BuildAirport() => BuildMenu("Airport");
 
         static void BuildMenu(string key)
         {
@@ -537,56 +540,12 @@ namespace CarParty.TrackGen.Game.EditorTools
             /// </summary>
             GameObject OnePiece(GameObject prefab, Transform parent)
             {
-                if (!baked.TryGetValue(prefab, out var look)) baked[prefab] = look = Bake(prefab);
+                if (!baked.TryGetValue(prefab, out var look)) baked[prefab] = look = Bake(prefab, map.PropsPath);
                 var go = new GameObject(prefab.name);
                 go.transform.SetParent(parent, false);
                 go.AddComponent<MeshFilter>().sharedMesh = look.mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterials = look.materials;
                 return go;
-            }
-
-            (Mesh mesh, Material[] materials) Bake(GameObject prefab)
-            {
-                var far = new HashSet<Renderer>();
-                foreach (var group in prefab.GetComponentsInChildren<LODGroup>(true))
-                    foreach (var lod in group.GetLODs().Skip(1))
-                        far.UnionWith(lod.renderers);
-                var parts = new Dictionary<Material, List<CombineInstance>>();
-                var toRoot = prefab.transform.worldToLocalMatrix;
-                foreach (var part in prefab.GetComponentsInChildren<MeshRenderer>())
-                {
-                    var mesh = part.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
-                    if (!mesh || !part.enabled || far.Contains(part)) continue;
-                    var materials = part.sharedMaterials;
-                    for (int i = 0; i < mesh.subMeshCount && materials.Length > 0; i++)
-                    {
-                        var material = materials[Mathf.Min(i, materials.Length - 1)];
-                        // blanked lettering is an empty mesh: combined, its submesh vanishes and the materials after it shift
-                        if (!material || mesh.GetIndexCount(i) == 0) continue;
-                        // a palette model straight from its file still wears the importer's plain white
-                        if (material.name == "Lit") material = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Arenas/Palette_Track.mat");
-                        if (!parts.TryGetValue(material, out var list)) parts[material] = list = new List<CombineInstance>();
-                        list.Add(new CombineInstance { mesh = mesh, subMeshIndex = i, transform = toRoot * part.transform.localToWorldMatrix });
-                    }
-                }
-                var pieces = new List<CombineInstance>();
-                foreach (var list in parts.Values)
-                {
-                    var piece = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-                    piece.CombineMeshes(list.ToArray(), true, true);
-                    pieces.Add(new CombineInstance { mesh = piece });
-                }
-                // chosen before combining: changing it on a filled mesh empties its triangles
-                var whole = new Mesh
-                {
-                    name = prefab.name,
-                    indexFormat = pieces.Sum(p => p.mesh.vertexCount) < 65536 ? UnityEngine.Rendering.IndexFormat.UInt16 : UnityEngine.Rendering.IndexFormat.UInt32,
-                };
-                whole.CombineMeshes(pieces.ToArray(), false, false);
-                foreach (var piece in pieces) Object.DestroyImmediate(piece.mesh);
-                whole.RecalculateBounds();
-                AssetDatabase.AddObjectToAsset(whole, map.PropsPath);
-                return (whole, parts.Keys.ToArray());
             }
 
             public Transform Group(string name, Transform parent = null)

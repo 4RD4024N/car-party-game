@@ -30,16 +30,16 @@ namespace CarParty.Tests
             Assert.GreaterOrEqual(index, 0);
             var mode = (DriftMode)manager.Modes[index];
             typeof(DriftMode).GetField("onlyMap", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .SetValue(mode, "Map_Drift_Port");
-            Assert.AreEqual("Map_Drift_Port", mode.MapScene);
+                .SetValue(mode, "Map_Drift_Gen_Port");
+            Assert.AreEqual("Map_Drift_Gen_Port", mode.MapScene);
             manager.SelectMode(index);
             player.ToggleReady();
             yield return Wait.Until(() => player.IsReady, 2f, "ready");
             manager.RequestStartMatch();
             yield return Wait.Until(() => manager.State == GameState.Playing, 30f, "drift round");
 
-            Assert.IsTrue(SceneManager.GetSceneByName("Map_Drift_Port").isLoaded);
-            Assert.IsTrue(MapLinks.IsReady("Map_Drift_Port"));
+            Assert.IsTrue(SceneManager.GetSceneByName("Map_Drift_Gen_Port").isLoaded);
+            Assert.IsTrue(MapLinks.IsReady("Map_Drift_Gen_Port"));
             Assert.IsTrue(mode.OnCourse(player.transform.position), "the player starts on the authored course");
             Physics.SyncTransforms();
             for (int slot = 0; slot < 8; slot++)

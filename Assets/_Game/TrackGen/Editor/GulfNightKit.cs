@@ -26,6 +26,8 @@ namespace CarParty.TrackGen.EditorTools
             "GV_Palm0", "GV_Palm1", "GV_Palm2", "GV_Shrub", "GV_Tower0", "GV_Tower1", "GV_Tower2", "GV_Yacht",
             "GV_PitBox", "GV_PitGantry", "GV_Block0", "GV_Block1", "GV_Shops", "GV_Hotel", "GV_Villa",
             "GV_Factory", "GV_Mill", "GV_Tank", "GV_Stack", "GV_PipeRack", "GV_Silos", "GV_Plant",
+            "GV_AirlinerA", "GV_AirlinerB", "GV_AirlinerC", "GV_TerminalHall", "GV_TerminalWing", "GV_JetBridge", "GV_ControlTower",
+            "GV_HangarOpen", "GV_HangarShut", "GV_FuelTruck", "GV_AirStairs", "GV_BagTrain", "GV_ApronBus", "GV_PushTug",
         };
 
         /// <summary>The town's and the works' buildings, every map's: their walls are <see cref="Facades"/>.</summary>
@@ -33,6 +35,8 @@ namespace CarParty.TrackGen.EditorTools
         {
             "GV_Tower0", "GV_Tower1", "GV_Tower2", "GV_Block0", "GV_Block1", "GV_Shops", "GV_Hotel", "GV_Villa",
             "GV_Factory", "GV_Mill", "GV_Tank", "GV_Stack", "GV_PipeRack", "GV_Silos", "GV_Plant",
+            "GV_AirlinerA", "GV_AirlinerB", "GV_AirlinerC", "GV_TerminalHall", "GV_TerminalWing", "GV_JetBridge", "GV_ControlTower",
+            "GV_HangarOpen", "GV_HangarShut", "GV_FuelTruck", "GV_AirStairs", "GV_BagTrain", "GV_ApronBus", "GV_PushTug",
         };
 
         /// <summary>A wall with windows (CarParty/Building Facade): one material per kind of building, shared by every map.</summary>
@@ -64,6 +68,10 @@ namespace CarParty.TrackGen.EditorTools
             ["GV_Shopfront"] = new() { wall = "4A4F58", band = "343941", bandHeight = 0.06f, smoothness = 0.35f, frame = "3A3F47", glass = "8FB0B4",
                 cell = new(4.2f, 4f), opening = new(0.86f, 0.74f), raise = -0.06f, reveal = 0.18f, panes = new(3f, 1f), mirror = 0.12f, depth = 7f, office = 0.15f,
                 blinds = 0.08f, litDay = 0.6f, litNight = 0.95f, glow = 1.8f },
+            // an airport's halls: floor to ceiling glass, lit right through
+            ["GV_FacadeTerminal"] = new() { wall = "DDE1E4", band = "C3CACF", bandHeight = 0.05f, smoothness = 0.4f, stain = 0.03f, frame = "EEF1F2", glass = "86AEB8",
+                cell = new(3f, 5.2f), opening = new(0.95f, 0.93f), raise = 0.01f, reveal = 0.12f, frameWidth = 0.1f, panes = new(1f, 2f), mirror = 0.14f, bays = 4f, depth = 12f,
+                office = 0f, blinds = 0f, litDay = 0.75f, litNight = 1.3f, glow = 1.5f },
             // works
             ["GV_FacadeBrick"] = new() { wall = "A5573D", band = "8A4631", bandHeight = 0.07f, smoothness = 0.12f, stain = 0.6f, frame = "4B5A5E", glass = "7E938F",
                 cell = new(3.4f, 3.9f), opening = new(0.6f, 0.62f), reveal = 0.34f, frameWidth = 0.06f, panes = new(4f, 3f), mirror = 0.1f, bays = 4f, depth = 10f, office = 0.7f,

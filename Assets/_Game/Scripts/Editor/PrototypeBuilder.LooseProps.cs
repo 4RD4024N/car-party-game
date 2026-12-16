@@ -18,7 +18,6 @@ namespace CarParty.EditorTools
         /// <summary>Maps that get loose things: those that had none, not the dyno, tiny hexagon or a preview</summary>
         static readonly string[] LoosePropMaps =
         {
-            "Map_Drift_Canyon", "Map_Drift_Pass", "Map_Drift_Port", "Map_Drift_Airfield",
             "Map_Hill_01", "Map_Hill_02", "Map_Hill_03", "Map_Hill_04",
             "Map_Park_Cinema", "Map_Park_Stop", "Map_Parking", "Map_Cops_Prison",
             "Map_Bomb_Fisekhane",

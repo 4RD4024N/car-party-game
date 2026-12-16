@@ -17,7 +17,7 @@ namespace CarParty.Modes
         [SerializeField] Vector2 halfSize = new(152f, 118f);
         [SerializeField] float courseWidth = 18f;
         [SerializeField] float zoneRadius = 9f;
-        [Tooltip("Always this map (its scene's name, e.g. Map_Drift_Airfield), to try one out; empty: another each time.")]
+        [Tooltip("Always this map (its scene's name, e.g. Map_Drift_Gen_Airport), to try one out; empty: another each time.")]
         [SerializeField] string onlyMap = string.Empty;
 
         // closed Catmull-Rom control points from the park's middle, driven in order
@@ -30,7 +30,7 @@ namespace CarParty.Modes
         };
 
         // a drift map scene brings its own course (DriftCourses); without one, the park's Controls
-        DriftCourse Course => HasMapSceneSet ? DriftCourses.ForScene(MapScene) ?? DriftCourses.Port : null;
+        DriftCourse Course => HasMapSceneSet ? DriftCourses.ForScene(MapScene) ?? DriftCourses.Harbour : null;
         float ActiveCourseWidth => Course?.Width ?? courseWidth;
         float ActiveZoneRadius => Course?.ZoneRadius ?? zoneRadius;
         float ActiveStartDistance => Course?.StartDistance ?? 120f;
@@ -81,13 +81,10 @@ namespace CarParty.Modes
         public override bool AllowsMutators => false;
         static readonly Dictionary<string, string> MapNames = new()
         {
-            { DriftCourses.PortScene, "Liman" },
-            { DriftCourses.CanyonScene, "Kızıl Kanyon" },
-            { DriftCourses.PassScene, Fx.DriftTeaDrizzle.MapName },
-            { DriftAirCourse.SceneName, "Terk Edilmiş Havalimanı" },
             { DriftCourses.DesertScene, "Kızıl Çöl" },
             { DriftCourses.RizeScene, "Rize Çay Vadisi" },
             { DriftCourses.HarbourScene, "Konteyner Limanı" },
+            { DriftCourses.AirportScene, "Uluslararası Havalimanı" },
         };
 
         public string MapName
@@ -135,7 +132,7 @@ namespace CarParty.Modes
             if (!HasMapSceneSet) return 0;
             // a map that stays up keeps its time of day
             if (MapShown && SceneIndexFor(MapChoice) == option) return MapChoice;
-            var course = DriftCourses.ForScene(MapSceneAt(option)) ?? DriftCourses.Port;
+            var course = DriftCourses.ForScene(MapSceneAt(option)) ?? DriftCourses.Harbour;
             bool night = course.HasNight && UnityEngine.Random.value < 0.5f;
             return option + (night ? Mathf.Max(1, MapSceneCount) : 0);
         }
