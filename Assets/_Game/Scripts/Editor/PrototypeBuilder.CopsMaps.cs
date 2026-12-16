@@ -12,7 +12,7 @@ namespace CarParty.EditorTools
     // an unbuilt scene stays off the list, since a missing scene fails to load
     public static partial class PrototypeBuilder
     {
-        static readonly string[] CopsScenes = { "Map_City", CopsCappSceneName, CopsWestScene, CopsPrisonScene };
+        static readonly string[] CopsScenes = { "Map_City", CopsWestScene, CopsPrisonScene };
 
         /// <summary>scenes the city map generator made (Map_Cops_Gen_*), after the modelled maps</summary>
         public const string GeneratedCopsPrefix = "Map_Cops_Gen_";
@@ -31,7 +31,6 @@ namespace CarParty.EditorTools
 
         public static void BuildCopsMapsIfOutOfDate()
         {
-            Try("cops kapadokya", BuildCopsCappIfOutOfDate);
             Try("cops west", BuildCopsWestIfOutOfDate);
             Try("cops prison", BuildCopsPrisonIfOutOfDate);
             RegisterCopsMaps();

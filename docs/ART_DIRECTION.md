@@ -107,7 +107,7 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 Bunlar başlangıç değerleridir. Karanlığı oynanışın parçası olan modlar (gece avı) ve temalı haritalar kendi ışığını kullanır.
 
 Her haritanın üstüne `Fx.MapLook` ortak bir katman kurar (sahibinin kararı, 2026-12-15); haritaya ayrıca eklenmez:
-alçakta duran sis ve ufuk pusu (`Map Haze`), haritanın çevresinde havanın renginde düz yüzlü uzak sırtlar, haritanın tamamını
+alçakta duran sis ve ufuk pusu (`Map Haze`), haritanın çevresinde güneşle aydınlanan köşeli uzak dağlar (eteği çimen, kaya katmanlı, en yüksek tepeleri hafif karlı; çölde kar yok), haritanın tamamını
 kapsayan tek yansıma probu, duvar ve kaya dibinde toz bandı, dik yüzeylerde ve arabada kenar ışığı, gece küçük lambaların altında
 gölgesiz nokta ışığı (koni yok) ve düz boyalı suya `Map Water` (kalın kıyı köpüğü ve kıyıya yürüyen ince köpük çizgileri,
 `_ShoreLines`; gökyüzü yansıması saatle değişir). Çim zemine kameranın çevresinde kısa çim öbekleri `Fx.MapGrass`

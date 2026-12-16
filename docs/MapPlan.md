@@ -36,7 +36,7 @@ The status column uses these labels:
 | 17 | TRON | Sanal Izgara (K), Derin Okyanus Çukuru (N), Retrowave Gün Batımı (N), Aurora Taş Çemberi (N) | code |
 | 18 | GECE AVI | Lanetli Köy (K, one corner changed), Gece Hayvanat Bahçesi (N), Dev Mantar Ormanı (N), Sular Altındaki Kasaba (N) | code |
 | 19 | TRAFİKTE SAKLAMBAÇ | Merkez Şehir (K), İstanbul Mahallesi (N), Banliyö (N), Neon Tokyo (N) | code (TrafficCity presets) |
-| 20 | HIRSIZ POLİS | Kıyı Şehri (K, = Map_City), Kapadokya (N), Altına Hücum Kasabası (N), Hapishane Adası (N) | scenes |
+| 20 | HIRSIZ POLİS | Kıyı Şehri (K, = Map_City), Kapadokya (kaldırıldı 2026-12-16), Altına Hücum Kasabası (N), Hapishane Adası (N) | scenes |
 | 21 | PARK USTASI | AVM Otoparkı (K), Açık Hava Sineması (N), Otoyol Dinlenme Tesisi (N) | scenes |
 | 22 | DYNO | Motorsport Atölyesi (K), Mahalle Sanayisi (N), Ar-Ge Laboratuvarı (N), Yeraltı Tuning Garajı (N) | Atölye: scenes by player count; the other three built in code |
 | 23 | AKROBASİ YARIŞI | Gökyüzü Pisti (K), Aquapark Kaydırakları (T of Duvar Ustası), Saat Kulesi (T of Spiral Kule), Rüzgâr Santrali (T of Uçuş Hattı), Mini Bahçe (T of Yılan Yolu) | code |
@@ -1351,7 +1351,7 @@ KillVolume; water uses Soaked.
 **1. Kıyı Şehri (K)**
 - **Layout:** Map_City: stream, canal, sea.
 
-**2. Kapadokya (N)**
+**2. Kapadokya (N), kaldırıldı 2026-12-16**
 - **Theme / mood:** fairy chimneys and cave houses at sunrise, hot-air balloons in the sky.
 - **Layout:**
   - Twisting valleys between chimneys.

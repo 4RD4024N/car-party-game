@@ -1,4 +1,4 @@
-// hot brake disc behind the spokes (Cars.BrakeGlow): an additive ring, dark red when warm, orange to yellow when hot
+// hot brake disc (Cars.BrakeGlow): an additive ring on the wheel's own disc, or a stand-in behind the spokes; dark red when warm, orange to yellow when hot
 Shader "Hidden/CarParty/Brake Glow"
 {
     Properties
@@ -14,6 +14,8 @@ Shader "Hidden/CarParty/Brake Glow"
             Tags { "LightMode" = "UniversalForward" }
             Blend One One
             ZWrite Off
+            // drawn on the wheel's own disc faces: pulled a hair forward so it wins over the surface it lies on
+            Offset -1, -1
             Cull Off
             HLSLPROGRAM
             #pragma vertex Vert

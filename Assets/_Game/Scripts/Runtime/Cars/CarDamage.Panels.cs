@@ -17,8 +17,9 @@ namespace CarParty.Cars
         const float PieceLife = 25f;     // s a piece lies about before it sinks away
         const int MaxPieces = 24;        // in the world at once, the oldest go first
         const float BareInset = 0.03f;   // m the bare body under a lost panel sits in
-        const float WheelLimit = 0.6f;   // dent depth (m, summed) at a corner that takes its wheel off
-        const float WheelHit = 0.14f;    // m: lighter dents never loosen a wheel
+        // a wheel takes about four full-speed hits on its corner (one dent is 0.05-0.3 m); was 0.6, wheels went too soon
+        const float WheelLimit = 1.2f;   // dent depth (m, summed) at a corner that takes its wheel off
+        const float WheelHit = 0.2f;     // m (a hit at about 60 km/h): lighter dents never loosen a wheel
         const float GlassWear = 2.5f;    // "glass" rule: pieces come off this many times sooner
         const int MostWheelsLost = 2;    // past this the car could not move at all
 

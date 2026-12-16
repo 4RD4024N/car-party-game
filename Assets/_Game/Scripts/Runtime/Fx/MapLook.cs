@@ -163,6 +163,7 @@ namespace CarParty.Fx
             Shader.SetGlobalColor(DustColourId, dust);
             // leaves (Map Foliage) move under an open sky, a touch more in the dark and grey ones
             Shader.SetGlobalFloat(WindId, !Open(style) ? 0f : style is SkyStyle.Night or SkyStyle.Overcast ? 1.2f : 1f);
+            HorizonAmbient();
         }
 
         void Clear()
@@ -281,23 +282,28 @@ namespace CarParty.Fx
             var shader = Shader.Find("Hidden/CarParty/Map Horizon");
             if (!shader) return;
             Color fog = RenderSettings.fogColor;
-            Color sky = RenderSettings.ambientSkyColor;
-            Color land = RenderSettings.ambientGroundColor;
-            var farTone = Color.Lerp(fog, Color.Lerp(sky, fog, 0.4f) * 0.85f, 0.4f);
-            var nearTone = Color.Lerp(fog, land * 1.3f + fog * 0.25f, 0.5f);
-            if (Style == SkyStyle.Night) { farTone *= 0.6f; nearTone *= 0.5f; }
+            bool arid = MapSky.IsAridMap(key), cold = MapSky.IsColdMap(key);
+            // rock, grass at the foot (alpha: how much of it), snow line as a share of the ring's highest peak
+            Color rock = arid ? new Color(0.72f, 0.5f, 0.35f) : cold ? new Color(0.44f, 0.48f, 0.56f) : new Color(0.47f, 0.47f, 0.5f);
+            Color foot = arid ? new Color(0.66f, 0.52f, 0.36f, 0.5f) : cold ? new Color(0.52f, 0.58f, 0.62f, 0.4f) : new Color(0.33f, 0.47f, 0.28f, 1f);
+            float snowLine = arid ? 9f : cold ? 0.5f : 0.74f;
 
             var go = new GameObject("MapHorizon") { hideFlags = HideFlags.DontSave };
             go.transform.position = new Vector3(bounds.center.x, groundY - 25f, bounds.center.z);
             var mesh = new Mesh { name = "MapHorizon", hideFlags = HideFlags.DontSave };
             var verts = new List<Vector3>();
+            var normals = new List<Vector3>();
             var cols = new List<Color>();
+            var uvs = new List<Vector2>();
             var tris = new List<int>();
-            Ridges(verts, cols, tris, radius, radius * 0.07f, radius * 0.2f, 96, farTone, 3.1f);
-            Ridges(verts, cols, tris, radius * 0.8f, radius * 0.03f, radius * 0.11f, 120, nearTone, 8.7f);
+            // alpha of the colour is the air in front: the far ring fades more into the haze than the near one
+            Ridges(verts, normals, cols, uvs, tris, radius, radius * 0.07f, radius * 0.2f, 96, 0.5f, 3.1f);
+            Ridges(verts, normals, cols, uvs, tris, radius * 0.8f, radius * 0.03f, radius * 0.11f, 120, 0.3f, 8.7f);
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
             mesh.SetColors(cols);
+            mesh.SetUVs(0, uvs);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -305,6 +311,11 @@ namespace CarParty.Fx
             horizonMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
             horizonMaterial.SetColor("_HorizonFog", fog);
             horizonMaterial.SetFloat("_FootHeight", radius * 0.09f);
+            horizonMaterial.SetColor("_Rock", rock);
+            horizonMaterial.SetColor("_Foot", foot);
+            horizonMaterial.SetColor("_Snow", cold ? new Color(0.92f, 0.95f, 1f) : new Color(0.95f, 0.96f, 0.98f));
+            horizonMaterial.SetFloat("_SnowLine", snowLine);
+            HorizonAmbient();
             r.sharedMaterial = horizonMaterial;
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
@@ -313,33 +324,100 @@ namespace CarParty.Fx
             made.Add(go);
         }
 
-        // one ring of flat-faced peaks: a ridge line from layered noise, each span two triangles from the foot
-        static void Ridges(List<Vector3> verts, List<Color> cols, List<int> tris, float radius, float low, float high, int count, Color tone, float seed)
+        // the horizon is lit by the sun (Map Horizon reads the main light); the sky's share comes from here, darker at night
+        void HorizonAmbient()
         {
-            var tops = new Vector3[count];
+            if (!horizonMaterial) return;
+            Color air = Color.Lerp(RenderSettings.ambientSkyColor, RenderSettings.ambientGroundColor, 0.35f);
+            Color ambient = Color.Lerp(RenderSettings.fogColor * 0.55f, air, 0.5f);
+            if (Style == SkyStyle.Night) ambient *= 0.6f;
+            ambient.a = 1f;
+            horizonMaterial.SetColor("_Ambient", ambient);
+        }
+
+        const int RidgeRows = 4;
+
+        static float Hash(int a, int b, float seed) => Mathf.Repeat(Mathf.Sin(a * 12.9898f + b * 78.233f + seed * 37.719f) * 43758.5453f, 1f);
+
+        // one ring of faceted mountains: a ridge line from layered noise, the slope down to the foot leaning towards the map,
+        // broken into jittered flat faces. Colour: a per-face tint, alpha the haze in front; uv.x the height over the ring's highest peak
+        static void Ridges(List<Vector3> verts, List<Vector3> normals, List<Color> cols, List<Vector2> uvs, List<int> tris,
+            float radius, float low, float high, int count, float haze, float seed)
+        {
+            var heights = new float[count];
+            var radii = new float[count];
+            float maxH = 0f;
             for (int i = 0; i < count; i++)
             {
                 float a = i * Mathf.PI * 2f / count;
                 float n = Mathf.PerlinNoise(seed + Mathf.Cos(a) * 2.2f, seed + Mathf.Sin(a) * 2.2f) * 0.7f
                           + Mathf.PerlinNoise(seed * 2f + Mathf.Cos(a) * 7f, Mathf.Sin(a) * 7f) * 0.3f;
-                float h = Mathf.Lerp(low, high, Mathf.SmoothStep(0f, 1f, n));
-                float r = radius * (1f + (Mathf.PerlinNoise(seed + i * 0.37f, 1.3f) - 0.5f) * 0.08f);
-                tops[i] = new Vector3(Mathf.Cos(a) * r, h, Mathf.Sin(a) * r);
+                // every other column a notch lower so the line reads as peaks, not a wall
+                float h = Mathf.Lerp(low, high, Mathf.SmoothStep(0f, 1f, n)) * (i % 2 == 0 ? 1f : 0.82f + Hash(i, 7, seed) * 0.1f);
+                heights[i] = h;
+                radii[i] = radius * (1f + (Mathf.PerlinNoise(seed + i * 0.37f, 1.3f) - 0.5f) * 0.08f);
+                maxH = Mathf.Max(maxH, h);
             }
+
+            var grid = new Vector3[count, RidgeRows + 1];
+            float step = Mathf.PI * 2f / count;
+            for (int i = 0; i < count; i++)
+                for (int k = 0; k <= RidgeRows; k++)
+                {
+                    float t = (float)k / RidgeRows;
+                    float h = heights[i];
+                    float depth = h * 1.6f;
+                    float y = h * Mathf.Pow(t, 1.25f);
+                    float r = radii[i] - depth * (1f - t);
+                    float a = i * step;
+                    if (k > 0 && k < RidgeRows)
+                    {
+                        y += (Hash(i, k, seed) - 0.5f) * h * 0.14f;
+                        r += (Hash(i, k + 11, seed) - 0.5f) * depth * 0.2f;
+                        a += (Hash(i, k + 23, seed) - 0.5f) * step * 0.4f;
+                    }
+                    grid[i, k] = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+                }
+
+            void Face(Vector3 a, Vector3 b, Vector3 c, float tint)
+            {
+                var normal = Vector3.Cross(b - a, c - a).normalized;
+                var centre = (a + b + c) / 3f;
+                // lit side faces the map
+                if (Vector3.Dot(normal, new Vector3(-centre.x, 0f, -centre.z)) < 0f)
+                {
+                    (b, c) = (c, b);
+                    normal = -normal;
+                }
+                var colour = new Color(tint, tint, tint, haze);
+                int v = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c);
+                for (int j = 0; j < 3; j++) { normals.Add(normal); cols.Add(colour); }
+                uvs.Add(new Vector2(a.y / maxH, 0f)); uvs.Add(new Vector2(b.y / maxH, 0f)); uvs.Add(new Vector2(c.y / maxH, 0f));
+                tris.Add(v); tris.Add(v + 1); tris.Add(v + 2);
+            }
+
             for (int i = 0; i < count; i++)
             {
-                var a = tops[i];
-                var b = tops[(i + 1) % count];
-                var fa = new Vector3(a.x, 0f, a.z);
-                var fb = new Vector3(b.x, 0f, b.z);
-                // faces alternate a touch in tone, like lit and shaded slopes
-                var c = tone * (i % 2 == 0 ? 1f : 0.93f);
-                c.a = 1f;
-                int v = verts.Count;
-                verts.Add(fa); verts.Add(a); verts.Add(b); verts.Add(fb);
-                cols.Add(c); cols.Add(c); cols.Add(c); cols.Add(c);
-                tris.Add(v); tris.Add(v + 1); tris.Add(v + 2);
-                tris.Add(v); tris.Add(v + 2); tris.Add(v + 3);
+                int next = (i + 1) % count;
+                for (int k = 0; k < RidgeRows; k++)
+                {
+                    var p00 = grid[i, k];
+                    var p10 = grid[next, k];
+                    var p01 = grid[i, k + 1];
+                    var p11 = grid[next, k + 1];
+                    float tint = 0.93f + Hash(i, k + 31, seed) * 0.1f;
+                    if ((i + k) % 2 == 0)
+                    {
+                        Face(p00, p01, p11, tint);
+                        Face(p00, p11, p10, tint * 0.97f);
+                    }
+                    else
+                    {
+                        Face(p00, p01, p10, tint);
+                        Face(p10, p01, p11, tint * 0.97f);
+                    }
+                }
             }
         }
 
@@ -497,18 +575,19 @@ namespace CarParty.Fx
                 if (!shader) return;
                 hazeMaterial = new Material(shader) { name = "MapHaze", hideFlags = HideFlags.HideAndDontSave };
             }
+            // halved on 2026-12-16 (the owner found the air too thick): the road a few hundred metres off stays clear
             var (density, sky, glow) = Style switch
             {
-                SkyStyle.GoldenHour => (0.0045f, 0.65f, 0.8f),
-                SkyStyle.Dusk => (0.005f, 0.6f, 0.7f),
-                SkyStyle.Overcast => (0.006f, 0.7f, 0.2f),
-                SkyStyle.Night => (0.004f, 0.45f, 0.15f),
-                _ => (0.0032f, 0.55f, 0.45f),
+                SkyStyle.GoldenHour => (0.0022f, 0.48f, 0.8f),
+                SkyStyle.Dusk => (0.0025f, 0.45f, 0.7f),
+                SkyStyle.Overcast => (0.003f, 0.52f, 0.2f),
+                SkyStyle.Night => (0.002f, 0.34f, 0.15f),
+                _ => (0.0016f, 0.4f, 0.45f),
             };
             var sun = RenderSettings.sun;
             Vector3 toSun = sun ? -sun.transform.forward : Vector3.up;
             Color sunColour = sun ? sun.color : Color.white;
-            hazeMaterial.SetVector(HazeParamsId, new Vector4(density, 0.07f, groundY + 1f, 0.55f));
+            hazeMaterial.SetVector(HazeParamsId, new Vector4(density, 0.07f, groundY + 1f, 0.4f));
             hazeMaterial.SetVector(HazeSkyId, new Vector4(sky, 0.09f, 0f, 0f));
             hazeMaterial.SetColor(HazeColourId, RenderSettings.fogColor);
             hazeMaterial.SetColor(HazeSunColourId, Color.Lerp(RenderSettings.fogColor, sunColour, 0.6f));

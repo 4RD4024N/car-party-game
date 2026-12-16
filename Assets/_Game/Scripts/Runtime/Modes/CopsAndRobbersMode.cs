@@ -151,7 +151,7 @@ namespace CarParty.Modes
         // map the bots' graph was built for, kept when it comes round again
         string navigationMap;
 
-        static readonly HashSet<string> MapScenes = new() { "Map_City", "Map_Cops_Capp", "Map_Cops_West", "Map_Cops_Prison", "Map_Cops_Gen_Kiyi" };
+        static readonly HashSet<string> MapScenes = new() { "Map_City", "Map_Cops_West", "Map_Cops_Prison", "Map_Cops_Gen_Kiyi" };
 
         // generated cities (Map_Cops_Gen_*) have their names written into the tables by the generator's tool
         public string MapName => MapScenes.Contains(MapScene ?? string.Empty) || (!string.IsNullOrEmpty(MapScene) && Loc.Has("map." + MapScene))

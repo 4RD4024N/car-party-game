@@ -241,6 +241,9 @@ namespace CarParty.Fx
             return theme;
         }
 
+        public static bool IsAridMap(string mapKey) => ThemeOf(mapKey) == SkyTheme.Arid;
+        public static bool IsColdMap(string mapKey) => ThemeOf(mapKey) == SkyTheme.Cold;
+
         /// <summary>The map's theme read from its name in its open sky: a dry one clear and warm at the horizon, a cold one
         /// pale and soft, a seaside one with big crisp clouds. Enclosed skies and maps that draw their own sun stay as they are</summary>
         public static SkyLook Themed(SkyLook look, string mapKey)

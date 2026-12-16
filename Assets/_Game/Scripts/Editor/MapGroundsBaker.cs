@@ -84,11 +84,6 @@ namespace CarParty.EditorTools
             // cops
             new() { model = "Assets/_Game/Art/City/City.fbx", meshes = new[] { "ROAD_ground_*", "ROAD_median", "SOLID_island_*" }, grounds = CityGrounds },
             new() { model = "Assets/_Game/Art/City/City.fbx", meshes = new[] { "ROAD_rail_bed" }, grounds = new[] { ("Gravel", "") } },
-            new()
-            {
-                model = Arenas + "CopsCapp.fbx", meshes = new[] { "ROAD_CopsCappFloor", "ROAD_CopsCappTunnelFloor", "ROAD_CopsCappChurchFloor" },
-                grounds = new[] { ("Dirt", "E6D3A8 B5A784 D9C79E 8C7F6B 5A4332"), ("Stone", "9E9C94 8D8770") },
-            },
             new() { model = Arenas + "CopsPrison.fbx", meshes = new[] { "ROAD_CopsPrisonIsland", "ROAD_CopsPrisonStrip" }, grounds = PrisonGrounds },
             new() { model = Arenas + "CopsPrison.fbx", meshes = new[] { "ROAD_CopsPrisonDock_*" }, grounds = new[] { ("Wood", "") } },
             new()

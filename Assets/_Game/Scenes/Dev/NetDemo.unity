@@ -1824,7 +1824,6 @@ MonoBehaviour:
   mapScene: 
   mapScenes:
   - Map_City
-  - Map_Cops_Capp
   - Map_Cops_West
   - Map_Cops_Prison
   onlyMap: 
