@@ -153,6 +153,9 @@ MonoBehaviour:
   concreteMaterial: {fileID: 2100000, guid: f3f7db00c64fc4b2d9e280fe956c9e12, type: 2}
   driftAsphaltMaterial: {fileID: 2100000, guid: e36dab97e5f024fca9f9fb90f54a8264, type: 2}
   pavingMaterial: {fileID: 2100000, guid: af4a596d6eb6e46fd9f3ff4c1da50235, type: 2}
+  pitFloorMaterial: {fileID: 2100000, guid: 2791b99dd29fc4868ae4d76890b824c3, type: 2}
+  driftFloorMaterial: {fileID: 2100000, guid: 63907774e77d547b0a1e29bc5727a5de, type: 2}
+  plazaFloorMaterial: {fileID: 2100000, guid: 2d7f8f29126354c9684b7efaa369e0cb, type: 2}
   showroomTileMaterial: {fileID: 2100000, guid: 1a21e05f72ab640b3a07837e087ae602, type: 2}
   glassMaterial: {fileID: 2100000, guid: 3998ef1bb4bff464eb6d9a3a5b2b103a, type: 2}
   glowMaterial: {fileID: 2100000, guid: d8d21eb79f75f4765afdf99cb076eab8, type: 2}
@@ -178,27 +181,27 @@ MonoBehaviour:
   workshopStorageEnd: {fileID: 7849632848825123675, guid: cc912722cace94166bb1c156a8d8b4c6, type: 3}
   pitGarage: {fileID: 919132149155446097, guid: 763b8d1e7ce04ed1b577adfde03258ec, type: 3}
   pitGarageEnd: {fileID: 919132149155446097, guid: a681ae9c6563045a389fefd79561f5e9, type: 3}
-  conePrefab: {fileID: 7739851785619692370, guid: 6492af121927f4b3db8ce0ebeff471b4, type: 3}
-  tireBarrierPrefab: {fileID: 4957569850527831743, guid: bba09a778784647e5b672c7a41286c4d, type: 3}
-  floodlightPrefab: {fileID: 6384793207005647022, guid: 3df12f640d6cc443786eb69d549ba271, type: 3}
-  serviceTentPrefab: {fileID: 995478053004902468, guid: c45d8397177a74cd798112cc1910f4e8, type: 3}
-  flagBannerPrefab: {fileID: 2308269421773741611, guid: 0afba42f6056a4e93833a0b96d734ada, type: 3}
-  toolChestPrefab: {fileID: 2152057753159388864, guid: 2cfbb53e25ccc4acd95b67ad3e47b777, type: 3}
-  tireRackPrefab: {fileID: 2430939627526233015, guid: 9e47b7bb1b4254aab8c5f5008136f32f, type: 3}
-  sponsorBarrierPrefab: {fileID: 7634068364633604326, guid: 665703679295e4f7daede0fd1fd39fbe, type: 3}
-  grandstandPrefab: {fileID: 6574039971942450711, guid: 93c11698ea4a64bd182f2d976321a8c7, type: 3}
-  containerPrefab: {fileID: 5388142487041148984, guid: 79b1ae0329a034f7b84d21d622ec1a5b, type: 3}
-  eventDisplayPrefab: {fileID: 2741338725254944594, guid: 58f6603ee754d4e48a06b202c22c2547, type: 3}
-  crowdFencePrefab: {fileID: 4547295191112656677, guid: 231bccf2f7c55414d889cbb733547245, type: 3}
-  generatorPrefab: {fileID: 2275757880892132565, guid: e38da5c88919b433f8cc931efd174d4b, type: 3}
-  floorJackPrefab: {fileID: 2426307334735147882, guid: 9e95a0c74de954d2ebe9cf44f7b224fd, type: 3}
-  spareWheelPrefab: {fileID: 3905504718308557947, guid: ee2385990edf34383a4aa2809bae5f44, type: 3}
-  oilDrumPrefab: {fileID: 9181506747727766398, guid: 9e905a97ce2c8409d9ed565cfc42d3ae, type: 3}
-  cargoCratePrefab: {fileID: 528068791620727537, guid: dc26ca15fe04547ce91f869fcf67c0de, type: 3}
-  flightCasePrefab: {fileID: 3610929682792709711, guid: 562d63b2bc3a34c17a1f7e6f2458c963, type: 3}
-  palletPrefab: {fileID: 5178922226106217503, guid: 71fa0cf213275437284e9c3d7315eaba, type: 3}
-  spectatorStandingPrefab: {fileID: 2056622915544145539, guid: bea686184f8f3430ca7b835643344271, type: 3}
-  spectatorCheeringPrefab: {fileID: 2469879618301660393, guid: 58930822eefc546888e95ff63b094365, type: 3}
+  conePrefab: {fileID: 1199211074753655836, guid: 1b0c0ec394c214dd5a306f1afdca2115, type: 3}
+  tireBarrierPrefab: {fileID: 2143897249386401703, guid: c5859ba37e01b40df89b836a83d76ba3, type: 3}
+  floodlightPrefab: {fileID: 670327601709934472, guid: 9ce3bce347f644ea8a4e20c891d17302, type: 3}
+  serviceTentPrefab: {fileID: 7298900759542541880, guid: 6c77ceefb23304548b8743d7164436e8, type: 3}
+  flagBannerPrefab: {fileID: 4175408529918696801, guid: 95dfe149ebdb44a2bb033499e51b70a0, type: 3}
+  toolChestPrefab: {fileID: 2060978672616737264, guid: 6d026592a6309441db46a3921ef79a2e, type: 3}
+  tireRackPrefab: {fileID: 5807384804162579409, guid: 47a7dac77875b40a693fa52312144959, type: 3}
+  sponsorBarrierPrefab: {fileID: 3067091247786230587, guid: dc4d092c0f281428799e307f85ca2db6, type: 3}
+  grandstandPrefab: {fileID: 916292529036516226, guid: a6a48ba54919b48aa976a9838053b55b, type: 3}
+  containerPrefab: {fileID: 3260540973943913087, guid: b581d9de105c043bfb4db9ca27940e0f, type: 3}
+  eventDisplayPrefab: {fileID: 8586083432350083764, guid: 566fb8837c7674d9bb15bb8d2779987b, type: 3}
+  crowdFencePrefab: {fileID: 4778117765837421444, guid: a78a9a9dda3e848fcb93fb2b08eafccd, type: 3}
+  generatorPrefab: {fileID: 4561929783086743465, guid: a790f4782f96741ff8a45e77e8a5da0a, type: 3}
+  floorJackPrefab: {fileID: 3341627348684309505, guid: a774b64c602e9481199330fd3afc1734, type: 3}
+  spareWheelPrefab: {fileID: 3484084380990561694, guid: f6ecbcdc846c244abb4ea1d743457928, type: 3}
+  oilDrumPrefab: {fileID: 2042596891062218233, guid: 5429303f6acaf4f94aff7a66a1bc1451, type: 3}
+  cargoCratePrefab: {fileID: 8581429573366662854, guid: ab4024022c50640b2be0f96ea93b40fe, type: 3}
+  flightCasePrefab: {fileID: 4183146729812699034, guid: eeebe0251ddb840d8ab9f8132879021e, type: 3}
+  palletPrefab: {fileID: 7325498543088050977, guid: 6c926a745d67f4da6ba3d35cd6b7cacc, type: 3}
+  spectatorStandingPrefab: {fileID: 598463027099605765, guid: 3df81a22350b94a3ebd002581d1b0006, type: 3}
+  spectatorCheeringPrefab: {fileID: 8531406508998894048, guid: 1f242395a87d640848943a1ff7818b4f, type: 3}
 --- !u!114 &71541434
 MonoBehaviour:
   m_ObjectHideFlags: 0

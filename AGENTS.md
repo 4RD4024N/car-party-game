@@ -8,6 +8,15 @@ Unity 6 / URP araba parti oyunu. Genel bilgi: `README.md`.
 - Kurallar yeni işe ve o an üzerinde çalışılan haritaya uygulanır. Eski haritalar istenmeden taranmaz, dönüştürülmez.
 - Kullanıcı istemedikçe oyunu başlatma, PlayMode testi çalıştırma: bilgisayarın belleği yetmiyor. Derle, editörde bak, denenecekleri kullanıcıya yaz.
 
+## Harita yaparken ya da yenilerken
+Baştan harita kurmadan, var olanı elden geçirmeden ya da eskisini silmeden önce **`docs/MAP_WORKFLOW.md`** dosyasını oku: işin sırası, performans,
+kontrol listesi, silme ve commit kuralları oradadır. Özeti:
+
+- Dokunmadan önce kare al ve yükü ölç; bitince aynı noktalardan karşılaştır. Güzelleştirme yükü artırmaz.
+- Ortak parçadan kur (TrackGen, `GV_*` bina seti, var olan prefab'lar). Görünen ile sayılan aynı veriden gelir.
+- Çok parçalı eşya tek mesh olur ve LOD alır; LOD oku, ışığı ve tanıtan rengi yok etmez.
+- Kareyi açıp bakmadan, ölçmeden "bitti" deme. Oyunu başlatma; sürerek denenecekleri kullanıcıya yaz.
+
 ## Harita görselinden önce
 Harita ortamına (zemin, yol, bina, dekor, bitki, harita ışığı), menüye ya da tanıtım görseline dokunmadan önce
 **`docs/ART_DIRECTION.md`** dosyasını, önce kapsam bölümünü oku. Araba (kiri, hasarı, lambaları), efektler, silahlar ve oyun içi HUD

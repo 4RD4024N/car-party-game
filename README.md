@@ -19,7 +19,7 @@ botlar doldurabilir).
 ## Görsel dil
 Harita, model, materyal ve arayüz yapmadan önce [görsel kural setini](docs/ART_DIRECTION.md) oku. Yapay zekâ ajanları için giriş: [AGENTS.md](AGENTS.md).
 
-Harita ya da pist zemini yaparken [zemin algılama kuralına](docs/SURFACES.md) uy.
+Harita kurarken ya da yenilerken [harita yapma yolunu](docs/MAP_WORKFLOW.md) izle. Harita ya da pist zemini yaparken [zemin algılama kuralına](docs/SURFACES.md) uy.
 
 ## Kurulum
 1. Git LFS kurulu olmalı: `git lfs install`
