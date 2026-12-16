@@ -151,8 +151,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CarParty.TrackGen.Game::CarParty.TrackGen.Game.TrackRaceSetup
   trackName: Vadi Pisti
-  pillarMaterial: {fileID: 2100000, guid: 1f9a79125cb494a4e93f1a45c10858e5, type: 2}
-  bannerMaterial: {fileID: 2100000, guid: b46f0c6d4f65e45439efee17d7ef9348, type: 2}
 --- !u!114 &46784444
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -4,7 +4,8 @@ using UnityEngine;
 namespace CarParty.Audio
 {
     /// <summary>Horns a player can pick in the garage. -1 is the car's own (pitched by its size). Held ones loop while the key is down;
-    /// tunes play through once per press.</summary>
+    /// tunes play through once per press. The clips are Resources/Sfx/Horn_&lt;Kind&gt; (ArtSource/Sfx/_build/make_horns.py); the synth
+    /// below is only a fallback.</summary>
     public static partial class SoundBank
     {
         public enum HornKind : byte { Truck, Bicycle, Clown, Goat, Tune, Train, Laser, Duck }
@@ -16,7 +17,7 @@ namespace CarParty.Audio
 
         /// <summary>True for a horn that plays through once per press rather than for as long as it is held.</summary>
         public static bool HornIsTune(int choice) =>
-            choice >= 0 && choice < HornChoices.Length && HornChoices[choice] is HornKind.Clown or HornKind.Goat or HornKind.Tune or HornKind.Laser or HornKind.Duck;
+            choice >= 0 && choice < HornChoices.Length && HornChoices[choice] is HornKind.Bicycle or HornKind.Clown or HornKind.Goat or HornKind.Tune or HornKind.Laser or HornKind.Duck;
 
         /// <summary>The clip for a choice; -1 or out of range is the car's own horn for its length in m.</summary>
         public static AudioClip HornOf(int choice, float length)
@@ -30,7 +31,7 @@ namespace CarParty.Audio
             clip = kind switch
             {
                 HornKind.Truck => Synth("Horn_Truck", 1f, ChordLoop(new[] { 155f, 196f, 233f }, 0.42f, 0.5f)),
-                HornKind.Bicycle => Synth("Horn_Bicycle", 1f, ChordLoop(new[] { 1240f, 1480f }, 0.5f, 0.3f)),
+                HornKind.Bicycle => Synth("Horn_Bicycle", 1.3f, BellSample()),
                 HornKind.Train => Synth("Horn_Train", 1f, ChordLoop(new[] { 110f, 138f, 165f, 220f }, 0.38f, 0.45f)),
                 HornKind.Clown => Synth("Horn_Clown", 0.5f, ClownSample(0.5f)),
                 HornKind.Goat => Synth("Horn_Goat", 0.95f, GoatSample(0.95f)),
@@ -51,6 +52,23 @@ namespace CarParty.Audio
                 foreach (float f in notes) sum += Mathf.Repeat(f * t, 1f) < duty ? 1f : -duty / (1f - duty);
                 low += (sum / notes.Length - low) * 0.25f;
                 return SoftClip(low * 2.2f) * gain;
+            };
+        }
+
+        // a dome bell struck twice; two close partials beat against each other
+        static Func<float, float> BellSample()
+        {
+            (float f, float level, float decay)[] modes = { (2960f, 1f, 0.9f), (2975f, 0.7f, 0.8f), (5420f, 0.45f, 0.45f), (7840f, 0.25f, 0.22f) };
+            return t =>
+            {
+                float sum = 0f;
+                for (int strike = 0; strike < 2; strike++)
+                {
+                    float local = t - strike * 0.19f;
+                    if (local < 0f) continue;
+                    foreach (var m in modes) sum += (1f - 0.2f * strike) * m.level * Mathf.Sin(2f * Mathf.PI * m.f * local) * Mathf.Exp(-local / m.decay);
+                }
+                return sum * 0.25f;
             };
         }
 

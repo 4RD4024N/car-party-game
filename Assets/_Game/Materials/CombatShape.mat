@@ -110,6 +110,7 @@ Material:
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
+    - _DetailBump: 0.015
     - _DetailFar: 70
     - _DetailNormalMapScale: 1
     - _DetailStrength: 0.5
@@ -121,6 +122,7 @@ Material:
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
+    - _Ground: 0
     - _Metallic: 0
     - _Mottle: 0.05
     - _OcclusionStrength: 1

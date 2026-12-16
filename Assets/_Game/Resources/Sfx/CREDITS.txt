@@ -21,6 +21,8 @@ ArtSource/Sfx/_build/mix_cc0_impacts.py)
 Horn_Small, Horn_Medium, Horn_Large (and the short honks made from them)
     "Car Sound Effects Pack (Low Quality)" - ggbotnet, Car_Horn.ogg, CC0
     https://opengameart.org/content/car-sound-effects-pack-low-quality
+Horn_Truck, Horn_Train, Horn_Tune (La Cucaracha, traditional): the horn loops above pitched and layered.
+Horn_Bicycle, Horn_Clown, Horn_Goat, Horn_Duck, Horn_Laser: modelled in ArtSource/Sfx/_build/make_horns.py.
 Explosion_1-4, BombBlast_1-2
     "Sci-Fi Sounds" - Kenney (www.kenney.nl), CC0  https://opengameart.org/content/sci-fi-sounds
     (explosionCrunch_000/001/003/004, lowFrequency_explosion_000/001)
