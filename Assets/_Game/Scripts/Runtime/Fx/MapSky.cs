@@ -61,7 +61,8 @@ namespace CarParty.Fx
         {
             sunAngles = new Vector3(40f, -35f, 0f), sunColour = new Color(1f, 0.94f, 0.83f), sunIntensity = 1.3f,
             ambientSky = new Color(0.5f, 0.62f, 0.82f), ambientEquator = new Color(0.78f, 0.74f, 0.66f), ambientGround = new Color(0.3f, 0.3f, 0.33f),
-            fog = new Color(0.8f, 0.86f, 0.92f), fogDensity = 0.0011f, zenith = new Color(0.27f, 0.5f, 0.84f), sky = SkyStyle.Day,
+            fog = new Color(0.8f, 0.86f, 0.92f), fogDensity = 0.00035f, zenith = new Color(0.27f, 0.5f, 0.84f), sky = SkyStyle.Day,
+            // almost clear (owner, 2026-12-16): about 2 % at the far mountains, 400 m off
         };
 
         /// <summary>Plain midday.</summary>

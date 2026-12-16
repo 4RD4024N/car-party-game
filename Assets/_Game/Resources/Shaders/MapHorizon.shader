@@ -86,8 +86,8 @@ Shader "Hidden/CarParty/Map Horizon"
                 float strata = sin(input.positionOS.y * 0.16 + grain * 5.0) * 0.5 + 0.5;
                 half3 col = _Rock.rgb * (0.86 + 0.22 * grain) * (0.94 + 0.1 * strata);
 
-                // grass low down and on the gentler faces
-                float green = (1.0 - smoothstep(0.16, 0.42, input.share + (grain - 0.5) * 0.25)) * smoothstep(0.3, 0.7, levelness);
+                // forest over the lower half and on the gentler faces, rock above it
+                float green = (1.0 - smoothstep(0.42, 0.62, input.share + (grain - 0.5) * 0.3)) * smoothstep(0.25, 0.6, levelness);
                 col = lerp(col, _Foot.rgb * (0.88 + 0.24 * grain), green * _Foot.a);
 
                 // snow only near the highest tops, holding on the flatter faces, ragged at its edge
@@ -99,7 +99,7 @@ Shader "Hidden/CarParty/Map Horizon"
 
                 Light sun = GetMainLight();
                 float lambert = saturate(dot(n, sun.direction));
-                half3 lit = saturate(col * (_Ambient.rgb + sun.color * lambert * 0.8));
+                half3 lit = saturate(col * (_Ambient.rgb + sun.color * lambert * 0.95));
 
                 // the air in front, then the haze the foot stands in
                 lit = lerp(lit, _HorizonFog.rgb, input.color.a);

@@ -541,8 +541,9 @@ namespace CarParty.Cars
                 falloff *= falloff;
                 if (bodyWeight != null) falloff *= bodyWeight[i];
                 if (falloff <= 0f) continue;
-                // crumple: fixed ripple from the vertex's own position, so seam copies (and every machine) move alike and no seams open
-                float ripple = 1f + crumple * (Hash(v * (8f * scale)) * 2f - 1f);
+                // crumple: a smooth ripple from the vertex's own position, so seam copies (and every machine) move alike and no seams
+                // open; broad (about 3 per m) so the panel buckles in waves, not spikes from one vertex to the next
+                float ripple = 1f + crumple * (SmoothNoise(v * (3f * scale)) * 2f - 1f);
                 Vector3 offset = offsets[i] + push * (falloff * ripple);
                 offsets[i] = Saturate(offset, limit * VertexLimit(v, crumple, scale));
                 moved[i] = v + offsets[i];
@@ -577,7 +578,7 @@ namespace CarParty.Cars
 
         // per-vertex push limit from its own position so a battered panel stays crumpled
         static float VertexLimit(Vector3 v, float crumple, float scale) =>
-            1f - crumple * 0.8f + crumple * 1.6f * Hash(v * (13f * scale) + new Vector3(3.1f, 1.7f, 5.3f));
+            1f - crumple * 0.8f + crumple * 1.6f * SmoothNoise(v * (4f * scale) + new Vector3(3.1f, 1.7f, 5.3f));
 
         // eases the offset's length towards limit instead of cutting: free to 60 %, then each push counts less
         static Vector3 Saturate(Vector3 offset, float limit)
@@ -832,6 +833,18 @@ namespace CarParty.Cars
         {
             float h = Mathf.Sin(Vector3.Dot(p, new Vector3(12.9898f, 78.233f, 37.719f))) * 43758.5453f;
             return h - Mathf.Floor(h);
+        }
+
+        // value noise 0..1, smooth between whole-number points: neighbouring vertices get near values
+        static float SmoothNoise(Vector3 p)
+        {
+            Vector3 i = new(Mathf.Floor(p.x), Mathf.Floor(p.y), Mathf.Floor(p.z));
+            Vector3 f = p - i;
+            f = new Vector3(f.x * f.x * (3f - 2f * f.x), f.y * f.y * (3f - 2f * f.y), f.z * f.z * (3f - 2f * f.z));
+            float Corner(float x, float y, float z) => Hash(i + new Vector3(x, y, z));
+            float x00 = Mathf.Lerp(Corner(0, 0, 0), Corner(1, 0, 0), f.x), x10 = Mathf.Lerp(Corner(0, 1, 0), Corner(1, 1, 0), f.x);
+            float x01 = Mathf.Lerp(Corner(0, 0, 1), Corner(1, 0, 1), f.x), x11 = Mathf.Lerp(Corner(0, 1, 1), Corner(1, 1, 1), f.x);
+            return Mathf.Lerp(Mathf.Lerp(x00, x10, f.y), Mathf.Lerp(x01, x11, f.y), f.z);
         }
 
         static Transform FindDeep(Transform root, string name)

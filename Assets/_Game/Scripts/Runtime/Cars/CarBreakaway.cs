@@ -75,7 +75,7 @@ namespace CarParty.Cars
 
         void OnHit(in ImpactEvent e)
         {
-            if (e.equivalent < ImpactEvent.SmashFrom || lost >= Budget) return;
+            if (!CarDamage.PartsComeOff || e.equivalent < ImpactEvent.SmashFrom || lost >= Budget) return;
             var now = CurrentBody();
             if (!now) return;
             if (now != body)

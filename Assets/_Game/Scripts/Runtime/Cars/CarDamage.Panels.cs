@@ -16,12 +16,17 @@ namespace CarParty.Cars
     {
         const float PieceLife = 25f;     // s a piece lies about before it sinks away
         const int MaxPieces = 24;        // in the world at once, the oldest go first
-        const float BareInset = 0.03f;   // m the bare body under a lost panel sits in
+        // m the body under a lost panel sinks: deep enough that the panel reads as gone, not repainted
+        const float BareInset = 0.12f;
+        const float BareSoot = 0.85f;    // and dark, like the bare cavity behind a panel
         // a wheel takes about four full-speed hits on its corner (one dent is 0.05-0.3 m); was 0.6, wheels went too soon
         const float WheelLimit = 1.2f;   // dent depth (m, summed) at a corner that takes its wheel off
         const float WheelHit = 0.2f;     // m (a hit at about 60 km/h): lighter dents never loosen a wheel
         const float GlassWear = 2.5f;    // "glass" rule: pieces come off this many times sooner
         const int MostWheelsLost = 2;    // past this the car could not move at all
+
+        /// <summary>Whether panels, wheels and small parts (CarBreakaway) come off at all; off for now (owner, 2026-12-16)</summary>
+        public static bool PartsComeOff = false;
 
         sealed class Panel
         {
@@ -120,7 +125,7 @@ namespace CarParty.Cars
 
         void WearPanels(in ImpactEvent e, Vector3 localHit, DentShape shape)
         {
-            if (shape.depth <= 0f) return;
+            if (shape.depth <= 0f || !PartsComeOff) return;
             var wreck = Wrecking;
             float frail = wreck == Core.MatchRules.WreckLevel.Glass ? GlassWear : 1f;
             foreach (var panel in panels)
@@ -163,7 +168,8 @@ namespace CarParty.Cars
             if (car) foreach (var wheel in car.Wheels) wheel.lost = false;
         }
 
-        // the panel's faces, as the body has them now (dents and all), become a loose piece; the body keeps the shape, bare
+        // the panel's faces, as the body has them now (dents and all), become a loose piece; the body there sinks into a dark
+        // bare cavity (the faces stay, sunk: the body is one shell, a hole would show the road through the car)
         void TearOff(Panel panel, in ImpactEvent e)
         {
             panel.off = true;
@@ -402,12 +408,12 @@ namespace CarParty.Cars
             }
             if (subs.Count == 0) return null;
 
-            // the body under it: bare metal, a little in
+            // the body under it: a dark bare cavity, well in
             var inward = part.space.InverseTransformDirection(transform.TransformDirection(-(panel.region.center - bodyCentre).normalized));
             foreach (int i in inset)
             {
                 part.moved[i] += inward * BareInset;
-                if (part.mask != null && i < part.mask.Count) part.mask[i] = new Vector2(1f, part.mask[i].y);
+                if (part.mask != null && i < part.mask.Count) part.mask[i] = new Vector2(1f, Mathf.Max(part.mask[i].y, BareSoot));
             }
             mesh.vertices = part.moved;
             mesh.RecalculateNormals();

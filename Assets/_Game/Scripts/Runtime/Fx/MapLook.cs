@@ -284,8 +284,8 @@ namespace CarParty.Fx
             Color fog = RenderSettings.fogColor;
             bool arid = MapSky.IsAridMap(key), cold = MapSky.IsColdMap(key);
             // rock, grass at the foot (alpha: how much of it), snow line as a share of the ring's highest peak
-            Color rock = arid ? new Color(0.72f, 0.5f, 0.35f) : cold ? new Color(0.44f, 0.48f, 0.56f) : new Color(0.47f, 0.47f, 0.5f);
-            Color foot = arid ? new Color(0.66f, 0.52f, 0.36f, 0.5f) : cold ? new Color(0.52f, 0.58f, 0.62f, 0.4f) : new Color(0.33f, 0.47f, 0.28f, 1f);
+            Color rock = arid ? new Color(0.72f, 0.5f, 0.35f) : cold ? new Color(0.44f, 0.48f, 0.56f) : new Color(0.27f, 0.29f, 0.33f);
+            Color foot = arid ? new Color(0.66f, 0.52f, 0.36f, 0.5f) : cold ? new Color(0.52f, 0.58f, 0.62f, 0.4f) : new Color(0.17f, 0.29f, 0.15f, 1f);
             float snowLine = arid ? 9f : cold ? 0.5f : 0.74f;
 
             var go = new GameObject("MapHorizon") { hideFlags = HideFlags.DontSave };
@@ -296,9 +296,10 @@ namespace CarParty.Fx
             var cols = new List<Color>();
             var uvs = new List<Vector2>();
             var tris = new List<int>();
-            // alpha of the colour is the air in front: the far ring fades more into the haze than the near one
-            Ridges(verts, normals, cols, uvs, tris, radius, radius * 0.07f, radius * 0.2f, 96, 0.5f, 3.1f);
-            Ridges(verts, normals, cols, uvs, tris, radius * 0.8f, radius * 0.03f, radius * 0.11f, 120, 0.3f, 8.7f);
+            // alpha of the colour is the air in front, the far ring more than the near one; light, since Map Haze lays its own on top
+            // (more here washed the lit faces out to white)
+            Ridges(verts, normals, cols, uvs, tris, radius, radius * 0.07f, radius * 0.2f, 96, key == "Map_Lobby" ? 0.02f : 0.2f, 3.1f);
+            Ridges(verts, normals, cols, uvs, tris, radius * 0.8f, radius * 0.03f, radius * 0.11f, 120, key == "Map_Lobby" ? 0.02f : 0.06f, 8.7f);
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(verts);
             mesh.SetNormals(normals);
@@ -310,7 +311,7 @@ namespace CarParty.Fx
             var r = go.AddComponent<MeshRenderer>();
             horizonMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
             horizonMaterial.SetColor("_HorizonFog", fog);
-            horizonMaterial.SetFloat("_FootHeight", radius * 0.09f);
+            horizonMaterial.SetFloat("_FootHeight", radius * 0.05f);
             horizonMaterial.SetColor("_Rock", rock);
             horizonMaterial.SetColor("_Foot", foot);
             horizonMaterial.SetColor("_Snow", cold ? new Color(0.92f, 0.95f, 1f) : new Color(0.95f, 0.96f, 0.98f));
@@ -329,7 +330,8 @@ namespace CarParty.Fx
         {
             if (!horizonMaterial) return;
             Color air = Color.Lerp(RenderSettings.ambientSkyColor, RenderSettings.ambientGroundColor, 0.35f);
-            Color ambient = Color.Lerp(RenderSettings.fogColor * 0.55f, air, 0.5f);
+            // kept low so sunlit and shaded faces part clearly; more washed the whole ring out to a pale grey
+            Color ambient = Color.Lerp(RenderSettings.fogColor * 0.45f, air, 0.5f) * 0.75f;
             if (Style == SkyStyle.Night) ambient *= 0.6f;
             ambient.a = 1f;
             horizonMaterial.SetColor("_Ambient", ambient);
@@ -587,8 +589,10 @@ namespace CarParty.Fx
             var sun = RenderSettings.sun;
             Vector3 toSun = sun ? -sun.transform.forward : Vector3.up;
             Color sunColour = sun ? sun.color : Color.white;
-            hazeMaterial.SetVector(HazeParamsId, new Vector4(density, 0.07f, groundY + 1f, 0.4f));
-            hazeMaterial.SetVector(HazeSkyId, new Vector4(sky, 0.09f, 0f, 0f));
+            // the lobby stays almost clear (owner, 2026-12-16): its haze never covers more than 2 % of the view
+            bool lobby = key == "Map_Lobby";
+            hazeMaterial.SetVector(HazeParamsId, new Vector4(density, 0.07f, groundY + 1f, lobby ? 0.02f : 0.4f));
+            hazeMaterial.SetVector(HazeSkyId, new Vector4(lobby ? 0.02f : sky, 0.09f, 0f, 0f));
             hazeMaterial.SetColor(HazeColourId, RenderSettings.fogColor);
             hazeMaterial.SetColor(HazeSunColourId, Color.Lerp(RenderSettings.fogColor, sunColour, 0.6f));
             hazeMaterial.SetVector(HazeSunDirId, new Vector4(toSun.x, toSun.y, toSun.z, glow));
