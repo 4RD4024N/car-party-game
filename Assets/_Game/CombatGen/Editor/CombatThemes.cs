@@ -24,6 +24,19 @@ namespace CarParty.CombatGen.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>The built themes' plants as terrain trees with their levels, without building the themes again.</summary>
+        [MenuItem("Car Party/Combat Generator/Theme Maps/Lighten Vegetation")]
+        public static void LightenVegetation()
+        {
+            foreach (string key in new[] { "Military", "Jungle" })
+            {
+                var biome = AssetDatabase.LoadAssetAtPath<TrackBiome>($"{Themes}/{key}/Biome_{key}.asset");
+                int made = TreeLook.Apply(biome, $"{Themes}/{key}/Trees");
+                Debug.Log($"[CombatGen] {key}: {made} plants given their near, picture and gone levels.");
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("Car Party/Combat Generator/Theme Maps/Military (Tatbikat Alanı)")]
         public static void Military()
         {
@@ -101,7 +114,8 @@ namespace CarParty.CombatGen.EditorTools
                 Rule(ThemeKit.StandOnTrunk(Model(Party + "SpleefGreenhousePalm.fbx")), 9f, 15f, 8f, 0.8f, 7f, 32f, patch: 0.15f),
                 Rule(Model(Party + "CtfForestTree.fbx"), 10f, 15f, 10f, 0.6f, 8f, 30f, patch: 0.25f),
                 Rule(ThemeKit.StandOnTrunk(Model(Party + "StuntAquaPalm.fbx")), 9f, 14f, 12f, 0.5f, 8f, 28f, patch: 0.3f),
-                Rule(Model(Party + "SpleefGreenhouseFern.fbx"), 1.5f, 2.5f, 3.5f, 0.7f, 4f, 35f),
+                // half as many as at first: 24 thousand ferns were most of the map's triangles
+                Rule(Model(Party + "SpleefGreenhouseFern.fbx"), 1.5f, 2.5f, 3.5f, 0.35f, 4f, 35f),
                 Rule(Model(Party + "NumberPondReeds.fbx"), 1.5f, 2.5f, 6f, 0.3f, 4f, 20f, patch: 0.5f),
                 Rule(Model(Party + "HauntTallGrass.fbx"), 1f, 1.6f, 5f, 0.4f, 4f, 30f, patch: 0.3f),
                 Rule(Model("Assets/_Game/TrackGen/Biomes/Rocks/Rock1_Moss.prefab"), 1.5f, 3f, 12f, 0.35f, 7f, 45f, bury: 0.35f, slopeAffinity: 0.5f, maxRock: 1f));
@@ -294,6 +308,8 @@ namespace CarParty.CombatGen.EditorTools
             biome.grassDensity = grassDensity;
             biome.grassPatchiness = grassPatchiness;
             if (biome.venue != null) biome.venue.enabled = false;
+            // the terrain draws each plant as the model near, its picture far, then nothing
+            TreeLook.Apply(biome, $"{Themes}/{key}/Trees");
             EditorUtility.SetDirty(biome);
             return biome;
         }

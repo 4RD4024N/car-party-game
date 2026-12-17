@@ -39,6 +39,8 @@ namespace CarParty.TrackGen.Game.EditorTools
 
         static string Levels(Map map, Transform dressing)
         {
+            // many-part things become one first, so they get their levels like any other prop
+            string pieces = OnePieces(map, dressing);
             // by mesh and paint: the same container stands in six colours
             var light = new Dictionary<string, (Mesh mesh, Material[] materials)>();
             int done = 0;
@@ -46,15 +48,17 @@ namespace CarParty.TrackGen.Game.EditorTools
             {
                 if (!near.TryGetComponent(out MeshFilter filter) || near.GetComponentInParent<LODGroup>(true)) continue;
                 var mesh = filter.sharedMesh;
-                // the props baked for this map, and shared ones in many materials; the sea is moved by its shader and is one piece
-                if (!mesh || mesh.name == "Sea" || AssetDatabase.GetAssetPath(mesh) != map.PropsPath && (mesh.subMeshCount < 3 || !mesh.isReadable)) continue;
+                // the props baked for this map, and shared ones in many materials; the sea is moved by its shader and is one piece;
+                // a mesh with no CPU copy (a yard block) is final as it is
+                if (!mesh || !mesh.isReadable || mesh.name == "Sea" || AssetDatabase.GetAssetPath(mesh) != map.PropsPath && (mesh.subMeshCount < 3 || !mesh.isReadable)) continue;
                 string look = mesh.GetEntityId() + ":" + string.Join(",", near.sharedMaterials.Select(m => m ? m.name : "-"));
                 if (!light.TryGetValue(look, out var far)) light[look] = far = Light(map.PropsPath, mesh, near.sharedMaterials);
 
                 Levels(near, far);
                 done++;
             }
-            return $"[DriftTracks] {map.Key}: {done} things given levels, {light.Count(l => l.Value.mesh)} light meshes.";
+            // the levels first: the blocks are made of each box's two
+            return $"[DriftTracks] {map.Key}: {done} things given levels, {light.Count(l => l.Value.mesh)} light meshes." + pieces + Blocks(map, dressing);
         }
 
         /// <summary>The thing's levels: itself, its light copy, and nothing where it would be a few pixels.</summary>

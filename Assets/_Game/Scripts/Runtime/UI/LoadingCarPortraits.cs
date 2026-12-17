@@ -48,7 +48,12 @@ namespace CarParty.UI
         static void Forget()
         {
             foreach (var picture in kept.Values)
-                if (picture) picture.Release();
+                // HideAndDontSave: nothing unloads it, so release alone would leave the object behind
+                if (picture)
+                {
+                    picture.Release();
+                    Object.Destroy(picture);
+                }
             kept.Clear();
         }
 

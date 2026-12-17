@@ -554,7 +554,7 @@ namespace CarParty.UI
                 pauseLeaveButton.text = Loc.T(session && session.IsHost ? "pause.end" : "pause.leave");
             if (pauseLive != null) Show(pauseLive, session && session.Mode != SessionMode.Solo);
             if (!menuOpen && pauseSettingsOpen) ShowPauseSettings(false);
-            RefreshChat();
+            using (ChatMarker.Auto()) RefreshChat();
 
             Show(freeDriveButton, openMenuWithEscape && !garageActive);
             // in the garage, leaving to drive goes out through the door
@@ -589,7 +589,11 @@ namespace CarParty.UI
                 var create = tabPage.Q<Button>("create-room");
                 create?.SetEnabled(session.SteamAvailable);
             }
-            if (view == View.Room && gm) RefreshRoom(session, gm);
+            if (view == View.Room && gm)
+                using (RoomMarker.Auto()) RefreshRoom(session, gm);
         }
+
+        static readonly Unity.Profiling.ProfilerMarker ChatMarker = new("GameUI.RefreshChat"), RoomMarker = new("GameUI.RefreshRoom"),
+            RoomModesMarker = new("GameUI.RefreshRoomModes"), RoomRulesMarker = new("GameUI.RefreshRoomRules");
     }
 }

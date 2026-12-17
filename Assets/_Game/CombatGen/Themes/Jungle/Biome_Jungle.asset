@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
   scatter:
   - name: SpleefGreenhousePalm
-    prefab: {fileID: 1109379771904186342, guid: 8c81cc0086d2c4d04ab73f3f70ece7b5, type: 3}
+    prefab: {fileID: 4554575568137215253, guid: 758e5756ed3b641c3a21cddcbc09acf2, type: 3}
     scale: {x: 0.6164383, y: 1.0273973}
     spacing: 8
     density: 0.8
@@ -29,7 +29,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: CtfForestTree
-    prefab: {fileID: 55393591202238262, guid: c124fe2c60bb54c6e8843e366229f3bc, type: 3}
+    prefab: {fileID: 9103296997757321576, guid: fd0ccc0cb1e924c0cbaaa44f1d367eef, type: 3}
     scale: {x: 0.90909094, y: 1.3636364}
     spacing: 10
     density: 0.6
@@ -44,7 +44,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: StuntAquaPalm
-    prefab: {fileID: 3228373425680345453, guid: 86bff0763fd984299947b649ab3bab53, type: 3}
+    prefab: {fileID: 9051537964497439443, guid: 806f44ceabb164e43b6040d213cb9b3c, type: 3}
     scale: {x: 0.5625, y: 0.875}
     spacing: 12
     density: 0.5
@@ -59,10 +59,10 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: SpleefGreenhouseFern
-    prefab: {fileID: 4498984465960821762, guid: eedd553dadf09417bb2518c9ebf780e3, type: 3}
+    prefab: {fileID: 736546467170612156, guid: 212b4372aad7e4609b2886edfa034241, type: 3}
     scale: {x: 0.65217394, y: 1.0869565}
     spacing: 3.5
-    density: 0.7
+    density: 0.35
     minBeyondBarrier: 4
     maxBeyondBarrier: 0
     maxSlope: 35
@@ -74,7 +74,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: NumberPondReeds
-    prefab: {fileID: 8652074167577214441, guid: 8b5d5510e667245d7a3cc8b6ba170cc2, type: 3}
+    prefab: {fileID: 1504068361351831355, guid: 4f5c7073c0f8a433e99a255c9388005a, type: 3}
     scale: {x: 0.5, y: 0.8333333}
     spacing: 6
     density: 0.3
@@ -89,7 +89,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: HauntTallGrass
-    prefab: {fileID: 6206079125381901533, guid: bbf44fed17ced429ba4604549c80be14, type: 3}
+    prefab: {fileID: 3904332666073763883, guid: dce12b49732274d5e88c3a2d75716085, type: 3}
     scale: {x: 0.5555556, y: 0.88888896}
     spacing: 5
     density: 0.4
@@ -104,7 +104,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: Rock1_Moss
-    prefab: {fileID: 4554346526606316830, guid: c862bffb56542446fb9acd6b87cf73e3, type: 3}
+    prefab: {fileID: 7180098769891529441, guid: fb0810ef426324acdb46585179926503, type: 3}
     scale: {x: 2.6719136, y: 5.3438272}
     spacing: 12
     density: 0.35
@@ -130,6 +130,7 @@ MonoBehaviour:
   venue:
     enabled: 0
     bands:
+      asphalt: {fileID: 0}
       kerb: {fileID: 0}
       runoff: {fileID: 0}
       gravel: {fileID: 0}
@@ -155,9 +156,12 @@ MonoBehaviour:
       pitBox: {fileID: 0}
       gantry: {fileID: 0}
       bayWidth: 12
+      bays: 8
       garageDepth: 20
       teamColours: []
       wallStandSpacing: 24
+      signFont: {fileID: 0}
+      signMaterial: {fileID: 0}
     stands:
       curved: 1
       maxCount: 40
@@ -206,6 +210,7 @@ MonoBehaviour:
       water: 1
       waterLevel: -1.5
       waterMaterial: {fileID: 0}
+      waterSurface: 1
       skyline: []
       skylineCount: 18
       yacht: {fileID: 0}

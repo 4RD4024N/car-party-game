@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
   scatter:
   - name: Saguaro
-    prefab: {fileID: 7464275200083744084, guid: 94a9c31aab35f4113876453641f4516d, type: 3}
+    prefab: {fileID: 8348861916203059720, guid: bfffd0eca18ba46a79c26f1e88c7727e, type: 3}
     scale: {x: 2.688172, y: 5.376344}
     spacing: 22
     density: 0.35
@@ -29,7 +29,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: SaguaroSmall
-    prefab: {fileID: 872383260924458034, guid: 98d256f49687c4cbd85c7c538e3c1a68, type: 3}
+    prefab: {fileID: 7233122812268206251, guid: 78db5420513174651abf4fa174ae67fe, type: 3}
     scale: {x: 1.6129032, y: 3.2258065}
     spacing: 12
     density: 0.4
@@ -44,7 +44,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: DryScrub
-    prefab: {fileID: 3976093628373242065, guid: a8da178c488c146f7a800b73d9956d2f, type: 3}
+    prefab: {fileID: 9028037719593247913, guid: 6d28c07d70f3c402180a65009af51b34, type: 3}
     scale: {x: 1.7677261, y: 3.5354521}
     spacing: 5
     density: 0.7
@@ -59,7 +59,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: DeadScrub
-    prefab: {fileID: 6642094767566359579, guid: 7b8ce26709206449ca9e0d271a32c6a3, type: 3}
+    prefab: {fileID: 434042847430177777, guid: 628db5e2c80e34ecf8e13612f28eafa9, type: 3}
     scale: {x: 1.3149763, y: 2.4655807}
     spacing: 4.5
     density: 0.65
@@ -74,7 +74,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: DryBush
-    prefab: {fileID: 5601426153552401627, guid: 72895d894eee44f589bcf5f912c349e7, type: 3}
+    prefab: {fileID: 365862701693741369, guid: 83997115a60964e5989aa075a103a22e, type: 3}
     scale: {x: 0.58823526, y: 1.0588235}
     spacing: 9
     density: 0.4
@@ -89,7 +89,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: StrawWeed
-    prefab: {fileID: 4503909151618205297, guid: b8b1f0920a2cd4de59f31a7e452545e6, type: 3}
+    prefab: {fileID: 1699148572616963341, guid: 6ec078707dc31486d87258a8d869b0cc, type: 3}
     scale: {x: 0.88888896, y: 1.5555556}
     spacing: 6
     density: 0.4
@@ -104,7 +104,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: StrawTuft
-    prefab: {fileID: 7331077368862308641, guid: 6b97592550bab4a77b54f7f991e95f77, type: 3}
+    prefab: {fileID: 941316559243062155, guid: bb11b5f14b09a45699721a9325460d54, type: 3}
     scale: {x: 0.6666667, y: 1.1111112}
     spacing: 5
     density: 0.4
@@ -119,7 +119,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: KingDesertWadiRock
-    prefab: {fileID: 4045036499331119239, guid: 5ee22e6f62aac4125a15fe2034849d73, type: 3}
+    prefab: {fileID: 5573594576511134305, guid: 4c2b4e1c5a0024e759c20233dc626925, type: 3}
     scale: {x: 0.5769231, y: 1.1538461}
     spacing: 10
     density: 0.5
@@ -134,7 +134,7 @@ MonoBehaviour:
     slopeAffinity: 0.4
     heightVariation: 1.6
   - name: MineSavannaBoulder
-    prefab: {fileID: 471673508887927954, guid: 010b942c528404e07b7d0fc72b2abd95, type: 3}
+    prefab: {fileID: 576647739955995248, guid: 2f0b1d2381f0d41c7b89a56e23d927ed, type: 3}
     scale: {x: 0.71428573, y: 1.25}
     spacing: 16
     density: 0.35
@@ -149,7 +149,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1.6
   - name: HauntTree
-    prefab: {fileID: 1852400246158486785, guid: 63c95b65c240941f4bd814974d18835c, type: 3}
+    prefab: {fileID: 5197140737640129972, guid: 26551c43d1862426494ecc92bf3af035, type: 3}
     scale: {x: 0.4, y: 0.6}
     spacing: 40
     density: 0.25
@@ -175,6 +175,7 @@ MonoBehaviour:
   venue:
     enabled: 0
     bands:
+      asphalt: {fileID: 0}
       kerb: {fileID: 0}
       runoff: {fileID: 0}
       gravel: {fileID: 0}
@@ -200,9 +201,12 @@ MonoBehaviour:
       pitBox: {fileID: 0}
       gantry: {fileID: 0}
       bayWidth: 12
+      bays: 8
       garageDepth: 20
       teamColours: []
       wallStandSpacing: 24
+      signFont: {fileID: 0}
+      signMaterial: {fileID: 0}
     stands:
       curved: 1
       maxCount: 40
@@ -251,6 +255,7 @@ MonoBehaviour:
       water: 1
       waterLevel: -1.5
       waterMaterial: {fileID: 0}
+      waterSurface: 1
       skyline: []
       skylineCount: 18
       yacht: {fileID: 0}

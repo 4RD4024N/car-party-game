@@ -71,6 +71,17 @@ Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçül�
 | Lobi iç alanı, çizim | 2.115 → 600 |
 
 - **Çok parçalı eşya tek mesh'e toplanır** (`DriftTracks.OnePiece`, haritada `Bake`). Çarpışma kutuları olduğu gibi kalır. Yüzlerce küp yerine tek boya mesh'i.
+- **Yüzlerce aynı kutu blok blok tek mesh olur** (`DriftTracks.Blocks`, `BlockGroups`): limanın 494 konteyneri 40 m'lik hücrelerde 33 blok;
+  oyuncu bakışında konteyner çizimi 1.104 → 376, gölge çizimi 595 → 214. Bloğun uzak kopyası yoktur (boyaları ayrı kaldığı için
+  çizim düşürmüyordu). Mesh'i yalnızca şekil, normal ve yarım UV taşır; CPU kopyası tutulmaz (oyunda ~19 MB).
+- **Sahnede kalmış çok parçalı sade eşya da tek parça olur** (`DriftTracks.OnePieces`, LOD adımından önce): aynı yapıdakiler tek mesh paylaşır.
+  Collider, script, animasyon, LOD taşıyan, bir script'in tuttuğu ya da üstünde script olan (martı, forklift) ve 20 m'den büyük (vinç, gemi:
+  kafes yapı uzak kopyada bozulur) eşyaya dokunulmaz. Liman: 292 parça → 51 eşya. Harita yükü `Car Party/Perf/Audit Open Map Scene` ile ölçülür.
+- **Terrain'e serpilen bitki de üç kademelidir** (`CombatGen/Editor/TreeLook.cs`, tema kurulurken kendiliğinden): yakında model, sonra iki çapraz
+  kartta çekilmiş görüntüsü, sonra hiç; mesafe boya göre. Terrain'in billboard ayarı yalnızca SpeedTree ağacında işler, bizimkilerde değil.
+  Jungle'da bakış başına bitki üçgeni 5,5 milyon → 15 bin.
+  Kendi iki seviyesi olan ortak çam ve kayalara mesafeyi `ScatterLods` verir (ağaç 110 m / 750 m, kaya boyuna göre 10–50 m / 40–200 m);
+  eşik prefab'a elle yazılmaz, editör açılınca biome'lardaki en büyük boya göre yeniden hesaplanır.
 - **LOD üç kademelidir:** yakında Unity Mesh LOD, uzakta 1-3 materyalli hafif kopya, çok uzakta küçük eşya hiç çizilmez. Binada `FarLook.Add`.
 - **LOD, tanıtan şeyi yok etmez.** Viraj okunun turuncusu, bacanın kırmızısı, kulenin ışığı uzakta da kalır. Düz yüzlü basit model (konteyner) fazla
   sadeleştirilince eğrilir; onda yalnızca materyaller birleştirilir.

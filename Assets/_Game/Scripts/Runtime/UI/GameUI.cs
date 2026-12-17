@@ -294,14 +294,21 @@ namespace CarParty.UI
                                || Cameras.Studio.StudioCam.Active;
 
             if (root == null) return;
-            RefreshMenus();
-            RefreshPad();
-            RefreshHud();
-            RefreshStudio();
-            TickGarageSite();
-            UpdateMenuCamera();
-            TickGarageFade();
+            // each part under its own marker: the dev build's PerfLog names whichever one costs the frame
+            using (MenusMarker.Auto()) RefreshMenus();
+            using (PadMarker.Auto()) RefreshPad();
+            using (HudMarker.Auto()) RefreshHud();
+            using (StudioMarker.Auto()) RefreshStudio();
+            using (GarageMarker.Auto())
+            {
+                TickGarageSite();
+                UpdateMenuCamera();
+                TickGarageFade();
+            }
         }
+
+        static readonly Unity.Profiling.ProfilerMarker MenusMarker = new("GameUI.RefreshMenus"), PadMarker = new("GameUI.RefreshPad"),
+            HudMarker = new("GameUI.RefreshHud"), StudioMarker = new("GameUI.RefreshStudio"), GarageMarker = new("GameUI.Garage");
 
         static bool OpensByDefault(View v) => v is View.Main or View.Room;
 

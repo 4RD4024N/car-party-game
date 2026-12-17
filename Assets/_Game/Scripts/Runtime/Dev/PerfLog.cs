@@ -42,6 +42,15 @@ namespace CarParty.Dev
         readonly FrameTiming[] timing = new FrameTiming[1];
         readonly Stopwatch clock = Stopwatch.StartNew(), overhead = new();
         ProfilerRecorder drawCalls, batches, setPass, triangles, gcAlloc, usedMemory;
+        // what the memory is made of, so a slow climb names its kind (counts are cheap: the profiler keeps them anyway)
+        static readonly (string label, string counter, bool bytes)[] MemoryKinds =
+        {
+            ("GC heap", "GC Used Memory", true), ("gfx", "Gfx Used Memory", true), ("textures", "Texture Memory", true),
+            ("meshes", "Mesh Memory", true), ("objects", "Object Count", false), ("GameObjects", "Game Object Count", false),
+            ("materials", "Material Count", false), ("meshes#", "Mesh Count", false), ("textures#", "Texture Count", false),
+            ("audio#", "AudioClip Count", false),
+        };
+        readonly ProfilerRecorder[] memory = new ProfilerRecorder[MemoryKinds.Length];
         StreamWriter writer;
         double lastFrameStart, windowStart;
         float emaMs = 16f, previousFrameMs;
@@ -80,6 +89,8 @@ namespace CarParty.Dev
             triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
             gcAlloc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             usedMemory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory");
+            for (int i = 0; i < MemoryKinds.Length; i++)
+                memory[i] = ProfilerRecorder.StartNew(ProfilerCategory.Memory, MemoryKinds[i].counter);
                 UnityEngine.Profiling.Profiler.enabled = true;
             AddNewMarkers();
 
@@ -218,6 +229,14 @@ namespace CarParty.Dev
             sb.AppendLine($"Draw calls {drawSum / frames:F0} | batches {batchSum / frames:F0} | SetPass {setPassSum / frames:F0} | " +
                           $"tris {triSum / frames / 1000:F0}K | GC alloc {gcSum / frames / 1024:F1} KB/frame | " +
                           $"used memory {usedMemory.LastValue / (1024 * 1024)} MB");
+            sb.Append("Memory");
+            for (int i = 0; i < MemoryKinds.Length; i++)
+            {
+                if (!memory[i].Valid) continue;
+                long v = memory[i].LastValue;
+                sb.Append(MemoryKinds[i].bytes ? $" | {MemoryKinds[i].label} {v / (1024 * 1024)} MB" : $" | {MemoryKinds[i].label} {v}");
+            }
+            sb.AppendLine();
             sb.AppendLine($"PerfLog overhead {overhead.Elapsed.TotalMilliseconds / frames:F3} ms/frame, {markers.Count} markers");
             sb.AppendLine($"{"avg ms",9} {"max ms",8} {"frames%",8}  {"category",-12} marker");
 
@@ -246,7 +265,14 @@ namespace CarParty.Dev
         {
             var gm = GameManager.Instance;
             string state = gm && gm.IsSpawned ? $"{gm.State} {(gm.Mode ? gm.Mode.GetType().Name : "-")}" : "offline";
-            return $"scene {SceneManager.GetActiveScene().name} ({SceneManager.sceneCount} loaded) | {state} | players {NetworkPlayer.All.Count}";
+            // every loaded scene, so a map loaded beside the playground is named
+            var names = new StringBuilder(SceneManager.GetActiveScene().name);
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene != SceneManager.GetActiveScene() && scene.isLoaded) names.Append('+').Append(scene.name);
+            }
+            return $"scene {names} ({SceneManager.sceneCount} loaded) | {state} | players {NetworkPlayer.All.Count}";
         }
 
         void OnDestroy()
@@ -266,6 +292,7 @@ namespace CarParty.Dev
             triangles.Dispose();
             gcAlloc.Dispose();
             usedMemory.Dispose();
+            foreach (var r in memory) r.Dispose();
             writer?.Dispose();
         }
     }

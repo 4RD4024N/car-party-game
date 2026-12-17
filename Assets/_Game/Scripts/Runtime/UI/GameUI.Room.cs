@@ -292,8 +292,8 @@ namespace CarParty.UI
                 }
             }
 
-            RefreshRoomModes(session, gm);
-            RefreshRoomRules(session, gm);
+            using (RoomModesMarker.Auto()) RefreshRoomModes(session, gm);
+            using (RoomRulesMarker.Auto()) RefreshRoomRules(session, gm);
 
             var local = NetworkPlayer.Local;
             bool spectator = local && local.IsSpectator;
