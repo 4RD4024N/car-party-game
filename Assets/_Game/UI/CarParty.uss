@@ -1626,6 +1626,22 @@
     -unity-font-style: normal;
 }
 
+/* the daily run: what it is today under the button's name */
+.menu-btn--daily {
+    padding-bottom: 50px;
+}
+
+.menu-btn-tag--daily {
+    left: 16px;
+    right: 16px;
+    top: auto;
+    bottom: 8px;
+    padding: 0;
+    white-space: normal;
+    -unity-text-align: middle-left;
+    background-color: rgba(0, 0, 0, 0);
+}
+
 .title-player {
     position: absolute;
     right: 40px;
@@ -1698,6 +1714,24 @@
 }
 
 .stat-card-best {
+    color: var(--accent);
+}
+
+/* stats: a record's friends table (Steam) */
+.board-card {
+    margin: 6px 0 12px 0;
+    flex-shrink: 0;
+}
+
+.board-name {
+    color: var(--text);
+}
+
+.board-row--me {
+    background-color: var(--fill-strong);
+}
+
+.board-row--me > .rule-title {
     color: var(--accent);
 }
 

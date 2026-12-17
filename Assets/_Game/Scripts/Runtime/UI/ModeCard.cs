@@ -57,6 +57,18 @@ namespace CarParty.UI
         {
             string key = mode.RecordKey;
             string text = string.Empty;
+            // the daily run: today's board, not the lasting record
+            if (Core.DailyChallenge.Applies(mode))
+            {
+                var plan = Core.DailyChallenge.Running;
+                int today = Core.DailyChallenge.Best(plan.Day);
+                var rivals = Networking.SteamLeaderboards.FriendsBest(plan.BoardKey, plan.LowerIsBetter);
+                text = Loc.T("ui.daily.card");
+                if (today > 0) text += "   ·   " + Loc.T("ui.daily.best", ("a", plan.Format(today)));
+                if (rivals.HasValue)
+                    text += "   ·   " + Loc.T("ui.card.record.friends", ("player", rivals.Value.Name), ("a", plan.Format(rivals.Value.Value)));
+                key = null;
+            }
             if (!string.IsNullOrEmpty(key))
             {
                 int mine = Players.PlayerStats.Best(key);

@@ -50,5 +50,21 @@ Hepsi INT, yalnızca artar (`Set By: Client`, `Increment Only`).
 | `panels_lost` | kendi arabasından düşen kaporta parçası |
 | `wheels_lost` | kendi arabasından kopan teker |
 | `decor_smashed` | kırdığı dekor |
+| `distance_km` | sürdüğü yol, tam km |
+| `top_speed` | gördüğü en yüksek hız, km/s (en az üç teker yerde) |
+| `crashes` | sert çarpışma (8 m/s üstü) |
+| `clean_landings` | temiz iniş |
+| `daily_days` | günlük meydan okumayı bitirdiği gün |
+| `daily_best_streak` | en uzun günlük seri |
+
+## Liderlik tabloları
+
+Elle tanımlamak gerekmez: oyun ilk skorda kendisi kurar (`SteamLeaderboards`, `FindOrCreateLeaderboard`). Steamworks'te
+istemcinin tablo kurmasına izin verilmiş olmalı.
+
+- `drift`, `dyno`, `park`: büyük olan önde.
+- `race.<sahne>`: her pist için en iyi tur, milisaniye, küçük olan önde. Rekor turun hayaleti girişe UGC olarak eklenir;
+  bunun için Steam Cloud açık olmalı (kota birkaç yüz KB yeter).
+- `daily_<yyyymmdd>`: günün meydan okuması (`DailyChallenge`). Her gün yeni tablo açılır.
 
 Garajdaki kupa rafı 24 yerlik ve dolu. Yeni bir başarım eklenecekse önce rafa yer açılmalı (`MenuGarage.Props.cs`).

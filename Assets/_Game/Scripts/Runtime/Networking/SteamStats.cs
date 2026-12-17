@@ -21,6 +21,12 @@ namespace CarParty.Networking
             ("panels_lost", () => PlayerStats.PanelsLost),
             ("wheels_lost", () => PlayerStats.WheelsLost),
             ("decor_smashed", () => PlayerStats.DecorSmashed),
+            ("distance_km", () => Mathf.FloorToInt(PlayerStats.DistanceKm)),
+            ("top_speed", () => PlayerStats.TopSpeedKmh),
+            ("crashes", () => PlayerStats.Crashes),
+            ("clean_landings", () => PlayerStats.CleanLandings),
+            ("daily_days", () => Core.DailyChallenge.DaysPlayed),
+            ("daily_best_streak", () => Core.DailyChallenge.BestStreak),
         };
 
         static bool Enabled => SteamBootstrap.IsReady && SteamUtils.GetAppID().m_AppId != SharedTestApp;

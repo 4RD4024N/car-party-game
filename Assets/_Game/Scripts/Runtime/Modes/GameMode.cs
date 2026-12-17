@@ -180,6 +180,12 @@ namespace CarParty.Modes
 
         /// <summary>Any machine: key and name of the best score kept for the player between sessions, or null; RecordValue reads it at round end</summary>
         public virtual string RecordKey => null;
+
+        /// <summary>The record kept on map number <paramref name="option"/> (a race's lap is per track), and its name; the same for every map elsewhere.</summary>
+        public virtual string RecordKeyFor(int option) => RecordKey;
+        public virtual string RecordNameFor(int option) => RecordName;
+        /// <summary>How many separate records the mode keeps (one a map for the race).</summary>
+        public virtual int RecordCount => string.IsNullOrEmpty(RecordKey) ? 0 : 1;
         public virtual string RecordName => null;
         public virtual string RecordUnit => string.Empty;
 

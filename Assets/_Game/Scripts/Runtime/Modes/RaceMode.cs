@@ -87,6 +87,9 @@ namespace CarParty.Modes
         bool Plain => GetType() == typeof(RaceMode);
         public override string RecordKey => Plain && !string.IsNullOrEmpty(MapScene) ? "race." + MapScene : null;
         public override string RecordName => Loc.T("mode.race.record", ("a", Loc.T("map." + MapScene)));
+        public override string RecordKeyFor(int option) => Plain ? "race." + MapSceneAt(option) : null;
+        public override string RecordNameFor(int option) => Loc.T("mode.race.record", ("a", MapOptionName(option)));
+        public override int RecordCount => Plain ? MapOptionCount : 0;
         public override bool RecordLowerIsBetter => true;
         public override int RecordValue(NetworkPlayer player) => player && player.BestLap > 0f ? Mathf.RoundToInt(player.BestLap * 1000f) : 0;
         public override string FormatRecord(int value) => Loc.LapTime(value / 1000.0);

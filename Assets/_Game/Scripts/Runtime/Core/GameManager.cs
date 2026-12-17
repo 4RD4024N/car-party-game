@@ -348,6 +348,7 @@ namespace CarParty.Core
 
         public override void OnNetworkDespawn()
         {
+            DailyChallenge.End();
             state.OnValueChanged -= OnStateChanged;
             map.OnValueChanged -= OnMapChanged;
             NetworkPlayer.Despawned -= OnPlayerDespawned;
@@ -395,6 +396,7 @@ namespace CarParty.Core
                         break;
                     }
                     RespawnFallenCars();
+                    if (IsPractice && DailyChallenge.Pending) DailyChallenge.SetUpRoom(this);
                     if (IsHost && StartKeyPressed()) RequestStartMatch();
                     break;
 
@@ -636,7 +638,8 @@ namespace CarParty.Core
             ClearBounty();
             bets.Clear();
             Mode.PrepareRound();
-            int sameCar = mutator.Value == RoundMutator.SameCar ? RandomCarModel() : -1;
+            int sameCar = IsPractice && DailyChallenge.Applies(Mode) ? DailyChallenge.Running.Car
+                : mutator.Value == RoundMutator.SameCar ? RandomCarModel() : -1;
             var playing = new List<NetworkPlayer>();
             foreach (var p in Players)
             {
@@ -723,7 +726,15 @@ namespace CarParty.Core
                     Progression.Add("progress.reason.rounds", Progression.RoundXp);
                     int points = local.Score - scoreBeforeRound;
                     if (points > 0) Progression.Add("progress.reason.points", points * Progression.PointXp);
-                    if (Mode && !string.IsNullOrEmpty(Mode.RecordKey))
+                    bool daily = IsPractice && DailyChallenge.Applies(Mode);
+                    if (daily)
+                    {
+                        int run = Mode.RecordValue(local);
+                        if (DailyChallenge.Offer(run))
+                            RoomChat.AddNotice(Loc.T("gm.daily.best", ("value", Mode.FormatRecord(run))));
+                    }
+                    // a daily run's twist would make the lasting record unfair
+                    if (Mode && !string.IsNullOrEmpty(Mode.RecordKey) && !(daily && Mutator != RoundMutator.None))
                     {
                         int value = Mode.RecordValue(local);
                         string shown = Mode.FormatRecord(value);
@@ -763,6 +774,8 @@ namespace CarParty.Core
         RoundMutator PickMutator()
         {
             twistBy.Value = default;
+            // the daily run has its own twist, practice or not
+            if (IsPractice && DailyChallenge.Applies(Mode)) return DailyChallenge.Running.Twist;
             if (finalRound.Value || !Mode || !Mode.AllowsMutators || IsPractice) return RoundMutator.None;
             // the revenge picked in the last vote comes first
             if (pendingTwist != RoundMutator.None)

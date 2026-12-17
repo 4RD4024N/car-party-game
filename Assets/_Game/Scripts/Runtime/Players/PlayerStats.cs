@@ -60,6 +60,39 @@ namespace CarParty.Players
         public static void AddLostPiece(bool wheel) => Add(wheel ? "wheelsLost" : "panelsLost", 1);
         public static void AddSmashed() => Add("smashed", 1);
 
+        /// <summary>Driving, counted on this machine for the local car (see <see cref="DriveLog"/>).</summary>
+        public static float DistanceKm => PlayerPrefs.GetFloat(Prefix + "distance", 0f) / 1000f;
+        public static int TopSpeedKmh => Get("topSpeed");
+        public static float LongestAirSeconds => Get("longestAir") / 1000f;
+        public static float LongestJumpMetres => Get("longestJump") / 10f;
+        public static int Crashes => Get("crashes");
+        public static int CleanLandings => Get("cleanLandings");
+        public static float PlayHours => Get("playSeconds") / 3600f;
+
+        // many a second: kept in memory, written with the next save (Flush or a round's)
+        public static void AddDistance(float metres)
+        {
+            if (metres > 0f && float.IsFinite(metres)) PlayerPrefs.SetFloat(Prefix + "distance", PlayerPrefs.GetFloat(Prefix + "distance", 0f) + metres);
+        }
+
+        public static void AddCrash() => Add("crashes", 1);
+        public static void AddCleanLanding() => Add("cleanLandings", 1);
+        public static void AddPlaySeconds(int seconds) => Add("playSeconds", Mathf.Max(0, seconds));
+        public static void OfferTopSpeed(int kmh) => Raise("topSpeed", kmh);
+        public static void OfferAir(float seconds, float metres)
+        {
+            Raise("longestAir", Mathf.RoundToInt(seconds * 1000f));
+            Raise("longestJump", Mathf.RoundToInt(metres * 10f));
+        }
+
+        static void Raise(string key, int value)
+        {
+            if (value > Get(key)) PlayerPrefs.SetInt(Prefix + key, value);
+        }
+
+        /// <summary>Writes what was kept in memory and tells listeners (Steam stats).</summary>
+        public static void Flush() => Save();
+
         public static int ModeRounds(string mode) => Get("mode." + mode + ".rounds");
         public static int ModeWins(string mode) => Get("mode." + mode + ".wins");
 

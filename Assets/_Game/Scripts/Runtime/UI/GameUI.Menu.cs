@@ -18,6 +18,8 @@ namespace CarParty.UI
     public partial class GameUI
     {
         Label titleOnlineTag;
+        Button dailyButton;
+        Label dailyTag;
         VisualElement titlePlayer;
 
         void BuildTitle()
@@ -36,7 +38,16 @@ namespace CarParty.UI
             titleRejoin.style.marginBottom = 12;
             titleScreen.Add(titleRejoin);
 
-            titleScreen.Add(Loc.Bind(Btn("", () => SessionManager.Instance.StartSolo(), "menu-btn", "btn-primary", "anim-stagger"), "ui.title.solo"));
+            titleScreen.Add(Loc.Bind(Btn("", () =>
+            {
+                Core.DailyChallenge.End();
+                SessionManager.Instance.StartSolo();
+            }, "menu-btn", "btn-primary", "anim-stagger"), "ui.title.solo"));
+            dailyButton = Loc.Bind(Btn("", Core.DailyChallenge.Begin, "menu-btn", "menu-btn--daily", "anim-stagger"), "ui.title.daily");
+            dailyTag = Text("", "menu-btn-tag", "menu-btn-tag--daily");
+            dailyTag.pickingMode = PickingMode.Ignore;
+            dailyButton.Add(dailyTag);
+            titleScreen.Add(dailyButton);
             // tag shown when Steam is off
             var online = Loc.Bind(Btn("", () => ShowPage(Page.Online), "menu-btn", "anim-stagger"), "ui.title.online");
             titleOnlineTag = Loc.Bind(Text("", "menu-btn-tag"), "menu.online.off");
@@ -78,7 +89,27 @@ namespace CarParty.UI
             who.enableRichText = false;
             titlePlayer.Add(who);
             titlePlayer.Add(LevelBlock());
+            RefreshDaily();
             foreach (var e in titlePlayer.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
+        }
+
+        // the daily run's button: what it is today, the player's best of the day and the streak
+        void RefreshDaily()
+        {
+            if (dailyButton == null) return;
+            var plan = Core.DailyChallenge.Current;
+            Show(dailyButton, plan.Valid);
+            if (!plan.Valid) return;
+            string text = Core.DailyChallenge.Describe(plan);
+            int best = Core.DailyChallenge.Best(plan.Day);
+            var friends = SteamLeaderboards.FriendsBest(plan.BoardKey, plan.LowerIsBetter);
+            var more = new List<string>();
+            if (best > 0) more.Add(Loc.T("ui.daily.best", ("a", plan.Format(best))));
+            if (friends.HasValue) more.Add(Loc.T("ui.card.record.friends", ("player", friends.Value.Name), ("a", plan.Format(friends.Value.Value))));
+            int streak = Core.DailyChallenge.LiveStreak;
+            if (streak > 0) more.Add(Loc.Plural("ui.daily.streak", streak));
+            if (more.Count > 0) text += "\n" + string.Join("   ·   ", more);
+            dailyTag.text = text;
         }
 
         VisualElement BuildStats()
@@ -124,8 +155,71 @@ namespace CarParty.UI
                     cards.Add(card);
                 }
             list.Add(cards);
+
+            list.Add(Text(Loc.T("stats.drive"), "section"));
+            list.Add(StatRow(Loc.T("stats.drive.distance"), Loc.T("stats.unit.km", ("a", Loc.Number(PlayerStats.DistanceKm, 1)))));
+            list.Add(StatRow(Loc.T("stats.drive.top"), Loc.T("stats.unit.kmh", ("a", PlayerStats.TopSpeedKmh))));
+            list.Add(StatRow(Loc.T("stats.drive.air"), PlayerStats.LongestAirSeconds > 0f
+                ? Loc.T("stats.drive.air.value", ("a", Loc.Seconds(PlayerStats.LongestAirSeconds, 1)), ("b", Loc.Number(PlayerStats.LongestJumpMetres, 1)))
+                : "—"));
+            list.Add(StatRow(Loc.T("stats.drive.landings"), PlayerStats.CleanLandings.ToString()));
+            list.Add(StatRow(Loc.T("stats.drive.crashes"), PlayerStats.Crashes.ToString()));
+            list.Add(StatRow(Loc.T("stats.drive.lost"), Loc.T("stats.drive.lost.value", ("a", PlayerStats.PanelsLost), ("b", PlayerStats.WheelsLost))));
+            list.Add(StatRow(Loc.T("stats.drive.smashed"), PlayerStats.DecorSmashed.ToString()));
+            list.Add(StatRow(Loc.T("stats.drive.time"), Loc.T("stats.unit.hours", ("a", Loc.Number(PlayerStats.PlayHours, 1)))));
+
+            list.Add(Text(Loc.T("stats.daily"), "section"));
+            list.Add(StatRow(Loc.T("stats.daily.streak"), Loc.Plural("stats.daily.days", DailyChallenge.LiveStreak)));
+            list.Add(StatRow(Loc.T("stats.daily.beststreak"), Loc.Plural("stats.daily.days", DailyChallenge.BestStreak)));
+            list.Add(StatRow(Loc.T("stats.daily.played"), DailyChallenge.DaysPlayed.ToString()));
+
+            if (gm && SteamLeaderboards.Available) list.Add(BuildBoards(gm));
             list.Add(Text(Loc.T("ui.stats.note"), "muted"));
             return list;
+        }
+
+        // the friends' tables (Steam) of every record, and the player's place among everyone
+        static VisualElement BuildBoards(GameManager gm)
+        {
+            const int Shown = 5;
+            var box = new VisualElement();
+            box.Add(Text(Loc.T("stats.boards"), "section"));
+            var boards = new List<(string key, string name, Modes.GameMode mode)>();
+            var daily = DailyChallenge.Current;
+            if (daily.Valid) boards.Add((daily.BoardKey, Loc.T("stats.boards.daily"), daily.Mode));
+            foreach (var mode in gm.Modes)
+                if (mode)
+                    for (int i = 0; i < mode.RecordCount; i++)
+                    {
+                        string key = mode.RecordKeyFor(i);
+                        if (!string.IsNullOrEmpty(key)) boards.Add((key, mode.RecordNameFor(i), mode));
+                    }
+            bool any = false;
+            foreach (var (key, name, mode) in boards)
+            {
+                var rows = SteamLeaderboards.FriendRows(key, mode.RecordLowerIsBetter);
+                var (rank, of) = SteamLeaderboards.GlobalPlace(key, mode.RecordLowerIsBetter);
+                if (rows.Count == 0 && rank <= 0) continue;
+                any = true;
+                var card = With(new VisualElement(), "board-card");
+                var head = With(new VisualElement(), "rule-row");
+                head.Add(Text(name, "rule-title", "board-name"));
+                if (rank > 0) head.Add(Text(Loc.T("stats.boards.world", ("a", rank), ("b", of)), "rule-value"));
+                card.Add(head);
+                int shown = 0;
+                foreach (var row in rows)
+                {
+                    // the player's own row stays in even past the first few
+                    if (shown >= Shown && !row.Me) continue;
+                    var line = StatRow($"{row.Rank}.  {row.Name}", mode.FormatRecord(row.Value));
+                    line.EnableInClassList("board-row--me", row.Me);
+                    card.Add(line);
+                    shown++;
+                }
+                box.Add(card);
+            }
+            if (!any) box.Add(Text(Loc.T("stats.boards.none"), "muted"));
+            return box;
         }
 
         static VisualElement LevelBlock()
