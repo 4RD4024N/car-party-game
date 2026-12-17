@@ -97,6 +97,8 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "GiantStoneHandlePost", W(x, 5f, ButtonZ + 1.6f), new Vector3(1.3f, 1.4f, 1.3f), side < 0f ? RingRed : RingBlue, collider: false);
                 ArenaKit.Box(root, "GiantStoneHandle", W(x, 5.9f, ButtonZ - 0.6f), new Vector3(1.3f, 1f, 5.6f), side < 0f ? RingRed : RingBlue, collider: false);
             }
+
+            Decorate();
         }
 
         void Wall(Vector3 foot, Vector3 size)
@@ -117,6 +119,7 @@ namespace CarParty.Modes
 
         protected override void ClearMap()
         {
+            ClearDecor();
             if (releaseGlow) Destroy(releaseGlow);
             if (shotGlow) Destroy(shotGlow);
             releaseGlow = shotGlow = null;

@@ -241,6 +241,7 @@ namespace CarParty.Fx
                 if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
                 if (r.gameObject.scene.name == "DontDestroyOnLoad") continue;
                 if (r.GetComponentInParent<Cars.CarController>() || r.GetComponentInParent<Rigidbody>() is { isKinematic: false }) continue;
+                if (r.GetComponentInParent<MapBackdrop>()) continue;
                 var size = r.bounds.size;
                 if (size.x > 6000f || size.z > 6000f) continue;
                 list.Add(r);
