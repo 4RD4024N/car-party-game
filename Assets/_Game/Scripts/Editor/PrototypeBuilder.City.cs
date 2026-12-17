@@ -11,10 +11,8 @@ namespace CarParty.EditorTools
     public static partial class PrototypeBuilder
     {
         const string CityFolder = Root + "/Art/City";
-        const string CityModelPath = CityFolder + "/City.fbx";
         const string CityPalettePath = CityFolder + "/city_palette.png";
         const string SumoModelPath = Root + "/Art/Arenas/SumoArenas.fbx";
-        static readonly Vector3 CityOrigin = new(700f, 0f, 0f);
 
         // kg per breakable type (BRK_<type>_nn); cars are ~800-1900 kg
         static readonly Dictionary<string, float> BreakableMass = new()
@@ -25,142 +23,15 @@ namespace CarParty.EditorTools
             ["newsstand"] = 50f, ["rail"] = 25f, ["crossing_arm"] = 20f, ["piece"] = 30f, ["spraycan"] = 15f,
         };
 
-        class CityMarkers
-        {
-            public Transform[] cops, robbers, loot, escapes, respawns;
-            public Transform hideout, policeStation, bank;
-        }
-
-        public static void AddCityToPlayground()
-        {
-            var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
-            foreach (var root in scene.GetRootGameObjects().Where(r => r.name == "City").ToList()) Object.DestroyImmediate(root);
-
-            var gameManager = Object.FindFirstObjectByType<GameManager>();
-            if (!gameManager)
-            {
-                Debug.LogError("[CarParty] The Playground scene has no GameManager.");
-                return;
-            }
-            var systems = gameManager.gameObject;
-            foreach (var old in systems.GetComponents<CopsAndRobbersMode>()) Object.DestroyImmediate(old);
-            foreach (var old in systems.GetComponents<LootState>()) Object.DestroyImmediate(old);
-
-            var mode = AddCopsAndRobbers(systems);
-            var so = new SerializedObject(gameManager);
-            var modes = so.FindProperty("modes");
-            var list = new List<Object>();
-            for (int i = 0; i < modes.arraySize; i++)
-            {
-                var existing = modes.GetArrayElementAtIndex(i).objectReferenceValue;
-                if (existing) list.Add(existing);
-            }
-            list.Add(mode);
-            AssignArray(modes, list.ToArray());
-            so.ApplyModifiedPropertiesWithoutUndo();
-
-            SaveWithNetworkIds(scene, PlaygroundScenePath);
-            Debug.Log($"[CarParty] City added to the Playground at {CityOrigin}; modes: {list.Count}");
-        }
-
+        /// <summary>The Playground's Hırsız Polis mode, empty: every map hands it its starts, loot and hideout through MapLinks
+        /// (the generated city's CityCops); the modelled city it was first built around is gone.</summary>
         static CopsAndRobbersMode AddCopsAndRobbers(GameObject systems)
         {
-            var (city, markers) = BuildCity();
-            FixCityGround(city);
-
-            var gold = CreateMaterial("LootGold", new Color(1f, 0.78f, 0.15f), 0.7f);
-            var lootBeam = CreateFxMaterial("LootBeam", additive: true, SoftParticleTexture());
-            lootBeam.SetColor("_BaseColor", new Color(1f, 0.75f, 0.2f, 0.35f));
-            var zoneGlow = CreateFxMaterial("DropZoneGlow", additive: true, SoftParticleTexture());
-            zoneGlow.SetColor("_BaseColor", new Color(0.2f, 1f, 0.35f, 0.3f));
-            EditorUtility.SetDirty(lootBeam);
-            EditorUtility.SetDirty(zoneGlow);
-
-            var modeObjects = new GameObject("CopsAndRobbers").transform;
-            modeObjects.SetParent(city.transform, false);
-            var lootObjects = new GameObject[markers.loot.Length];
-            for (int i = 0; i < markers.loot.Length; i++)
-            {
-                var bag = new GameObject($"Loot_{i + 1:00}");
-                bag.transform.SetParent(modeObjects, false);
-                bag.transform.position = markers.loot[i].position;
-                DressLootBag(bag);
-                CreateVisual(PrimitiveType.Cylinder, "Beam", bag.transform, new Vector3(0f, 14f, 0f), Quaternion.identity,
-                    new Vector3(0.8f, 14f, 0.8f), lootBeam);
-                bag.SetActive(false);
-                lootObjects[i] = bag;
-            }
-
-            var zones = new List<Transform> { markers.hideout };
-            zones.AddRange(markers.escapes);
-            zones.RemoveAll(z => !z);
-            var zoneObjects = new GameObject[zones.Count];
-            for (int i = 0; i < zones.Count; i++)
-            {
-                float scale = Mathf.Max(zones[i].lossyScale.x, zones[i].lossyScale.z);
-                float radius = scale > 1.5f ? scale * 0.5f + 1f : 9f; // as CopsAndRobbersMode.DropRadius
-                var zone = new GameObject($"DropZone_{zones[i].name}");
-                zone.transform.SetParent(modeObjects, false);
-                Vector3 ground = zones[i].position;
-                ground.y = CityOrigin.y;
-                zone.transform.position = ground;
-                CreateVisual(PrimitiveType.Cylinder, "Ring", zone.transform, new Vector3(0f, 0.08f, 0f), Quaternion.identity,
-                    new Vector3(radius * 2f, 0.04f, radius * 2f), zoneGlow);
-                CreateVisual(PrimitiveType.Cylinder, "Column", zone.transform, new Vector3(0f, 3f, 0f), Quaternion.identity,
-                    new Vector3(radius * 2f, 3f, radius * 2f), zoneGlow);
-                zone.SetActive(false);
-                zoneObjects[i] = zone;
-            }
-
             var lootState = systems.AddComponent<LootState>();
-            var lootSo = new SerializedObject(lootState);
-            AssignArray(lootSo.FindProperty("loot"), lootObjects);
-            AssignArray(lootSo.FindProperty("dropZones"), zoneObjects);
-            lootSo.ApplyModifiedPropertiesWithoutUndo();
-
-            // spawns alternate cop and robber by slot, before the mode sorts teams
-            var mixed = new List<Transform>();
-            for (int i = 0; i < 4; i++)
-            {
-                if (i < markers.cops.Length) mixed.Add(markers.cops[i]);
-                if (i < markers.robbers.Length) mixed.Add(markers.robbers[i]);
-            }
-            return AddMode<CopsAndRobbersMode>(systems, mixed.ToArray(),
-                ("copSpawns", markers.cops), ("robberSpawns", markers.robbers), ("lootPoints", markers.loot),
-                ("dropZones", zones.ToArray()), ("respawnPoints", markers.respawns), ("lootState", lootState),
-                ("fallHeight", CityOrigin.y - 5f), ("roundTimeLimit", 180f), ("policeCarModel", 0));
-        }
-
-        static (GameObject city, CityMarkers markers) BuildCity()
-        {
-            ConfigureCityImport();
-            var material = TrackPalette();
-
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(CityModelPath);
-            var city = (GameObject)PrefabUtility.InstantiatePrefab(asset);
-            PrefabUtility.UnpackPrefabInstance(city, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-            city.name = "City";
-            city.transform.position = CityOrigin;
-
-            SetupPrefixedObjects(city, material);
-
-            var all = city.GetComponentsInChildren<Transform>(true);
-            Transform[] Markers(string prefix) => all.Where(t => t.name.StartsWith(prefix)).OrderBy(t => t.name).ToArray();
-            var markers = new CityMarkers
-            {
-                cops = Markers("MK_SPAWN_COP_"),
-                robbers = Markers("MK_SPAWN_ROBBER_"),
-                loot = Markers("MK_LOOT_"),
-                escapes = Markers("MK_ESCAPE_"),
-                respawns = Markers("MK_RESPAWN_"),
-                hideout = all.FirstOrDefault(t => t.name == "MK_HIDEOUT"),
-                policeStation = all.FirstOrDefault(t => t.name == "MK_POLICE_STATION"),
-                bank = all.FirstOrDefault(t => t.name == "MK_BANK"),
-            };
-            Debug.Log($"[CarParty] City built: {markers.cops.Length} cop / {markers.robbers.Length} robber spawns, " +
-                      $"{markers.loot.Length} loot, {markers.escapes.Length} escapes, {markers.respawns.Length} respawns, " +
-                      $"{city.GetComponentsInChildren<Rigidbody>().Length} breakables");
-            return (city, markers);
+            var none = System.Array.Empty<Transform>();
+            return AddMode<CopsAndRobbersMode>(systems, none,
+                ("copSpawns", none), ("robberSpawns", none), ("lootPoints", none), ("dropZones", none), ("respawnPoints", none),
+                ("lootState", lootState), ("fallHeight", -5f), ("roundTimeLimit", 180f), ("policeCarModel", 0));
         }
 
         /// <summary>prefix rules: ROAD_/SOLID_ mesh colliders, COL_ invisible colliders, BLD_/DECO_/WATER_ visual only, BRK_ networked props, ROT_<deg/s>_ turning obstacles, MK_ markers</summary>
@@ -224,8 +95,6 @@ namespace CarParty.EditorTools
         static void MakeStatic(GameObject go) =>
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
 
-        static void ConfigureCityImport() => ConfigurePrefixedImport(CityModelPath);
-
         static void ConfigurePrefixedImport(string modelPath)
         {
             if (AssetImporter.GetAtPath(modelPath) is ModelImporter model)
@@ -252,8 +121,6 @@ namespace CarParty.EditorTools
             }
         }
 
-
-        public static void ReportCity() => ReportPrefixedModel(CityModelPath);
 
         public static void ReportArenas()
         {

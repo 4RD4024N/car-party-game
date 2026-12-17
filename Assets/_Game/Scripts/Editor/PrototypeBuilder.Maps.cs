@@ -17,7 +17,6 @@ namespace CarParty.EditorTools
 
         static readonly (string scene, string[] roots, System.Type[] modes)[] MapScenes =
         {
-            ("Map_City", new[] { "City" }, new[] { typeof(CopsAndRobbersMode) }),
             // king of the hill: HillMaps
             ("Map_Sumo", new[] { "SumoArenas" }, new[] { typeof(SumoMode) }),
             // combat race: CombatMaps

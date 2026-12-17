@@ -89,7 +89,7 @@ were cut, made mono and normalised by a script (loops cross-faded seamless):
     The rest: Siren, Alarm, Thunder, Glass, Gust, Whistle, Backfire, RecordRewind, CardIn, Ding, UiSwoosh,
     UiBoostReady, Splat, BombTick, Count, Go
     Added 2026-12-08: Impact_<Rubber|Soft>0-1, Thud_1-3, Beep, Scare, SuddenDeath_1-2, SonarPing_1-2, PortGull,
-    PortBeeper, PortHorn, PortBell, BayouCroak, BayouSplash, CopsPrisonFoghorn, SurfaceRoll_<Gravel|Dirt|Sand>
+    PortBeeper, PortHorn, PortBell, BayouCroak, BayouSplash, SurfaceRoll_<Gravel|Dirt|Sand>
     (loops). The engine takes in ArtSource/Sfx (four-cylinder, straight six, raspy four, V10, V8) are not used:
     the engine stays synthesised.
     Exception: Splat_1-2 are cut from "Splat sound effect copyright free sound effect" (a free download, not

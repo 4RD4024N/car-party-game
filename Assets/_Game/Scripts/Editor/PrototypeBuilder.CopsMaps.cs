@@ -8,20 +8,16 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Hırsız Polis maps as one list: builds each out-of-date map, then tells the Playground's mode of every built scene, in this order</summary>
+    /// <summary>Hırsız Polis maps as one list: the scenes the city generator made (Map_Cops_Gen_*), told to the Playground's mode in this order</summary>
     // an unbuilt scene stays off the list, since a missing scene fails to load
     public static partial class PrototypeBuilder
     {
-        static readonly string[] CopsScenes = { "Map_City", CopsWestScene, CopsPrisonScene };
-
-        /// <summary>scenes the city map generator made (Map_Cops_Gen_*), after the modelled maps</summary>
+        /// <summary>scenes the city map generator made (Map_Cops_Gen_*): the mode's only maps</summary>
         public const string GeneratedCopsPrefix = "Map_Cops_Gen_";
 
-        static string[] BuiltCopsScenes => CopsScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity"))
-            .Concat(Directory.Exists(MapsFolder)
-                ? Directory.GetFiles(MapsFolder, GeneratedCopsPrefix + "*.unity").Select(Path.GetFileNameWithoutExtension).OrderBy(s => s, System.StringComparer.Ordinal)
-                : Enumerable.Empty<string>())
-            .ToArray();
+        static string[] BuiltCopsScenes => Directory.Exists(MapsFolder)
+            ? Directory.GetFiles(MapsFolder, GeneratedCopsPrefix + "*.unity").Select(Path.GetFileNameWithoutExtension).OrderBy(s => s, System.StringComparer.Ordinal).ToArray()
+            : System.Array.Empty<string>();
 
         /// <summary>syncs the cops mode's map list and the build with the scenes that exist (the generator's tool calls it)</summary>
         public static void RegisterCopsMapsNow() => RegisterCopsMaps();
@@ -29,12 +25,7 @@ namespace CarParty.EditorTools
         /// <summary>palette material of the city's modelled props (the race tracks' look)</summary>
         public static Material CityPaletteMaterial() => TrackPalette();
 
-        public static void BuildCopsMapsIfOutOfDate()
-        {
-            Try("cops west", BuildCopsWestIfOutOfDate);
-            Try("cops prison", BuildCopsPrisonIfOutOfDate);
-            RegisterCopsMaps();
-        }
+        public static void BuildCopsMapsIfOutOfDate() => RegisterCopsMaps();
 
         static void RegisterCopsMaps()
         {

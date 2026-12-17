@@ -36,7 +36,7 @@ The status column uses these labels:
 | 17 | TRON | Sanal Izgara (K), Derin Okyanus Çukuru (N), Retrowave Gün Batımı (N), Aurora Taş Çemberi (N) | code |
 | 18 | GECE AVI | Lanetli Köy (K, one corner changed), Gece Hayvanat Bahçesi (N), Dev Mantar Ormanı (N), Sular Altındaki Kasaba (N) | code |
 | 19 | TRAFİKTE SAKLAMBAÇ | Merkez Şehir (K), İstanbul Mahallesi (N), Banliyö (N), Neon Tokyo (N) | code (TrafficCity presets) |
-| 20 | HIRSIZ POLİS | Kıyı Şehri (K, = Map_City), Kapadokya (kaldırıldı 2026-12-16), Altına Hücum Kasabası (N), Hapishane Adası (N) | scenes |
+| 20 | HIRSIZ POLİS | Kıyı Mahallesi (CityGen, `Map_Cops_Gen_Kiyi`); Kıyı Şehri, Kapadokya, Altına Hücum Kasabası ve Hapishane Adası kaldırıldı (2026-12-16/17) | scenes |
 | 21 | PARK USTASI | AVM Otoparkı (K), Açık Hava Sineması (N), Otoyol Dinlenme Tesisi (N) | scenes |
 | 22 | DYNO | Motorsport Atölyesi (K), Mahalle Sanayisi (N), Ar-Ge Laboratuvarı (N), Yeraltı Tuning Garajı (N) | Atölye: scenes by player count; the other three built in code |
 | 23 | AKROBASİ YARIŞI | Gökyüzü Pisti (K), Aquapark Kaydırakları (T of Duvar Ustası), Saat Kulesi (T of Spiral Kule), Rüzgâr Santrali (T of Uçuş Hattı), Mini Bahçe (T of Yılan Yolu) | code |
@@ -74,7 +74,7 @@ float at y = 300 in the sky, each at its own XZ, so the arenas never overlap.
 | Tron | TronMode.cs | 1: dark square in the sky (half 90 m) | Flat floor (trails judged in 2D), an edge that shrinks to `minHalf`, a solid outer wall. | `Fell(centre - 8)`. |
 | Gece Avı | NightHuntMode.cs | 1: cursed village (chapel, graveyard, dead forest, hamlet, burnt farm, scrapyard, crypt) | A closed area, a hunter start, hider spawns round the edge, cover, dark and fog. | y < centre - 10, then spawn. |
 | Trafikte Saklambaç | TrafficHuntMode.cs, TrafficCity | 1: downtown grid | A lane graph for TrafficSim (right-hand, one lane each way), a nav graph, a police station. | y < centre - 10, then respawn. |
-| Hırsız Polis | CopsAndRobbersMode.cs | 1: Map_City (stream, canal, sea) | Police station, hideout, escape zones, gold spawns, `Soaked` water put-back. | `fallHeight` or Soaked, then put back. |
+| Hırsız Polis | CopsAndRobbersMode.cs | Map_Cops_Gen_* (CityGen) | Police station, hideout, escape zones, gold spawns, `Soaked` water put-back. | `fallHeight` or Soaked, then put back. |
 | Park Ustası | ParkingMode.cs | 1: Map_Parking (mall garage, baked light) | Rows of bays (target cells), parked-car slots, pillars. | Scene walls. No kill plane in code. |
 | Dyno | DynoMode.cs | 1 workshop, baked per player count (Map_Dyno_01..07) | 1-8 bays on rollers, a shared camera, a megascreen. | n/a (cars are fixed). |
 | Akrobasi | StuntRaceMode.cs, StuntTrack | 5 tracks, all sky: Sky, Walls, Tower, Flight, Snake | Pieces: straights, banks, spirals, wall rides, loops, kickers; checkpoints at the piece ends. | killY under the track, then the last checkpoint. |

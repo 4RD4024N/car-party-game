@@ -351,7 +351,7 @@ namespace CarParty.Tests
         {
             yield return StartSolo(1);
             typeof(CopsAndRobbersMode).GetField("onlyMap", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .SetValue(gm.Modes.First(m => m is CopsAndRobbersMode), "Map_City");
+                .SetValue(gm.Modes.First(m => m is CopsAndRobbersMode), "Map_Cops_Gen_Kiyi");
             yield return Play<CopsAndRobbersMode>();
             var bot = NetworkPlayer.All.First(p => p.IsBot);
             Assert.That(bot.Badge, Does.StartWith(CopsAndRobbersMode.RobberBadge), "with two players the bot is the robber this round");

@@ -38,7 +38,7 @@ namespace CarParty.Modes
         const float BotSpikeBehind = 12f, BotPaintReach = 8f, BotItemCooldown = 6f;
 
         [Header("Map")]
-        [Tooltip("Always this map (its scene's name, e.g. Map_Cops_Prison), to try one out; empty: another each time.")]
+        [Tooltip("Always this map (its scene's name, e.g. Map_Cops_Gen_Kiyi), to try one out; empty: another each time.")]
         [SerializeField] string onlyMap = string.Empty;
         [SerializeField] Transform[] copSpawns = System.Array.Empty<Transform>();
         [SerializeField] Transform[] robberSpawns = System.Array.Empty<Transform>();
@@ -151,7 +151,7 @@ namespace CarParty.Modes
         // map the bots' graph was built for, kept when it comes round again
         string navigationMap;
 
-        static readonly HashSet<string> MapScenes = new() { "Map_City", "Map_Cops_West", "Map_Cops_Prison", "Map_Cops_Gen_Kiyi" };
+        static readonly HashSet<string> MapScenes = new() { "Map_Cops_Gen_Kiyi" };
 
         // generated cities (Map_Cops_Gen_*) have their names written into the tables by the generator's tool
         public string MapName => MapScenes.Contains(MapScene ?? string.Empty) || (!string.IsNullOrEmpty(MapScene) && Loc.Has("map." + MapScene))

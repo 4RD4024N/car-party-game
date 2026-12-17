@@ -12,9 +12,6 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Arenas/SumoArena.unity
     guid: 37806cbe5bd3de8428051244d8e3b9b8
   - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_City.unity
-    guid: a03a0d1c6a23a92479bd45051587cda0
-  - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Football.unity
     guid: 144fbb52a0af89146b30ccf1ba3c4a83
   - enabled: 1
@@ -92,12 +89,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Hill_04.unity
     guid: 1b3ec8dd6c6acfd409dc5f4246ca8c54
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Cops_West.unity
-    guid: be979d9ae2e65d141a248e6517673a44
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Cops_Prison.unity
-    guid: 8a2b8841c2bcd284894ac3d4b0f1f968
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Park_Cinema.unity
     guid: 9712c60366cef124d885df2977b39e7c

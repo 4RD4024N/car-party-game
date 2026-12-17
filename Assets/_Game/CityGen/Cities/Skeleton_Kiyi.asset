@@ -261,11 +261,6 @@ MonoBehaviour:
   - kind: 12
     at: {x: 135, y: -160}
   specials:
-  - kind: 13
-    near: {x: 40, y: -88}
-    minArea: 2000
-    maxArea: 6000
-    reserve: 6400
   - kind: 7
     near: {x: 176, y: 10}
     minArea: 1300
@@ -346,18 +341,6 @@ MonoBehaviour:
   - kind: 13
     at: {x: -250, y: -40}
     front: {x: 0.2, y: 1}
-    foot: -1.9
-  - kind: 14
-    at: {x: -560, y: 60}
-    front: {x: 1, y: 0}
-    foot: -1.9
-  - kind: 14
-    at: {x: -430, y: 390}
-    front: {x: 1, y: -0.9}
-    foot: -1.9
-  - kind: 14
-    at: {x: -470, y: -330}
-    front: {x: 1, y: 0.6}
     foot: -1.9
   piers:
   - from: {x: -70, y: 178}

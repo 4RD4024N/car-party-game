@@ -135,11 +135,7 @@ namespace CarParty.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        /// <summary>Batch mode: the party modes and the city's kerb and gap fixes, in one go.</summary>
-        public static void ApplyPartyUpdate()
-        {
-            AddPartyModesToPlayground();
-            FixCityInPlayground();
-        }
+        /// <summary>Batch mode: the party modes.</summary>
+        public static void ApplyPartyUpdate() => AddPartyModesToPlayground();
     }
 }

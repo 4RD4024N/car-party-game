@@ -116,7 +116,6 @@ namespace CarParty.Fx
             "Map_Football" => Evening,
             "Map_Race_Valley" => GoldenHour,
             "Map_Race_Summit" => Alpine,
-            "Map_City" => CityHaze,
             _ => Day,
         };
 

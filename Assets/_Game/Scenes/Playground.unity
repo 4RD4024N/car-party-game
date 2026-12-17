@@ -1463,9 +1463,6 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes:
-  - Map_City
-  - Map_Cops_West
-  - Map_Cops_Prison
   - Map_Cops_Gen_Kiyi
   onlyMap: 
   copSpawns: []

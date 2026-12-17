@@ -1,6 +1,6 @@
 # Şehir Üretici v2 (CityGen): Tasarım Planı
 
-Durum (2026-12-15): **C1-C4 yazıldı.** Kıyı Mahallesi Hırsız Polis listesinde (`Map_Cops_Gen_Kiyi`), oyunda henüz denenmedi. **Trafikte Saklambaç'a bağlanmayacak** (kullanıcı kararı), bu yüzden C5 beklemede. Küçük kesit yapılmadı. Serbest sürüş: **Car Party → City Generator → 1. Open City Lab**. Kod: `Assets/_Game/CityGen/`.
+Durum (2026-12-17): **C1-C4 yazıldı.** Hırsız Polis yalnızca üretilen şehirleri oynar (`Map_Cops_Gen_*`; bugün Kıyı Mahallesi). Eski modelli haritalar (Map_City, Altına Hücum, Hapishane Adası) silindi. Oyunda henüz denenmedi. **Trafikte Saklambaç'a bağlanmayacak** (kullanıcı kararı), bu yüzden C5 beklemede. Küçük kesit yapılmadı. Serbest sürüş: **Car Party → City Generator → 1. Open City Lab**. Kod: `Assets/_Game/CityGen/`.
 İlgili belgeler: `ART_DIRECTION.md`, `SURFACES.md`, `RaceTrackGenerator.md`.
 
 ## 1. Hedef
@@ -191,6 +191,20 @@ Her model `CityKit` asset'inde bir **role** bağlanır (KöşeBinası, SıraEv, 
 | Sanayi | `CityGenWarehouse`, `CityGenContainer`, `CityGenWaterTower` |
 | Özel | `TrafficPoliceStation`, `CityGenHideout`, `CityGenTunnelPortal` |
 | Ağaç | TrackGen çamları (`Pine0-2`, `Spruce0-1`) |
+
+**Görünüm (2026-12-17):**
+- Evlerin camı ortak pencere shader'ıdır (`CarParty/Building Facade`, `Cities/City_Windows.mat`). Kit kurulurken her evin palet camı
+  (hücre 5,3) ikinci alt mesh'e ayrılır (`CityFacades.Split`): tek cam bir pencere, duvar arkasındaki büyük cam çekirdek bir oda ızgarası olur.
+- Ağaç, çalı, çit ve çim yaprakları tek tek seçilen stilize modellerdir (`CityFlora`, `Art/Flora`): keskin yüzlü koyu bir göbek, üstünde
+  ortadan katlanmış yapraklar, iki ton yeşil, rüzgârda salınır (`Map Foliage`, iki yüzü çizilir). Çim alanlarına 60 m'ye kadar çim öbekleri
+  serpilir. Çit kaldırımdan içeride ve evlerin önünde biter, parçaların yüksekliği farklıdır (titreşmez). Parklarda çamlar yapraklılarla karışıktır.
+- Park eden arabalar Park It'in park arabaları gibi giydirilir (`TrafficCar.Dress`, sokak boyası, `CarLodTable`); 80 m'den sonra çizilmez.
+- Cami ve uzaktaki camili siluet kaldırıldı (sahibinin kararı, 2026-12-17).
+- Çarpışma: durak, çöp konteyneri, bank, hidrant, saksı, simitçi ve şemsiye sert çarpınca yerinden çıkar (durak ve simitçi parçalanır),
+  park eden araba sallanır ve itilir (`CityKnocks.cs`). Ağdan veri gitmez: her makine bütün arabaların gövdesini süpürür (savaş yarışının
+  `RailingSweep` deseni), yerinden çıkan şey `LightProp` olur ve hiçbir arabayı durdurmaz. Tur geri sayımında hepsi yerine döner.
+- Menü: **Car Party → City Generator → Update Shore Kit** kiti yeniden kurar (iskelete dokunmaz); **Capture Player Views** aynı
+  noktalardan oyuncu kamerası kareleri ve yük tablosu çıkarır.
 
 Modeller bugün kutuya sığsın diye esnetiliyor. Yeni sistemde esneme en fazla %15 olur; sığmazsa başka model seçilir ya da boşluk bahçe olur.
 Üçgen parsel ve üst üste yapı için ileride yeni model gerekecek.

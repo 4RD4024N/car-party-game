@@ -29,16 +29,6 @@ namespace CarParty.EditorTools
             public (string ground, string colours)[] grounds;
         }
 
-        static readonly (string, string)[] CityGrounds =
-        {
-            ("Grass", "6EAD4D 8FC35A 579940 3F7A3A"), ("Dirt", "735233"), ("Sand", "D8C68A"), ("Gravel", "8D8478"),
-            ("Concrete", "858585 9E9C94 EAE6DC 4D4D52"),
-        };
-        static readonly (string, string)[] PrisonGrounds =
-        {
-            ("Grass", "3F4D33 4D5C2B 35402F 2F3A27"), ("Gravel", "8C7F6B"), ("Dirt", "6E5640 6B5F48"),
-            ("Stone", "5B5146 7D746A 8D8478 585C54"), ("Concrete", "8E8D86 7A7C74 6B6E66"),
-        };
         static readonly (string, string)[] ParkIsland = { ("Grass", "3F7A3A"), ("Concrete", "B9B8B0 C0C0C0") };
 
         static readonly Floor[] Floors =
@@ -79,19 +69,6 @@ namespace CarParty.EditorTools
                     ("Dirt", "C66A3D C46A45 B5553C AD5233 9C4F32 9E402E A6402F C48D55 B07A45 8F4230 9A5A3C 7A3E30 4A4034 3B322C 5A4332 6E4330"),
                     ("Metal", "8F979F 9AA1A9 7C828A 5A5F66 3A3C41 F5CC1A"),
                     ("Concrete", "B9B8B0 D0CFC8 9E9E98 8E8D86 2878F0 D62828"),
-                },
-            },
-            // cops
-            new() { model = "Assets/_Game/Art/City/City.fbx", meshes = new[] { "ROAD_ground_*", "ROAD_median", "SOLID_island_*" }, grounds = CityGrounds },
-            new() { model = "Assets/_Game/Art/City/City.fbx", meshes = new[] { "ROAD_rail_bed" }, grounds = new[] { ("Gravel", "") } },
-            new() { model = Arenas + "CopsPrison.fbx", meshes = new[] { "ROAD_CopsPrisonIsland", "ROAD_CopsPrisonStrip" }, grounds = PrisonGrounds },
-            new() { model = Arenas + "CopsPrison.fbx", meshes = new[] { "ROAD_CopsPrisonDock_*" }, grounds = new[] { ("Wood", "") } },
-            new()
-            {
-                model = Arenas + "CopsWest.fbx", meshes = new[] { "ROAD_CopsWestGround" },
-                grounds = new[]
-                {
-                    ("Dirt", "B8A56A C48D55 E6D3A8 B07A45 5A4332 2B2620 6E5640 8A6A2E 3B322C"), ("Gravel", "8C7F6B"), ("Stone", "9E9C94 8D8478"),
                 },
             },
             // the hill's lighthouse

@@ -13,7 +13,6 @@ namespace CarParty.Cities.EditorTools
         public const string ShoreCity = Folder + "/City_Kiyi.asset";
         const string Skeleton = Folder + "/Skeleton_Kiyi.asset", Kit = Folder + "/Kit_Mahalle.asset";
         const string Models = "Assets/_Game/Art/Resources/Party/";
-        const string Broadleaf = "Assets/_Game/Art/Drift/TeaGenerated/Vegetation/";
         const string Pines = "Assets/_Game/Art/Drift/PassGenerated/Vegetation/";
 
         public static CityDefinition Shore()
@@ -38,6 +37,16 @@ namespace CarParty.Cities.EditorTools
             FillSkeleton(city.skeleton);
             FillKit(city.kit);
             EditorUtility.SetDirty(city.skeleton);
+            EditorUtility.SetDirty(city.kit);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>The kit alone again (after a change in this file): houses with windows, street things, parked cars, flora. The skeleton is left as it is.</summary>
+        [MenuItem("Car Party/City Generator/Update Shore Kit (windows, props, cars, flora)", priority = 61)]
+        public static void UpdateKit()
+        {
+            var city = Shore();
+            FillKit(city.kit);
             EditorUtility.SetDirty(city.kit);
             AssetDatabase.SaveAssets();
         }
@@ -86,7 +95,6 @@ namespace CarParty.Cities.EditorTools
             s.specials = new List<CitySkeleton.Special>();
             void Special(BlockKind kind, float x, float y, float min, float max, float reserve = 0f) =>
                 s.specials.Add(new CitySkeleton.Special { kind = kind, near = new Vector2(x, y), minArea = min, maxArea = max, reserve = reserve });
-            Special(BlockKind.Mosque, 40, -88, 2000, 6000, 6400);
             Special(BlockKind.Police, 176, 10, 1300, 3000);
             Special(BlockKind.Hideout, -10, -120, 1100, 3000);
             Special(BlockKind.Petrol, 200, -150, 600, 2200);
@@ -117,9 +125,6 @@ namespace CarParty.Cities.EditorTools
                 new() { kind = PropKind.Gazebo, at = new Vector2(-188, 162), front = Vector2.up, foot = ground },
                 new() { kind = PropKind.Ferry, at = new Vector2(-101, 219), front = new Vector2(-0.45f, 0.9f), foot = sea },
                 new() { kind = PropKind.Ferry, at = new Vector2(-250, -40), front = new Vector2(0.2f, 1f), foot = sea },
-                new() { kind = PropKind.Skyline, at = new Vector2(-560, 60), front = Vector2.right, foot = sea },
-                new() { kind = PropKind.Skyline, at = new Vector2(-430, 390), front = new Vector2(1f, -0.9f), foot = sea },
-                new() { kind = PropKind.Skyline, at = new Vector2(-470, -330), front = new Vector2(1f, 0.6f), foot = sea },
             };
             s.fences = new List<CitySkeleton.Fence>
             {
@@ -167,11 +172,23 @@ namespace CarParty.Cities.EditorTools
             k.police = Building("TrafficPoliceStation", 44f, 12f, 18f, 1f);
             k.hideout = Building("CityGenHideout", 26f, 9f, 22f, 1f);
             k.school = Building("TrafficSubSchool", 46.3f, 12.5f, 22.1f, 1f);
-            k.mosque = Building("TrafficIstMosque", 36f, 44f, 36f, 1f);
+            // no mosque and no skyline of domes and minarets (owner's decision, 2026-12-17)
+            k.mosque = null;
             k.petrol = Building("CityGenGasStation", 18f, 6f, 12f, 1f);
+            k.glass = WindowMaterial();
             k.things = new List<CityKit.Thing>();
             void Thing(PropKind kind, string name, float x, float y, float z, Vector3? solid = null) =>
                 k.things.Add(new CityKit.Thing { kind = kind, model = Model(name), size = new Vector3(x, y, z), solid = solid ?? new Vector3(x, y, z) });
+            // what a car can knock over: closing speed (m/s), kg, knock (CarParty.Audio.ImpactSound: 1 wood, 3 concrete, 5 metal), pieces it shatters into
+            void Loose(PropKind kind, float speed, float kg, int sound, int pieces = 0)
+            {
+                var thing = k.Find(kind);
+                if (thing == null || !thing.model) return;
+                thing.breakSpeed = speed;
+                thing.mass = kg;
+                thing.sound = sound;
+                thing.pieces = pieces > 0 ? KeptPieces(CityFacades.Pieces(thing.model.GetComponentInChildren<MeshFilter>().sharedMesh, thing.model.name, pieces)) : System.Array.Empty<Mesh>();
+            }
             Thing(PropKind.Lamp, "TrafficStreetLamp", 1.6f, 7f, 0.4f, new Vector3(0.36f, 7f, 0.36f));
             Thing(PropKind.Fountain, "TrafficFountain", 7f, 1f, 7f);
             Thing(PropKind.Kiosk, "CityGenKiosk", 3f, 3f, 3f);
@@ -187,11 +204,31 @@ namespace CarParty.Cities.EditorTools
             Thing(PropKind.RoofUnit, "TrafficRoofUnit", 3f, 2f, 3f);
             Thing(PropKind.Lanterns, "TrafficTokyoLanterns", 10f, 1.2f, 0.7f, Vector3.zero);
             Thing(PropKind.Ferry, "TrafficIstFerry", 9f, 13f, 40f, Vector3.zero);
-            Thing(PropKind.Skyline, "TrafficIstSkyline", 320f, 90f, 37.3f, Vector3.zero);
+            Loose(PropKind.BusStop, 6f, 90f, 5, pieces: 7);
+            Loose(PropKind.Dumpster, 4.5f, 140f, 5);
+            Loose(PropKind.Bench, 3f, 45f, 1);
+            Loose(PropKind.Hydrant, 4f, 60f, 5);
+            Loose(PropKind.Planter, 4f, 80f, 3);
+            Loose(PropKind.Simit, 3f, 50f, 1, pieces: 4);
             k.trees = new[] { "Pine0", "Pine1", "Pine2" }.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>(Pines + n + ".prefab")).Where(t => t).ToArray();
             k.treeModelHeights = k.trees.Select(t => t.GetComponentsInChildren<Renderer>(true).Max(r => r.bounds.max.y)).ToArray();
-            k.streetTrees = new[] { "Alder0", "Alder1", "Alder2" }.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>(Broadleaf + n + ".prefab")).Where(t => t).ToArray();
-            k.streetTreeModelHeights = k.streetTrees.Select(t => t.GetComponentsInChildren<Renderer>(true).Max(r => r.bounds.max.y)).ToArray();
+            // the street trees, bushes and hedges are the stylized ones made in code (CityFlora), kept for any map in Art/Flora
+            var (hedges, grass) = CityFlora.Make();
+            k.hedges = hedges;
+            k.hedgeLengths = CityFlora.HedgeLengths.ToArray();
+            k.floraMaterials = CityFlora.Materials();
+            k.grassClump = grass;
+            k.grassMaterials = CityFlora.GrassMaterials();
+            // a clump every eight square metres or so: dotted, not a lawn of geometry
+            k.grassDensity = 0.12f;
+            k.streetTrees = CityFlora.StreetTrees.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>($"{CityFlora.Folder}/{n}.prefab")).Where(t => t).ToArray();
+            k.streetTreeModelHeights = k.streetTrees.Select(t => t.GetComponentsInChildren<MeshFilter>(true).Max(f => f.sharedMesh.bounds.max.y)).ToArray();
+            k.bushes = CityFlora.Bushes.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>($"{CityFlora.Folder}/{n}.prefab")).Where(t => t).ToArray();
+            // the parks: the race tracks' pines among the leafy round and tall trees
+            var leafy = k.streetTrees.Take(2).ToArray();
+            k.trees = k.trees.Concat(leafy).ToArray();
+            k.treeModelHeights = k.treeModelHeights.Concat(k.streetTreeModelHeights.Take(leafy.Length)).ToArray();
+            Windows(k);
         }
 
         const string Meshes = Folder + "/Kit_Mahalle_Meshes.asset";
@@ -214,7 +251,6 @@ namespace CarParty.Cities.EditorTools
         static void Colours(CityKit kit)
         {
             AssetDatabase.DeleteAsset(Meshes);
-            bool first = true;
             for (int b = 0; b < kit.buildings.Count; b++)
             {
                 var building = kit.buildings[b];
@@ -234,49 +270,100 @@ namespace CarParty.Cities.EditorTools
                     if (i % 2 == 1) cells[new Vector2Int(13, 3)] = new Vector2Int(12, 3);
                     var mesh = Painted(source, cells);
                     mesh.name = $"{building.model.name}_{i}";
-                    if (first) AssetDatabase.CreateAsset(mesh, Meshes);
-                    else AssetDatabase.AddObjectToAsset(mesh, Meshes);
-                    first = false;
                     building.looks[i] = mesh;
                 }
+            }
+        }
+
+        /// <summary>Every house's glass cut out for the shared window shader (CityFacades.Split): its painted looks, or its own mesh as its one look;
+        /// saved with the street things' pieces in one asset.</summary>
+        static void Windows(CityKit kit)
+        {
+            var done = new Dictionary<Mesh, Mesh>();
+            foreach (var building in kit.buildings.Append(kit.police).Append(kit.hideout).Append(kit.school).Append(kit.mosque).Append(kit.petrol))
+            {
+                if (building == null || !building.model) continue;
+                var looks = building.looks.Length > 0 ? building.looks : new[] { building.model.GetComponentInChildren<MeshFilter>().sharedMesh };
+                building.looks = looks.Select(look =>
+                {
+                    if (done.TryGetValue(look, out var split)) return split;
+                    split = CityFacades.Split(look, building.looks.Length > 0 ? look.name : building.model.name + "_glass");
+                    Save(split);
+                    return done[look] = split;
+                }).ToArray();
             }
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>The light car kit's everyday cars in three paints each, body and wheels in one mesh, added to the same asset.</summary>
+        static void Save(Mesh mesh)
+        {
+            // an empty mesh holds the file, so no kit mesh takes the file's name
+            if (!AssetDatabase.LoadMainAssetAtPath(Meshes)) AssetDatabase.CreateAsset(new Mesh { name = "Kit_Mahalle_Meshes" }, Meshes);
+            AssetDatabase.AddObjectToAsset(mesh, Meshes);
+        }
+
+        static Mesh[] KeptPieces(Mesh[] pieces)
+        {
+            foreach (var piece in pieces) Save(piece);
+            return pieces;
+        }
+
+        const string WindowPath = Folder + "/City_Windows.mat";
+
+        /// <summary>The houses' glass: the race and drift maps' window shader (CarParty/Building Facade), set for flats: one room behind each pane,
+        /// curtains in most, lit here and there by day and more at night.</summary>
+        static Material WindowMaterial()
+        {
+            var shader = Shader.Find("CarParty/Building Facade");
+            if (!shader)
+            {
+                Debug.LogError("[City] CarParty/Building Facade is missing: the houses keep their painted glass.");
+                return null;
+            }
+            var m = AssetDatabase.LoadAssetAtPath<Material>(WindowPath);
+            if (!m)
+            {
+                m = new Material(shader) { name = "City_Windows" };
+                AssetDatabase.CreateAsset(m, WindowPath);
+            }
+            m.shader = shader;
+            void Colour(string property, string hex)
+            {
+                if (ColorUtility.TryParseHtmlString("#" + hex, out var c)) m.SetColor(property, c);
+            }
+            // the wall colour only shows where a pane is a core's grid line
+            Colour("_BaseColor", "3B4F60");
+            Colour("_Band", "3B4F60");
+            Colour("_Frame", "ECE8DE");
+            Colour("_Glass", "5C7F94");
+            m.SetFloat("_BandHeight", 0f);
+            m.SetFloat("_Smoothness", 0.5f);
+            m.SetFloat("_Stain", 0f);
+            m.SetVector("_Cell", new Vector4(1.3f, 1.7f, 0f, 0f));
+            m.SetVector("_Opening", new Vector4(0.94f, 0.94f, 0f, 0f));
+            m.SetFloat("_Raise", 0f);
+            m.SetFloat("_Reveal", 0.06f);
+            m.SetFloat("_FrameWidth", 0.05f);
+            m.SetFloat("_Panes", 2f);
+            m.SetFloat("_PaneRows", 1f);
+            m.SetFloat("_Mirror", 0.16f);
+            m.SetFloat("_RoomBays", 1f);
+            m.SetFloat("_RoomDepth", 4f);
+            m.SetFloat("_Office", 0f);
+            m.SetFloat("_Blinds", 0.7f);
+            m.SetFloat("_LitDay", 0.05f);
+            m.SetFloat("_LitNight", 0.45f);
+            m.SetFloat("_Glow", 1.5f);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>The parked cars are the game's own car models, dressed at run time the way Park It dresses its parked cars.</summary>
         static void Cars(CityKit kit)
         {
-            kit.parkedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/CarKit.mat");
-            var parked = new List<Mesh>();
-            // strips of the car kit's 16 x 4 colour map: the body's own, then white, near black, grey blue, blue, red, green, yellow
-            var body = new Vector2Int(13, 2);
-            var paints = new Vector2Int[] { new(13, 1), new(5, 1), new(11, 1), new(15, 2), new(5, 0), new(7, 2), new(9, 2) };
-            var models = new[] { "sedan", "hatchback-sports", "suv", "van", "truck", "sedan-sports" };
-            for (int m = 0; m < models.Length; m++)
-            {
-                var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/CarKit/Models/" + models[m] + ".fbx");
-                if (!model) continue;
-                var parts = model.GetComponentsInChildren<MeshFilter>(true).Select(f => new CombineInstance { mesh = f.sharedMesh, transform = f.transform.localToWorldMatrix }).ToArray();
-                for (int i = 0; i < 3; i++)
-                {
-                    var mesh = new Mesh { name = $"Parked_{models[m]}_{i}" };
-                    mesh.CombineMeshes(parts, true, true);
-                    mesh.RecalculateBounds();
-                    var box = mesh.bounds;
-                    float scale = 4.4f / box.size.z;
-                    var foot = new Vector3(box.center.x, box.min.y, box.center.z);
-                    mesh.vertices = mesh.vertices.Select(v => (v - foot) * scale).ToArray();
-                    var paint = paints[(m * 3 + i) % paints.Length];
-                    mesh.uv = mesh.uv.Select(u => new Vector2Int((int)(u.x * 16f), (int)(u.y * 4f)) == body ? u + new Vector2((paint.x - body.x) / 16f, (paint.y - body.y) / 4f) : u).ToArray();
-                    mesh.uv2 = null;
-                    mesh.RecalculateBounds();
-                    mesh.UploadMeshData(true);
-                    AssetDatabase.AddObjectToAsset(mesh, Meshes);
-                    parked.Add(mesh);
-                }
-            }
-            kit.parked = parked.ToArray();
-            AssetDatabase.SaveAssets();
+            kit.carLibrary = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/_Game/Art/CarKit/CarModelLibrary.asset");
+            if (!kit.carLibrary) Debug.LogError("[City] No car library: the streets stay without parked cars.");
         }
 
         static Mesh Painted(Mesh source, Dictionary<Vector2Int, Vector2Int> cells)
@@ -297,7 +384,6 @@ namespace CarParty.Cities.EditorTools
                 if (cells.TryGetValue(new Vector2Int((int)(painted[i].x * 16f), (int)(painted[i].y * 16f)), out var cell)) painted[i] = new Vector2((cell.x + 0.5f) / 16f, (cell.y + 0.5f) / 16f);
             var mesh = new Mesh { vertices = vertices.ToArray(), normals = normals.ToArray(), uv = painted, triangles = triangles.ToArray() };
             mesh.RecalculateBounds();
-            mesh.UploadMeshData(true);
             return mesh;
         }
     }

@@ -63,7 +63,6 @@ namespace CarParty.EditorTools
                     else if (path.EndsWith(SumoModelPath)) playgroundDue = true;
                     else if (path.EndsWith(LobbyModelPath)) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Hill")) playgroundDue = true;
-                    else if (path.Contains("/Art/Arenas/Cops")) playgroundDue = true;
                     else if (IsSumoMapModel(path)) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Park")) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Football_")) playgroundDue = true;

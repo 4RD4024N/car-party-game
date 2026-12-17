@@ -19,7 +19,7 @@ namespace CarParty.EditorTools
         static readonly string[] LoosePropMaps =
         {
             "Map_Hill_01", "Map_Hill_02", "Map_Hill_03", "Map_Hill_04",
-            "Map_Park_Cinema", "Map_Park_Stop", "Map_Parking", "Map_Cops_Prison",
+            "Map_Park_Cinema", "Map_Park_Stop", "Map_Parking",
             "Map_Bomb_Fisekhane",
             // the room: no cones (it has its street's things), beach balls instead
             LobbyMap,

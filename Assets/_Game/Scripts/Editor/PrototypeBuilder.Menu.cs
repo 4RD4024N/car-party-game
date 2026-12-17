@@ -64,7 +64,6 @@ namespace CarParty.EditorTools
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             AddArenasToPlayground();
             AddCombatRaceToPlayground();
-            AddCityToPlayground();
             AddLobbyToPlayground();
             AddPartyModesToPlayground();
             ApplyPropModels();
@@ -86,7 +85,6 @@ namespace CarParty.EditorTools
         [MenuItem("Car Party/Cars/Check Models", priority = 20)]
         public static void CheckModels()
         {
-            ReportCity();
             ReportArenas();
             ReportCarModels();
             ValidateCarLampRigs();

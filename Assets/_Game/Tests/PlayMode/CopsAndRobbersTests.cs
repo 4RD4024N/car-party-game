@@ -61,7 +61,7 @@ namespace CarParty.Tests
             int index = gm.Modes.ToList().FindIndex(m => m is CopsAndRobbersMode);
             Assert.GreaterOrEqual(index, 0, "the mode is in the Playground");
             // the mode has other maps; pin it to the city
-            typeof(CopsAndRobbersMode).GetField("onlyMap", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(gm.Modes[index], "Map_City");
+            typeof(CopsAndRobbersMode).GetField("onlyMap", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(gm.Modes[index], "Map_Cops_Gen_Kiyi");
             gm.SelectMode(index);
             foreach (var p in players)
                 if (!p.IsReady) p.ToggleReady();
