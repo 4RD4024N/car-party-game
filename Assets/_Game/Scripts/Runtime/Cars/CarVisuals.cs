@@ -54,6 +54,7 @@ namespace CarParty.Cars
             Paint();
             PaintRims();
             Dress();
+            DressKit();
             if (Application.isPlaying && !TryGetComponent<CarLights>(out _))
                 gameObject.AddComponent<CarLights>();
             if (Application.isPlaying && !TryGetComponent<CarDirt>(out _)) gameObject.AddComponent<CarDirt>();
@@ -70,6 +71,7 @@ namespace CarParty.Cars
             if (material) Destroy(material);
             ClearTrim();
             ClearRimCopies();
+            ClearKitMaterials();
             if (hatPaint) Destroy(hatPaint);
         }
 
@@ -99,6 +101,7 @@ namespace CarParty.Cars
             Paint();
             PaintRims();
             Dress();
+            DressKit();
         }
 
         public void SetColor(Color value)
@@ -107,6 +110,7 @@ namespace CarParty.Cars
             color = value;
             Paint();
             TintHat();
+            TintKit();
         }
 
         public void SetFinish(PaintFinish value)
@@ -114,6 +118,7 @@ namespace CarParty.Cars
             if (value == finish && material) return;
             finish = value;
             Paint();
+            TintKit();
         }
 
         public void SetPearlTint(Color value)
@@ -163,6 +168,8 @@ namespace CarParty.Cars
             if (Application.isPlaying) GetComponent<CarController>().SetChassis(ChassisOf(entry));
             // before BindWheels: CarDamage takes the glass it finds there as the whole pane
             DressTrim(entry);
+            // the kit's rims and tyres, and every caliper fitted inside its rim; before BindWheels measures the wheels
+            DressWheels(entry);
             BindWheels();
             if (Application.isPlaying) GetComponent<CarController>().SetHullShape(OutlineOf(entry));
         }
@@ -342,7 +349,21 @@ namespace CarParty.Cars
                 return;
             }
             material.SetTexture(BaseMapId, PaintedTexture(library, model, color));
-            foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
+            // the colormap's slots only: turned wheels and add-ons keep their own
+            foreach (var r in body.GetComponentsInChildren<Renderer>())
+            {
+                var materials = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var m = materials[i];
+                    if (m && m != library.Material && m != material && !NameOf(m).StartsWith("CarBody")) continue;
+                    if (m == material) continue;
+                    materials[i] = material;
+                    changed = true;
+                }
+                if (changed) r.sharedMaterials = materials;
+            }
         }
 
         static readonly int FlakeId = Shader.PropertyToID("_Flake"), PearlId = Shader.PropertyToID("_Pearl"),

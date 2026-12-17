@@ -109,8 +109,8 @@ namespace CarParty.Cars
             RimVersion++;
             if (rimColor < 0 || !library || library.Count == 0 || !body) return;
             var entry = library[model];
-            // kit cars share one colormap material, so their rims can't be painted alone
-            if (!entry.ownMaterials) return;
+            // kit cars share one colormap material, so their rims can't be painted alone (the kit's turned rims can)
+            if (!entry.ownMaterials && Kit.RimStyle < 0) return;
             Color paint = RimColors[rimColor];
             foreach (string node in entry.wheelNodes)
             {
@@ -301,6 +301,7 @@ namespace CarParty.Cars
                 if (!mesh || !mesh.isReadable) continue;
                 if (lampRig && filter.transform.IsChildOf(lampRig)) continue;
                 if (filter.name.StartsWith(HatName) || filter.transform.parent && filter.transform.parent.name.StartsWith(HatName)) continue;
+                if (IsAddOn(filter.transform, body)) continue;
                 if (wheelRoots.Exists(w => filter.transform.IsChildOf(w))) continue;
                 Matrix4x4 toBody = body.worldToLocalMatrix * filter.transform.localToWorldMatrix;
                 foreach (var v in mesh.vertices) points.Add(toBody.MultiplyPoint3x4(v));

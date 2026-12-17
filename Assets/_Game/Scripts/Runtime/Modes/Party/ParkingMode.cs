@@ -104,7 +104,6 @@ namespace CarParty.Modes
 
         public override string DisplayName => Loc.T("mode.park.name");
 
-        public override bool Practicable => true;
         public override string RecordKey => "park";
         public override string RecordName => Loc.T("mode.park.record");
         public override string RecordUnit => Loc.T("mode.park.record.unit");

@@ -21,7 +21,7 @@ namespace CarParty.Networking
     [RequireComponent(typeof(NetworkManager))]
     public class SessionManager : MonoBehaviour
     {
-        const int GameProtocol = 5, DemoProtocol = 1003;
+        const int GameProtocol = 6, DemoProtocol = 1004;
         /// <summary>The network demo's build (one scene, Car Party/Network Demo).</summary>
         public const string DemoScene = "NetDemo";
         /// <summary>The demo's rooms and the game's never see or join each other: their scenes differ.</summary>
@@ -368,7 +368,7 @@ namespace CarParty.Networking
             });
         }
 
-        /// <summary>Practice: a closed local host, alone, in the modes with a record to chase (<see cref="Modes.GameMode.Practicable"/>).</summary>
+        /// <summary>Practice: a closed local host, alone, in any mode.</summary>
         public bool IsPractice => Mode == SessionMode.Solo;
 
         /// <summary>Practice (<see cref="IsPractice"/>): a closed local host; bots only when asked for.</summary>
@@ -536,6 +536,7 @@ namespace CarParty.Networking
                 hat = Players.PlayerProfile.Hat,
                 pearlColor = Players.PlayerProfile.PearlColor,
                 horn = Players.PlayerProfile.Horn,
+                kit = Players.PlayerProfile.Kit.Packed,
             }.ToBytes();
             return true;
         }

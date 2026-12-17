@@ -42,6 +42,7 @@ namespace CarParty.UI
             Button pearlShift = null;
             VisualElement pearlSection = null;
             Label hatName = null, hornName = null;
+            var kitNames = new Dictionary<KitSlot, Label>();
             // locked car being previewed, -1 for none
             int browsed = -1;
 
@@ -139,6 +140,26 @@ namespace CarParty.UI
             hatName = Text("", "picker-name");
             garage.Add(Row(Btn("◀", () => StepHat(-1), "btn-small"), hatName, Btn("▶", () => StepHat(1), "btn-small")));
 
+            // garage add-ons, one picker row each
+            foreach (var slot in new[] { KitSlot.RimStyle, KitSlot.Tyre, KitSlot.Spoiler, KitSlot.Front, KitSlot.Skirts, KitSlot.Neon, KitSlot.Topper })
+            {
+                var s = slot;
+                garage.Add(Loc.Bind(Text("", "section"), CarKit.SlotKey(s)));
+                var name = Text("", "picker-name");
+                kitNames[s] = name;
+                garage.Add(Row(Btn("◀", () => StepKit(s, -1), "btn-small"), name, Btn("▶", () => StepKit(s, 1), "btn-small")));
+            }
+
+            void StepKit(KitSlot slot, int step)
+            {
+                int count = CarKit.Count(slot) + 1;
+                var now = CurrentKit();
+                int next = ((now[slot] + 1 + step) % count + count) % count - 1;
+                PickKit(now.With(slot, next));
+                garage.schedule.Execute(Refresh).ExecuteLater(150); // the networked look arrives a moment later
+                Refresh();
+            }
+
             garage.Add(Loc.Bind(Text("", "section"), "ui.garage.horn"));
             hornName = Text("", "picker-name");
             garage.Add(Row(Btn("◀", () => StepHorn(-1), "btn-small"), hornName, Btn("▶", () => StepHorn(1), "btn-small")));
@@ -208,6 +229,13 @@ namespace CarParty.UI
                     rimButtons[i].tooltip = PlayerProfile.RimName(i);
                 }
                 hatName.text = PlayerProfile.HatName(CurrentHat());
+                var kitNow = CurrentKit();
+                foreach (var pair in kitNames)
+                {
+                    int choice = kitNow[pair.Key];
+                    pair.Value.text = CarKit.ChoiceName(pair.Key, choice);
+                    pair.Value.style.color = pair.Key == KitSlot.Neon && choice >= 0 ? CarKit.NeonColors[choice] : new StyleColor(StyleKeyword.Null);
+                }
                 hornName.text = PlayerProfile.HornName(CurrentHorn());
                 int finish = CurrentFinish();
                 for (int i = 0; i < finishButtons.Count; i++)
@@ -295,6 +323,20 @@ namespace CarParty.UI
 
         static int CurrentPearl() => NetworkPlayer.Local ? NetworkPlayer.Local.PearlColor : PlayerProfile.PearlColor;
 
+        // the owner's own choice first: the network value comes back a moment later
+        static CarKit CurrentKit() => PlayerProfile.Kit;
+
+        static void PickKit(CarKit value)
+        {
+            var local = NetworkPlayer.Local;
+            if (local) local.ChangeKit(value);
+            else
+            {
+                PlayerProfile.Kit = value;
+                ApplyOfflineLook();
+            }
+        }
+
         static void ApplyOfflineLook()
         {
             var offline = FindAnyObjectByType<OfflineOnly>();
@@ -306,6 +348,7 @@ namespace CarParty.UI
             visuals.SetRimColor(PlayerProfile.RimColor);
             visuals.SetHat(PlayerProfile.Hat);
             visuals.SetPearlTint(NetworkPlayer.PearlTint(PlayerProfile.PearlColor));
+            visuals.SetKit(PlayerProfile.Kit);
         }
     }
 }

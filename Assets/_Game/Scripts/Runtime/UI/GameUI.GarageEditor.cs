@@ -12,16 +12,36 @@ namespace CarParty.UI
     /// <summary>Garage station: the car on the lift is the editor; same rules as the flat page in GameUI.Garage.cs, which rooms still use</summary>
     public partial class GameUI
     {
-        enum EditorPart { Car, Paint, Finish, Pearl, Rims, Hat, Horn }
+        // in tab order; EditorParts follows it
+        enum EditorPart { Car, Paint, Finish, Pearl, Rims, RimStyle, Tyre, Spoiler, Front, Skirts, Neon, Hat, Topper, Horn }
 
         static readonly (EditorPart part, string key, string shot)[] EditorParts =
         {
             (EditorPart.Car, "ui.garage.car", "CarFront"), (EditorPart.Paint, "ui.garage.paint", "CarSide"),
             (EditorPart.Finish, "ui.garage.finish", "CarSide"), (EditorPart.Pearl, "ui.garage.pearl", "CarSide"),
             (EditorPart.Rims, "ui.garage.rims", "CarWheel"),
-            (EditorPart.Hat, "ui.garage.hat", "CarRoof"),
+            (EditorPart.RimStyle, "kit.rimstyle", "CarWheel"), (EditorPart.Tyre, "kit.tyre", "CarWheel"),
+            (EditorPart.Spoiler, "kit.spoiler", "CarRoof"), (EditorPart.Front, "kit.front", "CarFront"),
+            (EditorPart.Skirts, "kit.skirts", "CarSide"), (EditorPart.Neon, "kit.neon", "CarSide"),
+            (EditorPart.Hat, "ui.garage.hat", "CarRoof"), (EditorPart.Topper, "kit.topper", "CarRoof"),
             (EditorPart.Horn, "ui.garage.horn", "CarFront"),
         };
+
+        static bool KitPart(EditorPart part, out KitSlot slot)
+        {
+            slot = part switch
+            {
+                EditorPart.RimStyle => KitSlot.RimStyle,
+                EditorPart.Tyre => KitSlot.Tyre,
+                EditorPart.Spoiler => KitSlot.Spoiler,
+                EditorPart.Front => KitSlot.Front,
+                EditorPart.Skirts => KitSlot.Skirts,
+                EditorPart.Neon => KitSlot.Neon,
+                _ => KitSlot.Topper,
+            };
+            return part is EditorPart.RimStyle or EditorPart.Tyre or EditorPart.Spoiler or EditorPart.Front or EditorPart.Skirts
+                or EditorPart.Neon or EditorPart.Topper;
+        }
 
         EditorPart editorPart;
         VisualElement garageEditor, editorPlate, editorTabs, editorLevelHolder, editorLevel, editorSwatch, editorStats;
@@ -191,7 +211,7 @@ namespace CarParty.UI
         static bool PearlPartShown() => CurrentFinish() == (int)PaintFinish.Pearl;
 
         // the list for a part, in order; -1 is auto paint, stock rims, no hat
-        static (int from, int to) EditorRange(EditorPart part, CarModelLibrary library) => part switch
+        static (int from, int to) EditorRange(EditorPart part, CarModelLibrary library) => KitPart(part, out var slot) ? (-1, CarKit.Count(slot) - 1) : part switch
         {
             EditorPart.Car => (0, (library ? library.Count : 1) - 1),
             EditorPart.Paint => (-1, NetworkPlayer.PaintColors.Length - 1),
@@ -202,7 +222,7 @@ namespace CarParty.UI
             _ => (-1, CarVisuals.HatIds.Length - 1),
         };
 
-        int EditorCurrent(EditorPart part) => part switch
+        int EditorCurrent(EditorPart part) => KitPart(part, out var slot) ? CurrentKit()[slot] : part switch
         {
             EditorPart.Car => CurrentModel(),
             EditorPart.Paint => CurrentColor(),
@@ -240,6 +260,12 @@ namespace CarParty.UI
                 return;
             }
             browsing[editorPart] = -2;
+            if (KitPart(editorPart, out var kitSlot))
+            {
+                PickKit(CurrentKit().With(kitSlot, next));
+                RefreshEditor();
+                return;
+            }
             switch (editorPart)
             {
                 case EditorPart.Car:
@@ -305,7 +331,12 @@ namespace CarParty.UI
             string lockText = null;
             string summary = null;
             bool stats = false;
-            switch (editorPart)
+            if (KitPart(editorPart, out var kitSlot))
+            {
+                editorItem.text = CarKit.ChoiceName(kitSlot, shown);
+                if (kitSlot == KitSlot.Neon && shown >= 0) swatch = CarKit.NeonColors[shown];
+            }
+            else switch (editorPart)
             {
                 case EditorPart.Car:
                 {

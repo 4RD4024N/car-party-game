@@ -85,7 +85,6 @@ namespace CarParty.Modes
 
         // the plain race only (the combat race is one too): best lap on each track
         bool Plain => GetType() == typeof(RaceMode);
-        public override bool Practicable => Plain;
         public override string RecordKey => Plain && !string.IsNullOrEmpty(MapScene) ? "race." + MapScene : null;
         public override string RecordName => Loc.T("mode.race.record", ("a", Loc.T("map." + MapScene)));
         public override bool RecordLowerIsBetter => true;

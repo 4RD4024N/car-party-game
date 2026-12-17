@@ -1,0 +1,156 @@
+using UnityEngine;
+
+namespace CarParty.Cars
+{
+    /// <summary>
+    /// Underglow (CarKit.Neon): glowing tubes under the sills and across the ends, and a pool of the same colour on the
+    /// ground under the car (one ray a frame), fading as the car leaves the ground.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class NeonUnderglow : MonoBehaviour
+    {
+        public const string TubesName = "KitNeon";
+
+        /// <summary>The car's underside in car space (CarVisuals measures it).</summary>
+        public struct Layout
+        {
+            public float midX, halfWidth, back, front, sill, rearAxle, frontAxle, tyre;
+        }
+
+        // tube brightness (HDR, for the bloom) and the pool's
+        const float TubeGlow = 4f, PoolGlow = 1.15f;
+        // pool size past the body, how soft its edge, and the heights (m, underside over the ground) it fades between
+        const float PoolMargin = 0.55f, PoolSpread = 0.7f, FadeFrom = 0.3f, FadeTo = 1.3f;
+        const float RayUp = 0.4f, RayLength = 3f;
+
+        static readonly int ColorId = Shader.PropertyToID("_Color"), FadeId = Shader.PropertyToID("_Fade"),
+            SizeId = Shader.PropertyToID("_Size"), SpreadId = Shader.PropertyToID("_Spread");
+        static Mesh quad;
+        static readonly RaycastHit[] Hits = new RaycastHit[8];
+
+        CarController car;
+        Layout layout;
+        GameObject tubes, pool;
+        Material tubeMaterial, poolMaterial;
+        Mesh tubeMesh;
+        float fade;
+
+        void Awake() => car = GetComponent<CarController>();
+
+        void OnDestroy() => Clear();
+
+        void Clear()
+        {
+            if (tubes) Destroy(tubes);
+            if (pool) Destroy(pool);
+            if (tubeMaterial) Destroy(tubeMaterial);
+            if (poolMaterial) Destroy(poolMaterial);
+            if (tubeMesh) Destroy(tubeMesh);
+            tubes = pool = null;
+            tubeMaterial = poolMaterial = null;
+            tubeMesh = null;
+        }
+
+        /// <summary>Puts the glow on in colour index (CarKit.NeonColors) under body; -1 takes it off.</summary>
+        public void Set(int index, Transform body, Layout shape)
+        {
+            Clear();
+            enabled = index >= 0 && body;
+            if (!enabled) return;
+            layout = shape;
+            Color c = CarKit.NeonColors[Mathf.Clamp(index, 0, CarKit.NeonColors.Length - 1)];
+
+            // tubes, car space: along both sills between the wheels, across both ends between them
+            var g = new KitMesh(1);
+            float y = shape.sill + 0.02f, t = 0.014f;
+            float from = shape.rearAxle + shape.tyre * 1.1f, to = shape.frontAxle - shape.tyre * 1.1f;
+            float side = Mathf.Max(0.2f, shape.halfWidth - 0.14f);
+            if (to - from > 0.2f)
+                foreach (float s in new[] { -1f, 1f })
+                    g.Box(0, new Vector3(shape.midX + s * side - t, y - t, from), new Vector3(shape.midX + s * side + t, y + t, to));
+            float across = Mathf.Max(0.2f, shape.halfWidth - 0.45f);
+            foreach (float z in new[] { shape.back + 0.3f, shape.front - 0.3f })
+                g.Box(0, new Vector3(shape.midX - across, y - t, z - t), new Vector3(shape.midX + across, y + t, z + t));
+            var moved = new KitMesh(1);
+            moved.Stamp(g, body.worldToLocalMatrix * transform.localToWorldMatrix);
+            tubeMesh = moved.ToMesh("NeonTubes");
+            tubes = new GameObject(TubesName, typeof(MeshFilter), typeof(MeshRenderer));
+            tubes.transform.SetParent(body, false);
+            tubes.GetComponent<MeshFilter>().sharedMesh = tubeMesh;
+            tubeMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "NeonTube" };
+            tubeMaterial.SetColor("_BaseColor", c * TubeGlow);
+            var tr = tubes.GetComponent<MeshRenderer>();
+            tr.sharedMaterial = tubeMaterial;
+            tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            var shader = Shader.Find("Hidden/CarParty/Neon Glow");
+            if (!shader) return;
+            pool = new GameObject("NeonPool", typeof(MeshFilter), typeof(MeshRenderer));
+            pool.transform.SetParent(transform, false);
+            pool.GetComponent<MeshFilter>().sharedMesh = Quad();
+            poolMaterial = new Material(shader) { name = "NeonPool" };
+            var size = new Vector2(shape.halfWidth * 2f + PoolMargin * 2f, shape.front - shape.back + PoolMargin * 2f);
+            poolMaterial.SetColor(ColorId, c * PoolGlow);
+            poolMaterial.SetVector(SizeId, size);
+            poolMaterial.SetFloat(SpreadId, PoolSpread);
+            pool.transform.localScale = new Vector3(size.x, 1f, size.y);
+            var pr = pool.GetComponent<MeshRenderer>();
+            pr.sharedMaterial = poolMaterial;
+            pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            pr.receiveShadows = false;
+            pr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            pr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            pool.SetActive(false);
+        }
+
+        void LateUpdate()
+        {
+            if (!pool || !poolMaterial) return;
+            bool inWorld = !car || car.IsInWorld;
+            Vector3 middle = transform.TransformPoint(new Vector3(layout.midX, layout.sill + RayUp, (layout.back + layout.front) * 0.5f));
+            int count = inWorld ? Physics.RaycastNonAlloc(middle, Vector3.down, Hits, RayLength, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) : 0;
+            float best = float.MaxValue;
+            int pick = -1;
+            for (int i = 0; i < count; i++)
+            {
+                var col = Hits[i].collider;
+                if (!col || col.transform.IsChildOf(transform) || (car && col.attachedRigidbody && col.attachedRigidbody == car.Body)) continue;
+                if (Hits[i].distance < best)
+                {
+                    best = Hits[i].distance;
+                    pick = i;
+                }
+            }
+            float target = 0f;
+            if (pick >= 0)
+            {
+                float height = best - RayUp;
+                target = 1f - Mathf.InverseLerp(FadeFrom, FadeTo, height);
+                Vector3 n = Hits[pick].normal;
+                Vector3 forward = Vector3.ProjectOnPlane(transform.forward, n);
+                if (forward.sqrMagnitude < 1e-4f) forward = Vector3.ProjectOnPlane(transform.up, n);
+                pool.transform.SetPositionAndRotation(Hits[pick].point + n * 0.02f, Quaternion.LookRotation(forward, n));
+            }
+            fade = Mathf.MoveTowards(fade, target, Time.deltaTime * 6f);
+            bool show = fade > 0.01f;
+            if (pool.activeSelf != show) pool.SetActive(show);
+            if (show) poolMaterial.SetFloat(FadeId, fade);
+        }
+
+        // a unit quad in the XZ plane facing up
+        static Mesh Quad()
+        {
+            if (quad) return quad;
+            quad = new Mesh
+            {
+                name = "NeonPoolQuad",
+                vertices = new[] { new Vector3(-0.5f, 0f, -0.5f), new Vector3(-0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, -0.5f) },
+                uv = new[] { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) },
+                normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
+                triangles = new[] { 0, 1, 2, 0, 2, 3 },
+            };
+            quad.RecalculateBounds();
+            return quad;
+        }
+    }
+}

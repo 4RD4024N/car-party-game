@@ -32,6 +32,8 @@ namespace CarParty.Networking
         public int hat = -1;
         public int pearlColor = -1;
         public int horn = -1;
+        // garage add-ons (Cars.CarKit, packed)
+        public int kit;
 
         public byte[] ToBytes() => System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(this));
 

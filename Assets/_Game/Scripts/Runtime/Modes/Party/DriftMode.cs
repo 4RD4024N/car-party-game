@@ -98,7 +98,6 @@ namespace CarParty.Modes
         }
 
         public override string RecordKey => "drift";
-        public override bool Practicable => true;
         public override string RecordName => Loc.T("mode.drift.record");
         public override string RecordUnit => Loc.T("mode.drift.record.unit");
 

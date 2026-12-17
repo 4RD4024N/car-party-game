@@ -395,7 +395,6 @@ namespace CarParty.Core
                         break;
                     }
                     RespawnFallenCars();
-                    KeepPracticeModes();
                     if (IsHost && StartKeyPressed()) RequestStartMatch();
                     break;
 
@@ -500,18 +499,6 @@ namespace CarParty.Core
         }
 
         static bool IsPractice => SessionManager.Instance && SessionManager.Instance.IsPractice;
-
-        // host, practice: only the modes with a record (an empty pick or any other is put back to them)
-        void KeepPracticeModes()
-        {
-            if (!IsPractice) return;
-            int practice = 0;
-            for (int i = 0; i < Mathf.Min(modes.Length, 31); i++)
-                if (modes[i] && modes[i].Practicable) practice |= 1 << i;
-            int mask = modeMask.Value & practice;
-            if (mask == 0) mask = practice;
-            if (mask != modeMask.Value) modeMask.Value = mask;
-        }
 
         public void SelectMode(int index)
         {

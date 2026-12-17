@@ -324,7 +324,7 @@ namespace CarParty.UI
             roomModes.Clear();
             Show(modeTip, false);
             for (int i = 0; i < total; i++)
-                if (InModeFilter(gm.Modes[i], roomModeFilter) && InRoom(gm.Modes[i], session)) roomModes.Add(ModeChip(gm, i, host));
+                if (gm.Modes[i] && InModeFilter(gm.Modes[i], roomModeFilter)) roomModes.Add(ModeChip(gm, i, host));
 
             // the host's map picks, a row for each picked mode with more than one map
             roomMaps.Clear();
@@ -332,7 +332,7 @@ namespace CarParty.UI
             for (int i = 0; i < total; i++)
             {
                 var mode = gm.Modes[i];
-                if (!mode || !gm.IsModeEnabled(i) || !InModeFilter(mode, roomModeFilter) || !InRoom(mode, session) || mode.MapOptionCount < 2) continue;
+                if (!mode || !gm.IsModeEnabled(i) || !InModeFilter(mode, roomModeFilter) || mode.MapOptionCount < 2) continue;
                 if (roomMaps.childCount == 0) roomMaps.Add(Text(Loc.T("room.maps.header"), "section"));
                 roomMaps.Add(MapPickRow(gm, i));
             }
@@ -358,9 +358,6 @@ namespace CarParty.UI
             row.Add(chips);
             return row;
         }
-
-        // practice lists only the modes with a record to chase
-        static bool InRoom(Modes.GameMode mode, SessionManager session) => mode && (!session.IsPractice || mode.Practicable);
 
         static bool InModeFilter(Modes.GameMode mode, int filter) => filter switch
         {

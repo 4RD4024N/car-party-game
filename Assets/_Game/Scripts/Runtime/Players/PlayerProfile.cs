@@ -117,6 +117,19 @@ namespace CarParty.Players
 
         public static string HatName(int index) => Localization.Loc.T(index < 0 ? "hat.none" : "hat." + index);
 
+        const string KitKey = "carparty.kit";
+
+        /// <summary>The garage add-ons: spoiler, front, skirts, aerial topper, rim model, tyre, underglow.</summary>
+        public static Cars.CarKit Kit
+        {
+            get => new(PlayerPrefs.GetInt(KitKey, 0));
+            set
+            {
+                PlayerPrefs.SetInt(KitKey, value.Packed);
+                PlayerPrefs.Save();
+            }
+        }
+
         /// <summary>Index into <see cref="NetworkPlayer.PaintColors"/>, or <see cref="AutoColor"/> for the room slot's colour.</summary>
         public static int ColorIndex
         {

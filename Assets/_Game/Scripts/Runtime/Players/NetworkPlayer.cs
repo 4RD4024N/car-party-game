@@ -81,6 +81,8 @@ namespace CarParty.Players
         // -1: pearl's plain hue shift
         readonly NetworkVariable<sbyte> pearlColor = new(-1);
         readonly NetworkVariable<sbyte> horn = new(-1);
+        // garage add-ons (CarKit, packed)
+        readonly NetworkVariable<int> kit = new();
         // alpha 0 means none
         readonly NetworkVariable<Color32> teamColor = new();
         // -1 means the player's own
@@ -134,6 +136,7 @@ namespace CarParty.Players
         public int Hat => hat.Value;
         public int PearlColor => pearlColor.Value;
         public int Horn => horn.Value;
+        public CarKit Kit => new(kit.Value);
 
         /// <summary>The pearl finish's second colour for a choice; clear for the plain hue shift.</summary>
         public static Color PearlTint(int index) =>
@@ -251,6 +254,7 @@ namespace CarParty.Players
             rimColor.OnValueChanged += OnLookChanged;
             hat.OnValueChanged += OnLookChanged;
             pearlColor.OnValueChanged += OnLookChanged;
+            kit.OnValueChanged += OnLookChanged;
             horn.OnValueChanged += OnHornChanged;
             teamColor.OnValueChanged += OnLookChanged;
             modelOverride.OnValueChanged += OnLookChanged;
@@ -276,6 +280,7 @@ namespace CarParty.Players
                 {
                     ApplyLookChoice(approved.Payload.carModel, approved.Payload.colorIndex, approved.Payload.paintFinish);
                     ApplyExtras(approved.Payload.rimColor, approved.Payload.hat, approved.Payload.pearlColor);
+                    kit.Value = CarKit.Clean(approved.Payload.kit);
                     ApplyHorn(approved.Payload.horn);
                 }
             }
@@ -324,6 +329,7 @@ namespace CarParty.Players
             rimColor.OnValueChanged -= OnLookChanged;
             hat.OnValueChanged -= OnLookChanged;
             pearlColor.OnValueChanged -= OnLookChanged;
+            kit.OnValueChanged -= OnLookChanged;
             horn.OnValueChanged -= OnHornChanged;
             teamColor.OnValueChanged -= OnLookChanged;
             modelOverride.OnValueChanged -= OnLookChanged;
@@ -931,6 +937,7 @@ namespace CarParty.Players
             visuals.SetRimColor(RimColor);
             visuals.SetHat(Hat);
             visuals.SetPearlTint(PearlTint(PearlColor));
+            visuals.SetKit(Kit);
         }
 
         /// <summary>No markup, invisible or control characters; at most 24 characters and 60 UTF-8 bytes (fits FixedString64Bytes).</summary>
@@ -1003,6 +1010,22 @@ namespace CarParty.Players
             rimColor.Value = (sbyte)(rim >= 0 && rim < CarVisuals.RimColors.Length ? rim : -1);
             hat.Value = (sbyte)(hatIndex >= 0 && hatIndex < CarVisuals.HatIds.Length ? hatIndex : -1);
             pearlColor.Value = (sbyte)(pearl >= 0 && pearl < PaintColors.Length ? pearl : -1);
+        }
+
+        /// <summary>Owner: the garage add-ons (CarKit); kept in the profile and sent to everyone (lobby only).</summary>
+        public void ChangeKit(CarKit value)
+        {
+            if (!IsOwner) return;
+            PlayerProfile.Kit = value;
+            ChangeKitRpc(value.Packed);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void ChangeKitRpc(int packed)
+        {
+            if (!GameManager.Instance || GameManager.Instance.State != GameState.Lobby) return;
+            if (!TakeLookToken()) return;
+            kit.Value = CarKit.Clean(packed);
         }
 
         // host-side token bucket: each look change rebuilds the car on every machine, so spamming is held to one a second
