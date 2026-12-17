@@ -100,6 +100,8 @@ namespace CarParty.TrackGen
             var lods = group.GetLODs();
             lods[0].screenRelativeTransitionHeight = At(group.size, from);
             group.SetLODs(lods);
+            group.fadeMode = LODFadeMode.CrossFade;
+            group.animateCrossFading = true;
         }
     }
 }

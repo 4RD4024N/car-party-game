@@ -47,6 +47,7 @@ Shader "CarParty/Race Rock"
             #pragma target 3.5
             #pragma vertex RaceVert
             #pragma fragment Frag
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
@@ -58,6 +59,7 @@ Shader "CarParty/Race Rock"
 
             half4 Frag(RaceVaryings input) : SV_Target
             {
+                RACE_LOD_FADE(input.positionCS);
                 float3 p = input.positionWS;
                 float2 uv = input.uv.xy * _BaseMap_ST.xy + _BaseMap_ST.zw;
                 float3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb * _BaseColor.rgb;
@@ -109,6 +111,7 @@ Shader "CarParty/Race Rock"
             HLSLPROGRAM
             #pragma vertex RaceShadowVert
             #pragma fragment RaceShadowFrag
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #pragma multi_compile_instancing
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             ENDHLSL
@@ -124,6 +127,7 @@ Shader "CarParty/Race Rock"
             HLSLPROGRAM
             #pragma vertex RaceDepthVert
             #pragma fragment RaceDepthFrag
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #pragma multi_compile_instancing
             ENDHLSL
         }
@@ -137,6 +141,7 @@ Shader "CarParty/Race Rock"
             HLSLPROGRAM
             #pragma vertex RaceDepthVert
             #pragma fragment RaceNormalsFrag
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             ENDHLSL

@@ -545,6 +545,8 @@ namespace CarParty.Cities.Game
             var group = go.AddComponent<LODGroup>();
             group.SetLODs(new[] { new LOD(Mathf.Clamp(size / (metres * 1.155f) * QualitySettings.lodBias, 0.003f, 0.5f), go.GetComponentsInChildren<Renderer>()) });
             group.RecalculateBounds();
+            group.fadeMode = LODFadeMode.CrossFade;
+            group.animateCrossFading = true;
         }
 
         /// <summary>The game's own car models at the kerbs, dressed exactly as Park It dresses its parked cars (TrafficCar.Dress in a street paint,

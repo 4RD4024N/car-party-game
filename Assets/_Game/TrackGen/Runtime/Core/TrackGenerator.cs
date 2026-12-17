@@ -517,6 +517,8 @@ namespace CarParty.TrackGen
                         float near01 = run.paint == null ? 0.5f : Mathf.Clamp(piece.visual.bounds.size.magnitude / 127f, 0.05f, 0.5f);
                         group.SetLODs(new[] { new LOD(near01, new Renderer[] { near }), new LOD(0.01f, new Renderer[] { far }) });
                         group.RecalculateBounds();
+                        group.fadeMode = LODFadeMode.CrossFade;
+                        group.animateCrossFading = true;
                     }
                     else
                     {
@@ -897,6 +899,8 @@ namespace CarParty.TrackGen
                         var group = go.AddComponent<LODGroup>();
                         group.SetLODs(new[] { new LOD(0.12f, new Renderer[] { nearRenderer }), new LOD(0f, new Renderer[] { farRenderer }) });
                         group.RecalculateBounds();
+                        group.fadeMode = LODFadeMode.CrossFade;
+                        group.animateCrossFading = true;
                     }
                 }
             }

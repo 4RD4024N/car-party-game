@@ -61,7 +61,8 @@ namespace CarParty.Core
             new Option("gfx.off", 0), new Option("gfx.on", 1));
 
         public static readonly Setting RenderScale = new("gfx.renderscale", "renderScale", 4,
-            new Option("%50", 0.5f), new Option("%67", 0.67f), new Option("%75", 0.75f), new Option("%85", 0.85f), new Option("%100", 1f));
+            new Option("%50", 0.5f), new Option("%67", 0.67f), new Option("%75", 0.75f), new Option("%85", 0.85f), new Option("%100", 1f),
+            new Option("%125", 1.25f), new Option("%150", 1.5f));
 
         // MSAA's sample count, or a post pass: -1 SMAA, -2 temporal (STP when the render scale is under 100%);
         // the post passes come last so indices saved before them still mean the same
@@ -78,7 +79,13 @@ namespace CarParty.Core
         };
 
         public static readonly Setting Shadows = new("gfx.shadows", "shadows", 3,
-            new Option("gfx.off", 0), new Option("gfx.low", 50), new Option("gfx.medium", 100), new Option("gfx.high", 145));
+            new Option("gfx.off", 0), new Option("gfx.low", 50), new Option("gfx.medium", 100), new Option("gfx.high", 145),
+            new Option("gfx.ultra", 145));
+
+        // ultra keeps high's distance and doubles the sun's shadow map
+        const int UltraShadowResolution = 4096;
+        static bool UltraShadows => Shadows.Index >= 4;
+        static int baseShadowResolution;
 
         public static readonly Setting Detail = new("gfx.lod", "lodBias", 2,
             new Option("gfx.low", 0.6f), new Option("gfx.medium", 1f), new Option("gfx.high", 2f), new Option("gfx.ultra", 3f));
@@ -110,7 +117,7 @@ namespace CarParty.Core
             new[] { 2, 0, 1, 0, 0, 0, 0, 1 },
             new[] { 4, 4, 2, 1, 1, 0, 1, 0 },
             new[] { 4, 4, 3, 2, 1, 1, 2, 0 },
-            new[] { 4, 5, 3, 3, 1, 2, 2, 0 },
+            new[] { 4, 5, 4, 3, 1, 2, 2, 0 },
         };
 
         /// <summary>The preset the settings match now, or -1 when they were set one by one.</summary>
@@ -185,6 +192,8 @@ namespace CarParty.Core
             pipeline.upscalingFilter = AntiAliasing.Value < -1.5f && RenderScale.Value < 0.99f
                 ? UpscalingFilterSelection.STP : UpscalingFilterSelection.Auto;
             pipeline.shadowDistance = Shadows.Value;
+            if (baseShadowResolution == 0) baseShadowResolution = pipeline.mainLightShadowmapResolution;
+            pipeline.mainLightShadowmapResolution = UltraShadows ? Mathf.Max(UltraShadowResolution, baseShadowResolution) : baseShadowResolution;
             bool occlusion = Ambient.Value > 0f;
             foreach (var feature in AmbientOcclusion(pipeline))
             {
@@ -266,6 +275,7 @@ namespace CarParty.Core
                 remembered.msaaSampleCount = originalMsaa;
                 remembered.upscalingFilter = originalUpscaling;
                 remembered.shadowDistance = originalShadows;
+                if (baseShadowResolution != 0) remembered.mainLightShadowmapResolution = baseShadowResolution;
             }
             foreach (var (feature, active, half) in originalFeatures)
             {
@@ -275,6 +285,7 @@ namespace CarParty.Core
             }
             originalFeatures.Clear();
             remembered = null;
+            baseShadowResolution = 0;
         }
 #else
         static void Remember(UniversalRenderPipelineAsset pipeline) { }

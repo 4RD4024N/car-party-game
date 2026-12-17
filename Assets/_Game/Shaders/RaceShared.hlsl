@@ -6,6 +6,14 @@
 
 #include "Assets/_Game/Shaders/MapShared.hlsl"
 
+// LOD cross-fade: a pass that adds "#pragma multi_compile_fragment _ LOD_FADE_CROSSFADE" dithers out between levels
+#if defined(LOD_FADE_CROSSFADE)
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+    #define RACE_LOD_FADE(positionCS) LODFadeCrossFade(positionCS)
+#else
+    #define RACE_LOD_FADE(positionCS)
+#endif
+
 struct RaceAttributes
 {
     float4 positionOS : POSITION;
@@ -203,6 +211,7 @@ half3 RaceRim(float3 n, float3 view)
 // URP lighting on the surface, fog over all
 half3 RaceLit(float3 positionWS, float4 positionCS, float fog, float3 n, half3 albedo, half metallic, half smoothness, half occlusion)
 {
+    RACE_LOD_FADE(positionCS);
     albedo = RaceGroundDust(positionWS, n, albedo);
     InputData inputData = (InputData)0;
     inputData.positionWS = positionWS;
@@ -260,11 +269,13 @@ RaceDepthVaryings RaceDepthVert(RaceDepthAttributes input)
 
 half RaceDepthFrag(RaceDepthVaryings input) : SV_Target
 {
+    RACE_LOD_FADE(input.positionCS);
     return input.positionCS.z;
 }
 
 half4 RaceNormalsFrag(RaceDepthVaryings input) : SV_Target
 {
+    RACE_LOD_FADE(input.positionCS);
     float3 n = normalize(input.normalWS);
     #if defined(_GBUFFER_NORMALS_OCT)
         float2 oct = PackNormalOctQuadEncode(n) * 0.5 + 0.5;
@@ -296,8 +307,9 @@ float4 RaceShadowVert(RaceDepthAttributes input) : SV_POSITION
     return positionCS;
 }
 
-half4 RaceShadowFrag() : SV_Target
+half4 RaceShadowFrag(float4 positionCS : SV_POSITION) : SV_Target
 {
+    RACE_LOD_FADE(positionCS);
     return 0;
 }
 #endif

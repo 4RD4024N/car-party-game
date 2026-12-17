@@ -45,6 +45,7 @@ Shader "CarParty/Race Barrier"
             #pragma target 3.5
             #pragma vertex RaceVert
             #pragma fragment Frag
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
@@ -57,6 +58,7 @@ Shader "CarParty/Race Barrier"
 
             half4 Frag(RaceVaryings input) : SV_Target
             {
+                RACE_LOD_FADE(input.positionCS);
                 float3 p = input.positionWS;
                 float3 n = normalize(input.normalWS);
                 float fp = RaceFootprint(p);
@@ -146,6 +148,7 @@ Shader "CarParty/Race Barrier"
             HLSLPROGRAM
             #pragma vertex RaceShadowVert
             #pragma fragment RaceShadowFrag
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             ENDHLSL
         }
@@ -160,6 +163,7 @@ Shader "CarParty/Race Barrier"
             HLSLPROGRAM
             #pragma vertex RaceDepthVert
             #pragma fragment RaceDepthFrag
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             ENDHLSL
         }
 
@@ -172,6 +176,7 @@ Shader "CarParty/Race Barrier"
             HLSLPROGRAM
             #pragma vertex RaceDepthVert
             #pragma fragment RaceNormalsFrag
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             ENDHLSL
         }
