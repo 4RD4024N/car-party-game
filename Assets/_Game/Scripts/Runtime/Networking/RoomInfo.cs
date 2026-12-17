@@ -34,6 +34,8 @@ namespace CarParty.Networking
         public int horn = -1;
         // garage add-ons (Cars.CarKit, packed)
         public int kit;
+        // watches and films the matches instead of driving in them
+        public bool spectator;
 
         public byte[] ToBytes() => System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(this));
 

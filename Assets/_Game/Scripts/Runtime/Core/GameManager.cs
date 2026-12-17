@@ -580,6 +580,14 @@ namespace CarParty.Core
 
         public void OnPlayerSpawned(NetworkPlayer player)
         {
+            // a spectator has no car in the world; it films with the studio camera
+            if (player.IsSpectator)
+            {
+                player.SetReady(false);
+                player.SetInWorld(false);
+                player.SetInputEnabled(false);
+                return;
+            }
             // while a map or the park loads everyone is parked out of the world; joined mid-match: spectate until the next round, on 0 points
             bool midMatch = State != GameState.Lobby;
             player.SetInWorld(!midMatch && !(State == GameState.Lobby && lobbyPending));

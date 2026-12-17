@@ -50,6 +50,9 @@ namespace CarParty.Players
         static readonly List<NetworkPlayer> all = new();
 
         public static IReadOnlyList<NetworkPlayer> All => all;
+        /// <summary>Spectators in the room: never in <see cref="All"/>, never in the world.</summary>
+        public static IReadOnlyList<NetworkPlayer> Spectators => spectators;
+        static readonly List<NetworkPlayer> spectators = new();
         public static NetworkPlayer Local { get; private set; }
 
         public static event Action<NetworkPlayer> Spawned;
@@ -62,6 +65,8 @@ namespace CarParty.Players
         readonly NetworkVariable<ulong> steamId = new();
         readonly NetworkVariable<int> slot = new(-1);
         readonly NetworkVariable<bool> ready = new();
+        // a spectator: no car in the rounds, kept out of All so no mode ever counts it (Cameras.Studio films the match)
+        readonly NetworkVariable<bool> spectator = new();
         readonly NetworkVariable<int> score = new();
         readonly NetworkVariable<bool> inWorld = new(true);
         readonly NetworkVariable<bool> inputEnabled = new(true);
@@ -172,6 +177,7 @@ namespace CarParty.Players
         public int DrivenModel => modelOverride.Value >= 0 ? modelOverride.Value : carModel.Value;
         public int ColorChoice => colorIndex.Value;
         public bool IsReady => ready.Value;
+        public bool IsSpectator => spectator.Value;
         public int Score => score.Value;
         public bool IsInWorld => inWorld.Value;
         public bool InputEnabled => inputEnabled.Value;
@@ -246,6 +252,7 @@ namespace CarParty.Players
             if (localInput) localInput.enabled = IsOwner && !bot;
 
             slot.OnValueChanged += OnSlotChanged;
+            spectator.OnValueChanged += OnSpectatorChanged;
             inWorld.OnValueChanged += OnInWorldChanged;
             inputEnabled.OnValueChanged += OnInputEnabledChanged;
             carModel.OnValueChanged += OnLookChanged;
@@ -282,6 +289,7 @@ namespace CarParty.Players
                     ApplyExtras(approved.Payload.rimColor, approved.Payload.hat, approved.Payload.pearlColor);
                     kit.Value = CarKit.Clean(approved.Payload.kit);
                     ApplyHorn(approved.Payload.horn);
+                    spectator.Value = approved.Payload.spectator;
                 }
             }
 
@@ -310,8 +318,7 @@ namespace CarParty.Players
             if (IsOwner) car.Backfired += OnBackfired;
             car.ChassisChanged += OnChassisChanged;
 
-            all.Add(this);
-            all.Sort((a, b) => a.Slot.CompareTo(b.Slot));
+            Register();
             gameObject.name = $"Car_{DisplayName}";
 
             if (IsServer && GameManager.Instance) GameManager.Instance.OnPlayerSpawned(this);
@@ -321,6 +328,7 @@ namespace CarParty.Players
         public override void OnNetworkDespawn()
         {
             slot.OnValueChanged -= OnSlotChanged;
+            spectator.OnValueChanged -= OnSpectatorChanged;
             inWorld.OnValueChanged -= OnInWorldChanged;
             inputEnabled.OnValueChanged -= OnInputEnabledChanged;
             carModel.OnValueChanged -= OnLookChanged;
@@ -343,6 +351,7 @@ namespace CarParty.Players
             pushesOut.Clear();
             car.ChassisChanged -= OnChassisChanged;
             all.Remove(this);
+            spectators.Remove(this);
             if (Local == this) Local = null;
             Despawned?.Invoke(this);
         }
@@ -961,6 +970,41 @@ namespace CarParty.Players
             }
             string safe = result.ToString().Trim();
             return safe.Length > 0 ? safe : "Oyuncu";
+        }
+
+        void Register()
+        {
+            all.Remove(this);
+            spectators.Remove(this);
+            if (IsSpectator)
+            {
+                spectators.Add(this);
+                return;
+            }
+            all.Add(this);
+            all.Sort((a, b) => a.Slot.CompareTo(b.Slot));
+        }
+
+        void OnSpectatorChanged(bool before, bool now)
+        {
+            Register();
+            // the host puts the car away, or back in the park like someone just come in
+            if (IsServer && GameManager.Instance) GameManager.Instance.OnPlayerSpawned(this);
+        }
+
+        /// <summary>Owner, in the room between matches: watch the matches (or drive in them again).</summary>
+        public void RequestSpectator(bool value)
+        {
+            if (IsOwner && !IsBot) SpectatorRpc(value);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void SpectatorRpc(bool value)
+        {
+            if (IsBot || !GameManager.Instance || GameManager.Instance.State != GameState.Lobby) return;
+            ready.Value = false;
+            score.Value = 0;
+            spectator.Value = value;
         }
 
         public void ToggleReady()

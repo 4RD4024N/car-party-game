@@ -183,6 +183,7 @@ namespace CarParty.UI
             BuildChat();
             BuildResults();
             BuildPad();
+            BuildStudio();
             RegisterMenuSounds(root);
             loadingPanel.BringToFront();
             if (!GetComponent<PodiumStage>()) gameObject.AddComponent<PodiumStage>();
@@ -264,7 +265,9 @@ namespace CarParty.UI
             }
 
             bool typing = ChatFocused;
-            if (!typing && !IntroPlaying && !(view == View.Main && menuOpen) && NetworkPlayer.Local && Keyboard.current != null)
+            // the studio has the number keys for its shots
+            if (!typing && !IntroPlaying && !(view == View.Main && menuOpen) && NetworkPlayer.Local && Keyboard.current != null
+                && !Cameras.Studio.StudioCam.Active)
             {
                 var keys = Keyboard.current;
                 var manager = GameManager.Instance;
@@ -286,12 +289,15 @@ namespace CarParty.UI
                 OpenChat();
 
             // text fields and menus take the keyboard, the room panel lets you keep driving; a pad drives the panel too
-            CarInput.Blocked = menuOpen && (view is View.Main or View.Match || Controls.PadInput.Active) || ChatFocused;
+            // filming with the studio camera: the keys fly the lens, the car stands
+            CarInput.Blocked = menuOpen && (view is View.Main or View.Match || Controls.PadInput.Active) || ChatFocused
+                               || Cameras.Studio.StudioCam.Active;
 
             if (root == null) return;
             RefreshMenus();
             RefreshPad();
             RefreshHud();
+            RefreshStudio();
             TickGarageSite();
             UpdateMenuCamera();
             TickGarageFade();

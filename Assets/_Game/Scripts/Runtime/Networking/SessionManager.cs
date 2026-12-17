@@ -21,7 +21,7 @@ namespace CarParty.Networking
     [RequireComponent(typeof(NetworkManager))]
     public class SessionManager : MonoBehaviour
     {
-        const int GameProtocol = 6, DemoProtocol = 1004;
+        const int GameProtocol = 7, DemoProtocol = 1005;
         /// <summary>The network demo's build (one scene, Car Party/Network Demo).</summary>
         public const string DemoScene = "NetDemo";
         /// <summary>The demo's rooms and the game's never see or join each other: their scenes differ.</summary>
@@ -200,6 +200,7 @@ namespace CarParty.Networking
 
         public void CreateRoom(string roomName, bool isPublic)
         {
+            joinAsSpectator = false;
             if (!CanStartNewSession()) return;
             roomName = SteamLobbyService.PlainText(roomName, 32);
             if (roomName.Length == 0) roomName = SteamLobbyService.PlainText(Loc.T("net.room.default", ("player", LocalPlayerName)), 32);
@@ -240,8 +241,14 @@ namespace CarParty.Networking
             });
         }
 
-        public void JoinRoom(ulong lobbyId)
+        /// <summary>The next join comes in as a spectator (no car in the rounds: watches and films, see Cameras.Studio).</summary>
+        bool joinAsSpectator;
+
+        public void JoinRoom(ulong lobbyId) => JoinRoom(lobbyId, false);
+
+        public void JoinRoom(ulong lobbyId, bool spectate)
         {
+            joinAsSpectator = spectate;
             if (!CanStartNewSession()) return;
             SetStatus(SessionStatus.Connecting, Loc.T("net.status.joining"));
             Mode = SessionMode.Steam;
@@ -346,7 +353,7 @@ namespace CarParty.Networking
             SetStatus(SessionStatus.Offline, null);
         }
 
-        public void JoinByCode(string code)
+        public void JoinByCode(string code, bool spectate = false)
         {
             code = SteamLobbyService.NormalizeCode(code);
             if (code.Length != SteamLobbyService.CodeLength)
@@ -363,8 +370,9 @@ namespace CarParty.Networking
                 Status = SessionStatus.Offline;
                 if (room == null) Fail(Loc.T("net.error.nocode"));
                 else if (room.IsFull) Fail(Loc.T("net.reject.full"));
-                else if (room.InGame) Fail(Loc.T("net.error.ingame"));
-                else JoinRoom(room.LobbyId);
+                // a match on: spectators come in to watch, players wait for the room
+                else if (room.InGame && !spectate) Fail(Loc.T("net.error.ingame"));
+                else JoinRoom(room.LobbyId, spectate);
             });
         }
 
@@ -374,6 +382,7 @@ namespace CarParty.Networking
         /// <summary>Practice (<see cref="IsPractice"/>): a closed local host; bots only when asked for.</summary>
         public void StartSolo(int botCount = 0)
         {
+            joinAsSpectator = false;
             if (!CanStartNewSession()) return;
             Mode = SessionMode.Solo;
             localTransport.SetConnectionData("127.0.0.1", soloPort, "127.0.0.1");
@@ -420,6 +429,7 @@ namespace CarParty.Networking
         /// <summary>Direct-IP host without Steam (Multiplayer Play Mode / two builds on one PC).</summary>
         public void HostLocal()
         {
+            joinAsSpectator = false;
             if (!CanStartNewSession()) return;
             Mode = SessionMode.LocalTest;
             localTransport.SetConnectionData("127.0.0.1", localPort, "0.0.0.0");
@@ -428,8 +438,9 @@ namespace CarParty.Networking
             StartNetwork(network.StartHost, Loc.T("net.error.port", ("a", localPort.ToString())));
         }
 
-        public void JoinLocal(string address)
+        public void JoinLocal(string address, bool spectate = false)
         {
+            joinAsSpectator = spectate;
             if (!CanStartNewSession()) return;
             Mode = SessionMode.LocalTest;
             joiningLobby = 0;
@@ -537,6 +548,7 @@ namespace CarParty.Networking
                 pearlColor = Players.PlayerProfile.PearlColor,
                 horn = Players.PlayerProfile.Horn,
                 kit = Players.PlayerProfile.Kit.Packed,
+                spectator = joinAsSpectator,
             }.ToBytes();
             return true;
         }

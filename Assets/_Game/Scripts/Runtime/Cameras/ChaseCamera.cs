@@ -265,6 +265,14 @@ namespace CarParty.Cameras
         {
             var gm = GameManager.Instance;
             ModeOverride = false;
+            // the studio camera (filming) over everything, the podium included
+            if (Studio.StudioCam.Live)
+            {
+                transform.SetPositionAndRotation(Studio.StudioCam.Position, Studio.StudioCam.Rotation);
+                lens.fieldOfView = Studio.StudioCam.FieldOfView;
+                wasOverridden = true;
+                return true;
+            }
             // a staged shot (the podium) comes first
             if (CameraDirector.Active)
             {
@@ -304,7 +312,8 @@ namespace CarParty.Cameras
             if (!followLocalPlayer) return;
             var local = NetworkPlayer.Local;
             var gm = GameManager.Instance;
-            IsSpectating = local && !local.IsInWorld && gm && gm.IsSpawned && gm.State != GameState.Lobby;
+            // a spectator watches the park between matches too
+            IsSpectating = local && !local.IsInWorld && gm && gm.IsSpawned && (gm.State != GameState.Lobby || local.IsSpectator);
             Transform next;
             if (IsSpectating)
             {

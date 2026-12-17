@@ -181,7 +181,13 @@ namespace CarParty.UI
                 if (NetworkPlayer.Local) NetworkPlayer.Local.ToggleReady();
             }, "btn-good");
             startButton = Btn(string.Empty, () => GameManager.Instance.RequestStartMatch(), "btn-primary");
-            roomHostButtons = With(Row(readyButton, startButton), "room-main-buttons");
+            // watch and film the matches instead of driving in them (and back)
+            spectateButton = Btn(string.Empty, () =>
+            {
+                var me = NetworkPlayer.Local;
+                if (me) me.RequestSpectator(!me.IsSpectator);
+            });
+            roomHostButtons = With(Row(spectateButton, readyButton, startButton), "room-main-buttons");
             roomPanel.Add(With(Row(roomTabs, roomInfo, roomHostButtons), "room-plate", "room-bottom", "anim-in", "slide-up"));
             root.Add(roomPanel);
 
@@ -204,6 +210,8 @@ namespace CarParty.UI
             roomHint.Add(roomHintKeys);
             root.Add(roomHint);
         }
+
+        Button spectateButton;
 
         void ToggleRoomGarage() => OpenRoomTab(RoomTab.Garage);
 
@@ -242,6 +250,7 @@ namespace CarParty.UI
 
             // ping in 20 ms steps, so the list isn't rebuilt every millisecond
             string signature = string.Join("|", gm.Players.Select(p => $"{p.NetworkObjectId}:{p.DisplayName}:{p.IsReady}:{p.Color}:{p.IsBot}:{p.Ping / 20}"))
+                               + "#" + string.Join("|", NetworkPlayer.Spectators.Where(p => p).Select(p => p.DisplayName))
                                + session.IsHost + session.MaxPlayers + Loc.Language;
             if (signature != playersSignature)
             {
@@ -271,16 +280,28 @@ namespace CarParty.UI
                 foreach (var player in gm.Players)
                     if (player.IsReady) readyShown.Add(player.NetworkObjectId);
                 if (newlyReady) SoundBank.PlayUi(SoundBank.UiReady, 0.55f);
-                int free = session.MaxPlayers - gm.Players.Count;
+                int free = session.MaxPlayers - gm.Players.Count - NetworkPlayer.Spectators.Count;
                 if (free > 0) roomPlayers.Add(Text(Loc.Plural("ui.room.free", free), "muted", "free-slots"));
+                // spectators: in the room, never in a round
+                var watching = NetworkPlayer.Spectators.Where(p => p).Select(p => p.DisplayName).ToList();
+                if (watching.Count > 0)
+                {
+                    var line = Text(Loc.T("ui.room.spectators", ("a", string.Join(", ", watching))), "muted", "free-slots");
+                    line.enableRichText = false;
+                    roomPlayers.Add(line);
+                }
             }
 
             RefreshRoomModes(session, gm);
             RefreshRoomRules(session, gm);
 
             var local = NetworkPlayer.Local;
-            Show(readyButton, !solo);
+            bool spectator = local && local.IsSpectator;
+            Show(readyButton, !solo && !spectator);
             readyButton.SetEnabled(local);
+            Show(spectateButton, !solo && local);
+            string watchText = Loc.T(spectator ? "ui.room.play" : "ui.room.spectate");
+            if (spectateButton.text != watchText) spectateButton.text = watchText;
             readyButton.text = Loc.T(local && local.IsReady ? "ui.room.unready" : "ui.room.ready");
             Show(startButton, session.IsHost);
             startButton.SetEnabled(gm.CanStartMatch);

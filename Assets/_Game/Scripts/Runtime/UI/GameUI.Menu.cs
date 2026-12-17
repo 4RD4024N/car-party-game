@@ -429,9 +429,13 @@ namespace CarParty.UI
                 info.Add(Text(room.Name));
                 info.Add(Text(Loc.T(room.InGame ? "ui.browse.row.ingame" : "ui.browse.row", ("player", room.HostName), ("a", room.Players), ("b", room.MaxPlayers)), "muted"));
                 var lobbyId = room.LobbyId;
-                var join = Btn(Loc.T(room.IsFull ? "ui.browse.full" : "ui.join"), () => SessionManager.Instance.JoinRoom(lobbyId), "btn-primary");
+                var join = Btn(Loc.T(room.IsFull ? "ui.browse.full" : "ui.join"),
+                    () => SessionManager.Instance.JoinRoom(lobbyId), "btn-primary");
                 join.SetEnabled(!room.IsFull);
-                var row = With(Row(info, join), "list-row");
+                // in as a spectator: watches and films the match, mid-match too
+                var watch = Btn(Loc.T("ui.browse.watch"), () => SessionManager.Instance.JoinRoom(lobbyId, true), "btn-small");
+                watch.SetEnabled(!room.IsFull);
+                var row = With(Row(info, watch, join), "list-row");
                 BroadcastMotion.SlideIn(row, roomList.childCount);
                 roomList.Add(row);
             }
@@ -453,6 +457,10 @@ namespace CarParty.UI
             tabPage.Add(codeField);
             tabPage.Add(With(new VisualElement(), "gap"));
             tabPage.Add(join);
+            var watch = Btn(Loc.T("ui.code.watch"), () => SessionManager.Instance.JoinByCode(joinCode, spectate: true));
+            watch.SetEnabled(false);
+            codeField.RegisterValueChangedCallback(_ => watch.SetEnabled(SessionManager.Instance.SteamAvailable && joinCode.Trim().Length == SteamLobbyService.CodeLength));
+            tabPage.Add(watch);
         }
 
         void BuildLocalTab()
@@ -478,6 +486,11 @@ namespace CarParty.UI
             pausePanel.Add(With(new VisualElement(), "gap"));
             pauseButtons = new VisualElement();
             pauseButtons.Add(Loc.Bind(Btn(string.Empty, () => menuOpen = false, "btn-primary"), "pause.resume"));
+            pauseButtons.Add(Loc.Bind(Btn(string.Empty, () =>
+            {
+                menuOpen = false;
+                if (Cameras.Studio.StudioCam.Instance) Cameras.Studio.StudioCam.Instance.Open();
+            }), "pause.studio"));
             pauseButtons.Add(Loc.Bind(Btn(string.Empty, () => ShowPauseSettings(true)), "pause.settings"));
             pauseButtons.Add(Loc.Bind(Btn(string.Empty, () => ShowPauseSettings(true, controls: true)), "pause.controls"));
             pauseLeaveButton = Btn(Loc.T("pause.leave"), () =>
