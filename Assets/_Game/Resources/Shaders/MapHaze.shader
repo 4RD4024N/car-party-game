@@ -1,5 +1,6 @@
 // the map's air, drawn by Fx.MapLook before post: mist that lies low in the valleys (thick at _HazeBase, thinning
-// upward over 1/_HazeFalloff metres) and a band of haze where the sky meets the land, warmed towards the sun.
+// upward over 1/_HazeFalloff metres) and a band of haze where the sky meets the land, warmed towards the sun, with a
+// tighter, brighter glow right round it. Dithered by a step of 1/255 so the long gradients don't band.
 // _HazeParams: x density, y falloff, z base height, w most it may cover; _HazeSky: x sky band strength, y its height
 Shader "Hidden/CarParty/Map Haze"
 {
@@ -36,9 +37,12 @@ Shader "Hidden/CarParty/Map Haze"
                 float dist = length(ray);
                 float3 dir = ray / max(dist, 1e-4);
 
-                // towards the sun the air glows in its colour
-                float toSun = pow(saturate(dot(dir, _HazeSunDir.xyz)), 6.0);
+                // towards the sun the air glows in its colour, and brighter in a tight core right round it
+                float cosSun = saturate(dot(dir, _HazeSunDir.xyz));
+                float toSun = pow(cosSun, 6.0);
+                float core = pow(cosSun, 64.0);
                 half3 air = lerp(_HazeColour.rgb, _HazeSunColour.rgb, toSun * _HazeSunDir.w);
+                air += _HazeSunColour.rgb * (core * 0.5 * _HazeSunDir.w);
 
                 float cover;
                 if (sky)
@@ -58,7 +62,10 @@ Shader "Hidden/CarParty/Map Haze"
                     cover = 1.0 - exp(-max(depth, 0.0));
                 }
                 cover = min(cover, _HazeParams.w);
-                return half4(lerp(scene, air, cover), 1);
+                // interleaved gradient noise, ±half a step of 8 bits
+                float ign = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(0.06711056, 0.00583715))));
+                half3 colour = lerp(scene, air, cover) + (ign - 0.5) * (1.0 / 255.0);
+                return half4(max(colour, 0.0), 1);
             }
             ENDHLSL
         }

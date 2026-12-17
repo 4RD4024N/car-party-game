@@ -86,8 +86,9 @@ namespace CarParty.Core
         public static readonly Setting Effects = new("gfx.postfx", "postFx", 1,
             new Option("gfx.off", 0), new Option("gfx.on", 1));
 
+        // medium runs SSAO at half resolution, high at full: 1 kept its old index, so a saved "on" becomes medium
         public static readonly Setting Ambient = new("gfx.ssao", "ssao", 1,
-            new Option("gfx.off", 0), new Option("gfx.on", 1));
+            new Option("gfx.off", 0), new Option("gfx.medium", 1), new Option("gfx.high", 2));
 
         /// <summary>Share of the map grass's tufts drawn (see Fx.MapGrass).</summary>
         public static readonly Setting Grass = new("gfx.grass", "grass", 2,
@@ -109,7 +110,7 @@ namespace CarParty.Core
             new[] { 2, 0, 1, 0, 0, 0, 0, 1 },
             new[] { 4, 4, 2, 1, 1, 0, 1, 0 },
             new[] { 4, 4, 3, 2, 1, 1, 2, 0 },
-            new[] { 4, 5, 3, 3, 1, 1, 2, 0 },
+            new[] { 4, 5, 3, 3, 1, 2, 2, 0 },
         };
 
         /// <summary>The preset the settings match now, or -1 when they were set one by one.</summary>
@@ -185,7 +186,29 @@ namespace CarParty.Core
                 ? UpscalingFilterSelection.STP : UpscalingFilterSelection.Auto;
             pipeline.shadowDistance = Shadows.Value;
             bool occlusion = Ambient.Value > 0f;
-            foreach (var feature in AmbientOcclusion(pipeline)) feature.SetActive(occlusion);
+            foreach (var feature in AmbientOcclusion(pipeline))
+            {
+                feature.SetActive(occlusion);
+                if (occlusion) SetHalfResolution(feature, Ambient.Value < 1.5f);
+            }
+        }
+
+        // URP keeps the SSAO settings internal: reach its Downsample flag by name
+        static readonly System.Reflection.FieldInfo SsaoSettings = typeof(ScreenSpaceAmbientOcclusion)
+            .GetField("m_Settings", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        static bool? HalfResolution(ScriptableRendererFeature feature)
+        {
+            var settings = SsaoSettings?.GetValue(feature);
+            var field = settings?.GetType().GetField("Downsample", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            return field != null ? (bool)field.GetValue(settings) : null;
+        }
+
+        static void SetHalfResolution(ScriptableRendererFeature feature, bool half)
+        {
+            var settings = SsaoSettings?.GetValue(feature);
+            var field = settings?.GetType().GetField("Downsample", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            field?.SetValue(settings, half);
         }
 
         static System.Collections.Generic.IEnumerable<ScriptableRendererFeature> AmbientOcclusion(UniversalRenderPipelineAsset pipeline)
@@ -207,7 +230,7 @@ namespace CarParty.Core
         static float originalScale, originalShadows, originalLodBias;
         static UpscalingFilterSelection originalUpscaling;
         static int originalMsaa, originalVSync, originalMipLimit;
-        static readonly System.Collections.Generic.List<(ScriptableRendererFeature feature, bool active)> originalFeatures = new();
+        static readonly System.Collections.Generic.List<(ScriptableRendererFeature feature, bool active, bool? half)> originalFeatures = new();
 
         static void Remember(UniversalRenderPipelineAsset pipeline)
         {
@@ -224,7 +247,7 @@ namespace CarParty.Core
                 originalMsaa = pipeline.msaaSampleCount;
                 originalUpscaling = pipeline.upscalingFilter;
                 originalShadows = pipeline.shadowDistance;
-                foreach (var feature in AmbientOcclusion(pipeline)) originalFeatures.Add((feature, feature.isActive));
+                foreach (var feature in AmbientOcclusion(pipeline)) originalFeatures.Add((feature, feature.isActive, HalfResolution(feature)));
             }
             Application.quitting -= Restore;
             Application.quitting += Restore;
@@ -244,8 +267,12 @@ namespace CarParty.Core
                 remembered.upscalingFilter = originalUpscaling;
                 remembered.shadowDistance = originalShadows;
             }
-            foreach (var (feature, active) in originalFeatures)
-                if (feature) feature.SetActive(active);
+            foreach (var (feature, active, half) in originalFeatures)
+            {
+                if (!feature) continue;
+                feature.SetActive(active);
+                if (half.HasValue) SetHalfResolution(feature, half.Value);
+            }
             originalFeatures.Clear();
             remembered = null;
         }

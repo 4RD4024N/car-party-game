@@ -39,6 +39,7 @@ Shader "CarParty/Fx Nitro"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color, _TailColor, _HotColor;
@@ -53,7 +54,11 @@ Shader "CarParty/Fx Nitro"
                 float4 uvShellFog : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 float3 positionWS : TEXCOORD2;
+                float4 ringShiver : TEXCOORD3;   // xy: way round the tube, z: whole-flame shiver, w: shock diamond phase
+                float eyeDepth : TEXCOORD4;
             };
+
+            static const float SoftDepth = 0.12; // m: the flame thins out over this much before it meets a surface
 
             float Hash(float2 p)
             {
@@ -100,6 +105,10 @@ Shader "CarParty/Fx Nitro"
                 o.positionWS = p.positionWS;
                 o.uvShellFog = float4(input.uvShell, ComputeFogFactor(p.positionCS.z));
                 o.normalWS = TransformObjectToWorldNormal(float3(ring, 0.0));
+                // the same for every pixel of the flame, or smooth round it: worked out here, not per pixel
+                float shiver = 0.85 + 0.15 * Noise(float2(t * 37.0, _Seed * 11.0 + 3.0));
+                o.ringShiver = float4(ring, shiver, 0.1 * sin(t * 23.0 + _Seed));
+                o.eyeDepth = -p.positionVS.z;
                 return o;
             }
 
@@ -110,29 +119,32 @@ Shader "CarParty/Fx Nitro"
                 half inner = saturate((1.0 - shell) * 1.34);
                 float reach = 1.0 - along;
                 float t = _Time.y;
-                float turn = i.uvShellFog.x * 6.2832;
-                float2 ring = float2(cos(turn), sin(turn));
+                float2 ring = i.ringShiver.xy;
 
                 float flow = t * _Flow;
                 float n1 = Noise(ring * 1.8 + float2(_Seed * 5.0 + shell * 3.7, along * 5.0 - flow));
                 float n2 = Noise(ring * 4.0 + float2(along * 12.0 - flow * 1.6, _Seed * 3.0 + shell * 8.1));
                 float f = n1 * 0.62 + n2 * 0.38;
 
-                half tongue = smoothstep(0.0, 0.4, f + 1.35 * reach - 0.78 + inner * 0.15);
+                // the inner tubes get harder edges: a crisp white core inside the soft gas
+                half tongue = smoothstep(0.0, lerp(0.4, 0.18, inner), f + 1.35 * reach - 0.78 + inner * 0.15);
                 half nozzle = smoothstep(0.0, 0.05, along);
                 float3 view = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half facing = abs(dot(normalize(i.normalWS), view));
-                half limb = 0.25 + 0.75 * smoothstep(0.0, 0.22, facing);
+                half limb = 0.25 + 0.75 * smoothstep(0.0, lerp(0.22, 0.1, inner), facing);
 
                 half heat = saturate(reach * 1.15 + (f - 0.5) * 0.5);
                 half3 gas = lerp(_TailColor.rgb, _Color.rgb, smoothstep(0.12, 0.6, heat));
                 half3 rgb = lerp(gas, _HotColor.rgb, inner * smoothstep(0.3, 0.95, heat));
-                half knot = pow(0.5 + 0.5 * cos((along * _Diamonds + 0.1 * sin(t * 23.0 + _Seed)) * 6.2832), 6.0);
+                half knot = pow(0.5 + 0.5 * cos((along * _Diamonds + i.ringShiver.w) * 6.2832), 6.0);
                 rgb += _HotColor.rgb * (knot * inner * reach * 0.8);
 
-                half shiver = 0.85 + 0.15 * Noise(float2(t * 37.0, _Seed * 11.0 + 3.0));
+                half shiver = i.ringShiver.z;
+                // thins out where the tube runs into the car or a wall instead of cutting a hard line
+                float scene = LinearEyeDepth(SampleSceneDepth(GetNormalizedScreenSpaceUV(i.positionCS)), _ZBufferParams);
+                half soft = saturate((scene - i.eyeDepth) / SoftDepth);
                 half amount = tongue * nozzle * limb * (0.45 + 0.85 * f) * lerp(0.35, 1.0, reach);
-                rgb *= amount * _Brightness * saturate(_Strength) * (1.0 + 0.8 * _Kick) * shiver
+                rgb *= amount * _Brightness * saturate(_Strength) * (1.0 + 0.8 * _Kick) * shiver * soft
                     * saturate(ComputeFogIntensity(i.uvShellFog.w));
                 return half4(rgb, 1);
             }

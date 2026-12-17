@@ -1,4 +1,4 @@
-// car tyre (CarVisuals.DressTrim, one copy per wheel): matt rubber, ribbed sidewalls, dust, mud clumps
+// car tyre (CarVisuals.DressTrim, one copy per wheel): matt rubber, sidewall shoulder band, bead ring and one notch, dust, mud clumps
 // tread scrubbed dark and shiny by sliding (_Scrub from CarDirt); drawn in the wheel's own space
 // _Axle and _Hub from the tyre's bounds: thin axis, middle, radius
 Shader "CarParty/Car Tyre"
@@ -80,24 +80,38 @@ Shader "CarParty/Car Tyre"
                 float wall = 0.5, r = 1.0;
                 // metres per object unit
                 float unit = 1.0;
+                // the notch, 1 on it; needs the hub
+                float notch = 0.0;
                 if (_Hub.w > 1e-5)
                 {
                     float3 axle = normalize(_Axle.xyz);
                     float3 from = v.positionOS - _Hub.xyz;
-                    r = saturate(length(from - axle * dot(from, axle)) / _Hub.w);
+                    float3 radial = from - axle * dot(from, axle);
+                    r = saturate(length(radial) / _Hub.w);
                     wall = smoothstep(0.45, 0.8, abs(dot(normalize(v.normalOS), axle)));
                     unit = 0.33 / _Hub.w;
+                    // angle round the axle, in the tyre's own space so it turns with the wheel
+                    float3 side = abs(axle.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0);
+                    float3 t = normalize(cross(axle, side));
+                    float3 b = cross(axle, t);
+                    float2 around = float2(dot(radial, t), dot(radial, b));
+                    // cosine of the angle from t: about 25 degrees each side
+                    float c = around.x / max(length(around), 1e-5);
+                    notch = smoothstep(0.88, 0.92, c);
                 }
                 float tread = 1.0 - wall;
                 float3 p = v.positionOS * unit;
                 float mid = Noise3(p * 14.0 + 3.1);
-                float fine = Noise3(p * 70.0 + 8.7);
-                float px = length(fwidth(v.positionWS));
+                float rw = max(fwidth(r), 1e-4);
 
-                albedo *= 0.88 + 0.24 * fine;
-                float ribs = sin(r * 150.0) * smoothstep(0.62, 0.7, r) * (1.0 - smoothstep(0.93, 0.98, r));
-                float height = wall * ribs * 0.0004;
-                smoothness += wall * 0.06;
+                albedo *= 0.94 + 0.12 * mid;
+                // sidewall: bold lighter shoulder band near the tread, dark shiny bead ring at the rim, one wide notch to show it turning
+                float shoulder = smoothstep(0.86 - rw, 0.86 + rw, r) * (1.0 - smoothstep(0.95 - rw, 0.95 + rw, r));
+                float bead = smoothstep(0.62 - rw, 0.62 + rw, r) * (1.0 - smoothstep(0.69 - rw, 0.69 + rw, r));
+                float block = notch * smoothstep(0.72 - rw, 0.72 + rw, r) * (1.0 - smoothstep(0.84 - rw, 0.84 + rw, r));
+                albedo *= 1.0 + wall * (shoulder * 0.9 + block * 1.6 - bead * 0.45);
+                smoothness += wall * (0.06 + bead * 0.12 - shoulder * 0.05 - block * 0.06);
+                float height = 0.0;
 
                 float scrub = saturate(_Scrub) * tread * (0.7 + 0.3 * mid);
                 albedo *= 1.0 - scrub * 0.3;
@@ -105,6 +119,7 @@ Shader "CarParty/Car Tyre"
 
                 if (_Dirt > 0.001)
                 {
+                    float fine = Noise3(p * 70.0 + 8.7);
                     float d = sqrt(_Dirt);
                     float dustWall = d * smoothstep(0.55, 1.0, r) * (0.45 + 0.55 * mid);
                     float dustTread = d * 0.75 * (0.5 + 0.5 * fine) * (1.0 - scrub);
@@ -115,8 +130,10 @@ Shader "CarParty/Car Tyre"
                     albedo = lerp(albedo, mud, cover);
                     smoothness = lerp(smoothness, lerp(0.06, 0.3, clump), cover);
                     height += clump * (0.002 + 0.003 * fine);
+                    // relief only from mud; a clean tyre skips the bump
+                    float px = length(fwidth(v.positionWS));
+                    n = Bump(n, v.positionWS, height * saturate(1.3 - px * 60.0));
                 }
-                n = Bump(n, v.positionWS, height * saturate(1.3 - px * 60.0));
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = v.positionWS;

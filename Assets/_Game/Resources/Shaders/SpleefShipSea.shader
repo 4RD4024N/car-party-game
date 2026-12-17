@@ -6,6 +6,7 @@ Shader "CarParty/Spleef Ship Sea"
     Properties
     {
         [MainColor] _BaseColor ("Sea", Color) = (0.07, 0.26, 0.42, 1)
+        _CrestColor ("Swell crest (lit through)", Color) = (0.09, 0.38, 0.5, 1)
         _SkyColor ("Sky (mirrored)", Color) = (0.3, 0.42, 0.68, 1)
         _Reflection ("Sky reflection", Range(0, 1)) = 0.7
         _FoamColor ("Whitecaps", Color) = (0.95, 0.95, 0.93, 1)
@@ -29,7 +30,7 @@ Shader "CarParty/Spleef Ship Sea"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _SkyColor, _FoamColor;
+            half4 _BaseColor, _CrestColor, _SkyColor, _FoamColor;
             float _Reflection, _Whitecaps, _WaveSize, _WaveStrength, _RippleSize, _RippleStrength, _WaveSpeed, _WindAngle, _Gloss, _Glint;
         CBUFFER_END
 
@@ -77,20 +78,30 @@ Shader "CarParty/Spleef Ship Sea"
 
                 float height;
                 float2 swell = Swell(p.xz, t, height);
-                float size = max(_RippleSize, 0.1);
-                float2 a = p.xz / size + drift * (t * 0.15);
-                float2 b = p.xz / (size * 0.47) - drift.yx * (t * 0.2) + 5.3;
-                float a0 = MapNoise(a), b0 = MapNoise(b);
-                float2 ripple = float2(MapNoise(a + float2(0.15, 0.0)) - a0, MapNoise(a + float2(0.0, 0.15)) - a0)
-                    + float2(MapNoise(b + float2(0.15, 0.0)) - b0, MapNoise(b + float2(0.0, 0.15)) - b0) * 0.6;
-                ripple /= 0.15;
+                // ripples (six noise taps) only where they still show; past 350 m their weight is zero anyway
+                float a0 = 0.5;
+                float2 ripple = 0;
+                [branch] if (far < 0.999)
+                {
+                    float size = max(_RippleSize, 0.1);
+                    float2 a = p.xz / size + drift * (t * 0.15);
+                    float2 b = p.xz / (size * 0.47) - drift.yx * (t * 0.2) + 5.3;
+                    a0 = MapNoise(a);
+                    float b0 = MapNoise(b);
+                    ripple = float2(MapNoise(a + float2(0.15, 0.0)) - a0, MapNoise(a + float2(0.0, 0.15)) - a0)
+                        + float2(MapNoise(b + float2(0.15, 0.0)) - b0, MapNoise(b + float2(0.0, 0.15)) - b0) * 0.6;
+                    ripple /= 0.15;
+                }
                 float2 slope = swell * (_WaveStrength * lerp(1.0, 0.45, far)) + ripple * (_RippleStrength * (1.0 - far) * (1.0 - far));
                 float3 n = normalize(float3(-slope.x, 1.0, -slope.y));
 
                 Light sun = GetMainLight();
                 float nl = saturate(dot(n, sun.direction));
                 float crest = saturate(height / 2.4 * 0.5 + 0.5);
-                float3 colour = _BaseColor.rgb * (0.78 + 0.32 * nl) * lerp(0.85, 1.15, crest);
+                // troughs keep the deep sea colour, swell tops turn toward the lighter crest colour
+                float3 body = lerp(_BaseColor.rgb * 0.85, _BaseColor.rgb * 1.1, crest);
+                body = lerp(body, _CrestColor.rgb, smoothstep(0.55, 1.0, crest) * 0.55);
+                float3 colour = body * (0.78 + 0.32 * nl);
 
                 float nv = saturate(dot(n, v));
                 float fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
@@ -100,7 +111,7 @@ Shader "CarParty/Spleef Ship Sea"
                 float3 h = normalize(sun.direction + v);
                 colour += sun.color * (pow(saturate(dot(n, h)), _Gloss) * _Glint);
 
-                float caps = smoothstep(0.74, 0.92, crest + (a0 - 0.5) * 0.5) * _Whitecaps * (1.0 - far);
+                float caps = smoothstep(0.8, 0.86, crest + (a0 - 0.5) * 0.5) * _Whitecaps * (1.0 - far);
                 float3 foam = _FoamColor.rgb * (sun.color * (0.3 + 0.3 * nl) + SampleSH(float3(0.0, 1.0, 0.0)));
                 colour = lerp(colour, foam, caps);
 

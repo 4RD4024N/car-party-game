@@ -61,11 +61,26 @@ Shader "CarParty/Car Paint Damage"
             return on * lerp(drawn, width * 2.0, saturate(aa - 0.4));
         }
 
+        // Lines once its rows are under a pixel: what share of the surface they cover on average
+        float LinesMean(float amount)
+        {
+            return 0.29 * smoothstep(0.21, 0.87, amount) * step(0.001, amount);
+        }
+
+        // rows thinner than a pixel (aa past 1.4 is already flat in Lines) fade to their average and are not computed
+        float LinesFar(float2 uv, float density, float amount, float px, float seed)
+        {
+            float fade = saturate(2.4 - px * density);
+            float mean = LinesMean(amount);
+            if (fade <= 0.0) return mean;
+            return lerp(mean, Lines(uv, density, amount, px, seed), fade);
+        }
+
         void ScrapePlane(float2 uv, float w, float k, float px, inout float hair, inout float gouge, inout float streak)
         {
             if (w < 0.02) return;
-            hair += w * Lines(uv, 150.0, saturate(k * 1.7), px, 1.0);
-            gouge += w * Lines(uv, 36.0, saturate((k - 0.12) * 1.5), px, 2.0);
+            hair += w * LinesFar(uv, 150.0, saturate(k * 1.7), px, 1.0);
+            gouge += w * LinesFar(uv, 36.0, saturate((k - 0.12) * 1.5), px, 2.0);
             streak += w * Noise3(float3(uv.x * 1.4, uv.y * 42.0, 9.1));
         }
 
@@ -81,10 +96,13 @@ Shader "CarParty/Car Paint Damage"
         }
 
         // crash marks lightest to worst, soot on top; height (m, inout) feeds the bump
-        void Grime(float3 p, float3 n, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat, inout float height)
+        // paint (inout) drops to 0 where something covers the paint: grime, chips, bare metal, soot
+        void Grime(float3 p, float3 n, float px, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat, inout float height,
+            inout half paint)
         {
             if (_Dirt <= 0.001) return;
-            GrimeLayers g = Grimed(p, n, _Dirt);
+            GrimeLayers g = Grimed(p, n, _Dirt, px);
+            paint *= (half)(1.0 - g.cover);
             albedo = lerp(albedo, GrimeColour(g, _DirtColor.rgb), g.cover * 0.95);
             metallic = lerp(metallic, 0.0, g.cover);
             smoothness = lerp(smoothness, lerp(0.07, 0.42, g.wet), g.cover);
@@ -93,14 +111,17 @@ Shader "CarParty/Car Paint Damage"
         }
 
         void Damage(float2 mask, float3 p, float3 n, float px, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat,
-            inout float fineHeight, inout float height)
+            inout float fineHeight, inout float height, inout half paint)
         {
             float scratch = saturate(mask.x);
             float soot = saturate(mask.y);
             if (scratch + soot <= 0.001) return;
             float broad = Noise3(p * 2.2 + 4.1);
             float mid = Noise3(p * 9.0 + 7.3);
-            float fine = Noise3(p * 40.0 + 1.9);
+            // 25 mm grain: its average once it is under a pixel
+            float fineFade = saturate(3.0 - px * 80.0);
+            float fine = 0.5;
+            if (fineFade > 0.0) fine = lerp(0.5, Noise3(p * 40.0 + 1.9), fineFade);
 
             if (scratch > 0.001)
             {
@@ -133,6 +154,7 @@ Shader "CarParty/Car Paint Damage"
                 smoothness = lerp(smoothness, 0.3, scuff * 0.7);
                 smoothness = lerp(lerp(smoothness, 0.16, primer), 0.58, metal);
                 coat *= (1.0 - scuff * 0.85) * (1.0 - hair) * (1.0 - primer);
+                paint *= (half)((1.0 - scuff * 0.6) * (1.0 - primer) * (1.0 - metal));
 
                 fineHeight -= hair * 0.00025;
                 height -= cut * 0.0012 + chip * 0.0007 + bare * 0.0004;
@@ -148,6 +170,7 @@ Shader "CarParty/Car Paint Damage"
                 metallic = lerp(metallic, 0.0, s);
                 smoothness = lerp(smoothness, 0.07, s);
                 coat *= 1.0 - saturate(s * 1.5);
+                paint *= (half)(1.0 - saturate(s * 1.5));
             }
         }
 
@@ -254,8 +277,9 @@ Shader "CarParty/Car Paint Damage"
                 CarSpace(_DirtFrame, v.positionWS, v.positionOS, n, carP, carN);
                 float px = length(fwidth(carP));
                 float fineHeight = 0.0, height = 0.0;
-                Damage(v.damage, carP, carN, px, albedo, metallic, smoothness, coat, fineHeight, height);
-                Grime(carP, carN, albedo, metallic, smoothness, coat, height);
+                half paint = 1.0h;
+                Damage(v.damage, carP, carN, px, albedo, metallic, smoothness, coat, fineHeight, height, paint);
+                Grime(carP, carN, px, albedo, metallic, smoothness, coat, height, paint);
                 // relief fades under a pixel, hairlines first
                 n = Bump(n, v.positionWS, fineHeight * saturate(1.3 - px * 300.0) + height * saturate(1.3 - px * 40.0));
                 if (_Crack > 0.001)
@@ -264,6 +288,7 @@ Shader "CarParty/Car Paint Damage"
                     albedo = lerp(albedo, half3(0.72, 0.75, 0.78), crack * 0.6);
                     smoothness = lerp(smoothness, 0.3, crack * 0.8);
                     coat *= 1.0 - crack;
+                    paint *= (half)(1.0 - crack);
                 }
 
                 InputData inputData = (InputData)0;
@@ -282,15 +307,19 @@ Shader "CarParty/Car Paint Damage"
                 surface.metallic = metallic;
                 surface.smoothness = smoothness;
                 surface.normalTS = half3(0, 0, 1);
-                surface.occlusion = 1;
+                surface.occlusion = ContactShade(_DirtFrame, carP, carN);
                 surface.clearCoatMask = coat;
                 surface.clearCoatSmoothness = _ClearCoatSmoothness;
                 surface.emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, v.uv).rgb * _EmissionColor.rgb;
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
                 // rim from the sky behind the car (Fx.MapLook): lifts the body off the road, strongest on its sides
+                // tinted halfway to the paint's own hue (brightness kept, grey and black stay neutral); bare, sooted or grimed spots get the plain rim, dimmer
                 half rim = pow(1.0 - saturate(dot(n, view)), 4.0) * _CarRim;
-                color.rgb += rim * _MapRimColour.rgb * (0.5 + 0.5 * saturate(n.y + 0.6));
+                half3 hue = (half3)saturate(_BaseColor.rgb * 1.6);
+                hue = (hue + 0.03h) / (max(hue.r, max(hue.g, hue.b)) + 0.03h);
+                half3 rimColour = _MapRimColour.rgb * lerp(half3(1, 1, 1), hue, 0.5h * paint) * (0.6h + 0.4h * paint);
+                color.rgb += rim * rimColour * (0.5 + 0.5 * saturate(n.y + 0.6));
                 color.rgb = MixFog(color.rgb, v.fog);
                 return half4(color.rgb, 1);
             }

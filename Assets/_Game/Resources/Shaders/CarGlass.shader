@@ -83,7 +83,7 @@ Shader "CarParty/Car Glass"
 
                 if (_Dirt > 0.001)
                 {
-                    GrimeLayers g = Grimed(carP, carN, _Dirt);
+                    GrimeLayers g = Grimed(carP, carN, _Dirt, px);
                     albedo = lerp(albedo, GrimeColour(g, _DirtColor.rgb), g.cover * 0.9);
                     smoothness = lerp(smoothness, lerp(0.1, 0.4, g.wet), g.cover);
                     clear *= 1.0 - g.cover;
@@ -118,9 +118,25 @@ Shader "CarParty/Car Glass"
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
 
-                float slant = pow(1.0 - saturate(dot(n, view)), 4.0);
+                // sky by Schlick fresnel with a floor so the pane reads as glass head on, not only at a slant
+                float facing = 1.0 - saturate(dot(n, view));
+                float f2 = facing * facing;
+                float slant = max(f2 * f2, 0.1 + 0.9 * f2 * f2 * facing);
                 half3 sky = GlossyEnvironmentReflection(reflect(-view, n), v.positionWS, 1.0 - smoothness, 1.0h, inputData.normalizedScreenSpaceUV);
-                color.rgb += min(sky, 1.2) * (slant * _Sky * clear);
+                half3 skyLit = min(sky, 1.2);
+                color.rgb += skyLit * (slant * _Sky * clear);
+
+                // a tight sun glint on top of the PBR lobe
+                Light sun = GetMainLight(inputData.shadowCoord);
+                float3 halfDir = normalize(sun.direction + view);
+                float glint = pow(saturate(dot(n, halfDir)), 900.0) * sun.shadowAttenuation;
+                color.rgb += sun.color * (glint * 1.2 * clear);
+
+                // one soft diagonal sheen across each pane, fixed to the car
+                float diag = frac((carP.y + (carP.x + carP.z) * 0.7) * 0.8) - 0.5;
+                float band = diag / 0.09;
+                float sheen = exp(-band * band);
+                color.rgb += (skyLit + 0.15) * (sheen * 0.08 * clear);
                 float peak = max(color.r, max(color.g, color.b));
                 color.rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);
 

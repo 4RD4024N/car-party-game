@@ -14,6 +14,9 @@ Shader "CarParty/Tron Caldera Lava"
         _OpenBank ("Open melt at the banks", Range(0, 1)) = 0.3
         _Cool ("Crusts over down the fall (m)", Float) = 180
         _Threads ("Bright threads in the melt", Range(0, 1)) = 0.3
+        [HDR] _Edge ("Crust edge", Color) = (1.6, 0.42, 0.04, 1)
+        _EdgeBand ("Crust edge band", Range(0, 1)) = 0.6
+        _FogBlend ("Fog over the glow", Range(0, 1)) = 0.6
     }
     SubShader
     {
@@ -24,8 +27,8 @@ Shader "CarParty/Tron Caldera Lava"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _Hot, _Crust;
-            float _Glow, _Scale, _Width, _Flow, _Open, _OpenBank, _Cool, _Threads;
+            half4 _Hot, _Crust, _Edge;
+            float _Glow, _Scale, _Width, _Flow, _Open, _OpenBank, _Cool, _Threads, _EdgeBand, _FogBlend;
         CBUFFER_END
 
         #define CALDERA_DEPTH_PASSES
@@ -77,12 +80,25 @@ Shader "CarParty/Tron Caldera Lava"
                 half grain;
                 half heat = CalderaLava(p, still, t, open, grain);
 
+                // bright threads: skipped where the bank or crust hides them, and far off where a thread is under a pixel
                 float2 fast = float2(still.x * 2.5, still.y * 0.25 - CalderaLoop(t * _Flow * 0.5 / size));
-                half thread = CalderaNoise(fast) - 0.5;
-                heat = saturate(heat + thread * _Threads * (1.0 - bank) * smoothstep(0.4, 0.7, heat));
+                float2 pixel = fwidth(fast);
+                half sharp = saturate(1.5 - 2.0 * max(pixel.x, pixel.y));
+                half weight = _Threads * (1.0 - bank) * smoothstep(0.4, 0.7, heat) * sharp;
+                [branch] if (weight > 0.004)
+                {
+                    half thread = CalderaNoise(fast) - 0.5;
+                    heat = saturate(heat + thread * weight);
+                }
 
                 half3 color = CalderaLavaColor(heat, grain, _Hot.rgb, _Crust.rgb, _Glow);
-                color = lerp(color, MixFog(color, input.runFog.z), 0.6);
+                // a saturated orange rim where the melt meets the crust
+                half rim = smoothstep(0.5, 0.55, heat) * (1.0 - smoothstep(0.62, 0.68, heat));
+                color = lerp(color, _Edge.rgb, rim * _EdgeBand);
+                // keep the hottest joints under about 3 so bloom does not wash them white; hue is kept
+                half peak = max(color.r, max(color.g, color.b));
+                color *= min(1.0, 3.0 / max(peak, 1e-3));
+                color = lerp(color, MixFog(color, input.runFog.z), _FogBlend);
                 return half4(color, 1);
             }
             ENDHLSL

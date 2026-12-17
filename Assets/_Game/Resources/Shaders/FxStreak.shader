@@ -33,24 +33,36 @@ Shader "CarParty/Fx Streak"
             struct Attributes { float4 positionOS : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half4 color : TEXCOORD1; };
 
+            // m from the camera: a streak this close fades away instead of smearing a broad stripe over the view
+            static const float NearFadeStart = 0.6, NearFadeEnd = 3.0;
+
             Varyings Vert(Attributes input)
             {
                 Varyings o;
                 o.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 o.uv = input.uv;
                 o.color = input.color * _BaseColor;
+                // clip w is the distance in front of the camera; fading by vertex is smooth enough over one streak
+                o.color.a *= smoothstep(NearFadeStart, NearFadeEnd, o.positionCS.w);
                 return o;
             }
 
-            float Hash1(float n) { return frac(sin(n * 127.1) * 43758.5453); }
+            // sin-free hash: cheaper, and the same on every GPU
+            float Hash1(float n)
+            {
+                n = frac(n * 0.1031);
+                n *= n + 33.33;
+                return frac(n * (n + n));
+            }
 
             half4 Frag(Varyings i) : SV_Target
             {
                 float2 c = i.uv * 2.0 - 1.0;
-                // stretch direction: where the screen image changes slowest
-                float alongU = length(float2(ddx(i.uv.x), ddy(i.uv.x)));
-                float alongV = length(float2(ddx(i.uv.y), ddy(i.uv.y)));
-                bool uLong = alongU < alongV;
+                // stretch direction: the uv axis that changes slowest on screen. Constant over the whole quad, and never
+                // a near tie: both streak systems stretch with lengthScale 2, so a streak is at least twice as long as wide
+                float2 du = float2(ddx(i.uv.x), ddy(i.uv.x));
+                float2 dv = float2(ddx(i.uv.y), ddy(i.uv.y));
+                bool uLong = dot(du, du) < dot(dv, dv);
                 float along = uLong ? c.x : c.y;
                 float across = uLong ? c.y : c.x;
 

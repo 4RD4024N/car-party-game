@@ -88,11 +88,14 @@ struct GrimeLayers
 };
 
 // road grime in car space from dirt 0..1: dust film, wheel spray drops, mud caked from the sills up
-GrimeLayers Grimed(float3 p, float3 n, float dirt)
+// px (m per pixel): detail smaller than a pixel is swapped for its average and not computed; px 0 keeps all of it
+GrimeLayers Grimed(float3 p, float3 n, float dirt, float px)
 {
     float broad = Noise3(p * 1.6 + 11.7);
     float mid = Noise3(p * 7.0 + 2.3);
-    float fine = Noise3(p * 38.0 + 6.1);
+    float fineFade = saturate(3.0 - px * 80.0);
+    float fine = 0.5;
+    if (fineFade > 0.0) fine = lerp(0.5, Noise3(p * 38.0 + 6.1), fineFade);
     float wind = Noise3(float3(p.x * 9.0, p.y * 14.0, p.z * 0.9) + 5.1);
     float rear = smoothstep(0.6, -1.8, p.z);
 
@@ -105,7 +108,14 @@ GrimeLayers Grimed(float3 p, float3 n, float dirt)
     float over = saturate(1.0 - (p.y - top) / 0.65);
     float chance = dirt * over * over * (0.55 + 0.45 * rear);
     float3 q = p * float3(1.0, 0.7, 0.55);
-    float spray = max(Drops(q * 34.0, chance), Drops(q * 80.0 + 3.7, chance * 1.3)) * (1.0 - cake);
+    // a drop covers about 2% of its cell
+    float bigFade = saturate(3.0 - px * 100.0);
+    float smallFade = saturate(2.0 - px * 100.0);
+    float dropBig = 0.02 * saturate(chance);
+    float dropSmall = 0.02 * saturate(chance * 1.3);
+    if (bigFade > 0.0) dropBig = lerp(dropBig, Drops(q * 34.0, chance), bigFade);
+    if (smallFade > 0.0) dropSmall = lerp(dropSmall, Drops(q * 80.0 + 3.7, chance * 1.3), smallFade);
+    float spray = max(dropBig, dropSmall) * (1.0 - cake);
 
     GrimeLayers g;
     g.cover = saturate(max(cake, max(film, spray * 0.9)));
@@ -113,6 +123,21 @@ GrimeLayers Grimed(float3 p, float3 n, float dirt)
     g.fine = fine;
     g.height = cake * (0.0015 + 0.004 * mid + 0.001 * fine) + spray * 0.0012;
     return g;
+}
+
+GrimeLayers Grimed(float3 p, float3 n, float dirt)
+{
+    return Grimed(p, n, dirt, 0.0);
+}
+
+// ambient held back low on the body and under the arches so the car sits on the road; 1 without CarDirt's frame
+// p, n in car space (y up from tyre bottoms, m)
+half ContactShade(float4x4 frame, float3 p, float3 n)
+{
+    if (frame._m33 <= 0.5) return 1.0h;
+    float low = lerp(0.62, 1.0, smoothstep(0.04, 0.5, p.y));
+    float under = saturate(-n.y) * (1.0 - smoothstep(0.2, 0.8, p.y)) * 0.3;
+    return (half)saturate(low - under);
 }
 
 half3 DryDirt(half3 dirtColour)

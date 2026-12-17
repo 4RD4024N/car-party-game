@@ -71,6 +71,8 @@ Shader "Hidden/CarParty/Lamp Flare"
                 float bloom = exp(-r * r * 4) * 0.35;
                 float streak = exp(-p.y * p.y * 260) * saturate(1 - abs(p.x)) * 0.25;
                 half3 c = _Color.rgb * ((core + bloom + streak) * _Strength);
+                // soft cap on the brightest channel, the hue kept: piled-up flares stay their colour instead of a white wall
+                c /= 1.0 + max(c.r, max(c.g, c.b)) * 0.5;
                 // fog swallows it as it does the lamp
                 c = MixFogColor(c, half3(0, 0, 0), input.fog);
                 return half4(c, 1);

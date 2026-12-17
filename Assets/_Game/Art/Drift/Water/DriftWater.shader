@@ -7,11 +7,14 @@ Shader "CarParty/Drift Water"
         _DeepColor ("Deep water", Color) = (0.016, 0.12, 0.2, 1)
         _ShallowColor ("Lit wave", Color) = (0.05, 0.36, 0.42, 1)
         _SkyZenith ("Sky overhead (mirrored)", Color) = (0.33, 0.56, 0.86, 1)
+        _ShoreColor ("Shallows by the quay", Color) = (0.06, 0.42, 0.44, 1)
+        _ShoreTint ("Shallows tint", Range(0, 1)) = 0.5
         _FoamColor ("Foam", Color) = (0.93, 0.97, 1, 1)
         [NoScaleOffset] _RippleNormal ("Ripples (normal map)", 2D) = "bump" {}
         [NoScaleOffset] _FoamNoise ("Foam noise", 2D) = "gray" {}
         _RippleSize ("Ripple tile (m)", Float) = 11
         _RippleStrength ("Ripple strength", Range(0, 1.5)) = 0.5
+        _RippleFar ("Ripples calm by (m)", Float) = 140
         _WaveHeight ("Wave height (m)", Float) = 0.32
         _WaveLength ("Longest wave (m)", Float) = 26
         _WaveSpeed ("Wave speed", Float) = 1
@@ -31,7 +34,8 @@ Shader "CarParty/Drift Water"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _DeepColor, _ShallowColor, _SkyZenith, _FoamColor;
+            half4 _DeepColor, _ShallowColor, _SkyZenith, _ShoreColor, _FoamColor;
+            float _ShoreTint, _RippleFar;
             float _RippleSize, _RippleStrength, _WaveHeight, _WaveLength, _WaveSpeed, _WindAngle;
             float _Gloss, _Glint, _Reflection, _ShoreFoam, _CrestFoam;
         CBUFFER_END
@@ -130,7 +134,10 @@ Shader "CarParty/Drift Water"
                 float2 uv = input.positionWS.xz / _RippleSize;
                 half3 r1 = UnpackNormal(SAMPLE_TEXTURE2D(_RippleNormal, sampler_RippleNormal, uv + wind * t * 0.045));
                 half3 r2 = UnpackNormal(SAMPLE_TEXTURE2D(_RippleNormal, sampler_RippleNormal, uv * 0.37 + float2(-wind.y, wind.x) * t * 0.028));
-                float3 n = normalize(input.normalWS + float3(r1.x + r2.x, 0, r1.y + r2.y) * _RippleStrength);
+                // ripples calm down far off so the far harbour does not shimmer
+                float calm = saturate(distance(_WorldSpaceCameraPos, input.positionWS) / max(_RippleFar, 1.0));
+                float ripple = _RippleStrength * lerp(1.0, 0.2, calm * calm);
+                float3 n = normalize(input.normalWS + float3(r1.x + r2.x, 0, r1.y + r2.y) * ripple);
 
                 float3 v = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 float nv = saturate(dot(n, v));
@@ -140,23 +147,28 @@ Shader "CarParty/Drift Water"
                 half shadow = sun.shadowAttenuation;
                 float crest = input.shoreCrest.y;
 
+                float shore = input.shoreCrest.x;
                 half3 body = lerp(_DeepColor.rgb, _ShallowColor.rgb, saturate(crest * 0.45 + 0.35) * (0.6 + 0.4 * (1 - nv)));
+                body = lerp(body, _ShoreColor.rgb, smoothstep(0.15, 0.85, shore) * _ShoreTint);
                 body *= sun.color * (0.45 + 0.55 * saturate(dot(n, sun.direction))) * lerp(0.55, 1, shadow) + SampleSH(n) * 0.35;
 
                 float3 r = reflect(-v, n);
-                half3 sky = lerp(unity_FogColor.rgb, _SkyZenith.rgb, saturate(abs(r.y) * 1.8));
+                half3 sky = lerp(unity_FogColor.rgb, _SkyZenith.rgb, saturate(max(r.y, 0) * 1.8));
                 half3 color = lerp(body, sky, saturate(fresnel * _Reflection + 0.06));
 
                 float3 h = normalize(sun.direction + v);
                 color += sun.color * pow(saturate(dot(n, h)), _Gloss) * _Glint * shadow;
 
-                half noise = SAMPLE_TEXTURE2D(_FoamNoise, sampler_FoamNoise, input.positionWS.xz / 9 + wind * t * 0.035).r * 0.6
-                           + SAMPLE_TEXTURE2D(_FoamNoise, sampler_FoamNoise, input.positionWS.xz / 3.3 - wind * t * 0.06).r * 0.4;
-                float shore = input.shoreCrest.x;
+                // foam: one noise sample, cut into two hard-edged tones (thin outer lace, solid core)
+                half noise = SAMPLE_TEXTURE2D(_FoamNoise, sampler_FoamNoise, input.positionWS.xz / 5.5 + wind * t * 0.045).r;
                 float bands = sin(shore * 15 + t * 2.4) * 0.5 + 0.5;
-                float foam = saturate((shore * shore * (0.6 + 0.5 * bands) + noise * 0.55 - 0.82) * 7) * _ShoreFoam;
+                float foam = (shore * shore * (0.6 + 0.5 * bands) + noise * 0.55 - 0.82) * 7 * _ShoreFoam;
                 foam += saturate((crest - 0.55) * 3) * saturate((noise - 0.42) * 4) * _CrestFoam;
-                color = lerp(color, _FoamColor.rgb * (0.6 + 0.4 * lerp(0.6, 1, shadow)), saturate(foam) * 0.85);
+                float edge = max(fwidth(foam), 1e-4);
+                float lace = smoothstep(0.2 - edge, 0.2 + edge, foam);
+                float core = smoothstep(0.65 - edge, 0.65 + edge, foam);
+                half3 foamTint = _FoamColor.rgb * (0.6 + 0.4 * lerp(0.6, 1, shadow));
+                color = lerp(color, foamTint, lace * 0.5 + core * 0.38);
 
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1);

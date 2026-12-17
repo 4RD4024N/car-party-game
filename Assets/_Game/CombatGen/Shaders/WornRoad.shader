@@ -105,6 +105,13 @@ Shader "CarParty/Worn Road"
             return sqrt(second) - sqrt(first);
         }
 
+        // share of a pixel `fw` wide round x that falls inside lo..hi (a box filter: clean edges near, the right coverage far)
+        float Cover(float x, float lo, float hi, float fw)
+        {
+            fw = max(fw, 1e-4);
+            return saturate((min(x + 0.5 * fw, hi) - max(x - 0.5 * fw, lo)) / fw);
+        }
+
         struct Road
         {
             half3 albedo;
@@ -116,6 +123,9 @@ Shader "CarParty/Worn Road"
         Road Surface(float lateral, float along, float edge, float middle, float tidy, float2 w)
         {
             float2 m = float2(lateral, along);
+            // derivatives up here, out of the branch below
+            float2 fm = max(fwidth(m), 1e-5);
+            float fEdge = fwidth(edge), fMiddle = fwidth(middle);
             half3 asphalt = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, m * _Tiling).rgb * _BaseColor.rgb;
             // as RaceAsphalt's: calm drifts of newer and older, mottled, stones near
             float pixelSize = max(length(ddx(w)), length(ddy(w)));
@@ -139,35 +149,48 @@ Shader "CarParty/Worn Road"
             float2 cell = floor(m / cellSize);
             float2 inCell = frac(m / cellSize) - 0.5 + (float2(Noise(m * 0.7), Noise(m * 0.7 + 7.7)) - 0.5) * 0.06;
             float2 halfSize = float2(0.12, 0.1) + float2(0.2, 0.25) * Hash2(cell + 3.3);
-            float repairShape = saturate((min(halfSize.x - abs(inCell.x), halfSize.y - abs(inCell.y))) * 18);
+            // a crisp, pixel-wide edge (cell units per pixel from the metres the pixel spans)
+            float patchPixel = max(max(fm.x / cellSize.x, fm.y / cellSize.y), 0.004);
+            float repairShape = saturate(min(halfSize.x - abs(inCell.x), halfSize.y - abs(inCell.y)) / patchPixel + 0.5);
             float repair = repairShape * step(Hash(cell + 9.1), _Patches * 0.35);
             // newer, darker tar than the road round it, not a hole
             asphalt = lerp(asphalt, _PatchColor.rgb * (0.75 + 0.6 * grain), repair * 0.85);
             road.smoothness = lerp(road.smoothness, road.smoothness + 0.12, repair);
 
             // crack webs where a slow noise allows; long wavy cracks a little in from each edge
-            // widened where a pixel covers more ground than a crack is wide, and faded by as much: no shimmer far off
-            float border = CellBorder(m * float2(0.45, 0.32));
-            float pixel = fwidth(border);
-            float width = max(_CrackWidth, pixel * 1.5);
-            float web = (1 - smoothstep(0, width, border)) * saturate(_CrackWidth / width + 0.25);
-            web *= smoothstep(0.62 - _Cracks * 0.3, 0.75 - _Cracks * 0.3, Fbm(m * 0.06 + 31.7)) * (1 - repair);
-            float wobble = (Fbm(float2(along * 0.08, middle > 0 ? 5 : 9)) - 0.5) * 0.9;
-            float along1 = abs(edge - 0.9 - wobble);
-            float lengthWidth = max(_CrackWidth * 1.6, fwidth(along1) * 1.5);
-            float lengthwise = (1 - smoothstep(0, lengthWidth, along1)) * saturate(_CrackWidth * 1.6 / lengthWidth + 0.25);
-            lengthwise *= step(0.55 - _EdgeCracks * 0.4, Fbm(float2(along * 0.03, middle > 0 ? 2 : 7)));
-            float crack = saturate(max(web, lengthwise * _EdgeCracks));
+            // widened where a pixel covers more ground than a crack is wide, and faded by as much: no shimmer far off.
+            // Past ~40 m they are gone (the width rule has faded most of them by then) and their noise is skipped
+            float crack = 0;
+            float crackNear = 1 - smoothstep(28.0, 40.0, length(w - _WorldSpaceCameraPos.xz));
+            UNITY_BRANCH
+            if (crackNear > 0)
+            {
+                float border = CellBorder(m * float2(0.45, 0.32));
+                // fwidth(border) from the metres a pixel spans (border runs about one unit per cell unit)
+                float pixel = max(fm.x * 0.45, fm.y * 0.32);
+                float width = max(_CrackWidth, pixel * 1.5);
+                float web = (1 - smoothstep(0, width, border)) * saturate(_CrackWidth / width + 0.25);
+                web *= smoothstep(0.62 - _Cracks * 0.3, 0.75 - _Cracks * 0.3, Fbm(m * 0.06 + 31.7)) * (1 - repair);
+                float wobble = (Fbm(float2(along * 0.08, middle > 0 ? 5 : 9)) - 0.5) * 0.9;
+                float along1 = abs(edge - 0.9 - wobble);
+                float lengthWidth = max(_CrackWidth * 1.6, fEdge * 1.5);
+                float lengthwise = (1 - smoothstep(0, lengthWidth, along1)) * saturate(_CrackWidth * 1.6 / lengthWidth + 0.25);
+                lengthwise *= step(0.55 - _EdgeCracks * 0.4, Fbm(float2(along * 0.03, middle > 0 ? 2 : 7)));
+                crack = saturate(max(web, lengthwise * _EdgeCracks)) * crackNear;
+            }
             asphalt = lerp(asphalt, half3(0.06, 0.06, 0.065), 0.85 * crack);
             road.smoothness = lerp(road.smoothness, 0.45, crack);
 
             float wear = Fbm(m * float2(1.6, 0.35) + 4.4);
             float keep = smoothstep(_LineWear * 0.75, _LineWear * 0.75 + 0.18, wear);
             float period = max(0.1, _Dash + _Gap);
-            float dash = step(frac(along / period), _Dash / period);
+            // dashes and lines box-filtered over the pixel: clean edges near, no crawling far
+            float phase = frac(along / period), dashShare = _Dash / period, fPhase = fm.y / period;
+            float dash = saturate(Cover(phase, 0, dashShare, fPhase) + Cover(phase, 1, 1 + dashShare, fPhase)
+                + Cover(phase, -1, dashShare - 1, fPhase));
             float halfWidth = _LineWidth * 0.5;
-            float centre = (1 - smoothstep(halfWidth * 0.8, halfWidth, abs(middle))) * dash * _CentreLine;
-            float edgeLine = (1 - smoothstep(halfWidth * 0.8, halfWidth, abs(edge - _EdgeLineInset))) * _EdgeLines;
+            float centre = Cover(middle, -halfWidth, halfWidth, fMiddle) * dash * _CentreLine;
+            float edgeLine = Cover(edge - _EdgeLineInset, -halfWidth, halfWidth, fEdge) * _EdgeLines;
             float paint = saturate(max(centre, edgeLine)) * keep * (1 - crack);
             asphalt = lerp(asphalt, _LineColor.rgb * (0.85 + 0.15 * wear), paint * 0.9);
             road.emission = _LineGlow.rgb * paint;

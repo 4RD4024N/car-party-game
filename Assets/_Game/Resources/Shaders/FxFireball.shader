@@ -102,14 +102,18 @@ Shader "CarParty/Fx Fireball"
                 shape -= smoothstep(0.5, 0.85, facing) * (1.0 - along) * 0.95;
                 float edge = 0.35 + (1.0 - _Burn) * 1.3;
                 float heat = shape - edge;
+                // a pixel's worth of heat: band edges are blended over it so they stay hard but do not crawl when moving
+                float aa = max(fwidth(heat), 1e-4);
                 clip(heat);
 
+                // thin darker rim on the flame's outline, at least a pixel wide
+                half rim = lerp(0.6, 1.0, smoothstep(0.0, max(0.025, aa * 1.5), heat));
                 heat -= along * 0.12;
                 half3 c = _Edge.rgb;
-                c = heat > 0.07 ? _Color.rgb : c;
-                c = heat > 0.2 ? _Yellow.rgb : c;
-                c = heat > 0.36 ? _HotColor.rgb : c;
-                c *= _Glow;
+                c = lerp(c, _Color.rgb, smoothstep(0.07 - aa, 0.07 + aa, heat));
+                c = lerp(c, _Yellow.rgb, smoothstep(0.2 - aa, 0.2 + aa, heat));
+                c = lerp(c, _HotColor.rgb, smoothstep(0.36 - aa, 0.36 + aa, heat));
+                c *= _Glow * rim;
                 c = MixFog(c, i.fog);
                 return half4(c, 1);
             }

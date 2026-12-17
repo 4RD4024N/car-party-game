@@ -81,7 +81,9 @@ Shader "CarParty/Fx Energy Ring"
                 float3 dir = normalize(i.around.xyz);
                 float knot = Noise3(dir * _Knots + float3(_Time.y * _Crawl, 0.0, -_Time.y * _Crawl * 0.7));
                 knot = smoothstep(0.45, 0.85, knot);
-                float shimmer = Noise3(dir * 31.0 + _Time.y * 19.0);
+                // fine fast sparkle: two crossing waves instead of a second 3D noise (eight hashes) per pixel
+                float shimmer = 0.5 + 0.5 * sin(dot(dir, float3(31.0, 27.0, 23.0)) + _Time.y * 19.0)
+                    * sin(dot(dir, float3(-19.0, 29.0, 37.0)) - _Time.y * 23.0);
 
                 float3 view = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half edge = 1.0 - abs(dot(normalize(i.normalWS), view));
