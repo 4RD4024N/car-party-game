@@ -72,6 +72,10 @@ namespace CarParty.TrackGen.EditorTools
             ["GV_FacadeTerminal"] = new() { wall = "DDE1E4", band = "C3CACF", bandHeight = 0.05f, smoothness = 0.4f, stain = 0.03f, frame = "EEF1F2", glass = "86AEB8",
                 cell = new(3f, 5.2f), opening = new(0.95f, 0.93f), raise = 0.01f, reveal = 0.12f, frameWidth = 0.1f, panes = new(1f, 2f), mirror = 0.14f, bays = 4f, depth = 12f,
                 office = 0f, blinds = 0f, litDay = 0.75f, litNight = 1.3f, glow = 1.5f },
+            // the pit's hospitality suites and race control: floor to ceiling glass in a dark frame, lit and busy day and night
+            ["GV_Suite"] = new() { wall = "2B3440", band = "2B3440", bandHeight = 0f, smoothness = 0.45f, stain = 0.02f, frame = "3A4552", glass = "5D8294",
+                cell = new(3f, 2.6f), opening = new(0.96f, 0.9f), raise = 0f, reveal = 0.07f, frameWidth = 0.045f, panes = new(2f, 1f), mirror = 0.2f, bays = 1f, depth = 6f,
+                office = 1f, blinds = 0.12f, litDay = 0.7f, litNight = 0.95f, glow = 1.35f },
             // works
             ["GV_FacadeBrick"] = new() { wall = "A5573D", band = "8A4631", bandHeight = 0.07f, smoothness = 0.12f, stain = 0.6f, frame = "4B5A5E", glass = "7E938F",
                 cell = new(3.4f, 3.9f), opening = new(0.6f, 0.62f), reveal = 0.34f, frameWidth = 0.06f, panes = new(4f, 3f), mirror = 0.1f, bays = 4f, depth = 10f, office = 0.7f,
@@ -109,7 +113,6 @@ namespace CarParty.TrackGen.EditorTools
             ["GV_Floor"] = (new Color(0.45f, 0.46f, 0.48f), 0.3f, 0f, Color.black),
             ["GV_Sign"] = (new Color(0.09f, 0.12f, 0.18f), 0.3f, 0f, Color.black),
             ["GV_SignGlow"] = (new Color(0.3f, 0.85f, 1f), 0.5f, 0f, new Color(0.3f, 0.85f, 1f) * 2.5f),
-            ["GV_Screen"] = (new Color(0.35f, 0.7f, 1f), 0.8f, 0f, new Color(0.35f, 0.7f, 1f) * 2f),
             ["GV_Warm"] = (new Color(1f, 0.75f, 0.45f), 0.3f, 0f, new Color(1f, 0.75f, 0.45f) * 1.4f),
             ["GV_Tyre"] = (new Color(0.1f, 0.12f, 0.17f), 0.2f, 0f, Color.black),
             ["GV_PalmTrunk"] = (new Color(0.5f, 0.38f, 0.25f), 0.1f, 0f, Color.black),
@@ -210,6 +213,89 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
+        static readonly string[] PitModels = { "GV_PitGarage", "GV_PitEnd", "GV_PitBox", "GV_PitGantry", "GV_PitWallStand" };
+
+        /// <summary>The pit kit alone: its screens', glass's and suites' materials made, its models imported with them.</summary>
+        [MenuItem("Car Party/Track Generator/Biomes/Update Pit Kit (screens, glass, names)")]
+        public static void UpdatePitKit()
+        {
+            EnsureFolder(MaterialsFolder);
+            var materials = new Dictionary<string, Material>();
+            foreach (var name in Looks.Keys.Concat(Teams.Select(t => t.name)))
+                if (AssetDatabase.LoadAssetAtPath<Material>($"{MaterialsFolder}/{name}.mat") is { } existing) materials[name] = existing;
+            PaintFacades(materials);
+            PitMaterials(materials);
+            foreach (var name in PitModels) ImportModel(name, materials);
+            foreach (var path in new[] { BiomePath, CircuitKitPath })
+            {
+                var biome = AssetDatabase.LoadAssetAtPath<TrackBiome>(path);
+                if (!biome || biome.venue == null) continue;
+                PitSignLook(biome.venue.pit);
+                EditorUtility.SetDirty(biome);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// The pit's own materials: its displays (CarParty/Pit Screen draws what each shows), clear glass on the bay lines
+        /// and along the balcony's edge. The suites' windows are a <see cref="Facades"/> entry (GV_Suite).
+        /// </summary>
+        static void PitMaterials(Dictionary<string, Material> materials)
+        {
+            string path = $"{MaterialsFolder}/GV_Screen.mat";
+            var screen = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var shader = Shader.Find("CarParty/Pit Screen");
+            if (shader)
+            {
+                if (!screen)
+                {
+                    screen = new Material(shader) { name = "GV_Screen" };
+                    AssetDatabase.CreateAsset(screen, path);
+                }
+                if (screen.shader != shader)
+                {
+                    screen.shader = shader; // the same asset, so every model and scene keeps its link
+                    screen.shaderKeywords = Array.Empty<string>();
+                }
+                screen.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                screen.enableInstancing = true;
+                EditorUtility.SetDirty(screen);
+                materials["GV_Screen"] = screen;
+            }
+            else Debug.LogError("[TrackGen] CarParty/Pit Screen is missing: the pit's screens keep their old material.");
+
+            // clear, a little blue, mirroring the sky at a slant; drawn after the solids and casting no shadow
+            var tint = new Color(0.62f, 0.78f, 0.86f, 0.16f);
+            var glass = Lit("GV_GlassClear", tint, 0.93f, 0f, Color.black);
+            glass.SetColor("_BaseColor", tint);
+            glass.SetColor("_Color", tint);
+            glass.SetFloat("_Surface", 1f);
+            glass.SetFloat("_Blend", 0f);
+            glass.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            glass.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            glass.SetFloat("_SrcBlendAlpha", 1f);
+            glass.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            glass.SetFloat("_ZWrite", 0f);
+            glass.SetFloat("_Cull", 2f);
+            glass.SetOverrideTag("RenderType", "Transparent");
+            glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            glass.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            glass.SetShaderPassEnabled("DepthOnly", false);
+            glass.SetShaderPassEnabled("ShadowCaster", false);
+            EditorUtility.SetDirty(glass);
+            materials["GV_GlassClear"] = glass;
+        }
+
+        /// <summary>The race lettering (Resources/RaceGateLook) for the names written over the bays.</summary>
+        static void PitSignLook(VenuePit pit)
+        {
+            var look = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/_Game/Resources/RaceGateLook.asset");
+            if (!look) return;
+            var so = new SerializedObject(look);
+            pit.signFont = so.FindProperty("font")?.objectReferenceValue as Font;
+            pit.signMaterial = so.FindProperty("text")?.objectReferenceValue as Material;
+        }
+
         [MenuItem("Car Party/Track Generator/Biomes/Rebuild Gulf Night Kit")]
         static void RebuildMenu() => Ensure(rebuild: true);
 
@@ -228,6 +314,7 @@ namespace CarParty.TrackGen.EditorTools
             var materials = new Dictionary<string, Material>();
             foreach (var (name, look) in Looks) materials[name] = Lit(name, look.colour, look.smooth, look.metal, look.glow);
             PaintFacades(materials); // GV_Facade and GV_Render are no longer plain paint
+            PitMaterials(materials);
             materials["GV_PalmLeaf"].SetFloat("_Cull", 0f); // the fronds are single sheets seen from below
             foreach (var name in Models) ImportModel(name, materials);
 
@@ -346,6 +433,7 @@ namespace CarParty.TrackGen.EditorTools
             venue.pit.pitBox = Model("GV_PitBox");
             venue.pit.gantry = Model("GV_PitGantry");
             venue.pit.teamColours = TeamColours();
+            PitSignLook(venue.pit);
             var stands = venue.stands;
             stands.curved = true;
             stands.structure = materials["GV_Concrete"];
@@ -387,11 +475,13 @@ namespace CarParty.TrackGen.EditorTools
             var materials = new Dictionary<string, Material>();
             foreach (var (name, look) in Looks) materials[name] = Lit(name, look.colour, look.smooth, look.metal, look.glow);
             materials["GV_PalmLeaf"].SetFloat("_Cull", 0f);
+            PitMaterials(materials);
             var fence = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialsFolder}/GV_Fence.mat");
             if (fence) FenceLook(fence);
             var venue = biome.venue ??= new TrackVenue();
             venue.bands = Bands();
             venue.pit.teamColours = TeamColours();
+            PitSignLook(venue.pit);
             venue.surroundings.waterMaterial = WaterMaterial();
             Night(venue.atmosphere ??= new VenueAtmosphere());
             EditorUtility.SetDirty(biome);

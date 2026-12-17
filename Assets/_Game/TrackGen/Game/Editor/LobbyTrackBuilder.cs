@@ -265,11 +265,11 @@ namespace CarParty.TrackGen.Game.EditorTools
             definition.terrain.erosion = 0.45f;
             definition.terrain.flatZones = new List<TerrainFlatZone>
             {
-                // paddock, pit lane and drift park: x -88..91, z -28.5..59
+                // paddock, pit lane and drift park: x -98..126, z -29..65
                 new()
                 {
-                    center = new Vector2(1.5f, 15.25f),
-                    size = new Vector2(179f, 87.5f),
+                    center = new Vector2(14f, 18f),
+                    size = new Vector2(224f, 94f),
                     height = 0f,
                     blend = 10f,
                     sink = 0.08f,
@@ -350,7 +350,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             SetObj(so, "workshopBoundaryRear", LoadPrefab(WorkshopPrefabs + "BoundaryRear.prefab"));
             SetObj(so, "workshopOfficeEnd", LoadPrefab(WorkshopPrefabs + "Office_End.prefab"));
             SetObj(so, "workshopStorageEnd", LoadPrefab(WorkshopPrefabs + "Storage_End.prefab"));
-            SetObj(so, "pitGarage", LoadPrefab("Assets/_Game/TrackGen/Biomes/GulfNight/Models/GV_PitGarageLobby.fbx"));
+            SetObj(so, "pitGarage", LoadPrefab("Assets/_Game/TrackGen/Biomes/GulfNight/Models/GV_PitGarage.fbx"));
             SetObj(so, "pitGarageEnd", LoadPrefab("Assets/_Game/TrackGen/Biomes/GulfNight/Models/GV_PitEnd.fbx"));
 
             SetObj(so, "conePrefab", Prop("TrafficCone"));

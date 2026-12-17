@@ -22,6 +22,7 @@ MonoBehaviour:
   venue:
     enabled: 1
     bands:
+      asphalt: {fileID: 0}
       kerb: {fileID: 0}
       runoff: {fileID: 0}
       gravel: {fileID: 0}
@@ -58,6 +59,8 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 42f5e88b99a9a4cf0bc759aed51606b8, type: 2}
       - {fileID: 2100000, guid: 8b9da02c3d62a4c10aaba964abfda3b6, type: 2}
       wallStandSpacing: 24
+      signFont: {fileID: 12800000, guid: 89dbdd6d59477ef46a1326b7da2feccb, type: 3}
+      signMaterial: {fileID: 2100000, guid: 944c7273b71c842bf996189d5e115d64, type: 2}
     stands:
       curved: 1
       maxCount: 4
@@ -122,6 +125,7 @@ MonoBehaviour:
       water: 0
       waterLevel: -1.5
       waterMaterial: {fileID: 2100000, guid: 024c355f6ace544eab01be1bf7986bde, type: 2}
+      waterSurface: 1
       skyline:
       - {fileID: 919132149155446097, guid: e95213d66ea8d4da491d9792e1184269, type: 3}
       - {fileID: 919132149155446097, guid: b885c1d460f4d4b90832e700b6102f67, type: 3}

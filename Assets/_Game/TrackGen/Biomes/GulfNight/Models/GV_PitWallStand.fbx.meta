@@ -62,6 +62,31 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: GV_FacadeBrick
+    second: {fileID: 2100000, guid: 48049d45faeaa4ffaaa2e7c7696375fd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_FacadeGlass
+    second: {fileID: 2100000, guid: 79a69d3aaff8343e0b6f6ca6ba7659d2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_FacadeHotel
+    second: {fileID: 2100000, guid: 0f3311437b7144f95845d4a6d539dc83, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_FacadeMetal
+    second: {fileID: 2100000, guid: e9916ea2f94a94e90bad9b5512997528, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_FacadeTerminal
+    second: {fileID: 2100000, guid: 5adfa81c3da924b809396cec66105c5b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: GV_Floor
     second: {fileID: 2100000, guid: 11ec7d695ffc44c78af07fcef895f4aa, type: 2}
   - first:
@@ -69,6 +94,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: GV_Glass
     second: {fileID: 2100000, guid: b086d4e90d89e406d869bd8bbd24b21d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_GlassClear
+    second: {fileID: 2100000, guid: fb9ccff77c811414c92e35978b8449a1, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -142,6 +172,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: GV_Shopfront
+    second: {fileID: 2100000, guid: b85111c70890d46b8b322b989400e726, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: GV_Shrub
     second: {fileID: 2100000, guid: cba557b99515d403db07ee9fbc765f57, type: 2}
   - first:
@@ -172,8 +207,53 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: GV_Suite
+    second: {fileID: 2100000, guid: b51d59ed782e04f338f84d702c7f91cc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: GV_Team
     second: {fileID: 2100000, guid: b3c8801435672478dafb90ae6ce98d85, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_TeamBlack
+    second: {fileID: 2100000, guid: 42f5e88b99a9a4cf0bc759aed51606b8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_TeamGreen
+    second: {fileID: 2100000, guid: 863629a6be72442408e2c7f007060d2f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_TeamNavy
+    second: {fileID: 2100000, guid: c5c7804c91c5a48899512cb19c8f8471, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_TeamOrange
+    second: {fileID: 2100000, guid: 25732491e27a547d09799fbc3d1a1cdf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_TeamPink
+    second: {fileID: 2100000, guid: 8b9da02c3d62a4c10aaba964abfda3b6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_TeamRed
+    second: {fileID: 2100000, guid: 7c01785bc03a34ea789c612067482d62, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_TeamSilver
+    second: {fileID: 2100000, guid: ae077561513534e9e9e08ff993f31c53, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GV_TeamTeal
+    second: {fileID: 2100000, guid: 0a477c3272e7143d8974ddf32f8b02e7, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

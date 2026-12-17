@@ -14,14 +14,21 @@ namespace CarParty.TrackGen.Game
     public class TrackLobbySetup : MonoBehaviour, ITrackBuildStep
     {
         const string InfieldRootName = "LobbyInfield";
-        // the pit garage: the race tracks' bays (GV_PitGarageLobby, 12 m, emptied) two cars to a bay, a stair tower at each
-        // end. Its front's middle (infield frame) faces the lane (-z), the bays run in towards +z
-        const int PitGarages = 4, CarsPerGarage = 2, LobbySpots = PitGarages * CarsPerGarage;
+        // the pit garage: the race tracks' own bay (GV_PitGarage, 12 m), a room for each player, glass between them, a
+        // stair tower at each end. Its front's middle (infield frame) faces the lane (-z), the bays run in towards +z. The
+        // row sits on the start line, all of it inside the pit lane (x -48..48, towers to 52.4; the wall runs to 51)
+        const int PitGarages = 8, CarsPerGarage = 1, LobbySpots = PitGarages * CarsPerGarage;
         const float PitBayWidth = 12f, PitDepth = 20f, PitFloor = 0.05f;
-        static readonly Vector3 PitAt = new(-13f, 0f, -3f);
-        // the cars' spots in a bay (bay frame), where GV_PitGarageLobby paints its two boxes
-        static readonly float[] SpotX = { -2.4f, 1.3f };
-        const float SpotZ = 6f;
+        static readonly Vector3 PitAt = new(0f, 0f, -3f);
+        // the car's spot in a bay (bay frame), the middle of the box GV_PitGarage paints (gulf_venue.py PIT_BOX)
+        static readonly float[] SpotX = { 0f };
+        const float SpotZ = 8f;
+        // the west paddock (tents, containers, stands) behind the pit, past the paddock's north edge
+        const float PlazaZ = 23f;
+        // the drift park beside the pit's east end (x 54..118, z -6..58: past 118 its far corner would meet the bank under
+        // the raised bend), the tyre bay beside its west end
+        const float DriftDX = 28f;
+        static readonly Vector3 TireBayAt = new(-66f, 0f, 1f);
 
         [Header("Materials")]
         [SerializeField] Material concreteMaterial;
@@ -48,7 +55,7 @@ namespace CarParty.TrackGen.Game
         [SerializeField] GameObject workshopBoundaryRear;
         [SerializeField] GameObject workshopOfficeEnd;
         [SerializeField] GameObject workshopStorageEnd;
-        [Tooltip("GV_PitGarageLobby: one bay of the race tracks' pit, emptied for two cars.")]
+        [Tooltip("GV_PitGarage: the race tracks' bay, a room for one player's car.")]
         [SerializeField] GameObject pitGarage;
         [Tooltip("GV_PitEnd: closes the row, a stair tower outside.")]
         [SerializeField] GameObject pitGarageEnd;
@@ -95,7 +102,7 @@ namespace CarParty.TrackGen.Game
             BuildPitLane(root, generator.Venue);
             BuildPitAndDriftMarkings(root);
             BuildPitGarage(root, asphaltSurface);
-            BuildTireBay(root, new Vector3(21f, 0f, 1f));
+            BuildTireBay(root, TireBayAt);
             BuildProps(root);
             var spawns = BuildSpawns(root);
             BuildMapLinks(root, spawns);
@@ -134,12 +141,12 @@ namespace CarParty.TrackGen.Game
             CreateGroundSlab(pads, "PitPaddockPad", new Vector3(0f, 0f, -3.25f), new Vector2(172f, 50.5f), 0.25f,
                 PitGround, asphaltSurface, tileMeters: 4f);
 
-            // drift park, 64 x 64 m (x 26..90, z -6..58)
-            CreateGroundSlab(pads, "DriftParkPad", new Vector3(58f, 0.01f, 26f), new Vector2(64f, 64f), 0.25f,
+            // drift park, 64 x 64 m (x 54..118, z -6..58)
+            CreateGroundSlab(pads, "DriftParkPad", new Vector3(58f + DriftDX, 0.01f, 26f), new Vector2(64f, 64f), 0.25f,
                 driftFloorMaterial ? driftFloorMaterial : driftAsphaltMaterial ? driftAsphaltMaterial : concreteMaterial, asphaltSurface, tileMeters: 4f);
 
-            // west paddock plaza (x -76..-29, z 1..21)
-            CreateGroundSlab(pads, "WestPaddockPlaza", new Vector3(-52.5f, 0.012f, 11f), new Vector2(47f, 20f), 0.25f,
+            // west paddock plaza behind the pit (x -76..-29, z 22..44)
+            CreateGroundSlab(pads, "WestPaddockPlaza", new Vector3(-52.5f, 0.012f, 33f), new Vector2(47f, 22f), 0.25f,
                 plazaFloorMaterial ? plazaFloorMaterial : pavingMaterial ? pavingMaterial : concreteMaterial, asphaltSurface, tileMeters: 4f);
         }
 
@@ -147,7 +154,7 @@ namespace CarParty.TrackGen.Game
 
         // the pit lane beside the start straight (z -36): its wall, and how far either side of the start line things lie
         const float RoadEdge = -28.5f, WallZ = -26f, LaneZ = -17f, LaneOuter = -9.2f;
-        const float WallEnd = 45f, GantryAt = 46f, MouthInner = 50f, MouthOuter = 86f;
+        const float WallEnd = 51f, GantryAt = 52f, MouthInner = 56f, MouthOuter = 86f;
         static readonly Color PaintWhite = new(0.922f, 0.922f, 0.902f), PaintRed = new(0.84f, 0.16f, 0.16f), PaintYellow = new(0.96f, 0.78f, 0.14f),
             SignNavy = new(0.086f, 0.118f, 0.18f);
 
@@ -304,7 +311,7 @@ namespace CarParty.TrackGen.Game
                 Line(new Vector2(MouthInner * side, LaneOuter), new Vector2((GantryAt + 0.5f) * side, LaneOuter), 0.25f, PaintWhite);
 
                 // the point between road and lane, hatched: not for driving
-                const float tip = 66f, foot = WallEnd + 2f;
+                const float tip = 72f, foot = WallEnd + 2f;
                 float top = WallZ + 0.6f, bottom = RoadEdge + 0.35f;
                 float TopAt(float at) => Mathf.Lerp(top, bottom, Mathf.InverseLerp(foot, tip, at));
                 Line(new Vector2(tip * side, bottom), new Vector2(foot * side, top), 0.25f, PaintWhite);
@@ -319,7 +326,7 @@ namespace CarParty.TrackGen.Game
             }
 
             // arrows the way the lane is driven, bending with it
-            foreach (var (at, yaw) in new[] { (new Vector2(-66f, -22.5f), 24f), (new Vector2(-55f, -18f), 14f), (new Vector2(55f, -18f), -14f), (new Vector2(66f, -22.5f), -24f) })
+            foreach (var (at, yaw) in new[] { (new Vector2(-72f, -22.5f), 24f), (new Vector2(-61f, -18f), 14f), (new Vector2(61f, -18f), -14f), (new Vector2(72f, -22.5f), -24f) })
                 Arrow(paint, at, yaw);
             RaceGateKit.RoadPaint(root, "PitPaint", paint);
         }
@@ -344,9 +351,9 @@ namespace CarParty.TrackGen.Game
         }
 
         // the drift park's two rings (infield frame): their middles, the lane between the lines, the kerb outside it
-        static readonly Vector2 RingSouth = new(58f, 12f), RingNorth = new(58f, 40f);
+        static readonly Vector2 RingSouth = new(58f + DriftDX, 12f), RingNorth = new(58f + DriftDX, 40f);
         const float RingInner = 6.5f, RingOuter = 12.7f, RingKerb = 13.6f;
-        const float SlalomX = 81f, SlalomFrom = 4f, SlalomStep = 8f;
+        const float SlalomX = 81f + DriftDX, SlalomFrom = 4f, SlalomStep = 8f;
         const int SlalomCones = 6;
 
         void BuildPitAndDriftMarkings(Transform root)
@@ -355,7 +362,7 @@ namespace CarParty.TrackGen.Game
             markings.SetParent(root, false);
             var paint = new FloorPaint();
             PaintEdges(paint);
-            PaintPits(paint, markings);
+            PaintPits(paint);
             PaintPlaza(paint);
             PaintDriftPark(paint, markings);
             paint.Show(markings, "FloorPaint");
@@ -369,11 +376,18 @@ namespace CarParty.TrackGen.Game
             paint.layer = 0;
             paint.ground = 0f;
             paint.Line(new Vector2(-86f + h, -28.5f), new Vector2(-86f + h, 22f), w, stone);
-            paint.Line(new Vector2(-86f + w, 22f - h), new Vector2(26f, 22f - h), w, stone);
+            paint.Line(new Vector2(-86f + w, 22f - h), new Vector2(-76f, 22f - h), w, stone);
+            paint.Line(new Vector2(-29f, 22f - h), new Vector2(26f, 22f - h), w, stone);
+            // round the west paddock behind the pit
+            paint.Line(new Vector2(-76f + h, 22f), new Vector2(-76f + h, 44f), w, stone);
+            paint.Line(new Vector2(-76f, 44f - h), new Vector2(-29f, 44f - h), w, stone);
+            paint.Line(new Vector2(-29f - h, 22f), new Vector2(-29f - h, 44f), w, stone);
             paint.Line(new Vector2(86f - h, -28.5f), new Vector2(86f - h, -6f), w, stone);
+            // the drift park's foot, past the paddock's east edge
+            paint.Line(new Vector2(86f - w, -6f + h), new Vector2(90f + DriftDX, -6f + h), w, stone);
         }
 
-        static void PaintPits(FloorPaint paint, Transform words)
+        static void PaintPits(FloorPaint paint)
         {
             paint.ground = 0f;
             float left = PitAt.x - PitGarages * PitBayWidth * 0.5f, right = PitAt.x + PitGarages * PitBayWidth * 0.5f;
@@ -384,15 +398,15 @@ namespace CarParty.TrackGen.Game
             paint.layer = 1;
             paint.Line(new Vector2(-GantryAt, far - 0.35f), new Vector2(GantryAt - 20f, far - 0.35f), 0.2f, FloorPaint.White);
             paint.Line(new Vector2(-GantryAt, -23.4f), new Vector2(GantryAt, -23.4f), 0.2f, FloorPaint.White);
-            for (float x = -42f; x <= 42f; x += 6f) paint.Line(new Vector2(x - 1.7f, LaneZ), new Vector2(x + 1.7f, LaneZ), 0.24f, FloorPaint.Yellow);
-            // a box before every car's place, its number at the foot, the team's bar at the head
+            for (float x = -48f; x <= 48f; x += 6f) paint.Line(new Vector2(x - 1.7f, LaneZ), new Vector2(x + 1.7f, LaneZ), 0.24f, FloorPaint.Yellow);
+            // a stop box before every room, lying along the lane as a car stops in it, the team's bar on its garage side
+            const float boxNear = -6.3f, boxFar = -9.9f, boxHalf = 2.9f;
             for (int i = 0; i < LobbySpots; i++)
             {
                 float x = SpotAt(i).x;
                 paint.layer = 1;
-                paint.Frame(x - 1.5f, x + 1.5f, far + 0.9f, near - 0.5f, 0.14f, FloorPaint.White);
-                paint.Rect(x - 1.43f, x + 1.43f, near - 1.3f, near - 0.57f, i / CarsPerGarage % 2 == 0 ? FloorPaint.Red : FloorPaint.Teal);
-                FloorPaint.Word(words, $"Box_{i + 1}", new Vector2(x, far + 3.1f), 0f, Vector2.up, (i + 1).ToString(), 2.4f, FloorPaint.White);
+                paint.Frame(x - boxHalf, x + boxHalf, boxFar, boxNear, 0.14f, FloorPaint.White);
+                paint.Rect(x - boxHalf + 0.07f, x + boxHalf - 0.07f, boxNear - 0.6f, boxNear - 0.07f, i / CarsPerGarage % 2 == 0 ? FloorPaint.Red : FloorPaint.Teal);
             }
             // hazard band along the garages' lip
             paint.layer = 1;
@@ -402,28 +416,27 @@ namespace CarParty.TrackGen.Game
                 paint.Quad(a, a + new Vector2(0.45f, 0.7f), a + new Vector2(0.95f, 0.7f), a + new Vector2(0.5f, 0f), FloorPaint.Yellow);
             }
             // chevrons into the tyre bay
-            for (int i = 0; i < 3; i++) paint.Chevron(new Vector2(21f, -6.2f + i * 1.5f), Vector2.up, 1.5f, 0.55f, FloorPaint.Yellow);
+            for (int i = 0; i < 3; i++) paint.Chevron(new Vector2(TireBayAt.x, -6.2f + i * 1.5f), Vector2.up, 1.5f, 0.55f, FloorPaint.Yellow);
         }
 
         static void PaintPlaza(FloorPaint paint)
         {
             paint.ground = 0.012f;
             paint.layer = 1;
-            // the kerb stops short of the garage's west tower
-            paint.Blocks(new Vector2(-76f, 1.4f), new Vector2(-42f, 1.4f), 0.8f, 1.5f, FloorPaint.Red, FloorPaint.White);
+            paint.Blocks(new Vector2(-76f, PlazaZ + 1.4f), new Vector2(-29f, PlazaZ + 1.4f), 0.8f, 1.5f, FloorPaint.Red, FloorPaint.White);
             foreach (float x in new[] { -50f, -62f })
             {
                 paint.layer = 0;
-                paint.Rect(x - 3.8f, x + 3.8f, 3f, 10.6f, FloorPaint.Navy);
+                paint.Rect(x - 3.8f, x + 3.8f, PlazaZ + 3f, PlazaZ + 10.6f, FloorPaint.Navy);
                 paint.layer = 1;
-                paint.Frame(x - 3.8f, x + 3.8f, 3f, 10.6f, 0.18f, FloorPaint.White);
-                paint.Rect(x - 3.7f, x + 3.7f, 9.5f, 10.5f, x > -55f ? FloorPaint.Orange : FloorPaint.Teal);
+                paint.Frame(x - 3.8f, x + 3.8f, PlazaZ + 3f, PlazaZ + 10.6f, 0.18f, FloorPaint.White);
+                paint.Rect(x - 3.7f, x + 3.7f, PlazaZ + 9.5f, PlazaZ + 10.5f, x > -55f ? FloorPaint.Orange : FloorPaint.Teal);
             }
         }
 
         static void PaintDriftPark(FloorPaint paint, Transform words)
         {
-            const float ground = 0.01f, west = 26f, east = 90f, south = -6f, north = 58f;
+            const float ground = 0.01f, west = 26f + DriftDX, east = 90f + DriftDX, south = -6f, north = 58f;
             paint.ground = ground;
             // kerbed all round inside the tyres, open towards the pits
             paint.layer = 1;
@@ -466,12 +479,13 @@ namespace CarParty.TrackGen.Game
             for (float z = SlalomFrom - 5f; z < end + 5f; z += 2.4f) paint.Line(Weave(z), Weave(z + 1.3f), 0.2f, FloorPaint.White);
 
             // the park's name, read on the way in from the pits
-            paint.Line(new Vector2(31.2f, 26f), new Vector2(31.2f, 52f), 0.5f, FloorPaint.Orange);
-            paint.Line(new Vector2(40.2f, 26f), new Vector2(40.2f, 52f), 0.5f, FloorPaint.Teal);
-            FloorPaint.Word(words, "ParkName", new Vector2(35.7f, 39f), ground, Vector2.right, "DRIFT", 5.6f, FloorPaint.White);
+            paint.Line(new Vector2(west + 5.2f, 26f), new Vector2(west + 5.2f, 52f), 0.5f, FloorPaint.Orange);
+            paint.Line(new Vector2(west + 14.2f, 26f), new Vector2(west + 14.2f, 52f), 0.5f, FloorPaint.Teal);
+            FloorPaint.Word(words, "ParkName", new Vector2(west + 9.7f, 39f), ground, Vector2.right, "DRIFT", 5.6f, FloorPaint.White);
         }
 
-        // the pit garage: the race tracks' own bays in a row, two cars to each, the room spawning in their boxes nose out.
+        // the pit garage: a room for each player in a row, the room spawning in their boxes nose out, each room's band
+        // showing who it is (LobbyPitBoards).
         // The models carry no colliders: the floor, the walls on the bay lines, the racks and the end towers get boxes here
         void BuildPitGarage(Transform root, DriveSurface asphaltSurface)
         {
@@ -502,15 +516,27 @@ namespace CarParty.TrackGen.Game
                 return go;
             }
 
+            var signFont = RaceGateLook.Instance ? RaceGateLook.Instance.font : null;
+            var signMaterial = RaceGateLook.Instance ? RaceGateLook.Instance.text : null;
+            var placed = new GameObject[PitGarages];
+            var bands = new TextMesh[PitGarages];
+            float side = PitBayWidth * 0.5f - 0.25f; // the bay's inside, to the glass on either hand (5.75)
             for (int g = 0; g < PitGarages; g++)
             {
                 float gx = GarageX(g);
                 var bay = Place(pitGarage, $"PitBay_{g + 1}", gx, Vector3.one);
                 Recolour(bay, "GV_Team", paintRedMaterial);
-                // the tyre trolley, bottles and racks down the bay's +x side, the tool wall on its -x
-                Col($"PitBay_{g + 1}_Racks", new Vector3(gx + 4.1f, 0f, 3.1f), new Vector3(gx + 5.45f, 2.2f, 15.1f));
-                Col($"PitBay_{g + 1}_ToolWall", new Vector3(gx - 5.75f, 0f, 0.9f), new Vector3(gx - 5.0f, 2.6f, 16.4f));
+                placed[g] = bay;
+                bands[g] = PitSigns.Dress(bay.transform, PitBayWidth * 0.5f, PitSigns.Teams[g % PitSigns.Teams.Length], g + 1, signFont, signMaterial).band;
+                // the tyres, bottles and data rack down the bay's +x side; the cabinets and bench along the glass on its -x;
+                // the engineers' desk across the back
+                Col($"PitBay_{g + 1}_Racks", new Vector3(gx + side - 1.75f, 0f, 2.9f), new Vector3(gx + side, 2.2f, 15.0f));
+                Col($"PitBay_{g + 1}_Bench", new Vector3(gx - side, 0f, 2.9f), new Vector3(gx - side + 0.9f, 1.4f, 11.7f));
+                Col($"PitBay_{g + 1}_Desk", new Vector3(gx - side, 0f, 15.2f), new Vector3(gx + side, 5.75f, 16.7f));
             }
+            var teams = MergeBays(hall, placed, paintRedMaterial);
+            var boards = hall.gameObject.AddComponent<LobbyPitBoards>();
+            boards.Set(teams, new int[teams.Length], bands, (PitBayWidth * 0.5f - 0.5f) * 2f, 0.62f);
             for (int k = 0; k <= PitGarages; k++)
             {
                 // the wall between two bays, its pier out to the lip
@@ -549,6 +575,89 @@ namespace CarParty.TrackGen.Game
                 light.range = 8f;
                 light.shadows = LightShadows.None;
             }
+        }
+
+        /// <summary>
+        /// The rooms drawn as one mesh per material rather than eight of twenty-odd each; a room's team-coloured parts stay
+        /// a mesh of their own (returned, one per room) so it can take its player's colour. The rooms' objects stay, their
+        /// signs on them.
+        /// </summary>
+        static Renderer[] MergeBays(Transform hall, GameObject[] bays, Material team)
+        {
+            var byMaterial = new Dictionary<Material, List<CombineInstance>>();
+            var order = new List<Material>();
+            var teams = new Renderer[bays.Length];
+            var toLocal = hall.worldToLocalMatrix;
+            for (int b = 0; b < bays.Length; b++)
+            {
+                if (!bays[b]) continue;
+                var renderer = bays[b].GetComponentInChildren<MeshRenderer>();
+                var filter = renderer ? renderer.GetComponent<MeshFilter>() : null;
+                var mesh = filter ? filter.sharedMesh : null;
+                if (!mesh || !mesh.isReadable) continue;
+                var matrix = toLocal * filter.transform.localToWorldMatrix;
+                var materials = renderer.sharedMaterials;
+                var own = new List<CombineInstance>();
+                for (int i = 0; i < mesh.subMeshCount && i < materials.Length; i++)
+                {
+                    var piece = new CombineInstance { mesh = mesh, subMeshIndex = i, transform = matrix };
+                    if (materials[i] == team) own.Add(piece);
+                    else if (materials[i])
+                    {
+                        if (!byMaterial.TryGetValue(materials[i], out var list))
+                        {
+                            byMaterial[materials[i]] = list = new List<CombineInstance>();
+                            order.Add(materials[i]);
+                        }
+                        list.Add(piece);
+                    }
+                }
+                if (own.Count > 0)
+                {
+                    var teamMesh = new Mesh { name = $"PitBay_{b + 1}_Team" };
+                    if (!Application.isPlaying) teamMesh.hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
+                    teamMesh.CombineMeshes(own.ToArray(), true, true);
+                    teamMesh.RecalculateBounds();
+                    var go = new GameObject($"PitBay_{b + 1}_Team");
+                    go.transform.SetParent(hall, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = teamMesh;
+                    var teamRenderer = go.AddComponent<MeshRenderer>();
+                    teamRenderer.sharedMaterial = team;
+                    teams[b] = teamRenderer;
+                }
+                RemoveComponent(renderer);
+                RemoveComponent(filter);
+            }
+            if (order.Count == 0) return teams;
+
+            var parts = new CombineInstance[order.Count];
+            for (int k = 0; k < order.Count; k++)
+            {
+                var part = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                part.CombineMeshes(byMaterial[order[k]].ToArray(), true, true);
+                parts[k] = new CombineInstance { mesh = part, transform = Matrix4x4.identity };
+            }
+            var merged = new Mesh { name = "PitBays_Mesh", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            if (!Application.isPlaying) merged.hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
+            merged.CombineMeshes(parts, false, false);
+            merged.RecalculateBounds();
+            foreach (var part in parts)
+            {
+                if (Application.isPlaying) Destroy(part.mesh);
+                else DestroyImmediate(part.mesh);
+            }
+            var all = new GameObject("PitBays");
+            all.transform.SetParent(hall, false);
+            all.AddComponent<MeshFilter>().sharedMesh = merged;
+            all.AddComponent<MeshRenderer>().sharedMaterials = order.ToArray();
+            return teams;
+        }
+
+        static void RemoveComponent(Component c)
+        {
+            if (!c) return;
+            if (Application.isPlaying) Destroy(c);
+            else DestroyImmediate(c);
         }
 
         static float GarageX(int garage) => (garage - (PitGarages - 1) * 0.5f) * PitBayWidth;
@@ -680,11 +789,11 @@ namespace CarParty.TrackGen.Game
             if (tireBarrierPrefab)
             {
                 for (float x = 32f; x <= 84f; x += 6.5f)
-                    PlaceProp(props, tireBarrierPrefab, new Vector3(x, 0f, 57.5f), 0f, loose: false);
+                    PlaceProp(props, tireBarrierPrefab, new Vector3(x + DriftDX, 0f, 57.5f), 0f, loose: false);
                 for (float z = 0f; z <= 52f; z += 6.5f)
-                    PlaceProp(props, tireBarrierPrefab, new Vector3(89.5f, 0f, z), 90f, loose: false);
+                    PlaceProp(props, tireBarrierPrefab, new Vector3(89.5f + DriftDX, 0f, z), 90f, loose: false);
                 for (float z = 24f; z <= 52f; z += 6.5f)
-                    PlaceProp(props, tireBarrierPrefab, new Vector3(26.5f, 0f, z), 90f, loose: false);
+                    PlaceProp(props, tireBarrierPrefab, new Vector3(26.5f + DriftDX, 0f, z), 90f, loose: false);
             }
 
             if (conePrefab)
@@ -696,61 +805,61 @@ namespace CarParty.TrackGen.Game
                     new(32f, 0f, 12.5f), new(32f, 0f, -4f), new(40f, 0f, 22f),
                 };
                 foreach (var p in coneSpots)
-                    PlaceProp(props, conePrefab, p, 0f, loose: true, mass: 4f);
+                    PlaceProp(props, conePrefab, p + new Vector3(DriftDX, 0f, 0f), 0f, loose: true, mass: 4f);
                 for (int k = 0; k < SlalomCones; k++)
                     PlaceProp(props, conePrefab, new Vector3(SlalomX, 0f, SlalomFrom + k * SlalomStep), 0f, loose: true, mass: 4f);
             }
 
             if (tireRackPrefab)
             {
-                PlaceProp(props, tireRackPrefab, new Vector3(-59.2f, 0f, 15.5f), 180f, loose: false);
+                PlaceProp(props, tireRackPrefab, new Vector3(-59.2f, 0f, PlazaZ + 15.5f), 180f, loose: false);
             }
             if (toolChestPrefab)
             {
-                PlaceProp(props, toolChestPrefab, new Vector3(-52.5f, 0f, 15.5f), 180f, loose: false);
-                PlaceProp(props, toolChestPrefab, new Vector3(-64.5f, 0f, 15.5f), 180f, loose: false);
+                PlaceProp(props, toolChestPrefab, new Vector3(-52.5f, 0f, PlazaZ + 15.5f), 180f, loose: false);
+                PlaceProp(props, toolChestPrefab, new Vector3(-64.5f, 0f, PlazaZ + 15.5f), 180f, loose: false);
             }
             if (floorJackPrefab)
             {
-                PlaceProp(props, floorJackPrefab, new Vector3(-49.8f, 0f, 12.2f), 195f, loose: false);
+                PlaceProp(props, floorJackPrefab, new Vector3(-49.8f, 0f, PlazaZ + 12.2f), 195f, loose: false);
             }
             if (spareWheelPrefab)
             {
-                PlaceProp(props, spareWheelPrefab, new Vector3(-60.2f, 0f, 12.8f), -30f, loose: false);
+                PlaceProp(props, spareWheelPrefab, new Vector3(-60.2f, 0f, PlazaZ + 12.8f), -30f, loose: false);
             }
 
             if (serviceTentPrefab)
             {
-                PlaceProp(props, serviceTentPrefab, new Vector3(-50f, 0f, 14.5f), 180f, loose: false);
-                PlaceProp(props, serviceTentPrefab, new Vector3(-62f, 0f, 14.5f), 180f, loose: false);
+                PlaceProp(props, serviceTentPrefab, new Vector3(-50f, 0f, PlazaZ + 14.5f), 180f, loose: false);
+                PlaceProp(props, serviceTentPrefab, new Vector3(-62f, 0f, PlazaZ + 14.5f), 180f, loose: false);
                 PlaceProp(props, serviceTentPrefab, new Vector3(-6f, 0f, 20f), 180f, loose: false);
                 PlaceProp(props, serviceTentPrefab, new Vector3(8f, 0f, 20f), 180f, loose: false);
             }
 
             if (containerPrefab)
             {
-                PlaceProp(props, containerPrefab, new Vector3(-73.5f, 0f, 15.5f), 90f, loose: false);
-                PlaceProp(props, containerPrefab, new Vector3(-73.5f, 0f, 7.2f), 90f, loose: false);
+                PlaceProp(props, containerPrefab, new Vector3(-73.5f, 0f, PlazaZ + 15.5f), 90f, loose: false);
+                PlaceProp(props, containerPrefab, new Vector3(-73.5f, 0f, PlazaZ + 7.2f), 90f, loose: false);
             }
 
             if (grandstandPrefab)
             {
-                PlaceProp(props, grandstandPrefab, new Vector3(-44f, 0f, 24.5f), 180f, loose: false);
-                PlaceProp(props, grandstandPrefab, new Vector3(-56f, 0f, 24.5f), 180f, loose: false);
+                PlaceProp(props, grandstandPrefab, new Vector3(-44f, 0f, PlazaZ + 24.5f), 180f, loose: false);
+                PlaceProp(props, grandstandPrefab, new Vector3(-56f, 0f, PlazaZ + 24.5f), 180f, loose: false);
             }
 
             if (crowdFencePrefab)
             {
                 for (float x = -66f; x <= -34f; x += 2.8f)
-                    PlaceProp(props, crowdFencePrefab, new Vector3(x, 0f, 20.9f), 0f, loose: false);
+                    PlaceProp(props, crowdFencePrefab, new Vector3(x, 0f, PlazaZ + 20.9f), 0f, loose: false);
             }
 
             if (spectatorCheeringPrefab || spectatorStandingPrefab)
             {
                 Vector3[] fanSpots =
                 {
-                    new(-41.5f, 0f, 21.8f), new(-43.8f, 0f, 21.6f), new(-46.2f, 0f, 21.9f),
-                    new(-53.5f, 0f, 21.7f), new(-55.9f, 0f, 21.6f), new(-58.2f, 0f, 21.9f),
+                    new(-41.5f, 0f, PlazaZ + 21.8f), new(-43.8f, 0f, PlazaZ + 21.6f), new(-46.2f, 0f, PlazaZ + 21.9f),
+                    new(-53.5f, 0f, PlazaZ + 21.7f), new(-55.9f, 0f, PlazaZ + 21.6f), new(-58.2f, 0f, PlazaZ + 21.9f),
                 };
                 for (int i = 0; i < fanSpots.Length; i++)
                 {
@@ -761,36 +870,36 @@ namespace CarParty.TrackGen.Game
 
             if (generatorPrefab)
             {
-                PlaceProp(props, generatorPrefab, new Vector3(-70.2f, 0f, 17.8f), 0f, loose: false);
+                PlaceProp(props, generatorPrefab, new Vector3(-70.2f, 0f, PlazaZ + 17.8f), 0f, loose: false);
             }
             if (flightCasePrefab)
             {
-                PlaceProp(props, flightCasePrefab, new Vector3(-47.5f, 0f, 15.2f), 175f, loose: false);
-                PlaceProp(props, flightCasePrefab, new Vector3(-54.8f, 0f, 14.2f), 190f, loose: false);
+                PlaceProp(props, flightCasePrefab, new Vector3(-47.5f, 0f, PlazaZ + 15.2f), 175f, loose: false);
+                PlaceProp(props, flightCasePrefab, new Vector3(-54.8f, 0f, PlazaZ + 14.2f), 190f, loose: false);
             }
             if (cargoCratePrefab)
             {
-                PlaceProp(props, cargoCratePrefab, new Vector3(-70.2f, 0f, 11.5f), 12f, loose: false);
-                PlaceProp(props, cargoCratePrefab, new Vector3(-70.2f, 0f, 9.8f), -8f, loose: false);
+                PlaceProp(props, cargoCratePrefab, new Vector3(-70.2f, 0f, PlazaZ + 11.5f), 12f, loose: false);
+                PlaceProp(props, cargoCratePrefab, new Vector3(-70.2f, 0f, PlazaZ + 9.8f), -8f, loose: false);
             }
             if (palletPrefab)
             {
-                PlaceProp(props, palletPrefab, new Vector3(-69.8f, 0f, 5.2f), 5f, loose: false);
-                PlaceProp(props, palletPrefab, new Vector3(-43.8f, 0f, 15.8f), 0f, loose: false);
+                PlaceProp(props, palletPrefab, new Vector3(-69.8f, 0f, PlazaZ + 5.2f), 5f, loose: false);
+                PlaceProp(props, palletPrefab, new Vector3(-43.8f, 0f, PlazaZ + 15.8f), 0f, loose: false);
             }
             if (oilDrumPrefab)
             {
-                PlaceProp(props, oilDrumPrefab, new Vector3(-69.5f, 0f, 14.2f), 0f, loose: false);
-                PlaceProp(props, oilDrumPrefab, new Vector3(-68.6f, 0f, 14.6f), 20f, loose: false);
+                PlaceProp(props, oilDrumPrefab, new Vector3(-69.5f, 0f, PlazaZ + 14.2f), 0f, loose: false);
+                PlaceProp(props, oilDrumPrefab, new Vector3(-68.6f, 0f, PlazaZ + 14.6f), 20f, loose: false);
             }
 
             if (floodlightPrefab)
             {
-                PlaceProp(props, floodlightPrefab, new Vector3(27f, 0f, 56f), 135f, loose: false);
-                PlaceProp(props, floodlightPrefab, new Vector3(88f, 0f, 56f), -135f, loose: false);
-                PlaceProp(props, floodlightPrefab, new Vector3(88f, 0f, -4f), -45f, loose: false);
-                PlaceProp(props, floodlightPrefab, new Vector3(-56f, 0f, 19.5f), 180f, loose: false);
-                PlaceProp(props, floodlightPrefab, new Vector3(-75f, 0f, 19.5f), 150f, loose: false);
+                PlaceProp(props, floodlightPrefab, new Vector3(27f + DriftDX, 0f, 56f), 135f, loose: false);
+                PlaceProp(props, floodlightPrefab, new Vector3(88f + DriftDX, 0f, 56f), -135f, loose: false);
+                PlaceProp(props, floodlightPrefab, new Vector3(88f + DriftDX, 0f, -4f), -45f, loose: false);
+                PlaceProp(props, floodlightPrefab, new Vector3(-56f, 0f, PlazaZ + 19.5f), 180f, loose: false);
+                PlaceProp(props, floodlightPrefab, new Vector3(-75f, 0f, PlazaZ + 19.5f), 150f, loose: false);
             }
 
             if (flagBannerPrefab)
@@ -798,12 +907,12 @@ namespace CarParty.TrackGen.Game
                 foreach (float x in new[] { -40f, -22f, -4f, 4f, 22f, 40f })
                     PlaceProp(props, flagBannerPrefab, new Vector3(x, 0f, -24.5f), 0f, loose: false);
                 foreach (float x in new[] { -68f, -56f, -44f })
-                    PlaceProp(props, flagBannerPrefab, new Vector3(x, 0f, 1.8f), 180f, loose: false);
+                    PlaceProp(props, flagBannerPrefab, new Vector3(x, 0f, PlazaZ + 1.8f), 180f, loose: false);
             }
             if (sponsorBarrierPrefab)
             {
                 for (float x = -80f; x <= -68f; x += 6f)
-                    PlaceProp(props, sponsorBarrierPrefab, new Vector3(x, 0f, 21f), 0f, loose: false);
+                    PlaceProp(props, sponsorBarrierPrefab, new Vector3(x, 0f, PlazaZ + 21f), 0f, loose: false);
             }
         }
 

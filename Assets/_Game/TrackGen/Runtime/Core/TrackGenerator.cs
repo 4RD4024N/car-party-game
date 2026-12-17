@@ -314,7 +314,7 @@ namespace CarParty.TrackGen
                 definition.pit ??= new TrackPitSettings();
                 var venuePit = Venue?.pit;
                 bool buildings = venuePit != null && venuePit.garage;
-                result.pit = VenuePlanner.PlanPit(line, result.sections, definition.pit, buildings ? 3f * venuePit.bayWidth : 30f, result.issues);
+                result.pit = VenuePlanner.PlanPit(line, result.sections, definition.pit, buildings ? PitRowLength(venuePit) : 30f, result.issues);
                 VenuePlanner.ClearKerbs(result.pit, result.sections);
                 VenuePlanner.Level(line, result.sections, result.pit, buildings ? venuePit.garageDepth : 0f);
                 var barriers = result.pit != null ? definition.barriers.WithGaps(result.pit.Gaps) : definition.barriers;
@@ -759,6 +759,12 @@ namespace CarParty.TrackGen
             wall.AddComponent<MeshCollider>().sharedMesh = wallCollider; // cleared with the wall, as barrier colliders are
         }
 
+        /// <summary>
+        /// The full-width stretch asked for the pit's row of bays (m): a little over the row itself, since the merges' soft
+        /// ends reach a few metres into what the planner leaves for it.
+        /// </summary>
+        static float PitRowLength(VenuePit pit) => Mathf.Max(1, pit.bays) * Mathf.Max(1f, pit.bayWidth) + 8f;
+
         /// <summary>Pit buildings, floodlights, water, skyline and boats.</summary>
         void BuildVenue(Transform parent, TrackBuildResult result, TrackLine line, TrackTerrainBuilder land, TrackVenue venue, float? waterY)
         {
@@ -770,7 +776,7 @@ namespace CarParty.TrackGen
                 rows.SetParent(parent, false);
                 float from = pit.along[pit.middleFrom], to = pit.along[pit.middleTo];
                 float bay = Mathf.Max(1f, settings.bayWidth);
-                int bays = Mathf.FloorToInt((to - from) / bay);
+                int bays = Mathf.Min(Mathf.FloorToInt((to - from) / bay), Mathf.Max(1, settings.bays));
                 if (settings.garage && bays > 0)
                 {
                     float start = from + (to - from - bays * bay) * 0.5f;
@@ -781,6 +787,10 @@ namespace CarParty.TrackGen
                         var team = settings.teamColours != null && settings.teamColours.Length > 0
                             ? settings.teamColours[b % settings.teamColours.Length] : null;
                         Recolour(garage, "GV_Team", team);
+                        // the team's name across the band, the box's number over the door
+                        if (settings.signFont)
+                            PitSigns.Dress(garage.transform, bay * 0.5f, PitSigns.Teams[b % PitSigns.Teams.Length], b + 1, settings.signFont,
+                                settings.signMaterial, team ? team.color : (Color?)null);
                         if (settings.pitBox)
                         {
                             // painted on the working lane, in front of its bay

@@ -55,11 +55,16 @@ namespace CarParty.TrackGen
         public GameObject gantry;
         [Tooltip("The bay's width along the row (m).")]
         [Range(4f, 30f)] public float bayWidth = 12f;
+        [Tooltip("Bays in the row, as many as the lobby has rooms: the lane's full-width stretch is kept long enough for them.")]
+        [Range(1, 16)] public int bays = 8;
         [Tooltip("From the bay's front to its back (m).")]
         [Range(4f, 40f)] public float garageDepth = 20f;
         [Tooltip("Team colours: each bay's GV_Team slot takes the next one.")]
         public Material[] teamColours = Array.Empty<Material>();
         [Range(10f, 80f)] public float wallStandSpacing = 24f;
+        [Tooltip("Lettering of the team names written over the bays (PitSigns); none: the panels stay bare.")]
+        public Font signFont;
+        public Material signMaterial;
     }
 
     [Serializable]

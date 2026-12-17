@@ -21,18 +21,16 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: GV_Screen
-  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Shader: {fileID: 4800000, guid: d4f41a5d11f014660992e5c44a3b111f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
-  - _EMISSION
+  m_ValidKeywords: []
   m_InvalidKeywords: []
-  m_LightmapFlags: 1
+  m_LightmapFlags: 0
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap:
-    RenderType: Opaque
+  stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
   m_LockedProperties: 
@@ -102,6 +100,7 @@ Material:
     - _AlphaToMask: 0
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
+    - _Brightness: 1.5
     - _BumpScale: 1
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
@@ -116,10 +115,13 @@ Material:
     - _Glossiness: 0
     - _GlossyReflections: 0
     - _Metallic: 0
+    - _Mirror: 0.05
     - _OcclusionStrength: 1
     - _Parallax: 0.005
+    - _Pitch: 0.0028
     - _QueueOffset: 0
     - _ReceiveShadows: 1
+    - _Recess: 0.014
     - _ScreenSpaceReflections: 1
     - _ScreenSpaceReflectionsContributeTransparent: 1
     - _Smoothness: 0.8
@@ -132,6 +134,8 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
+    - _Accent: {r: 1, g: 0.41999996, b: 0.07999996, a: 1}
+    - _Back: {r: 0.025, g: 0.04, b: 0.08499997, a: 1}
     - _BaseColor: {r: 0.35, g: 0.7, b: 1, a: 1}
     - _Color: {r: 0.34999996, g: 0.7, b: 1, a: 1}
     - _EmissionColor: {r: 0.7, g: 1.4, b: 2, a: 2}

@@ -38,6 +38,10 @@ class Model:
         self.win = self.bm.loops.layers.uv.new("Windows")
         self.walls = []
         self.wall_of = self.bm.faces.layers.int.new("wall")
+        # a screen's display (CarParty/Pit Screen): what it shows + 1 on the face, where on it (0..1) on its corners
+        self.screen_of = self.bm.faces.layers.int.new("screen")
+        self.su = self.bm.verts.layers.float.new("su")
+        self.sv = self.bm.verts.layers.float.new("sv")
         self.mats = []
         self.xf = None  # optional point transform for what is added next
 
@@ -168,6 +172,13 @@ class Model:
                 else:
                     loop[self.uv].uv = (p.x, p.y)
                 loop[self.win].uv = (-1.0, -1.0)
+            shows = f[self.screen_of]
+            if shows:
+                # the kind in the whole part, across in the fraction (kept off the next whole), up as it is
+                for loop in f.loops:
+                    u = min(max(loop.vert[self.su], 0.0), 1.0)
+                    loop[self.win].uv = (shows - 1 + 0.002 + u * 0.996, loop.vert[self.sv])
+                continue
             k = f[self.wall_of]
             if k and ax < 2:
                 x0, x1, y0, y1, foot, across_x, across_y, per_m, below = self.walls[k - 1]
@@ -317,17 +328,20 @@ def stand_end():
 #   roof       15.4 .. 16.2  out to y -3.4, its leading edge lit
 #
 # The generator builds no colliders from these meshes: it closes the row with a wall of its own 1.5 m inside the fronts
-# (VenueMeshBuilder.PitWalls), which is where each bay's low screens stand. Nothing a car could reach is modelled in front
-# of them but the piers.
+# (VenueMeshBuilder.PitWalls), on the keep-out line painted across each bay. Nothing a car could reach is modelled in
+# front of it but the piers. The lobby uses the same bay and gives it colliders of its own (TrackLobbySetup).
 
 PIT_W, PIT_D = 12.0, 20.0
 PIT_HX = PIT_W / 2
 PIT_FLOOR = 0.05                    # the garage floor over the lane
 PIT_WALL = 0.25                     # half the wall between two bays; it stands on the bay line
 PIT_PAINT = 0.012                   # paint over what it lies on
-# the lobby bay's two car boxes (x0, x1, y0, y1): clear of the tool wall (-x) and the tyre trolley (+x); TrackLobbySetup
-# spawns the cars in their middles, x -2.4 and 1.3, y 6
-LOBBY_BOXES = ((-3.9, -0.9, 3.2, 8.8), (-0.2, 2.8, 3.2, 8.8))
+# the car's box on the garage floor (x0, x1, y0, y1); the lobby spawns a player's car in its middle (x 0, y 8) and
+# TrackLobbySetup keeps its own copy of these numbers
+PIT_BOX = (-2.2, 2.2, 4.6, 11.4)
+# what a display shows (CarParty/Pit Screen): the race order, the circuit with the cars on it, the TV pictures, the
+# car's data
+SCREEN_TIMING, SCREEN_MAP, SCREEN_TV, SCREEN_TELEMETRY = 0, 1, 2, 3
 BALCONY_Y, BALCONY_Z = -2.6, 7.15
 BAND_Y, TERRACE_Z = -1.2, 10.7
 ROOF_Y, ROOF_SOFFIT = -3.4, 15.4
@@ -447,6 +461,37 @@ class Kit(Model):
             rings.append(ring(at + sign * proud, 0.0))
         self.loft(rings, mat, cap0=False)
 
+    def screen(self, axis, sign, u0, u1, v0, v1, at, proud, shows, bevel=0.012, sink=0.02):
+        """A display: a dark bezelled panel as plate() makes it, its glass a face just proud of it that tells CarParty/Pit
+        Screen what to show (SCREEN_*) and where on the display each corner is."""
+        u0, u1 = min(u0, u1), max(u0, u1)
+        v0, v1 = min(v0, v1), max(v0, v1)
+        self.plate(axis, sign, u0, u1, v0, v1, at, proud, "GV_Dark", bevel=bevel, sink=sink)
+        to3 = self.AXES[axis]
+        b = bevel + 0.012
+        corners = [(u0 + b, v0 + b), (u1 - b, v0 + b), (u1 - b, v1 - b), (u0 + b, v1 - b)]
+        verts = []
+        for u, v in corners:
+            vert = self.v(to3(at + sign * (proud + 0.004), u, v))
+            # across as the viewer sees it: facing -y or +x runs with u, the others against it
+            across = (u - u0) / (u1 - u0)
+            if (axis == "y" and sign > 0) or (axis == "x" and sign < 0):
+                across = 1.0 - across
+            vert[self.su] = across
+            vert[self.sv] = (v - v0) / (v1 - v0)
+            verts.append(vert)
+        face = self.face(verts, "GV_Screen")
+        if face is None:
+            return
+        face.normal_update()
+        mid = ((u0 + u1) / 2, (v0 + v1) / 2)
+        out, base = to3(at + sign, *mid), to3(at, *mid)
+        if self.xf:
+            out, base = self.xf(out), self.xf(base)
+        if face.normal.dot(Vector(out) - Vector(base)) < 0:
+            face.normal_flip()
+        face[self.screen_of] = shows + 1
+
     def frame(self, x0, x1, y0, y1, w, z0, z1, mat):
         """A level rectangular ring of beams w wide, mitred at the corners."""
         outer = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
@@ -537,12 +582,24 @@ def figure(m, x, y, z, yaw, shirt, legs="GV_Dark", pose="stand", arms="down", ca
     m.xf = None
 
 
-def monitor(m, x, y, z, w, h, yaw=0.0):
-    """A thick screen on a foot standing on z, its display facing -Y before yaw."""
+def monitor(m, x, y, z, w, h, yaw=0.0, shows=None):
+    """A thick screen on a foot standing on z, its display facing -Y before yaw; shows: SCREEN_*, telemetry if none."""
     place(m, x, y, z, yaw)
     m.bx(-0.09, 0.09, -0.02, 0.1, -0.02, 0.2, "GV_Dark", skip="BT")
     m.cbox(-w / 2, w / 2, -0.03, 0.09, 0.16, 0.16 + h, "GV_Dark", ct=0.02, bottom=True)
-    m.plate("y", -1, -w / 2 + 0.05, w / 2 - 0.05, 0.21, 0.11 + h, -0.03, 0.02, "GV_Screen", bevel=0.01, sink=0.02)
+    m.screen("y", -1, -w / 2 + 0.03, w / 2 - 0.03, 0.19, 0.13 + h, -0.03, 0.015,
+             SCREEN_TELEMETRY if shows is None else shows, bevel=0.008, sink=0.02)
+    m.xf = None
+
+
+def hung_screen(m, x, y, w, h, yaw, shows, bottom=3.0, ceiling=5.7):
+    """A broadcast screen hung from the ceiling on two rods, its bottom edge at `bottom`, facing -Y before yaw."""
+    place(m, x, y, 0.0, yaw)
+    top = bottom + h
+    for s in (-1, 1):
+        m.bx(s * w * 0.3 - 0.03, s * w * 0.3 + 0.03, 0.02, 0.08, top - 0.05, ceiling + 0.02, "GV_Steel", skip="BT")
+    m.cbox(-w / 2, w / 2, -0.04, 0.1, bottom, top, "GV_Dark", cp=0.02, ct=0.02, bottom=True)
+    m.screen("y", -1, -w / 2 + 0.02, w / 2 - 0.02, bottom + 0.02, top - 0.02, -0.04, 0.015, shows, bevel=0.01)
     m.xf = None
 
 
@@ -643,24 +700,39 @@ def tool_chest(m, wall, y0, y1, h, rows):
         m.plate("x", 1, y0 + 0.3, y1 - 0.3, zc - 0.035, zc + 0.035, x1 + 0.035, 0.03, "GV_Paint", bevel=0.012, sink=0.01)
 
 
-def pit_garage(lobby=False):
-    """One pit bay: front at the origin facing -Y, 12 m wide, 20 m deep; bays stand side by side. The lobby's
-    (GV_PitGarageLobby) is the same bay emptied for two players' cars: no racer, crew, spare noses or screens across
-    the opening, two boxes painted on the floor instead of one."""
-    m = Kit("GV_PitGarageLobby" if lobby else "GV_PitGarage")
+def pit_garage():
+    """One pit bay, the same on every race track and in the lobby: front at the origin facing -Y, 12 m wide, 20 m deep;
+    bays stand side by side. A room for one car that sees its neighbours: a low wall and glass on the bay line, not a
+    solid wall. No car is modelled in it: on a race track the box stays empty, in the lobby a player's car stands in it.
+    The panel over the door and the band over the balcony are left bare: the team's or the player's name is written on
+    them in the game (PitSigns)."""
+    m = Kit("GV_PitGarage")
     rnd = random.Random(3)
-    hx, d = PIT_HX, PIT_D
+    hx = PIT_HX
+    k = 1.0                           # what is spread across the bay is spread over its width
+    d = PIT_D
     wall_in = -hx + PIT_WALL          # the garage's side of its own wall
+    inner = hx - PIT_WALL             # and of the next bay's, on +x
     floor = PIT_FLOOR
     paint = floor + PIT_PAINT
     crowd = ("GV_CrowdA", "GV_CrowdB", "GV_CrowdC", "GV_CrowdD", "GV_CrowdE")
 
-    # shell: floor with a lip down to the lane, back wall, the wall to the next bay, the slab over the garage. What runs
-    # the whole width ends on the bay lines and meets the next bay's there; none of those ends overlap one another.
+    def across(n, margin):
+        """n points spread evenly between -hx + margin and hx - margin"""
+        if n <= 1:
+            return [0.0]
+        a = -hx + margin
+        return [a + i * (2 * (hx - margin)) / (n - 1) for i in range(n)]
+
+    lamps = (-3.6, 0.0, 3.6)
+    panes = max(1, round(2 * hx / 3.0))       # suite windows across the bay; mullions on their lines
+    mullions = [-hx + i * 2 * hx / panes for i in range(panes)]
+
+    # shell: floor with a lip down to the lane, back wall, the slab over the garage. What runs the whole width ends on
+    # the bay lines and meets the next bay's there; none of those ends overlap one another.
     m.prism("x", [(-0.42, -0.3), (-0.42, 0.0), (-0.22, floor), (d - 0.4, floor), (d - 0.4, -0.3)], -hx, hx, "GV_Floor",
             skip=(3, 4))
     m.bx(-hx, hx, d - 0.4, d, -0.3, ROOF_SOFFIT, "GV_Structure", skip="BT")
-    m.bx(-hx - PIT_WALL, wall_in, 0.6, d - 0.3, 0.0, 5.75, "GV_Structure", skip="BTSN")
     m.bx(-hx, hx, 0.8, d - 0.4, 5.7, 6.8, "GV_Dark", skip="TSN")
     for s in (-1, 1):                 # the upper floors' ends
         m.poly([(s * hx, 1.0, 6.8), (s * hx, d - 0.4, 6.8), (s * hx, d - 0.4, 10.3), (s * hx, 1.0, 10.3)], "GV_Structure",
@@ -668,7 +740,20 @@ def pit_garage(lobby=False):
         m.poly([(s * hx, 5.5, TERRACE_Z), (s * hx, d - 0.4, TERRACE_Z), (s * hx, d - 0.4, ROOF_SOFFIT),
                 (s * hx, 5.5, ROOF_SOFFIT)], "GV_Structure", (0.0, 10.0, 13.0))
 
-    # front: a pier on the bay line with a lit bar, the roller door half up in its housing, the team's panel over it
+    # the bay line: posts, a dark dado with a sill, glass to a head beam; the back past the team's wall stays solid
+    x0, x1 = -hx - PIT_WALL, wall_in
+    for y0, y1 in ((0.6, 1.15), (8.25, 8.55)):
+        m.cbox(x0, x1, y0, y1, 0.0, 5.75, "GV_Structure", cp=0.04, top=False)
+    m.bx(x0, x1, 16.2, d - 0.3, 0.0, 5.75, "GV_Structure", skip="BTN")
+    m.bx(x0 + 0.04, x1 - 0.04, 1.15, 16.2, 0.0, 0.9, "GV_Dark", skip="BSN")
+    m.bx(x0 + 0.02, x1 - 0.02, 1.15, 16.2, 0.9, 1.0, "GV_Structure", skip="BSN")
+    m.bx(-hx - 0.015, -hx + 0.015, 1.15, 16.2, 1.0, 4.95, "GV_GlassClear", skip="BTSN")
+    m.bx(x0, x1, 1.15, 16.2, 4.95, 5.75, "GV_Structure", skip="TSN")
+    for s in (-1, 1):                 # the glass's frame in the sill and the head
+        m.bx(-hx + s * 0.03 - 0.02, -hx + s * 0.03 + 0.02, 1.15, 16.2, 0.98, 1.06, "GV_Dark", skip="BSN")
+        m.bx(-hx + s * 0.03 - 0.02, -hx + s * 0.03 + 0.02, 1.15, 16.2, 4.89, 4.97, "GV_Dark", skip="TSN")
+
+    # front: a pier on the bay line with a lit bar, the roller door half up in its housing, the name panel over it
     m.cbox(-hx - 0.35, -hx + 0.35, -0.5, 0.7, -0.3, 5.75, "GV_Structure", cp=0.1, top=False)
     m.cbox(-hx - 0.42, -hx + 0.42, -0.57, 0.77, -0.3, 0.6, "GV_Dark", cp=0.1, ct=0.06)
     m.plate("y", -1, -hx - 0.11, -hx + 0.11, 1.3, 4.7, -0.5, 0.07, "GV_SignGlow", bevel=0.03, sink=0.02)
@@ -677,36 +762,37 @@ def pit_garage(lobby=False):
     m.prism("x", [(-0.32, 5.12), (-0.2, 5.0), (0.62, 5.0), (0.62, 5.62), (-0.32, 5.62)], -hx + 0.3, hx - 0.3, "GV_Steel",
             skip=(3,))
     slat = [(0.22, 4.37), (0.14, 4.37)]
-    for k in range(3):
-        z = 4.37 + k * 0.23
+    for j in range(3):
+        z = 4.37 + j * 0.23
         slat += [(0.06, z + 0.06), (0.06, z + 0.17), (0.14, z + 0.23)]
     slat.append((0.22, 5.06))
     m.prism("x", slat, -hx + 0.4, hx - 0.4, "GV_Structure", skip=(0, 10), cap0=False, cap1=False)
     m.bx(-hx + 0.4, hx - 0.4, 0.03, 0.25, 4.2, 4.4, "GV_Accent", skip="WE")
     for s in (-1, 1):
-        m.bx(s * 5.45, s * 5.68, -0.02, 0.32, 0.0, 5.05, "GV_Steel", skip="BT")
-        m.plate("y", -1, s * 4.75, s * 5.45, 5.92, 6.5, -0.75, 0.05, "GV_Accent", bevel=0.02)
-    m.plate("y", -1, -4.4, 4.4, 5.8, 6.62, -0.75, 0.09, "GV_Team", bevel=0.04)
-    m.plate("y", -1, -4.05, -2.95, 5.95, 6.47, -0.84, 0.035, "GV_Paint", bevel=0.015, sink=0.02)
-    m.plate("y", -1, -2.55, 4.0, 6.13, 6.29, -0.84, 0.03, "GV_Paint", bevel=0.012, sink=0.02)
+        m.bx(s * (hx - 0.55), s * (hx - 0.32), -0.02, 0.32, 0.0, 5.05, "GV_Steel", skip="BT")
+        m.plate("y", -1, s * (hx - 1.2), s * (hx - 0.5), 5.92, 6.5, -0.75, 0.05, "GV_Accent", bevel=0.02)
+    m.plate("y", -1, -(hx - 1.32), hx - 1.32, 5.8, 6.62, -0.75, 0.09, "GV_Team", bevel=0.04)
+    m.plate("y", -1, -(hx - 1.5), hx - 1.5, 5.9, 6.52, -0.84, 0.012, "GV_Sign", bevel=0.006, sink=0.01)
 
-    # first floor: the canopy over the working lane is the hospitality suite's balcony
+    # first floor: the canopy over the working lane is the hospitality suite's balcony, a glass rail at its edge
     m.prism("x", [(0.9, 6.8), (-1.2, 6.8), (BALCONY_Y, 6.98), (BALCONY_Y, BALCONY_Z), (0.9, BALCONY_Z)], -hx, hx,
             "GV_Structure", skip=(4,))
-    for x in (-3.6, 0.0, 3.6):
+    for x in lamps:
         m.plate("z", -1, x - 0.9, x + 0.9, -1.16, -0.84, 6.8, 0.04, "GV_Lamp", bevel=0.02)
-    m.bx(-hx, hx, BALCONY_Y + 0.04, BALCONY_Y + 0.14, BALCONY_Z, 8.1, "GV_Glass", skip="BT")
+    m.bx(-hx, hx, BALCONY_Y + 0.07, BALCONY_Y + 0.11, BALCONY_Z, 8.1, "GV_GlassClear", skip="BTWE")
     m.bx(-hx, hx, BALCONY_Y - 0.06, BALCONY_Y + 0.24, 8.1, 8.28, "GV_Structure")
     for x in (-hx, -2.0, 2.0):
         m.bx(x - 0.15, x + 0.15, BALCONY_Y - 0.09, BALCONY_Y + 0.27, BALCONY_Z - 0.05, 8.15, "GV_Structure")
-    m.bx(-hx, hx, 0.9, 1.0, BALCONY_Z, 9.5, "GV_Glass", skip="BTN")
+    # the suite behind its glass: rooms the window shader draws (GV_Suite), mullions on the window lines
+    m.wall(-hx, hx, 0.9, 1.0, BALCONY_Z, 9.5, "GV_Suite", bay=2 * hx / panes, storey=9.5 - BALCONY_Z)
     m.bx(-hx, hx, 0.88, 1.0, 9.5, 10.3, "GV_Warm", skip="TN")
-    for x in (-hx, -3.0, 0.0, 3.0):
+    for x in mullions:
         m.bx(x - 0.14, x + 0.14, 0.78, 1.0, BALCONY_Z - 0.05, 10.33, "GV_Structure", skip="BTN")
-    m.lathe("z", (2.9, -0.7, BALCONY_Z - 0.01), [(0.26, 0.0), (0.26, 0.06), (0.07, 0.1), (0.07, 1.0), (0.36, 1.02), (0.36, 1.1)],
-            8, "GV_Dark", mats=["GV_Dark", "GV_Dark", "GV_Dark", "GV_Paint", "GV_Paint"], cap1="GV_Paint")
-    for x, y, yaw, arms in ((-4.3, -1.95, 0, "down"), (-3.5, -1.9, 15, "up"), (0.9, -1.95, -10, "down"),
-                            (2.2, -0.65, 90, "down"), (3.6, -0.75, -90, "down"), (4.9, -1.9, 0, "down")):
+    m.lathe("z", (2.9 * k, -0.7, BALCONY_Z - 0.01), [(0.26, 0.0), (0.26, 0.06), (0.07, 0.1), (0.07, 1.0), (0.36, 1.02),
+            (0.36, 1.1)], 8, "GV_Dark", mats=["GV_Dark", "GV_Dark", "GV_Dark", "GV_Paint", "GV_Paint"], cap1="GV_Paint")
+    guests = ((-4.3, -1.95, 0, "down"), (-3.5, -1.9, 15, "up"), (0.9, -1.95, -10, "down"), (2.2, -0.65, 90, "down"),
+         (3.6, -0.75, -90, "down"), (4.9, -1.9, 0, "down"))
+    for x, y, yaw, arms in guests:
         figure(m, x, y, BALCONY_Z, yaw, crowd[rnd.randrange(len(crowd))], arms=arms, hair="GV_Dark")
 
     # second floor: its slab's front is the terrace's parapet, the team's colour right across the bay over a lit line
@@ -715,9 +801,7 @@ def pit_garage(lobby=False):
     m.bx(-hx, hx, BAND_Y - 0.05, BAND_Y + 0.35, 11.9, 12.02, "GV_Dark")
     m.bx(-hx, hx, BAND_Y - 0.04, BAND_Y + 0.1, 10.34, 10.46, "GV_SignGlow", skip="WEN")
     m.plate("y", -1, -hx + 0.1, hx - 0.1, 10.55, 11.75, BAND_Y, 0.1, "GV_Team", bevel=0.04)
-    m.plate("y", -1, 2.6, 4.4, 10.85, 11.45, BAND_Y - 0.1, 0.035, "GV_Paint", bevel=0.015, sink=0.02)
-    m.plate("y", -1, -4.6, 2.0, 11.07, 11.23, BAND_Y - 0.1, 0.03, "GV_Paint", bevel=0.012, sink=0.02)
-    for x in (-3.6, 0.0, 3.6):
+    for x in lamps:
         m.plate("z", -1, x - 0.9, x + 0.9, -0.75, 0.35, 10.3, 0.04, "GV_Warm", bevel=0.02)
 
     # terrace: fans at the parapet, four rows of seats, the lounge behind glass
@@ -731,139 +815,127 @@ def pit_garage(lobby=False):
         a, top = 0.9 + r + 0.32, TERRACE_Z + (r + 1) * rise
         bench = [(a, top), (a, top + 0.42), (a + 0.34, top + 0.42), (a + 0.36, top + 0.82), (a + 0.46, top + 0.82),
                  (a + 0.44, top)]
-        for x0, x1 in ((-5.6, -0.5), (0.5, 5.6)):
-            m.prism("x", bench, x0, x1, "GV_Seat", skip=(5,))
-            x = x0 + 0.4
-            while x < x1 - 0.3:
+        for bx0, bx1 in ((-hx + 0.4, -0.5), (0.5, hx - 0.4)):
+            m.prism("x", bench, bx0, bx1, "GV_Seat", skip=(5,))
+            x = bx0 + 0.4
+            while x < bx1 - 0.3:
                 if rnd.random() < 0.6:
                     figure(m, x, a + 0.2, top + 0.42, 0, crowd[rnd.randrange(len(crowd))], pose="sit",
                            arms="up" if rnd.random() < 0.15 else "none")
                 x += 0.62
-    for k in range(6):
-        figure(m, -4.9 + k * 1.95 + rnd.uniform(-0.3, 0.3), -0.45, TERRACE_Z, rnd.uniform(-20, 20),
+    fans = max(2, round(6 * k))
+    for x in across(fans, 1.1):
+        figure(m, x + rnd.uniform(-0.3, 0.3), -0.45, TERRACE_Z, rnd.uniform(-20, 20),
                crowd[rnd.randrange(len(crowd))], arms="up" if rnd.random() < 0.4 else "down")
-    m.bx(-hx, hx, 5.4, 5.5, TERRACE_Z, 14.6, "GV_Glass", skip="BTN")
+    m.wall(-hx, hx, 5.4, 5.5, TERRACE_Z, 14.6, "GV_Suite", bay=2 * hx / panes, storey=14.6 - TERRACE_Z)
     m.bx(-hx, hx, 5.38, 5.5, 14.6, ROOF_SOFFIT, "GV_Warm", skip="TN")
-    for x in (-hx, -3.0, 0.0, 3.0):
+    for x in mullions:
         m.bx(x - 0.14, x + 0.14, 5.28, 5.5, 12.2, ROOF_SOFFIT + 0.03, "GV_Structure", skip="BTN")
 
     # roof: a wedge out over the lane on a fin on the bay line, its leading edge lit; plant and a skylight on top
     m.prism("x", ROOF, -hx, hx, "GV_Structure", mats={0: "GV_SignGlow"})
     m.prism("x", [(-0.8, 10.6), (0.1, 10.6), (0.9, 15.5), (-3.0, 15.78), (-3.0, 15.5), (-0.8, 12.6)], -hx - 0.2, -hx + 0.2,
             "GV_Structure", skip=(0, 2))
-    for x in (-3.0, 3.0):
-        m.plate("z", -1, x - 1.2, x + 1.2, 0.6, 1.4, ROOF_SOFFIT, 0.05, "GV_Lamp", bevel=0.02)
-    m.cbox(-4.6, -1.8, 9.0, 12.4, 15.98, 17.0, "GV_Steel", cp=0.12, ct=0.1)
-    m.plate("z", 1, -4.2, -2.2, 9.4, 12.0, 17.0, 0.04, "GV_Dark", bevel=0.02, sink=0.02)
-    m.cbox(1.6, 4.4, 13.0, 16.8, 15.98, 16.8, "GV_Steel", cp=0.12, ct=0.1)
-    m.plate("z", 1, 2.0, 4.0, 13.4, 16.4, 16.8, 0.04, "GV_Dark", bevel=0.02, sink=0.02)
-    m.cbox(-2.75, 2.75, 1.85, 6.15, 15.93, 16.12, "GV_Structure")
-    m.cbox(-2.6, 2.6, 2.0, 6.0, 15.95, 16.42, "GV_Glass", ct=0.18)
+    for x in (-hx / 2, hx / 2):
+        m.plate("z", -1, x - 1.2 * k, x + 1.2 * k, 0.6, 1.4, ROOF_SOFFIT, 0.05, "GV_Lamp", bevel=0.02)
+    m.cbox(-4.6 * k, -1.8 * k, 9.0, 12.4, 15.98, 17.0, "GV_Steel", cp=0.12, ct=0.1)
+    m.plate("z", 1, -4.2 * k, -2.2 * k, 9.4, 12.0, 17.0, 0.04, "GV_Dark", bevel=0.02, sink=0.02)
+    m.cbox(1.6 * k, 4.4 * k, 13.0, 16.8, 15.98, 16.8, "GV_Steel", cp=0.12, ct=0.1)
+    m.plate("z", 1, 2.0 * k, 4.0 * k, 13.4, 16.4, 16.8, 0.04, "GV_Dark", bevel=0.02, sink=0.02)
+    m.cbox(-2.75 * k, 2.75 * k, 1.85, 6.15, 15.93, 16.12, "GV_Structure")
+    m.cbox(-2.6 * k, 2.6 * k, 2.0, 6.0, 15.95, 16.42, "GV_Glass", ct=0.18)
 
-    # the paddock side: base course, loading door, a door, glazing, the team's band again
+    # the paddock side: base course, loading door, a door, the suites' glass, the team's band again
     m.bx(-hx + 0.02, hx - 0.02, d - 0.05, d + 0.07, -0.3, 0.9, "GV_Dark", skip="BS")
-    m.plate("y", 1, -2.95, 2.95, 0.0, 4.65, d, 0.05, "GV_Structure", bevel=0.02)
-    m.plate("y", 1, -2.6, 2.6, 0.02, 4.3, d, 0.1, "GV_Steel", bevel=0.03)
+    m.plate("y", 1, -2.95 * k, 2.95 * k, 0.0, 4.65, d, 0.05, "GV_Structure", bevel=0.02)
+    m.plate("y", 1, -2.6 * k, 2.6 * k, 0.02, 4.3, d, 0.1, "GV_Steel", bevel=0.03)
     m.plate("y", 1, 3.7, 4.8, 0.02, 2.35, d, 0.1, "GV_Dark", bevel=0.03)
-    m.plate("y", 1, -5.2, 5.2, 7.4, 9.5, d, 0.06, "GV_Glass", bevel=0.03)
+    m.wall(-hx + 0.8, hx - 0.8, d, d + 0.06, 7.4, 9.5, "GV_Suite", bay=2 * hx / panes, storey=2.1)
     m.plate("y", 1, -hx + 0.1, hx - 0.1, 10.55, 11.75, d, 0.08, "GV_Team", bevel=0.04)
-    m.plate("y", 1, -5.2, 5.2, 12.5, 14.6, d, 0.06, "GV_Glass", bevel=0.03)
+    m.wall(-hx + 0.8, hx - 0.8, d, d + 0.06, 12.5, 14.6, "GV_Suite", bay=2 * hx / panes, storey=2.1)
 
-    # inside. Floor paint: the door's track, a keep-out line before the screens, the car's box in the team's colour
-    m.flat(-5.44, 5.44, 0.06, 0.28, paint, "GV_Steel")
-    m.flat(-5.5, 5.5, 1.2, 1.4, paint, "GV_Accent")
-    boxes = LOBBY_BOXES if lobby else ((-2.9, 2.9, 4.9, 12.3),)
+    # inside. Floor paint: the door's track, a keep-out line, the car's box in the team's colour
+    m.flat(-hx + 0.56, hx - 0.56, 0.06, 0.28, paint, "GV_Steel")
+    m.flat(-hx + 0.5, hx - 0.5, 1.2, 1.4, paint, "GV_Accent")
+    bx0, bx1, by0, by1 = PIT_BOX
     bw = 0.28
-    for bx0, bx1, by0, by1 in boxes:
-        m.flat(bx0, bx1, by0, by0 + bw, paint, "GV_Team")
-        m.flat(bx0, bx1, by1 - bw, by1, paint, "GV_Team")
-        m.flat(bx0, bx0 + bw, by0 + bw, by1 - bw, paint, "GV_Team")
-        m.flat(bx1 - bw, bx1, by0 + bw, by1 - bw, paint, "GV_Team")
-    # low screens across the opening, where the generator's own wall stops a car (the lobby's cars drive out)
-    for c in (() if lobby else (-3.7, 0.0, 3.7)):
-        m.cbox(c - 1.65, c + 1.65, 1.62, 1.78, 0.2, 0.8, "GV_Team", cp=0.04, top=False, bottom=True)
-        m.cbox(c - 1.68, c + 1.68, 1.59, 1.81, 0.74, 0.88, "GV_Paint", ct=0.03, bottom=True)
-        for s in (-1, 1):
-            m.cbox(c + s * 1.1 - 0.2, c + s * 1.1 + 0.2, 1.42, 1.98, 0.0, 0.26, "GV_Dark", ct=0.06)
-    # walls: a dark dado on both sides of the bay's own wall, the team's wall across the back with its screens
-    m.plate("x", 1, 0.9, 16.3, floor + 0.01, 1.25, wall_in, 0.04, "GV_Dark", bevel=0.02)
-    m.plate("x", -1, 0.9, 16.3, floor + 0.01, 1.25, -hx - PIT_WALL, 0.04, "GV_Dark", bevel=0.02)
+    m.flat(bx0, bx1, by0, by0 + bw, paint, "GV_Team")
+    m.flat(bx0, bx1, by1 - bw, by1, paint, "GV_Team")
+    m.flat(bx0, bx0 + bw, by0 + bw, by1 - bw, paint, "GV_Team")
+    m.flat(bx1 - bw, bx1, by0 + bw, by1 - bw, paint, "GV_Team")
+    # the team's wall across the back: a lit stripe, the big screens (race order, TV, the circuit), the engineers' desk
     m.bx(-hx + 0.2, hx - 0.1, 16.4, 16.7, 0.0, 5.75, "GV_Team", skip="BTNWE")
-    m.plate("y", -1, -5.6, 5.4, 4.65, 5.1, 16.4, 0.05, "GV_Paint", bevel=0.02)
-    m.plate("y", -1, -3.0, 3.0, 2.0, 4.3, 16.4, 0.1, "GV_Dark", bevel=0.04)
-    for k in range(3):
-        x0 = -2.86 + k * 1.94
-        m.plate("y", -1, x0, x0 + 1.84, 2.16, 4.14, 16.3, 0.03, "GV_Screen", bevel=0.015, sink=0.02)
+    m.plate("y", -1, -hx + 0.4, hx - 0.6, 4.65, 5.1, 16.4, 0.05, "GV_Paint", bevel=0.02)
+    shows = (SCREEN_TIMING, SCREEN_TV, SCREEN_MAP)
+    sw = 1.84
+    span = len(shows) * sw + (len(shows) - 1) * 0.1
+    m.plate("y", -1, -span / 2 - 0.14, span / 2 + 0.14, 2.0, 4.3, 16.4, 0.1, "GV_Dark", bevel=0.04)
+    for j, what in enumerate(shows):
+        sx0 = -span / 2 + j * (sw + 0.1)
+        m.screen("y", -1, sx0, sx0 + sw, 2.16, 4.14, 16.3, 0.03, what, bevel=0.015, sink=0.02)
     m.plate("y", -1, 4.0, 5.2, floor + 0.01, 2.35, 16.4, 0.05, "GV_Dark", bevel=0.02)
     m.plate("y", -1, 4.12, 4.22, 1.0, 1.3, 16.35, 0.04, "GV_Paint", bevel=0.012, sink=0.01)
-    # the engineers' desk under the screens
-    m.cbox(-3.1, 3.1, 15.35, 16.45, 0.0, 0.95, "GV_Dark", cp=0.05, top=False)
-    m.cbox(-3.2, 3.2, 15.25, 16.43, 0.92, 1.02, "GV_Paint", ct=0.025, bottom=True)
-    m.plate("y", -1, -2.9, 2.9, 0.18, 0.8, 15.35, 0.04, "GV_Team", bevel=0.02)
-    for x in (-2.0, 0.0, 2.0):
-        monitor(m, x, 15.95, 1.02, 1.2, 0.6)
+    dx = min(3.1, inner - 0.6)
+    m.cbox(-dx, dx, 15.35, 16.45, 0.0, 0.95, "GV_Dark", cp=0.05, top=False)
+    m.cbox(-dx - 0.1, dx + 0.1, 15.25, 16.43, 0.92, 1.02, "GV_Paint", ct=0.025, bottom=True)
+    m.plate("y", -1, -dx + 0.2, dx - 0.2, 0.18, 0.8, 15.35, 0.04, "GV_Team", bevel=0.02)
+    desk = ((-2.0, SCREEN_TELEMETRY), (0.0, SCREEN_MAP), (2.0, SCREEN_TELEMETRY))
+    for x, what in desk:
+        monitor(m, x, 15.95, 1.02, 1.2, 0.6, shows=what)
     stool(m, 1.2, 14.7, floor)
     figure(m, 1.2, 14.7, floor + 0.78, 180, "GV_Team", pose="sit", arms="down", cap="GV_Paint", hair="GV_Dark")
     figure(m, -0.9, 14.75, floor, 170, "GV_Team", arms="down", cap="GV_Paint", hair="GV_Dark")
-    # ceiling: two long lights, and a lighting rig hung over the car
+
+    # ceiling: a long light down each side, and a lighting rig hung over the car
     for s in (-1, 1):
-        m.plate("z", -1, s * 4.0, s * 4.7, 2.6, 15.6, 5.7, 0.06, "GV_Lamp", bevel=0.03)
-    m.frame(-2.7, 2.7, 5.6, 11.6, 0.3, 4.5, 4.78, "GV_Steel")
-    for x in (-2.55, 2.55):
-        for y in (5.75, 11.45):
+        m.plate("z", -1, s * (inner - 0.75), s * (inner - 0.3), 2.6, 15.6, 5.7, 0.06, "GV_Lamp", bevel=0.03)
+    rx, ry0, ry1 = 2.7, 4.9, 11.1
+    m.frame(-rx, rx, ry0, ry1, 0.3, 4.5, 4.78, "GV_Steel")
+    for x in (-rx + 0.15, rx - 0.15):
+        for y in (ry0 + 0.15, ry1 - 0.15):
             m.bx(x - 0.08, x + 0.08, y - 0.08, y + 0.08, 4.7, 5.75, "GV_Steel", skip="BT")
-    for y in (5.64, 11.34):
-        m.plate("z", -1, -1.9, 1.9, y, y + 0.22, 4.5, 0.04, "GV_Lamp", bevel=0.02, sink=0.02)
+    for y in (ry0 + 0.04, ry1 - 0.26):
+        m.plate("z", -1, -rx + 0.8, rx - 0.8, y, y + 0.22, 4.5, 0.04, "GV_Lamp", bevel=0.02, sink=0.02)
     for s in (-1, 1):
-        m.plate("z", -1, s * 2.44, s * 2.66, 6.5, 10.7, 4.5, 0.04, "GV_Lamp", bevel=0.02, sink=0.02)
-    # the wall the bay owns: roller cabinets, a tall locker, a bench under a tool board, telemetry screens above
-    tool_chest(m, wall_in, 3.0, 4.9, 1.05, 3)
-    m.cbox(wall_in - 0.05, wall_in + 0.8, 5.15, 6.45, 0.0, 2.15, "GV_Team", cp=0.04, ct=0.04)
-    for y0 in (5.25, 5.83):
-        m.plate("x", 1, y0, y0 + 0.52, 0.2, 2.0, wall_in + 0.8, 0.035, "GV_Dark", bevel=0.015, sink=0.02)
-    for y0 in (5.64, 5.88):
-        m.plate("x", 1, y0, y0 + 0.08, 0.95, 1.4, wall_in + 0.835, 0.03, "GV_Paint", bevel=0.012, sink=0.01)
-    tool_chest(m, wall_in, 6.7, 8.6, 1.05, 3)
-    monitor(m, wall_in + 0.36, 7.65, 1.11, 0.9, 0.55, yaw=90)
-    m.cbox(wall_in - 0.03, wall_in + 0.86, 8.95, 11.6, 0.9, 1.0, "GV_Dark", ct=0.025, bottom=True)
-    for y in (9.0, 11.43):
-        m.bx(wall_in - 0.02, wall_in + 0.8, y, y + 0.12, 0.0, 0.92, "GV_Steel", skip="BTW")
-    m.bx(wall_in - 0.02, wall_in + 0.78, 9.06, 11.49, 0.32, 0.4, "GV_Steel", skip="WSN")
-    m.cbox(wall_in + 0.1, wall_in + 0.7, 9.3, 10.0, 0.38, 0.8, "GV_Accent", cp=0.03, ct=0.03)
-    m.cbox(wall_in + 0.1, wall_in + 0.7, 10.2, 11.2, 0.38, 0.72, "GV_Team", cp=0.03, ct=0.03)
-    m.cbox(wall_in + 0.15, wall_in + 0.65, 9.2, 9.9, 0.98, 1.3, "GV_Paint", cp=0.03, ct=0.03)
-    m.plate("x", 1, 9.05, 11.5, 1.5, 2.6, wall_in, 0.06, "GV_Dark", bevel=0.025)
-    for k, mat in enumerate(("GV_Accent", "GV_Paint", "GV_Team")):
-        m.plate("x", 1, 9.25 + k * 0.75, 9.8 + k * 0.75, 1.7, 2.05, wall_in + 0.06, 0.08, mat, bevel=0.02, sink=0.02)
-    m.plate("x", 1, 3.3, 8.3, 2.7, 4.4, wall_in, 0.09, "GV_Dark", bevel=0.04)
-    for y0, y1 in ((3.45, 5.72), (5.88, 8.15)):
-        m.plate("x", 1, y0, y1, 2.85, 4.25, wall_in + 0.09, 0.025, "GV_Screen", bevel=0.012, sink=0.015)
-    # the other side: slicks, more under blankets on a trolley, the air bottles, a data rack
-    for x, y, count in ((4.95, 3.3, 4), (4.95, 4.12, 4), (4.15, 3.7, 3)):
+        m.plate("z", -1, s * (rx - 0.26), s * (rx - 0.04), ry0 + 0.9, ry1 - 0.9, 4.5, 0.04, "GV_Lamp", bevel=0.02, sink=0.02)
+
+    # the -x side, along the glass: roller cabinets, a bench with the day's bits on it, a TV hung over them that the
+    # crew watch from the car
+    tool_chest(m, wall_in, 3.0, 4.9, 1.0, 3)
+    tool_chest(m, wall_in, 6.7, 8.6, 1.0, 3)
+    monitor(m, wall_in + 0.36, 7.65, 1.06, 0.9, 0.55, yaw=90, shows=SCREEN_TELEMETRY)
+    b0, b1 = 8.95, 11.6
+    m.cbox(wall_in - 0.03, wall_in + 0.86, b0, b1, 0.9, 1.0, "GV_Dark", ct=0.025, bottom=True)
+    for y in (b0 + 0.05, b1 - 0.17):
+        m.bx(wall_in + 0.02, wall_in + 0.8, y, y + 0.12, 0.0, 0.92, "GV_Steel", skip="BTW")
+    m.bx(wall_in + 0.02, wall_in + 0.78, b0 + 0.11, b1 - 0.11, 0.32, 0.4, "GV_Steel", skip="WSN")
+    m.cbox(wall_in + 0.1, wall_in + 0.7, b0 + 0.35, b0 + 1.05, 0.38, 0.8, "GV_Accent", cp=0.03, ct=0.03)
+    m.cbox(wall_in + 0.1, wall_in + 0.7, b0 + 1.25, b0 + 2.25, 0.38, 0.72, "GV_Team", cp=0.03, ct=0.03)
+    m.cbox(wall_in + 0.15, wall_in + 0.65, b0 + 0.25, b0 + 0.95, 0.98, 1.3, "GV_Paint", cp=0.03, ct=0.03)
+    monitor(m, wall_in + 0.42, b0 + 1.75, 1.0, 0.7, 0.42, yaw=80, shows=SCREEN_TIMING)
+    hung_screen(m, wall_in + 0.55, 9.2, 1.9, 1.05, 75, SCREEN_TV, bottom=3.05)
+
+    # the +x side: slicks, more under blankets on a trolley, the air bottles, a data rack with its screen
+    ox = inner - 0.55                 # the middle of what stands along that side
+    for x, y, count in ((ox, 3.3, 4), (ox, 4.12, 4), (ox - 0.8, 3.7, 3)):
         tyre_stack(m, x, y, floor - 0.01, count)
-    m.cbox(4.4, 5.4, 5.6, 7.45, 0.0, 0.2, "GV_Steel", cp=0.06, ct=0.03)
-    tyre_stack(m, 4.9, 6.1, 0.19, 4, blanket="GV_Team")
-    tyre_stack(m, 4.9, 6.95, 0.19, 3, blanket="GV_Team")
-    m.cbox(4.5, 5.3, 8.5, 9.1, 0.0, 0.2, "GV_Dark", cp=0.05, ct=0.04)
-    for x in (4.72, 5.08):
+    m.cbox(ox - 0.5, ox + 0.5, 5.6, 7.45, 0.0, 0.2, "GV_Steel", cp=0.06, ct=0.03)
+    tyre_stack(m, ox, 6.1, 0.19, 4, blanket="GV_Team")
+    tyre_stack(m, ox, 6.95, 0.19, 3, blanket="GV_Team")
+    m.cbox(ox - 0.4, ox + 0.4, 8.5, 9.1, 0.0, 0.2, "GV_Dark", cp=0.05, ct=0.04)
+    for x in (ox - 0.18, ox + 0.18):
         m.lathe("z", (x, 8.8, 0.18), [(0.15, 0.0), (0.15, 1.1), (0.07, 1.28), (0.07, 1.4)], 8, "GV_Steel",
                 mats=["GV_Steel", "GV_Accent", "GV_Dark"], cap1="GV_Dark")
-    m.cbox(4.45, 5.35, 10.2, 11.4, 0.0, 2.2, "GV_Dark", cp=0.05, ct=0.05)
-    m.plate("x", -1, 10.35, 11.25, 1.25, 1.95, 4.45, 0.04, "GV_Screen", bevel=0.015)
-    m.plate("x", -1, 10.35, 11.25, 0.3, 1.05, 4.45, 0.04, "GV_Team", bevel=0.02)
-    m.plate("y", -1, 4.6, 5.2, 0.3, 1.95, 10.2, 0.04, "GV_Team", bevel=0.02)
+    m.cbox(ox - 0.45, ox + 0.45, 10.2, 11.4, 0.0, 2.2, "GV_Dark", cp=0.05, ct=0.05)
+    m.screen("x", -1, 10.35, 11.25, 1.25, 1.95, ox - 0.45, 0.03, SCREEN_TELEMETRY, bevel=0.012)
+    m.plate("x", -1, 10.35, 11.25, 0.3, 1.05, ox - 0.45, 0.04, "GV_Team", bevel=0.02)
+    m.plate("y", -1, ox - 0.35, ox + 0.25, 0.3, 1.95, 10.2, 0.04, "GV_Team", bevel=0.02)
     for y in (13.4, 14.6):          # spare noses on a rack
-        m.cbox(5.1, 5.36, y, y + 0.26, 0.0, 2.0, "GV_Steel", cp=0.04)
+        m.cbox(inner - 0.4, inner - 0.14, y, y + 0.26, 0.0, 2.0, "GV_Steel", cp=0.04)
         for z in (0.8, 1.5):
-            m.bx(4.3, 5.2, y + 0.06, y + 0.2, z, z + 0.09, "GV_Steel", skip="E")
-    if lobby:
-        return m
+            m.bx(inner - 1.2, inner - 0.3, y + 0.06, y + 0.2, z, z + 0.09, "GV_Steel", skip="E")
     for z in (0.9, 1.6):
-        spare_nose(m, 4.3, 14.13, z, -90, "GV_Team")
-    # the car on its jacks and the crew at it
-    race_car(m, 0.0, 8.6, floor, 0.13, "GV_Team")
-    figure(m, -1.9, 6.8, floor, 90, "GV_Team", arms="forward", cap="GV_Paint", hair="GV_Dark")
-    figure(m, 1.9, 10.4, floor, -90, "GV_Team", arms="down", cap="GV_Paint", hair="GV_Dark")
+        spare_nose(m, inner - 1.2, 14.13, z, -90, "GV_Team")
     return m
 
 
@@ -887,10 +959,10 @@ def pit_end():
     # stair tower, over the roof
     m.cbox(0.4, 4.3, 4.0, 13.0, -0.3, 17.5, "GV_Structure", ct=0.25)
     m.bx(0.45, 4.36, 3.94, 13.06, -0.3, 0.9, "GV_Dark", skip="BW")
-    m.plate("y", -1, 1.45, 3.25, 1.0, 16.6, 4.0, 0.08, "GV_Glass", bevel=0.03)
+    m.wall(1.45, 3.25, 3.92, 4.0, 1.0, 16.6, "GV_Suite", bay=1.8, storey=3.9)
     for z in (5.6, 9.8, 13.6):
         m.plate("y", -1, 1.35, 3.35, z, z + 0.4, 4.0, 0.13, "GV_Structure", bevel=0.03)
-    m.plate("x", 1, 5.0, 12.0, 6.6, 15.9, 4.3, 0.08, "GV_Glass", bevel=0.04)
+    m.wall(4.3, 4.38, 5.0, 12.0, 6.6, 15.9, "GV_Suite", bay=2.33, storey=3.1)
     for z in (9.4, 12.5):
         m.plate("x", 1, 4.9, 12.1, z, z + 0.4, 4.3, 0.13, "GV_Structure", bevel=0.03)
     m.plate("x", 1, 5.2, 11.8, 15.05, 15.7, 4.38, 0.03, "GV_Warm", bevel=0.012, sink=0.02)
@@ -901,8 +973,8 @@ def pit_end():
     m.bx(0.4, 4.05, 0.9, 4.1, -0.3, 6.9, "GV_Structure", skip="BWNT")
     m.bx(0.35, 4.13, 0.82, 4.05, 6.85, 7.1, "GV_Dark", skip="WN")
     m.bx(0.45, 4.11, 0.84, 4.02, -0.3, 0.88, "GV_Dark", skip="BWN")
-    m.plate("y", -1, 0.95, 3.6, 2.2, 4.9, 0.9, 0.07, "GV_Glass", bevel=0.03)
-    m.plate("x", 1, 1.4, 3.6, 2.2, 4.9, 4.05, 0.07, "GV_Glass", bevel=0.03)
+    m.wall(0.95, 3.6, 0.83, 0.9, 2.2, 4.9, "GV_Suite", bay=2.65, storey=2.7)
+    m.wall(4.05, 4.12, 1.4, 3.6, 2.2, 4.9, "GV_Suite", bay=2.2, storey=2.7)
     m.bx(0.4, 3.5, 12.9, d - 0.2, -0.3, 5.2, "GV_Structure", skip="BWST")
     m.bx(0.35, 3.58, 12.95, d - 0.12, 5.15, 5.4, "GV_Dark", skip="WS")
     m.bx(0.45, 3.56, 12.95, d - 0.14, -0.3, 0.88, "GV_Dark", skip="BWS")
@@ -1378,7 +1450,7 @@ def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
     builders = [
-        floodlight(), stand_module(), stand_end(), pit_garage(), pit_garage(lobby=True), pit_end(), pit_wall_stand(),
+        floodlight(), stand_module(), stand_end(), pit_garage(), pit_end(), pit_wall_stand(),
         palm("GV_Palm0", 1, 8.5, 0.6), palm("GV_Palm1", 2, 10.5, 1.2), palm("GV_Palm2", 3, 7.0, -0.3),
         shrub(), tower("GV_Tower0", 21, 26, 26, 96, 3), tower("GV_Tower1", 22, 34, 22, 132, 4),
         tower("GV_Tower2", 23, 22, 22, 72, 2), yacht(),

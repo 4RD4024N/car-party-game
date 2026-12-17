@@ -210,8 +210,8 @@ MonoBehaviour:
   terrain:
     enabled: 1
     flatZones:
-    - center: {x: 0, y: 18}
-      size: {x: 196, y: 94}
+    - center: {x: 14, y: 18}
+      size: {x: 224, y: 94}
       height: 0
       blend: 16
       sink: 0.14
