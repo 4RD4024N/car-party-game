@@ -67,7 +67,7 @@ namespace CarParty.Cars
                 intensity = 3600f,
                 range = 60f,
                 spread = HeadlightCookie.Spread,
-                innerSpread = HeadlightCookie.Spread - 2f,
+                innerSpread = HeadlightCookie.Full,
                 pitch = 0.6f,
                 shadows = true
             };

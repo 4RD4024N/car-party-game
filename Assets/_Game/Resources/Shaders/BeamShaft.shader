@@ -1,12 +1,15 @@
-// a headlight's beam in the night air (CarBeams' flat cone, uv.y: share of the way out): brightest at the lamp, as thick as the air
-// it is seen through, soft where it meets a wall or the road, faint drifting dust. Added over the scene
+// a headlight's beam in the night air (CarBeams' flat cone; uv.x: round it, uv.y: share of the way out). Barely there: as thick
+// as the air it is seen through, drifting wisps with gaps between them instead of an even body, and lit the way mist is, mostly
+// towards whoever looks into the lamp: from behind the car next to nothing of it shows. Added over the scene
 Shader "Hidden/CarParty/Beam Shaft"
 {
     Properties
     {
         _Color ("Colour", Color) = (1, 0.92, 0.8, 1)
         _Strength ("Strength", Float) = 0
-        _Air ("Lit air", Range(0, 1)) = 0.2
+        _Air ("Lit air", Range(0, 1)) = 0.34
+        _Behind ("Share of it seen from behind", Range(0, 1)) = 0.14
+        _Wisps ("Wisps", Range(0, 1)) = 0.8
         _Soft ("Soft meeting (m)", Float) = 0.7
     }
     SubShader
@@ -30,7 +33,7 @@ Shader "Hidden/CarParty/Beam Shaft"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
-                float _Strength, _Air, _Soft;
+                float _Strength, _Air, _Behind, _Wisps, _Soft;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
@@ -62,15 +65,27 @@ Shader "Hidden/CarParty/Beam Shaft"
                 float2 through = TransformWorldToObjectDir(view).xy / size;
                 float run = max(length(through), 0.15);
                 float chord = abs(dot(rim, through)) / run;
-                float depthOfAir = min(chord * chord * 2.0 / run, 3.0);
+                // cubed: the outline melts away long before the cone ends
+                float depthOfAir = min(chord * chord * chord * 2.0 / run, 2.0);
+
+                // out of the lens, not stuck on it; then thinning fast, a faint rest of it far out
                 float out1 = 1.0 - along;
-                float fall = out1 * out1 * out1 / (1.0 + along * along * 6.0);
+                float fall = smoothstep(0.0, 0.07, along) * out1 * out1 * (0.12 + 0.88 * exp(-along * 5.0));
+
+                // mist throws light on ahead: full into the lamp, a breath of it from the side and behind
+                float ahead = dot(TransformObjectToWorldDir(float3(0, 0, 1)), view);
+                const float g = 0.62;
+                float phase = pow(abs((1.0 - g) * (1.0 - g) / (1.0 + g * g - 2.0 * g * ahead)), 1.5);
+                phase = lerp(_Behind, 1.0, saturate(phase));
                 float sceneZ = LinearEyeDepth(SampleSceneDepth(i.positionCS.xy / _ScaledScreenParams.xy), _ZBufferParams);
                 float soft = saturate((sceneZ - i.positionCS.w) / max(_Soft, 0.01));
                 float close = saturate((i.positionCS.w - 0.6) / 1.5); // a camera inside it
-                float3 drift = i.positionWS * 0.9 + float3(_Time.y * 0.25, -_Time.y * 0.05, _Time.y * 0.15);
-                float dust = 0.72 + 0.56 * MapNoise(drift.xz + drift.y * 1.7);
-                return half4(_Color.rgb * (_Strength * _Air * fall * depthOfAir * soft * close * dust), 0);
+                // the mask: slow banks of mist with finer wisps in them, standing in the world as the car drives through
+                float3 at = i.positionWS + float3(_Time.y * 0.22, -_Time.y * 0.06, _Time.y * 0.14);
+                float banks = MapFbm(at.xz * 0.45 + at.y * 0.8);
+                float fine = MapNoise(at.xz * 2.3 + at.y * 3.1 + 5.0);
+                float dust = lerp(1.0, smoothstep(0.3, 0.75, banks) * (0.55 + 0.9 * fine), _Wisps);
+                return half4(_Color.rgb * (_Strength * _Air * fall * depthOfAir * phase * soft * close * dust), 0);
             }
             ENDHLSL
         }

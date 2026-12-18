@@ -136,8 +136,7 @@ namespace CarParty.Cars
                     light.transform.localRotation = Quaternion.Euler(style.pitch, 0f, 0f);
                     light.range = style.range;
                     light.spotAngle = dipped ? HeadlightCookie.Spread : style.spread;
-                    // the cookie draws the dipped beam's edge itself
-                    light.innerSpotAngle = dipped ? HeadlightCookie.Spread - 2f : Mathf.Min(style.innerSpread, style.spread);
+                    light.innerSpotAngle = dipped ? HeadlightCookie.Full : Mathf.Min(style.innerSpread, style.spread);
                     light.cookie = dipped ? HeadlightCookie.Dipped : CarLights.TorchCookie;
                     light.intensity = style.intensity * each * 0.5f * level * (dipped ? wall * CarLightBudget.Throw(f.darkness) : 2f);
                     // by day the sun drowns them: no shadow is worth drawing
