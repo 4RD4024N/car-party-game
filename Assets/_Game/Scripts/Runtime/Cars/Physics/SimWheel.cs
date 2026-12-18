@@ -118,7 +118,7 @@ namespace CarParty.Cars
             // soft compressing, firm rebounding so the body doesn't bob on
             float damping = damperStrength * (compressionSpeed > 0f ? BumpShare : ReboundShare);
             float suspensionForce = springStrength * compression + damping * compressionSpeed;
-            suspensionForce = Mathf.Clamp(suspensionForce, 0f, massShare * UnityEngine.Physics.gravity.magnitude * 6f);
+            suspensionForce = Mathf.Clamp(suspensionForce, 0f, massShare * UnityEngine.Physics.gravity.magnitude * 4.8f);
             body.AddForceAtPosition(hullUp * suspensionForce, anchor, ForceMode.Force);
             SuspensionForce = hullUp * suspensionForce;
 
@@ -185,7 +185,7 @@ namespace CarParty.Cars
             Compression = compression;
             float compressionSpeed = -Vector3.Dot(body.GetPointVelocity(anchor), hullUp);
             float damping = damperStrength * (compressionSpeed > 0f ? BumpShare : ReboundShare);
-            float support = Mathf.Clamp(springStrength * compression + damping * compressionSpeed, 0f, massShare * UnityEngine.Physics.gravity.magnitude * 6f);
+            float support = Mathf.Clamp(springStrength * compression + damping * compressionSpeed, 0f, massShare * UnityEngine.Physics.gravity.magnitude * 4.8f);
             body.AddForceAtPosition(hullUp * support, anchor, ForceMode.Force);
             SuspensionForce = hullUp * support;
 

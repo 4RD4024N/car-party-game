@@ -4,34 +4,45 @@ namespace CarParty.Cars
 {
     public partial class CarController
     {
-        // a kerb, step or ledge lip hit at speed: the solver pushes the car up the slanted normal (a launch at 30 m/s)
-        // an upright car struck low by something static keeps at most kerbMaxLift upward speed and no new pitch or roll
+        // a kerb, step, ledge lip or steep hillside hit at speed: the frictionless hull otherwise slides up the slanted normal (a launch at 30+ m/s)
+        // an upright car struck by something static keeps at most kerbMaxLift upward speed (slightly more on steep banks) and no sudden pitch or roll
         void LimitKerbLaunch(Collision collision)
         {
             if (kerbMaxLift <= 0f || collision.contactCount == 0) return;
             if (collision.rigidbody && !collision.rigidbody.isKinematic) return; // loose props move out of the way
+            if (collision.collider && collision.collider.GetComponentInParent<StuntSurface>()) return;
             if (Vector3.Dot(transform.up, Vector3.up) < 0.6f) return;
 
             float bottom = transform.position.y - 0.05f;
             foreach (var wheel in wheels)
                 if (wheel.anchor) bottom = Mathf.Min(bottom, wheel.anchor.position.y - restLength - wheelRadius);
-            bool low = false;
+            bool kerb = false, slope = false;
             for (int i = 0; i < collision.contactCount; i++)
             {
                 var contact = collision.GetContact(i);
-                // a floor under the car is not a kerb; a slanted edge or a low face is
-                if (contact.normal.y > 0.92f) continue;
-                if (contact.point.y - bottom > kerbContactHeight) continue;
-                low = true;
-                break;
+                // a flat floor under the car is not a kerb or slope; slanted kerbs (~16°+) and mesh seams are
+                if (contact.normal.y > 0.96f) continue;
+                // steep hillside / valley bank hit by the hull (not a drivable ramp > 0.82, not a vertical wall < 0.15)
+                if (contact.normal.y > 0.15f && contact.normal.y < 0.82f)
+                {
+                    slope = true;
+                    continue;
+                }
+                if (contact.point.y - bottom <= kerbContactHeight) kerb = true;
             }
-            if (!low) return;
+            if (!kerb && !slope) return;
 
             Vector3 velocity = rb.linearVelocity;
-            float allowed = Mathf.Max(lastVelocity.y, 0f) + kerbMaxLift;
+            float liftCap = slope && !kerb ? Mathf.Max(kerbMaxLift, 5.5f) : kerbMaxLift;
+            float allowed = Mathf.Max(lastVelocity.y, 0f) + liftCap;
             if (velocity.y > allowed)
             {
                 velocity.y = allowed;
+                if (slope)
+                {
+                    velocity.x *= 0.96f;
+                    velocity.z *= 0.96f;
+                }
                 rb.linearVelocity = velocity;
             }
             // no flip from it either: keep the yaw, hold pitch and roll rates near what they were
