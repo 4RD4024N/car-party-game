@@ -614,6 +614,12 @@ namespace CarParty.UI
             }
             bool hints = page is Page.Stats || page == Page.Garage || ChestView;
             Show(garageHints, hints && quitStage == 0);
+            // the editor's part tabs take the bottom edge (wrapping to more rows on a narrow screen): back and the hint sit above them
+            bool overTabs = page == Page.Garage && editorTabs != null && editorTabs.resolvedStyle.display == DisplayStyle.Flex
+                            && garageEditor.resolvedStyle.display == DisplayStyle.Flex && !float.IsNaN(editorTabs.worldBound.yMin);
+            garageHints.style.bottom = overTabs
+                ? new StyleLength(Mathf.Max(34f, root.worldBound.yMax - editorTabs.worldBound.yMin + 14f))
+                : new StyleLength(StyleKeyword.Null);
             if (hints)
                 SetText(garageHintText, Loc.T((page == Page.Stats ? "ui.trophy.hint" : ChestView ? "ui.chest.hint" : "ui.editor.hint") + (PadActive() ? ".pad" : "")));
             if (page == Page.Stats) TickTrophies(now);

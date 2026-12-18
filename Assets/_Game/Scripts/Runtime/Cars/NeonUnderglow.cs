@@ -17,14 +17,16 @@ namespace CarParty.Cars
             public float midX, halfWidth, back, front, sill, rearAxle, frontAxle, tyre;
         }
 
-        // tube brightness (HDR, for the bloom) and the pool's
-        const float TubeGlow = 4f, PoolGlow = 1.15f;
-        // pool size past the body, how soft its edge, and the heights (m, underside over the ground) it fades between
-        const float PoolMargin = 0.55f, PoolSpread = 0.7f, FadeFrom = 0.3f, FadeTo = 1.3f;
+        // tube brightness (HDR, for the bloom)
+        const float TubeGlow = 4f;
+        // pool: how far the light falls off past the tubes (m), how strongly it lights the ground and adds on top,
+        // and the heights (m, underside over the ground) it fades between
+        const float PoolReach = 0.45f, PoolLight = 2.2f, PoolGlow = 0.35f, FadeFrom = 0.3f, FadeTo = 1.3f;
         const float RayUp = 0.4f, RayLength = 3f;
 
         static readonly int ColorId = Shader.PropertyToID("_Color"), FadeId = Shader.PropertyToID("_Fade"),
-            SizeId = Shader.PropertyToID("_Size"), SpreadId = Shader.PropertyToID("_Spread");
+            SizeId = Shader.PropertyToID("_Size"), RectId = Shader.PropertyToID("_Rect"), ReachId = Shader.PropertyToID("_Reach"),
+            LightId = Shader.PropertyToID("_Light"), GlowId = Shader.PropertyToID("_Glow");
         static Mesh quad;
         static readonly RaycastHit[] Hits = new RaycastHit[8];
 
@@ -89,10 +91,15 @@ namespace CarParty.Cars
             pool.transform.SetParent(transform, false);
             pool.GetComponent<MeshFilter>().sharedMesh = Quad();
             poolMaterial = new Material(shader) { name = "NeonPool" };
-            var size = new Vector2(shape.halfWidth * 2f + PoolMargin * 2f, shape.front - shape.back + PoolMargin * 2f);
-            poolMaterial.SetColor(ColorId, c * PoolGlow);
+            // the light leaves the tube rectangle and dies out about three falloffs past it
+            var rect = new Vector2(side, Mathf.Max(0.3f, (shape.front - shape.back) * 0.5f - 0.3f));
+            var size = (rect + Vector2.one * PoolReach * 3f) * 2f;
+            poolMaterial.SetColor(ColorId, c);
             poolMaterial.SetVector(SizeId, size);
-            poolMaterial.SetFloat(SpreadId, PoolSpread);
+            poolMaterial.SetVector(RectId, rect);
+            poolMaterial.SetFloat(ReachId, PoolReach);
+            poolMaterial.SetFloat(LightId, PoolLight);
+            poolMaterial.SetFloat(GlowId, PoolGlow);
             pool.transform.localScale = new Vector3(size.x, 1f, size.y);
             var pr = pool.GetComponent<MeshRenderer>();
             pr.sharedMaterial = poolMaterial;
