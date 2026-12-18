@@ -349,6 +349,7 @@ namespace CarParty.Players
             car.RemotePushed -= OnRemotePushed;
             car.Backfired -= OnBackfired;
             pushesOut.Clear();
+            ClearRespawnGhost();
             car.ChassisChanged -= OnChassisChanged;
             all.Remove(this);
             spectators.Remove(this);
@@ -359,6 +360,7 @@ namespace CarParty.Players
         void Update()
         {
             if (!IsSpawned) return;
+            UpdateRespawnGhost();
 
             if (IsServer && Time.unscaledTime >= pingRefreshAt)
             {
@@ -1199,6 +1201,105 @@ namespace CarParty.Players
         void RespawnRpc()
         {
             if (GameManager.Instance) GameManager.Instance.OnRespawnRequested(this);
+        }
+
+        const float RespawnGhostSeconds = 2.5f;
+        static readonly Color RespawnGhostTint = new(0.75f, 0.9f, 1f, 0.72f);
+        float respawnGhostUntil;
+        bool respawnGhostActive;
+        CarParty.Fx.CarShell respawnGhostShell;
+        Renderer[] respawnGhostRenderers;
+        readonly List<NetworkPlayer> respawnGhostIgnored = new();
+
+        /// <summary>True while this car is briefly ghosted after a Backspace respawn (no car collisions or combat hits).</summary>
+        public bool IsRespawnGhost => Time.time < respawnGhostUntil;
+
+        public void StartRespawnGhost(float seconds = RespawnGhostSeconds)
+        {
+            if (IsServer && IsSpawned) RespawnGhostRpc(seconds);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void RespawnGhostRpc(float seconds)
+        {
+            respawnGhostUntil = Mathf.Max(respawnGhostUntil, Time.time + Mathf.Clamp(seconds, 0f, 10f));
+            if (!respawnGhostActive)
+            {
+                respawnGhostActive = true;
+                respawnGhostRenderers = GetComponentsInChildren<Renderer>(true);
+            }
+        }
+
+        void UpdateRespawnGhost()
+        {
+            if (!respawnGhostActive) return;
+            float now = Time.time;
+            bool over = now >= respawnGhostUntil;
+            float rate = respawnGhostUntil - now < 0.8f ? 14f : 7f;
+            bool blink = !over && Mathf.Repeat(now * rate, 1f) < 0.35f;
+            var shellMat = CarParty.Fx.CarShell.Body;
+            if (shellMat && !over)
+            {
+                respawnGhostShell ??= new CarParty.Fx.CarShell(gameObject);
+                respawnGhostShell.Draw(shellMat, RespawnGhostTint, blink ? 0.35f : 0.85f);
+                blink = true;
+            }
+            if (respawnGhostRenderers != null)
+                foreach (var r in respawnGhostRenderers) if (r) r.forceRenderingOff = blink;
+
+            var myColliders = GetComponentsInChildren<Collider>(true);
+            if (!over)
+            {
+                foreach (var p in all)
+                {
+                    if (!p || p == this) continue;
+                    if (!respawnGhostIgnored.Contains(p)) respawnGhostIgnored.Add(p);
+                    SetPairCollision(myColliders, p.GetComponentsInChildren<Collider>(true), false);
+                }
+                return;
+            }
+
+            bool waiting = false;
+            for (int i = respawnGhostIgnored.Count - 1; i >= 0; i--)
+            {
+                var p = respawnGhostIgnored[i];
+                if (!p) { respawnGhostIgnored.RemoveAt(i); continue; }
+                if (p.IsRespawnGhost) continue;
+                bool apart = Vector3.Distance(p.transform.position, transform.position) > 5.5f || now > respawnGhostUntil + 2.5f;
+                if (apart)
+                {
+                    SetPairCollision(myColliders, p.GetComponentsInChildren<Collider>(true), true);
+                    respawnGhostIgnored.RemoveAt(i);
+                }
+                else waiting = true;
+            }
+            if (!waiting)
+            {
+                respawnGhostActive = false;
+                respawnGhostRenderers = null;
+            }
+        }
+
+        void ClearRespawnGhost()
+        {
+            if (!respawnGhostActive) return;
+            if (respawnGhostRenderers != null)
+                foreach (var r in respawnGhostRenderers) if (r) r.forceRenderingOff = false;
+            var myColliders = GetComponentsInChildren<Collider>(true);
+            foreach (var p in respawnGhostIgnored)
+                if (p) SetPairCollision(myColliders, p.GetComponentsInChildren<Collider>(true), true);
+            respawnGhostIgnored.Clear();
+            respawnGhostRenderers = null;
+            respawnGhostShell = null;
+            respawnGhostActive = false;
+            respawnGhostUntil = 0f;
+        }
+
+        static void SetPairCollision(Collider[] a, Collider[] b, bool collide)
+        {
+            foreach (var ca in a)
+            foreach (var cb in b)
+                if (ca && cb) Physics.IgnoreCollision(ca, cb, !collide);
         }
 
         public void SetBotInput(CarInputState state)

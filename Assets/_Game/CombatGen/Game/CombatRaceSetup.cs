@@ -55,6 +55,24 @@ namespace CarParty.CombatGen.Game
                 banners[i] = RaceGateKit.Arch(gate, i, layout.gateLegLeft[i], layout.gateLegRight[i]);
             }
 
+            // keep gate respawn areas clear of road cover obstacles (e.g. Jungle fallen logs right on a checkpoint)
+            for (int k = build.props.Count - 1; k >= 0; k--)
+            {
+                var (thing, role) = build.props[k];
+                if (!thing || role != CombatRoles.Cover) continue;
+                Vector3 at = thing.transform.localPosition;
+                bool onGate = false;
+                for (int i = 0; i < layout.gates.Length; i++)
+                {
+                    Vector3 d = at - layout.gates[i].position;
+                    if (d.x * d.x + d.z * d.z < 64f) { onGate = true; break; }
+                }
+                if (!onGate) continue;
+                if (Application.isPlaying) Object.Destroy(thing);
+                else Object.DestroyImmediate(thing);
+                build.props.RemoveAt(k);
+            }
+
             var spawns = new Transform[layout.spawns.Length];
             for (int i = 0; i < spawns.Length; i++)
             {

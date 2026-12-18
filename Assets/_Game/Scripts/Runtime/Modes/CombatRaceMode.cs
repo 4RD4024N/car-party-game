@@ -451,7 +451,7 @@ namespace CarParty.Modes
 
         bool Shielded(NetworkPlayer p) => shieldUntil.TryGetValue(p, out float until) && clock < until;
 
-        bool Ghosted(NetworkPlayer p) => ghostUntil.TryGetValue(p, out float until) && clock < until;
+        bool Ghosted(NetworkPlayer p) => (ghostUntil.TryGetValue(p, out float until) && clock < until) || (p && p.IsRespawnGhost);
 
         /// <summary>A mirror up: rockets turn back for whoever sent them (an EMP and a boost theft too).</summary>
         bool Mirrored(NetworkPlayer p) => mirrorUntil.TryGetValue(p, out float until) && clock < until;

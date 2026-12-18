@@ -54,7 +54,8 @@ namespace CarParty.Modes
         protected readonly Dictionary<NetworkPlayer, float> botTurn = new();
         const float BotStuckReset = 8f;
         // back at a gate: first free spot across it from the middle out (several cars resetting at once)
-        static readonly float[] RespawnLanes = { 0f, -3.2f, 3.2f, -6.4f, 6.4f };
+        static readonly float[] RespawnLanes = { 0f, -3.2f, 3.2f, -6.4f, 6.4f, -9.6f, 9.6f };
+        static readonly Collider[] RespawnHits = new Collider[16];
         // own car: final lap flash and wrong-way warning
         int cueValue = -1;
         float finalLapUntil, wrongWayFor, stillFor;
@@ -318,12 +319,21 @@ namespace CarParty.Modes
             return gate.position;
         }
 
-        /// <summary>Host: something already sits at <paramref name="spot"/> that a car put back there would land on.</summary>
+        /// <summary>Host: something already sits at <paramref name="spot"/> that a car put back there would land on (another car or a road obstacle like a fallen log).</summary>
         protected virtual bool SpotTaken(NetworkPlayer player, Vector3 spot)
         {
-            if (Players == null) return false;
-            foreach (var p in Players)
-                if (p && p != player && p.IsInWorld && FlatDistance(p.transform.position, spot) < 4.5f) return true;
+            if (Players != null)
+                foreach (var p in Players)
+                    if (p && p != player && p.IsInWorld && FlatDistance(p.transform.position, spot) < 4.5f) return true;
+            int hits = Physics.OverlapSphereNonAlloc(spot + Vector3.up * 1.25f, 1.6f, RespawnHits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+            {
+                var c = RespawnHits[i];
+                if (!c || c is TerrainCollider || c.attachedRigidbody || c.GetComponentInParent<Cars.CarController>()) continue;
+                // ignore flat road/shoulder meshes at or below ground level; only real obstacles rising into the car body block respawn
+                if (c.bounds.max.y <= spot.y + 0.35f) continue;
+                return true;
+            }
             return false;
         }
 

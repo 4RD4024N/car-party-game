@@ -606,8 +606,11 @@ namespace CarParty.Core
 
         public void OnRespawnRequested(NetworkPlayer player)
         {
+            if (!player) return;
             if (State == GameState.Lobby) PlaceAtSpawn(player, arena: false);
             else if (State == GameState.Playing) Mode.OnRespawnRequested(player);
+            else return;
+            player.StartRespawnGhost();
         }
 
         void StartRound()
