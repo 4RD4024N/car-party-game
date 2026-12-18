@@ -51,6 +51,7 @@ namespace CarParty.UI
             bool close = roomDrawerOpen && roomTab == tab;
             roomTab = tab;
             roomDrawerOpen = !close;
+            roomShot = null;
             roomGarageOpen = roomDrawerOpen && tab == RoomTab.Garage;
             roomSettingsOpen = roomDrawerOpen && tab == RoomTab.Settings;
             RebuildRoomCar();

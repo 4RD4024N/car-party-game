@@ -75,13 +75,18 @@ namespace CarParty.UI
 
             garage.Add(Loc.Bind(Text("", "section"), "ui.garage.paint"));
             var swatches = With(new VisualElement(), "chips");
-            auto = Loc.Bind(Btn("", () => ApplyLook(CurrentModel(), PlayerProfile.AutoColor), "swatch", "swatch-auto"), "ui.rules.auto");
+            auto = Loc.Bind(Btn("", () =>
+            {
+                FocusRoomShot("CarSide");
+                ApplyLook(CurrentModel(), PlayerProfile.AutoColor);
+            }, "swatch", "swatch-auto"), "ui.rules.auto");
             swatches.Add(auto);
             for (int i = 0; i < NetworkPlayer.PaintColors.Length; i++)
             {
                 int index = i;
                 var swatch = Btn("", () =>
                 {
+                    FocusRoomShot("CarSide");
                     if (Progression.IsPaintOpen(index)) ApplyLook(CurrentModel(), index);
                 }, "swatch");
                 swatch.style.backgroundColor = NetworkPlayer.PaintColors[i];
@@ -97,6 +102,7 @@ namespace CarParty.UI
                 int index = i;
                 var chip = Btn("", () =>
                 {
+                    FocusRoomShot("CarSide");
                     if (Progression.IsFinishOpen(index)) ApplyLook(CurrentModel(), CurrentColor(), index);
                 }, "chip");
                 finishes.Add(chip);
@@ -108,12 +114,12 @@ namespace CarParty.UI
             pearlSection = new VisualElement();
             pearlSection.Add(Loc.Bind(Text("", "section"), "ui.garage.pearl"));
             var pearlChips = With(new VisualElement(), "chips");
-            pearlShift = Loc.Bind(Btn("", () => ApplyExtras(CurrentRim(), CurrentHat(), -1), "swatch", "swatch-auto"), "ui.garage.pearl.shift");
+            pearlShift = Loc.Bind(Btn("", () => ApplyExtras(CurrentRim(), CurrentHat(), -1, "CarSide"), "swatch", "swatch-auto"), "ui.garage.pearl.shift");
             pearlChips.Add(pearlShift);
             for (int i = 0; i < NetworkPlayer.PaintColors.Length; i++)
             {
                 int index = i;
-                var swatch = Btn("", () => ApplyExtras(CurrentRim(), CurrentHat(), index), "swatch");
+                var swatch = Btn("", () => ApplyExtras(CurrentRim(), CurrentHat(), index, "CarSide"), "swatch");
                 swatch.style.backgroundColor = NetworkPlayer.PaintColors[i];
                 swatch.tooltip = PlayerProfile.ColorNames[i];
                 pearlChips.Add(swatch);
@@ -124,12 +130,12 @@ namespace CarParty.UI
 
             garage.Add(Loc.Bind(Text("", "section"), "ui.garage.rims"));
             var rimChips = With(new VisualElement(), "chips");
-            rimStock = Loc.Bind(Btn("", () => ApplyExtras(-1, CurrentHat()), "swatch", "swatch-auto"), "rim.stock");
+            rimStock = Loc.Bind(Btn("", () => ApplyExtras(-1, CurrentHat(), shot: "CarWheel"), "swatch", "swatch-auto"), "rim.stock");
             rimChips.Add(rimStock);
             for (int i = 0; i < CarVisuals.RimColors.Length; i++)
             {
                 int index = i;
-                var swatch = Btn("", () => ApplyExtras(index, CurrentHat()), "swatch");
+                var swatch = Btn("", () => ApplyExtras(index, CurrentHat(), shot: "CarWheel"), "swatch");
                 swatch.style.backgroundColor = CarVisuals.RimColors[i];
                 rimChips.Add(swatch);
                 rimButtons.Add(swatch);
@@ -153,6 +159,7 @@ namespace CarParty.UI
             void StepKit(KitSlot slot, int step)
             {
                 int count = CarKit.Count(slot) + 1;
+                FocusRoomShot(KitShot(slot));
                 var now = CurrentKit();
                 int next = ((now[slot] + 1 + step) % count + count) % count - 1;
                 PickKit(now.With(slot, next));
@@ -166,6 +173,7 @@ namespace CarParty.UI
 
             void StepHorn(int step)
             {
+                FocusRoomShot("CarFront");
                 int count = SoundBank.HornChoices.Length + 1;
                 PickHorn(((CurrentHorn() + 1 + step) % count + count) % count - 1);
                 Refresh();
@@ -175,11 +183,12 @@ namespace CarParty.UI
             {
                 int count = CarVisuals.HatIds.Length + 1;
                 int next = ((CurrentHat() + 1 + step) % count + count) % count - 1;
-                ApplyExtras(CurrentRim(), next);
+                ApplyExtras(CurrentRim(), next, shot: "CarRoof");
             }
 
-            void ApplyExtras(int rim, int hatIndex, int pearl = -2)
+            void ApplyExtras(int rim, int hatIndex, int pearl = -2, string shot = null)
             {
+                if (shot != null) FocusRoomShot(shot);
                 if (pearl == -2) pearl = CurrentPearl();
                 var local = NetworkPlayer.Local;
                 if (local) local.ChangeExtras(rim, hatIndex, pearl);
@@ -254,6 +263,7 @@ namespace CarParty.UI
 
             void ChangeModel(int step)
             {
+                FocusRoomShot("CarFront");
                 int from = browsed >= 0 ? browsed : CurrentModel();
                 int next = library ? library.Step(from, step) : (from + step + modelCount) % modelCount;
                 if (Progression.IsCarOpen(library, next))
@@ -297,6 +307,16 @@ namespace CarParty.UI
             Refresh();
             return garage;
         }
+
+        // the room camera's shot for a garage add-on, as the main menu garage frames it
+        static string KitShot(KitSlot slot) => slot switch
+        {
+            KitSlot.RimStyle or KitSlot.Tyre => "CarWheel",
+            KitSlot.Spoiler or KitSlot.Topper => "CarRoof",
+            KitSlot.Front => "CarFront",
+            KitSlot.Neon => "CarLow",
+            _ => "CarSide",
+        };
 
         static int CurrentModel() => NetworkPlayer.Local ? NetworkPlayer.Local.CarModel : PlayerProfile.CarModel;
         static int CurrentColor() => NetworkPlayer.Local ? NetworkPlayer.Local.ColorChoice : PlayerProfile.ColorIndex;
