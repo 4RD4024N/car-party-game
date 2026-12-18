@@ -260,11 +260,11 @@ namespace CarParty.TrackGen.Game
             gantry.name = name;
             // its face towards the cars coming down the lane (+x)
             gantry.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, LaneZ), Quaternion.Euler(0f, -90f, 0f));
-            foreach (float side in new[] { -8f, 8f })
+            foreach (float side in new[] { -10.25f, 10.25f })
             {
                 var box = gantry.AddComponent<BoxCollider>();
                 box.center = new Vector3(side, 3f, 0f);
-                box.size = new Vector3(0.9f, 6f, 0.9f);
+                box.size = new Vector3(0.65f, 6f, 0.85f);
             }
             ImpactSurfaceTag.Set(gantry, ImpactSurface.MetalBarrier);
             RaceGateKit.Word(gantry.transform, "Word", new Vector3(0f, 6.72f, 0.82f), Quaternion.Euler(0f, 180f, 0f), word, 0.75f, SignNavy);
