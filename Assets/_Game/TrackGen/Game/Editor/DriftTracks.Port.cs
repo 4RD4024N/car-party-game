@@ -77,10 +77,10 @@ namespace CarParty.TrackGen.Game.EditorTools
                 venue.floodlights.spacing = 72f;
                 venue.floodlights.bothSides = false; // not in the sightline across the bends
                 venue.floodlights.realLights = 18;
-                venue.floodlights.intensity = 1500f;
+                venue.floodlights.intensity = 3600f;
                 venue.floodlights.range = 80f;
-                venue.floodlights.spotAngle = 82f;
-                venue.floodlights.colour = new Color(1f, 0.87f, 0.68f);
+                venue.floodlights.spotAngle = 100f; // the pools meet: no bend left dark between two masts
+                venue.floodlights.colour = new Color(1f, 0.82f, 0.58f);
                 venue.floodlights.gap = 4f;
                 // the town starts behind the works: mills and flats first, towers at the back
                 GameObject Building(string name) => Load<GameObject>(Buildings + name + ".fbx");
@@ -167,10 +167,11 @@ namespace CarParty.TrackGen.Game.EditorTools
 
             static void NightAir(DriftAtmosphere air)
             {
-                air.Configure(new Vector3(42f, -60f, 0f), new Color(0.66f, 0.76f, 1f), 0.58f,
-                    new Color(0.13f, 0.18f, 0.29f), 0.0011f, new Color(0.1f, 0.15f, 0.28f), new Color(0.33f, 0.4f, 0.6f),
-                    new Color(0.3f, 0.34f, 0.46f), new Color(0.19f, 0.2f, 0.26f), 1f);
-                air.ClearToSky().Sky(SkyStyle.Night).Within(900f);
+                // the floodlights light the track: moon and sky stay low and blue, or their pools and shadows drown
+                air.Configure(new Vector3(42f, -60f, 0f), new Color(0.55f, 0.68f, 1f), 0.32f,
+                    new Color(0.12f, 0.145f, 0.27f), 0.0011f, new Color(0.04f, 0.07f, 0.17f), new Color(0.19f, 0.25f, 0.43f),
+                    new Color(0.18f, 0.21f, 0.33f), new Color(0.1f, 0.11f, 0.16f), 1f);
+                air.ClearToSky().Sky(SkyStyle.Night).Within(900f).Glow(1f);
             }
 
             public override void Look(TrackGenerator generator)

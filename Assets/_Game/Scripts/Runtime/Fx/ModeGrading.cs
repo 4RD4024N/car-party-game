@@ -27,6 +27,8 @@ namespace CarParty.Fx
         WhiteBalance white;
         ColorAdjustments colour;
         Vignette corners;
+        Bloom bloom;
+        float glowShown;
         ChromaticAberration fringe;
         DepthOfField focus;
         SplitToning toning;
@@ -61,7 +63,7 @@ namespace CarParty.Fx
             colour = profile.Add<ColorAdjustments>(true);
             corners = profile.Add<Vignette>(true);
             // restrained bloom everywhere, only what is brighter than white, never a map volume's strong halo
-            var bloom = profile.Add<Bloom>(true);
+            bloom = profile.Add<Bloom>(true);
             bloom.threshold.Override(PartyAtmosphere.BloomThreshold);
             bloom.intensity.Override(PartyAtmosphere.BloomIntensity);
             bloom.scatter.Override(PartyAtmosphere.BloomScatter);
@@ -134,6 +136,10 @@ namespace CarParty.Fx
             boost = Mathf.MoveTowards(boost, boosting ? 1f : 0f, Time.unscaledDeltaTime * (boosting ? 4f : 2f));
             Apply(shown, boost);
             Tone(k);
+            glowShown = Mathf.Lerp(glowShown, DriftAtmosphere.GlowShown, k);
+            bloom.threshold.Override(Mathf.Lerp(PartyAtmosphere.BloomThreshold, PartyAtmosphere.NightBloomThreshold, glowShown));
+            bloom.intensity.Override(Mathf.Lerp(PartyAtmosphere.BloomIntensity, PartyAtmosphere.NightBloomIntensity, glowShown));
+            bloom.scatter.Override(Mathf.Lerp(PartyAtmosphere.BloomScatter, PartyAtmosphere.NightBloomScatter, glowShown));
             StepFocus();
 
             var cam = Camera.main;

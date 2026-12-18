@@ -52129,17 +52129,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Fx.DriftAtmosphere
   reach: 900
   sunAngles: {x: 42, y: -60, z: 0}
-  sunColour: {r: 0.66, g: 0.76, b: 1, a: 1}
-  sunIntensity: 0.58
-  fogColour: {r: 0.13, g: 0.18, b: 0.29, a: 1}
+  sunColour: {r: 0.55, g: 0.68, b: 1, a: 1}
+  sunIntensity: 0.32
+  fogColour: {r: 0.12, g: 0.145, b: 0.27, a: 1}
   fogDensity: 0.0011
-  skyColour: {r: 0.1, g: 0.15, b: 0.28, a: 1}
-  ambientSky: {r: 0.33, g: 0.4, b: 0.6, a: 1}
-  ambientEquator: {r: 0.3, g: 0.34, b: 0.46, a: 1}
-  ambientGround: {r: 0.19, g: 0.2, b: 0.26, a: 1}
+  skyColour: {r: 0.04, g: 0.07, b: 0.17, a: 1}
+  ambientSky: {r: 0.19, g: 0.25, b: 0.43, a: 1}
+  ambientEquator: {r: 0.18, g: 0.21, b: 0.33, a: 1}
+  ambientGround: {r: 0.1, g: 0.11, b: 0.16, a: 1}
   ambientIntensity: 1
   clearToSky: 1
   sky: 4
+  glow: 1
   ownSun: 0
 --- !u!114 &889511557
 MonoBehaviour:
@@ -52166,6 +52167,7 @@ MonoBehaviour:
   ambientIntensity: 1
   clearToSky: 1
   sky: 1
+  glow: 0
   ownSun: 0
 --- !u!114 &889511558
 MonoBehaviour:

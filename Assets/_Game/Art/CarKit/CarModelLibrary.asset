@@ -67,6 +67,7 @@ MonoBehaviour:
       engineRecording: buzzy
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 1
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.04871154}
     hullSize: {x: 1.8000004, y: 0.7, z: 4.5624905}
@@ -132,6 +133,7 @@ MonoBehaviour:
       engineRecording: sport
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 1
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.012499809}
     hullSize: {x: 1.8800004, y: 0.7, z: 4.295}
@@ -197,6 +199,7 @@ MonoBehaviour:
       engineRecording: hatchback-sports
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 1
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.067545414}
     hullSize: {x: 1.7700003, y: 0.7, z: 3.8550107}
@@ -262,6 +265,7 @@ MonoBehaviour:
       engineRecording: race
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 1
     ownChassis: 1
     hullCenter: {x: 0.00000017881393, y: 0.65, z: 0.13750005}
     hullSize: {x: 1.7087387, y: 0.7, z: 4.013548}
@@ -327,6 +331,7 @@ MonoBehaviour:
       engineRecording: 
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 1
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.0039155483}
     hullSize: {x: 1.7680447, y: 0.7, z: 4.0599546}
@@ -392,6 +397,7 @@ MonoBehaviour:
       engineRecording: suv
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 1
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.12006712}
     hullSize: {x: 1.9800005, y: 0.7, z: 4.8493843}
@@ -457,6 +463,7 @@ MonoBehaviour:
       engineRecording: truck
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 1
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.15549994}
     hullSize: {x: 1.8600004, y: 0.7, z: 5.0790005}
@@ -522,6 +529,7 @@ MonoBehaviour:
       engineRecording: van
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 1
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.029999971}
     hullSize: {x: 2.0000005, y: 0.7, z: 4.8}
@@ -587,6 +595,7 @@ MonoBehaviour:
       engineRecording: fiat-126p-mavi
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.04400003}
     hullSize: {x: 1.3400002, y: 0.7, z: 2.632}
@@ -652,6 +661,7 @@ MonoBehaviour:
       engineRecording: v8
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.072463036}
     hullSize: {x: 1.8839357, y: 0.7, z: 4.8073034}
@@ -717,6 +727,7 @@ MonoBehaviour:
       engineRecording: dodge-charger-1969
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.13362956}
     hullSize: {x: 2.1052928, y: 0.7, z: 5.1558704}
@@ -782,6 +793,7 @@ MonoBehaviour:
       engineRecording: mercedes-w124
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.11599994}
     hullSize: {x: 1.6960003, y: 0.7, z: 4.5680003}
@@ -847,6 +859,7 @@ MonoBehaviour:
       engineRecording: lada-niva
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.002499938}
     hullSize: {x: 1.6200004, y: 0.7, z: 3.5440001}
@@ -912,6 +925,7 @@ MonoBehaviour:
       engineRecording: v10
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.13149989}
     hullSize: {x: 1.7939893, y: 0.7, z: 3.9869998}
@@ -977,6 +991,7 @@ MonoBehaviour:
       engineRecording: standard
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.06899941}
     hullSize: {x: 1.6100003, y: 0.7, z: 3.721999}
@@ -1042,6 +1057,7 @@ MonoBehaviour:
       engineRecording: diesel
     ownMaterials: 1
     paintMaterial: CarPaint
+    ledLamps: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.099999905}
     hullSize: {x: 1.7600003, y: 0.7, z: 4.2090006}

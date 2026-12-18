@@ -289,9 +289,10 @@ namespace CarParty.EditorTools
             grade.contrast.Override(PartyAtmosphere.BaseContrast);
             grade.saturation.Override(PartyAtmosphere.BaseSaturation);
             var bloom = profile.Add<Bloom>(true);
-            bloom.threshold.Override(PartyAtmosphere.BloomThreshold);
-            bloom.intensity.Override(PartyAtmosphere.BloomIntensity);
-            bloom.scatter.Override(PartyAtmosphere.BloomScatter);
+            float glow = so.FindProperty("glow").floatValue;
+            bloom.threshold.Override(Mathf.Lerp(PartyAtmosphere.BloomThreshold, PartyAtmosphere.NightBloomThreshold, glow));
+            bloom.intensity.Override(Mathf.Lerp(PartyAtmosphere.BloomIntensity, PartyAtmosphere.NightBloomIntensity, glow));
+            bloom.scatter.Override(Mathf.Lerp(PartyAtmosphere.BloomScatter, PartyAtmosphere.NightBloomScatter, glow));
             bloom.clamp.Override(PartyAtmosphere.BloomClamp);
             bloom.highQualityFiltering.Override(true);
             var vignette = profile.Add<Vignette>(true);

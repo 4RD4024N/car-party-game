@@ -77,6 +77,7 @@ namespace CarParty.Cars
         InputAction rightSignal;
         InputAction hazards;
         bool headlightsOn;
+        bool lampsDue, litByItself;
         CarTurnSignal signal;
         readonly Controls.PedalCurve gasPedal = new(false), brakePedal = new(true);
         bool pedalKeys = true;
@@ -133,7 +134,18 @@ namespace CarParty.Cars
             {
                 // keys: a press toggles the lights; pad: a tap of d-pad up (held, it opens the emote wheel)
                 bool keyLights = headlightsAction.WasPressedThisFrame() && !(headlightsAction.activeControl?.device is Gamepad);
-                if (keyLights || Controls.PadInput.UpTapped) headlightsOn = !headlightsOn;
+                // a dark map turns them on once; the driver's own switch has the last word
+                if (CarLightBudget.LampsDue != lampsDue)
+                {
+                    lampsDue = !lampsDue;
+                    if (lampsDue && !headlightsOn) headlightsOn = litByItself = true;
+                    else if (!lampsDue && litByItself) headlightsOn = litByItself = false;
+                }
+                if (keyLights || Controls.PadInput.UpTapped)
+                {
+                    headlightsOn = !headlightsOn;
+                    litByItself = false;
+                }
                 if (leftSignal.WasPressedThisFrame())
                     signal = signal == CarTurnSignal.Left ? CarTurnSignal.Off : CarTurnSignal.Left;
                 if (rightSignal.WasPressedThisFrame())

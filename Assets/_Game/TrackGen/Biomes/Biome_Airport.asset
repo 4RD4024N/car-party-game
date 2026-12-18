@@ -113,7 +113,7 @@ MonoBehaviour:
       realLights: 20
       lampAt: {x: 26, y: 0.9}
       colour: {r: 1, g: 0.9, b: 0.74, a: 1}
-      intensity: 900
+      intensity: 1500
       range: 80
       spotAngle: 82
     pit:
@@ -222,3 +222,4 @@ MonoBehaviour:
       ambientEquator: {r: 0.32, g: 0.36, b: 0.48, a: 1}
       ambientGround: {r: 0.2, g: 0.21, b: 0.26, a: 1}
       ambientIntensity: 1
+      glow: 0

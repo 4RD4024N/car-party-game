@@ -325,6 +325,9 @@ dışa aktarılmaz.
 | `compare_fbx.py` | Bir arabanın eski ve yeni FBX'inde oyunun ölçtüklerini yan yana yazar (sınır kutusu, çarpışma dış hattı, teker yerleri, lambalar) |
 | `preview_sheet.py` | FBX / .blend dosyalarından tek sayfalık önizleme çıkarır; oyundaki gibi arka yüzleri çizmez, ters dönmüş bir yüz delik olarak görünür |
 
+**Lamba türü:** yeni araba eklerken farı LED ise dosya adını `PrototypeBuilder.LedModels`'e yaz (`CarModelLibrary.ledLamps`). LED anında yanar ve
+söner; listede olmayan araba halojendir, filamanı ısınır ve soğur (far, stop, sinyal, geri vites). Işığın rengi ikisinde aynıdır (`CarLights.White`).
+
 On arabanın gövdesi `carskin.py` ile kurulur; kuruluş sırası her betikte aynıdır:
 
 1. **Tasarım eğrileri**: üstten görünüş hattı (`Guide`), bu hat boyunca süpürülen kesit tabloları (`Side`: marşpiyel,

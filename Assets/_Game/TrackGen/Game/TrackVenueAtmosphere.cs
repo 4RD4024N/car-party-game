@@ -23,7 +23,7 @@ namespace CarParty.TrackGen.Game
             atmosphere.Configure(air.sunAngles, air.sunColour, air.sunIntensity, air.fogColour, air.fogDensity, air.skyColour,
                 air.ambientSky, air.ambientEquator, air.ambientGround, air.ambientIntensity);
             // the whole land: a lap and its surroundings can be a couple of kilometres across
-            atmosphere.Within(4000f).ClearToSky();
+            atmosphere.Within(4000f).ClearToSky().Glow(air.glow);
             if (System.Enum.TryParse(air.sky.ToString(), out SkyStyle style)) atmosphere.Sky(style);
         }
     }

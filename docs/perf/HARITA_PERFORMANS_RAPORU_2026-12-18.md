@@ -266,6 +266,26 @@ inerse uzak ağaç çizimleri yarıya iner.
   editörde ölçülmedi.
 - Işıksız küçük projektörler Airport, Port, Rize, Desert, lobi ve Bomb Fişekhane'de prefab'a geçti. Rize, Desert ve lobi gündüz olduğundan sönük durur.
 
+## 12. Gece ışığı ve projektör gölgesi
+
+- Marina ve Drift Port gecesi: ay 0,58 → 0,32, ortam ışığı yarıya yakın, projektörler 1500 → 2800 / 3600, gece parlaması 0,4 → 0,8. Airport akşamı: 900 → 1500.
+- Projektör gölgesi en yakın 1 / 2 / 4 lambadan (gölge ayarı orta / yüksek / ultra; düşük ve kapalıda yok). Üç gölgeli denemede ek gölge çizimi üst
+  sınırı bakış başına Port 185-270, Marina 106-290, Airport 45-131'di (LOD ve çizim birleştirme sayılmadan); yüksek ayar ikiye indirildi. GPU süresi ölçülmedi.
+
+## 13. Araba ışıkları
+
+Önceden farı açık her arabanın iki farı da gölge düşürüyordu (8 araba: 16 gölge haritası). Gerçek ışıkları artık `CarLightBudget` paylaştırır; önce
+takip edilen araba, sonra kameranın gördüğü en yakınlar:
+
+| ayar | düşük | orta | yüksek | ultra |
+|---|---|---|---|---|
+| Detay: yolu aydınlatan araba | 2 | 3 | 5 | 8 |
+| Gölge: farı gölge düşüren araba | 0 | 1 | 2 | 3 |
+
+- Takip edilen arabanın yüksek ve ultrada iki ayrı farı olur, ötekilerin iki farı tek ışıktır. Bütçe dışındaki arabanın camı, parlaması ve huzmesi yine görünür.
+- Gündüz far gölgesi çizilmez. Işığın biçimi `HeadlightCookie`'den (kısa far maskesi). 55 shader'a `_LIGHT_COOKIES` eklendi: varyant sayısı arttığı için
+  ilk build uzar. Oyunda süre ölçülmedi.
+
 ## Önerilen sıra
 
 1. ~~Savaş Jungle ve Military bitkileri (1a)~~: yapıldı (7. bölüm).

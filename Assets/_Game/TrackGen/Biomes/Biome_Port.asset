@@ -172,10 +172,10 @@ MonoBehaviour:
       bothSides: 0
       realLights: 18
       lampAt: {x: 26, y: 0.9}
-      colour: {r: 1, g: 0.87, b: 0.68, a: 1}
-      intensity: 1500
+      colour: {r: 1, g: 0.82, b: 0.58, a: 1}
+      intensity: 3600
       range: 80
-      spotAngle: 82
+      spotAngle: 100
     pit:
       garage: {fileID: 6584690107667689632, guid: d44dc98c4663947a28cb8a53985a2cf9, type: 3}
       garageEnd: {fileID: 8332754249758289106, guid: 6aa6b293758c34a4892a2177d695f0df, type: 3}
@@ -284,3 +284,4 @@ MonoBehaviour:
       ambientEquator: {r: 0.32, g: 0.36, b: 0.48, a: 1}
       ambientGround: {r: 0.2, g: 0.21, b: 0.26, a: 1}
       ambientIntensity: 1
+      glow: 0

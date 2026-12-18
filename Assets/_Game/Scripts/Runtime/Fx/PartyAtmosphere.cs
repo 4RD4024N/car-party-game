@@ -32,6 +32,8 @@ namespace CarParty.Fx
         static readonly int StarsId = Shader.PropertyToID("_Stars");
 
         public const float BloomThreshold = 1.1f, BloomIntensity = 0.4f, BloomScatter = 0.6f, BloomClamp = 8f;
+        /// <summary>Bloom of a floodlit night (<see cref="DriftAtmosphere.Glow"/> 1): the lamps stand out of the dark.</summary>
+        public const float NightBloomThreshold = 1f, NightBloomIntensity = 0.8f, NightBloomScatter = 0.7f;
         public const float BaseExposure = 0.05f, BaseContrast = 5f, BaseSaturation = 15f, BaseVignette = 0.1f;
 
         static SkyLook mapLook = MapSky.Build(MapSky.Lobby), shownLook = mapLook, refreshedLook = mapLook;

@@ -446,7 +446,11 @@ namespace CarParty.Players
             }
             car.SetInput(throttle, steer, handbrake, current.Boost, current.Burnout);
             if (!lights) lights = GetComponent<CarLights>();
-            if (lights) lights.ApplyState(current);
+            if (lights)
+            {
+                lights.AutoHeadlights = IsBot;
+                lights.ApplyState(current);
+            }
             car.SetProxyBoosting(IsBoosting && InputEnabled);
             car.SetProxyMuffled(current.Muffle);
             if (!IsOwner) car.SetProxyDrivetrain(net.Drivetrain.Value);

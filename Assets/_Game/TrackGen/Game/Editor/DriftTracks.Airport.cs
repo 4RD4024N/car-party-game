@@ -92,7 +92,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                 venue.floodlights.spacing = 80f;
                 venue.floodlights.bothSides = false;
                 venue.floodlights.realLights = 20;
-                venue.floodlights.intensity = 900f;
+                venue.floodlights.intensity = 1500f;
                 venue.floodlights.range = 80f;
                 venue.floodlights.spotAngle = 82f;
                 venue.floodlights.colour = new Color(1f, 0.9f, 0.74f);
@@ -123,7 +123,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                 air.Configure(new Vector3(11f, 58f, 0f), new Color(1f, 0.62f, 0.46f), 0.72f,
                     new Color(0.6f, 0.47f, 0.5f), 0.0009f, new Color(0.28f, 0.36f, 0.56f), new Color(0.36f, 0.44f, 0.62f),
                     new Color(0.56f, 0.5f, 0.52f), new Color(0.25f, 0.26f, 0.32f), 1f);
-                air.ClearToSky().Sky(SkyStyle.Dusk).Within(1000f);
+                air.ClearToSky().Sky(SkyStyle.Dusk).Within(1000f).Glow(0.6f);
             }
 
             public override void Look(TrackGenerator generator)

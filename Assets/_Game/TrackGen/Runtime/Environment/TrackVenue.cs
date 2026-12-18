@@ -35,7 +35,7 @@ namespace CarParty.TrackGen
         public Vector2 lampAt = new(26f, 0.9f);
         public Color colour = new(1f, 0.94f, 0.82f);
         [Tooltip("From 26 m up it takes hundreds to reach the road.")]
-        [Range(0f, 3000f)] public float intensity = 900f;
+        [Range(0f, 6000f)] public float intensity = 900f;
         [Range(20f, 250f)] public float range = 90f;
         [Range(20f, 160f)] public float spotAngle = 95f;
     }
@@ -182,6 +182,8 @@ namespace CarParty.TrackGen
         public Color ambientEquator = new(0.75f, 0.5f, 0.42f);
         public Color ambientGround = new(0.24f, 0.2f, 0.22f);
         [Range(0f, 2f)] public float ambientIntensity = 1f;
+        [Tooltip("Lamps bloom this much over the everyday measure: a floodlit night.")]
+        [Range(0f, 1f)] public float glow;
     }
 
     /// <summary>

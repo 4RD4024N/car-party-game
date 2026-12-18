@@ -57053,6 +57053,7 @@ MonoBehaviour:
   ambientIntensity: 1
   clearToSky: 1
   sky: 3
+  glow: 0.6
   ownSun: 0
 --- !u!114 &1769714003
 MonoBehaviour:

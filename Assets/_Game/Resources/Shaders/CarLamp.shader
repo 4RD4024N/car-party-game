@@ -86,7 +86,9 @@ Shader "CarParty/Car Lamp"
                 float level = lerp(clear, moulded, saturate(_Lens));
                 half3 light = _BaseColor.rgb * level;
                 half strength = max(_BaseColor.r, max(_BaseColor.g, _BaseColor.b));
-                light = lerp(light, strength.xxx * level, lerp(bulb, glow, saturate(_Lens)) * 0.3);
+                // a coloured lens keeps its colour however bright: only a faint pale middle
+                half pale = lerp(strength, min(strength, 1.0), saturate(_Lens));
+                light = lerp(light, pale.xxx * level, lerp(bulb, glow, saturate(_Lens)) * 0.3);
                 light *= ComputeFogIntensity(v.fog);
 
                 half3 shard = 0;

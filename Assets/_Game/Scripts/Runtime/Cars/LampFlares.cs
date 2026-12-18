@@ -9,12 +9,13 @@ namespace CarParty.Cars
         const float NearFade = 3f;      // m: closer than this it fades (it would fill the screen)
         const float Base = 0.55f, Far = 1.6f, FarAt = 70f;   // glow size (m) near and at FarAt, so it still shows far off
 
-        static readonly int StrengthId = Shader.PropertyToID("_Strength"), SizeId = Shader.PropertyToID("_Size");
+        static readonly int StrengthId = Shader.PropertyToID("_Strength"), SizeId = Shader.PropertyToID("_Size"), ColorId = Shader.PropertyToID("_Color");
         static Material material;
         static Mesh quad;
         static bool missing;
 
         readonly Transform car;
+        readonly float end;
         readonly MeshRenderer[] glows;
         readonly float[] shown;
         readonly MaterialPropertyBlock block = new();
@@ -27,26 +28,22 @@ namespace CarParty.Cars
             missing = false;
         }
 
-        public static LampFlares Make(Transform car, Transform parent, Renderer[] lamps)
-        {
-            if (!Prepare() || lamps == null) return null;
-            return new LampFlares(car, parent, lamps);
-        }
+        /// <summary>Glows for lamps given by place (Drive), in their colour, seen from the
+        /// end the lamps look to: 1 ahead, -1 behind.</summary>
+        public static LampFlares Make(Transform car, Transform parent, int count, Color colour, float facing) =>
+            Prepare() ? new LampFlares(car, parent, count, colour, facing) : null;
 
-        LampFlares(Transform car, Transform parent, Renderer[] lamps)
+        LampFlares(Transform car, Transform parent, int count, Color colour, float facing)
         {
             this.car = car;
-            glows = new MeshRenderer[lamps.Length];
-            shown = new float[lamps.Length];
-            for (int i = 0; i < lamps.Length; i++)
+            end = facing;
+            block.SetColor(ColorId, colour);
+            glows = new MeshRenderer[count];
+            shown = new float[count];
+            for (int i = 0; i < count; i++)
             {
-                if (!lamps[i]) continue;
                 var go = new GameObject("LampFlare");
                 go.transform.SetParent(parent, false);
-                var filter = lamps[i].GetComponent<MeshFilter>();
-                go.transform.position = filter && filter.sharedMesh
-                    ? lamps[i].transform.TransformPoint(filter.sharedMesh.bounds.center)
-                    : lamps[i].transform.position;
                 go.AddComponent<MeshFilter>().sharedMesh = quad;
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = material;
@@ -57,10 +54,20 @@ namespace CarParty.Cars
             }
         }
 
-        /// <summary>Per frame: lamp i lit or not, at <paramref name="level"/> of its full glow.</summary>
-        public void Drive(int i, bool lit, float level)
+        public void Off()
+        {
+            for (int i = 0; i < glows.Length; i++)
+            {
+                shown[i] = 0f;
+                if (glows[i]) glows[i].enabled = false;
+            }
+        }
+
+        /// <summary>Per frame: lamp i, at this place of the glows' parent, lit or not, at <paramref name="level"/> of its full glow.</summary>
+        public void Drive(int i, Vector3 at, bool lit, float level)
         {
             if (i < 0 || i >= glows.Length || !glows[i]) return;
+            glows[i].transform.localPosition = at;
             var cam = Camera.main;
             float want = 0f;
             float distance = 0f;
@@ -68,7 +75,7 @@ namespace CarParty.Cars
             {
                 Vector3 toCamera = cam.transform.position - glows[i].transform.position;
                 distance = toCamera.magnitude;
-                float facing = distance > 1e-3f ? Vector3.Dot(car.forward, toCamera / distance) : 0f;
+                float facing = distance > 1e-3f ? Vector3.Dot(car.forward * end, toCamera / distance) : 0f;
                 float near = Mathf.Clamp01((distance - 1f) / NearFade);
                 want = Smooth(0.25f, 0.9f, facing) * near * Darkness() * level;
             }
@@ -79,12 +86,6 @@ namespace CarParty.Cars
             block.SetFloat(StrengthId, shown[i] * 1.4f);
             block.SetFloat(SizeId, Mathf.Lerp(Base, Far, Mathf.Clamp01(distance / FarAt)));
             glows[i].SetPropertyBlock(block);
-        }
-
-        public void Destroy()
-        {
-            foreach (var glow in glows)
-                if (glow) Object.Destroy(glow.gameObject);
         }
 
         // a glow is a night thing: none in daylight

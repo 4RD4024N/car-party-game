@@ -38,6 +38,9 @@ namespace CarParty.EditorTools
             ("mitsubishi-l300", "L300"),
         };
 
+        // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
+        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van" };
+
         static List<(string file, string name)> AllCarModels()
         {
             var all = CarModels.ToList();
@@ -691,6 +694,7 @@ namespace CarParty.EditorTools
                     model = asset,
                     selectable = !ModeOnlyModels.Contains(file),
                     lampRig = lampRig,
+                    ledLamps = LedModels.Contains(file),
                     paintMaterial = foreign != null ? foreign.paint : CarVisuals.DefaultPaintMaterial,
                     localPosition = position,
                     localRotation = rotation,

@@ -36,6 +36,9 @@ namespace CarParty.Cars
             [Tooltip("With ownMaterials: the model's materials whose name starts with this are painted in the player's colour.")]
             public string paintMaterial = CarVisuals.DefaultPaintMaterial;
 
+            [Tooltip("Modern lamps: on and off at once. Off: halogen bulbs, whose filaments take a moment to heat and to cool.")]
+            public bool ledLamps;
+
             [Header("Own chassis (realistic models, at their real size)")]
             [Tooltip("The car's physics take this model's own size: hull, wheel positions and wheel size below. " +
                      "Off: the shared car's (the Kenney models are fitted onto it).")]

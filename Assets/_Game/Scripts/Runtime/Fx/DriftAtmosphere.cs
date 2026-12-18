@@ -22,6 +22,8 @@ namespace CarParty.Fx
         [SerializeField] bool clearToSky;
         [Tooltip("The kind of sky over this map. Auto: read from the light above (or named for the scene, see MapSky).")]
         [SerializeField] SkyStyle sky = SkyStyle.Auto;
+        [Tooltip("Lamps bloom this much over the everyday measure: a floodlit night.")]
+        [Range(0f, 1f)] [SerializeField] float glow;
         [Tooltip("The map builds its own sun (a disc, a striped retro sun): the sky draws none over it.")]
         [SerializeField] bool ownSun;
 
@@ -38,6 +40,19 @@ namespace CarParty.Fx
             sky = style;
             return this;
         }
+
+        /// <summary>Lamps bloom this much (0..1) over the everyday measure.</summary>
+        public DriftAtmosphere Glow(float amount)
+        {
+            glow = amount;
+            return this;
+        }
+
+        /// <summary>The glow of the map the camera is in now (<see cref="ModeGrading"/>'s bloom).</summary>
+        public static float GlowShown { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetGlow() => GlowShown = 0f;
 
         /// <summary>The map builds its own sun: the sky draws no disc over it.</summary>
         public DriftAtmosphere OwnSun()
@@ -135,6 +150,7 @@ namespace CarParty.Fx
 
         void Apply()
         {
+            GlowShown = glow;
             var rotation = Quaternion.Euler(sunAngles);
             bool lit = false; // the first one still there: another map's scene going away may take its sun with it
             for (int i = 0; i < suns.Count; i++)
@@ -164,6 +180,7 @@ namespace CarParty.Fx
         void Restore()
         {
             applied = false;
+            GlowShown = 0f;
             foreach (var (light, intensity, color, rotation) in suns)
             {
                 if (!light) continue;

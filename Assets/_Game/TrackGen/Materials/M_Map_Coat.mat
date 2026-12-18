@@ -27,7 +27,7 @@ Material:
     m_Floats:
     - _DetailFar: 40
     - _GlowDay: 0.12
-    - _GlowNight: 1
+    - _GlowNight: 2.2
     - _Mottle: 0.05
     - _Wear: 0.12
     m_Colors: []

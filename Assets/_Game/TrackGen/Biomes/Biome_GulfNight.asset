@@ -100,8 +100,8 @@ MonoBehaviour:
       bothSides: 1
       realLights: 31
       lampAt: {x: 26, y: 0.9}
-      colour: {r: 1, g: 0.94, b: 0.82, a: 1}
-      intensity: 1500
+      colour: {r: 1, g: 0.86, b: 0.66, a: 1}
+      intensity: 2800
       range: 85
       spotAngle: 95
     pit:
@@ -202,12 +202,13 @@ MonoBehaviour:
       enabled: 1
       sky: 4
       sunAngles: {x: 42, y: -60, z: 0}
-      sunColour: {r: 0.72, g: 0.8, b: 1, a: 1}
-      sunIntensity: 0.58
-      fogColour: {r: 0.2, g: 0.25, b: 0.36, a: 1}
+      sunColour: {r: 0.55, g: 0.68, b: 1, a: 1}
+      sunIntensity: 0.32
+      fogColour: {r: 0.13, g: 0.15, b: 0.28, a: 1}
       fogDensity: 0.0011
-      skyColour: {r: 0.16, g: 0.22, b: 0.36, a: 1}
-      ambientSky: {r: 0.36, g: 0.42, b: 0.6, a: 1}
-      ambientEquator: {r: 0.32, g: 0.36, b: 0.48, a: 1}
-      ambientGround: {r: 0.2, g: 0.21, b: 0.26, a: 1}
+      skyColour: {r: 0.04, g: 0.07, b: 0.17, a: 1}
+      ambientSky: {r: 0.15, g: 0.2, b: 0.36, a: 1}
+      ambientEquator: {r: 0.14, g: 0.165, b: 0.26, a: 1}
+      ambientGround: {r: 0.08, g: 0.09, b: 0.13, a: 1}
       ambientIntensity: 1
+      glow: 1

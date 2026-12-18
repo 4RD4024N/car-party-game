@@ -1,0 +1,121 @@
+using System.Collections.Generic;
+using CarParty.Core;
+using CarParty.Cameras;
+using CarParty.Fx;
+using UnityEngine;
+
+namespace CarParty.Cars
+{
+    /// <summary>What a car's lamps may light this frame (the lenses and their glow always show).</summary>
+    public struct CarLightGrant
+    {
+        public bool lit;        // real light on the road, before and behind the car
+        public bool pair;       // a light for each headlamp rather than one for both
+        public bool shadows;
+    }
+
+    /// <summary>
+    /// Shares the real lights among the cars of every player and bot: the followed car first, then the ones nearest what the
+    /// camera sees. How many is read off the graphics options: Detail gives the lights, Shadows those that cast.
+    /// </summary>
+    public static class CarLightBudget
+    {
+        // by GraphicsOptions.Detail (low, medium, high, ultra): cars whose lamps light the road
+        static readonly int[] LitCars = { 2, 3, 5, 8 };
+        // by GraphicsOptions.Shadows (off, low, medium, high, ultra): cars whose headlights cast shadows
+        static readonly int[] ShadowCars = { 0, 0, 1, 2, 3 };
+        const float Reach = 95f;
+
+        static readonly List<CarLights> cars = new();
+        static readonly Dictionary<CarLights, CarLightGrant> grants = new();
+        static readonly List<(CarLights car, float score)> order = new();
+        static ChaseCamera chase;
+        static float nextPick;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            cars.Clear();
+            grants.Clear();
+            chase = null;
+            nextPick = 0f;
+        }
+
+        internal static void Join(CarLights car)
+        {
+            if (!cars.Contains(car)) cars.Add(car);
+            nextPick = 0f;
+        }
+
+        internal static void Leave(CarLights car)
+        {
+            cars.Remove(car);
+            grants.Remove(car);
+        }
+
+        internal static CarLightGrant Of(CarLights car)
+        {
+            if (Time.unscaledTime >= nextPick) Pick();
+            return grants.TryGetValue(car, out var grant) ? grant : default;
+        }
+
+        static void Pick()
+        {
+            nextPick = Time.unscaledTime + 0.15f;
+            var cam = Camera.main;
+            if (!chase) chase = Object.FindAnyObjectByType<ChaseCamera>();
+            var followed = chase ? chase.Target : null;
+            order.Clear();
+            foreach (var car in cars)
+            {
+                if (!car || !car.WantsLight) continue;
+                float score = 0f;
+                if (cam && car.transform != followed)
+                {
+                    Vector3 to = car.transform.position - cam.transform.position;
+                    float distance = to.magnitude;
+                    if (distance > Reach) continue;
+                    // a car well behind the camera lights little that shows
+                    bool behind = Vector3.Dot(to, cam.transform.forward) < -12f;
+                    score = 1f + distance * (behind ? 3f : 1f);
+                    if (grants.TryGetValue(car, out var had) && had.lit) score *= 0.85f;
+                }
+                order.Add((car, score));
+            }
+            order.Sort((a, b) => a.score.CompareTo(b.score));
+            int detail = Mathf.Clamp(GraphicsOptions.Detail.Index, 0, LitCars.Length - 1);
+            Share(order.Count, LitCars[detail], ShadowCars[Mathf.Clamp(GraphicsOptions.Shadows.Index, 0, ShadowCars.Length - 1)], detail, CarLights.Beam.torch);
+        }
+
+        static void Share(int count, int lit, int shadowed, int detail, bool torch)
+        {
+            // the night hunt's torches must not shine through a wall at whoever hides behind it: each one lit casts
+            if (torch && GraphicsOptions.Shadows.Value > 0f) lit = shadowed = Mathf.Min(lit, 4);
+            grants.Clear();
+            for (int i = 0; i < count; i++)
+                grants[order[i].car] = GrantAt(i, lit, shadowed, detail);
+        }
+
+        /// <summary>What the car at this place in the order gets.</summary>
+        public static CarLightGrant GrantAt(int place, int lit, int shadowed, int detail) => new()
+        {
+            lit = place < lit,
+            shadows = place < Mathf.Min(lit, shadowed),
+            pair = place == 0 && detail >= 2,
+        };
+
+        /// <summary>How much the car's lamps stand out at this hour: 1 at night, little by day.</summary>
+        public static float Darkness => CarLights.Beam.torch ? 1f : MapLook.Style switch
+        {
+            SkyStyle.Night => 1f,
+            SkyStyle.Dusk => 0.75f,
+            SkyStyle.Indoor or SkyStyle.Space or SkyStyle.Underwater => 0.6f,
+            SkyStyle.GoldenHour or SkyStyle.Overcast => 0.35f,
+            _ => 0.12f,
+        };
+
+        /// <summary>Street lamps would be on: bots drive with their lights, a player's come on by themselves. Not in the modes
+        /// that hide cars by their lamps.</summary>
+        public static bool LampsDue => (MapLook.Style is SkyStyle.Night or SkyStyle.Dusk) && !CarLights.Beam.torch && CarLights.TailLights;
+    }
+}

@@ -346,7 +346,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             {
                 camera.transform.position = Centre + from;
                 camera.transform.LookAt(Centre + at);
-                foreach (var flood in Object.FindObjectsByType<TrackFloodlight>(FindObjectsSortMode.None))
+                foreach (var flood in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<TrackFloodlight>())) // Find skips what is generated
                     if (flood.enabled) flood.Show(TrackFloodlight.Darkness(sun.color, sun.intensity), Vector3.Distance(camera.transform.position, flood.transform.position));
                 camera.targetTexture = rt;
                 camera.Render();

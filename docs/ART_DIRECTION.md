@@ -107,6 +107,7 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 | Gündüz | 45-50° yükseklik, sıcak beyaz, 1,6 | Varsayılan. Gölge net, gökyüzü mavi |
 | Akşam | 18-20°, şeftali, 1,3 | Ortam ışığı mavimsi kalır; her şeyi pembeye boyamaz |
 | Gece | 42°, soluk mavi, 0,55-0,6 | Zemin ve arabalar seçilir; simsiyah bölge kalmaz |
+| Projektörlü gece (Marina, Drift Port) | 42°, mavi, ~0,32 | Işığı projektör verir: ay ve ortam düşük ve mavi, lamba sıcak; havuzlar birbirine değer, yol seçilir. `DriftAtmosphere.Glow(1)` |
 
 Bunlar başlangıç değerleridir. Karanlığı oynanışın parçası olan modlar (gece avı) ve temalı haritalar kendi ışığını kullanır.
 

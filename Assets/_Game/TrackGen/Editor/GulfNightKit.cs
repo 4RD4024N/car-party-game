@@ -459,7 +459,8 @@ namespace CarParty.TrackGen.EditorTools
             venue.floodlights.mast = FloodlightKit.Mast;
             // every other mast of a lap lights its road; from 26 m up that takes this much
             venue.floodlights.realLights = 31;
-            venue.floodlights.intensity = 1500f;
+            venue.floodlights.intensity = 2800f;
+            venue.floodlights.colour = new Color(1f, 0.86f, 0.66f);
             venue.floodlights.range = 85f;
             venue.pit.garage = Coated("GV_PitGarage");
             venue.pit.garageEnd = Coated("GV_PitEnd");
@@ -558,15 +559,17 @@ namespace CarParty.TrackGen.EditorTools
             a.enabled = true;
             a.sky = VenueSky.Night;
             a.sunAngles = new Vector3(42f, -60f, 0f);
-            a.sunColour = new Color(0.72f, 0.8f, 1f);
-            a.sunIntensity = 0.58f;
-            a.fogColour = new Color(0.2f, 0.25f, 0.36f);
+            // the floodlights light the lap: the moon and the sky stay low and blue, or their pools and shadows drown
+            a.sunColour = new Color(0.55f, 0.68f, 1f);
+            a.sunIntensity = 0.32f;
+            a.fogColour = new Color(0.13f, 0.15f, 0.28f);
             a.fogDensity = 0.0011f;
-            a.skyColour = new Color(0.16f, 0.22f, 0.36f);
-            a.ambientSky = new Color(0.36f, 0.42f, 0.6f);
-            a.ambientEquator = new Color(0.32f, 0.36f, 0.48f);
-            a.ambientGround = new Color(0.2f, 0.21f, 0.26f);
+            a.skyColour = new Color(0.04f, 0.07f, 0.17f);
+            a.ambientSky = new Color(0.15f, 0.2f, 0.36f);
+            a.ambientEquator = new Color(0.14f, 0.165f, 0.26f);
+            a.ambientGround = new Color(0.08f, 0.09f, 0.13f);
             a.ambientIntensity = 1f;
+            a.glow = 1f;
         }
 
         // the race tracks' own materials (TrackGen/Materials/Race), shared with Meadow
@@ -671,7 +674,7 @@ namespace CarParty.TrackGen.EditorTools
 
             material.SetColor("_BaseColor", new Color(0.03f, 0.1f, 0.13f, 1f));
             material.SetColor("_ShallowColor", new Color(0.1f, 0.3f, 0.3f, 1f));
-            material.SetColor("_HorizonGlow", new Color(0.35f, 0.45f, 0.65f, 1f)); // night: pale blue, not dusk peach
+            material.SetColor("_HorizonGlow", new Color(0.17f, 0.22f, 0.33f, 1f)); // night: pale blue, not dusk peach
             material.SetColor("_FoamColor", new Color(0.8f, 0.82f, 0.8f, 1f));
             material.SetFloat("_DepthFade", 3f);
             material.SetFloat("_Clarity", 1.2f);

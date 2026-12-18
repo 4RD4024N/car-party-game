@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CarParty.TrackGen
@@ -5,11 +6,20 @@ namespace CarParty.TrackGen
     /// <summary>
     /// A floodlight's lamp: on when the map's sun is weak (the measure the windows and the lamp faces' shader use, so all come
     /// on together) and while the camera is near enough for its pool of light to matter. The lamp face needs nothing.
+    /// The few nearest the camera cast shadows; one that joins or leaves them fades its shadow, so none pops.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class TrackFloodlight : MonoBehaviour
     {
         const float Step = 0.2f;
+        const float ShadowDark = 0.9f, ShadowFade = 0.6f;
+
+        /// <summary>How many floodlights cast shadows at once: each one draws what stands round it again.</summary>
+        public static int ShadowLamps = 2;
+
+        static readonly List<TrackFloodlight> all = new();
+        static readonly List<TrackFloodlight> nearest = new();
+        static float nextPick;
 
         [SerializeField] Light lamp;
         [Tooltip("As bright as this at night (at the prefab's own size; a larger copy reaches further).")]
@@ -21,7 +31,8 @@ namespace CarParty.TrackGen
         static Light sun;
         static float nextSun, night;
         static int nightFrame = -1;
-        float next;
+        float next, reach;
+        bool casts;
 
         public Light Lamp => lamp;
 
@@ -40,14 +51,62 @@ namespace CarParty.TrackGen
             enabled = false;
         }
 
-        void OnEnable() => next = Time.unscaledTime + Random.value * Step;
+        void OnEnable()
+        {
+            all.Add(this);
+            next = Time.unscaledTime + Random.value * Step;
+        }
+
+        void OnDisable() => all.Remove(this);
 
         void Update()
         {
+            FadeShadow(Time.unscaledDeltaTime / ShadowFade);
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + Step;
             var camera = Camera.main;
             Show(Night(), camera ? Vector3.Distance(camera.transform.position, transform.position) : 0f);
+            if (camera && Time.unscaledTime >= nextPick)
+            {
+                nextPick = Time.unscaledTime + Step;
+                PickShadows(all, camera.transform);
+            }
+        }
+
+        /// <summary>The lamps whose light falls nearest what the camera looks at cast shadows from now on.</summary>
+        public static void PickShadows(IReadOnlyList<TrackFloodlight> lamps, Transform camera)
+        {
+            // the car is a few metres ahead of the camera
+            var at = camera.position + camera.forward * 10f;
+            nearest.Clear();
+            for (int i = 0; i < lamps.Count; i++)
+            {
+                var flood = lamps[i];
+                if (!flood || !flood.lamp) continue;
+                float far = Vector3.Distance(flood.lamp.transform.position, at) / Mathf.Max(1f, flood.lamp.range);
+                // one that casts already keeps its place over an equal one
+                flood.reach = flood.casts ? far * 0.85f : far;
+                flood.casts = false;
+                if (!flood.lamp.enabled || far > 1.2f || ShadowLamps <= 0) continue;
+                int place = nearest.Count;
+                while (place > 0 && nearest[place - 1].reach > flood.reach) place--;
+                if (place >= ShadowLamps) continue;
+                nearest.Insert(place, flood);
+                if (nearest.Count > ShadowLamps) nearest.RemoveAt(ShadowLamps);
+            }
+            foreach (var flood in nearest) flood.casts = true;
+        }
+
+        /// <summary>The shadow's darkness moved this share of the way to what it should be.</summary>
+        public void FadeShadow(float share)
+        {
+            if (!lamp) return;
+            bool has = lamp.shadows != LightShadows.None;
+            if (!casts && !has) return;
+            float dark = Mathf.MoveTowards(has ? lamp.shadowStrength : 0f, casts ? ShadowDark : 0f, share * ShadowDark);
+            lamp.shadowStrength = dark;
+            var wanted = casts || dark > 0f ? LightShadows.Soft : LightShadows.None;
+            if (lamp.shadows != wanted) lamp.shadows = wanted;
         }
 
         /// <summary>The lamp as it is at this much night (0..1) seen from this far (m).</summary>
