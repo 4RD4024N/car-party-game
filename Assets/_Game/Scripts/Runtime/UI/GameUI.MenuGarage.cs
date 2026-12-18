@@ -954,10 +954,10 @@ namespace CarParty.UI
                 return true;
             }
             if (CloseDrawerToChest()) return true;
-            // Escape on the title drives off, out through the door like Free Drive
-            if (page == Page.Title && openMenuWithEscape && garage.OnFreeRoam)
+            // Escape on the title goes to the exit door (quit confirmation)
+            if (page == Page.Title && garage.HasSpot(GarageSpot.Quit))
             {
-                GarageSelect(GarageSpot.FreeDrive);
+                GarageSelect(GarageSpot.Quit);
                 return true;
             }
             return false;

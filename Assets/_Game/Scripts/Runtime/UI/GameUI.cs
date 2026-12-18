@@ -321,8 +321,7 @@ namespace CarParty.UI
                     ShowPage(Page.Title);
                     break;
                 case View.Main:
-                    if (menuOpen && openMenuWithEscape) menuOpen = false;
-                    else if (!menuOpen) ShowPage(Page.Title);
+                    if (!menuOpen) ShowPage(Page.Title);
                     break;
                 case View.Room or View.Match:
                     menuOpen = !menuOpen;
