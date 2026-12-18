@@ -193,6 +193,20 @@
     flex-shrink: 1;
 }
 
+/* narrower than 16:10 (GameUI.NarrowWidth): the drawer and the title plate would meet in the middle */
+.cp-narrow .room-drawer {
+    width: 640px;
+}
+
+.cp-narrow .room-title-plate {
+    max-width: 520px;
+}
+
+/* the bottom bar: three 260px buttons leave the five tabs too little room on 4:3 */
+.cp-narrow .room-main-buttons > .btn {
+    width: 200px;
+}
+
 .room-panel .room-column-head {
     margin-top: 6px;
 }

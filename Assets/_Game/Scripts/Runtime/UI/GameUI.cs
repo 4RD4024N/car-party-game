@@ -187,6 +187,10 @@ namespace CarParty.UI
             RegisterMenuSounds(root);
             loadingPanel.BringToFront();
             if (!GetComponent<PodiumStage>()) gameObject.AddComponent<PodiumStage>();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // warns in the console when buttons pile on each other or leave the screen
+            UiOverlapGuard.Ensure(gameObject);
+#endif
             ApplyOfflineLook();
             Progression.LeveledUp += OnLeveledUp;
             GameManager.ChaosScored += OnChaosScored;
@@ -251,8 +255,12 @@ namespace CarParty.UI
 
         void MarkChatDirty() => chatDirty = true;
 
+        // the panel is 1080 high whatever the screen: narrower than 16:10 (4:3, 5:4, a thin window) the side plates must shrink
+        const float NarrowWidth = 1700f;
+
         void Update()
         {
+            if (root != null && root.layout.width > 0f) root.EnableInClassList("cp-narrow", root.layout.width < NarrowWidth);
             var current = CurrentView();
             if (current != view)
             {
