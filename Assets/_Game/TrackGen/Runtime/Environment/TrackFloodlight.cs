@@ -14,6 +14,10 @@ namespace CarParty.TrackGen
         const float Step = 0.2f;
         const float ShadowDark = 0.9f, ShadowFade = 0.6f;
 
+        const float LightFade = 0.7f;
+
+        /// <summary>How many floodlights light the ground at once: the ones that show most from the camera. The rest glow only.</summary>
+        public static int LitLamps = 10;
         /// <summary>How many floodlights cast shadows at once: each one draws what stands round it again.</summary>
         public static int ShadowLamps = 2;
 
@@ -32,7 +36,9 @@ namespace CarParty.TrackGen
         static float nextSun, night;
         static int nightFrame = -1;
         float next, reach;
-        bool casts;
+        bool casts, chosen;
+        // as bright as the night and the distance make it, and how much of that its place among the lit ones gives it
+        float level, share = 1f;
 
         public Light Lamp => lamp;
 
@@ -54,6 +60,7 @@ namespace CarParty.TrackGen
         void OnEnable()
         {
             all.Add(this);
+            share = 0f;
             next = Time.unscaledTime + Random.value * Step;
         }
 
@@ -62,6 +69,7 @@ namespace CarParty.TrackGen
         void Update()
         {
             FadeShadow(Time.unscaledDeltaTime / ShadowFade);
+            FadeLight(Time.unscaledDeltaTime / LightFade);
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + Step;
             var camera = Camera.main;
@@ -69,8 +77,45 @@ namespace CarParty.TrackGen
             if (camera && Time.unscaledTime >= nextPick)
             {
                 nextPick = Time.unscaledTime + Step;
+                PickLit(all, camera.transform);
                 PickShadows(all, camera.transform);
             }
+        }
+
+        /// <summary>The lamps whose pools show most from the camera light up from now on, the others go out (<see cref="FadeLight"/>).</summary>
+        public static void PickLit(IReadOnlyList<TrackFloodlight> lamps, Transform camera)
+        {
+            nearest.Clear();
+            for (int i = 0; i < lamps.Count; i++)
+            {
+                var flood = lamps[i];
+                if (!flood || !flood.lamp) continue;
+                bool was = flood.chosen;
+                flood.chosen = false;
+                if (flood.level <= 0.01f || LitLamps <= 0) continue;
+                float wide = Mathf.Max(1f, flood.range * flood.transform.lossyScale.y);
+                // where its light lies, not where it hangs
+                var to = flood.lamp.transform.position + flood.lamp.transform.forward * (wide * 0.35f) - camera.position;
+                float far = to.magnitude / wide;
+                // all of it behind the camera: only when there is room
+                if (Vector3.Dot(to, camera.forward) < -wide * 0.5f) far += 10f;
+                flood.reach = was ? far * 0.85f : far;
+                int place = nearest.Count;
+                while (place > 0 && nearest[place - 1].reach > flood.reach) place--;
+                if (place >= LitLamps) continue;
+                nearest.Insert(place, flood);
+                if (nearest.Count > LitLamps) nearest.RemoveAt(LitLamps);
+            }
+            foreach (var flood in nearest) flood.chosen = true;
+        }
+
+        /// <summary>The light moved this share of the way to lit or out.</summary>
+        public void FadeLight(float step)
+        {
+            float to = chosen ? 1f : 0f;
+            if (share == to) return;
+            share = Mathf.MoveTowards(share, to, step);
+            Apply();
         }
 
         /// <summary>The lamps whose light falls nearest what the camera looks at cast shadows from now on.</summary>
@@ -87,7 +132,7 @@ namespace CarParty.TrackGen
                 // one that casts already keeps its place over an equal one
                 flood.reach = flood.casts ? far * 0.85f : far;
                 flood.casts = false;
-                if (!flood.lamp.enabled || far > 1.2f || ShadowLamps <= 0) continue;
+                if (!flood.lamp.enabled || flood.share < 0.5f || far > 1.2f || ShadowLamps <= 0) continue;
                 int place = nearest.Count;
                 while (place > 0 && nearest[place - 1].reach > flood.reach) place--;
                 if (place >= ShadowLamps) continue;
@@ -112,14 +157,20 @@ namespace CarParty.TrackGen
         /// <summary>The lamp as it is at this much night (0..1) seen from this far (m).</summary>
         public void Show(float dark, float distance)
         {
+            level = dark * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(seenTo * 0.75f, seenTo, distance)));
+            Apply();
+        }
+
+        void Apply()
+        {
             if (!lamp) return;
-            float level = dark * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(seenTo * 0.75f, seenTo, distance)));
-            bool on = level > 0.01f;
+            float bright = level * share;
+            bool on = bright > 0.01f;
             if (lamp.enabled != on) lamp.enabled = on;
             if (!on) return;
             float size = transform.lossyScale.y;
             lamp.range = range * size;
-            lamp.intensity = intensity * size * size * level;
+            lamp.intensity = intensity * size * size * bright;
         }
 
         /// <summary>0 in daylight, 1 at night, by the sun over the map.</summary>

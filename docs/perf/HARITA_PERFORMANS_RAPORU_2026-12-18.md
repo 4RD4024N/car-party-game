@@ -286,6 +286,19 @@ takip edilen araba, sonra kameranın gördüğü en yakınlar:
 - Gündüz far gölgesi çizilmez. Işığın biçimi `HeadlightCookie`'den (kısa far maskesi). 55 shader'a `_LIGHT_COOKIES` eklendi: varyant sayısı arttığı için
   ilk build uzar. Oyunda süre ölçülmedi.
 
+## 14. Projektör ışığı sınırı
+
+Yeri aydınlatan projektör sayısı Detay ayarına bağlandı (4 / 7 / 10 / 16, `FloodlightBudget`); görünen yeri en çok aydınlatanlar seçilir, geçişler 0,7 sn'de
+yumuşar. Yüksek ayarda, pist boyunca 16 noktada yanan gerçek ışık (ortalama / en çok):
+
+| harita | önce | sonra |
+|---|---|---|
+| Drift Port | 34 / 45 | 10 / 10 |
+| Yarış Marina | 14 / 20 | 10 / 10 |
+| Drift Airport | 17 / 23 | 10 / 10 |
+
+Karşılaştırılan karelerde belirgin fark yok. GPU süresi ölçülmedi.
+
 ## Önerilen sıra
 
 1. ~~Savaş Jungle ve Military bitkileri (1a)~~: yapıldı (7. bölüm).

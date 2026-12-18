@@ -95,7 +95,8 @@ Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçül�
   editör kamerası oyunda görüneni göstermez.
 - **Projektör elle kurulmaz:** `TrackGen/Prefabs/Floodlights` içindeki `FloodlightMast` (pist direği) ya da `FloodlightStand` (7 m) konur. Işığı kendinde;
   güneş zayıflayınca yanar, uzakta söner. Biome'da `floodlights.intensity` 26 m'den yola ulaşacak kadar olmalı (akşam 1500, koyu gecede 2800-3600).
-  Gölgeyi yalnızca kameraya en yakın 1-4 projektör düşürür, sayı gölge ayarından gelir (`FloodlightShadows`); ışığa elle gölge açılmaz.
+  Aynı anda en çok 4 / 7 / 10 / 16 projektör yeri aydınlatır (Detay ayarı), bunların 0 / 1 / 2 / 4'ü gölge düşürür (Gölge ayarı); ötekilerin yalnızca
+  lamba yüzü parlar (`FloodlightBudget`). Işığa elle gölge açılmaz.
 - **Düz renkli çok malzemeli eşya** `CoatBaker` ile tek malzeme (`CarParty/Map Coat`) olur; drift ve lobi eşyası bunu kendisi alır
   (`DriftTracks.Props`). Üçgen azaltınca yakından bak: ince jant, raftaki lastik ve yazı bozulur.
 - Pahalı shader yakında çalışır, uzakta ortalamasına iner. Cam pikselinde arkadaki duvarın ışığı hesaplanmaz.
