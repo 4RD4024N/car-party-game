@@ -101,48 +101,50 @@ namespace CarParty.CombatGen
         {
             if (basins == null || basins.Count == 0) return;
             int res = field.resolution, n = distances.Length;
-            for (int z = 0; z < res; z++)
-            for (int x = 0; x < res; x++)
+            Rows.Each(res, z =>
             {
-                var p = field.PointOf(x, z);
-                ref var cell = ref field.At(x, z);
-                foreach (var basin in basins)
+                for (int x = 0; x < res; x++)
                 {
-                    float ground = basin.Ground(p);
-                    float h = heights[z, x];
-                    float shaped;
-                    if (basin.kind == BasinKind.Lake)
+                    var p = field.PointOf(x, z);
+                    ref var cell = ref field.At(x, z);
+                    foreach (var basin in basins)
                     {
-                        // inside the rim the bowl is the ground (raised where the land was lower, so it holds its water);
-                        // past it the bowl only digs, and a raised rim falls back to the land at about 1:1
-                        float rim = basin.waterLevel + 1.5f;
-                        if (ground <= rim) shaped = ground;
+                        float ground = basin.Ground(p);
+                        float h = heights[z, x];
+                        float shaped;
+                        if (basin.kind == BasinKind.Lake)
+                        {
+                            // inside the rim the bowl is the ground (raised where the land was lower, so it holds its water);
+                            // past it the bowl only digs, and a raised rim falls back to the land at about 1:1
+                            float rim = basin.waterLevel + 1.5f;
+                            if (ground <= rim) shaped = ground;
+                            else
+                            {
+                                shaped = Mathf.Min(h, ground);
+                                if (h < rim) shaped = Mathf.Max(h, rim - (ground - rim) / basin.bankSlope);
+                            }
+                            if (Mathf.Abs(shaped - h) < 1e-3f) continue;
+                        }
                         else
                         {
-                            shaped = Mathf.Min(h, ground);
-                            if (h < rim) shaped = Mathf.Max(h, rim - (ground - rim) / basin.bankSlope);
+                            if (ground >= h) continue;
+                            shaped = ground;
                         }
-                        if (Mathf.Abs(shaped - h) < 1e-3f) continue;
-                    }
-                    else
-                    {
-                        if (ground >= h) continue;
-                        shaped = ground;
-                    }
 
-                    // other stretches of road keep their ground; the bridge's stretch may be dug under
-                    float keep = 0f;
-                    if (cell.segment >= 0)
-                    {
-                        int next = (cell.segment + 1) % n;
-                        float gap = next == 0 ? length - distances[cell.segment] : distances[next] - distances[cell.segment];
-                        float along = distances[cell.segment] + cell.t * gap;
-                        bool bridge = Mathf.Repeat(along - basin.protectFrom, length) <= basin.protectTo - basin.protectFrom;
-                        if (!bridge) keep = 1f - Mathf.SmoothStep(0f, 1f, (cell.pastRoad - KeepNearRoad) / KeepFade);
+                        // other stretches of road keep their ground; the bridge's stretch may be dug under
+                        float keep = 0f;
+                        if (cell.segment >= 0)
+                        {
+                            int next = (cell.segment + 1) % n;
+                            float gap = next == 0 ? length - distances[cell.segment] : distances[next] - distances[cell.segment];
+                            float along = distances[cell.segment] + cell.t * gap;
+                            bool bridge = Mathf.Repeat(along - basin.protectFrom, length) <= basin.protectTo - basin.protectFrom;
+                            if (!bridge) keep = 1f - Mathf.SmoothStep(0f, 1f, (cell.pastRoad - KeepNearRoad) / KeepFade);
+                        }
+                        heights[z, x] = Mathf.Lerp(shaped, h, keep);
                     }
-                    heights[z, x] = Mathf.Lerp(shaped, h, keep);
                 }
-            }
+            });
         }
     }
 }

@@ -1,3 +1,6 @@
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace CarParty.TrackGen
@@ -53,13 +56,12 @@ namespace CarParty.TrackGen
             float toCells = 1f / Mathf.Max(1e-4f, cellSize);
             var h = new float[res * res];
             var m = new float[res * res];
-            var start = new float[res * res];
             int candidates = 0;
             for (int z = 0; z < res; z++)
             for (int x = 0; x < res; x++)
             {
                 int i = z * res + x;
-                h[i] = start[i] = heights[z, x] * toCells;
+                h[i] = heights[z, x] * toCells;
                 m[i] = Mathf.Clamp01(mask[z, x]);
                 if (m[i] > 0f && rainOn[z, x]) candidates++;
             }
@@ -87,51 +89,43 @@ namespace CarParty.TrackGen
             }
             for (int i = 0; i < brushW.Count; i++) brushW[i] /= sum;
 
-            float maxChange = settings.maxChange * toCells;
+            // every drop's place first: System.Random is not for Burst
             var random = new System.Random(seed * 48611 + 7);
-            for (int n = 0; n < settings.droplets; n++)
+            var drops = new Vector2[settings.droplets];
+            for (int n = 0; n < drops.Length; n++)
             {
                 int from = spawn[random.Next(candidates)];
                 float px = from % res + (float)random.NextDouble(), pz = from / res + (float)random.NextDouble();
-                float dirX = 0f, dirZ = 0f, speed = 1f, water = 1f, sediment = 0f;
+                drops[n] = new Vector2(px, pz);
+            }
 
-                for (int step = 0; step < settings.lifetime; step++)
-                {
-                    int cx = (int)px, cz = (int)pz;
-                    if (cx < 0 || cz < 0 || cx >= res - 1 || cz >= res - 1) break;
-                    float ox = px - cx, oz = pz - cz;
-                    float height = Sample(h, res, cx, cz, ox, oz, out float gx, out float gz);
-
-                    dirX = dirX * settings.inertia - gx * (1f - settings.inertia);
-                    dirZ = dirZ * settings.inertia - gz * (1f - settings.inertia);
-                    float len = Mathf.Sqrt(dirX * dirX + dirZ * dirZ);
-                    if (len < 1e-6f) break;
-                    dirX /= len;
-                    dirZ /= len;
-                    px += dirX;
-                    pz += dirZ;
-                    if (px < 0f || pz < 0f || px >= res - 1 || pz >= res - 1) break;
-
-                    float newHeight = Sample(h, res, (int)px, (int)pz, px - (int)px, pz - (int)pz, out _, out _);
-                    float deltaH = newHeight - height;
-                    float capacity = Mathf.Max(-deltaH, settings.minSlope) * speed * water * settings.capacity;
-
-                    if (sediment > capacity || deltaH > 0f)
-                    {
-                        // uphill fills the dip it left; slowing drops surplus
-                        float amount = deltaH > 0f ? Mathf.Min(deltaH, sediment) : (sediment - capacity) * settings.depositSpeed;
-                        sediment -= Deposit(h, m, start, res, cx, cz, ox, oz, amount, maxChange);
-                    }
-                    else
-                    {
-                        // never dig deeper than the drop fell
-                        float amount = Mathf.Min((capacity - sediment) * settings.erodeSpeed, -deltaH);
-                        sediment += Wear(h, m, start, res, cx, cz, amount, brushX, brushZ, brushW, maxChange);
-                    }
-
-                    speed = Mathf.Sqrt(Mathf.Max(0f, speed * speed - deltaH * settings.gravity));
-                    water *= 1f - settings.evaporate;
-                }
+            var rain = new Rain
+            {
+                settings = settings,
+                res = res,
+                maxChange = settings.maxChange * toCells,
+                drops = new NativeArray<Vector2>(drops, Allocator.TempJob),
+                h = new NativeArray<float>(h, Allocator.TempJob),
+                m = new NativeArray<float>(m, Allocator.TempJob),
+                start = new NativeArray<float>(h, Allocator.TempJob),
+                bx = new NativeArray<int>(brushX.ToArray(), Allocator.TempJob),
+                bz = new NativeArray<int>(brushZ.ToArray(), Allocator.TempJob),
+                bw = new NativeArray<float>(brushW.ToArray(), Allocator.TempJob),
+            };
+            try
+            {
+                rain.Run();
+                rain.h.CopyTo(h);
+            }
+            finally
+            {
+                rain.drops.Dispose();
+                rain.h.Dispose();
+                rain.m.Dispose();
+                rain.start.Dispose();
+                rain.bx.Dispose();
+                rain.bz.Dispose();
+                rain.bw.Dispose();
             }
 
             for (int z = 0; z < res; z++)
@@ -139,54 +133,115 @@ namespace CarParty.TrackGen
                 heights[z, x] = h[z * res + x] * cellSize;
         }
 
-        static float Sample(float[] h, int res, int cx, int cz, float ox, float oz, out float gx, out float gz)
+        /// <summary>The drops one after another (each runs over ground the last one changed); strict, so every machine makes the same land.
+        /// Sums inside an expression are in double and each kept value is a float, as Mono does it: written so, Burst and the unbursted
+        /// job agree to the last bit (TerrainErosionTests), and the maps laid out before Burst kept their land.</summary>
+        [BurstCompile(FloatPrecision.Standard, FloatMode.Strict, CompileSynchronously = true)]
+        struct Rain : IJob
         {
-            int i = cz * res + cx;
-            float nw = h[i], ne = h[i + 1], sw = h[i + res], se = h[i + res + 1];
-            gx = (ne - nw) * (1f - oz) + (se - sw) * oz;
-            gz = (sw - nw) * (1f - ox) + (se - ne) * ox;
-            return nw * (1f - ox) * (1f - oz) + ne * ox * (1f - oz) + sw * (1f - ox) * oz + se * ox * oz;
-        }
+            public Settings settings;
+            public int res;
+            public float maxChange;
+            [ReadOnly] public NativeArray<Vector2> drops;
+            [ReadOnly] public NativeArray<float> m, start, bw;
+            [ReadOnly] public NativeArray<int> bx, bz;
+            public NativeArray<float> h;
 
-        static float Deposit(float[] h, float[] m, float[] start, int res, int cx, int cz, float ox, float oz, float amount, float maxChange)
-        {
-            if (amount <= 0f) return 0f;
-            int i = cz * res + cx;
-            float laid = 0f;
-            laid += Add(i, amount * (1f - ox) * (1f - oz));
-            laid += Add(i + 1, amount * ox * (1f - oz));
-            laid += Add(i + res, amount * (1f - ox) * oz);
-            laid += Add(i + res + 1, amount * ox * oz);
-            return laid;
+            public void Execute()
+            {
+                for (int n = 0; n < drops.Length; n++) Fall(drops[n].x, drops[n].y);
+            }
 
-            float Add(int k, float a)
+            void Fall(float px, float pz)
+            {
+                float dirX = 0f, dirZ = 0f, speed = 1f, water = 1f, sediment = 0f;
+
+                for (int step = 0; step < settings.lifetime; step++)
+                {
+                    int cx = (int)px, cz = (int)pz;
+                    if (cx < 0 || cz < 0 || cx >= res - 1 || cz >= res - 1) break;
+                    float ox = px - cx, oz = pz - cz;
+                    float height = Sample(cx, cz, ox, oz, out float gx, out float gz);
+
+                    dirX = (float)((double)dirX * settings.inertia - (double)gx * (1.0 - settings.inertia));
+                    dirZ = (float)((double)dirZ * settings.inertia - (double)gz * (1.0 - settings.inertia));
+                    float len = (float)System.Math.Sqrt((float)((double)dirX * dirX + (double)dirZ * dirZ));
+                    if (len < 1e-6f) break;
+                    dirX /= len;
+                    dirZ /= len;
+                    px += dirX;
+                    pz += dirZ;
+                    if (px < 0f || pz < 0f || px >= res - 1 || pz >= res - 1) break;
+
+                    float newHeight = Sample((int)px, (int)pz, px - (int)px, pz - (int)pz, out _, out _);
+                    float deltaH = newHeight - height;
+                    float capacity = (float)((double)Mathf.Max(-deltaH, settings.minSlope) * speed * water * settings.capacity);
+
+                    if (sediment > capacity || deltaH > 0f)
+                    {
+                        // uphill fills the dip it left; slowing drops surplus
+                        float amount = deltaH > 0f ? Mathf.Min(deltaH, sediment) : (float)(((double)sediment - capacity) * settings.depositSpeed);
+                        sediment -= Deposit(cx, cz, ox, oz, amount);
+                    }
+                    else
+                    {
+                        // never dig deeper than the drop fell
+                        float amount = Mathf.Min((float)(((double)capacity - sediment) * settings.erodeSpeed), -deltaH);
+                        sediment += Wear(cx, cz, amount);
+                    }
+
+                    speed = (float)System.Math.Sqrt(Mathf.Max(0f, (float)((double)speed * speed - (double)deltaH * settings.gravity)));
+                    water = (float)(water * (1.0 - settings.evaporate));
+                }
+            }
+
+            float Sample(int cx, int cz, float ox, float oz, out float gx, out float gz)
+            {
+                int i = cz * res + cx;
+                float nw = h[i], ne = h[i + 1], sw = h[i + res], se = h[i + res + 1];
+                gx = (float)(((double)ne - nw) * (1.0 - oz) + ((double)se - sw) * oz);
+                gz = (float)(((double)sw - nw) * (1.0 - ox) + ((double)se - ne) * ox);
+                return (float)(nw * (1.0 - ox) * (1.0 - oz) + (double)ne * ox * (1.0 - oz) + sw * (1.0 - ox) * oz + (double)se * ox * oz);
+            }
+
+            float Deposit(int cx, int cz, float ox, float oz, float amount)
+            {
+                if (amount <= 0f) return 0f;
+                int i = cz * res + cx;
+                double laid = 0.0;
+                laid += Lay(i, (float)(amount * (1.0 - ox) * (1.0 - oz)));
+                laid += Lay(i + 1, (float)((double)amount * ox * (1.0 - oz)));
+                laid += Lay(i + res, (float)(amount * (1.0 - ox) * oz));
+                laid += Lay(i + res + 1, (float)((double)amount * ox * oz));
+                return (float)laid;
+            }
+
+            float Lay(int k, float a)
             {
                 a *= m[k];
-                a = Mathf.Min(a, start[k] + maxChange - h[k]);
+                a = Mathf.Min(a, (float)((double)start[k] + maxChange - h[k]));
                 if (a <= 0f) return 0f;
                 h[k] += a;
                 return a;
             }
-        }
 
-        static float Wear(float[] h, float[] m, float[] start, int res, int cx, int cz, float amount,
-            System.Collections.Generic.List<int> bx, System.Collections.Generic.List<int> bz, System.Collections.Generic.List<float> bw,
-            float maxChange)
-        {
-            if (amount <= 0f) return 0f;
-            float taken = 0f;
-            for (int b = 0; b < bw.Count; b++)
+            float Wear(int cx, int cz, float amount)
             {
-                int x = cx + bx[b], z = cz + bz[b];
-                if (x < 0 || z < 0 || x >= res || z >= res) continue;
-                int k = z * res + x;
-                float a = amount * bw[b] * m[k];
-                a = Mathf.Min(a, h[k] - (start[k] - maxChange));
-                if (a <= 0f) continue;
-                h[k] -= a;
-                taken += a;
+                if (amount <= 0f) return 0f;
+                float taken = 0f;
+                for (int b = 0; b < bw.Length; b++)
+                {
+                    int x = cx + bx[b], z = cz + bz[b];
+                    if (x < 0 || z < 0 || x >= res || z >= res) continue;
+                    int k = z * res + x;
+                    float a = (float)((double)amount * bw[b] * m[k]);
+                    a = Mathf.Min(a, (float)(h[k] - ((double)start[k] - maxChange)));
+                    if (a <= 0f) continue;
+                    h[k] -= a;
+                    taken += a;
+                }
+                return taken;
             }
-            return taken;
         }
     }
 }

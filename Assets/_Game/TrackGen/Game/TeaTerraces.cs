@@ -50,28 +50,30 @@ namespace CarParty.TrackGen.Game
             shaped = heights;
             smooth = new float[res, res];
             open = OutsideYards(field);
-            for (int z = 0; z < res; z++)
-            for (int x = 0; x < res; x++)
+            Rows.Each(res, z =>
             {
-                ref var cell = ref field.At(x, z);
-                Vector2 p = field.PointOf(x, z);
-                float outward = (p - middle).magnitude / edge;
-                float free = open[z, x];
-                float h = heights[z, x];
-                float rise = Mathf.SmoothStep(0f, 1f, (outward - 0.62f) / 0.5f) * free;
-                // field cells without a segment are beyond its reach
-                float away = cell.segment < 0 ? 1f : Mathf.SmoothStep(0f, 1f, (cell.beyond - fadeIn.x) / Mathf.Max(0.1f, fadeIn.y - fadeIn.x));
-                if (rise > 0f && away > 0f)
+                for (int x = 0; x < res; x++)
                 {
-                    float ridge = 1f - Mathf.Abs(Mathf.PerlinNoise(p.x / 210f + ox, p.y / 210f + oz) * 2f - 1f);
-                    float rough = Mathf.PerlinNoise(p.x / 70f + oz, p.y / 70f + ox);
-                    h += rise * away * Mathf.Lerp(mountains.x, mountains.y, ridge * ridge * 0.75f + rough * 0.25f);
+                    ref var cell = ref field.At(x, z);
+                    Vector2 p = field.PointOf(x, z);
+                    float outward = (p - middle).magnitude / edge;
+                    float free = open[z, x];
+                    float h = heights[z, x];
+                    float rise = Mathf.SmoothStep(0f, 1f, (outward - 0.62f) / 0.5f) * free;
+                    // field cells without a segment are beyond its reach
+                    float away = cell.segment < 0 ? 1f : Mathf.SmoothStep(0f, 1f, (cell.beyond - fadeIn.x) / Mathf.Max(0.1f, fadeIn.y - fadeIn.x));
+                    if (rise > 0f && away > 0f)
+                    {
+                        float ridge = 1f - Mathf.Abs(Mathf.PerlinNoise(p.x / 210f + ox, p.y / 210f + oz) * 2f - 1f);
+                        float rough = Mathf.PerlinNoise(p.x / 70f + oz, p.y / 70f + ox);
+                        h += rise * away * Mathf.Lerp(mountains.x, mountains.y, ridge * ridge * 0.75f + rough * 0.25f);
+                    }
+                    smooth[z, x] = h;
+                    // forest above the gardens, not steps
+                    float gardens = 1f - Mathf.SmoothStep(0f, 1f, (outward - 0.95f) / 0.2f);
+                    heights[z, x] = Mathf.Lerp(h, Stepped(h), away * free * gardens);
                 }
-                smooth[z, x] = h;
-                // forest above the gardens, not steps
-                float gardens = 1f - Mathf.SmoothStep(0f, 1f, (outward - 0.95f) / 0.2f);
-                heights[z, x] = Mathf.Lerp(h, Stepped(h), away * free * gardens);
-            }
+            });
         }
 
         float Stepped(float h)

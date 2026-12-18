@@ -1,7 +1,9 @@
 {
     "name": "CarParty.TrackGen",
     "rootNamespace": "CarParty.TrackGen",
-    "references": [],
+    "references": [
+        "Unity.Burst"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

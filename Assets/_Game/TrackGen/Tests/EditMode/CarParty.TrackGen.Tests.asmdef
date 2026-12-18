@@ -3,6 +3,7 @@
     "rootNamespace": "CarParty.TrackGen.Tests",
     "references": [
         "CarParty.TrackGen",
+        "Unity.Burst",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

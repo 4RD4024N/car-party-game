@@ -410,9 +410,10 @@ namespace CarParty.TrackGen
 
             // owns only the generator's meshes, not the build steps'
             if (buildOnLoad) Own(root);
-            foreach (var step in GetComponents<ITrackBuildStep>()) step.OnTrackBuilt(this, result, chunkObjects);
+            foreach (var step in GetComponents<ITrackBuildStep>())
+                using (BuildClock.Step(step.GetType().Name)) step.OnTrackBuilt(this, result, chunkObjects);
             Lap("Surface map and build steps");
-            Measure(root, result);
+            using (BuildClock.Step("Measure")) Measure(root, result);
             if (buildOnLoad) KeepOutOfScene(root);
             result.milliseconds = watch.Elapsed.TotalMilliseconds;
             return result;
@@ -598,7 +599,8 @@ namespace CarParty.TrackGen
             definition.terrain.shaper = GetComponent<ITerrainShaper>();
             // the pit's ground is levelled with the straight
             var terrainSettings = result.pit != null ? definition.terrain.WithFlatZones(result.pit.zones) : definition.terrain;
-            var land = new TrackTerrainBuilder(line, result.sections, terrainSettings);
+            TrackTerrainBuilder land;
+            using (BuildClock.Step("Land")) land = new TrackTerrainBuilder(line, result.sections, terrainSettings);
 
             // trackside things need particular spots, so they go first
             definition.trackside ??= new TracksideSettings();
@@ -620,7 +622,8 @@ namespace CarParty.TrackGen
                     Mathf.Atan2(start.x, start.z) * Mathf.Rad2Deg, definition.terrain.seed, occupancy);
             }
             var biome = definition.biome;
-            var scatter = ScatterPlanner.Plan(line, result.analysis, land, biome ? biome.scatter : null, definition.terrain.seed, occupancy);
+            List<ScatterInstance> scatter;
+            using (BuildClock.Step("Scatter")) scatter = ScatterPlanner.Plan(line, result.analysis, land, biome ? biome.scatter : null, definition.terrain.seed, occupancy);
             // nothing grows under water
             if (water) scatter.RemoveAll(s => s.position.y < waterY + 0.4f);
             result.scatterCount = scatter.Count;
@@ -628,13 +631,14 @@ namespace CarParty.TrackGen
             var data = TerrainDataFor();
             var layers = biome && biome.terrainLayers != null && biome.terrainLayers.Length >= 3 && System.Array.TrueForAll(biome.terrainLayers, l => l)
                 ? biome.terrainLayers : definition.terrain.layers;
-            land.Apply(data, layers);
+            using (BuildClock.Step("Terrain data")) land.Apply(data, layers);
             // grass avoids trackside things only, it grows round trunks
-            land.ApplyVegetation(data, biome, scatter, PropFootprints(result.trackside));
-            BuildTrackside(tracksideRoot, result.trackside);
-            if (venue != null) BuildVenue(venueRoot, result, line, land, venue, water ? waterY : (float?)null);
+            using (BuildClock.Step("Vegetation")) land.ApplyVegetation(data, biome, scatter, PropFootprints(result.trackside));
+            using (BuildClock.Step("Trackside")) BuildTrackside(tracksideRoot, result.trackside);
+            if (venue != null) using (BuildClock.Step("Venue")) BuildVenue(venueRoot, result, line, land, venue, water ? waterY : (float?)null);
 
-            var go = Terrain.CreateTerrainGameObject(data);
+            GameObject go;
+            using (BuildClock.Step("Terrain object")) go = Terrain.CreateTerrainGameObject(data);
             go.name = TerrainName;
             go.transform.SetParent(root, false);
             // terrain ignores parent rotation and scale

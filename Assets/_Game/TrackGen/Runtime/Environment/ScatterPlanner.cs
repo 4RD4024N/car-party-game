@@ -12,25 +12,24 @@ namespace CarParty.TrackGen
         public float heightScale; // 0: same as scale
     }
 
-    /// <summary>Circles already standing on the land, bucketed in a grid so a check only looks nearby.</summary>
+    /// <summary>Circles already standing on the land. Each is listed in every grid cell it touches, so a check looks only at the cells under itself, however large the others are.</summary>
     public class Occupancy
     {
         readonly float cell;
         readonly Dictionary<Vector2Int, List<Vector3>> grid = new(); // x, z, radius
-        float largest;
 
         public Occupancy(float cellSize = 8f) => cell = cellSize;
 
         public bool Free(Vector2 p, float radius)
         {
-            int span = Mathf.CeilToInt((radius + largest) / cell);
-            var c = Cell(p);
-            for (int dx = -span; dx <= span; dx++)
-            for (int dz = -span; dz <= span; dz++)
+            var (from, to) = Under(p, radius);
+            for (int x = from.x; x <= to.x; x++)
+            for (int z = from.y; z <= to.y; z++)
             {
-                if (!grid.TryGetValue(new Vector2Int(c.x + dx, c.y + dz), out var list)) continue;
-                foreach (var o in list)
+                if (!grid.TryGetValue(new Vector2Int(x, z), out var list)) continue;
+                for (int i = 0; i < list.Count; i++)
                 {
+                    var o = list[i];
                     float r = radius + o.z;
                     if ((new Vector2(o.x, o.y) - p).sqrMagnitude < r * r) return false;
                 }
@@ -40,13 +39,23 @@ namespace CarParty.TrackGen
 
         public void Add(Vector2 p, float radius)
         {
-            var c = Cell(p);
-            if (!grid.TryGetValue(c, out var list)) grid[c] = list = new List<Vector3>();
-            list.Add(new Vector3(p.x, p.y, radius));
-            largest = Mathf.Max(largest, radius);
+            var (from, to) = Under(p, radius);
+            for (int x = from.x; x <= to.x; x++)
+            for (int z = from.y; z <= to.y; z++)
+            {
+                var c = new Vector2Int(x, z);
+                if (!grid.TryGetValue(c, out var list)) grid[c] = list = new List<Vector3>();
+                list.Add(new Vector3(p.x, p.y, radius));
+            }
         }
 
-        Vector2Int Cell(Vector2 p) => new(Mathf.FloorToInt(p.x / cell), Mathf.FloorToInt(p.y / cell));
+        // a hair wider than the circle, so two that overlap by a rounding still share a cell
+        (Vector2Int from, Vector2Int to) Under(Vector2 p, float radius)
+        {
+            float r = radius + 0.01f;
+            return (new Vector2Int(Mathf.FloorToInt((p.x - r) / cell), Mathf.FloorToInt((p.y - r) / cell)),
+                new Vector2Int(Mathf.FloorToInt((p.x + r) / cell), Mathf.FloorToInt((p.y + r) / cell)));
+        }
     }
 
     /// <summary>Scatters the biome's things over the land from a jittered grid per rule; deterministic for a seed.</summary>
@@ -74,32 +83,26 @@ namespace CarParty.TrackGen
                 float step = Mathf.Max(0.5f, rule.spacing);
                 float radius = step * 0.5f;
                 int nx = Mathf.FloorToInt(field.size.x / step), nz = Mathf.FloorToInt(field.size.y / step);
-                for (int gz = 0; gz < nz; gz++)
-                for (int gx = 0; gx < nx; gx++)
+                // draw every random number each time so a rejection never shifts later ones
+                var draws = new Draw[nx * nz];
+                for (int i = 0; i < draws.Length; i++)
+                    draws[i] = new Draw
+                    {
+                        jx = (float)random.NextDouble(), jz = (float)random.NextDouble(),
+                        keep = (float)random.NextDouble(), turn = (float)random.NextDouble(), size = (float)random.NextDouble(),
+                    };
+                // whether the land takes it, on every core; then, in order, whether there is room among the ones before
+                var spots = new Spot[draws.Length];
+                Rows.Each(nz, gz =>
                 {
-                    // draw every random number each time so a rejection never shifts later ones
-                    float jx = (float)random.NextDouble(), jz = (float)random.NextDouble();
-                    float keep = (float)random.NextDouble(), turn = (float)random.NextDouble(), size = (float)random.NextDouble();
-                    var p = field.origin + new Vector2((gx + jx) * step, (gz + jz) * step);
-                    float slope = land.SlopeAt(p.x, p.y);
-                    // rocks favour slopes; the rest thin out over the steepest third so a forest fades up a hillside
-                    float likes = rule.slopeAffinity > 0f
-                        ? Mathf.Lerp(1f - rule.slopeAffinity, 1f, Mathf.SmoothStep(0f, 1f, (slope - 12f) / 18f))
-                        : 1f - Mathf.SmoothStep(0f, 1f, (slope - rule.maxSlope * 0.65f) / Mathf.Max(0.01f, rule.maxSlope * 0.35f));
-                    if (keep > rule.density * likes) continue;
-
-                    float beyond = BeyondBarrier(field, p, out bool inReach);
-                    if (beyond < rule.minBeyondBarrier) continue;
-                    if (rule.maxBeyondBarrier > 0f && (!inReach || beyond > rule.maxBeyondBarrier)) continue;
-                    if (slope > rule.maxSlope) continue;
-                    if (rule.maxRock < 1f && land.RockAt(p.x, p.y, Mathf.Min(radius, 3f)) > rule.maxRock) continue;
-                    if (rule.patchiness > 0f &&
-                        Mathf.PerlinNoise(p.x / rule.patchScale + patchX, p.y / rule.patchScale + patchZ) < rule.patchiness) continue;
-                    if (rule.keepOutOfSightlines && InAny(sightlines, p)) continue;
-                    float scale = Mathf.Lerp(rule.scale.x, rule.scale.y, size);
-                    // stones keep only their body clear so small ones gather by big ones like scree
-                    float body = rule.bury > 0f && footprint.radius > 0f ? footprint.radius * scale * 0.9f : radius;
-                    if (land.InFlatZone(p, body + 2f)) continue;
+                    for (int gx = 0; gx < nx; gx++)
+                        if (Grows(gx, gz, draws[gz * nx + gx], out var spot)) spots[gz * nx + gx] = spot;
+                });
+                for (int i = 0; i < spots.Length; i++)
+                {
+                    if (!spots[i].grows) continue;
+                    var (p, slope, scale, body) = (spots[i].p, spots[i].slope, spots[i].scale, spots[i].body);
+                    float turn = draws[i].turn, size = draws[i].size;
                     if (!occupancy.Free(p, body)) continue;
 
                     occupancy.Add(p, body);
@@ -114,8 +117,47 @@ namespace CarParty.TrackGen
                         heightScale = tall,
                     });
                 }
+
+                bool Grows(int gx, int gz, in Draw draw, out Spot spot)
+                {
+                    spot = default;
+                    var p = field.origin + new Vector2((gx + draw.jx) * step, (gz + draw.jz) * step);
+                    float slope = land.SlopeAt(p.x, p.y);
+                    // rocks favour slopes; the rest thin out over the steepest third so a forest fades up a hillside
+                    float likes = rule.slopeAffinity > 0f
+                        ? Mathf.Lerp(1f - rule.slopeAffinity, 1f, Mathf.SmoothStep(0f, 1f, (slope - 12f) / 18f))
+                        : 1f - Mathf.SmoothStep(0f, 1f, (slope - rule.maxSlope * 0.65f) / Mathf.Max(0.01f, rule.maxSlope * 0.35f));
+                    if (draw.keep > rule.density * likes) return false;
+
+                    float beyond = BeyondBarrier(field, p, out bool inReach);
+                    if (beyond < rule.minBeyondBarrier) return false;
+                    if (rule.maxBeyondBarrier > 0f && (!inReach || beyond > rule.maxBeyondBarrier)) return false;
+                    if (slope > rule.maxSlope) return false;
+                    if (rule.maxRock < 1f && land.RockAt(p.x, p.y, Mathf.Min(radius, 3f)) > rule.maxRock) return false;
+                    if (rule.patchiness > 0f &&
+                        Mathf.PerlinNoise(p.x / rule.patchScale + patchX, p.y / rule.patchScale + patchZ) < rule.patchiness) return false;
+                    if (rule.keepOutOfSightlines && InAny(sightlines, p)) return false;
+                    float scale = Mathf.Lerp(rule.scale.x, rule.scale.y, draw.size);
+                    // stones keep only their body clear so small ones gather by big ones like scree
+                    float body = rule.bury > 0f && footprint.radius > 0f ? footprint.radius * scale * 0.9f : radius;
+                    if (land.InFlatZone(p, body + 2f)) return false;
+                    spot = new Spot { grows = true, p = p, slope = slope, scale = scale, body = body };
+                    return true;
+                }
             }
             return result;
+        }
+
+        struct Draw
+        {
+            public float jx, jz, keep, turn, size;
+        }
+
+        struct Spot
+        {
+            public bool grows;
+            public Vector2 p;
+            public float slope, scale, body;
         }
 
         static float Frac(float v) => v - Mathf.Floor(v);

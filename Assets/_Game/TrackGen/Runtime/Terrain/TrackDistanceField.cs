@@ -185,113 +185,118 @@ namespace CarParty.TrackGen
             float stepX = size.x / (resolution - 1), stepZ = size.y / (resolution - 1);
             var samples = line.samples;
 
-            for (int i = 0; i < segments; i++)
+            // a stretch of rows per core, each stamped by every segment in the lap's order: the same claims win as in one pass
+            Rows.Bands(resolution, (zFrom, zTo) =>
             {
-                int j = (i + 1) % n;
-                var a = samples[i];
-                var b = samples[j];
-                var sa = sections[i];
-                var sb = sections[j];
-                Vector2 p0 = new(a.position.x, a.position.z), p1 = new(b.position.x, b.position.z);
-                Vector2 d = p1 - p0;
-                float len2 = Mathf.Max(1e-6f, d.sqrMagnitude);
-
-                float extent = Mathf.Max(Outer(a, sa, false), Outer(a, sa, true), Outer(b, sb, false), Outer(b, sb, true)) + reach;
-                Vector2 min = Vector2.Min(p0, p1) - Vector2.one * extent, max = Vector2.Max(p0, p1) + Vector2.one * extent;
-                int x0 = Mathf.Max(0, Mathf.FloorToInt((min.x - origin.x) / stepX));
-                int x1 = Mathf.Min(resolution - 1, Mathf.CeilToInt((max.x - origin.x) / stepX));
-                int z0 = Mathf.Max(0, Mathf.FloorToInt((min.y - origin.y) / stepZ));
-                int z1 = Mathf.Min(resolution - 1, Mathf.CeilToInt((max.y - origin.y) / stepZ));
-
-                Horizontal(a.right, out var ra, out float slopeA);
-                Horizontal(b.right, out var rb, out float slopeB);
-
-                float segmentLength = Mathf.Sqrt(len2);
-                float endSlack = (0.6f * segmentLength + 0.06f * extent + 0.5f) / segmentLength;
-
-                // projection is linear in x along a row (s = sx·x + s0(z)), so each row's cells are one interval
-                float sMin = -endSlack, sMax = 1f + endSlack;
-                float sx = d.x * stepX / len2;
-                for (int z = z0; z <= z1; z++)
+                for (int i = 0; i < segments; i++)
                 {
-                    float rowZ = origin.y + z * stepZ;
-                    float s0 = ((origin.x - p0.x) * d.x + (rowZ - p0.y) * d.y) / len2;
-                    int xa = x0, xb = x1;
-                    if (Mathf.Abs(sx) < 1e-9f)
-                    {
-                        if (s0 < sMin || s0 > sMax) continue;
-                    }
-                    else
-                    {
-                        float ea = (sMin - s0) / sx, eb = (sMax - s0) / sx;
-                        if (ea > eb) (ea, eb) = (eb, ea);
-                        xa = Mathf.Max(x0, Mathf.FloorToInt(ea));
-                        xb = Mathf.Min(x1, Mathf.CeilToInt(eb));
-                    }
-                    for (int x = xa; x <= xb; x++)
-                    {
-                        Vector2 q = new(origin.x + x * stepX, rowZ);
-                        float raw = Vector2.Dot(q - p0, d) / len2;
-                        if (raw < sMin || raw > sMax) continue;
-                        float t = Mathf.Clamp01(raw);
-                        Vector2 c = p0 + d * t;
-                        Vector2 right = Vector2.Lerp(ra, rb, t).normalized;
-                        float lateral = Vector2.Dot(q - c, right);
-                        // off the end is the neighbour's, except in the outer-bend wedge (tan 3° ≈ 0.05)
-                        float alongOff = (q - c - right * lateral).magnitude;
-                        if (alongOff > 0.6f * Mathf.Sqrt(len2) + 0.06f * Mathf.Abs(lateral) + 0.5f) continue;
+                    int j = (i + 1) % n;
+                    var a = samples[i];
+                    var b = samples[j];
+                    var sa = sections[i];
+                    var sb = sections[j];
+                    Vector2 p0 = new(a.position.x, a.position.z), p1 = new(b.position.x, b.position.z);
+                    Vector2 d = p1 - p0;
+                    float len2 = Mathf.Max(1e-6f, d.sqrMagnitude);
 
-                        bool onRight = lateral >= 0f;
-                        float barrier = Mathf.Lerp(Outer(a, sa, onRight), Outer(b, sb, onRight), t);
-                        float beyond = Mathf.Abs(lateral) - barrier;
-                        if (beyond > reach) continue;
+                    float extent = Mathf.Max(Outer(a, sa, false), Outer(a, sa, true), Outer(b, sb, false), Outer(b, sb, true)) + reach;
+                    Vector2 min = Vector2.Min(p0, p1) - Vector2.one * extent, max = Vector2.Max(p0, p1) + Vector2.one * extent;
+                    int x0 = Mathf.Max(0, Mathf.FloorToInt((min.x - origin.x) / stepX));
+                    int x1 = Mathf.Min(resolution - 1, Mathf.CeilToInt((max.x - origin.x) / stepX));
+                    int z0 = Mathf.Max(zFrom, Mathf.FloorToInt((min.y - origin.y) / stepZ));
+                    int z1 = Mathf.Min(zTo - 1, Mathf.CeilToInt((max.y - origin.y) / stepZ));
+                    if (z0 > z1) continue;
 
-                        // along the segment's line even just off its ends (a cell claimed a little before or after it):
-                        // clamped, a steep road's land became a staircase of the samples' heights, a lip at every step
-                        float y = Mathf.LerpUnclamped(a.position.y, b.position.y, raw);
-                        float slope = Mathf.Lerp(slopeA, slopeB, t);
-                        float onSurface = Mathf.Clamp(lateral, -barrier, barrier);
-                        float surfaceY = y + slope * onSurface;
-                        float road = onRight ? Mathf.Lerp(a.widthRight, b.widthRight, t) : Mathf.Lerp(a.widthLeft, b.widthLeft, t);
-                        float pastRoad = Mathf.Abs(lateral) - road;
-                        var band = BandOf(pastRoad, t < 0.5f ? sa.Side(onRight) : sb.Side(onRight));
+                    Horizontal(a.right, out var ra, out float slopeA);
+                    Horizontal(b.right, out var rb, out float slopeB);
 
-                        ref var cell = ref field.At(x, z);
-                        if (cell.segment >= 0 && !Better(beyond, surfaceY, cell.beyond, cell.surfaceY))
+                    float segmentLength = Mathf.Sqrt(len2);
+                    float endSlack = (0.6f * segmentLength + 0.06f * extent + 0.5f) / segmentLength;
+
+                    // projection is linear in x along a row (s = sx·x + s0(z)), so each row's cells are one interval
+                    float sMin = -endSlack, sMax = 1f + endSlack;
+                    float sx = d.x * stepX / len2;
+                    for (int z = z0; z <= z1; z++)
+                    {
+                        float rowZ = origin.y + z * stepZ;
+                        float s0 = ((origin.x - p0.x) * d.x + (rowZ - p0.y) * d.y) / len2;
+                        int xa = x0, xb = x1;
+                        if (Mathf.Abs(sx) < 1e-9f)
                         {
-                            if (line.Separation(i, cell.segment) > OtherPart && (cell.segment2 < 0 || beyond < cell.beyond2))
-                            {
-                                cell.segment2 = i;
-                                cell.beyond2 = beyond;
-                                cell.surfaceY2 = surfaceY;
-                            }
-                            continue;
+                            if (s0 < sMin || s0 > sMax) continue;
                         }
-                        if (cell.segment >= 0)
+                        else
                         {
-                            // old nearest becomes runner-up only if it is another part
-                            if (line.Separation(i, cell.segment) > OtherPart)
+                            float ea = (sMin - s0) / sx, eb = (sMax - s0) / sx;
+                            if (ea > eb) (ea, eb) = (eb, ea);
+                            xa = Mathf.Max(x0, Mathf.FloorToInt(ea));
+                            xb = Mathf.Min(x1, Mathf.CeilToInt(eb));
+                        }
+                        for (int x = xa; x <= xb; x++)
+                        {
+                            Vector2 q = new(origin.x + x * stepX, rowZ);
+                            float raw = Vector2.Dot(q - p0, d) / len2;
+                            if (raw < sMin || raw > sMax) continue;
+                            float t = Mathf.Clamp01(raw);
+                            Vector2 c = p0 + d * t;
+                            Vector2 right = Vector2.Lerp(ra, rb, t).normalized;
+                            float lateral = Vector2.Dot(q - c, right);
+                            // off the end is the neighbour's, except in the outer-bend wedge (tan 3° ≈ 0.05)
+                            float alongOff = (q - c - right * lateral).magnitude;
+                            if (alongOff > 0.6f * Mathf.Sqrt(len2) + 0.06f * Mathf.Abs(lateral) + 0.5f) continue;
+
+                            bool onRight = lateral >= 0f;
+                            float barrier = Mathf.Lerp(Outer(a, sa, onRight), Outer(b, sb, onRight), t);
+                            float beyond = Mathf.Abs(lateral) - barrier;
+                            if (beyond > reach) continue;
+
+                            // along the segment's line even just off its ends (a cell claimed a little before or after it):
+                            // clamped, a steep road's land became a staircase of the samples' heights, a lip at every step
+                            float y = Mathf.LerpUnclamped(a.position.y, b.position.y, raw);
+                            float slope = Mathf.Lerp(slopeA, slopeB, t);
+                            float onSurface = Mathf.Clamp(lateral, -barrier, barrier);
+                            float surfaceY = y + slope * onSurface;
+                            float road = onRight ? Mathf.Lerp(a.widthRight, b.widthRight, t) : Mathf.Lerp(a.widthLeft, b.widthLeft, t);
+                            float pastRoad = Mathf.Abs(lateral) - road;
+                            var band = BandOf(pastRoad, t < 0.5f ? sa.Side(onRight) : sb.Side(onRight));
+
+                            ref var cell = ref field.At(x, z);
+                            if (cell.segment >= 0 && !Better(beyond, surfaceY, cell.beyond, cell.surfaceY))
                             {
-                                if (cell.segment2 < 0 || cell.beyond < cell.beyond2 || line.Separation(i, cell.segment2) <= OtherPart)
+                                if (line.Separation(i, cell.segment) > OtherPart && (cell.segment2 < 0 || beyond < cell.beyond2))
                                 {
-                                    cell.segment2 = cell.segment;
-                                    cell.beyond2 = cell.beyond;
-                                    cell.surfaceY2 = cell.surfaceY;
+                                    cell.segment2 = i;
+                                    cell.beyond2 = beyond;
+                                    cell.surfaceY2 = surfaceY;
                                 }
+                                continue;
                             }
-                            else if (cell.segment2 >= 0 && line.Separation(i, cell.segment2) <= OtherPart)
-                                cell.segment2 = -1;
+                            if (cell.segment >= 0)
+                            {
+                                // old nearest becomes runner-up only if it is another part
+                                if (line.Separation(i, cell.segment) > OtherPart)
+                                {
+                                    if (cell.segment2 < 0 || cell.beyond < cell.beyond2 || line.Separation(i, cell.segment2) <= OtherPart)
+                                    {
+                                        cell.segment2 = cell.segment;
+                                        cell.beyond2 = cell.beyond;
+                                        cell.surfaceY2 = cell.surfaceY;
+                                    }
+                                }
+                                else if (cell.segment2 >= 0 && line.Separation(i, cell.segment2) <= OtherPart)
+                                    cell.segment2 = -1;
+                            }
+                            cell.segment = i;
+                            cell.t = t;
+                            cell.lateral = lateral;
+                            cell.beyond = beyond;
+                            cell.surfaceY = surfaceY;
+                            cell.pastRoad = pastRoad;
+                            cell.band = band;
                         }
-                        cell.segment = i;
-                        cell.t = t;
-                        cell.lateral = lateral;
-                        cell.beyond = beyond;
-                        cell.surfaceY = surfaceY;
-                        cell.pastRoad = pastRoad;
-                        cell.band = band;
                     }
                 }
-            }
+            });
             return field;
         }
 

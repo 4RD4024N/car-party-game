@@ -46,22 +46,24 @@ namespace CarParty.CombatGen
         {
             if (cuts == null || cuts.Count == 0) return;
             int res = field.resolution, n = distances.Length;
-            for (int z = 0; z < res; z++)
-            for (int x = 0; x < res; x++)
+            Rows.Each(res, z =>
             {
-                ref var cell = ref field.At(x, z);
-                if (cell.segment < 0) continue;
-                int next = (cell.segment + 1) % n;
-                float gap = next == 0 ? length - distances[cell.segment] : distances[next] - distances[cell.segment];
-                float along = distances[cell.segment] + cell.t * gap;
-                foreach (var cut in cuts)
+                for (int x = 0; x < res; x++)
                 {
-                    float w = cut.Weight(Mathf.Repeat(along - cut.from + cut.endRun, length) - cut.endRun, cell.lateral);
-                    if (w <= 0f) continue;
-                    float target = cell.surfaceY - cut.depth;
-                    heights[z, x] = Mathf.Min(heights[z, x], Mathf.Lerp(heights[z, x], target, w));
+                    ref var cell = ref field.At(x, z);
+                    if (cell.segment < 0) continue;
+                    int next = (cell.segment + 1) % n;
+                    float gap = next == 0 ? length - distances[cell.segment] : distances[next] - distances[cell.segment];
+                    float along = distances[cell.segment] + cell.t * gap;
+                    foreach (var cut in cuts)
+                    {
+                        float w = cut.Weight(Mathf.Repeat(along - cut.from + cut.endRun, length) - cut.endRun, cell.lateral);
+                        if (w <= 0f) continue;
+                        float target = cell.surfaceY - cut.depth;
+                        heights[z, x] = Mathf.Min(heights[z, x], Mathf.Lerp(heights[z, x], target, w));
+                    }
                 }
-            }
+            });
         }
     }
 

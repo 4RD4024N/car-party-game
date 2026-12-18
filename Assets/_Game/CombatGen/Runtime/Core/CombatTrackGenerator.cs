@@ -111,7 +111,7 @@ namespace CarParty.CombatGen
             var build = new CombatBuild { generator = this };
             LastBuild = build;
             if (!definition) return build;
-            build.plan = CombatPlan.Make(definition);
+            using (BuildClock.Step("Plan")) build.plan = CombatPlan.Make(definition);
             build.stageTimes.AddRange(build.plan.stageTimes);
             void Lap(string name)
             {
@@ -142,16 +142,18 @@ namespace CarParty.CombatGen
             map.Bake(build.plan.samples, build.plan.sections);
             root.gameObject.AddComponent<CombatRoadSurfaces>().Set(build.plan.surfaces);
 
-            foreach (var span in build.plan.pieces) CombatPieces.Get(span.piece)?.Build(build, span);
-            build.cornerCuts = CornerCuts.Find(build);
+            using (BuildClock.Step("Pieces"))
+                foreach (var span in build.plan.pieces) CombatPieces.Get(span.piece)?.Build(build, span);
+            using (BuildClock.Step("Corner cuts")) build.cornerCuts = CornerCuts.Find(build);
             if (build.cornerCuts.Count > 0)
             {
                 int rocks = CornerCuts.Block(build, build.cornerCuts);
                 build.plan.issues.Add(new TrackIssue(TrackIssueSeverity.Warning, 0, 0,
                     $"{build.cornerCuts.Count} corner cuts across the land blocked with {rocks} rocks."));
             }
-            foreach (var step in GetComponents<ICombatBuildStep>()) step.OnCombatBuilt(build);
-            CombatBuildRules.CheckAll(build, build.plan.issues);
+            foreach (var step in GetComponents<ICombatBuildStep>())
+                using (BuildClock.Step(step.GetType().Name)) step.OnCombatBuilt(build);
+            using (BuildClock.Step("Build rules")) CombatBuildRules.CheckAll(build, build.plan.issues);
             owned.AddRange(build.made);
             Lap("Pieces and build steps");
 
@@ -281,7 +283,8 @@ namespace CarParty.CombatGen
                 new CutShaper(plan.terrainCuts, plan.samples, plan.length),
                 new BasinShaper(plan.basins, plan.samples, plan.length),
                 new EdgeGuard(plan.left, plan.right, plan.samples, plan.length, BridgeSpans(plan)));
-            var land = new TrackTerrainBuilder(plan.line, plan.sections, settings);
+            TrackTerrainBuilder land;
+            using (BuildClock.Step("Land")) land = new TrackTerrainBuilder(plan.line, plan.sections, settings);
             build.land = land;
             // landmarks before the trees, so the scatter leaves them room (and no lake or other road under them)
             Landmarks.Place(build, definition.landmarks,
@@ -297,14 +300,15 @@ namespace CarParty.CombatGen
             things.RemoveAll(t => NearOtherRoad(land, t.position) || InWater(plan, t.position, land.GroundAt(t.position.x, t.position.y)));
             foreach (var t in things) build.occupancy.Add(t.position, 1.8f);
 
-            var scatter = ScatterPlanner.Plan(plan.line, plan.analysis, land, rules, definition.terrain.seed ^ plan.seed,
-                build.occupancy);
+            List<ScatterInstance> scatter;
+            using (BuildClock.Step("Scatter"))
+                scatter = ScatterPlanner.Plan(plan.line, plan.analysis, land, rules, definition.terrain.seed ^ plan.seed, build.occupancy);
             // nothing grows under a lake
             // by the land under it, not the instance's height: a model whose pivot sits above its foot would pass
             scatter.RemoveAll(s => InWater(plan, new Vector2(s.position.x, s.position.z), land.GroundAt(s.position.x, s.position.z)));
             int planted = scatter.Count; // the biome's own; the belts' trees come after them, with trunks of their own
             build.edgeTrees = AddEdgeTrees(build, rules, things, scatter, random);
-            build.scatterColliders = AddScatterColliders(build, rules, scatter, planted);
+            using (BuildClock.Step("Scatter colliders")) build.scatterColliders = AddScatterColliders(build, rules, scatter, planted);
             build.scatterCount = scatter.Count;
 
             var data = new TerrainData { name = "CombatGen_Terrain" };
@@ -313,10 +317,11 @@ namespace CarParty.CombatGen
                          && System.Array.TrueForAll(biome.terrainLayers, l => l)
                 ? biome.terrainLayers
                 : definition.terrain.layers;
-            land.Apply(data, layers);
-            land.ApplyVegetation(data, biome, scatter);
+            using (BuildClock.Step("Terrain data")) land.Apply(data, layers);
+            using (BuildClock.Step("Vegetation")) land.ApplyVegetation(data, biome, scatter);
 
-            var go = Terrain.CreateTerrainGameObject(data);
+            GameObject go;
+            using (BuildClock.Step("Terrain object")) go = Terrain.CreateTerrainGameObject(data);
             go.name = TerrainName;
             go.transform.SetParent(build.root, false);
             go.transform.position = transform.TransformPoint(land.TerrainOrigin);

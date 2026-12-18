@@ -101,6 +101,10 @@ Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçül�
   (`DriftTracks.Props`). Üçgen azaltınca yakından bak: ince jant, raftaki lastik ve yazı bozulur.
 - Pahalı shader yakında çalışır, uzakta ortalamasına iner. Cam pikselinde arkadaki duvarın ışığı hesaplanmaz.
 - Bitki terrain üzerinden instancing ile çizilir. Gerçek ışık az ve gölgesizdir; lambaların çoğu yalnızca parlayan yüzeydir.
+- **Harita kurulurken oyun donar, süresi ölçülür**: `Car Party/Perf/Measure Map Building` her haritanın adım adım süresini ve parmak izini
+  (yükseklik, boya, bitki, mesh, çarpışma) `output/perf/` altına yazar; hızlandırma parmak izini değiştirmemeli. Bütün araziyi gezen döngü
+  `Rows.Each` ile çekirdeklere bölünür (satır yalnızca kendi hücresine yazar, içinde Unity nesnesi olmaz), yeni adım `BuildClock.Step` ile
+  adlandırılır: PerfLog donmanın hangi adımda olduğunu böyle gösterir.
 - Süre ve sayı birkaç kez ölçülür: derlemeden hemen sonraki ilk ölçüm 3-4 kat yüksek çıkar. `UnityStats` yalnızca oyun görünümü yenilenince güncellenir.
 
 ## 5. Bitti demeden önce

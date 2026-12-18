@@ -42,19 +42,23 @@ namespace CarParty.TrackGen
 
             int res = (int)settings.resolution;
             float reach = settings.platform + settings.blend;
-            field = TrackDistanceField.Build(line, sections, res, min, max - min, reach);
+            using (BuildClock.Step("Distance field")) field = TrackDistanceField.Build(line, sections, res, min, max - min, reach);
 
             hills = new float[res, res];
-            for (int z = 0; z < res; z++)
-            for (int x = 0; x < res; x++)
-                hills[z, x] = Hills(field.PointOf(x, z));
+            using (BuildClock.Step("Hills"))
+                Rows.Each(res, z =>
+                {
+                    for (int x = 0; x < res; x++) hills[z, x] = Hills(field.PointOf(x, z));
+                });
             heights = new float[res, res];
-            for (int z = 0; z < res; z++)
-            for (int x = 0; x < res; x++)
-                heights[z, x] = HeightAt(x, z);
-            SmoothBanks();
-            ApplyFlatZones();
-            settings.shaper?.Shape(field, heights, Hills);
+            using (BuildClock.Step("Banks"))
+                Rows.Each(res, z =>
+                {
+                    for (int x = 0; x < res; x++) heights[z, x] = HeightAt(x, z);
+                });
+            using (BuildClock.Step("Smoothing and rain")) SmoothBanks();
+            using (BuildClock.Step("Flat zones")) ApplyFlatZones();
+            using (BuildClock.Step("Land shaper")) settings.shaper?.Shape(field, heights, Hills);
 
             minHeight = float.MaxValue;
             maxHeight = float.MinValue;
@@ -77,66 +81,76 @@ namespace CarParty.TrackGen
             var weight = new float[res, res];
             var rainOn = new bool[res, res];
             int bankCells = 0;
-            for (int z = 0; z < res; z++)
-            for (int x = 0; x < res; x++)
+            Rows.Each(res, z =>
             {
-                ref var cell = ref field.At(x, z);
-                if (cell.segment < 0)
+                int found = 0;
+                for (int x = 0; x < res; x++)
                 {
-                    weight[z, x] = 1f; // rain runs on into the hills but none starts there
-                    continue;
+                    ref var cell = ref field.At(x, z);
+                    if (cell.segment < 0)
+                    {
+                        weight[z, x] = 1f; // rain runs on into the hills but none starts there
+                        continue;
+                    }
+                    float past = cell.beyond - settings.platform;
+                    weight[z, x] = Mathf.SmoothStep(0f, 1f, (past - 1f) / 3f);
+                    rainOn[z, x] = weight[z, x] > 0f;
+                    if (rainOn[z, x]) found++;
                 }
-                float past = cell.beyond - settings.platform;
-                weight[z, x] = Mathf.SmoothStep(0f, 1f, (past - 1f) / 3f);
-                rainOn[z, x] = weight[z, x] > 0f;
-                if (rainOn[z, x]) bankCells++;
-            }
+                System.Threading.Interlocked.Add(ref bankCells, found);
+            });
             if (bankCells == 0) return;
 
             var blurred = new float[res, res];
             for (int pass = 0; pass < BankSmoothing; pass++)
             {
-                for (int z = 0; z < res; z++)
-                for (int x = 0; x < res; x++)
+                Rows.Each(res, z =>
                 {
-                    int l = Mathf.Max(0, x - 1), r = Mathf.Min(res - 1, x + 1);
-                    blurred[z, x] = (heights[z, l] + 2f * heights[z, x] + heights[z, r]) * 0.25f;
-                }
-                for (int z = 0; z < res; z++)
-                for (int x = 0; x < res; x++)
+                    for (int x = 0; x < res; x++)
+                    {
+                        int l = Mathf.Max(0, x - 1), r = Mathf.Min(res - 1, x + 1);
+                        blurred[z, x] = (heights[z, l] + 2f * heights[z, x] + heights[z, r]) * 0.25f;
+                    }
+                });
+                Rows.Each(res, z =>
                 {
-                    float w = weight[z, x];
-                    if (w <= 0f || field.At(x, z).segment < 0) continue;
                     int d = Mathf.Max(0, z - 1), u = Mathf.Min(res - 1, z + 1);
-                    float smooth = (blurred[d, x] + 2f * blurred[z, x] + blurred[u, x]) * 0.25f;
-                    heights[z, x] = Mathf.Lerp(heights[z, x], smooth, w);
-                }
+                    for (int x = 0; x < res; x++)
+                    {
+                        float w = weight[z, x];
+                        if (w <= 0f || field.At(x, z).segment < 0) continue;
+                        float smooth = (blurred[d, x] + 2f * blurred[z, x] + blurred[u, x]) * 0.25f;
+                        heights[z, x] = Mathf.Lerp(heights[z, x], smooth, w);
+                    }
+                });
             }
 
             if (settings.erosion > 0f)
             {
                 float cellSize = field.size.x / (res - 1);
                 int droplets = Mathf.RoundToInt(bankCells * DropletsPerCell * settings.erosion);
-                TerrainErosion.Erode(heights, weight, rainOn, cellSize, TerrainErosion.Settings.Default(droplets), settings.seed);
+                using (BuildClock.Step("Rain")) TerrainErosion.Erode(heights, weight, rainOn, cellSize, TerrainErosion.Settings.Default(droplets), settings.seed);
             }
 
             // smoothing and rain must not push the bank past the slope limit; limits blend like the banks do
-            for (int z = 0; z < res; z++)
-            for (int x = 0; x < res; x++)
+            Rows.Each(res, z =>
             {
-                ref var cell = ref field.At(x, z);
-                if (cell.segment < 0 || cell.beyond <= settings.platform) continue;
-                float limit = settings.maxSlope * (cell.beyond - settings.platform);
-                float lo = cell.surfaceY - limit, hi = cell.surfaceY + limit;
-                float share = PartShare(cell);
-                if (share > 0f)
+                for (int x = 0; x < res; x++)
                 {
-                    float limit2 = settings.maxSlope * Mathf.Max(0f, cell.beyond2 - settings.platform);
-                    lo = Mathf.Lerp(lo, cell.surfaceY2 - limit2, share);
-                    hi = Mathf.Lerp(hi, cell.surfaceY2 + limit2, share);
+                    ref var cell = ref field.At(x, z);
+                    if (cell.segment < 0 || cell.beyond <= settings.platform) continue;
+                    float limit = settings.maxSlope * (cell.beyond - settings.platform);
+                    float lo = cell.surfaceY - limit, hi = cell.surfaceY + limit;
+                    float share = PartShare(cell);
+                    if (share > 0f)
+                    {
+                        float limit2 = settings.maxSlope * Mathf.Max(0f, cell.beyond2 - settings.platform);
+                        lo = Mathf.Lerp(lo, cell.surfaceY2 - limit2, share);
+                        hi = Mathf.Lerp(hi, cell.surfaceY2 + limit2, share);
+                    }
+                    heights[z, x] = Mathf.Clamp(heights[z, x], Mathf.Min(lo, hi), Mathf.Max(lo, hi));
                 }
-                heights[z, x] = Mathf.Clamp(heights[z, x], Mathf.Min(lo, hi), Mathf.Max(lo, hi));
-            }
+            });
         }
 
         public Vector2 Origin => field.origin;
@@ -305,24 +319,25 @@ namespace CarParty.TrackGen
         {
             var weights = new float[alphaResolution, alphaResolution, 3];
             int res = field.resolution;
-            float cellX = field.size.x / (res - 1), cellZ = field.size.y / (res - 1);
-            for (int z = 0; z < alphaResolution; z++)
-            for (int x = 0; x < alphaResolution; x++)
+            Rows.Each(alphaResolution, z =>
             {
-                int hx = Mathf.Clamp(Mathf.RoundToInt((float)x / (alphaResolution - 1) * (res - 1)), 1, res - 2);
                 int hz = Mathf.Clamp(Mathf.RoundToInt((float)z / (alphaResolution - 1) * (res - 1)), 1, res - 2);
-                float rock = RockFromSteepness(Steepness(hx, hz));
+                for (int x = 0; x < alphaResolution; x++)
+                {
+                    int hx = Mathf.Clamp(Mathf.RoundToInt((float)x / (alphaResolution - 1) * (res - 1)), 1, res - 2);
+                    float rock = RockFromSteepness(Steepness(hx, hz));
 
-                ref var cell = ref field.At(hx, hz);
-                float dirt = cell.segment >= 0 && settings.dirtAroundBarrier > 0f
-                    ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(cell.beyond) / settings.dirtAroundBarrier)
-                    : 0f;
-                dirt *= 1f - rock;
-                float grass = Mathf.Max(0f, 1f - rock - dirt);
-                weights[z, x, 0] = grass;
-                weights[z, x, 1] = dirt;
-                weights[z, x, 2] = rock;
-            }
+                    ref var cell = ref field.At(hx, hz);
+                    float dirt = cell.segment >= 0 && settings.dirtAroundBarrier > 0f
+                        ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(cell.beyond) / settings.dirtAroundBarrier)
+                        : 0f;
+                    dirt *= 1f - rock;
+                    float grass = Mathf.Max(0f, 1f - rock - dirt);
+                    weights[z, x, 0] = grass;
+                    weights[z, x, 1] = dirt;
+                    weights[z, x, 2] = rock;
+                }
+            });
             return weights;
         }
 
@@ -395,17 +410,20 @@ namespace CarParty.TrackGen
             data.heightmapResolution = res;
             data.size = new Vector3(field.size.x, range, field.size.y);
             var normalised = new float[res, res];
-            for (int z = 0; z < res; z++)
-            for (int x = 0; x < res; x++)
-                normalised[z, x] = (heights[z, x] - bottom) / range;
-            data.SetHeights(0, 0, normalised);
+            Rows.Each(res, z =>
+            {
+                for (int x = 0; x < res; x++) normalised[z, x] = (heights[z, x] - bottom) / range;
+            });
+            using (BuildClock.Step("SetHeights")) data.SetHeights(0, 0, normalised);
 
             if (layers != null && layers.Length >= 3 && layers[0] && layers[1] && layers[2])
             {
                 data.terrainLayers = new[] { layers[0], layers[1], layers[2] };
                 int alpha = Mathf.Clamp(Mathf.NextPowerOfTwo(res - 1), 64, 1024);
                 data.alphamapResolution = alpha;
-                data.SetAlphamaps(0, 0, Paint(data.alphamapResolution));
+                float[,,] paint;
+                using (BuildClock.Step("Paint")) paint = Paint(data.alphamapResolution);
+                using (BuildClock.Step("SetAlphamaps")) data.SetAlphamaps(0, 0, paint);
             }
         }
 
@@ -441,7 +459,7 @@ namespace CarParty.TrackGen
                         lightmapColor = Color.white,
                     });
                 }
-            data.SetTreeInstances(instances.ToArray(), false);
+            using (BuildClock.Step("SetTreeInstances")) data.SetTreeInstances(instances.ToArray(), false);
 
             if (biome == null || !biome.grassTexture || biome.grassDensity <= 0)
             {
@@ -481,24 +499,30 @@ namespace CarParty.TrackGen
             var rough = new int[detailRes, detailRes];
             float rockTan = Mathf.Tan(settings.rockSlope * Mathf.Deg2Rad * 0.8f);
             const float MownOut = 6f, RoughIn = 3f; // metres past the barrier, overlapping
-            for (int z = 0; z < detailRes; z++)
-            for (int x = 0; x < detailRes; x++)
+            float density = biome.grassDensity, patchiness = biome.grassPatchiness;
+            Rows.Each(detailRes, z =>
             {
-                ref var cell = ref field.At(x, z);
-                // blades spread over the whole cell, so all four corners must be bare ground
-                if (!GrassCanGrow(x, z) || !GrassCanGrow(x + 1, z) || !GrassCanGrow(x, z + 1) || !GrassCanGrow(x + 1, z + 1)) continue;
-                var p = field.PointOf(x, z);
-                if (InFlatZone(p, 1.5f)) continue;
-                if (Mathf.Tan(SlopeAt(p.x, p.y) * Mathf.Deg2Rad) > rockTan) continue;
-                if (keepClear != null && !keepClear.Free(p, 0.5f)) continue;
-                float n = Mathf.PerlinNoise(p.x / 60f + px, p.y / 60f + pz);
-                float beyond = cell.segment >= 0 ? cell.beyond : float.MaxValue;
-                if (beyond < MownOut) mown[z, x] = Mathf.Max(1, Mathf.RoundToInt(biome.grassDensity * 0.7f));
-                if (beyond > RoughIn && n >= biome.grassPatchiness)
-                    rough[z, x] = Mathf.RoundToInt(biome.grassDensity * Mathf.InverseLerp(biome.grassPatchiness, 1f, n) + 1f);
+                for (int x = 0; x < detailRes; x++)
+                {
+                    ref var cell = ref field.At(x, z);
+                    // blades spread over the whole cell, so all four corners must be bare ground
+                    if (!GrassCanGrow(x, z) || !GrassCanGrow(x + 1, z) || !GrassCanGrow(x, z + 1) || !GrassCanGrow(x + 1, z + 1)) continue;
+                    var p = field.PointOf(x, z);
+                    if (InFlatZone(p, 1.5f)) continue;
+                    if (Mathf.Tan(SlopeAt(p.x, p.y) * Mathf.Deg2Rad) > rockTan) continue;
+                    if (keepClear != null && !keepClear.Free(p, 0.5f)) continue;
+                    float n = Mathf.PerlinNoise(p.x / 60f + px, p.y / 60f + pz);
+                    float beyond = cell.segment >= 0 ? cell.beyond : float.MaxValue;
+                    if (beyond < MownOut) mown[z, x] = Mathf.Max(1, Mathf.RoundToInt(density * 0.7f));
+                    if (beyond > RoughIn && n >= patchiness)
+                        rough[z, x] = Mathf.RoundToInt(density * Mathf.InverseLerp(patchiness, 1f, n) + 1f);
+                }
+            });
+            using (BuildClock.Step("SetDetailLayer"))
+            {
+                data.SetDetailLayer(0, 0, 0, mown);
+                data.SetDetailLayer(0, 0, 1, rough);
             }
-            data.SetDetailLayer(0, 0, 0, mown);
-            data.SetDetailLayer(0, 0, 1, rough);
         }
 
         bool GrassCanGrow(int x, int z)
