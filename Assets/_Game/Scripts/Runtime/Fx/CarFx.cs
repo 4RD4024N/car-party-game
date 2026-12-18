@@ -726,13 +726,7 @@ namespace CarParty.Fx
                 nitroLightSeed = Random.value * 100f;
                 go.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
             }
-            float dark = MapLook.Style switch
-            {
-                CarParty.Fx.SkyStyle.Night => 1.4f,
-                CarParty.Fx.SkyStyle.Dusk => 1.1f,
-                CarParty.Fx.SkyStyle.GoldenHour or CarParty.Fx.SkyStyle.Indoor or CarParty.Fx.SkyStyle.Underwater => 0.9f,
-                _ => 0.7f,
-            };
+            float dark = MapMood.Now.flame;
             float flicker = 0.82f + 0.18f * Mathf.PerlinNoise(Time.time * 17f, nitroLightSeed);
             nitroLight.enabled = true;
             nitroLight.transform.position = mouth - transform.forward * 0.7f + transform.up * 0.25f;

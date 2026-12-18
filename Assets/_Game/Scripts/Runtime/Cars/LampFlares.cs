@@ -89,14 +89,7 @@ namespace CarParty.Cars
         }
 
         // a glow is a night thing: none in daylight
-        static float Darkness() => Fx.MapLook.Style switch
-        {
-            Fx.SkyStyle.Night => 1f,
-            Fx.SkyStyle.Dusk => 0.6f,
-            Fx.SkyStyle.Indoor or Fx.SkyStyle.Underwater => 0.5f,
-            Fx.SkyStyle.GoldenHour => 0.25f,
-            _ => 0f,
-        };
+        static float Darkness() => Fx.MapMood.Now.glare;
 
         static float Smooth(float a, float b, float x)
         {

@@ -115,7 +115,8 @@ namespace CarParty.Modes
         protected override bool BuildsMap => true;
         protected override bool BuildsOverScene => HasMapSceneSet;
 
-        // night rides in the number: map index plus the map count; the host tosses a coin each time the port comes up
+        protected override bool TossesHour => HasMapSceneSet;
+
         public override int PickMapChoice()
         {
             if (!HasMapSceneSet) return 0;
@@ -131,15 +132,11 @@ namespace CarParty.Modes
         {
             if (!HasMapSceneSet) return 0;
             // a map that stays up keeps its time of day
-            if (MapShown && SceneIndexFor(MapChoice) == option) return MapChoice;
-            var course = DriftCourses.ForScene(MapSceneAt(option)) ?? DriftCourses.Harbour;
-            bool night = course.HasNight && UnityEngine.Random.value < 0.5f;
-            return option + (night ? Mathf.Max(1, MapSceneCount) : 0);
+            return MapShown && SceneIndexFor(MapChoice) == option ? MapChoice : AtAnyHour(option);
         }
 
-        protected override int SceneIndexFor(int choice) => choice % Mathf.Max(1, MapSceneCount);
-
-        public bool Night => HasMapSceneSet && (Course?.HasNight ?? false) && MapChoice >= Mathf.Max(1, MapSceneCount);
+        // the port has an evening of its own (HarbourNight)
+        public bool Night => HasMapSceneSet && (Course?.HasNight ?? false) && HourOf(MapChoice) == Fx.MapHour.Evening;
 
         protected override void BuildMap()
         {

@@ -33,7 +33,8 @@ namespace CarParty.Fx
 
         static MapLook instance;
 
-        /// <summary>Kind of sky over the map now, read from its light; Day before a map is up.</summary>
+        /// <summary>The hour over the map now (its <see cref="MapMood"/>): as the map's own rig states it, read from the light only
+        /// where no rig is up (the light alone takes a night bright enough to drive in for a day). Day before a map is up.</summary>
         public static SkyStyle Style { get; private set; } = SkyStyle.Day;
 
         /// <summary>The loaded map's ground and walls, for the grass and anything else that scatters over it.</summary>
@@ -66,8 +67,9 @@ namespace CarParty.Fx
         // DontSave: Resources.UnloadUnusedAssets never takes them, so they go with the map here
         readonly List<Material> waters = new();
         Texture2D groundHeight;
-        Material hazeMaterial, horizonMaterial;
-        HazePass pass;
+        Material horizonMaterial;
+        static Material hazeMaterial;
+        static HazePass pass;
         ReflectionProbe probe;
         float nextStyleCheck;
         float groundY;
@@ -142,7 +144,7 @@ namespace CarParty.Fx
         void ReadStyle()
         {
             var sun = RenderSettings.sun;
-            var style = MapSky.Resolve(MapSky.StyleFor(key ?? string.Empty),
+            var style = DriftAtmosphere.StyleShown ?? MapHours.StyleShown ?? MapSky.Resolve(MapSky.StyleFor(key ?? string.Empty),
                 sun ? sun.transform.eulerAngles : new Vector3(50f, -30f, 0f), sun ? sun.color : Color.white, sun ? sun.intensity : 1f,
                 // the style reads the map's fog as it was set, before FogScale turned it down
                 RenderSettings.fogColor, RenderSettings.fogDensity / MapSky.FogScale, RenderSettings.ambientSkyColor);
@@ -155,31 +157,26 @@ namespace CarParty.Fx
             if (changed && probe) RenderProbe();
         }
 
-        static bool Open(SkyStyle style) => style is not (SkyStyle.Indoor or SkyStyle.Space or SkyStyle.Underwater);
-
         void PushGlobals()
         {
-            var style = Style;
+            ShadeFor(MapMood.Now);
+            HorizonAmbient();
+        }
+
+        // what the map shaders take from the hour
+        static void ShadeFor(in MapMood mood)
+        {
             var sun = RenderSettings.sun;
             Color sky = RenderSettings.ambientSkyColor;
             Color sunColour = sun ? sun.color * Mathf.Min(sun.intensity, 1.4f) : Color.white;
             // rim from the sky behind, warmed by a low sun; stronger in the dark where shapes need it most
-            Color rim = Color.Lerp(sky * 1.25f, sunColour, style is SkyStyle.GoldenHour or SkyStyle.Dusk ? 0.45f : 0.15f);
-            float rimAmount = style switch
-            {
-                SkyStyle.Night => 0.55f,
-                SkyStyle.Dusk or SkyStyle.GoldenHour => 0.45f,
-                SkyStyle.Indoor => 0.2f,
-                _ => 0.3f,
-            };
+            Color rim = Color.Lerp(sky * 1.25f, sunColour, mood.rimSun);
             Shader.SetGlobalColor(RimColourId, rim);
-            Shader.SetGlobalFloat(RimId, rimAmount);
-            Shader.SetGlobalFloat(CarRimId, rimAmount * 1.4f);
-            var dust = style == SkyStyle.Night ? new Color(0.7f, 0.68f, 0.66f, 0.35f) : new Color(0.8f, 0.72f, 0.62f, 0.5f);
-            Shader.SetGlobalColor(DustColourId, dust);
+            Shader.SetGlobalFloat(RimId, mood.rim);
+            Shader.SetGlobalFloat(CarRimId, mood.rim * 1.4f);
+            Shader.SetGlobalColor(DustColourId, mood.dust);
             // leaves (Map Foliage) move under an open sky, a touch more in the dark and grey ones
-            Shader.SetGlobalFloat(WindId, !Open(style) ? 0f : style is SkyStyle.Night or SkyStyle.Overcast ? 1.2f : 1f);
-            HorizonAmbient();
+            Shader.SetGlobalFloat(WindId, mood.wind);
         }
 
         void Clear()
@@ -209,9 +206,9 @@ namespace CarParty.Fx
             MapBounds = bounds;
             yield return Ground(bounds);
             // the far mountain rings stand round the lobby only (owner, 2026-12-16)
-            if (Open(Style) && key == "Map_Lobby") Horizon(SceneBounds(renderers, key, bounds));
+            if (MapMood.Now.open && key == "Map_Lobby") Horizon(SceneBounds(renderers, key, bounds));
             Probe(bounds);
-            if (Style == SkyStyle.Night) Lamps(renderers, bounds.center);
+            if (MapMood.Now.lampsLight) made.AddRange(Lamps(renderers, bounds.center));
             Water(renderers);
             Ready = true;
             building = null;
@@ -368,7 +365,7 @@ namespace CarParty.Fx
             Color air = Color.Lerp(RenderSettings.ambientSkyColor, RenderSettings.ambientGroundColor, 0.35f);
             // kept low so sunlit and shaded faces part clearly; more washed the whole ring out to a pale grey
             Color ambient = Color.Lerp(RenderSettings.fogColor * 0.45f, air, 0.5f) * 0.75f;
-            if (Style == SkyStyle.Night) ambient *= 0.6f;
+            ambient *= MapMood.Now.horizon;
             ambient.a = 1f;
             horizonMaterial.SetColor("_Ambient", ambient);
         }
@@ -490,13 +487,14 @@ namespace CarParty.Fx
         }
 
         // night: a soft light under each small lamp of the map, so it lights the road below it (no cones, no shadows)
-        void Lamps(List<Renderer> renderers, Vector3 middle)
+        static List<GameObject> Lamps(List<Renderer> renderers, Vector3 middle)
         {
-            if (GraphicsOptions.Detail.Value < 0.8f) return;
+            var lit = new List<GameObject>();
+            if (GraphicsOptions.Detail.Value < 0.8f) return lit;
             int own = 0;
             foreach (var l in FindObjectsByType<Light>())
                 if (l.type is LightType.Point or LightType.Spot && l.enabled && l.gameObject.scene.name != "DontDestroyOnLoad") own++;
-            if (own >= 4) return;
+            if (own >= 4) return lit;
 
             var picks = new List<(Vector3 at, Color colour, float d)>();
             var taken = new HashSet<Vector2Int>();
@@ -528,8 +526,9 @@ namespace CarParty.Fx
                 light.color = Color.Lerp(picks[i].colour, new Color(1f, 0.85f, 0.6f), 0.3f);
                 light.shadows = LightShadows.None;
                 light.renderMode = LightRenderMode.ForcePixel;
-                made.Add(go);
+                lit.Add(go);
             }
+            return lit;
         }
 
         // water left as plain paint (Lit or Map Painted) gets the maps' water: depth colour, ripples, shore foam
@@ -604,7 +603,13 @@ namespace CarParty.Fx
         void OnCamera(ScriptableRenderContext context, Camera camera)
         {
             if (camera.cameraType != CameraType.Game || camera != Camera.main || !Ready) return;
-            if (GraphicsOptions.Effects.Value < 0.5f || !Open(Style)) return;
+            if (GraphicsOptions.Effects.Value < 0.5f) return;
+            Haze(camera, MapMood.Now, groundY, key == "Map_Lobby" || key == "Map_Combat_Gen_Summit");
+        }
+
+        static void Haze(Camera camera, in MapMood mood, float groundY, bool lobby)
+        {
+            if (!mood.open) return;
             if (!hazeMaterial)
             {
                 var shader = Shader.Find("Hidden/CarParty/Map Haze");
@@ -612,28 +617,31 @@ namespace CarParty.Fx
                 hazeMaterial = new Material(shader) { name = "MapHaze", hideFlags = HideFlags.HideAndDontSave };
             }
             // turned well down on 2026-12-16 (the owner found the air thick everywhere): a light veil far off, nothing near
-            var (density, sky, glow) = Style switch
-            {
-                SkyStyle.GoldenHour => (0.0008f, 0.28f, 0.8f),
-                SkyStyle.Dusk => (0.0009f, 0.26f, 0.7f),
-                SkyStyle.Overcast => (0.0011f, 0.3f, 0.2f),
-                SkyStyle.Night => (0.0007f, 0.2f, 0.15f),
-                _ => (0.0006f, 0.22f, 0.45f),
-            };
             var sun = RenderSettings.sun;
             Vector3 toSun = sun ? -sun.transform.forward : Vector3.up;
             Color sunColour = sun ? sun.color : Color.white;
             // the lobby stays almost clear (owner, 2026-12-16): its haze never covers more than 2 % of the view
-            bool lobby = key == "Map_Lobby" || key == "Map_Combat_Gen_Summit";
-            hazeMaterial.SetVector(HazeParamsId, new Vector4(density, 0.07f, groundY + 1f, lobby ? 0.02f : 0.22f));
-            hazeMaterial.SetVector(HazeSkyId, new Vector4(lobby ? 0.02f : sky, 0.09f, 0f, 0f));
+            hazeMaterial.SetVector(HazeParamsId, new Vector4(mood.hazeDensity, mood.hazeFalloff, Mathf.Min(groundY + 1f, camera.transform.position.y + mood.hazeDeep), lobby ? 0.02f : mood.hazeMost));
+            hazeMaterial.SetVector(HazeSkyId, new Vector4(lobby ? 0.02f : mood.hazeSky, 0.09f, 0f, 0f));
             hazeMaterial.SetColor(HazeColourId, RenderSettings.fogColor);
             hazeMaterial.SetColor(HazeSunColourId, Color.Lerp(RenderSettings.fogColor, sunColour, 0.6f));
-            hazeMaterial.SetVector(HazeSunDirId, new Vector4(toSun.x, toSun.y, toSun.z, glow));
+            hazeMaterial.SetVector(HazeSunDirId, new Vector4(toSun.x, toSun.y, toSun.z, mood.hazeSun));
             pass ??= new HazePass();
             pass.material = hazeMaterial;
             camera.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
+
+#if UNITY_EDITOR
+        /// <summary>A still in the editor (<see cref="MapStill"/>) takes the hour as the game does: shader globals here, the haze on
+        /// its camera.</summary>
+        internal static void Preview(in MapMood mood, List<Renderer> renderers, Vector3 middle)
+        {
+            ShadeFor(mood);
+            if (mood.lampsLight && renderers != null) Lamps(renderers, middle);
+        }
+
+        internal static void PreviewHaze(Camera camera, in MapMood mood, float groundY, bool lobby) => Haze(camera, mood, groundY, lobby);
+#endif
 
         sealed class HazePass : ScriptableRenderPass
         {

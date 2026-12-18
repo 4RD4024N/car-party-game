@@ -109,6 +109,15 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 | Gece | 42°, soluk mavi, 0,55-0,6 | Zemin ve arabalar seçilir; simsiyah bölge kalmaz |
 | Projektörlü gece (Marina, Drift Port) | 42°, mavi, ~0,32 | Işığı projektör verir: ay ve ortam düşük ve mavi, lamba sıcak; havuzlar birbirine değer, yol seçilir. `DriftAtmosphere.Glow(1)` |
 
+**Saat tek yerden gelir.** Harita saatini `DriftAtmosphere.Sky(SkyStyle...)` ile söyler (yarış pistinde `VenueAtmosphere.sky`); renk tonu, parlama, pus, kenar
+ışığı, küçük lambalar, arabaların farları ve botların ışığı `Fx.MapMood` tablosundan o saate göre ayarlanır. Yeni bir şey saate göre değişecekse
+tabloya alan eklenir, kendi `SkyStyle` listesini tutmaz. Saati söylemeyen haritada ışığın renginden tahmin edilir; aydınlık bir geceyi gündüz
+sanabileceği için gece ve akşam haritası saatini mutlaka söyler. Haritaya özel ek parlama: `DriftAtmosphere.Glow`.
+
+**Yarış, savaş yarışı ve drift haritaları üç saatte oynanır** (sahibinin kararı, 2026-12-18): güneşli, gün batımı, akşam. Host haritayla birlikte
+rastgele seçer (`GameMode.TossesHour`), ışığı `Fx.MapHours` verir; harita zaten o saat için ışıklandırılmışsa kendi ışığını korur. Akşam hafif sis ve yere
+yakın ince pus gelir. Bu modlara yeni harita eklerken üç saatine de `MapStill.Set(..., hour:)` ile bak.
+
 Bunlar başlangıç değerleridir. Karanlığı oynanışın parçası olan modlar (gece avı) ve temalı haritalar kendi ışığını kullanır.
 
 Her haritanın üstüne `Fx.MapLook` ortak bir katman kurar (sahibinin kararı, 2026-12-15); haritaya ayrıca eklenmez:

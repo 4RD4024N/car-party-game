@@ -50,8 +50,27 @@ namespace CarParty.Modes
         string SceneFor(int choice) => BuildsMap && !BuildsOverSceneFor(choice) ? string.Empty
             : mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(SceneIndexFor(choice), 0, mapScenes.Length - 1)] : mapScene;
 
-        /// <summary>Which of mapScenes a map choice is on: the choice itself unless a mode packs more into its number (drift's night)</summary>
-        protected virtual int SceneIndexFor(int choice) => choice;
+        /// <summary>Which of mapScenes a map choice is on: the choice itself unless a mode packs more into its number (the hour)</summary>
+        protected virtual int SceneIndexFor(int choice) => TossesHour ? choice % Mathf.Max(1, mapScenes.Length) : choice;
+
+        /// <summary>Its maps come up at a sunny, a sunset or an evening hour, tossed with the map; the hour rides in the choice, above the map's number.</summary>
+        protected virtual bool TossesHour => false;
+
+        int lastHour = -1;
+
+        /// <summary>Host: the choice of map <paramref name="option"/> at an hour tossed now, another than last time's.</summary>
+        protected int AtAnyHour(int option)
+        {
+            int hours = (int)Fx.MapHour.Evening;
+            int hour = UnityEngine.Random.Range(0, hours - (lastHour >= 0 ? 1 : 0));
+            if (lastHour >= 0 && hour >= lastHour) hour++;
+            lastHour = hour;
+            return option + hour * Mathf.Max(1, mapScenes.Length);
+        }
+
+        /// <summary>Every machine: the hour a map choice is played at.</summary>
+        public Fx.MapHour HourOf(int choice) =>
+            TossesHour ? (Fx.MapHour)Mathf.Clamp(choice / Mathf.Max(1, mapScenes.Length) + 1, 1, (int)Fx.MapHour.Evening) : Fx.MapHour.Own;
 
         /// <summary>How many scenes this mode's map is one of (mapScenes; 0 for a single mapScene).</summary>
         protected int MapSceneCount => mapScenes.Length;
@@ -83,7 +102,7 @@ namespace CarParty.Modes
         }
 
         /// <summary>Host: the map choice that plays map number <paramref name="option"/>, where a mode packs more into its number.</summary>
-        public virtual int MapChoiceForOption(int option) => option;
+        public virtual int MapChoiceForOption(int option) => TossesHour ? AtAnyHour(option) : option;
 
         /// <summary>Every machine: this round is on map number <paramref name="choice"/> (see <see cref="PickMapChoice"/>).</summary>
         public void SetMapChoice(int choice) => mapChoice = choice;

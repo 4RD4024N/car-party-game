@@ -50,6 +50,8 @@ namespace CarParty.Fx
         public float fogDensity;
         public Color zenith;
         public SkyStyle sky;
+        /// <summary>Lamps bloom this much (0..1) over the hour's measure.</summary>
+        public float glow;
     }
 
     /// <summary>Per-map sky, and full light for maps without a rig, keyed by scene name or "code:Mode".</summary>

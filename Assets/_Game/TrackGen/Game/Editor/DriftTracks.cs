@@ -316,45 +316,15 @@ namespace CarParty.TrackGen.Game.EditorTools
             var result = generator.Generate();
             var line = new TrackLine(result.samples, true, result.length);
             var airs = generator.GetComponents<DriftAtmosphere>();
-            var air = new SerializedObject(night ? airs[^1] : airs[0]);
             if (generator.TryGetComponent(out HarbourNight change)) change.Show(night);
-            Color Colour(string name) => air.FindProperty(name).colorValue;
-            var sun = new GameObject("Capture sun").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.transform.rotation = Quaternion.Euler(air.FindProperty("sunAngles").vector3Value);
-            sun.color = Colour("sunColour");
-            sun.intensity = air.FindProperty("sunIntensity").floatValue;
-            sun.shadows = LightShadows.Soft;
-            RenderSettings.sun = sun;
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = Colour("fogColour");
-            RenderSettings.fogDensity = air.FindProperty("fogDensity").floatValue;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Colour("ambientSky");
-            RenderSettings.ambientEquatorColor = Colour("ambientEquator");
-            RenderSettings.ambientGroundColor = Colour("ambientGround");
-            var camera = new GameObject("Capture camera").AddComponent<Camera>();
-            camera.farClipPlane = 2500f;
-            camera.fieldOfView = 62f;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Color.Lerp(Colour("skyColour"), Colour("fogColour"), 0.35f);
-            var rt = new RenderTexture(1600, 900, 24) { antiAliasing = 4 };
-            var picture = new Texture2D(1600, 900, TextureFormat.RGB24, false);
+            MapStill.Set(night ? airs[^1] : airs[0], Path.GetFileNameWithoutExtension(scene.path));
+            var sun = RenderSettings.sun;
 
             void Shot(string name, Vector3 from, Vector3 at)
             {
-                camera.transform.position = Centre + from;
-                camera.transform.LookAt(Centre + at);
                 foreach (var flood in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<TrackFloodlight>())) // Find skips what is generated
-                    if (flood.enabled) flood.Show(TrackFloodlight.Darkness(sun.color, sun.intensity), Vector3.Distance(camera.transform.position, flood.transform.position));
-                camera.targetTexture = rt;
-                camera.Render();
-                RenderTexture.active = rt;
-                picture.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
-                picture.Apply();
-                RenderTexture.active = null;
-                File.WriteAllBytes(Path.Combine(folder, name + ".jpg"), picture.EncodeToJPG(88));
+                    if (flood.enabled) flood.Show(TrackFloodlight.Darkness(sun.color, sun.intensity), Vector3.Distance(Centre + from, flood.transform.position));
+                MapStill.Shoot(Path.Combine(folder, name + ".jpg"), Centre + from, Centre + at);
             }
             // as DriftMode's camera rides: 8 m behind, 3.4 m up
             void Chase(string name, int sample)
@@ -373,11 +343,6 @@ namespace CarParty.TrackGen.Game.EditorTools
             Shot("21_wall", apex.position + apex.right * tight.direction * 3f - apex.tangent * 12f + Vector3.up * 2f, apex.position - apex.right * tight.direction * 12f + apex.tangent * 6f);
             var first = result.samples[0];
             Shot("22_paddock", first.position + Vector3.up * 16f - first.right * 24f - first.tangent * 40f, first.position + first.tangent * 12f);
-            camera.targetTexture = null;
-            Object.DestroyImmediate(rt);
-            Object.DestroyImmediate(picture);
-            Object.DestroyImmediate(camera.gameObject);
-            Object.DestroyImmediate(sun.gameObject);
             EditorSceneManager.OpenScene(PlaygroundPath, OpenSceneMode.Single);
         }
 

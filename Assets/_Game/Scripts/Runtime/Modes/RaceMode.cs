@@ -131,13 +131,15 @@ namespace CarParty.Modes
 
         protected string TrackName => TrackScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
+        protected override bool TossesHour => true;
+
         /// <summary>Host, before a round: the track set in <see cref="onlyTrack"/>, or another than last time.</summary>
         public override int PickMapChoice()
         {
             if (!string.IsNullOrEmpty(onlyTrack))
                 for (int i = 0; i < MapSceneCount; i++)
-                    if (MapSceneAt(i) == onlyTrack) return i;
-            return base.PickMapChoice();
+                    if (MapSceneAt(i) == onlyTrack) return MapChoiceForOption(i);
+            return MapChoiceForOption(base.PickMapChoice());
         }
 
         /// <summary>Host: this round's track (null without a track set).</summary>

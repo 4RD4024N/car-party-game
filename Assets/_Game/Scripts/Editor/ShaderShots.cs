@@ -5,8 +5,6 @@ using CarParty.Fx;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace CarParty.EditorTools
 {
@@ -157,7 +155,7 @@ namespace CarParty.EditorTools
                     Debug.LogWarning($"[ShaderShots] {sceneName}: no atmosphere, skipped");
                     continue;
                 }
-                Light(air);
+                MapStill.Set(air, sceneName);
                 foreach (var ps in Object.FindObjectsByType<ParticleSystem>())
                     if (!ps.transform.parent || !ps.transform.parent.GetComponentInParent<ParticleSystem>()) ps.Simulate(9f, true, true, true);
 
@@ -197,7 +195,7 @@ namespace CarParty.EditorTools
                     inward = inward.sqrMagnitude > 1f ? inward.normalized : Vector3.back;
                     var basis = shot.frame == Frame.Inward ? Quaternion.LookRotation(inward) : Quaternion.identity;
                     string file = Path.Combine(folder, $"{tag}_{sceneName.Substring(4)}_{shot.name}.png");
-                    Shoot(file, target + basis * shot.from, target + basis * shot.look, shot.fov);
+                    MapStill.Shoot(file, target + basis * shot.from, target + basis * shot.look, shot.fov, Width, Height);
                 }
                 Debug.Log($"[ShaderShots] {sceneName} done ({tag})");
             }
@@ -225,113 +223,6 @@ namespace CarParty.EditorTools
             var args = System.Environment.GetCommandLineArgs();
             int i = System.Array.IndexOf(args, name);
             return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
-        }
-
-        static void Light(DriftAtmosphere air)
-        {
-            var so = new SerializedObject(air);
-            Vector3 angles = so.FindProperty("sunAngles").vector3Value;
-            Color sunColour = so.FindProperty("sunColour").colorValue, fog = so.FindProperty("fogColour").colorValue, sky = so.FindProperty("skyColour").colorValue;
-            float intensity = so.FindProperty("sunIntensity").floatValue, density = so.FindProperty("fogDensity").floatValue;
-            var style = (SkyStyle)so.FindProperty("sky").enumValueIndex;
-
-            var sun = new GameObject("ShotSun").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.transform.rotation = Quaternion.Euler(angles);
-            sun.color = sunColour;
-            sun.intensity = intensity;
-            sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.75f;
-            RenderSettings.sun = sun;
-
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = fog;
-            RenderSettings.fogDensity = density;
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = so.FindProperty("ambientSky").colorValue;
-            RenderSettings.ambientEquatorColor = so.FindProperty("ambientEquator").colorValue;
-            RenderSettings.ambientGroundColor = so.FindProperty("ambientGround").colorValue;
-            RenderSettings.ambientIntensity = so.FindProperty("ambientIntensity").floatValue;
-            RenderSettings.reflectionIntensity = 1f;
-
-            var shader = Shader.Find("CarParty/PartySkybox");
-            if (shader)
-            {
-                var look = MapSky.Build(MapSky.Resolve(style, angles, sunColour, intensity, fog, density, sky), sky, fog, sunColour);
-                var m = new Material(shader);
-                m.SetColor("_ZenithColor", look.zenith);
-                m.SetColor("_MidSkyColor", look.mid);
-                m.SetColor("_HorizonColor", look.horizon);
-                m.SetColor("_GroundColor", look.ground);
-                m.SetColor("_SunColor", look.sun);
-                m.SetColor("_CloudColor", look.cloudLit);
-                m.SetColor("_CloudShadowColor", look.cloudShade);
-                m.SetFloat("_CloudCoverage", look.clouds);
-                m.SetFloat("_Stars", look.stars);
-                m.SetFloat("_SunGlow", look.sunGlow);
-                m.SetFloat("_SunDisc", look.sunDisc);
-                m.SetFloat("_HorizonGlow", look.haze);
-                RenderSettings.skybox = m;
-            }
-            DynamicGI.UpdateEnvironment();
-            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.shadowDistance = 145f;
-
-            var volume = new GameObject("ShotGrading").AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.priority = 10f;
-            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            volume.sharedProfile = profile;
-            var tone = profile.Add<Tonemapping>(true);
-            tone.mode.Override(TonemappingMode.Neutral);
-            var grade = profile.Add<ColorAdjustments>(true);
-            grade.postExposure.Override(PartyAtmosphere.BaseExposure);
-            grade.contrast.Override(PartyAtmosphere.BaseContrast);
-            grade.saturation.Override(PartyAtmosphere.BaseSaturation);
-            var bloom = profile.Add<Bloom>(true);
-            float glow = so.FindProperty("glow").floatValue;
-            bloom.threshold.Override(Mathf.Lerp(PartyAtmosphere.BloomThreshold, PartyAtmosphere.NightBloomThreshold, glow));
-            bloom.intensity.Override(Mathf.Lerp(PartyAtmosphere.BloomIntensity, PartyAtmosphere.NightBloomIntensity, glow));
-            bloom.scatter.Override(Mathf.Lerp(PartyAtmosphere.BloomScatter, PartyAtmosphere.NightBloomScatter, glow));
-            bloom.clamp.Override(PartyAtmosphere.BloomClamp);
-            bloom.highQualityFiltering.Override(true);
-            var vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(PartyAtmosphere.BaseVignette);
-            vignette.smoothness.Override(0.4f);
-        }
-
-        static void Shoot(string file, Vector3 from, Vector3 at, float fov)
-        {
-            var go = new GameObject("ShotCamera") { tag = "MainCamera" };
-            var camera = go.AddComponent<Camera>();
-            camera.transform.position = from;
-            camera.transform.LookAt(at);
-            camera.fieldOfView = fov;
-            camera.nearClipPlane = 0.2f;
-            camera.farClipPlane = 3000f;
-            camera.clearFlags = RenderSettings.skybox ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
-            camera.backgroundColor = RenderSettings.fogColor;
-            camera.allowHDR = true;
-            var data = go.AddComponent<UniversalAdditionalCameraData>();
-            data.renderPostProcessing = true;
-            data.stopNaN = true;
-            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-            data.requiresDepthTexture = true;
-            data.requiresColorTexture = true;
-            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            camera.targetTexture = target;
-            camera.Render();
-            camera.Render();
-            RenderTexture.active = target;
-            var image = new Texture2D(Width, Height, TextureFormat.RGB24, false);
-            image.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
-            image.Apply();
-            File.WriteAllBytes(file, image.EncodeToPNG());
-            RenderTexture.active = null;
-            camera.targetTexture = null;
-            Object.DestroyImmediate(target);
-            Object.DestroyImmediate(image);
-            Object.DestroyImmediate(go);
         }
     }
 }

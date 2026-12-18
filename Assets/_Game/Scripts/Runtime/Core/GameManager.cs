@@ -649,6 +649,8 @@ namespace CarParty.Core
                 BeginLoading(pick, choice);
                 return;
             }
+            // the map stays up: so does its hour, which the others already show
+            if (map.Value.Mode == pick && modes[pick].HourOf(choice) != Fx.MapHour.Own) choice = map.Value.Choice;
             modes[pick].SetMapChoice(choice);
             BeginRound(pick);
         }
@@ -1064,6 +1066,7 @@ namespace CarParty.Core
         {
             var mode = state.Mode >= 0 && state.Mode < modes.Length ? modes[state.Mode] : null;
             if (mode) mode.SetMapChoice(state.Choice);
+            Fx.MapHours.Shown = mode ? mode.HourOf(state.Choice) : Fx.MapHour.Own;
             string key = mode ? mode.MapKey : string.Empty;
             foreach (var m in modes) if (m && m.MapShown && m.MapKey != key) m.HideMap();
             if (key != assetsMapKey)

@@ -28,12 +28,10 @@ namespace CarParty.Fx
         ColorAdjustments colour;
         Vignette corners;
         Bloom bloom;
-        float glowShown;
+        MapMood mood = MapMood.For(SkyStyle.Day);
         ChromaticAberration fringe;
         DepthOfField focus;
         SplitToning toning;
-        Color shadowsShown = Grey, highlightsShown = Grey;
-        static readonly Color Grey = new(0.5f, 0.5f, 0.5f);
         float focusAmount, focusDistance = 8f, focusWanted = 8f;
         int focusFrame = -10;
         bool focusAuto;
@@ -134,12 +132,8 @@ namespace CarParty.Fx
             var followed = chase && chase.Target ? chase.Target.GetComponent<CarController>() : null;
             bool boosting = followed && followed.IsInWorld && followed.IsBoosting;
             boost = Mathf.MoveTowards(boost, boosting ? 1f : 0f, Time.unscaledDeltaTime * (boosting ? 4f : 2f));
+            mood = MapMood.Lerp(mood, MapMood.Now, k);
             Apply(shown, boost);
-            Tone(k);
-            glowShown = Mathf.Lerp(glowShown, DriftAtmosphere.GlowShown, k);
-            bloom.threshold.Override(Mathf.Lerp(PartyAtmosphere.BloomThreshold, PartyAtmosphere.NightBloomThreshold, glowShown));
-            bloom.intensity.Override(Mathf.Lerp(PartyAtmosphere.BloomIntensity, PartyAtmosphere.NightBloomIntensity, glowShown));
-            bloom.scatter.Override(Mathf.Lerp(PartyAtmosphere.BloomScatter, PartyAtmosphere.NightBloomScatter, glowShown));
             StepFocus();
 
             var cam = Camera.main;
@@ -161,30 +155,17 @@ namespace CarParty.Fx
         {
             white.temperature.Override(grade.Temperature);
             white.tint.Override(grade.Tint);
-            colour.postExposure.Override(BaseExposure + grade.Exposure);
-            colour.contrast.Override(Mathf.Clamp(BaseContrast + grade.Contrast, -100f, 100f));
-            colour.saturation.Override(Mathf.Clamp(BaseSaturation + grade.Saturation, -100f, 100f));
+            colour.postExposure.Override(BaseExposure + mood.exposure + grade.Exposure);
+            colour.contrast.Override(Mathf.Clamp(BaseContrast + mood.contrast + grade.Contrast, -100f, 100f));
+            colour.saturation.Override(Mathf.Clamp(BaseSaturation + mood.saturation + grade.Saturation, -100f, 100f));
             colour.colorFilter.Override(grade.Filter);
-            corners.intensity.Override(Mathf.Clamp01(BaseVignette + grade.Vignette + BoostVignette * boosting));
+            corners.intensity.Override(Mathf.Clamp01(BaseVignette + mood.vignette + grade.Vignette + BoostVignette * boosting));
             fringe.intensity.Override(BoostFringe * boosting);
-        }
-
-        // the map's hour in its shadows and lights: cool shade and warm sun by day, peach over blue at dusk, blue nights
-        void Tone(float k)
-        {
-            var (shadows, highlights) = MapLook.Style switch
-            {
-                SkyStyle.Day => (new Color(0.47f, 0.5f, 0.56f), new Color(0.54f, 0.51f, 0.47f)),
-                SkyStyle.GoldenHour => (new Color(0.45f, 0.47f, 0.58f), new Color(0.6f, 0.51f, 0.42f)),
-                SkyStyle.Dusk => (new Color(0.44f, 0.45f, 0.6f), new Color(0.59f, 0.5f, 0.45f)),
-                SkyStyle.Night => (new Color(0.43f, 0.47f, 0.6f), new Color(0.52f, 0.5f, 0.48f)),
-                SkyStyle.Overcast => (new Color(0.48f, 0.5f, 0.53f), new Color(0.52f, 0.51f, 0.49f)),
-                _ => (Grey, Grey),
-            };
-            shadowsShown = Color.Lerp(shadowsShown, shadows, k);
-            highlightsShown = Color.Lerp(highlightsShown, highlights, k);
-            toning.shadows.Override(shadowsShown);
-            toning.highlights.Override(highlightsShown);
+            bloom.threshold.Override(mood.bloomThreshold);
+            bloom.intensity.Override(mood.bloomIntensity);
+            bloom.scatter.Override(mood.bloomScatter);
+            toning.shadows.Override(mood.shade);
+            toning.highlights.Override(mood.light);
         }
 
         void OnDestroy()

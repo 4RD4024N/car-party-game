@@ -105,14 +105,7 @@ namespace CarParty.Cars
         };
 
         /// <summary>How much the car's lamps stand out at this hour: 1 at night, little by day.</summary>
-        public static float Darkness => CarLights.Beam.torch ? 1f : MapLook.Style switch
-        {
-            SkyStyle.Night => 1f,
-            SkyStyle.Dusk => 0.75f,
-            SkyStyle.Indoor or SkyStyle.Space or SkyStyle.Underwater => 0.6f,
-            SkyStyle.GoldenHour or SkyStyle.Overcast => 0.35f,
-            _ => 0.12f,
-        };
+        public static float Darkness => CarLights.Beam.torch ? 1f : MapMood.Now.lamps;
 
         /// <summary>Share of their night strength the lamps throw on the world at this darkness. Next to nothing by day: in the
         /// sun a beam does not show, so all it would do is light up whatever lies in shade beside it.</summary>
@@ -120,6 +113,6 @@ namespace CarParty.Cars
 
         /// <summary>Street lamps would be on: bots drive with their lights, a player's come on by themselves. Not in the modes
         /// that hide cars by their lamps.</summary>
-        public static bool LampsDue => (MapLook.Style is SkyStyle.Night or SkyStyle.Dusk) && !CarLights.Beam.torch && CarLights.TailLights;
+        public static bool LampsDue => MapMood.Now.headlightsDue && !CarLights.Beam.torch && CarLights.TailLights;
     }
 }

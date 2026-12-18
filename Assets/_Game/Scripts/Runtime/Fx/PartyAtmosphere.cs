@@ -195,7 +195,9 @@ namespace CarParty.Fx
         {
             litKey = key;
             relight = false;
-            var lighting = MapSky.LightingFor(key);
+            var lighting = MapHours.At(MapHours.Shown, MapSky.LightingFor(key));
+            MapHours.StyleShown = MapHours.Shown != MapHour.Own ? lighting.sky : null;
+            MapHours.GlowShown = lighting.glow;
             // rigs that set light once at scene load (parking, workshop) keep it
             bool rigLit = FindAnyObjectByType<ParkingLighting>() || FindAnyObjectByType<WorkshopLighting>();
             ApplyLighting(lighting, !rigLit);

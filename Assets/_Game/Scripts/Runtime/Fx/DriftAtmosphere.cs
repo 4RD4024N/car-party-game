@@ -101,12 +101,23 @@ namespace CarParty.Fx
         bool ownSky;
         Camera camera;
         SkyLook look;
+        // its light at the hour it shows now (MapHours)
+        MapLighting now;
+        MapHour hour;
+
+        MapLighting Own => new()
+        {
+            sunAngles = sunAngles, sunColour = sunColour, sunIntensity = sunIntensity, ambientSky = ambientSky, ambientEquator = ambientEquator,
+            ambientGround = ambientGround, fog = fogColour, fogDensity = fogDensity, zenith = skyColour, glow = glow,
+            sky = MapSky.Resolve(sky != SkyStyle.Auto ? sky : MapSky.StyleFor(gameObject.scene.name), sunAngles, sunColour, sunIntensity,
+                fogColour, fogDensity, skyColour),
+        };
 
         void Update()
         {
             var cam = Camera.main;
             bool here = cam && (cam.transform.position - transform.position).sqrMagnitude < reach * reach;
-            if (here && (!applied || cam != camera))
+            if (here && (!applied || cam != camera || hour != MapHours.Shown))
             {
                 if (applied) Restore();
                 Save(cam);
@@ -147,9 +158,10 @@ namespace CarParty.Fx
             var partySky = PartyAtmosphere.SkyMaterial;
             ownSky = partySky && (!savedSkybox || savedSkybox == partySky);
             if (ownSky) RenderSettings.skybox = partySky;
-            var style = Resolved;
-            StyleShown = style;
-            look = MapSky.Build(style, skyColour, fogColour, sunColour);
+            hour = MapHours.Shown;
+            now = MapHours.At(hour, Own);
+            StyleShown = now.sky;
+            look = MapSky.Build(now);
             if (ownSun)
             {
                 look.sunDisc = 0f;
@@ -161,16 +173,16 @@ namespace CarParty.Fx
 
         void Apply()
         {
-            GlowShown = glow;
-            var rotation = Quaternion.Euler(sunAngles);
+            GlowShown = now.glow;
+            var rotation = Quaternion.Euler(now.sunAngles);
             bool lit = false; // the first one still there: another map's scene going away may take its sun with it
             for (int i = 0; i < suns.Count; i++)
             {
                 var light = suns[i].light;
                 if (!light) continue;
                 light.transform.rotation = rotation;
-                light.color = sunColour;
-                light.intensity = lit ? 0f : sunIntensity;
+                light.color = now.sunColour;
+                light.intensity = lit ? 0f : now.sunIntensity;
                 lit = true;
             }
             Air();
@@ -178,7 +190,7 @@ namespace CarParty.Fx
             if (skyUp) PartyAtmosphere.HoldSky(this, look);
             if (camera)
             {
-                camera.backgroundColor = skyColour;
+                camera.backgroundColor = now.zenith;
                 if (clearToSky) camera.clearFlags = skyUp ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
             }
         }
@@ -187,27 +199,24 @@ namespace CarParty.Fx
         {
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = fogColour;
-            RenderSettings.fogDensity = fogDensity * MapSky.FogScale;
-            RenderSettings.ambientSkyColor = ambientSky;
-            RenderSettings.ambientEquatorColor = ambientEquator;
-            RenderSettings.ambientGroundColor = ambientGround;
+            RenderSettings.fogColor = now.fog;
+            RenderSettings.fogDensity = now.fogDensity * MapSky.FogScale;
+            RenderSettings.ambientSkyColor = now.ambientSky;
+            RenderSettings.ambientEquatorColor = now.ambientEquator;
+            RenderSettings.ambientGroundColor = now.ambientGround;
             RenderSettings.ambientIntensity = ambientIntensity;
         }
 
-        SkyStyle Resolved => MapSky.Resolve(sky != SkyStyle.Auto ? sky : MapSky.StyleFor(gameObject.scene.name), sunAngles, sunColour, sunIntensity,
-            fogColour, fogDensity, skyColour);
-
 #if UNITY_EDITOR
         /// <summary>This map's light put on a scene in the editor as the game would (<see cref="MapStill"/>): its hour, sky and glow.</summary>
-        internal (SkyStyle style, SkyLook look, float glow) Light(Light sun)
+        internal (SkyStyle style, SkyLook look, float glow) Light(Light sun, MapHour at)
         {
-            sun.transform.rotation = Quaternion.Euler(sunAngles);
-            sun.color = sunColour;
-            sun.intensity = sunIntensity;
+            now = MapHours.At(at, Own);
+            sun.transform.rotation = Quaternion.Euler(now.sunAngles);
+            sun.color = now.sunColour;
+            sun.intensity = now.sunIntensity;
             Air();
-            var style = Resolved;
-            return (style, MapSky.Themed(MapSky.Build(style, skyColour, fogColour, sunColour), gameObject.scene.name), glow);
+            return (now.sky, MapSky.Themed(MapSky.Build(now), gameObject.scene.name), now.glow);
         }
 #endif
 
