@@ -39,6 +39,14 @@ namespace CarParty.Modes
         // host: where each car was at the last look, so a gate stepped over in one slow frame still counts
         readonly Dictionary<NetworkPlayer, Vector3> lastSeen = new();
         const float SteppedOver = 25f; // further than this between two looks is a teleport, not driving
+        const int ReportGate = 1;
+        const float LocalReportRetry = 1.5f;
+        // local player: client-authoritative gate detection state
+        bool hasLocalLastPos;
+        Vector3 localLastPos;
+        int localObservedMode = -1;
+        int localReportedPassed = -1;
+        float localReportAt;
         // bots: progress along the centre line, and since when it hasn't advanced
         readonly Dictionary<NetworkPlayer, int> pathCursor = new();
         readonly Dictionary<NetworkPlayer, (int best, float since)> botHeadway = new();
@@ -207,6 +215,8 @@ namespace CarParty.Modes
                     OnRespawnRequested(p);
                     continue;
                 }
+                // human players report their own gate crossings (client-authoritative); bots are checked on the host
+                if (!p.IsBot) continue;
 
                 int passed = progress.GetValueOrDefault(p);
                 var gate = gates[passed % gates.Length];
@@ -218,26 +228,42 @@ namespace CarParty.Modes
                     : Vector3.Distance(p.transform.position, gate.position) <= checkpointRadius;
                 if (!through) continue;
 
-                passed++;
-                progress[p] = passed;
-                if ((passed - 1) % gates.Length == 0) OverTheLine(p, gate);
-                if (passed < TotalGates)
-                {
-                    p.SetModeValue(passed);
-                    continue;
-                }
-                // in: place kept, off the road, up in a drone over the rest
-                finishers.Add(p);
-                p.SetModeValue(FinishedValue(finishers.Count - 1));
-                if (finishers.Count == 1)
-                {
-                    winner = p;
-                    if (GameManager.Instance) GameManager.Instance.Celebrate(gate.position);
-                    // point decided: the rest get a last stretch, not the whole clock
-                    TimeRemaining = Mathf.Min(TimeRemaining, afterFirst);
-                }
-                p.SetInWorld(false);
+                PassGate(p, gates);
             }
+        }
+
+        public override void OnPlayerReport(NetworkPlayer player, int a, int b)
+        {
+            if (a != ReportGate || !player || player.IsBot || !player.IsInWorld || finishers.Contains(player)) return;
+            var gates = GatesOf(track);
+            if (gates.Length == 0) return;
+            int current = progress.GetValueOrDefault(player);
+            if (b != current + 1) return;
+            PassGate(player, gates);
+        }
+
+        void PassGate(NetworkPlayer p, Transform[] gates)
+        {
+            int passed = progress.GetValueOrDefault(p) + 1;
+            var gate = gates[(passed - 1) % gates.Length];
+            progress[p] = passed;
+            if ((passed - 1) % gates.Length == 0) OverTheLine(p, gate);
+            if (passed < TotalGates)
+            {
+                p.SetModeValue(passed);
+                return;
+            }
+            // in: place kept, off the road, up in a drone over the rest
+            finishers.Add(p);
+            p.SetModeValue(FinishedValue(finishers.Count - 1));
+            if (finishers.Count == 1)
+            {
+                winner = p;
+                if (GameManager.Instance) GameManager.Instance.Celebrate(gate.position);
+                // point decided: the rest get a last stretch, not the whole clock
+                TimeRemaining = Mathf.Min(TimeRemaining, afterFirst);
+            }
+            p.SetInWorld(false);
         }
 
         /// <summary>Host: a car counted at the start gate; a lap ends there if it began one, and the next begins.</summary>
@@ -804,9 +830,12 @@ namespace CarParty.Modes
             bool racing = gm && gm.IsSpawned && gm.Mode == this && gm.State != GameState.Lobby && local;
             var shown = racing ? PresentedTrack(local) : null;
             var gates = GatesOf(shown);
-            UpdateCues(racing && gm.State == GameState.Playing, local, shown);
+            bool playing = racing && gm.State == GameState.Playing;
+            CheckLocalGate(playing, local, shown);
+            UpdateCues(playing, local, shown);
             ObserveTiming(racing, racing ? gm.State : GameState.Lobby, shown);
-            int next = racing && gates.Length > 0 && local.ModeValue < TotalGatesOf(shown) ? local.ModeValue % gates.Length : -1;
+            int displayPassed = LocalDisplayPassed(local);
+            int next = racing && gates.Length > 0 && displayPassed < TotalGatesOf(shown) ? displayPassed % gates.Length : -1;
             int green = racing && Time.time < greenUntil ? greenGate : -1;
             if (next == highlighted && shown == highlightedTrack && green == highlightedGreen) return;
             highlighted = next;
@@ -820,6 +849,59 @@ namespace CarParty.Modes
                     Paint(t.banners, t == shown ? next : -1, t == shown ? green : -1);
         }
 
+        /// <summary>Local machine: checks the player's own car against their next gate and reports crossings to the host.</summary>
+        void CheckLocalGate(bool playing, NetworkPlayer local, RaceTrackSet.Track shown)
+        {
+            if (!playing || !local || !local.IsOwner || local.IsBot || !local.IsInWorld)
+            {
+                hasLocalLastPos = false;
+                localObservedMode = -1;
+                localReportedPassed = -1;
+                return;
+            }
+            var gates = GatesOf(shown);
+            int total = TotalGatesOf(shown);
+            if (gates.Length == 0) return;
+
+            int modeValue = local.ModeValue;
+            if (modeValue != localObservedMode)
+            {
+                // host updated progress (normal advance or CombatRace swap): keep optimistic report only on an advance toward it
+                bool advanced = localObservedMode >= 0 && modeValue > localObservedMode && modeValue <= localReportedPassed;
+                localObservedMode = modeValue;
+                if (!advanced) localReportedPassed = -1;
+            }
+            else if (localReportedPassed > modeValue && Time.unscaledTime - localReportAt > LocalReportRetry)
+            {
+                localReportedPassed = -1;
+            }
+
+            int passed = Mathf.Max(modeValue, localReportedPassed);
+            if (passed >= total)
+            {
+                hasLocalLastPos = false;
+                return;
+            }
+
+            Vector3 here = local.transform.position;
+            Vector3 before = hasLocalLastPos && !local.TeleportPending && (localLastPos - here).sqrMagnitude < SteppedOver * SteppedOver ? localLastPos : here;
+            localLastPos = here;
+            hasLocalLastPos = true;
+
+            int gateIndex = passed % gates.Length;
+            bool through = shown != null
+                ? shown.WentThroughGate(gateIndex, before, here)
+                : Vector3.Distance(here, gates[gateIndex].position) <= checkpointRadius;
+            if (!through) return;
+
+            int nextPassed = passed + 1;
+            localReportedPassed = nextPassed;
+            localReportAt = Time.unscaledTime;
+            local.ReportToMode(ReportGate, nextPassed);
+        }
+
+        int LocalDisplayPassed(NetworkPlayer local) => local ? Mathf.Max(local.ModeValue, localReportedPassed) : 0;
+
         /// <summary>Local car cues (see <see cref="HudCenter"/>): "SON TUR!" at the last lap's start, and a warning after driving against the road for a while.</summary>
         void UpdateCues(bool playing, NetworkPlayer local, RaceTrackSet.Track shown)
         {
@@ -831,7 +913,7 @@ namespace CarParty.Modes
                 return;
             }
             int gateCount = GatesOf(shown).Length;
-            int value = local.ModeValue;
+            int value = LocalDisplayPassed(local);
             if (gateCount > 0 && Laps > 1 && cueValue >= 0 && value > cueValue && value < TotalGatesOf(shown)
                 && LapOf(value, gateCount) == Laps && LapOf(Mathf.Max(1, cueValue), gateCount) < Laps)
                 finalLapUntil = Time.time + 2.5f;
