@@ -2,7 +2,8 @@
     "name": "CarParty.TrackGen.Editor",
     "rootNamespace": "CarParty.TrackGen.EditorTools",
     "references": [
-        "CarParty.TrackGen"
+        "CarParty.TrackGen",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"

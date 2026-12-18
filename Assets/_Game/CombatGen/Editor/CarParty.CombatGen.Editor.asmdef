@@ -6,7 +6,7 @@
         "CarParty.CombatGen.Game",
         "CarParty.TrackGen",
         "CarParty.Runtime",
-        "Unity.RenderPipelines.Universal.Runtime"
+        "CarParty.TrackGen.Editor"
     ],
     "includePlatforms": [
         "Editor"

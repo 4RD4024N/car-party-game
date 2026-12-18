@@ -123,7 +123,12 @@ namespace CarParty.EditorTools
                 var kinds = terrains.ToDictionary(t => t, t => t.terrainData.treePrototypes.Select(p =>
                 {
                     var group = p.prefab ? p.prefab.GetComponent<LODGroup>() : null;
-                    if (!group) return (size: 8f, levels: new[] { (h: 0f, draws: 1, tris: 200L, shadow: true) });
+                    if (!group)
+                    {
+                        // no levels: whole at any distance
+                        var parts = p.prefab ? p.prefab.GetComponentsInChildren<MeshRenderer>() : System.Array.Empty<MeshRenderer>();
+                        return (size: 8f, levels: new[] { (h: 0f, draws: parts.Sum(r => r.sharedMaterials.Length), tris: parts.Sum(Tris), shadow: true) });
+                    }
                     return (size: group.size, levels: group.GetLODs().Select(l => (h: l.screenRelativeTransitionHeight,
                         draws: l.renderers.Where(r => r).Sum(r => r.sharedMaterials.Length),
                         tris: l.renderers.Where(r => r && r.GetComponent<MeshFilter>() && r.GetComponent<MeshFilter>().sharedMesh)

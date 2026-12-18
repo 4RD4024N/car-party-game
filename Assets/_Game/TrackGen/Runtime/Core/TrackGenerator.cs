@@ -119,13 +119,14 @@ namespace CarParty.TrackGen
             if (marks) StaticBatchingUtility.Combine(marks.gameObject);
         }
 
-        // the batch holds a copy of every corner: the stands' and tyre walls' own meshes (the heavy ones, read by nothing else)
+        // the batch holds a copy of every corner: the stands', tyre walls' and town's own meshes (the heavy ones, read by nothing else)
         // would stay in memory beside it for the whole race
         void Batch(GameObject part)
         {
             var heavy = new List<(MeshFilter filter, Mesh own)>();
             foreach (var filter in part.GetComponentsInChildren<MeshFilter>(true))
-                if (filter.sharedMesh && (filter.sharedMesh.name.StartsWith("Grandstand_") || filter.sharedMesh.name.StartsWith("TyreWall_")))
+                if (filter.sharedMesh && (filter.sharedMesh.name.StartsWith("Grandstand_") || filter.sharedMesh.name.StartsWith("TyreWall_")
+                    || filter.sharedMesh.name.StartsWith(TownBlocks.NamePrefix)))
                     heavy.Add((filter, filter.sharedMesh));
             StaticBatchingUtility.Combine(part);
             foreach (var (filter, own) in heavy)
@@ -976,11 +977,15 @@ namespace CarParty.TrackGen
             {
                 var town = new GameObject("City").transform;
                 town.SetParent(parent, false);
+                var blocks = new List<(GameObject model, Vector3 position, Quaternion rotation)>();
                 foreach (var building in result.city)
                 {
                     var kind = CityKind(venue.city, building);
-                    if (kind) FarLook.Add(PlaceModel(kind, town, building.pose.position, building.pose.rotation), 170f);
+                    if (!kind) continue;
+                    if (TownBlocks.Plain(kind)) blocks.Add((kind, building.pose.position, building.pose.rotation));
+                    else FarLook.Add(PlaceModel(kind, town, building.pose.position, building.pose.rotation), 170f);
                 }
+                foreach (var (mesh, materials) in TownBlocks.Build(blocks)) Part(town, mesh.name, mesh, null).sharedMaterials = materials;
             }
 
             var around = venue.surroundings;
@@ -989,12 +994,16 @@ namespace CarParty.TrackGen
                 var skyline = new GameObject("Skyline").transform;
                 skyline.SetParent(parent, false);
                 var kinds = System.Array.FindAll(around.skyline, g => g);
+                var horizon = new List<(GameObject model, Vector3 position, Quaternion rotation)>();
                 foreach (var tower in VenuePlanner.PlanSkyline(land, kinds.Length, around.skylineCount, seed))
                 {
                     var p = tower.pose.position;
                     if (waterY.HasValue) p.y = Mathf.Max(p.y, waterY.Value - 2f);
-                    PlaceModel(kinds[tower.index], skyline, p + Vector3.down * 0.5f, tower.pose.rotation);
+                    p += Vector3.down * 0.5f;
+                    if (TownBlocks.Plain(kinds[tower.index])) horizon.Add((kinds[tower.index], p, tower.pose.rotation));
+                    else PlaceModel(kinds[tower.index], skyline, p, tower.pose.rotation);
                 }
+                foreach (var (mesh, materials) in TownBlocks.Build(horizon)) Part(skyline, mesh.name, mesh, null).sharedMaterials = materials;
             }
 
             if (waterY.HasValue)

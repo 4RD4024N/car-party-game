@@ -400,6 +400,9 @@ namespace CarParty.TrackGen.EditorTools
             importer.SaveAndReimport();
         }
 
+        /// <summary>The shore's palms and shrubs as terrain trees: the model near, its picture far (TreeLook).</summary>
+        public static int PictureTrees(TrackBiome biome) => TreeLook.Apply(biome, "Assets/_Game/TrackGen/Biomes/GulfNight/Trees", turning: true);
+
         static void Fill(TrackBiome biome, Dictionary<string, Material> materials)
         {
             biome.scatter = new List<ScatterRule>
@@ -413,6 +416,7 @@ namespace CarParty.TrackGen.EditorTools
                     minBeyondBarrier = 3f, maxSlope = 30f, maxRock = 1f, patchiness = 0.4f, patchScale = 60f, keepOutOfSightlines = false,
                 },
             };
+            PictureTrees(biome);
             biome.terrainLayers = new[]
             {
                 Layer("Sand", 61, new Color(0.83f, 0.72f, 0.54f), new Color(0.9f, 0.8f, 0.62f), 8f, tiles: false),

@@ -228,12 +228,29 @@ inerse uzak ağaç çizimleri yarıya iner.
 - **Uzak binalar impostor yapılmadı:** gökdelen 372-544 üçgen, pencere ışığı shader'da güneşe göre yanıyor. Kazanç çizimde: yakın duran binalar
   konteyner gibi blok blok birleştirilebilir (Marina'da şehrin uzak hâli ~800 çizim).
 
+## 10. Marina palmiyeleri ve uzak şehir (ölçülmüş)
+
+| Yarış Marina, ortalama bakış | önce | sonra |
+|---|---|---|
+| mesh çizimi | 534 | **370** (en kötü bakış 933 → 658) |
+| görüşteki palmiye/çalı | 1.183 | 669 |
+| palmiye/çalı çizimi | 2.541 | **~680** |
+| palmiye/çalı üçgeni | 459K | **~5K** |
+| palmiye/çalı gölgesi | 466 | 176 |
+
+- 1c'deki palmiye sayıları eksikti: araç LOD'suz ağacı 200 üçgen, tek çizim sayıyordu (gerçeği 588 üçgen, 3 malzeme). Araç düzeltildi.
+- **Palmiye** (`TreeLook`, `CarParty/Map Tree Card`): 70 m'ye kadar model, sonra gövdenin dibinden kameraya dönen tek kart, 900 m'de yok. Çapraz kart
+  eğik gövdeyi ikiye katlıyordu. Çalı çapraz kart, 90 m'de yok. `TreeLook` artık `TrackGen/Editor`'da; `GulfNightKit` kurarken kendisi uygular.
+- **Şehir** (`TownBlocks`): binalar pistin merkezinden dilimlere ayrılıp blok başına tek mesh; görünüm ve pencere ışıkları aynı. Marina'da 170 bina ve
+  ufuk kuleleri 15 blok (186 çizim), lobi, Airport ve Port'ta 5'er blok. Port 862 → 805, Airport 406 → 378, lobi 277 → 247 çizim.
+  Bedeli: bloklar bina mesh'ini paylaşmaz (köşe verisi Marina'da 12 MB, diğerlerinde ~4 MB).
+
 ## Önerilen sıra
 
 1. ~~Savaş Jungle ve Military bitkileri (1a)~~: yapıldı (7. bölüm).
 2. ~~Kaya ve çam seti (1b)~~: yapıldı (8. bölüm).
-3. **Marina palmiyeleri** (1c) ve Marina Venue (2).
-4. **Lastik yığını, stepne, kriko** için sade yakın modeller (3): bütün drift haritaları ve lobi.
+3. ~~Marina palmiyeleri (1c)~~ ve şehir: yapıldı (10. bölüm). Marina'dan kalan: 62 projektör ve pit garajı (2).
+4. ~~Lastik yığını~~ yapıldı (9. bölüm); **stepne ve kriko** için sade yakın modeller (3) kaldı.
 5. **Yakın seviyede malzeme birleştirme** (pit garajı, binalar) (2).
 6. Gölge ayarı (4).
 7. Occlusion: yalnızca yukarıdakilerden sonra hâlâ gerekirse (5).

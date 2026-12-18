@@ -6,6 +6,42 @@ namespace CarParty.TrackGen.Tests
 {
     public class TrackVenueTests
     {
+        [Test]
+        public void TownBlocks_KeepEveryCornerWhereItsBuildingStood()
+        {
+            var model = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(model.GetComponent<Collider>());
+            var paint = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            model.GetComponent<MeshRenderer>().sharedMaterial = paint;
+            model.transform.localScale = new Vector3(10f, 30f, 8f);
+            Assert.That(TownBlocks.Plain(model));
+            var buildings = new List<(GameObject model, Vector3 position, Quaternion rotation)>();
+            for (int i = 0; i < 30; i++)
+            {
+                float a = i * Mathf.PI * 2f / 30f;
+                buildings.Add((model, new Vector3(Mathf.Cos(a) * 300f, i, Mathf.Sin(a) * 300f), Quaternion.Euler(0f, i * 12f, 0f)));
+            }
+            var blocks = TownBlocks.Build(buildings);
+            Assert.That(blocks.Count, Is.InRange(2, 5), "a ring in a few slices");
+            var corners = new List<Vector3>();
+            foreach (var (mesh, materials) in blocks)
+            {
+                Assert.That(materials, Is.EqualTo(new[] { paint }), "one paint, one draw");
+                corners.AddRange(mesh.vertices);
+                Object.DestroyImmediate(mesh);
+            }
+            Assert.That(corners.Count, Is.EqualTo(30 * 24));
+            foreach (var (_, position, rotation) in buildings)
+            {
+                var corner = position + rotation * new Vector3(5f, 15f, 4f);
+                Assert.That(corners.Exists(c => (c - corner).magnitude < 0.01f), $"the corner at {corner}");
+            }
+            model.AddComponent<BoxCollider>();
+            Assert.That(TownBlocks.Plain(model), Is.False, "what is hit is placed as it is");
+            Object.DestroyImmediate(model);
+            Object.DestroyImmediate(paint);
+        }
+
         struct Built
         {
             public TrackLine line;

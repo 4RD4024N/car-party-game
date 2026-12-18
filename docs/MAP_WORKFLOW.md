@@ -77,7 +77,7 @@ Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçül�
 - **Sahnede kalmış çok parçalı sade eşya da tek parça olur** (`DriftTracks.OnePieces`, LOD adımından önce): aynı yapıdakiler tek mesh paylaşır.
   Collider, script, animasyon, LOD taşıyan, bir script'in tuttuğu ya da üstünde script olan (martı, forklift) ve 20 m'den büyük (vinç, gemi:
   kafes yapı uzak kopyada bozulur) eşyaya dokunulmaz. Liman: 292 parça → 51 eşya. Harita yükü `Car Party/Perf/Audit Open Map Scene` ile ölçülür.
-- **Terrain'e serpilen bitki de üç kademelidir** (`CombatGen/Editor/TreeLook.cs`, tema kurulurken kendiliğinden): yakında model, sonra iki çapraz
+- **Terrain'e serpilen bitki de üç kademelidir** (`TrackGen/Editor/TreeLook.cs`, tema kurulurken kendiliğinden): yakında model, sonra iki çapraz
   kartta çekilmiş görüntüsü, sonra hiç; mesafe boya göre. Terrain'in billboard ayarı yalnızca SpeedTree ağacında işler, bizimkilerde değil.
   Jungle'da bakış başına bitki üçgeni 5,5 milyon → 15 bin.
   Kendi iki seviyesi olan ortak çam ve kayalara mesafeyi `ScatterLods` verir (ağaç 110 m / 750 m, kaya boyuna göre 10–50 m / 40–200 m);
@@ -85,6 +85,8 @@ Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçül�
 - **Lastik `CarParty/Race Tyre` ile çizilir** (`TyreStacks`): ayrıntı shader'da, mesh'te yalnızca dış hat. Lastik yığını yeniden modellenmez;
   boya mesh'in UV1'indedir. Uzun parçanın LOD'u ortasına göre ölçülür: duvar ve tribün `NearWithin` ile yakın ucuna göre ayarlanır.
 - **Terrain ağacı `Fx.LodFade`'in dışındadır**: yumuşak geçiş prefab'ın LODGroup'unda açılır (`ScatterLods`, `TreeLook` yapar).
+- **Uzak şehir blok blok tek mesh'tir** (`TownBlocks`): yalnızca bakılan, çarpışması ve script'i olmayan binalar. Binaya impostor yapılmaz; pencere
+  ışığı shader'dadır. İnce ya da eğik gövdeli ağaç `TreeLook`'ta kameraya dönen karta (`turning`) alınır, çapraz kartta gövdesi ikiye katlanır.
 - **LOD üç kademelidir:** yakında Unity Mesh LOD, uzakta 1-3 materyalli hafif kopya, çok uzakta küçük eşya hiç çizilmez. Binada `FarLook.Add`.
 - **LOD, tanıtan şeyi yok etmez.** Viraj okunun turuncusu, bacanın kırmızısı, kulenin ışığı uzakta da kalır. Düz yüzlü basit model (konteyner) fazla
   sadeleştirilince eğrilir; onda yalnızca materyaller birleştirilir.

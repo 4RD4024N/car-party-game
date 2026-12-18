@@ -40,7 +40,7 @@ namespace CarParty.TrackGen.EditorTools
                     if (rule == null || !rule.prefab) continue;
                     var own = rule.prefab.GetComponent<LODGroup>();
                     // a model and its light copy (the pines, the rocks) get their distances; three levels or a theme's
-                    // pictured plants (CombatGen TreeLook, in a Trees folder) are set where they are made
+                    // pictured plants (TreeLook, in a Trees folder) are set where they are made
                     if (own && (own.lodCount > 2 || AssetDatabase.GetAssetPath(rule.prefab).Contains("/Trees/"))) continue;
                     float scale = Mathf.Max(rule.scale.x, rule.scale.y);
                     float tall = ScatterPlanner.Footprint.Of(rule.prefab).height * scale * Mathf.Max(1f, rule.heightVariation) * (1f - rule.bury);

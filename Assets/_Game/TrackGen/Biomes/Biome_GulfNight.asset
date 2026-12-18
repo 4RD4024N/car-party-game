@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
   scatter:
   - name: Palm (tall)
-    prefab: {fileID: 919132149155446097, guid: dd5dbb4e6f2684be3a21b90cb45f3114, type: 3}
+    prefab: {fileID: 8505600902412791012, guid: ae77db28790734cd7acd98109fe402b4, type: 3}
     scale: {x: 0.85, y: 1.25}
     spacing: 13
     density: 0.9
@@ -29,7 +29,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: Palm
-    prefab: {fileID: 919132149155446097, guid: 572cb4c667a9b476c9e946ce3eedbc9e, type: 3}
+    prefab: {fileID: 1958222485167419687, guid: 16ee64e1a421945f68fffe712065581a, type: 3}
     scale: {x: 0.85, y: 1.25}
     spacing: 10
     density: 0.9
@@ -44,7 +44,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: Palm (short)
-    prefab: {fileID: 919132149155446097, guid: 9c74a145d23ea4e5f8e0e57eb666ed5e, type: 3}
+    prefab: {fileID: 6560233439296333412, guid: a6a2c69c2cc8f4f4ba7a62f4619cd2b8, type: 3}
     scale: {x: 0.85, y: 1.25}
     spacing: 9
     density: 0.75
@@ -59,7 +59,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: Shrub
-    prefab: {fileID: 919132149155446097, guid: f633fdb9852a14392a8a651171e6f5b7, type: 3}
+    prefab: {fileID: 8028903274683050017, guid: 92f8198e5a437485dad5063e8647cccd, type: 3}
     scale: {x: 0.8, y: 1.6}
     spacing: 5
     density: 0.6

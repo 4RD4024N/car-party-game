@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using CarParty.TrackGen;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace CarParty.CombatGen.EditorTools
+namespace CarParty.TrackGen.EditorTools
 {
     /// <summary>
     /// A scatter plant as the terrain draws it best: the model near, then a picture of it on two crossed cards (four triangles,
@@ -31,7 +30,9 @@ namespace CarParty.CombatGen.EditorTools
         const int CaptureLayer = 31;
 
         /// <summary>Every rule's plant in <paramref name="folder"/> as its terrain tree; a rule already pointing at one is left.</summary>
-        public static int Apply(TrackBiome biome, string folder)
+        /// <param name="turning">Trees on one card that turns to the camera: crossed ones double a thin or leaning trunk. Low plants
+        /// stay crossed, or a field of them would all show one face.</param>
+        public static int Apply(TrackBiome biome, string folder, bool turning = false)
         {
             if (!biome || biome.scatter == null) return 0;
             int made = 0;
@@ -41,7 +42,7 @@ namespace CarParty.CombatGen.EditorTools
                 if (rule == null || !rule.prefab || AssetDatabase.GetAssetPath(rule.prefab).StartsWith(folder)) continue;
                 if (!done.TryGetValue(rule.prefab, out var tree))
                 {
-                    tree = Make(rule.prefab, folder, rule.scale);
+                    tree = Make(rule.prefab, folder, rule.scale, turning);
                     done[rule.prefab] = tree;
                     made++;
                 }
@@ -51,7 +52,7 @@ namespace CarParty.CombatGen.EditorTools
             return made;
         }
 
-        static GameObject Make(GameObject source, string folder, Vector2 scale)
+        static GameObject Make(GameObject source, string folder, Vector2 scale, bool turning)
         {
             Directory.CreateDirectory(folder);
             float height = ScatterPlanner.Footprint.Of(source).height;
@@ -80,7 +81,8 @@ namespace CarParty.CombatGen.EditorTools
                     farRenderers = far.GetComponentsInChildren<MeshRenderer>(true);
                     foreach (var r in farRenderers) r.shadowCastingMode = ShadowCastingMode.Off;
                 }
-                else farRenderers = new Renderer[] { Picture(root.transform, nearRenderers, folder, source.name, kind == Kind.Tree) };
+                else farRenderers = new Renderer[] { Picture(root.transform, nearRenderers, folder, source.name, kind == Kind.Tree,
+                    turning && kind == Kind.Tree) };
 
                 var lod = root.AddComponent<LODGroup>();
                 lod.SetLODs(new[] { new LOD(0.5f, nearRenderers), new LOD(0.1f, farRenderers) });
@@ -105,7 +107,7 @@ namespace CarParty.CombatGen.EditorTools
         }
 
         /// <summary>The model's colours from the front and the side on two crossed cards, lit by the map like any leaf.</summary>
-        static MeshRenderer Picture(Transform root, MeshRenderer[] renderers, string folder, string name, bool shadows)
+        static MeshRenderer Picture(Transform root, MeshRenderer[] renderers, string folder, string name, bool shadows, bool turning)
         {
             var bounds = renderers[0].bounds;
             foreach (var r in renderers) bounds.Encapsulate(r.bounds);
@@ -124,6 +126,8 @@ namespace CarParty.CombatGen.EditorTools
             importer.alphaTestReferenceValue = 0.5f;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.maxTextureSize = Tile * 2;
+            // small already: a lower texture setting would only thicken trunks and eat the leaves' tips
+            importer.ignoreMipmapLimit = true;
             importer.SaveAndReimport();
 
             string materialPath = $"{folder}/{name}_Picture.mat";
@@ -133,18 +137,23 @@ namespace CarParty.CombatGen.EditorTools
                 material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 AssetDatabase.CreateAsset(material, materialPath);
             }
+            material.shader = Shader.Find(turning ? "CarParty/Map Tree Card" : "Universal Render Pipeline/Lit");
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
-            material.SetColor("_BaseColor", Color.white);
-            material.SetFloat("_AlphaClip", 1f);
-            material.SetFloat("_Cutoff", 0.5f);
-            material.EnableKeyword("_ALPHATEST_ON");
-            material.SetFloat("_Cull", 0f);
-            material.SetFloat("_Smoothness", 0f);
-            material.SetFloat("_Metallic", 0f);
-            material.SetFloat("_SpecularHighlights", 0f);
-            material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
-            material.SetFloat("_EnvironmentReflections", 0f);
-            material.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            // a turning card has one face to the light where a crown has many
+            material.SetColor("_BaseColor", turning ? new Color(1.16f, 1.12f, 1.05f) : Color.white);
+            if (!turning)
+            {
+                material.SetFloat("_AlphaClip", 1f);
+                material.SetFloat("_Cutoff", 0.5f);
+                material.EnableKeyword("_ALPHATEST_ON");
+                material.SetFloat("_Cull", 0f);
+                material.SetFloat("_Smoothness", 0f);
+                material.SetFloat("_Metallic", 0f);
+                material.SetFloat("_SpecularHighlights", 0f);
+                material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+                material.SetFloat("_EnvironmentReflections", 0f);
+                material.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            }
             material.SetOverrideTag("RenderType", "TransparentCutout");
             material.renderQueue = (int)RenderQueue.AlphaTest;
             material.enableInstancing = true;
@@ -169,7 +178,14 @@ namespace CarParty.CombatGen.EditorTools
                 normals = Enumerable.Repeat(Vector3.up, 8).ToArray(),
                 triangles = new[] { 0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6 },
             };
-            mesh.RecalculateBounds();
+            if (turning)
+            {
+                // the shader turns it about the foot: only how far across and how high count
+                mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+                float reach = h + Mathf.Max(Mathf.Abs(c.x), Mathf.Abs(c.z));
+                mesh.bounds = new Bounds(new Vector3(0f, c.y, 0f), new Vector3(reach * 2f, side, reach * 2f));
+            }
+            else mesh.RecalculateBounds();
             string meshPath = $"{folder}/{name}_Picture.asset";
             var oldMesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
             if (oldMesh)
