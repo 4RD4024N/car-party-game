@@ -112,7 +112,9 @@ namespace CarParty.Core
         float loadingSince;
         // server: when every machine had the map (-1: not yet), then the loading screen stays this long
         float everyoneLoadedAt = -1f;
-        const float ShowLoadedFor = 0.5f;
+        const float ShowLoadedFor = 0.7f;
+        bool roundStaged;
+        readonly List<NetworkPlayer> stagedPlayers = new();
         // map change still to report ready (-1: none)
         int reportToken = -1;
         // which map's assets memory holds, and the freeing of the previous map's (see FreeUnusedAssets)
@@ -373,6 +375,10 @@ namespace CarParty.Core
             CountForStats();
             ForgetLocalBet();
             CarParty.Cars.CarController.BouncyCrashes = Mutator == RoundMutator.BumperCars && State is GameState.Countdown or GameState.Playing;
+            // keep the loading screen smooth (60 fps) by capping per-frame async upload time while a scene loads
+            bool loadingNow = State == GameState.Loading || (State == GameState.Lobby && lobbyPending) || sceneSwap != null || freeingAssets != null;
+            var wantPriority = loadingNow ? ThreadPriority.Low : ThreadPriority.Normal;
+            if (Application.backgroundLoadingPriority != wantPriority) Application.backgroundLoadingPriority = wantPriority;
             if (!IsServer) return;
 
             switch (State)
@@ -382,7 +388,12 @@ namespace CarParty.Core
                     if (Time.time - loadingSince > mapLoadTimeout) BeginRound(currentMode.Value);
                     else if (EveryoneHasTheMap)
                     {
-                        if (everyoneLoadedAt < 0f) everyoneLoadedAt = Time.time;
+                        if (everyoneLoadedAt < 0f)
+                        {
+                            everyoneLoadedAt = Time.time;
+                            // spawn and place every car behind the loading screen so everyone is already on the grid when 3-2-1 starts
+                            StageRound(currentMode.Value);
+                        }
                         if (Time.time - everyoneLoadedAt >= ShowLoadedFor) BeginRound(currentMode.Value);
                     }
                     else everyoneLoadedAt = -1f;
@@ -642,8 +653,10 @@ namespace CarParty.Core
             BeginRound(pick);
         }
 
-        void BeginRound(int pick)
+        void StageRound(int pick)
         {
+            if (roundStaged) return;
+            roundStaged = true;
             currentMode.Value = pick;
             mutator.Value = PickMutator();
             ClearBounty();
@@ -651,7 +664,7 @@ namespace CarParty.Core
             Mode.PrepareRound();
             int sameCar = IsPractice && DailyChallenge.Applies(Mode) ? DailyChallenge.Running.Car
                 : mutator.Value == RoundMutator.SameCar ? RandomCarModel() : -1;
-            var playing = new List<NetworkPlayer>();
+            stagedPlayers.Clear();
             foreach (var p in Players)
             {
                 bool plays = !finalRound.Value || finalists.Contains(p.NetworkObjectId);
@@ -666,9 +679,16 @@ namespace CarParty.Core
                 p.SetBurning(false);
                 PlaceAtSpawn(p, arena: true, freshStart: true);
                 p.SetInputEnabled(false);
-                if (plays) playing.Add(p);
+                if (plays) stagedPlayers.Add(p);
             }
-            Mode.BeginRound(playing);
+        }
+
+        void BeginRound(int pick)
+        {
+            if (!roundStaged) StageRound(pick);
+            roundStaged = false;
+            stagedPlayers.RemoveAll(p => !p);
+            Mode.BeginRound(stagedPlayers);
             Mode.ResetPlacings();
             Mode.ScaleRoundTime(Rules.RoundTimeScale);
             RefreshStatus(force: true);
@@ -996,6 +1016,7 @@ namespace CarParty.Core
             mapReady.Clear();
             loadingSince = Time.time;
             everyoneLoadedAt = -1f;
+            roundStaged = false;
             map.Value = new MapState { Mode = pick, Choice = choice, Token = map.Value.Token + 1 };
             SetState(GameState.Loading, 0f);
             SwapMapScene(modes[pick].MapScene);

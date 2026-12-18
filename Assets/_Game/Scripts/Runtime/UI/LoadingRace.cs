@@ -32,11 +32,15 @@ namespace CarParty.UI
             public Label name, percent;
             public float shown;
             public Texture image;
+            public int shownPct = -1;
+            public string shownName;
         }
 
         readonly List<Lane> lanes = new();
         readonly VisualElement road;
         float lastTime = -1f;
+        Rect lastRoadRect;
+        int lastRoadCount = -1;
 
         public LoadingRace()
         {
@@ -49,22 +53,27 @@ namespace CarParty.UI
 
         public void Restart()
         {
-            foreach (var lane in lanes) lane.shown = 0f;
+            foreach (var lane in lanes)
+            {
+                lane.shown = 0f;
+                lane.shownPct = -1;
+            }
             lastTime = -1f;
         }
 
         public void Refresh(IReadOnlyList<Racer> racers)
         {
             float now = Time.unscaledTime;
-            float dt = lastTime < 0f ? 0f : Mathf.Min(now - lastTime, 0.1f);
+            float dt = lastTime < 0f ? 0f : Mathf.Min(now - lastTime, 0.05f);
             lastTime = now;
 
             while (lanes.Count < racers.Count) lanes.Add(NewLane());
             for (int i = 0; i < lanes.Count; i++)
             {
                 bool used = i < racers.Count;
-                lanes[i].car.style.display = lanes[i].name.style.display = lanes[i].percent.style.display =
-                    used ? DisplayStyle.Flex : DisplayStyle.None;
+                var disp = used ? DisplayStyle.Flex : DisplayStyle.None;
+                if (lanes[i].car.style.display != disp)
+                    lanes[i].car.style.display = lanes[i].name.style.display = lanes[i].percent.style.display = disp;
             }
 
             var box = contentRect;
@@ -72,12 +81,18 @@ namespace CarParty.UI
             float laneHeight = Mathf.Min(MaxLaneHeight, box.height / count);
             float top = box.y + (box.height - laneHeight * count) * 0.5f;
             float roadLeft = box.x + NameWidth, roadRight = box.xMax - PercentWidth;
-            road.style.left = roadLeft;
-            road.style.top = top;
-            road.style.width = Mathf.Max(0f, roadRight - roadLeft);
-            road.style.height = laneHeight * count;
-            road.userData = count;
-            road.MarkDirtyRepaint();
+            var roadRect = new Rect(roadLeft, top, Mathf.Max(0f, roadRight - roadLeft), laneHeight * count);
+            if (roadRect != lastRoadRect || count != lastRoadCount)
+            {
+                lastRoadRect = roadRect;
+                lastRoadCount = count;
+                road.style.left = roadRect.x;
+                road.style.top = roadRect.y;
+                road.style.width = roadRect.width;
+                road.style.height = roadRect.height;
+                road.userData = count;
+                road.MarkDirtyRepaint();
+            }
 
             float carHeight = laneHeight * 0.86f, carWidth = carHeight * 2f;
             for (int i = 0; i < racers.Count; i++)
@@ -85,7 +100,7 @@ namespace CarParty.UI
                 var racer = racers[i];
                 var lane = lanes[i];
                 float target = Mathf.Clamp01(racer.progress);
-                // quicker once loaded: the car reaches the line in the half second the screen stays up
+                // quicker once loaded: the car reaches the line cleanly before the screen drops
                 float rate = target >= 1f ? CatchUp * 2.5f : CatchUp;
                 lane.shown = Mathf.Max(lane.shown, Mathf.Lerp(lane.shown, target, 1f - Mathf.Exp(-dt * rate)));
                 if (target >= 1f && target - lane.shown < 0.004f) lane.shown = 1f;
@@ -94,8 +109,10 @@ namespace CarParty.UI
                 bool moving = lane.shown < 0.999f;
                 float bob = moving ? Mathf.Sin(now * 14f + i * 1.7f) * laneHeight * 0.015f : 0f;
                 float travel = Mathf.Max(0f, roadRight - roadLeft - carWidth);
-                lane.car.style.left = roadLeft + travel * lane.shown;
-                lane.car.style.top = laneTop + (laneHeight - carHeight) * 0.5f + bob;
+                // GPU translate instead of left/top avoids re-running Yoga layout every frame during scene loads
+                lane.car.style.left = 0f;
+                lane.car.style.top = 0f;
+                lane.car.style.translate = new Translate(roadLeft + travel * lane.shown, laneTop + (laneHeight - carHeight) * 0.5f + bob);
                 lane.car.style.width = carWidth;
                 lane.car.style.height = carHeight;
                 if (lane.image != racer.car)
@@ -105,7 +122,11 @@ namespace CarParty.UI
                         : racer.car is Texture2D t2 ? new StyleBackground(t2) : new StyleBackground(StyleKeyword.None);
                 }
 
-                lane.name.text = racer.name;
+                if (lane.shownName != racer.name)
+                {
+                    lane.shownName = racer.name;
+                    lane.name.text = racer.name;
+                }
                 lane.name.style.color = racer.color;
                 lane.name.style.unityFontStyleAndWeight = racer.local ? FontStyle.Bold : FontStyle.Normal;
                 lane.name.style.left = box.x;
@@ -113,7 +134,12 @@ namespace CarParty.UI
                 lane.name.style.width = NameWidth - 12f;
                 lane.name.style.height = laneHeight;
 
-                lane.percent.text = lane.shown >= 1f ? Loc.T("room.tag.ready") : Loc.T("unit.percent", ("v", Mathf.FloorToInt(lane.shown * 100f)));
+                int pct = lane.shown >= 1f ? 100 : Mathf.FloorToInt(lane.shown * 100f);
+                if (lane.shownPct != pct)
+                {
+                    lane.shownPct = pct;
+                    lane.percent.text = pct >= 100 ? Loc.T("room.tag.ready") : Loc.T("unit.percent", ("v", pct));
+                }
                 lane.percent.style.left = roadRight + 8f;
                 lane.percent.style.top = laneTop;
                 lane.percent.style.width = PercentWidth - 8f;
