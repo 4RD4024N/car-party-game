@@ -186,12 +186,14 @@ namespace CarParty.UI
             }
             roomShotOn = false;
             roomShot = null;
+            bool snapOrbit = false;
             if (!roomOrbit)
             {
-                // picked up from where the camera was (the chase camera behind the car, or the last part's shot)
+                // picked up from where the camera was if already near the car; if coming from afar (entering lobby / another map), snap right beside the car
                 roomOrbit = true;
                 var from = cam.position - focus;
-                roomOrbitAngle = Mathf.Atan2(from.x, from.z) * Mathf.Rad2Deg + 180f;
+                snapOrbit = from.sqrMagnitude > 22f * 22f;
+                roomOrbitAngle = snapOrbit ? local.transform.eulerAngles.y + 35f : Mathf.Atan2(from.x, from.z) * Mathf.Rad2Deg + 180f;
                 roomOrbitAt = cam.position;
                 roomOrbitLook = cam.position + cam.forward * Vector3.Distance(cam.position, focus);
             }
@@ -207,9 +209,18 @@ namespace CarParty.UI
             foreach (var hit in Physics.SphereCastAll(focus, 0.3f, toCamera.normalized, reach, ~0, QueryTriggerInteraction.Ignore))
                 if (!hit.transform.IsChildOf(local.transform) && hit.distance > 0f) reach = Mathf.Min(reach, hit.distance - 0.1f);
             wanted = focus + toCamera.normalized * Mathf.Max(1.5f, reach);
-            roomOrbitAt = Vector3.Lerp(roomOrbitAt, wanted, 1f - Mathf.Exp(-dt / 0.2f));
-            // eased too, so coming back from a part's shot doesn't snap the view
-            roomOrbitLook = Vector3.Lerp(roomOrbitLook, focus + look * Vector3.right * (roomDrawerOpen ? 1.8f : 0f), 1f - Mathf.Exp(-dt / 0.25f));
+            Vector3 targetLook = focus + look * Vector3.right * (roomDrawerOpen ? 1.8f : 0f);
+            if (snapOrbit)
+            {
+                roomOrbitAt = wanted;
+                roomOrbitLook = targetLook;
+            }
+            else
+            {
+                roomOrbitAt = Vector3.Lerp(roomOrbitAt, wanted, 1f - Mathf.Exp(-dt / 0.2f));
+                // eased too, so coming back from a part's shot doesn't snap the view
+                roomOrbitLook = Vector3.Lerp(roomOrbitLook, targetLook, 1f - Mathf.Exp(-dt / 0.25f));
+            }
             cam.position = roomOrbitAt;
             cam.rotation = Quaternion.LookRotation(roomOrbitLook - roomOrbitAt, Vector3.up);
             Fx.ModeGrading.FocusOn(focus);

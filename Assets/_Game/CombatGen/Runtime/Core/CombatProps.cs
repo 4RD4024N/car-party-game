@@ -144,6 +144,11 @@ namespace CarParty.CombatGen
             }
             var go = Object.Instantiate(prefab, parent);
             go.name = $"{name}_{parent.childCount:000}";
+            // road obstacles and choke gates must stay visible from afar: never pop in late on a fast approach
+            if (role == CombatRoles.Cover || role == CombatRoles.ChokeGate)
+                foreach (var lod in go.GetComponentsInChildren<LODGroup>(true))
+                    if (Application.isPlaying) Object.Destroy(lod);
+                    else Object.DestroyImmediate(lod);
             bool asIs = skin && skin.AsIs(role);
             if (asIs)
             {
@@ -155,6 +160,7 @@ namespace CarParty.CombatGen
             // sunk a little so a rounded underside never floats
             go.transform.localPosition = localPosition - up * (asIs ? 0.05f : 0.18f * size);
             go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0f, yaw, 0f);
+            if (role == CombatRoles.Cover) ContrastCover(build, go);
             if (height > 0f)
             {
                 var renderers = go.GetComponentsInChildren<Renderer>();
@@ -243,5 +249,36 @@ namespace CarParty.CombatGen
 
         /// <summary>How far out across its footprint the ground under a prop is looked at: most of the way, not the very tips.</summary>
         const float SettleReach = 0.8f;
+
+        static readonly System.Collections.Generic.Dictionary<(Material, bool), Material> CoverMaterials = new();
+
+        /// <summary>Pushes road cover obstacles away from the road's value: dark cool slate against bright dirt/sand roads, crisp light stone against dark asphalt.</summary>
+        static void ContrastCover(CombatBuild build, GameObject go)
+        {
+            var style = build?.plan?.definition?.roadStyle;
+            bool brightRoad = style && style.surface == RoadSurfaceMode.Dirt;
+            Color tint = brightRoad ? new Color(0.46f, 0.50f, 0.54f, 1f) : new Color(1.38f, 1.35f, 1.28f, 1f);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var src = mats[i];
+                    if (!src || !src.HasProperty("_BaseColor")) continue;
+                    var key = (src, brightRoad);
+                    if (!CoverMaterials.TryGetValue(key, out var copy) || !copy)
+                    {
+                        copy = new Material(src) { name = src.name + (brightRoad ? "_CoverDark" : "_CoverLight"), hideFlags = HideFlags.HideAndDontSave };
+                        Color baseCol = src.GetColor("_BaseColor");
+                        copy.SetColor("_BaseColor", new Color(baseCol.r * tint.r, baseCol.g * tint.g, baseCol.b * tint.b, baseCol.a));
+                        CoverMaterials[key] = copy;
+                    }
+                    mats[i] = copy;
+                    changed = true;
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+        }
     }
 }

@@ -81,6 +81,14 @@ namespace CarParty.Fx
             fog = new Color(0.8f, 0.87f, 0.94f), fogDensity = 0.0007f, zenith = new Color(0.18f, 0.4f, 0.8f), sky = SkyStyle.Day,
         };
 
+        /// <summary>Combat Summit: clear high mountain air so deep valleys stay readable at speed.</summary>
+        public static readonly MapLighting CombatSummit = new()
+        {
+            sunAngles = new Vector3(46f, -55f, 0f), sunColour = new Color(1f, 0.97f, 0.93f), sunIntensity = 1.45f,
+            ambientSky = new Color(0.5f, 0.64f, 0.88f), ambientEquator = new Color(0.7f, 0.73f, 0.74f), ambientGround = new Color(0.28f, 0.3f, 0.32f),
+            fog = new Color(0.8f, 0.87f, 0.94f), fogDensity = 0.0003f, zenith = new Color(0.18f, 0.4f, 0.8f), sky = SkyStyle.Day,
+        };
+
         /// <summary>Hazy city day.</summary>
         public static readonly MapLighting CityHaze = new()
         {
@@ -116,6 +124,7 @@ namespace CarParty.Fx
             "Map_Football" => Evening,
             "Map_Race_Valley" => GoldenHour,
             "Map_Race_Summit" => Alpine,
+            "Map_Combat_Gen_Summit" => CombatSummit,
             _ => Day,
         };
 

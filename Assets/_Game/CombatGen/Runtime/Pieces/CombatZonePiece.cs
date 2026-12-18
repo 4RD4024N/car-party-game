@@ -49,8 +49,8 @@ namespace CarParty.CombatGen
                 lateral = Mathf.Clamp(lateral, -room, room);
                 // still off the line after the clamp, or it moves to the other side
                 if (Mathf.Abs(lateral - line) < 3.5f) lateral = Mathf.Clamp(line - side * 5f, -room, room);
-                CombatProps.Outcrop(build, CombatRoles.Cover, random, s.PointAt(lateral), s.up, s.tangent, random.Range(3.4f, 4.4f),
-                    random.Range(1.8f, 2.3f), "Cover");
+                CombatProps.Outcrop(build, CombatRoles.Cover, random, s.PointAt(lateral), s.up, s.tangent, random.Range(4.2f, 5.2f),
+                    random.Range(2.2f, 2.8f), "Cover");
                 side = -side;
             }
         }

@@ -28,10 +28,10 @@ namespace CarParty.Modes
         public static ChaosDrone Instance { get; private set; }
 
         /// <summary>Metres above the cars a drone flies, where the roof allows.</summary>
-        public const float Hover = 13f;
+        public const float Hover = 16f;
 
-        const float FlySpeed = 34f, MouseTurn = 0.12f, StickTurn = 130f, BoundsMargin = 30f;
-        const float CameraBack = 9f, CameraUp = 3.5f, SendInterval = 0.12f, ViewTimeout = 1.2f, DropHeight = 14f;
+        const float FlySpeed = 42f, MouseTurn = 0.22f, StickTurn = 130f, KeyTurn = 110f, BoundsMargin = 30f;
+        const float CameraBack = 10.5f, CameraUp = 6.5f, SendInterval = 0.12f, ViewTimeout = 1.2f, DropHeight = 14f;
         const float DroneScale = 1.6f, RoofClearance = 1.5f, RoofSearch = 40f, RotorSpeed = 1400f;
         // mouse wheel zoom of the drone height and camera distance, times this
         const float MinZoom = 0.6f, MaxZoom = 2.2f, ZoomStep = 1.12f, ZoomEase = 10f;
@@ -71,7 +71,8 @@ namespace CarParty.Modes
         GameObject aimRing;
         ChaseCamera chase;
         NetworkPlayer lastWatched;
-        Vector3 focus;
+        Vector3 focus, smoothEye, smoothLook, smoothVelocity;
+        bool hasCamera;
         float yaw, readyAt, nextSend, floorY;
         bool worldShown;
         // kept for the session, so a zoom-out sticks into the next round
@@ -141,6 +142,9 @@ namespace CarParty.Modes
                 yaw = start.transform.eulerAngles.y;
                 floorY = focus.y;
             }
+            hasCamera = false;
+            smoothVelocity = Vector3.zero;
+            aimLocal = Vector2.zero;
             if (!aimRing)
             {
                 aimRing = ArenaKit.Cylinder(root, "DroneAim", Vector3.zero, 1f, 0.02f, Color.white);
@@ -210,18 +214,36 @@ namespace CarParty.Modes
             }
 
             Vector3 forward = heading * Vector3.forward;
-            Vector3 eye = dronePosition - forward * (CameraBack * zoom) + Vector3.up * (CameraUp * zoom);
-            if (Physics.Linecast(dronePosition, eye, out var hit, ~0, QueryTriggerInteraction.Ignore))
-                eye = hit.point + (dronePosition - eye).normalized * 0.4f;
-            CameraPosition = eye;
-            CameraRotation = Quaternion.LookRotation(aim + forward * 2f - eye);
+            Vector3 wantEye = dronePosition - forward * (CameraBack * zoom) + Vector3.up * (CameraUp * zoom);
+            Vector3 wantLook = aim + forward * 2f;
+            SetCamera(wantEye, wantLook, dt);
         }
 
-        const float AimSpeed = 24f, AimReach = 34f, CameraHold = 2.5f, CameraReturn = 0.8f;
+        const float AimSpeed = 32f, AimReach = 34f, CameraHold = 3.5f, CameraReturn = 1.6f;
         // most of the way to where the car is going: a car that brakes or turns is still near the ring
         const float LeadShare = 0.85f;
-        Vector3 aimOffset;
+        // aim nudge in the camera's own right/forward plane so turning a corner never swings the ring sideways
+        Vector2 aimLocal;
         float lastTurnAt;
+
+        void SetCamera(Vector3 wantEye, Vector3 wantLook, float dt)
+        {
+            if (!hasCamera || (wantEye - smoothEye).sqrMagnitude > 60f * 60f)
+            {
+                smoothEye = wantEye;
+                smoothLook = wantLook;
+                hasCamera = true;
+            }
+            else
+            {
+                float k = 1f - Mathf.Exp(-dt * 12f);
+                smoothEye = Vector3.Lerp(smoothEye, wantEye, k);
+                smoothLook = Vector3.Lerp(smoothLook, wantLook, k);
+            }
+            CameraPosition = smoothEye;
+            Vector3 dir = smoothLook - smoothEye;
+            if (dir.sqrMagnitude > 0.001f) CameraRotation = Quaternion.LookRotation(dir);
+        }
 
         // riding along with the watched car: the ring sits where the car will be when a drop lands (ChaosFallSeconds), the keys only nudge it
         bool Follow(GameManager gm, NetworkPlayer local)
@@ -234,7 +256,9 @@ namespace CarParty.Modes
                 // a new car: straight over it, no long glide
                 if (watched) focus = watched.transform.position;
                 if (watched) yaw = watched.transform.eulerAngles.y;
-                aimOffset = Vector3.zero;
+                aimLocal = Vector2.zero;
+                smoothVelocity = Vector3.zero;
+                hasCamera = false;
                 lastTurnAt = float.NegativeInfinity;
                 Target = watched;
             }
@@ -249,7 +273,8 @@ namespace CarParty.Modes
             Vector3 carAt = target.transform.position;
             Vector3 velocity = target.Car ? target.Car.Velocity : Vector3.zero;
             Vector3 flat = new(velocity.x, 0f, velocity.z);
-            // left alone a while, the camera swings back behind the car's travel
+            smoothVelocity = Vector3.Lerp(smoothVelocity, flat, 1f - Mathf.Exp(-dt * 5f));
+            // left alone a while, the camera swings smoothly behind the car's travel
             if (Mathf.Abs(turn) > 0.001f)
             {
                 yaw += turn;
@@ -257,14 +282,15 @@ namespace CarParty.Modes
             }
             else if (Time.time - lastTurnAt > CameraHold)
             {
-                float heading = flat.sqrMagnitude > 4f ? Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg : target.transform.eulerAngles.y;
+                float heading = smoothVelocity.sqrMagnitude > 4f ? Mathf.Atan2(smoothVelocity.x, smoothVelocity.z) * Mathf.Rad2Deg : target.transform.eulerAngles.y;
                 yaw = Mathf.LerpAngle(yaw, heading, 1f - Mathf.Exp(-dt * CameraReturn));
             }
             var rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            aimOffset += rotation * new Vector3(move.x, 0f, move.y) * (AimSpeed * zoom * dt);
-            aimOffset = Vector3.ClampMagnitude(new Vector3(aimOffset.x, 0f, aimOffset.z), AimReach * zoom);
-            Vector3 lead = flat * (GameManager.ChaosFallSeconds * LeadShare);
+            aimLocal += move * (AimSpeed * zoom * dt);
+            aimLocal = Vector2.ClampMagnitude(aimLocal, AimReach * zoom);
+            Vector3 aimOffset = rotation * new Vector3(aimLocal.x, 0f, aimLocal.y);
+            Vector3 lead = smoothVelocity * (GameManager.ChaosFallSeconds * LeadShare);
             Vector3 spot = carAt + lead + aimOffset;
             float ground = carAt.y;
             // a floor whose cells fall away (Spleef): its own level
@@ -288,7 +314,7 @@ namespace CarParty.Modes
                 nextSend = Time.time + SendInterval;
                 gm.SendDronePosition(dronePosition);
             }
-            // the first key drops oil where the mode has it, else whatever the mode drops (a race: the tyre, on either key)
+            // left click / Fire drops oil where the mode has it, else whatever the mode drops (a race: the tyre, on either key)
             var kind = dropOil ? (gm.Mode.ChaosAllows(ChaosKind.Oil) ? ChaosKind.Oil : gm.Mode.Chaos) : dropTyre ? ChaosKind.Tyre : ChaosKind.None;
             if (kind != ChaosKind.None && ReadyIn <= 0f && gm.Mode.ChaosAllows(kind))
             {
@@ -297,12 +323,9 @@ namespace CarParty.Modes
             }
 
             Vector3 forward = rotation * Vector3.forward;
-            Vector3 eye = dronePosition - forward * (CameraBack * zoom) + Vector3.up * (CameraUp * zoom);
-            if (Physics.Linecast(dronePosition, eye, out var hit, ~0, QueryTriggerInteraction.Ignore))
-                eye = hit.point + (dronePosition - eye).normalized * 0.4f;
-            CameraPosition = eye;
-            // car and ring both stay in view
-            CameraRotation = Quaternion.LookRotation(Vector3.Lerp(carAt, aim, 0.5f) + forward * 3f - eye);
+            Vector3 wantEye = dronePosition - forward * (CameraBack * zoom) + Vector3.up * (CameraUp * zoom);
+            Vector3 wantLook = Vector3.Lerp(carAt, aim, 0.6f) + forward * 2f;
+            SetCamera(wantEye, wantLook, dt);
             return true;
         }
 
@@ -320,6 +343,8 @@ namespace CarParty.Modes
                 if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) move.y -= 1f;
                 if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move.x += 1f;
                 if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move.x -= 1f;
+                if (keyboard.qKey.isPressed) turn -= KeyTurn * dt;
+                if (keyboard.eKey.isPressed) turn += KeyTurn * dt;
             }
             var pad = Gamepad.current;
             bool padLb = pad != null && pad.leftShoulder.wasPressedThisFrame;
@@ -328,7 +353,9 @@ namespace CarParty.Modes
             var mouse = Mouse.current;
             if (mouse != null)
             {
-                turn += mouse.delta.ReadValue().x * MouseTurn;
+                // only turn with mouse while right-button is held so incidental mouse drift never yanks the drone
+                if (mouse.rightButton.isPressed) turn += mouse.delta.ReadValue().x * MouseTurn;
+                oil |= mouse.leftButton.wasPressedThisFrame;
                 float wheel = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(wheel) > 0.01f) scroll = wheel > 0f ? -1 : 1;
             }
@@ -359,12 +386,14 @@ namespace CarParty.Modes
                 if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) move.y -= 1f;
                 if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move.x += 1f;
                 if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move.x -= 1f;
+                if (keyboard.qKey.isPressed) turn -= KeyTurn * dt;
+                if (keyboard.eKey.isPressed) turn += KeyTurn * dt;
                 fire |= Controls.KeyBindings.WasPressed("Fire");
             }
             var mouse = Mouse.current;
             if (mouse != null)
             {
-                turn += mouse.delta.ReadValue().x * MouseTurn;
+                if (mouse.rightButton.isPressed) turn += mouse.delta.ReadValue().x * MouseTurn;
                 fire |= mouse.leftButton.wasPressedThisFrame;
                 float wheel = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(wheel) > 0.01f) scroll = wheel > 0f ? -1 : 1;
