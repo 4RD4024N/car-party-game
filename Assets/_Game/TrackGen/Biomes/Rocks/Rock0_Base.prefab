@@ -9,6 +9,14 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 2123051372988870684, guid: 32cfb2019fd61134c92573888e5fe088, type: 3}
+      propertyPath: m_FadeMode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2123051372988870684, guid: 32cfb2019fd61134c92573888e5fe088, type: 3}
+      propertyPath: m_AnimateCrossFading
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2123051372988870684, guid: 32cfb2019fd61134c92573888e5fe088, type: 3}
       propertyPath: m_LODs.Array.data[0].screenRelativeHeight
       value: 0.24172533
       objectReference: {fileID: 0}

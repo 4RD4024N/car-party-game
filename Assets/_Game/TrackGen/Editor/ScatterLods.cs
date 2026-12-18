@@ -63,6 +63,13 @@ namespace CarParty.TrackGen.EditorTools
         // for the tallest the biomes plant: smaller ones (a pebble from the same rock) switch and go sooner, as they should
         const float TreeNear = 110f, TreeGone = 750f, RockShadowTall = 1f;
 
+        // terrain trees are no scene objects: Fx.LodFade's sweep never meets them, so the prefab itself asks to dither
+        static void Fade(LODGroup group)
+        {
+            group.fadeMode = LODFadeMode.CrossFade;
+            group.animateCrossFading = true;
+        }
+
         static bool Levels(GameObject prefab, float tall, float scale)
         {
             string path = AssetDatabase.GetAssetPath(prefab);
@@ -81,7 +88,7 @@ namespace CarParty.TrackGen.EditorTools
                 float gone = Mathf.Min(near * 0.9f, Mathf.Clamp(size * LodBias / (ViewHeight * goneM), 0.001f, 0.5f));
                 // a tree and a rock that sits on the ground keep their shadow near; a pebble's is lost in the grass
                 bool shadows = tree || tall >= RockShadowTall;
-                bool same = Mathf.Abs(lods[0].screenRelativeTransitionHeight - near) < 1e-5f && Mathf.Abs(lods[1].screenRelativeTransitionHeight - gone) < 1e-5f;
+                bool same = group.fadeMode == LODFadeMode.CrossFade && Mathf.Abs(lods[0].screenRelativeTransitionHeight - near) < 1e-5f && Mathf.Abs(lods[1].screenRelativeTransitionHeight - gone) < 1e-5f;
                 foreach (var r in lods[0].renderers) if (r && (r.shadowCastingMode != ShadowCastingMode.Off) != shadows) same = false;
                 foreach (var r in lods[1].renderers) if (r && r.shadowCastingMode != ShadowCastingMode.Off) same = false;
                 if (same) return false;
@@ -90,6 +97,7 @@ namespace CarParty.TrackGen.EditorTools
                 foreach (var r in lods[0].renderers) if (r) r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 foreach (var r in lods[1].renderers) if (r) r.shadowCastingMode = ShadowCastingMode.Off;
                 group.SetLODs(lods);
+                Fade(group);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 return true;
             }
@@ -118,12 +126,13 @@ namespace CarParty.TrackGen.EditorTools
                 // a higher bias keeps things longer: the share at the far distance grows with it (FarLook.At)
                 float cull = Mathf.Clamp(group.size * scale * LodBias / (ViewHeight * far), 0.001f, 0.2f);
                 var lods = group.GetLODs();
-                bool same = !added && lods.Length == 1 && Mathf.Abs(lods[0].screenRelativeTransitionHeight - cull) < 1e-5f;
+                bool same = !added && group.fadeMode == LODFadeMode.CrossFade && lods.Length == 1 && Mathf.Abs(lods[0].screenRelativeTransitionHeight - cull) < 1e-5f;
                 foreach (var r in renderers)
                     if ((r.shadowCastingMode != ShadowCastingMode.Off) != shadows) same = false;
                 if (same) return false;
                 foreach (var r in renderers) r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 group.SetLODs(new[] { new LOD(cull, renderers) });
+                Fade(group);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 return true;
             }

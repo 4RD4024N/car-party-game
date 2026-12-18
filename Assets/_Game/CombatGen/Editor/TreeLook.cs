@@ -91,6 +91,9 @@ namespace CarParty.CombatGen.EditorTools
                 levels[0].screenRelativeTransitionHeight = FarLook.At(lod.size * mid, nearM);
                 levels[1].screenRelativeTransitionHeight = Mathf.Min(levels[0].screenRelativeTransitionHeight * 0.9f, FarLook.At(lod.size * mid, farM));
                 lod.SetLODs(levels);
+                // terrain trees are out of Fx.LodFade's reach: the prefab itself asks to dither between its levels
+                lod.fadeMode = LODFadeMode.CrossFade;
+                lod.animateCrossFading = true;
 
                 string path = $"{folder}/{root.name}.prefab";
                 return PrefabUtility.SaveAsPrefabAsset(root, path);

@@ -129,6 +129,12 @@ namespace CarParty.TrackGen.Game.EditorTools
         /// <summary>A prefab's meshes as one, a submesh to a material, added to an asset.</summary>
         static (Mesh mesh, Material[] materials) Bake(GameObject prefab, string into)
         {
+            if (prefab.name == BarrierProp)
+            {
+                var barrier = TyreStacks.Barrier(BarrierProp, false);
+                AssetDatabase.AddObjectToAsset(barrier, into);
+                return (barrier, BarrierMaterials(prefab));
+            }
             var far = new HashSet<Renderer>();
             foreach (var group in prefab.GetComponentsInChildren<LODGroup>(true))
                 foreach (var lod in group.GetLODs().Skip(1))
@@ -174,6 +180,13 @@ namespace CarParty.TrackGen.Game.EditorTools
         /// <summary>Thins the mesh itself by distance and makes its far copy; none for one that is light already.</summary>
         static (Mesh mesh, Material[] materials) Light(string asset, Mesh mesh, Material[] materials)
         {
+            if (mesh.name == BarrierProp)
+            {
+                // thinned by the mesh tools its rings would lose what the tyre shader reads from them
+                var plain = TyreStacks.Barrier(BarrierProp + "_Far", true);
+                AssetDatabase.AddObjectToAsset(plain, asset);
+                return (plain, materials);
+            }
             int triangles = Enumerable.Range(0, mesh.subMeshCount).Sum(s => (int)mesh.GetIndexCount(s)) / 3;
             if (triangles < 400 && mesh.subMeshCount < 3) return (null, null);
             var work = Object.Instantiate(mesh);

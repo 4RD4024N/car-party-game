@@ -216,18 +216,20 @@ namespace CarParty.TrackGen
 
     /// <summary>
     /// A curved stand's mesh: front wall with a lit fascia, rows of benches climbing back, aisles, a back wall, end walls,
-    /// the fans, and a tent roof of peaked bays on masts. Submeshes: structure, seat, skin, membrane, steel, fascia, then one
-    /// per crowd colour.
+    /// and a tent roof of peaked bays on masts. Submeshes: structure, seat, skin (none here), membrane, steel, fascia. The
+    /// fans are a mesh of their own (skin, then one per crowd colour), as they cast no shadow; from afar each is a card of
+    /// CarParty/Race Crowd in the stand's seventh submesh, benches included.
     /// </summary>
     public static class CurvedStandBuilder
     {
-        public const int CrowdSubmesh = 6;
+        public const int CardSubmesh = 6;
         const float Below = 1.5f;
 
         /// <param name="startCap">Close the first station with an end wall.</param>
-        /// <param name="detail">Fans and benches; without them for the far view.</param>
-        public static Mesh Build(CurvedStand stand, VenueStands s, int crowdColours, int seed, string name, bool startCap = true,
-            bool endCap = true, bool detail = true)
+        /// <param name="detail">Modelled benches; from afar they and the fans are cards.</param>
+        /// <param name="cards">Crowd colours of the far view's cards; 0: none.</param>
+        public static Mesh Build(CurvedStand stand, VenueStands s, int seed, string name, bool startCap = true,
+            bool endCap = true, bool detail = true, int cards = 0)
         {
             var m = new MeshData();
             int n = stand.front.Count;
@@ -252,7 +254,15 @@ namespace CarParty.TrackGen
                     float y0 = s.frontHeight + r * s.rowRise, y1 = y0 + s.rowRise;
                     Flat(m, 0, At(i, d0, y1), At(i + 1, d0, y1), At(i + 1, d1, y1), At(i, d1, y1));
                     Wall(m, 0, At(i, d0, y0), At(i + 1, d0, y0), At(i + 1, d0, y1), At(i, d0, y1), stand, i, -1f);
-                    if (aisle || !detail) continue;
+                    if (aisle) continue;
+                    if (!detail)
+                    {
+                        // a bench seen from afar is its front and back as one sheet, leaning back
+                        if (cards > 0)
+                            Card(m, At(i, d0 + 0.3f, y1), At(i + 1, d0 + 0.3f, y1), At(i + 1, d0 + 0.72f, y1 + 0.9f), At(i, d0 + 0.72f, y1 + 0.9f),
+                                Facing(stand, i), 0f, 0.9f, -1f, 0f);
+                        continue;
+                    }
                     // bench: seat, its front, the backrest
                     Flat(m, 1, At(i, d0 + 0.3f, y1 + 0.42f), At(i + 1, d0 + 0.3f, y1 + 0.42f), At(i + 1, d0 + 0.7f, y1 + 0.42f), At(i, d0 + 0.7f, y1 + 0.42f));
                     Wall(m, 1, At(i, d0 + 0.3f, y1), At(i + 1, d0 + 0.3f, y1), At(i + 1, d0 + 0.3f, y1 + 0.42f), At(i, d0 + 0.3f, y1 + 0.42f), stand, i, -1f);
@@ -279,14 +289,40 @@ namespace CarParty.TrackGen
                 m.Quad(v, v + 1, v + 2, v + 3);
             }
 
-            if (detail) Crowd(m, stand, s, along, crowdColours, seed);
+            if (!detail && cards > 0) Crowd(m, stand, s, along, cards, seed, true);
             if (s.roof) Roof(m, stand, s, along, depth, top);
             return m.ToMesh(name);
         }
 
+        /// <summary>The fans as modelled for close by: submesh 0 skin, then one per crowd colour. Null without any.</summary>
+        public static Mesh Fans(CurvedStand stand, VenueStands s, int crowdColours, int seed, string name)
+        {
+            var m = new MeshData();
+            var along = new float[stand.front.Count];
+            for (int i = 1; i < along.Length; i++) along[i] = along[i - 1] + Vector3.Distance(stand.front[i - 1], stand.front[i]);
+            Crowd(m, stand, s, along, crowdColours, seed, false);
+            return m.Empty ? null : m.ToMesh(name);
+        }
+
+        // towards the road and up a little: a seated crowd catches the sky
+        static Vector3 Facing(CurvedStand stand, int i) => (-stand.outward[i] + Vector3.up * 0.45f).normalized;
+
+        static void Card(MeshData m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal, float half, float height, float pick, float shoulder)
+        {
+            int v = m.vertices.Count;
+            var extra = new Vector2(pick, shoulder);
+            m.Submesh(CardSubmesh);
+            m.Add(a, normal, new Vector2(-half, 0f), extra);
+            m.Add(b, normal, new Vector2(half, 0f), extra);
+            m.Add(c, normal, new Vector2(half, height), extra);
+            m.Add(d, normal, new Vector2(-half, height), extra);
+            m.Quad(v, v + 1, v + 2, v + 3);
+        }
+
         static bool Aisle(float along, float spacing) => Mathf.Repeat(along, spacing) < 1.3f;
 
-        static void Crowd(MeshData m, CurvedStand stand, VenueStands s, float[] along, int colours, int seed)
+        // the same seed gives the same fans in the same seats, boxes or cards
+        static void Crowd(MeshData m, CurvedStand stand, VenueStands s, float[] along, int colours, int seed, bool cards)
         {
             if (colours <= 0 || s.crowd <= 0f) return;
             var random = new System.Random(seed);
@@ -309,10 +345,21 @@ namespace CarParty.TrackGen
                     float d = r * s.rowDepth + (up ? 0.45f : 0.52f);
                     float h = up ? 0.62f : 0.48f;
                     var body = foot + outward * d + Vector3.up * (y1 + (up ? 0f : 0.42f)) + tangent * (float)(jitter - 0.5) * 0.12f;
-                    m.Submesh(CrowdSubmesh + (int)(pick * colours) % colours);
-                    m.Box(body, tangent, outward, new Vector3(0.38f, h, 0.26f));
-                    m.Submesh(2);
-                    m.Box(body + Vector3.up * (h + 0.02f), tangent, outward, new Vector3(0.2f, 0.22f, 0.2f));
+                    int clothes = (int)(pick * colours) % colours;
+                    if (cards)
+                    {
+                        // the shader finds a fan's middle from this: across is up × the way it faces
+                        var across = Vector3.Cross(Vector3.up, -stand.outward[i]).normalized * 0.19f;
+                        var up_ = Vector3.up * (h + 0.24f);
+                        var front = body - outward * 0.13f;
+                        Card(m, front - across, front + across, front + across + up_, front - across + up_, Facing(stand, i), 0.19f, h + 0.24f, clothes, h);
+                        continue;
+                    }
+                    m.Submesh(1 + clothes);
+                    // nobody sees their backs: the stand's own wall is behind them
+                    m.Box(body, tangent, outward, new Vector3(0.38f, h, 0.26f), back: false);
+                    m.Submesh(0);
+                    m.Box(body + Vector3.up * (h + 0.02f), tangent, outward, new Vector3(0.2f, 0.22f, 0.2f), back: false);
                 }
             }
         }

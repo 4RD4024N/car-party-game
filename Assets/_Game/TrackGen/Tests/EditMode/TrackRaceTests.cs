@@ -94,7 +94,7 @@ namespace CarParty.TrackGen.Tests
                 Assert.That(clip.type, Is.EqualTo(BarrierType.TyreWall), $"{corner.Label} apex");
                 Assert.That(clip.paint[corner.apex], Is.EqualTo(TyrePaint.Apex));
                 foreach (var piece in BarrierMeshBuilder.Build(b.line, b.sections, clip, settings, 0.06f, 100f, "Clip"))
-                    Assert.That(piece.distant.vertexCount, Is.GreaterThan(0));
+                    Assert.That(piece.looks, Is.Not.Empty);
             }
             var straight = runs.Find(r => r.type == BarrierType.Armco);
             Assert.That(BarrierMeshBuilder.RunSamples(b.line, straight).Count, Is.GreaterThan(1), "armco along the straights");
@@ -127,10 +127,60 @@ namespace CarParty.TrackGen.Tests
                         if (face.sqrMagnitude < 1e-10f) continue;
                         Assert.That(Vector3.Dot(face, n[t[i]]), Is.GreaterThan(0f), $"{type} triangle {i / 3}");
                     }
-                    Object.DestroyImmediate(piece.visual);
+                    foreach (var look in piece.looks ?? new List<(Mesh near, Mesh far)>())
+                    {
+                        Object.DestroyImmediate(look.near);
+                        Object.DestroyImmediate(look.far);
+                    }
+                    if (piece.visual) Object.DestroyImmediate(piece.visual);
                     Object.DestroyImmediate(piece.collider);
                 }
             }
+        }
+
+        [Test]
+        public void TyreWall_NearStacksStandWhereTheFarStripDrawsThem()
+        {
+            var b = Build(Square(), true);
+            var settings = new TrackBarrierSettings();
+            var run = BarrierPlanner.Plan(b.line, b.sections, settings).Find(r => r.type == BarrierType.TyreWall);
+            foreach (var piece in BarrierMeshBuilder.Build(b.line, b.sections, run, settings, 0.06f, 100f, "Tyres"))
+            {
+                Assert.That(piece.looks, Is.Not.Empty);
+                foreach (var (near, far) in piece.looks)
+                {
+                    // both levels say what the tyre shader needs, and the far one is next to nothing
+                    Assert.That(near.uv2.Length, Is.EqualTo(near.vertexCount));
+                    Assert.That(far.uv2.Length, Is.EqualTo(far.vertexCount));
+                    Assert.That(far.GetIndexCount(0) * 8, Is.LessThan(near.GetIndexCount(0)));
+                    Assert.That(far.bounds.max.y, Is.EqualTo(near.bounds.max.y).Within(0.05f), "as tall near as far");
+                    foreach (var v in far.uv2) Assert.That(v.y, Is.InRange(0f, 4f), "a known paint");
+                    Object.DestroyImmediate(near);
+                    Object.DestroyImmediate(far);
+                }
+                Object.DestroyImmediate(piece.collider);
+            }
+        }
+
+        [Test]
+        public void GrandstandFans_AreTheSameCrowdNearAndFar()
+        {
+            var stand = new CurvedStand();
+            for (int i = 0; i <= 20; i++)
+            {
+                stand.front.Add(new Vector3(i * 1.5f, 0f, 0f));
+                stand.outward.Add(Vector3.forward);
+            }
+            var look = new VenueStands { rows = 6, roof = false };
+            var fans = CurvedStandBuilder.Fans(stand, look, 5, 7, "Fans");
+            var far = CurvedStandBuilder.Build(stand, look, 7, "Far", detail: false, cards: 5);
+            int seats = 0, cards = 0;
+            foreach (var v in far.uv2) if (v.y > 0f) cards++;
+            for (int s = 1; s < fans.subMeshCount; s++) seats += (int)fans.GetIndexCount(s);
+            // a body without its back is four faces, a card is four corners
+            Assert.That(cards / 4, Is.EqualTo(seats / (4 * 6)).And.GreaterThan(50));
+            Object.DestroyImmediate(fans);
+            Object.DestroyImmediate(far);
         }
 
         [Test]

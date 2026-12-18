@@ -443,6 +443,7 @@ namespace CarParty.TrackGen.EditorTools
             stands.steel = materials["GV_Steel"];
             stands.fascia = materials["GV_SignGlow"];
             stands.crowdColours = new[] { materials["GV_CrowdA"], materials["GV_CrowdB"], materials["GV_CrowdC"], materials["GV_CrowdD"], materials["GV_CrowdE"] };
+            stands.crowdCards = CrowdCards(stands);
             venue.city.enabled = true;
             venue.city.low = new[] { Model("GV_Villa"), Model("GV_Shops"), Model("GV_Villa") };
             venue.city.mid = new[] { Model("GV_Block0"), Model("GV_Block1"), Model("GV_Hotel"), Model("GV_Block0") };
@@ -657,6 +658,24 @@ namespace CarParty.TrackGen.EditorTools
         }
 
         /// <summary>Diamond wire mesh, cut out; seen from both sides. UVs are metres.</summary>
+        /// <summary>The fans' far cards: one material in all their clothes' colours.</summary>
+        public static Material CrowdCards(VenueStands stands)
+        {
+            string path = $"{MaterialsFolder}/GV_CrowdCards.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m)
+            {
+                m = new Material(Shader.Find("CarParty/Race Crowd")) { name = "GV_CrowdCards" };
+                AssetDatabase.CreateAsset(m, path);
+            }
+            for (int i = 0; i < 5; i++)
+                if (i < stands.crowdColours.Length && stands.crowdColours[i]) m.SetColor("_Color" + "ABCDE"[i], stands.crowdColours[i].GetColor("_BaseColor"));
+            if (stands.skin) m.SetColor("_Skin", stands.skin.GetColor("_BaseColor"));
+            if (stands.seat) m.SetColor("_Seat", stands.seat.GetColor("_BaseColor"));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
         static Material FenceMaterial()
         {
             var texture = SaveTexture("T_GV_Fence", 64, (x, y, size) =>

@@ -100,6 +100,8 @@ namespace CarParty.TrackGen
         public Material seat, skin, membrane, steel, fascia;
         [Tooltip("The fans' clothes, picked at random.")]
         public Material[] crowdColours = Array.Empty<Material>();
+        [Tooltip("CarParty/Race Crowd: the fans from afar, a card each in the clothes above. None: the modelled fans stay to the horizon.")]
+        public Material crowdCards;
 
         [Header("Modules (when not curved)")]
         [Tooltip("One section of grandstand: front at its origin facing +z, ModuleWidth wide, climbing towards -z.")]

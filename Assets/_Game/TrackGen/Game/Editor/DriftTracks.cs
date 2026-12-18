@@ -5,6 +5,7 @@ using System.Linq;
 using CarParty.Fx;
 using CarParty.Modes;
 using CarParty.Surfaces;
+using CarParty.TrackGen.EditorTools;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -28,7 +29,6 @@ namespace CarParty.TrackGen.Game.EditorTools
         const string StandsPath = "Assets/_Game/TrackGen/Biomes/Biome_DriftStands.asset";
         const string Materials = "Assets/_Game/TrackGen/Materials/Drift";
         const string RaceMaterials = "Assets/_Game/TrackGen/Materials/Race/";
-        const string TyreAtlas = "Assets/_Game/TrackGen/Materials/T_Drift_PaintedTyres.png";
         const string Kit = "Assets/_Game/Art/Drift/Prefabs/Individual/";
 
         /// <summary>DriftMode's centre.</summary>
@@ -249,29 +249,7 @@ namespace CarParty.TrackGen.Game.EditorTools
 
         // ---- look
 
-        static Material Tyres()
-        {
-            if (AssetImporter.GetAtPath(TyreAtlas) is TextureImporter importer && (importer.wrapMode != TextureWrapMode.Repeat || importer.textureCompression != TextureImporterCompression.Uncompressed))
-            {
-                importer.wrapMode = TextureWrapMode.Repeat;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                importer.anisoLevel = 4;
-                importer.SaveAndReimport();
-            }
-            string path = Materials + "/M_Drift_PaintedTyres.mat";
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m)
-            {
-                m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(m, path);
-            }
-            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(TyreAtlas));
-            m.SetColor("_BaseColor", Color.white);
-            m.SetFloat("_Metallic", 0f);
-            m.SetFloat("_Smoothness", 0.25f);
-            EditorUtility.SetDirty(m);
-            return m;
-        }
+        static Material Tyres() => TrackGenMenu.TyreMaterial(Materials + "/M_Drift_PaintedTyres.mat");
 
         static Material From(string name, string source, Action<Material> set)
         {

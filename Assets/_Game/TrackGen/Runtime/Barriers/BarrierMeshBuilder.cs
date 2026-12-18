@@ -7,19 +7,21 @@ namespace CarParty.TrackGen
     /// <summary>
     /// Barrier run meshes in <c>chunkLength</c> pieces: a visual, and a separate collider strip with a smooth road face
     /// (cars slide instead of snagging) rising above the visual so nothing hops it. Barriers stand upright whatever the bank.
-    /// A tyre stack is one banded column; UV v counts tyres.
+    /// Tyres are <see cref="TyreStacks"/>: shaped ones in the front row near, one strip with the stacks drawn on it far.
     /// </summary>
     public static class BarrierMeshBuilder
     {
         public struct Piece
         {
-            public Mesh visual, collider;
-            public Mesh distant; // tyre walls only: one banded strip standing in far away
+            public Mesh visual, collider; // a tyre wall's visual is the first of its looks
+            /// <summary>Tyre walls only: the piece in short lengths, so few tyres are shaped at a time; far, a strip stands in.</summary>
+            public List<(Mesh near, Mesh far)> looks;
             public int fromSample, toSample;
         }
 
-        const float TyreHeight = 0.26f;
-        const int TyreSides = 8;
+        const float TyreHeight = TyreStacks.TyreHeight;
+        const int TyreSides = 10;
+        const float TyreLook = 35f;
 
         public static List<Piece> Build(TrackLine line, CrossSection[] sections, BarrierRun run, TrackBarrierSettings settings,
             float gravelDepth, float chunkLength, string name)
@@ -40,10 +42,10 @@ namespace CarParty.TrackGen
                 if (k > 0) along[k] = along[k - 1] + Vector3.Distance(feet[k - 1], feet[k]);
             }
 
-            // atlas column of the tyre stack this far along; -1: the plain one-column texture
+            // paint of the tyre stack this far along (TyreStacks' numbers)
             int Paint(float d)
             {
-                if (run.paint == null) return -1;
+                if (run.paint == null) return TyreStacks.Alternate;
                 int k = 0;
                 while (k < along.Length - 2 && along[k + 1] < d) k++;
                 bool odd = Mathf.FloorToInt(d / Mathf.Max(0.5f, settings.paintBlock)) % 2 != 0;
@@ -69,22 +71,35 @@ namespace CarParty.TrackGen
                 {
                     case BarrierType.Concrete: Concrete(visual, feet, outward, start, end, settings.concreteHeight); break;
                     case BarrierType.Armco: Armco(visual, feet, outward, along, start, end, settings); break;
-                    default: Tyres(visual, feet, outward, along, start, end, settings, Paint); break;
                 }
                 CollisionStrip(collider, feet, outward, start, end, Thickness(run.type, settings), settings.colliderHeight);
-                MeshData distant = null;
+                string pieceName = $"{name}_{pieces.Count:00}";
+                List<(Mesh near, Mesh far)> looks = null;
                 if (run.type == BarrierType.TyreWall)
                 {
-                    distant = new MeshData();
-                    TyresDistant(distant, feet, outward, along, start, end, settings, run.paint != null ? Paint : null);
+                    looks = new List<(Mesh near, Mesh far)>();
+                    int lengths = Mathf.Max(1, Mathf.RoundToInt((along[end] - along[start]) / TyreLook));
+                    int a = start;
+                    for (int l = 1; l <= lengths && a < end; l++)
+                    {
+                        int b = a + 1;
+                        float until = Mathf.Lerp(along[start], along[end], (float)l / lengths);
+                        while (b < end && (l == lengths || along[b] < until)) b++;
+                        var near = new MeshData();
+                        var far = new MeshData();
+                        Tyres(near, feet, outward, along, a, b, settings, Paint);
+                        TyresDistant(far, feet, outward, along, a, b, settings, Paint);
+                        string lookName = $"{pieceName}_{l}";
+                        if (!near.Empty) looks.Add((near.ToMesh(lookName), far.ToMesh(lookName + "_Far")));
+                        a = b;
+                    }
                 }
 
-                string pieceName = $"{name}_{pieces.Count:00}";
                 pieces.Add(new Piece
                 {
-                    visual = visual.ToMesh(pieceName),
+                    visual = looks is { Count: > 0 } ? looks[0].near : visual.ToMesh(pieceName),
                     collider = collider.ToMesh(pieceName + "_Collider"),
-                    distant = distant?.ToMesh(pieceName + "_Distant"),
+                    looks = looks,
                     fromSample = indices[start],
                     toSample = indices[end],
                 });
@@ -140,70 +155,58 @@ namespace CarParty.TrackGen
             System.Func<float, int> paint)
         {
             float r = settings.tyreRadius;
-            float spacing = r * 1.95f;
-            float height = settings.tyreStack * TyreHeight;
+            float spacing = r * TyreStacks.Pitch;
             for (int row = 0; row < settings.tyreRows; row++)
             {
-                float offset = r + row * r * 1.8f;
+                float offset = r + row * r * TyreStacks.RowPitch;
                 float shift = row % 2 == 1 ? spacing * 0.5f : 0f;
                 float first = Mathf.Ceil((along[from] - shift) / spacing) * spacing + shift;
                 for (float d = first; d < along[to] - 1e-3f || (to == feet.Length - 1 && d <= along[to]); d += spacing)
                 {
-                    At(feet, outward, along, from, to, d, out var foot, out var o, out var forward);
-                    Column(m, foot + o * offset, r, height, paint(d));
+                    At(feet, outward, along, from, to, d, out var foot, out var o, out _);
+                    int number = Mathf.RoundToInt((d - shift) / spacing) + row * 37;
+                    // behind the front row only the tops show
+                    if (row == 0) TyreStacks.Near(m, foot + o * offset, r, TyreHeight, settings.tyreStack, number, paint(d), TyreSides,
+                        settings.tyreRows > 1 ? o : Vector3.zero);
+                    else TyreStacks.Plain(m, foot + o * offset, r, TyreHeight, settings.tyreStack, number, paint(d), TyreSides);
                 }
             }
         }
 
-        /// <summary>Far-away tyre wall: front, top and back as one strip; v counts tyres like a stack's.</summary>
+        /// <summary>Far-away tyre wall: front, top and back as one strip cut at every painted block, its stacks where the near ones stand.</summary>
         static void TyresDistant(MeshData m, Vector3[] feet, Vector3[] outward, float[] along, int from, int to,
             TrackBarrierSettings settings, System.Func<float, int> paint)
         {
-            if (paint != null)
-            {
-                PaintedDistant(m, feet, outward, along, from, to, settings, paint);
-                return;
-            }
-            float height = settings.tyreStack * TyreHeight;
-            float depth = Thickness(BarrierType.TyreWall, settings);
-            ExtrudeFace(m, feet, outward, from, to, new Vector2(0f, 0f), new Vector2(0f, height), 1f / TyreHeight);
-            ExtrudeFace(m, feet, outward, from, to, new Vector2(0f, height), new Vector2(depth, height));
-            ExtrudeFace(m, feet, outward, from, to, new Vector2(depth, height), new Vector2(depth, 0f), 1f / TyreHeight);
-        }
-
-        /// <summary>The same strip cut at every painted block, each in its colour's atlas column.</summary>
-        static void PaintedDistant(MeshData m, Vector3[] feet, Vector3[] outward, float[] along, int from, int to,
-            TrackBarrierSettings settings, System.Func<float, int> paint)
-        {
-            float height = settings.tyreStack * TyreHeight, block = Mathf.Max(0.5f, settings.paintBlock);
-            float depth = Thickness(BarrierType.TyreWall, settings);
+            float height = settings.tyreStack * TyreHeight, spacing = settings.tyreRadius * TyreStacks.Pitch;
+            float block = settings.paintBlock > 0.5f ? settings.paintBlock : 2.6f;
+            float depth = Thickness(BarrierType.TyreWall, settings), rows = depth / settings.tyreRadius;
             float d = along[from];
             while (d < along[to] - 1e-3f)
             {
                 float next = Mathf.Min((Mathf.Floor(d / block + 1e-4f) + 1f) * block, along[to]);
-                float u = (paint((d + next) * 0.5f) + 0.5f) / Columns;
+                int colour = paint((d + next) * 0.5f), top = TyreStacks.TopPaint(colour, settings.tyreStack);
+                // a stack's middle is half way between two whole numbers
+                float u0 = d / spacing + 0.5f, u1 = next / spacing + 0.5f;
                 At(feet, outward, along, from, to, d, out var a, out var oa, out _);
                 At(feet, outward, along, from, to, next, out var b, out var ob, out _);
-                Face(a, b, Vector3.zero, Vector3.zero, 0f, height, -oa, -ob);
-                Face(a + Vector3.up * height, b + Vector3.up * height, oa * depth, ob * depth, 0f, 0f, Vector3.up, Vector3.up);
-                Face(a + oa * depth, b + ob * depth, Vector3.zero, Vector3.zero, 0f, height, oa, ob);
+                var up = Vector3.up * height;
+                Face(a, a + up, b + up, b, -oa, -ob, 0f, settings.tyreStack, TyreStacks.Strip, colour);
+                Face(a + up, a + up + oa * depth, b + up + ob * depth, b + up, Vector3.up, Vector3.up, 0f, rows, TyreStacks.StripTop, top);
+                Face(a + oa * depth, a + oa * depth + up, b + ob * depth + up, b + ob * depth, oa, ob, 0f, settings.tyreStack, TyreStacks.Strip, colour);
                 d = next;
 
-                void Face(Vector3 p, Vector3 q, Vector3 offsetP, Vector3 offsetQ, float low, float high, Vector3 np, Vector3 nq)
+                void Face(Vector3 p0, Vector3 p1, Vector3 q1, Vector3 q0, Vector3 np, Vector3 nq, float v0, float v1, float kind, int painted)
                 {
                     int i = m.vertices.Count;
-                    float v = high > low ? (high - low) / TyreHeight : 0.5f;
-                    m.Add(p, np, new Vector2(u, 0f));
-                    m.Add(p + offsetP + Vector3.up * (high - low), np, new Vector2(u, v));
-                    m.Add(q + offsetQ + Vector3.up * (high - low), nq, new Vector2(u, v));
-                    m.Add(q, nq, new Vector2(u, 0f));
+                    var extra = new Vector2(kind, painted);
+                    m.Add(p0, np, new Vector2(u0, v0), extra);
+                    m.Add(p1, np, new Vector2(u0, v1), extra);
+                    m.Add(q1, nq, new Vector2(u1, v1), extra);
+                    m.Add(q0, nq, new Vector2(u1, v0), extra);
                     m.Quad(i, i + 1, i + 2, i + 3);
                 }
             }
         }
-
-        /// <summary>Colours side by side in the painted tyres' atlas: black, red, white, yellow.</summary>
-        public const int Columns = 4;
 
         /// <summary>Sweeps a profile edge (outward, up from the foot) along the foot line; v is metres × vScale.</summary>
         static void ExtrudeFace(MeshData m, Vector3[] feet, Vector3[] outward, int from, int to, Vector2 a, Vector2 b, float vScale = 1f)
@@ -234,45 +237,6 @@ namespace CarParty.TrackGen
             ExtrudeFace(m, feet, outward, from, to, new Vector2(0f, below), new Vector2(0f, height));
             ExtrudeFace(m, feet, outward, from, to, new Vector2(0f, height), new Vector2(thickness, height));
             ExtrudeFace(m, feet, outward, from, to, new Vector2(thickness, height), new Vector2(thickness, below));
-        }
-
-        static void Column(MeshData m, Vector3 foot, float radius, float height, int column = -1)
-        {
-            // a little inside the column, so its neighbours never bleed in
-            float U(float u) => column < 0 ? u : (column + 0.08f + 0.84f * u) / Columns;
-            int side = m.vertices.Count;
-            for (int i = 0; i <= TyreSides; i++)
-            {
-                float a = i * Mathf.PI * 2f / TyreSides;
-                var n = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                m.Add(foot + n * radius, n, new Vector2(U((float)i / TyreSides), 0f));
-                m.Add(foot + n * radius + Vector3.up * height, n, new Vector2(U((float)i / TyreSides), height / TyreHeight));
-            }
-            for (int i = 0; i < TyreSides; i++)
-            {
-                int i0 = side + 2 * i;
-                m.Quad(i0, i0 + 1, i0 + 3, i0 + 2);
-            }
-            int centre = m.vertices.Count;
-            Vector3 top = foot + Vector3.up * height;
-            m.Add(top, Vector3.up, new Vector2(U(0.5f), 0.5f));
-            for (int i = 0; i <= TyreSides; i++)
-            {
-                float a = i * Mathf.PI * 2f / TyreSides;
-                m.Add(top + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radius, Vector3.up, new Vector2(U(0.5f + 0.5f * Mathf.Cos(a)), column < 0 ? 0.5f + 0.5f * Mathf.Sin(a) : 0.5f));
-            }
-            for (int i = 0; i < TyreSides; i++) m.Tri(centre, centre + 1 + i, centre + 2 + i);
-            if (column < 0) return;
-            // the dark hole in the top tyre
-            int hole = m.vertices.Count;
-            var dark = new Vector2(0.5f / Columns, 0.02f);
-            m.Add(top + Vector3.up * 0.006f, Vector3.up, dark);
-            for (int i = 0; i <= TyreSides; i++)
-            {
-                float a = i * Mathf.PI * 2f / TyreSides;
-                m.Add(top + new Vector3(Mathf.Cos(a) * radius * 0.5f, 0.006f, Mathf.Sin(a) * radius * 0.5f), Vector3.up, dark);
-            }
-            for (int i = 0; i < TyreSides; i++) m.Tri(hole, hole + 1 + i, hole + 2 + i);
         }
 
         static void At(Vector3[] feet, Vector3[] outward, float[] along, int from, int to, float d, out Vector3 foot,

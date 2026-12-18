@@ -175,15 +175,28 @@ namespace CarParty.TrackGen.EditorTools
             }
         }
 
+        /// <summary>The tyre walls' material: CarParty/Race Tyre, which draws the tread, the paint and the stacks from afar.</summary>
+        public static Material TyreMaterial(string path)
+        {
+            var shader = Shader.Find("CarParty/Race Tyre");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m)
+            {
+                m = new Material(shader);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            else if (m.shader != shader) m.shader = shader;
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
         static Material PlaceholderMaterial(BarrierType type)
         {
             switch (type)
             {
                 case BarrierType.TyreWall:
-                    // UV v counts tyres up a stack; the texture is a black tyre over a white one, so they alternate
-                    return Lit("M_TrackGen_TyreWall", Color.white, SaveTexture($"{MaterialsFolder}/T_TrackGen_Tyres.png", 32,
-                        (x, y, size) => y < size / 2 ? new Color32(28, 28, 30, 255) : new Color32(230, 230, 230, 255), FilterMode.Point),
-                        new Vector2(1f, 0.5f), 0.15f);
+                    return TyreMaterial($"{MaterialsFolder}/M_TrackGen_TyreWall.mat");
                 case BarrierType.Armco:
                     return Lit("M_TrackGen_Armco", new Color(0.72f, 0.74f, 0.76f), null, Vector2.one, 0.65f, metallic: 0.8f);
                 default:

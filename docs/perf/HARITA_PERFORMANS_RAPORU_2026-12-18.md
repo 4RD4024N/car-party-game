@@ -208,6 +208,26 @@ model ve gölgeliydi, hiç kaybolmuyordu. Aynı kaya prefab'ı çakıl olarak da
 **Sıradaki küçük kazanç:** çamın hafif kopyası hâlâ iki malzemeli (gövde + yaprak), yani ağaç başına iki çizim. Tek palet malzemesine
 inerse uzak ağaç çizimleri yarıya iner.
 
+## 9. Lastikler ve tribünler (ölçülmüş)
+
+| harita | ortalama üçgen (6 bakış, mesh) | en kötü bakış | gölge çizimi | çizim |
+|---|---|---|---|---|
+| Lobi | 161K → **94K** | 284K → 176K | 243 → 207 | 277 → 277 |
+| Yarış Marina | 205K → **109K** | 316K → 176K | 224 → 182 | 567 → 534 |
+| Yarış Meadow | 65K → **42K** | 108K → 92K | 102 → 84 | 185 → 180 |
+| Drift Airport | 188K → **128K** | 258K → 176K | 231 → 204 | 408 → 406 |
+| Drift Port | 475K → **408K** | 775K → 689K | 648 → 609 | 860 → 862 |
+
+- **Lastik** (`CarParty/Race Tyre`, `TyreStacks`): diş, boğum, yanak, delik, toz ve aşınan boya shader'dan; mesh yalnızca dış hattı verir.
+  Pist duvarı ~35 m'lik dilimlerde LOD alır (yakın ucu 40 m'ye gelene kadar şekilli, sonra tek şerit; istifler aynı yerde çizilir). Çarpışma
+  şeridi değişmedi. Hazır `TireBarrier`: 12.936 → 876 üçgen, 4 → 3 malzeme. Elle yerleştirilen haritalar (Bomb Fişekhane) eski modelde.
+- **Tribün** (`CarParty/Race Crowd`): şekilli seyirci yakın ucu ~55 m'ye gelene kadar (önce ~560-610 m), sonra seyirci başına bir kart, aynı
+  koltukta, aynı renkte; kart kameraya döner, çünkü viraja yaklaşırken tribün yandan görülür. Koltuklar da aynı çizimde, hiç kaybolmaz. Seyirci gölge düşürmez (çatı zaten gölgeliyor).
+- **Bellek:** duvarın yakın mesh'i büyüdü (Airport'ta köşe verisi 12 MB). Karşılığında oyunda static batching'den sonra tribün ve duvarın asıl
+  mesh'leri bırakılıyor. Net etki ölçülmedi; PerfLog'un mesh satırı gösterecek.
+- **Uzak binalar impostor yapılmadı:** gökdelen 372-544 üçgen, pencere ışığı shader'da güneşe göre yanıyor. Kazanç çizimde: yakın duran binalar
+  konteyner gibi blok blok birleştirilebilir (Marina'da şehrin uzak hâli ~800 çizim).
+
 ## Önerilen sıra
 
 1. ~~Savaş Jungle ve Military bitkileri (1a)~~: yapıldı (7. bölüm).

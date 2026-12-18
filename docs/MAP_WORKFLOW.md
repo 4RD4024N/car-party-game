@@ -82,6 +82,9 @@ Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçül�
   Jungle'da bakış başına bitki üçgeni 5,5 milyon → 15 bin.
   Kendi iki seviyesi olan ortak çam ve kayalara mesafeyi `ScatterLods` verir (ağaç 110 m / 750 m, kaya boyuna göre 10–50 m / 40–200 m);
   eşik prefab'a elle yazılmaz, editör açılınca biome'lardaki en büyük boya göre yeniden hesaplanır.
+- **Lastik `CarParty/Race Tyre` ile çizilir** (`TyreStacks`): ayrıntı shader'da, mesh'te yalnızca dış hat. Lastik yığını yeniden modellenmez;
+  boya mesh'in UV1'indedir. Uzun parçanın LOD'u ortasına göre ölçülür: duvar ve tribün `NearWithin` ile yakın ucuna göre ayarlanır.
+- **Terrain ağacı `Fx.LodFade`'in dışındadır**: yumuşak geçiş prefab'ın LODGroup'unda açılır (`ScatterLods`, `TreeLook` yapar).
 - **LOD üç kademelidir:** yakında Unity Mesh LOD, uzakta 1-3 materyalli hafif kopya, çok uzakta küçük eşya hiç çizilmez. Binada `FarLook.Add`.
 - **LOD, tanıtan şeyi yok etmez.** Viraj okunun turuncusu, bacanın kırmızısı, kulenin ışığı uzakta da kalır. Düz yüzlü basit model (konteyner) fazla
   sadeleştirilince eğrilir; onda yalnızca materyaller birleştirilir.

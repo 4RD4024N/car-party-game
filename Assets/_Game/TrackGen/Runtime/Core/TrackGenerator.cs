@@ -113,10 +113,23 @@ namespace CarParty.TrackGen
             foreach (var part in new[] { RoadRootName, BarrierRootName, BridgeRootName, TracksideRootName, VenueRootName })
             {
                 var child = root.Find(part);
-                if (child) StaticBatchingUtility.Combine(child.gameObject);
+                if (child) Batch(child.gameObject);
             }
             var marks = root.Find(DebrisRootName + "/Marks");
             if (marks) StaticBatchingUtility.Combine(marks.gameObject);
+        }
+
+        // the batch holds a copy of every corner: the stands' and tyre walls' own meshes (the heavy ones, read by nothing else)
+        // would stay in memory beside it for the whole race
+        void Batch(GameObject part)
+        {
+            var heavy = new List<(MeshFilter filter, Mesh own)>();
+            foreach (var filter in part.GetComponentsInChildren<MeshFilter>(true))
+                if (filter.sharedMesh && (filter.sharedMesh.name.StartsWith("Grandstand_") || filter.sharedMesh.name.StartsWith("TyreWall_")))
+                    heavy.Add((filter, filter.sharedMesh));
+            StaticBatchingUtility.Combine(part);
+            foreach (var (filter, own) in heavy)
+                if (filter.sharedMesh != own && owned.Remove(own)) DestroyGenerated(own);
         }
 
 #if UNITY_EDITOR
@@ -506,19 +519,25 @@ namespace CarParty.TrackGen
                     var go = new GameObject(piece.visual.name);
                     go.transform.SetParent(barrierRoot, false);
                     MarkStatic(go);
-                    if (piece.distant)
+                    if (piece.looks != null)
                     {
-                        // LOD size is the whole piece (up to a chunk long), so near means its middle within ~150 m
-                        var near = Part(go.transform, "Near", piece.visual, material);
-                        var far = Part(go.transform, "Far", piece.distant, material);
-                        far.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                        var group = go.AddComponent<LODGroup>();
-                        // a short painted wall fills little of the screen even close by: near out to about 110 m
-                        float near01 = run.paint == null ? 0.5f : Mathf.Clamp(piece.visual.bounds.size.magnitude / 127f, 0.05f, 0.5f);
-                        group.SetLODs(new[] { new LOD(near01, new Renderer[] { near }), new LOD(0.01f, new Renderer[] { far }) });
-                        group.RecalculateBounds();
-                        group.fadeMode = LODFadeMode.CrossFade;
-                        group.animateCrossFading = true;
+                        foreach (var look in piece.looks)
+                        {
+                            var part = new GameObject("Tyres");
+                            part.transform.SetParent(go.transform, false);
+                            MarkStatic(part);
+                            var near = Part(part.transform, "Near", look.near, material);
+                            var far = Part(part.transform, "Far", look.far, material);
+                            far.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                            var group = part.AddComponent<LODGroup>();
+                            group.SetLODs(new[] { new LOD(0.5f, new Renderer[] { near }), new LOD(0.004f, new Renderer[] { far }) });
+                            group.RecalculateBounds();
+                            NearWithin(group, 40f);
+                            group.fadeMode = LODFadeMode.CrossFade;
+                            group.animateCrossFading = true;
+                            result.vertexCount += look.near.vertexCount;
+                            result.triangleCount += (int)look.near.GetIndexCount(0) / 3;
+                        }
                     }
                     else
                     {
@@ -530,10 +549,21 @@ namespace CarParty.TrackGen
                     var meshCollider = go.AddComponent<MeshCollider>();
                     meshCollider.sharedMesh = piece.collider;
                     result.barriers.Add((go, run.type));
+                    if (piece.looks != null) continue;
                     result.vertexCount += piece.visual.vertexCount;
                     result.triangleCount += (int)piece.visual.GetIndexCount(0) / 3;
                 }
             }
+        }
+
+        // a long piece is measured from its middle: the near level holds until its nearer end is this far (m) at the default Detail
+        static void NearWithin(LODGroup group, float metres) => NearShare(group, FarLook.At(group.size, group.size * 0.5f + metres));
+
+        static void NearShare(LODGroup group, float share)
+        {
+            var lods = group.GetLODs();
+            lods[0].screenRelativeTransitionHeight = share;
+            group.SetLODs(lods);
         }
 
         static MeshRenderer Part(Transform parent, string name, Mesh mesh, Material material)
@@ -871,7 +901,9 @@ namespace CarParty.TrackGen
                 var st = venue.stands;
                 var crowd = st.crowdColours != null ? System.Array.FindAll(st.crowdColours, c => c) : System.Array.Empty<Material>();
                 var materials = new List<Material> { st.structure, st.seat, st.skin, st.membrane, st.steel, st.fascia };
-                materials.AddRange(crowd);
+                var fanMaterials = new List<Material> { st.skin };
+                fanMaterials.AddRange(crowd);
+                var farMaterials = new List<Material>(materials) { st.crowdCards };
                 for (int k = 0; k < result.stands.Count; k++)
                 {
                     var stand = result.stands[k];
@@ -886,19 +918,34 @@ namespace CarParty.TrackGen
                         if (to <= from) continue;
                         var piece = stand.Slice(from, to);
                         string name = $"Grandstand_{k:00}_{p:00}";
-                        var near = CurvedStandBuilder.Build(piece, st, crowd.Length, seed * 101 + k * 31 + p, name, p == 0, p == pieces - 1);
-                        var far = CurvedStandBuilder.Build(piece, st, crowd.Length, 0, name + "_Far", p == 0, p == pieces - 1, detail: false);
+                        int fanSeed = seed * 101 + k * 31 + p;
+                        var near = CurvedStandBuilder.Build(piece, st, fanSeed, name, p == 0, p == pieces - 1);
+                        var fans = crowd.Length > 0 ? CurvedStandBuilder.Fans(piece, st, crowd.Length, fanSeed, name + "_Fans") : null;
+                        var far = CurvedStandBuilder.Build(piece, st, fanSeed, name + "_Far", p == 0, p == pieces - 1, detail: false,
+                            cards: st.crowdCards ? crowd.Length : 0);
                         var go = new GameObject(name);
                         go.transform.SetParent(standGo, false);
                         MarkStatic(go);
                         var nearRenderer = Part(go.transform, "Near", near, null);
                         nearRenderer.sharedMaterials = materials.GetRange(0, Mathf.Min(materials.Count, near.subMeshCount)).ToArray();
+                        var close = new List<Renderer> { nearRenderer };
+                        if (fans)
+                        {
+                            // the fans sit in the roof's shadow: theirs would be drawn for nothing
+                            var fanRenderer = Part(go.transform, "Fans", fans, null);
+                            fanRenderer.sharedMaterials = fanMaterials.GetRange(0, Mathf.Min(fanMaterials.Count, fans.subMeshCount)).ToArray();
+                            fanRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                            close.Add(fanRenderer);
+                        }
                         var farRenderer = Part(go.transform, "Far", far, null);
-                        farRenderer.sharedMaterials = materials.GetRange(0, Mathf.Min(materials.Count, far.subMeshCount)).ToArray();
+                        farRenderer.sharedMaterials = farMaterials.GetRange(0, Mathf.Min(farMaterials.Count, far.subMeshCount)).ToArray();
                         farRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                         var group = go.AddComponent<LODGroup>();
-                        group.SetLODs(new[] { new LOD(0.12f, new Renderer[] { nearRenderer }), new LOD(0f, new Renderer[] { farRenderer }) });
+                        group.SetLODs(new[] { new LOD(0.5f, close.ToArray()), new LOD(0f, new Renderer[] { farRenderer }) });
                         group.RecalculateBounds();
+                        // the cards hold from about 55 m off the piece's nearer end; without them the fans must not vanish in view
+                        if (st.crowdCards) NearWithin(group, 55f);
+                        else NearShare(group, 0.12f);
                         group.fadeMode = LODFadeMode.CrossFade;
                         group.animateCrossFading = true;
                     }

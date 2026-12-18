@@ -111,6 +111,7 @@ MonoBehaviour:
       pitBox: {fileID: 919132149155446097, guid: d23c2e4c5c06a44d9973fe5afe4fa879, type: 3}
       gantry: {fileID: 919132149155446097, guid: 3d5590a5f3090425e8772df6b824c90e, type: 3}
       bayWidth: 12
+      bays: 8
       garageDepth: 20
       teamColours:
       - {fileID: 2100000, guid: c5c7804c91c5a48899512cb19c8f8471, type: 2}
@@ -151,6 +152,7 @@ MonoBehaviour:
       - {fileID: 2100000, guid: 9c45a9eea54c44f38bebab58971bb10e, type: 2}
       - {fileID: 2100000, guid: c3b57f738e7ab4070b0732645786766d, type: 2}
       - {fileID: 2100000, guid: bdfeaccc646474ae8a7c03e0039d28a1, type: 2}
+      crowdCards: {fileID: 2100000, guid: 6262005e8ab5e4cedbeba9a6bd9243a3, type: 2}
       module: {fileID: 919132149155446097, guid: 041076d33f6c04333ad9666c3dd37cfa, type: 3}
       end: {fileID: 919132149155446097, guid: f973efe0c8af6409685b72b672e6f270, type: 3}
       moduleWidth: 12
