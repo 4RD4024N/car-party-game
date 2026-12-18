@@ -157,6 +157,8 @@ namespace CarParty.Modes
 
         /// <summary>The room's laps for this mode (0: the mode's own).</summary>
         protected virtual int RulesLaps(MatchRules rules) => rules.RaceLaps;
+        /// <summary>Extra sideways reach (m) past a gate's pillars that still counts (open/jump-heavy combat courses widen this).</summary>
+        protected virtual float ExtraGateWidth => 0f;
         /// <summary>Gates to pass in total: every gate each lap, then the start gate once more to finish.</summary>
         public int TotalGates => TotalGatesOf(track);
 
@@ -224,7 +226,7 @@ namespace CarParty.Modes
                 Vector3 before = lastSeen.TryGetValue(p, out var seen) && !p.TeleportPending && (seen - here).sqrMagnitude < SteppedOver * SteppedOver ? seen : here;
                 lastSeen[p] = here;
                 bool through = track != null
-                    ? track.WentThroughGate(passed % gates.Length, before, here)
+                    ? track.WentThroughGate(passed % gates.Length, before, here, ExtraGateWidth)
                     : Vector3.Distance(p.transform.position, gate.position) <= checkpointRadius;
                 if (!through) continue;
 
@@ -890,7 +892,7 @@ namespace CarParty.Modes
 
             int gateIndex = passed % gates.Length;
             bool through = shown != null
-                ? shown.WentThroughGate(gateIndex, before, here)
+                ? shown.WentThroughGate(gateIndex, before, here, ExtraGateWidth)
                 : Vector3.Distance(here, gates[gateIndex].position) <= checkpointRadius;
             if (!through) return;
 

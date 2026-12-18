@@ -30,21 +30,21 @@ namespace CarParty.Modes
                     forward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(forward.normalized) : Quaternion.identity);
             }
 
-            public bool IsThroughGate(int index, Vector3 position)
+            public bool IsThroughGate(int index, Vector3 position, float extraWidth = 0f)
             {
                 Vector3 local = gates[index].InverseTransformPoint(position);
                 float halfWidth = index < gateHalfWidths.Length ? gateHalfWidths[index] : 9f;
-                return Mathf.Abs(local.z) < 5f && Mathf.Abs(local.x) < halfWidth + 0.5f && local.y > -3f && local.y < 8f;
+                return Mathf.Abs(local.z) < 5f && Mathf.Abs(local.x) < halfWidth + 0.5f + extraWidth && local.y > -6f && local.y < 35f;
             }
 
             /// <summary>The car was through the gate at some point between two looks at it (a slow frame may step right over its depth).</summary>
-            public bool WentThroughGate(int index, Vector3 from, Vector3 to)
+            public bool WentThroughGate(int index, Vector3 from, Vector3 to, float extraWidth = 0f)
             {
-                if (IsThroughGate(index, to)) return true;
+                if (IsThroughGate(index, to, extraWidth)) return true;
                 Vector3 a = gates[index].InverseTransformPoint(from), b = gates[index].InverseTransformPoint(to);
                 if (a.z * b.z >= 0f) return false;
                 Vector3 at = Vector3.Lerp(a, b, a.z / (a.z - b.z));
-                return IsThroughGate(index, gates[index].TransformPoint(at));
+                return IsThroughGate(index, gates[index].TransformPoint(at), extraWidth);
             }
 
             /// <summary>Metres between two points of the path, on average.</summary>

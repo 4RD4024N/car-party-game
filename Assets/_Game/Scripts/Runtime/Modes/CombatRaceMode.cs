@@ -51,6 +51,7 @@ namespace CarParty.Modes
 
         public override string DisplayName => Loc.T("mode.combat.name");
         protected override int RulesLaps(Core.MatchRules rules) => rules.CombatLaps;
+        protected override float ExtraGateWidth => 18f;
         public override string Instructions => Loc.Plural("mode.combat.rules", Laps);
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
