@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using CarParty.Fx;
 using UnityEngine;
 
@@ -6,7 +5,7 @@ namespace CarParty.TrackGen.Game
 {
     /// <summary>
     /// The generated port by day or by night, as the drift mode tossed it (<see cref="PortDaylight.Night"/>): its own air for
-    /// each, and at night the floodlights, the lamp faces and the lighthouse's turning lamp.
+    /// each, and at night the lighthouse's turning lamp. The floodlights follow the sun themselves (TrackFloodlight).
     /// </summary>
     [DisallowMultipleComponent]
     public class HarbourNight : MonoBehaviour
@@ -23,7 +22,6 @@ namespace CarParty.TrackGen.Game
         [SerializeField] Color foamByDay = new(0.93f, 0.97f, 1f), foamByNight = new(0.2f, 0.27f, 0.4f);
 
         bool? shown;
-        readonly List<Light> masts = new();
 
         public void Set(DriftAtmosphere day, DriftAtmosphere night, GameObject[] nightOnly, Transform beam, Renderer[] sea)
         {
@@ -56,10 +54,6 @@ namespace CarParty.TrackGen.Game
             if (on) on.enabled = true;
             foreach (var thing in nightOnly)
                 if (thing) thing.SetActive(dark);
-            masts.Clear();
-            var floodlights = transform.Find($"{TrackGenerator.GeneratedRootName}/{TrackGenerator.VenueRootName}/Floodlights");
-            if (floodlights) masts.AddRange(floodlights.GetComponentsInChildren<Light>(true));
-            foreach (var light in masts) light.enabled = dark;
             var block = new MaterialPropertyBlock();
             foreach (var water in sea)
             {

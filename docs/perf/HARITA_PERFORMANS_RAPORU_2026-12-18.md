@@ -245,13 +245,34 @@ inerse uzak ağaç çizimleri yarıya iner.
   ufuk kuleleri 15 blok (186 çizim), lobi, Airport ve Port'ta 5'er blok. Port 862 → 805, Airport 406 → 378, lobi 277 → 247 çizim.
   Bedeli: bloklar bina mesh'ini paylaşmaz (köşe verisi Marina'da 12 MB, diğerlerinde ~4 MB).
 
+## 11. Projektörler, pit garajı, ağır eşyalar (ölçülmüş)
+
+| harita | yakın seviye çizim | en kötü bakış çizim | gölge çizimi (aynı bakış) | malzeme |
+|---|---|---|---|---|
+| Yarış Marina | 1230 → **1072** | 595 → **437** | 55 → 55 | 63 → 59 |
+| Lobi | 825 → **556** | 371 → **285** | 168 → 125 | 127 → 63 |
+| Drift Airport | 1872 → **1262** | 499 → **404** | 165 → 99 | 125 → 71 |
+| Drift Port | 2563 → **1669** | 1435 → **1140** | 400 → 329 | 171 → 113 |
+| Drift Rize | 1668 → **946** | 916 → **636** | 169 → 91 | 81 → 35 |
+| Drift Desert | 1191 → **589** | 443 → **284** | 114 → 62 | 98 → 53 |
+
+- **Tek boya** (`CarParty/Map Coat`, `CoatBaker`): düz renkli malzemeler köşe rengine yazılıp tek çizim olur. Cam, ekran, tabela, takım rengi ayrı
+  kalır. Pit garajı 23 → 10 malzeme (`GulfNight/Coated`), çadır 11 → 1.
+- **Üçgen:** stepne 7.372 → 3.840, varil 4.904 → 2.496, küçük projektör 2.136 → 576. Lastik rafı ve çadır sadeleşince bozulduğu için
+  özgün ayrıntısında kaldı. Yol bakışındaki üçgen az değişti (uzak kopyalar zaten hafifti); asıl kazanç çizimde.
+- **Projektör prefab'ları** (`TrackGen/Prefabs/Floodlights`): `FloodlightMast` 27 m, `FloodlightStand` 7 m. `TrackFloodlight` lambayı haritanın güneşi
+  zayıflayınca yakar, kameradan uzaklaşınca (340 m / 170 m) söndürür; lamba yüzü shader'da aynı ölçüyle parlar.
+- **Marina:** 62 direkten 18'inin ışığı vardı ve şiddeti 60'tı, yola ulaşmıyordu. Şimdi 31 ışık, 1500. Bir bakışta 13-20'si açık; bunun GPU bedeli
+  editörde ölçülmedi.
+- Işıksız küçük projektörler Airport, Port, Rize, Desert, lobi ve Bomb Fişekhane'de prefab'a geçti. Rize, Desert ve lobi gündüz olduğundan sönük durur.
+
 ## Önerilen sıra
 
 1. ~~Savaş Jungle ve Military bitkileri (1a)~~: yapıldı (7. bölüm).
 2. ~~Kaya ve çam seti (1b)~~: yapıldı (8. bölüm).
-3. ~~Marina palmiyeleri (1c)~~ ve şehir: yapıldı (10. bölüm). Marina'dan kalan: 62 projektör ve pit garajı (2).
-4. ~~Lastik yığını~~ yapıldı (9. bölüm); **stepne ve kriko** için sade yakın modeller (3) kaldı.
-5. **Yakın seviyede malzeme birleştirme** (pit garajı, binalar) (2).
+3. ~~Marina palmiyeleri (1c)~~ ve şehir: yapıldı (10. bölüm). Projektör ve pit garajı da yapıldı (11. bölüm).
+4. ~~Lastik yığını~~ (9. bölüm), ~~stepne ve kriko~~ (11. bölüm): yapıldı.
+5. ~~Yakın seviyede malzeme birleştirme~~: pit garajı ve eşyalar yapıldı (11. bölüm); binalar (2) kaldı.
 6. Gölge ayarı (4).
 7. Occlusion: yalnızca yukarıdakilerden sonra hâlâ gerekirse (5).
 

@@ -91,6 +91,10 @@ Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçül�
 - **LOD, tanıtan şeyi yok etmez.** Viraj okunun turuncusu, bacanın kırmızısı, kulenin ışığı uzakta da kalır. Düz yüzlü basit model (konteyner) fazla
   sadeleştirilince eğrilir; onda yalnızca materyaller birleştirilir.
 - Mesh LOD'lu nesne static batching'e girmez, kademelerini kaybeder.
+- **Projektör elle kurulmaz:** `TrackGen/Prefabs/Floodlights` içindeki `FloodlightMast` (pist direği) ya da `FloodlightStand` (7 m) konur. Işığı kendinde;
+  güneş zayıflayınca yanar, uzakta söner. Biome'da `floodlights.intensity` 26 m'den yola ulaşacak kadar olmalı (900-1500).
+- **Düz renkli çok malzemeli eşya** `CoatBaker` ile tek malzeme (`CarParty/Map Coat`) olur; drift ve lobi eşyası bunu kendisi alır
+  (`DriftTracks.Props`). Üçgen azaltınca yakından bak: ince jant, raftaki lastik ve yazı bozulur.
 - Pahalı shader yakında çalışır, uzakta ortalamasına iner. Cam pikselinde arkadaki duvarın ışığı hesaplanmaz.
 - Bitki terrain üzerinden instancing ile çizilir. Gerçek ışık az ve gölgesizdir; lambaların çoğu yalnızca parlayan yüzeydir.
 - Süre ve sayı birkaç kez ölçülür: derlemeden hemen sonraki ilk ölçüm 3-4 kat yüksek çıkar. `UnityStats` yalnızca oyun görünümü yenilenince güncellenir.

@@ -31,7 +31,7 @@ MonoBehaviour:
       concreteWall: {fileID: 0}
     floodlights:
       enabled: 0
-      mast: {fileID: 919132149155446097, guid: 539ea2c4b6fce4b878a7e36882c9b58b, type: 3}
+      mast: {fileID: 8912901726917968017, guid: dc377d333e4bd4daab70897c58217e56, type: 3}
       spacing: 60
       gap: 5
       bothSides: 1
@@ -42,11 +42,11 @@ MonoBehaviour:
       range: 90
       spotAngle: 95
     pit:
-      garage: {fileID: 919132149155446097, guid: f87707c204d8145319386834882bea24, type: 3}
-      garageEnd: {fileID: 919132149155446097, guid: a681ae9c6563045a389fefd79561f5e9, type: 3}
-      wallStand: {fileID: 919132149155446097, guid: d9030559aaf634246ab802bc6973ec7e, type: 3}
+      garage: {fileID: 6584690107667689632, guid: d44dc98c4663947a28cb8a53985a2cf9, type: 3}
+      garageEnd: {fileID: 8332754249758289106, guid: 6aa6b293758c34a4892a2177d695f0df, type: 3}
+      wallStand: {fileID: 5101501656077926078, guid: b3a38a9ad612f454b91975f53e7bb128, type: 3}
       pitBox: {fileID: 919132149155446097, guid: d23c2e4c5c06a44d9973fe5afe4fa879, type: 3}
-      gantry: {fileID: 919132149155446097, guid: 3d5590a5f3090425e8772df6b824c90e, type: 3}
+      gantry: {fileID: 2109804115796284589, guid: 07e1e155070ab49ad8a764b34bf7dfcd, type: 3}
       bayWidth: 12
       bays: 8
       garageDepth: 20

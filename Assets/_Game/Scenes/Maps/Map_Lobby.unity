@@ -179,11 +179,11 @@ MonoBehaviour:
   workshopBoundaryRear: {fileID: 7610789272349451362, guid: 1f26958b701764befab44a3ee3ff2124, type: 3}
   workshopOfficeEnd: {fileID: 7137636461475620175, guid: 07cf0d92ff7164565a813de52ddfc723, type: 3}
   workshopStorageEnd: {fileID: 7849632848825123675, guid: cc912722cace94166bb1c156a8d8b4c6, type: 3}
-  pitGarage: {fileID: 919132149155446097, guid: f87707c204d8145319386834882bea24, type: 3}
-  pitGarageEnd: {fileID: 919132149155446097, guid: a681ae9c6563045a389fefd79561f5e9, type: 3}
+  pitGarage: {fileID: 6584690107667689632, guid: d44dc98c4663947a28cb8a53985a2cf9, type: 3}
+  pitGarageEnd: {fileID: 8332754249758289106, guid: 6aa6b293758c34a4892a2177d695f0df, type: 3}
   conePrefab: {fileID: 1199211074753655836, guid: 1b0c0ec394c214dd5a306f1afdca2115, type: 3}
   tireBarrierPrefab: {fileID: 2143897249386401703, guid: c5859ba37e01b40df89b836a83d76ba3, type: 3}
-  floodlightPrefab: {fileID: 670327601709934472, guid: 9ce3bce347f644ea8a4e20c891d17302, type: 3}
+  floodlightPrefab: {fileID: 6415823513885825078, guid: 8fe86fdd949144df4991f50b484b95d8, type: 3}
   serviceTentPrefab: {fileID: 7298900759542541880, guid: 6c77ceefb23304548b8743d7164436e8, type: 3}
   flagBannerPrefab: {fileID: 4175408529918696801, guid: 95dfe149ebdb44a2bb033499e51b70a0, type: 3}
   toolChestPrefab: {fileID: 2060978672616737264, guid: 6d026592a6309441db46a3921ef79a2e, type: 3}

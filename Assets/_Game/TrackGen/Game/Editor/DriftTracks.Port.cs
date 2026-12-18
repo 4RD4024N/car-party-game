@@ -310,7 +310,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                     Sound(on, old.Find("Harbour sound"), moving, ship);
                 });
                 Works(on);
-                Night(on, harbour, sea);
+                Night(on, sea);
             }
 
             /// <summary>The industry on the neck, either side of the road that comes in from the mainland.</summary>
@@ -452,31 +452,16 @@ namespace CarParty.TrackGen.Game.EditorTools
 
             // ---- night
 
-            static void Night(Dresser on, Transform harbour, Renderer[] sea)
+            static void Night(Dresser on, Renderer[] sea)
             {
-                var dressing = harbour.parent;
                 var group = on.Group("Moving night lights");
                 var shine = From("M_Drift_Port_LampGlow", PortArt + "Lamp_Glow.mat", m =>
                 {
                     m.EnableKeyword("_EMISSION");
                     m.SetColor("_EmissionColor", new Color(1f, 0.8f, 0.5f) * 2.5f);
                 });
+                // the floodlights see to their own lamps (TrackFloodlight)
                 var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-                foreach (var flood in dressing.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Floodlight").ToArray())
-                {
-                    float s = flood.lossyScale.y;
-                    Vector3 top = flood.position - Centre + Vector3.up * (6.8f * s);
-                    var bar = new GameObject("Lamp face");
-                    bar.transform.SetParent(group, false);
-                    bar.transform.SetLocalPositionAndRotation(top, flood.rotation);
-                    bar.transform.localScale = new Vector3(2.6f * s * 0.9f, 0.36f, 0.6f);
-                    bar.AddComponent<MeshFilter>().sharedMesh = cube;
-                    var renderer = bar.AddComponent<MeshRenderer>();
-                    renderer.sharedMaterial = shine;
-                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    Spot(group, "Flood", top + Vector3.down * 0.5f, flood.rotation * Quaternion.Euler(62f, 0f, 0f), 42f, 112f, 320f, new Color(1f, 0.88f, 0.7f));
-                }
-
                 var beam = on.Group("Lighthouse lamp", group);
                 beam.localPosition = new Vector3(Lighthouse.x, 17.1f + Lift, Lighthouse.y);
                 foreach (float x in new[] { 1.15f, -1.15f })

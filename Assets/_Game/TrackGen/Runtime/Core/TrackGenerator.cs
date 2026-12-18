@@ -874,14 +874,26 @@ namespace CarParty.TrackGen
                 foreach (var mast in result.masts)
                 {
                     var go = PlaceModel(lights.mast, masts, mast.pose.position, mast.pose.rotation);
-                    if (!mast.lit) continue;
-                    var lamp = new GameObject("Lamp");
-                    lamp.transform.SetParent(go.transform, false);
-                    lamp.transform.localPosition = new Vector3(0f, lights.lampAt.x, lights.lampAt.y);
+                    // the floodlight prefab brings its lamp and knows when to light it; a bare model gets one here
+                    var own = go.GetComponent<TrackFloodlight>();
+                    if (!mast.lit)
+                    {
+                        if (own) own.FaceOnly();
+                        continue;
+                    }
+                    if (!own)
+                    {
+                        var lamp = new GameObject("Lamp");
+                        lamp.transform.SetParent(go.transform, false);
+                        own = go.AddComponent<TrackFloodlight>();
+                        own.Set(lamp.AddComponent<Light>(), 0f, 0f, 0f);
+                    }
+                    var light = own.Lamp;
+                    own.Set(light, lights.intensity, lights.range, 340f);
+                    light.transform.localPosition = new Vector3(0f, lights.lampAt.x, lights.lampAt.y);
                     var target = result.samples[mast.sample].position;
-                    var from = mast.pose.position + mast.pose.rotation * lamp.transform.localPosition;
-                    lamp.transform.rotation = transform.rotation * Quaternion.LookRotation(target - from, Vector3.up);
-                    var light = lamp.AddComponent<Light>();
+                    var from = mast.pose.position + mast.pose.rotation * light.transform.localPosition;
+                    light.transform.rotation = transform.rotation * Quaternion.LookRotation(target - from, Vector3.up);
                     light.type = LightType.Spot;
                     light.color = lights.colour;
                     light.intensity = lights.intensity;
@@ -890,6 +902,7 @@ namespace CarParty.TrackGen
                     light.innerSpotAngle = lights.spotAngle * 0.55f;
                     light.shadows = LightShadows.None;
                     light.renderMode = LightRenderMode.Auto;
+                    light.enabled = false;
                     result.venueLights++;
                 }
             }

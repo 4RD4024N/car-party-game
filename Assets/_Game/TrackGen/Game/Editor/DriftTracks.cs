@@ -346,6 +346,8 @@ namespace CarParty.TrackGen.Game.EditorTools
             {
                 camera.transform.position = Centre + from;
                 camera.transform.LookAt(Centre + at);
+                foreach (var flood in Object.FindObjectsByType<TrackFloodlight>(FindObjectsSortMode.None))
+                    if (flood.enabled) flood.Show(TrackFloodlight.Darkness(sun.color, sun.intensity), Vector3.Distance(camera.transform.position, flood.transform.position));
                 camera.targetTexture = rt;
                 camera.Render();
                 RenderTexture.active = rt;
@@ -503,6 +505,8 @@ namespace CarParty.TrackGen.Game.EditorTools
                     Debug.LogWarning($"[DriftTracks] no {prefab}.");
                     return null;
                 }
+                if (prefab == FloodlightProp)
+                    return PlaceFloodlight(parent, Ground(at), rotation * asset.transform.localRotation, asset.transform.localScale * scale);
                 var go = OnePiece(asset, parent);
                 go.transform.localPosition = Ground(at);
                 go.transform.localRotation = rotation * asset.transform.localRotation;

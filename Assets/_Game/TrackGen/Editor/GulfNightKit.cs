@@ -400,6 +400,32 @@ namespace CarParty.TrackGen.EditorTools
             importer.SaveAndReimport();
         }
 
+        const string CoatedFolder = "Assets/_Game/TrackGen/Biomes/GulfNight/Coated";
+        // recoloured per team, replaced by the pit's signs and screens, or drawn better by their own shader
+        static readonly HashSet<string> OwnPaint = new() { "GV_Team", "GV_Screen", "GV_Sign", "GV_SignGlow", "GV_Floor", "GV_Structure", "GV_Glass" };
+        public static readonly string[] CoatedModels = { "GV_PitGarage", "GV_PitEnd", "GV_PitWallStand", "GV_PitGantry" };
+
+        /// <summary>A pit building with its plain paints in one draw: the garage comes in 23 materials.</summary>
+        public static GameObject Coated(string name, bool again = false)
+        {
+            string path = $"{CoatedFolder}/{name}.prefab";
+            var made = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (made && !again) return made;
+            Directory.CreateDirectory(CoatedFolder);
+            AssetDatabase.Refresh();
+            var model = Model(name);
+            var (whole, materials) = CoatBaker.Whole(model);
+            var (mesh, paints) = CoatBaker.Bake(whole, materials, CoatBaker.Coat(alwaysLit: true), m => OwnPaint.Contains(m.name));
+            mesh.name = name;
+            var root = new GameObject(name);
+            root.transform.localScale = model.transform.localScale;
+            root.AddComponent<MeshFilter>().sharedMesh = CoatBaker.Store(mesh, $"{CoatedFolder}/PitMeshes.asset");
+            root.AddComponent<MeshRenderer>().sharedMaterials = paints;
+            made = PrefabUtility.SaveAsPrefabAsset(root, path);
+            UnityEngine.Object.DestroyImmediate(root);
+            return made;
+        }
+
         /// <summary>The shore's palms and shrubs as terrain trees: the model near, its picture far (TreeLook).</summary>
         public static int PictureTrees(TrackBiome biome) => TreeLook.Apply(biome, "Assets/_Game/TrackGen/Biomes/GulfNight/Trees", turning: true);
 
@@ -430,12 +456,16 @@ namespace CarParty.TrackGen.EditorTools
             var venue = biome.venue ??= new TrackVenue();
             venue.enabled = true;
             venue.bands = Bands();
-            venue.floodlights.mast = Model("GV_Floodlight");
-            venue.pit.garage = Model("GV_PitGarage");
-            venue.pit.garageEnd = Model("GV_PitEnd");
-            venue.pit.wallStand = Model("GV_PitWallStand");
+            venue.floodlights.mast = FloodlightKit.Mast;
+            // every other mast of a lap lights its road; from 26 m up that takes this much
+            venue.floodlights.realLights = 31;
+            venue.floodlights.intensity = 1500f;
+            venue.floodlights.range = 85f;
+            venue.pit.garage = Coated("GV_PitGarage");
+            venue.pit.garageEnd = Coated("GV_PitEnd");
+            venue.pit.wallStand = Coated("GV_PitWallStand");
             venue.pit.pitBox = Model("GV_PitBox");
-            venue.pit.gantry = Model("GV_PitGantry");
+            venue.pit.gantry = Coated("GV_PitGantry");
             venue.pit.teamColours = TeamColours();
             PitSignLook(venue.pit);
             var stands = venue.stands;

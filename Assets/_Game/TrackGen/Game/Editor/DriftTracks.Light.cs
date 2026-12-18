@@ -173,8 +173,9 @@ namespace CarParty.TrackGen.Game.EditorTools
             whole.CombineMeshes(pieces.ToArray(), false, false);
             foreach (var piece in pieces) Object.DestroyImmediate(piece.mesh);
             whole.RecalculateBounds();
-            AssetDatabase.AddObjectToAsset(whole, into);
-            return (whole, parts.Keys.ToArray());
+            var (coated, paints) = Coated(whole, parts.Keys.ToArray());
+            AssetDatabase.AddObjectToAsset(coated, into);
+            return (coated, paints);
         }
 
         /// <summary>Thins the mesh itself by distance and makes its far copy; none for one that is light already.</summary>

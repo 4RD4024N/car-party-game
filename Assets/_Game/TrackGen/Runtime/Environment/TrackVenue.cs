@@ -34,7 +34,8 @@ namespace CarParty.TrackGen
         [Tooltip("Where the lamps are on the mast (m, local: up and towards the road).")]
         public Vector2 lampAt = new(26f, 0.9f);
         public Color colour = new(1f, 0.94f, 0.82f);
-        [Range(0f, 200f)] public float intensity = 60f;
+        [Tooltip("From 26 m up it takes hundreds to reach the road.")]
+        [Range(0f, 3000f)] public float intensity = 900f;
         [Range(20f, 250f)] public float range = 90f;
         [Range(20f, 160f)] public float spotAngle = 95f;
     }
