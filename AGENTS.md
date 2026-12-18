@@ -38,3 +38,12 @@ Harita, pist, yol mesh'i, terrain, collider ya da yeni bir zemin türü eklemede
 - Sesi, tozu ya da tutuşu belirgin farklı bir zemin gerekiyorsa dosyadaki adımlarla yenisi oluşturulur. Yalnızca rengi farklıysa var olan
   tür kullanılır.
 - Collider'lar çalışırken kuruluyorsa iş bitince `DriveSurfaces.Forget()` çağrılır.
+
+## Arayüz (UI Toolkit) yerleşimi
+Panel her ekranda 1080 yüksekliğindedir, genişlik ekran oranıyla değişir: 16:9'da 1920, 4:3'te 1440, pencerede daha dar olabilir.
+- Köşeye ya da kenara `position: absolute` ile konan bir öğe eklemeden önce o köşede başka ne durduğuna bak (`CarParty.uss` içinde aynı
+  `left/right/top/bottom` ikilisi). Aynı anda görünebilecek iki öğe aynı yere konmaz; biri ötekinin yüksekliğine ya da genişliğine göre
+  kaydırılır (örnek: garajda geri düğmesi, sekme satırlarının üstüne çıkar).
+- Yana yaslı plakaların genişlikleri toplamı 1440'a sığmalı. Sığmıyorsa `.cp-narrow` (genişlik < 1700) altında daraltılır.
+- Editörde ve geliştirme sürümünde `UiOverlapGuard` üst üste binen ya da ekrandan taşan düğmeleri konsola `[UI overlap]` /
+  `[UI off screen]` uyarısıyla yazar. Yeni ekranı 16:9 ve 4:3 Game görünümünde açıp bu uyarıların çıkmadığını kullanıcıya denettir.
