@@ -44,7 +44,7 @@ namespace CarParty.Cars
             float cut = -0.6f + Mathf.Clamp(across * Mathf.Tan(15f * Mathf.Deg2Rad), 0f, 1.8f);
             float below = cut - up;
             float Lobe(float x, float y, float wide, float tall) => Mathf.Exp(-(across - x) * (across - x) / (2f * wide * wide) - (below - y) * (below - y) / (2f * tall * tall));
-            float light = 0.5f * Lobe(1.5f, 1.6f, 7f, 2.1f) + 0.42f * Lobe(0f, 4f, 15f, 4f) + 0.2f * Lobe(0f, 11f, 21f, 7f) + 0.05f * Lobe(0f, 22f, 26f, 11f);
+            float light = 0.5f * Lobe(1.5f, 1.6f, 7f, 2.1f) + 0.46f * Lobe(0f, 4f, 18f, 4f) + 0.24f * Lobe(0f, 11f, 24f, 7f) + 0.05f * Lobe(0f, 22f, 26f, 11f);
             // what the glass scatters above it: signs and walls still show a little
             float over = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.7f, 0.5f, below));
             return Mathf.Clamp01(light * Mathf.Lerp(0.03f, 1f, over) + 0.004f);

@@ -27,7 +27,7 @@ namespace CarParty.Cars
         const float Lift = 0.55f, Lowest = 1f;
         // brightest a wall right ahead gets, so it is not burnt out
         const float WallLight = 5f;
-        const float TailLight = 1.5f, BrakeLight = 7f, RearRange = 8f;
+        const float TailLight = 1.8f, BrakeLight = 8.5f, RearRange = 8f;
         const float Ease = 5f;
         static readonly int StrengthId = Shader.PropertyToID("_Strength");
         static Material shaftMaterial;
@@ -139,7 +139,7 @@ namespace CarParty.Cars
                     // the cookie draws the dipped beam's edge itself
                     light.innerSpotAngle = dipped ? HeadlightCookie.Spread - 2f : Mathf.Min(style.innerSpread, style.spread);
                     light.cookie = dipped ? HeadlightCookie.Dipped : CarLights.TorchCookie;
-                    light.intensity = style.intensity * each * 0.5f * level * (dipped ? wall * Mathf.Lerp(0.15f, 1f, f.darkness) : 2f);
+                    light.intensity = style.intensity * each * 0.5f * level * (dipped ? wall * CarLightBudget.Throw(f.darkness) : 2f);
                     // by day the sun drowns them: no shadow is worth drawing
                     bool cast = style.shadows && f.grant.shadows && f.darkness > 0.3f;
                     var shadows = cast ? LightShadows.Soft : LightShadows.None;
@@ -180,7 +180,7 @@ namespace CarParty.Cars
         void Rear(in Frame f)
         {
             bool any = f.rearLeft || f.rearRight;
-            float level = any ? Mathf.Lerp(TailLight * f.tail, BrakeLight, f.brake) * lit * Mathf.Lerp(0.1f, 1f, f.darkness) : 0f;
+            float level = any ? Mathf.Lerp(TailLight * f.tail, BrakeLight, f.brake) * lit * Mathf.Max(0.06f, CarLightBudget.Throw(f.darkness)) : 0f;
             rear.enabled = level > 0.01f;
             if (rear.enabled)
             {

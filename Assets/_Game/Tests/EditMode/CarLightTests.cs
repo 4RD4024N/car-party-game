@@ -27,6 +27,14 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void Beams_FadeOutByDay()
+        {
+            Assert.AreEqual(1f, CarLightBudget.Throw(1f), 1e-4f);
+            Assert.Less(CarLightBudget.Throw(0.12f), 0.06f);
+            Assert.Greater(CarLightBudget.Throw(0.75f), 0.5f);
+        }
+
+        [Test]
         public void DippedBeam_IsDarkAboveTheCutOff_AndStepsUpOnTheKerbSide()
         {
             Assert.Less(HeadlightCookie.Level(0f, 3f), 0.05f);

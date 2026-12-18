@@ -64,7 +64,7 @@ namespace CarParty.Cars
             public static BeamStyle Default => new()
             {
                 // dipped headlights: HeadlightCookie shapes them
-                intensity = 2200f,
+                intensity = 3600f,
                 range = 60f,
                 spread = HeadlightCookie.Spread,
                 innerSpread = HeadlightCookie.Spread - 2f,

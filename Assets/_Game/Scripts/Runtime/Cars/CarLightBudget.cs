@@ -114,6 +114,10 @@ namespace CarParty.Cars
             _ => 0.12f,
         };
 
+        /// <summary>Share of their night strength the lamps throw on the world at this darkness. Next to nothing by day: in the
+        /// sun a beam does not show, so all it would do is light up whatever lies in shade beside it.</summary>
+        public static float Throw(float darkness) => Mathf.Lerp(0.01f, 1f, Mathf.Pow(Mathf.Clamp01(darkness), 1.6f));
+
         /// <summary>Street lamps would be on: bots drive with their lights, a player's come on by themselves. Not in the modes
         /// that hide cars by their lamps.</summary>
         public static bool LampsDue => (MapLook.Style is SkyStyle.Night or SkyStyle.Dusk) && !CarLights.Beam.torch && CarLights.TailLights;
