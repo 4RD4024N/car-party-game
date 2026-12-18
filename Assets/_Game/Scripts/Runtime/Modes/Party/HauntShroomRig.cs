@@ -401,7 +401,7 @@ namespace CarParty.Modes
         {
             var gm = GameManager.Instance;
             var camera = Camera.main;
-            bool round = gm && gm.IsSpawned && gm.Mode is NightHuntMode && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
+            bool round = NightHuntMode.NightActive && gm && gm.IsSpawned && gm.Mode is NightHuntMode && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
             Vector3 d = camera ? camera.transform.position - center : Vector3.zero;
             bool here = camera && Mathf.Abs(d.x) < half + 30f && Mathf.Abs(d.z) < half + 30f && d.y > -50f && d.y < 110f;
             bool on = round && here;

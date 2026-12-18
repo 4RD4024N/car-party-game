@@ -783,7 +783,7 @@ namespace CarParty.Modes
         {
             var gm = GameManager.Instance;
             var cam = Camera.main;
-            if (!gm || !gm.IsSpawned || gm.Mode is not NightHuntMode || !cam) return false;
+            if (!NightHuntMode.NightActive || !gm || !gm.IsSpawned || gm.Mode is not NightHuntMode || !cam) return false;
             if (gm.State is not (GameState.Countdown or GameState.Playing or GameState.RoundEnd)) return false;
             Vector3 d = cam.transform.position - middle;
             return Mathf.Abs(d.x) < 200f && Mathf.Abs(d.z) < 200f && d.y > -60f && d.y < 120f;

@@ -233,6 +233,7 @@ namespace CarParty.Modes
             if (beamLight) Destroy(beamLight.gameObject);
             if (fillLight) Destroy(fillLight.gameObject);
             beamLight = fillLight = null;
+            Fx.PartyAtmosphere.Relight();
         }
 
         void MakeBeams(NetworkPlayer local)

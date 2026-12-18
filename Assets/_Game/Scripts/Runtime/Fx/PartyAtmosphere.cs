@@ -32,6 +32,7 @@ namespace CarParty.Fx
         static readonly int StarsId = Shader.PropertyToID("_Stars");
 
         public const float BloomThreshold = 1.1f, BloomIntensity = 0.4f, BloomScatter = 0.6f, BloomClamp = 8f;
+        public static readonly Vector4 BaseShadows = new(0.98f, 1.0f, 1.06f, 0.06f);
         /// <summary>Bloom of a floodlit night (<see cref="DriftAtmosphere.Glow"/> 1): the lamps stand out of the dark.</summary>
         public const float NightBloomThreshold = 1f, NightBloomIntensity = 0.8f, NightBloomScatter = 0.7f;
         public const float BaseExposure = 0.05f, BaseContrast = 5f, BaseSaturation = 15f, BaseVignette = 0.1f;
@@ -91,6 +92,12 @@ namespace CarParty.Fx
         {
             if (skyHolder != holder) return;
             skyHolder = null;
+            if (instance) instance.relight = true;
+        }
+
+        /// <summary>Re-applies the active map's baseline sun, ambient and fog on the next frame (after a mode's own dark/fog override ends).</summary>
+        public static void Relight()
+        {
             if (instance) instance.relight = true;
         }
 
@@ -280,6 +287,16 @@ namespace CarParty.Fx
             }
         }
 
+#if UNITY_EDITOR
+        /// <summary>The game's sky over a scene in the editor (<see cref="MapStill"/>).</summary>
+        internal static void PreviewSky(in SkyLook look)
+        {
+            EnsureSkyMaterial();
+            PushSky(look);
+            RenderSettings.skybox = skyboxMaterial;
+        }
+#endif
+
         static void PushSky(in SkyLook look)
         {
             var m = skyboxMaterial;
@@ -374,7 +391,7 @@ namespace CarParty.Fx
 
             var smh = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.ShadowsMidtonesHighlights, Unity.RenderPipelines.Universal.Runtime");
             if (smh != null)
-                OverrideParameter(smh, "shadows", new Vector4(0.98f, 1.0f, 1.06f, 0.06f));
+                OverrideParameter(smh, "shadows", BaseShadows);
 
             var vignette = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Vignette, Unity.RenderPipelines.Universal.Runtime");
             if (vignette != null)

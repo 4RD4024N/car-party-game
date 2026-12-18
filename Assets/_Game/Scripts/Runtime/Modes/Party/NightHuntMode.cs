@@ -647,6 +647,9 @@ namespace CarParty.Modes
 
         const float Gloom = 0.68f;
 
+        /// <summary>True while NightHuntMode's own dark/fog override is currently applied on this machine.</summary>
+        public static bool NightActive { get; private set; }
+
         void SetNight(bool on, bool hunter)
         {
             if (on == nightOn && (!on || hunter == nightHunter)) return;
@@ -676,6 +679,7 @@ namespace CarParty.Modes
                 }
             }
             nightOn = on;
+            NightActive = on;
             nightHunter = hunter;
             if (on)
             {
@@ -708,6 +712,7 @@ namespace CarParty.Modes
                 savedCamera.backgroundColor = savedBackground;
             }
             CarLights.Beam = CarLights.BeamStyle.Default;
+            Fx.PartyAtmosphere.Relight();
         }
 
         void FlickerLamps()

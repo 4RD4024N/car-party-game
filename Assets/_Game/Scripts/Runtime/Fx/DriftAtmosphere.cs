@@ -52,7 +52,14 @@ namespace CarParty.Fx
         public static float GlowShown { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetGlow() => GlowShown = 0f;
+        static void ResetShown()
+        {
+            GlowShown = 0f;
+            StyleShown = null;
+        }
+
+        /// <summary>The kind of sky of the map the camera is in now, as its own rig has it; null where no rig is up.</summary>
+        public static SkyStyle? StyleShown { get; private set; }
 
         /// <summary>The map builds its own sun: the sky draws no disc over it.</summary>
         public DriftAtmosphere OwnSun()
@@ -85,6 +92,8 @@ namespace CarParty.Fx
 
         bool applied;
         readonly List<(Light light, float intensity, Color color, Quaternion rotation)> suns = new();
+        bool savedFogOn;
+        FogMode savedFogMode;
         Color savedFog, savedSky, savedEquator, savedGround, savedBackground;
         CameraClearFlags savedClear;
         float savedDensity, savedAmbient;
@@ -120,6 +129,8 @@ namespace CarParty.Fx
             foreach (var light in FindObjectsByType<Light>())
                 if (light.type == LightType.Directional && light.enabled)
                     suns.Add((light, light.intensity, light.color, light.transform.rotation));
+            savedFogOn = RenderSettings.fog;
+            savedFogMode = RenderSettings.fogMode;
             savedFog = RenderSettings.fogColor;
             savedDensity = RenderSettings.fogDensity;
             savedSky = RenderSettings.ambientSkyColor;
@@ -136,9 +147,9 @@ namespace CarParty.Fx
             var partySky = PartyAtmosphere.SkyMaterial;
             ownSky = partySky && (!savedSkybox || savedSkybox == partySky);
             if (ownSky) RenderSettings.skybox = partySky;
-            var style = sky != SkyStyle.Auto ? sky : MapSky.StyleFor(gameObject.scene.name);
-            look = MapSky.Build(MapSky.Resolve(style, sunAngles, sunColour, sunIntensity, fogColour, fogDensity, skyColour),
-                skyColour, fogColour, sunColour);
+            var style = Resolved;
+            StyleShown = style;
+            look = MapSky.Build(style, skyColour, fogColour, sunColour);
             if (ownSun)
             {
                 look.sunDisc = 0f;
@@ -162,12 +173,7 @@ namespace CarParty.Fx
                 light.intensity = lit ? 0f : sunIntensity;
                 lit = true;
             }
-            RenderSettings.fogColor = fogColour;
-            RenderSettings.fogDensity = fogDensity * MapSky.FogScale;
-            RenderSettings.ambientSkyColor = ambientSky;
-            RenderSettings.ambientEquatorColor = ambientEquator;
-            RenderSettings.ambientGroundColor = ambientGround;
-            RenderSettings.ambientIntensity = ambientIntensity;
+            Air();
             bool skyUp = ownSky && RenderSettings.skybox && RenderSettings.skybox == PartyAtmosphere.SkyMaterial;
             if (skyUp) PartyAtmosphere.HoldSky(this, look);
             if (camera)
@@ -177,10 +183,39 @@ namespace CarParty.Fx
             }
         }
 
+        void Air()
+        {
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = fogColour;
+            RenderSettings.fogDensity = fogDensity * MapSky.FogScale;
+            RenderSettings.ambientSkyColor = ambientSky;
+            RenderSettings.ambientEquatorColor = ambientEquator;
+            RenderSettings.ambientGroundColor = ambientGround;
+            RenderSettings.ambientIntensity = ambientIntensity;
+        }
+
+        SkyStyle Resolved => MapSky.Resolve(sky != SkyStyle.Auto ? sky : MapSky.StyleFor(gameObject.scene.name), sunAngles, sunColour, sunIntensity,
+            fogColour, fogDensity, skyColour);
+
+#if UNITY_EDITOR
+        /// <summary>This map's light put on a scene in the editor as the game would (<see cref="MapStill"/>): its hour, sky and glow.</summary>
+        internal (SkyStyle style, SkyLook look, float glow) Light(Light sun)
+        {
+            sun.transform.rotation = Quaternion.Euler(sunAngles);
+            sun.color = sunColour;
+            sun.intensity = sunIntensity;
+            Air();
+            var style = Resolved;
+            return (style, MapSky.Themed(MapSky.Build(style, skyColour, fogColour, sunColour), gameObject.scene.name), glow);
+        }
+#endif
+
         void Restore()
         {
             applied = false;
             GlowShown = 0f;
+            StyleShown = null;
             foreach (var (light, intensity, color, rotation) in suns)
             {
                 if (!light) continue;
@@ -189,6 +224,8 @@ namespace CarParty.Fx
                 light.transform.rotation = rotation;
             }
             suns.Clear();
+            RenderSettings.fog = savedFogOn;
+            RenderSettings.fogMode = savedFogMode;
             RenderSettings.fogColor = savedFog;
             RenderSettings.fogDensity = savedDensity;
             RenderSettings.ambientSkyColor = savedSky;
@@ -205,6 +242,7 @@ namespace CarParty.Fx
             }
             camera = null;
             PartyAtmosphere.ReleaseSky(this);
+            PartyAtmosphere.Relight();
         }
     }
 }

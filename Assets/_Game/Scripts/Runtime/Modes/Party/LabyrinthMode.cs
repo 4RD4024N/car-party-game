@@ -135,6 +135,8 @@ namespace CarParty.Modes
             }
         }
 
+        void OnDisable() => SetFog(false);
+
         void OnDestroy()
         {
             var net = PartyModeNet.Instance;
@@ -649,6 +651,7 @@ namespace CarParty.Modes
                 RenderSettings.fogStartDistance = savedFogStart;
                 RenderSettings.fogEndDistance = savedFogEnd;
                 RenderSettings.fogDensity = savedFogDensity;
+                Fx.PartyAtmosphere.Relight();
             }
         }
 
