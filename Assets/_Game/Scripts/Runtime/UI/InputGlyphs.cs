@@ -90,6 +90,8 @@ namespace CarParty.UI
             ["Cancel"] = new(K("<Keyboard>/escape"), null),
             ["Confirm"] = new(K("<Keyboard>/enter"), K("<Gamepad>/buttonSouth")),
             ["Tabs"] = new(null, K("<Gamepad>/leftShoulder", "<Gamepad>/rightShoulder")),
+            ["Bet"] = new(K("<Keyboard>/v"), K("<Gamepad>/buttonSouth")),
+            ["BetStake"] = new(K("<Keyboard>/x"), K("<Gamepad>/buttonEast")),
         };
 
         // short pad control names for plain text, by scheme

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>Local player's XP and level in PlayerPrefs; levels open garage items (<see cref="Unlocks"/>). Bots earn none.</summary>
+    /// <summary>Local player's XP and level, kept in the signed save (<see cref="SecureSave"/>); levels open garage items (<see cref="Unlocks"/>). Bots earn none.</summary>
     public static class Progression
     {
         const string XpKey = "carparty.progress.xp";
@@ -35,7 +35,7 @@ namespace CarParty.Players
             return level;
         }
 
-        public static int Xp => Mathf.Max(0, PlayerPrefs.GetInt(XpKey, 0));
+        public static int Xp => Mathf.Max(0, SecureSave.GetInt(XpKey));
         public static int Level => LevelAt(Xp);
 
         /// <summary>0 to 1 within the level; 1 at max level.</summary>
@@ -152,15 +152,16 @@ namespace CarParty.Players
             MatchStartXp = Xp;
         }
 
-        public static void Add(string reason, int xp)
+        /// <summary>Adds XP; returns what was added.</summary>
+        public static int Add(string reason, int xp)
         {
-            if (xp <= 0) return;
+            if (xp <= 0) return 0;
             // reason may be a localization key
             if (Localization.Loc.Has(reason)) reason = Localization.Loc.T(reason);
             int before = Xp;
             int after = before + xp;
-            PlayerPrefs.SetInt(XpKey, after);
-            PlayerPrefs.Save();
+            SecureSave.SetInt(XpKey, after);
+            SecureSave.Save();
 
             int i = MatchGains.FindIndex(g => g.reason == reason);
             if (i >= 0) MatchGains[i] = (reason, MatchGains[i].xp + xp);
@@ -169,6 +170,27 @@ namespace CarParty.Players
             Changed?.Invoke();
             int from = LevelAt(before), to = LevelAt(after);
             for (int level = from + 1; level <= to; level++) LeveledUp?.Invoke(level, OpenedAt(level));
+            return xp;
+        }
+
+        /// <summary>XP that can be lost without dropping a level (and relocking what it opened).</summary>
+        public static int Spendable => Mathf.Max(0, Xp - XpAtLevel(Level));
+
+        /// <summary>Takes up to <paramref name="xp"/>, never below the current level; returns what was taken.</summary>
+        public static int Spend(string reason, int xp)
+        {
+            int taken = Mathf.Min(xp, Spendable);
+            if (taken <= 0) return 0;
+            if (Localization.Loc.Has(reason)) reason = Localization.Loc.T(reason);
+            SecureSave.SetInt(XpKey, Xp - taken);
+            SecureSave.Save();
+
+            int i = MatchGains.FindIndex(g => g.reason == reason);
+            if (i >= 0) MatchGains[i] = (reason, MatchGains[i].xp - taken);
+            else MatchGains.Add((reason, -taken));
+
+            Changed?.Invoke();
+            return taken;
         }
 
         public static List<Unlock> OpenedAt(int level)
@@ -192,8 +214,8 @@ namespace CarParty.Players
         /// <summary>Test only (garage dev button): max level, no level-up toasts.</summary>
         public static void SetMaxLevel()
         {
-            PlayerPrefs.SetInt(XpKey, XpAtLevel(MaxLevel));
-            PlayerPrefs.Save();
+            SecureSave.SetInt(XpKey, XpAtLevel(MaxLevel));
+            SecureSave.Save();
             Changed?.Invoke();
         }
 
@@ -204,8 +226,8 @@ namespace CarParty.Players
         [UnityEditor.MenuItem("Car Party/Debug/Progression/Reset To Level 1")]
         static void ResetProgress()
         {
-            PlayerPrefs.DeleteKey(XpKey);
-            PlayerPrefs.Save();
+            SecureSave.SetInt(XpKey, 0);
+            SecureSave.Save();
             Changed?.Invoke();
         }
 #endif

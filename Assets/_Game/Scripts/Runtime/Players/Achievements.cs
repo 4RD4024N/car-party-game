@@ -108,7 +108,7 @@ namespace CarParty.Players
         /// <summary>Raised once for each achievement as it is earned (not for those already earned before).</summary>
         public static event Action<Achievement> Earned;
 
-        public static bool IsEarned(Achievement a) => PlayerPrefs.GetInt(Prefix + a.Id, 0) == 1;
+        public static bool IsEarned(Achievement a) => SecureSave.GetInt(Prefix + a.Id) == 1;
 
         /// <summary>Earned since the shelf last showed it.</summary>
         public static bool IsNew(Achievement a) => IsEarned(a) && PlayerPrefs.GetInt(Prefix + "seen." + a.Id, 0) == 0;
@@ -139,11 +139,11 @@ namespace CarParty.Players
             foreach (var a in All)
             {
                 if (IsEarned(a) || !a.Done) continue;
-                PlayerPrefs.SetInt(Prefix + a.Id, 1);
+                SecureSave.SetInt(Prefix + a.Id, 1);
                 any = true;
                 Earned?.Invoke(a);
             }
-            if (any) PlayerPrefs.Save();
+            if (any) SecureSave.Save();
         }
 
         public static int EarnedCount => All.Count(IsEarned);

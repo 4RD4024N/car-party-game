@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>Local player's record in PlayerPrefs; bots never count.</summary>
+    /// <summary>Local player's record, kept in the signed save (<see cref="SecureSave"/>); bots never count.</summary>
     public static class PlayerStats
     {
         const string Prefix = "carparty.stats.";
@@ -61,7 +61,7 @@ namespace CarParty.Players
         public static void AddSmashed() => Add("smashed", 1);
 
         /// <summary>Driving, counted on this machine for the local car (see <see cref="DriveLog"/>).</summary>
-        public static float DistanceKm => PlayerPrefs.GetFloat(Prefix + "distance", 0f) / 1000f;
+        public static float DistanceKm => SecureSave.GetFloat(Prefix + "distance") / 1000f;
         public static int TopSpeedKmh => Get("topSpeed");
         public static float LongestAirSeconds => Get("longestAir") / 1000f;
         public static float LongestJumpMetres => Get("longestJump") / 10f;
@@ -72,7 +72,7 @@ namespace CarParty.Players
         // many a second: kept in memory, written with the next save (Flush or a round's)
         public static void AddDistance(float metres)
         {
-            if (metres > 0f && float.IsFinite(metres)) PlayerPrefs.SetFloat(Prefix + "distance", PlayerPrefs.GetFloat(Prefix + "distance", 0f) + metres);
+            if (metres > 0f && float.IsFinite(metres)) SecureSave.SetFloat(Prefix + "distance", SecureSave.GetFloat(Prefix + "distance") + metres);
         }
 
         public static void AddCrash() => Add("crashes", 1);
@@ -87,7 +87,7 @@ namespace CarParty.Players
 
         static void Raise(string key, int value)
         {
-            if (value > Get(key)) PlayerPrefs.SetInt(Prefix + key, value);
+            if (value > Get(key)) SecureSave.SetInt(Prefix + key, value);
         }
 
         /// <summary>Writes what was kept in memory and tells listeners (Steam stats).</summary>
@@ -104,19 +104,19 @@ namespace CarParty.Players
             if (string.IsNullOrEmpty(key) || value <= 0) return false;
             int best = Best(key);
             if (best > 0 && (lowerIsBetter ? value >= best : value <= best)) return false;
-            PlayerPrefs.SetInt(Prefix + "best." + key, value);
+            SecureSave.SetInt(Prefix + "best." + key, value);
             Save();
             LastRecord = name;
             LastRecordAt = Time.unscaledTime;
             return true;
         }
 
-        static int Get(string key) => PlayerPrefs.GetInt(Prefix + key, 0);
-        static void Add(string key, int amount) => PlayerPrefs.SetInt(Prefix + key, Get(key) + amount);
+        static int Get(string key) => SecureSave.GetInt(Prefix + key);
+        static void Add(string key, int amount) => SecureSave.AddInt(Prefix + key, amount);
 
         static void Save()
         {
-            PlayerPrefs.Save();
+            SecureSave.Save();
             Changed?.Invoke();
         }
     }

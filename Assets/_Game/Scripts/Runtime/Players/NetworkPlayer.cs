@@ -102,6 +102,8 @@ namespace CarParty.Players
         readonly NetworkVariable<ushort> ping = new();
         // map load progress for the loading screen; bots follow the host
         readonly NetworkVariable<LoadMark> loadMark = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // the owner's own record, for the odds others are offered when backing this car
+        readonly NetworkVariable<BetRecord> betRecord = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         float pingRefreshAt;
         // what changes all the time while driving
         CarNetState net;
@@ -156,6 +158,16 @@ namespace CarParty.Players
             var mark = new LoadMark { Token = token, Percent = (byte)Mathf.RoundToInt(Mathf.Clamp01(progress) * 100f) };
             if (!mark.Equals(loadMark.Value)) loadMark.Value = mark;
         }
+        public BetRecord Record => betRecord.Value;
+
+        /// <summary>Owner, human only: sends this machine's record when it has changed.</summary>
+        public void ShareRecord()
+        {
+            if (!IsSpawned || !IsOwner || IsBot) return;
+            var record = BetRecord.Local();
+            if (!record.Equals(betRecord.Value)) betRecord.Value = record;
+        }
+
         public int Ping => ping.Value;
 
         public bool TeamColorIs(Color32 color)
@@ -1555,6 +1567,29 @@ namespace CarParty.Players
             car.Teleport(position, rotation, freshStart);
             networkTransform.Teleport(position, rotation, transform.localScale);
         }
+    }
+
+    /// <summary>A player's past rounds, matches and level (<see cref="PlayerStats"/>, <see cref="Progression"/>); a bot's stays empty.</summary>
+    public struct BetRecord : INetworkSerializeByMemcpy, IEquatable<BetRecord>
+    {
+        public ushort Rounds, RoundWins, Matches, MatchWins;
+        public byte Level;
+
+        public static BetRecord Local() => new()
+        {
+            Rounds = Clamp(PlayerStats.RoundsPlayed),
+            RoundWins = Clamp(PlayerStats.RoundsWon),
+            Matches = Clamp(PlayerStats.MatchesPlayed),
+            MatchWins = Clamp(PlayerStats.MatchesWon),
+            Level = (byte)Mathf.Clamp(Progression.Level, 0, 255),
+        };
+
+        static ushort Clamp(int n) => (ushort)Mathf.Clamp(n, 0, ushort.MaxValue);
+
+        public bool Equals(BetRecord other) => Rounds == other.Rounds && RoundWins == other.RoundWins
+            && Matches == other.Matches && MatchWins == other.MatchWins && Level == other.Level;
+        public override bool Equals(object obj) => obj is BetRecord other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(Rounds, RoundWins, Matches, MatchWins, Level);
     }
 
     /// <summary>Map change token (GameManager.MapToken) and percent done.</summary>

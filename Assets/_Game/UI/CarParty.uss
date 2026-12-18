@@ -1120,6 +1120,11 @@
     color: var(--accent);
 }
 
+/* a lost bet */
+.xp-gain-value--lost {
+    color: var(--red-text);
+}
+
 .level-up {
     margin-top: 8px;
     font-size: var(--fs-small);

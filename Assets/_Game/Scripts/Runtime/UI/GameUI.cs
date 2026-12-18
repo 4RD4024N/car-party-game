@@ -197,6 +197,7 @@ namespace CarParty.UI
             GameManager.BountyScored += OnBountyScored;
             GameManager.BetPlaced += OnBetPlaced;
             GameManager.BetWon += OnBetWon;
+            GameManager.BetLost += OnBetLost;
             HookShowroom();
             // the name and makers' card first, the cars' intro out of its navy
             opening = OpeningCard.TryShow(gameObject, root, () => intro = IntroSequence.TryPlay(gameObject, root));
@@ -218,6 +219,7 @@ namespace CarParty.UI
             GameManager.BountyScored -= OnBountyScored;
             GameManager.BetPlaced -= OnBetPlaced;
             GameManager.BetWon -= OnBetWon;
+            GameManager.BetLost -= OnBetLost;
             UnhookShowroom();
             Modes.Hud.HudEvents.Raised -= OnHudEvent;
         }
@@ -238,14 +240,19 @@ namespace CarParty.UI
             if (feed != null && by) feed.Push(by.DisplayName, Loc.T("ui.feed.drone"), by.Color);
         }
 
-        void OnBetPlaced(NetworkPlayer by, NetworkPlayer on)
+        void OnBetPlaced(NetworkPlayer by, NetworkPlayer on, int stake, float odds)
         {
-            if (feed != null && by && on) feed.Push(by.DisplayName, Loc.T("ui.feed.bet", ("a", on.DisplayName)), by.Color);
+            if (feed != null && by && on) feed.Push(by.DisplayName, Loc.T("ui.feed.bet", ("a", on.DisplayName), ("s", stake), ("o", Loc.Number(odds, 1))), by.Color);
         }
 
         void OnBetWon(NetworkPlayer by, int xp)
         {
             if (feed != null && by) feed.Push(by.DisplayName, Loc.T("ui.feed.betwon", ("a", xp)), by.Color);
+        }
+
+        void OnBetLost(NetworkPlayer by, int xp)
+        {
+            if (feed != null && by && xp > 0) feed.Push(by.DisplayName, Loc.T("ui.feed.betlost", ("a", xp)), by.Color);
         }
 
         void OnBountyScored(NetworkPlayer by, NetworkPlayer leader)

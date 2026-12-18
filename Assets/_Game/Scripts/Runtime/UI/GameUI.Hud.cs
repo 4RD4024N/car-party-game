@@ -524,10 +524,20 @@ namespace CarParty.UI
             }
 
             // out of the round: back the car being watched (every frame, a press lasts one)
-            if (inMatch && gm.BetsOpen && !menuOpen && !CarInput.Blocked && Controls.KeyBindings.WasPressed("Bet"))
+            if (inMatch && gm.BetsOpen && !menuOpen && !CarInput.Blocked)
             {
-                var backed = BetTarget();
-                if (gm.CanBet(backed)) gm.PlaceBet(backed);
+                if (Controls.KeyBindings.WasPressed("Bet"))
+                {
+                    var backed = BetTarget();
+                    if (gm.CanBet(backed)) gm.PlaceBet(backed);
+                }
+                // the stake, until the bet is down
+                if (!gm.LocalBet && Controls.KeyBindings.WasPressed("BetStake"))
+                {
+                    GameManager.NextStake();
+                    SoundBank.PlayUi(SoundBank.UiClick, 0.4f);
+                    nextModeLines = 0f;
+                }
             }
 
             // modes build new strings on every call, so poll at 10 Hz
@@ -566,8 +576,11 @@ namespace CarParty.UI
                 }
                 if (inMatch && gm.BetsOpen && watching)
                 {
-                    string bet = gm.LocalBet ? Loc.T("ui.bet.placed", ("player", gm.LocalBet.DisplayName))
-                        : gm.CanBet(BetTarget()) ? Loc.T("ui.bet.prompt", ("player", BetTarget().DisplayName), ("b", (NetworkPlayer.All.Count(p => p && p.IsInWorld)) * GameManager.BetXpPerCar))
+                    var target = BetTarget();
+                    string bet = gm.LocalBet ? Loc.T("ui.bet.placed", ("player", gm.LocalBet.DisplayName), ("s", gm.LocalBetStake),
+                            ("o", Loc.Number(gm.LocalBetOdds, 1)), ("w", GameManager.Winnings(gm.LocalBetStake, gm.LocalBetOdds)))
+                        : gm.CanBet(target) ? BetPrompt(gm, target)
+                        : !GameManager.CanAffordBet && target && target.IsInWorld ? Loc.T("ui.bet.broke")
                         : string.Empty;
                     if (bet.Length > 0) mine = string.IsNullOrEmpty(mine) ? bet : mine + "\n" + bet;
                 }
@@ -604,6 +617,14 @@ namespace CarParty.UI
             if (chaseCamera && chaseCamera.SpectatedPlayer) return chaseCamera.SpectatedPlayer;
             var drone = Modes.ChaosDrone.Instance;
             return drone && drone.Flying ? drone.Target : null;
+        }
+
+        static string BetPrompt(GameManager gm, NetworkPlayer target)
+        {
+            int stake = GameManager.LocalStake;
+            float odds = gm.OddsFor(target);
+            return Loc.T("ui.bet.prompt", ("player", target.DisplayName), ("o", Loc.Number(odds, 1)), ("s", stake),
+                ("w", GameManager.Winnings(stake, odds)));
         }
 
         // keeps {Action} placeholders for the glyphs, Loc would flatten them to labels

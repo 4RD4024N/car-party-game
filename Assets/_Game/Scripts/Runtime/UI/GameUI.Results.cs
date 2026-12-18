@@ -76,7 +76,7 @@ namespace CarParty.UI
         {
             int start = Progression.MatchStartXp, now = Progression.Xp;
             var local = NetworkPlayer.Local;
-            bool earned = local && !local.IsBot && now > start && Progression.MatchGains.Count > 0;
+            bool earned = local && !local.IsBot && Progression.MatchGains.Count > 0;
             Show(resultsXp, earned);
             if (!earned) return;
             if (resultsXpSince < 0f)
@@ -97,7 +97,9 @@ namespace CarParty.UI
                 {
                     var row = With(new VisualElement(), "xp-gain");
                     row.Add(Text(reason, "xp-gain-name"));
-                    row.Add(Text($"+{xp}", "xp-gain-value"));
+                    var value = Text(xp >= 0 ? $"+{xp}" : $"−{-xp}", "xp-gain-value");
+                    value.EnableInClassList("xp-gain-value--lost", xp < 0);
+                    row.Add(value);
                     resultsGains.Add(row);
                 }
             }

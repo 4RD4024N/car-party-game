@@ -374,6 +374,7 @@ namespace CarParty.Core
             TrackLoadProgress();
             CountForStats();
             ForgetLocalBet();
+            ShareLocalRecord();
             CarParty.Cars.CarController.BouncyCrashes = Mutator == RoundMutator.BumperCars && State is GameState.Countdown or GameState.Playing;
             // keep the loading screen smooth (60 fps) by capping per-frame async upload time while a scene loads
             bool loadingNow = State == GameState.Loading || (State == GameState.Lobby && lobbyPending) || sceneSwap != null || freeingAssets != null;
