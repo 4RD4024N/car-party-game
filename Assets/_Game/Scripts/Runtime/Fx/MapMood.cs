@@ -18,7 +18,8 @@ namespace CarParty.Fx
         public float hazeDensity, hazeSky, hazeSun;
         /// <summary>How fast the haze thins with height, and the most of anything it covers.</summary>
         public float hazeFalloff, hazeMost;
-        /// <summary>How deep (m) in it the camera may be: a road down in a valley is not drowned.</summary>
+        /// <summary>How deep (m) in it the camera may be (below 0: always that far over its thickest): a road down in a valley is not
+        /// drowned.</summary>
         public float hazeDeep;
         /// <summary>Rim light on what stands up, and the sun's share of its colour (the rest is the sky's).</summary>
         public float rim, rimSun;
@@ -110,10 +111,10 @@ namespace CarParty.Fx
         public MapMood Misty()
         {
             var m = this;
-            m.hazeDensity = 0.0045f;
+            m.hazeDensity = 0.0026f;
             m.hazeFalloff = 0.11f;
-            m.hazeMost = 0.42f;
-            m.hazeDeep = 0.5f;
+            m.hazeMost = 0.3f; // more greys what it lies over, worst on open flat ground
+            m.hazeDeep = -1.5f;
             return m;
         }
 

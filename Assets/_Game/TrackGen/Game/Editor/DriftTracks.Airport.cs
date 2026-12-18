@@ -92,7 +92,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                 venue.floodlights.spacing = 80f;
                 venue.floodlights.bothSides = false;
                 venue.floodlights.realLights = 20;
-                venue.floodlights.intensity = 1500f;
+                venue.floodlights.intensity = 3000f;
                 venue.floodlights.range = 80f;
                 venue.floodlights.spotAngle = 82f;
                 venue.floodlights.colour = new Color(1f, 0.9f, 0.74f);

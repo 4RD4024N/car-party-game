@@ -113,7 +113,7 @@ MonoBehaviour:
       realLights: 20
       lampAt: {x: 26, y: 0.9}
       colour: {r: 1, g: 0.9, b: 0.74, a: 1}
-      intensity: 1500
+      intensity: 3000
       range: 80
       spotAngle: 82
     pit:

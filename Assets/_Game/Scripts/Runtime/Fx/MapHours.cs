@@ -57,7 +57,7 @@ namespace CarParty.Fx
         {
             sunAngles = new Vector3(34f, 0f, 0f), sunColour = new Color(0.62f, 0.72f, 1f), sunIntensity = 0.55f,
             ambientSky = new Color(0.24f, 0.33f, 0.54f), ambientEquator = new Color(0.28f, 0.32f, 0.43f), ambientGround = new Color(0.13f, 0.15f, 0.2f),
-            fog = new Color(0.27f, 0.33f, 0.45f), fogDensity = 0.0062f, zenith = new Color(0.04f, 0.09f, 0.22f), sky = SkyStyle.Night, glow = 0.7f,
+            fog = new Color(0.27f, 0.33f, 0.45f), fogDensity = 0.0048f, zenith = new Color(0.04f, 0.09f, 0.22f), sky = SkyStyle.Night, glow = 0.7f,
         };
 
         // a dusk with the sun still up is the map's sunset; a low sun in an air that is not warm (a jungle's) is only its day
