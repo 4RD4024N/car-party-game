@@ -75,8 +75,10 @@ Shader "Hidden/CarParty/Screen Feel"
                 }
 
                 float2 out2 = uv - 0.5;
-                float edge = smoothstep(0.22, 0.95, length(out2 * 2.0));
-                float streak = _Speed * edge * 0.05;
+                float radius = length(out2 * 2.0);
+                float edge = smoothstep(0.22, 0.95, radius);
+                float blurEdge = smoothstep(0.55, 1.15, radius);
+                float streak = _Speed * blurEdge * 0.015;
 
                 half3 colour;
                 if (streak > 0.0005)
@@ -97,7 +99,7 @@ Shader "Hidden/CarParty/Screen Feel"
                     half blue = Picture(uv + out2 * apart).b;
                     colour.rb = lerp(colour.rb, half2(red, blue), 0.75);
                 }
-                colour *= 1.0 - _Speed * edge * 0.1;
+                colour *= 1.0 - _Speed * blurEdge * 0.06;
 
                 if (_Smoke > 0.001)
                 {
