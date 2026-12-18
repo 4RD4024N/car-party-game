@@ -544,19 +544,49 @@ namespace CarParty.Modes
         public static void Step(ref Vector3 position, ref Vector3 velocity, Vector3? aim, float dt, out bool hitWorld, out Vector3 hitPoint)
         {
             float speed = velocity.magnitude;
+            bool closeAim = false;
             if (aim.HasValue)
             {
                 Vector3 want = aim.Value - position;
-                if (want.sqrMagnitude > 0.01f)
-                    velocity = Vector3.RotateTowards(velocity, want.normalized * speed, Weapons.HomingTurn * Mathf.Deg2Rad * dt, 0f);
+                float dist = want.magnitude;
+                if (dist > 0.1f)
+                {
+                    // tighten turn rate as the missile closes in so it dives into the car instead of orbiting it
+                    float close = Mathf.InverseLerp(25f, 4f, dist);
+                    float turnDeg = Mathf.Lerp(Weapons.HomingTurn, 720f, close);
+                    velocity = Vector3.RotateTowards(velocity, (want / dist) * speed, turnDeg * Mathf.Deg2Rad * dt, 0f);
+                }
+                closeAim = dist < 35f;
             }
-            if (GroundBelow(position, 8f, out float ground))
+
+            Vector3 flat = new(velocity.x, 0f, velocity.z);
+            Vector3 flatDir = flat.sqrMagnitude > 1e-4f ? flat.normalized : Vector3.forward;
+            bool hasGround = GroundBelow(position, 8f, out float ground);
+            // peek ahead so rockets climb uphill ramps instead of slamming into the slope
+            if (GroundBelow(position + flatDir * 4f, 8f, out float aheadGround))
+                ground = hasGround ? Mathf.Max(ground, aheadGround) : aheadGround;
+            else if (!hasGround)
+                ground = float.NegativeInfinity;
+
+            if (ground > float.NegativeInfinity)
             {
-                float climb = (ground + Weapons.FlyHeight - position.y) * 8f;
-                Vector3 flat = new(velocity.x, 0f, velocity.z);
-                velocity = (flat.normalized * Mathf.Sqrt(Mathf.Max(0f, speed * speed - climb * climb)) + Vector3.up * Mathf.Clamp(climb, -speed * 0.6f, speed * 0.6f));
-                if (velocity.sqrMagnitude < 0.01f) velocity = flat.normalized * speed;
+                if (closeAim)
+                {
+                    // when diving onto a target, follow the target's 3D height and only keep clear of the road surface
+                    float floor = ground + 0.55f;
+                    if (position.y < floor || position.y + velocity.y * dt < floor)
+                    {
+                        float climb = Mathf.Clamp((floor - position.y) * 10f, 0f, speed * 0.65f);
+                        velocity = flatDir * Mathf.Sqrt(Mathf.Max(0f, speed * speed - climb * climb)) + Vector3.up * climb;
+                    }
+                }
+                else
+                {
+                    float climb = Mathf.Clamp((ground + Weapons.FlyHeight - position.y) * 10f, -speed * 0.65f, speed * 0.65f);
+                    velocity = flatDir * Mathf.Sqrt(Mathf.Max(0f, speed * speed - climb * climb)) + Vector3.up * climb;
+                }
             }
+
             Vector3 next = position + velocity * dt;
             hitWorld = Blocked(position, next, out hitPoint);
             position = hitWorld ? hitPoint : next;

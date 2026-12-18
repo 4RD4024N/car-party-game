@@ -244,8 +244,8 @@ namespace CarParty.Modes
         // metres, seconds, m/s
 
         public const float RocketSpeed = 52f, RocketLife = 3.5f;
-        public const float HomingSpeed = 44f, HomingLife = 6f, HomingTurn = 140f, HomingRange = 160f, HomingCone = 75f;
-        public const float ProjectileHitRadius = 2.6f, SplashRadius = 5f, FlyHeight = 1.5f;
+        public const float HomingSpeed = 44f, HomingLife = 6f, HomingTurn = 240f, HomingRange = 160f, HomingCone = 75f;
+        public const float ProjectileHitRadius = 2.6f, SplashRadius = 5f, FlyHeight = 1.0f;
         public const float GunTime = 2.5f, GunRange = 70f, GunCone = 35f, GunTick = 0.12f;
         public const float MineArm = 0.6f, MineLife = 40f, MineRadius = 3.2f;
         public const float OilLife = 25f, OilRadius = 4.5f;
@@ -253,7 +253,7 @@ namespace CarParty.Modes
         public const float ShieldTime = 6f;
         public const float PickupRadius = 2.8f, PickupRespawn = 8f;
         /// <summary>Reach (m) past a car's body (<see cref="Blasts.BodyDistance"/>) rather than its middle, so a van is met at its roof and a long car at its nose.</summary>
-        public const float PickupReach = 0.9f, ProjectileReach = 0.5f, MineReach = 1.2f, OilReach = OilRadius - 1.2f,
+        public const float PickupReach = 0.9f, ProjectileReach = 1.0f, MineReach = 1.2f, OilReach = OilRadius - 1.2f,
             SmokeReach = SmokeRadius - 1.5f, SplashReach = 4f, ShockReach = ShockRadius - 2f;
         /// <summary>Share of boxes that hide what they hold ("?").</summary>
         public const float MysteryChance = 0.3f;
