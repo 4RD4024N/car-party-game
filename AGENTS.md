@@ -30,6 +30,11 @@ Harita ortamına (zemin, yol, bina, dekor, bitki, harita ışığı), menüye ya
 - Boş park yeri ve hedef lambası kırmızı yanmaz: yeşil hedef, kırmızı dolu ya da tehlike.
 - Bitince dosyadaki kontrol listesini oyuncu kamerasından, editörde alınmış karelerle geç.
 
+## Araba modelinden ve modifiye parçasından önce
+Araba yapmadan, düzeltmeden, hafifletmeden ya da tampon, kaput, yan etek, egzoz gibi parça eklemeden önce
+**`.claude/skills/car-workshop/SKILL.md`** dosyasını oku: üretim sırası, bütçe, parça düzeni, görülmüş hatalar ve oyunun
+gölgelendiricileriyle kare alan araç oradadır. Node ve malzeme adları `ArtSource/RealCars/ARABA_MODELI_TEKNIK.md`'dedir.
+
 ## Zemin işlerinden önce
 Harita, pist, yol mesh'i, terrain, collider ya da yeni bir zemin türü eklemeden önce **`docs/SURFACES.md`** dosyasını oku ve ona uy. Özeti:
 

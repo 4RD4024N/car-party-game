@@ -1,0 +1,29 @@
+# Görülen hatalar: belirti → neden → çözüm
+
+Hepsi S13 yapılırken oyunda ya da karşılaştırmada çıktı.
+
+| Belirti | Neden | Çözüm |
+|---|---|---|
+| Çarpışmadan sonra gövde kare kare | Boyalı yüzlerde yüz başına ayrı UV; köşeler paylaşılmıyor, `RecalculateNormals` düz gölge veriyor | Boya UV'si tek nokta (0,0). `car_shots.py --dent` ile dene |
+| Önizlemede ekose desen | Aynı UV, boya gölgelendiricisinde hasar maskesi sanılıyor | Aynı çözüm |
+| Fren / sinyal yanınca üçgen üçgen | Yanan kabuk camdan farklı bölünmüş, cam deliyor | Kabuğu camla aynı ağdan üret (`glow()` + aynı `NET`) |
+| Modelde var, yanmayan lamba | `LampRig`'de karşılığı yok | Kabuk ekle; yan sinyal `TurnSide_L/R`, ön sinyale katma |
+| Derz ve fitil kesik kesik | 4 mm derz, 10 mm fitil bir pikselden ince | 7 mm derz, 15 mm fitil. Uzakta kalan kırıklık MSAA kapalıysa her arabada olur |
+| Derzden gökyüzü görünüyor | İki açıklık yan yana, aralarında gövde yok (kapı camı / arka cam) | Arkasına koyu, kapalı oluk |
+| Lamba köşesinde, fitil boyunca delik | Yuvarlak köşeyi az şerit kesiyor; arkası boş | Köşeye fazladan şerit, arkaya `LampDark` taban |
+| Teker yuvası ya da derz açık gri | `Car Trim` gökyüzü parlaması (rim) yandan bakılan yüzeyi ağartıyor | `LampDark` malzemesi. Normalleri çevirmek çözmez, başka açıdan ağartır |
+| Stop içe göçük | Panel eğrisi 5-8 mm çukur | Üstten görünüşte y(x)'i yazdır, tek yönde dönen eğri ver |
+| Stop köşede yamuk | Lamba köşeyi 17 cm dönüyor, yukarıdan kıvrık okunuyor | Dönüşü 8-10 cm'de bitir |
+| Tavan kubbe gibi | Gözle çizilmiş tavan kenarı | Çizimle üst üste koy, tavan kenarını yükselt, tavanı düzleştir |
+| Yansıma derzde kırılıyor | Panel kendi normalini kullanıyor | Normalleri bütün kabuktan al |
+| Topoloji karışık, yansıma dalgalı | Bitmiş modele sonradan derz / yama | Izgarayı baştan o çizgiyle kur |
+| Kopunca iç parçalar havada | Demir ve radyatör gövdeye bağlı değil | Şasi ucu, braket, travers ekle |
+| Kaput küçük görünüyor | Far üstündeki bant gövdede kalmış | Kaput ızgara ve farın üstüne kadar iner, yan derz farın üst kenarına tek çizgide gider |
+
+## Betik tuzakları
+- Bir dosyayı betikle düzeltirken her değişikliğin gerçekten uygulandığını denetle (`assert count == 1`); komut zincirini hata olunca **durdur**.
+  Yoksa eski modelin karesine bakıp yanlış sonuca varırsın.
+- `cp.finish()` mesh'leri yeniden kurar; özel normaller **en son** verilir.
+- `bpy.ops.file.pack_all()` sonrası `.blend` dokuyu içinde taşır; FBX taşımaz, PNG ayrıca kopyalanır.
+- Unity'nin deneme amaçlı içe aktardığı FBX'i `RealCars` dışına koyarsan eksen düzeltmesi uygulanmaz, parçalar dağınık görünür.
+- Aynı proje editörde açıkken ikinci Unity (`-batchmode`) açılamaz.

@@ -85,6 +85,7 @@ namespace CarParty.Players
             new(13, 13), // racing green
             new(14, 14), // lime
             new(15, "Countach"),
+            new(16, "S13"),
             new(18, "911"),
             new(20, 15), // gold
             new(22, PaintFinish.Metallic),

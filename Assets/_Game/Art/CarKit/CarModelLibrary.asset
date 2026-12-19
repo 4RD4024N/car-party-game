@@ -1152,5 +1152,72 @@ MonoBehaviour:
     wheelRadius: 0.315991
     hoodCamera: {x: 0, y: 0.89, z: 0.97}
     hullOutline: []
+  - displayName: S13
+    model: {fileID: 919132149155446097, guid: 451b3fd56157246aaa1fda9a9a8d0f6f, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: -0.000000004502275, y: -0.15, z: -0.051500022}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Hafif, \xF6nden motorlu, arkadan iti\u015Fli kupe; kuyru\u011Fu kolay kopar, kaymada dengeli kal\u0131r."
+      massScale: 0.93
+      powerScale: 1.22
+      launchScale: 1
+      launchPull: 0.74
+      gripScale: 0.94
+      driveGrip: 1.31
+      steerScale: 1.12
+      suspensionScale: 1.12
+      centerOfMassOffset: -0.03
+      frontDriveShare: 0
+      topSpeedScale: 1.04
+      dragScale: 1.3
+      boostScale: 0.88
+      handbrakeScale: 1.2
+      downforceScale: 1
+      antiRollScale: 1.2
+      wheelspin: 2
+      turnHelp: 0.9
+      turnRate: 1.03
+      steerQuickness: 1.12
+      throttleSlide: 1.5
+      rearTyres: 1.05
+      throttleSoftness: 0.15
+      bodyRollPerG: 1.9
+      bodyPitchPerG: 1.1
+      freeBodyLean: 0
+      gearCount: 5
+      shiftTime: 0.34
+      zeroToHundred: 0
+      topSpeedKmh: 0
+      skidpadKmh: 0
+      engineSound: 1
+      idlePitch: 0.85
+      maxPitch: 2.4
+      engineVolume: 1
+      engineDepth: 1
+      engineRecording: hatchback-sports
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 0
+    ownWing: 1
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: -0.0501132}
+    hullSize: {x: 1.8069379, y: 0.7, z: 4.267227}
+    wheelAnchors:
+    - {x: -0.7324999, y: 0.45, z: 1.2375002}
+    - {x: 0.73250014, y: 0.45, z: 1.2375}
+    - {x: -0.73000014, y: 0.45, z: -1.2375}
+    - {x: 0.7299999, y: 0.45, z: -1.2375002}
+    wheelRadius: 0.31
+    hoodCamera: {x: 0, y: 0.97, z: 1.12}
+    hullOutline: []
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

@@ -848,6 +848,7 @@ namespace CarParty.Fx
             ["lancia-delta-integrale"] = new[] { new Vector3(.83f,.17f,0f) },
             ["mitsubishi-l300"] = new[] { new Vector3(.765f,.16f,0f) },
             ["porsche-911"] = new[] { new Vector3(.75f,.21f,0f) },
+            ["s13-coupe"] = new[] { new Vector3(.286f,.203f,0f) },
         };
 
         void BuildExhausts(Transform body)

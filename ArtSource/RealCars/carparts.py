@@ -1864,7 +1864,7 @@ def check(root, rig, name, panels=()):
         left = n.endswith("_L")
         if (c.x > 0) != left:
             err("lamp %s is on the wrong side (x %.3f)" % (n, c.x))
-        front = n.startswith("Headlight") or n.startswith("TurnFront")
+        front = n.startswith(("Headlight", "TurnFront", "TurnSide"))
         if (c.y < 0) != front:
             err("lamp %s is at the wrong end (y %.3f)" % (n, c.y))
         if abs(c.x) > 1.1:

@@ -1673,6 +1673,8 @@
   "car.l300.summary": "Tall diesel minibus. Slow to turn and leans in corners, but won't be pushed around.",
   "car.911": "Boxer",
   "car.911.summary": "Rear-engined flat-six, rear-wheel drive. Nimble with strong traction, but lift off mid-corner and the tail comes round.",
+  "car.s13": "Slider",
+  "car.s13.summary": "Light rear-wheel-drive coupe. The tail breaks loose easily and stays balanced in the slide.",
   "badge.flag": "FLAG",
   "badge.cut": "NO TRAIL",
   "badge.derby": "{a}%",

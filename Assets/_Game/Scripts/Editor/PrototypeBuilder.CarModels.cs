@@ -37,11 +37,12 @@ namespace CarParty.EditorTools
             ("lancia-delta-integrale", "Delta Integrale"),
             ("mitsubishi-l300", "L300"),
             ("porsche-911", "911"),
+            ("s13-coupe", "S13"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
         // models built with a rear wing of their own: the garage's spoiler would sit on top of it
-        static readonly HashSet<string> OwnWingModels = new() { "sedan-sports", "race" };
+        static readonly HashSet<string> OwnWingModels = new() { "sedan-sports", "race", "s13-coupe" };
         static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van" };
 
         static List<(string file, string name)> AllCarModels()
@@ -288,6 +289,20 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Sport, idlePitch = 0.8f, maxPitch = 2.2f, engineVolume = 1.05f,
                 engineRecording = "porsche-911",
                 wheelspin = 1.3f, turnHelp = 0.82f, turnRate = 1.04f, steerQuickness = 1.12f, throttleSlide = 0.5f, throttleSoftness = 0.12f,
+            },
+            "s13-coupe" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Hafif, önden motorlu, arkadan itişli kupe; kuyruğu kolay kopar, kaymada dengeli kalır.",
+                launchPull = 0.74f, driveGrip = 1.31f, dragScale = 1.3f,
+                massScale = 0.93f, powerScale = 1.22f, gripScale = 0.94f, steerScale = 1.12f,
+                suspensionScale = 1.12f, centerOfMassOffset = -0.03f, frontDriveShare = 0f, topSpeedScale = 1.04f,
+                boostScale = 0.88f, handbrakeScale = 1.2f, downforceScale = 1f, gearCount = 5, shiftTime = 0.34f,
+                antiRollScale = 1.2f, bodyRollPerG = 1.9f, bodyPitchPerG = 1.1f,
+                engineSound = EngineSound.Sport, idlePitch = 0.85f, maxPitch = 2.4f, engineVolume = 1f,
+                engineRecording = "hatchback-sports",
+                wheelspin = 2f, turnHelp = 0.9f, turnRate = 1.03f, steerQuickness = 1.12f,
+                throttleSlide = 1.5f, throttleSoftness = 0.15f, rearTyres = 1.05f,
             },
             "van" => new CarTuning
             {

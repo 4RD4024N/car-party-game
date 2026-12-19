@@ -24,9 +24,10 @@ declare -A GEN=(
   [race]=gen_race.py
   [creature]=gen_creature.py
   [porsche-911]=gen_porsche_911.py
+  [s13-coupe]=gen_s13_coupe.py
 )
 NAMES=("$@")
-[ ${#NAMES[@]} -eq 0 ] && NAMES=(dodge-charger-1969 mercedes-w124 lada-niva lamborghini-countach lancia-delta-integrale mitsubishi-l300 fiat-126p-mavi sedan-sports hatchback-sports sedan suv truck van race-future race creature porsche-911)
+[ ${#NAMES[@]} -eq 0 ] && NAMES=(dodge-charger-1969 mercedes-w124 lada-niva lamborghini-countach lancia-delta-integrale mitsubishi-l300 fiat-126p-mavi sedan-sports hatchback-sports sedan suv truck van race-future race creature porsche-911 s13-coupe)
 status=0
 cd "$HERE"
 for name in "${NAMES[@]}"; do
@@ -39,6 +40,7 @@ for name in "${NAMES[@]}"; do
   fi
   mkdir -p "$ROOT/Assets/_Game/Art/RealCars/$name"
   "$BLENDER" -b "$HERE/$name.blend" --python export_realcar.py -- "$name" "$ROOT/Assets/_Game/Art/RealCars/$name/$name.fbx" >> "$log" 2>&1
+  [ -f "$HERE/$name.png" ] && mv "$HERE/$name.png" "$ROOT/Assets/_Game/Art/RealCars/$name/$name.png"   # a car with an atlas
   if ! grep -q "^EXPORTED" "$log"; then echo "$name: EXPORT FAILED (see $log)"; status=1; continue; fi
   echo "$name: $(grep -E '^BODY BBOX' "$log" | sed 's/BODY BBOX //')"
 done

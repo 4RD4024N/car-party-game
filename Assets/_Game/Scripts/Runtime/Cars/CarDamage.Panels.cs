@@ -36,6 +36,9 @@ namespace CarParty.Cars
 
         /// <summary>Name start of a model node that comes off whole (body_panel_door_L, body_panel_door_L_glass, ...).</summary>
         public const string PanelPrefix = "body_panel_";
+        /// <summary>Name start of a model node only seen once a panel in front of it is gone: body_inner_front (engine bay, radiator,
+        /// crash beam) and body_inner_rear (boot, tail panel). Not drawn until then.</summary>
+        public const string InnerPrefix = "body_inner_";
         const float PanelPad = 0.05f;    // m round a panel node's box: a hit on its edge still counts
 
         // node name start, piece, dent (m, summed) that takes it off; mirrors and lamps go easiest
@@ -87,6 +90,7 @@ namespace CarParty.Cars
         }
 
         readonly List<Panel> panels = new();
+        readonly List<(Transform node, bool front)> inners = new();
         readonly List<(Transform visual, Vector3 scale)> hiddenWheels = new();
         Vector3 bodyCentre;
         static readonly Queue<GameObject> pieces = new();
@@ -148,7 +152,9 @@ namespace CarParty.Cars
             Vector3 lo = box.min, s = box.size;
             float cx = box.center.x, cz = box.center.z;
             // a split model: only its own panels come off (the rest of the body has no cavity to show)
-            if (!FindNamedPanels()) AddRegionPanels(lo, s, box, cx, cz);
+            bool split = FindNamedPanels();
+            if (!split) AddRegionPanels(lo, s, box, cx, cz);
+            FindInners(split);
             FindWheelPanels(wheels, lo, cx, cz);
         }
 
@@ -207,6 +213,32 @@ namespace CarParty.Cars
                 any = true;
             }
             return any;
+        }
+
+        // a body whose panels do not come off by name never uncovers its inner nodes: they stay as the model has them
+        void FindInners(bool split)
+        {
+            inners.Clear();
+            if (!split || !body) return;
+            foreach (var node in body.GetComponentsInChildren<Transform>(true))
+                if (node.name.StartsWith(InnerPrefix, System.StringComparison.OrdinalIgnoreCase))
+                    inners.Add((node, node.name.IndexOf("rear", System.StringComparison.OrdinalIgnoreCase) < 0));
+            ShowInners();
+        }
+
+        // drawn only while a panel over them is off (they are dented with the body all along, so they fit it when they show)
+        void ShowInners()
+        {
+            if (inners.Count == 0) return;
+            bool front = false, rear = false;
+            foreach (var panel in panels)
+            {
+                if (!panel.off) continue;
+                front |= panel.piece is CarPiece.Bonnet or CarPiece.BumperFront or CarPiece.Grille or CarPiece.HeadlampLeft or CarPiece.HeadlampRight;
+                rear |= panel.piece is CarPiece.Boot or CarPiece.BumperRear;
+            }
+            foreach (var (node, isFront) in inners)
+                if (node) node.gameObject.SetActive(isFront ? front : rear);
         }
 
         static CarPiece Sided(CarPiece piece, bool left) => piece switch
@@ -279,6 +311,7 @@ namespace CarParty.Cars
                 panel.wear = 0f;
                 panel.off = false;
             }
+            ShowInners();
             MendWheels();
         }
 
@@ -298,6 +331,7 @@ namespace CarParty.Cars
             CountLoss(false);
             var world = transform.TransformPoint(panel.region.center);
             var piece = panel.nodes != null ? CopyNodes(panel, world) : CutPiece(panel, world);
+            ShowInners();
             PieceLost?.Invoke(panel.piece, panel.region.center - bodyCentre);
             if (!piece) return;
 

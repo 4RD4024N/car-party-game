@@ -105,6 +105,8 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
   malzemeleriyle kapalıya yakın bir parçadır; arkasında gövdede koyu, içe çökük bir boşluk yüzeyi modellenir ki panel
   gidince delik görünmesin. Formula, fütüristik ya da yaratık modellerinde yalnız uyanlar olur (ör. ön kanat
   `body_panel_bumper_front`).
+- **İç kısım.** `body` altındaki `body_inner_front` (motor, radyatör, tampon demiri) ve `body_inner_rear` (bagaj, arka sac) önlerindeki
+  bir panel kopana kadar çizilmez, onarınca yine gizlenir. Yalnız adlı panelleri olan modellerde geçerlidir. İsteğe bağlıdır.
 - Kamera, ışık ve animasyon dışa aktarılmaz, içe aktarıcı da almaz.
 
 ## 4. Tekerler
@@ -157,6 +159,7 @@ lens parçası olarak kullanmayın, yoksa lamba sönünce lens de kaybolur.
 | `Headlight_L`, `Headlight_R` | Farlar; far ışığı da bunların ortasından öne doğru çıkar | beyaz |
 | `Brake_L`, `Brake_R` | Stop/arka lambalar; fren yapınca parlak, farlar açıkken sönük | kırmızı |
 | `TurnFront_L`, `TurnFront_R` | Ön sinyaller | amber |
+| `TurnSide_L`, `TurnSide_R` | Çamurluktaki yan sinyaller; ön sinyalle birlikte yanıp söner. **Modelde yan sinyal camı varsa zorunlu**, yoksa konmaz | amber |
 | `TurnRear_L`, `TurnRear_R` | Arka sinyaller. **İsteğe bağlı:** yoksa arka sinyal stop lambasında amber yanıp söner | amber |
 | `Reverse_L`, `Reverse_R` | Geri vites lambaları. **İsteğe bağlı:** yoksa geri vites lambası yanmaz | beyaz |
 
@@ -164,6 +167,9 @@ lens parçası olarak kullanmayın, yoksa lamba sönünce lens de kaybolur.
   kutusunun ortasından bulur.
 - Lamba mesh'i, altındaki lensin birkaç milimetre dışında (lensin normali yönünde) durmalıdır; tam üstünde olursa
   titreşir (z-fighting).
+- **Modeldeki her lamba camının bir yanan kabuğu olmalıdır**, çamurluktaki küçük yan sinyal de dahil. Yan sinyal ön sinyalin
+  mesh'ine eklenmez, kendi node'udur: oyun yeri mesh'in ortasından bulduğu için ikisi birleşirse ışık çamurluğa kayar.
+- Kabuk, camın **aynı ağından** üretilir (aynı bölünme, 3 mm dışarıda). Farklı bölünürse kavisli camda camın üçgenleri kabuğu deler.
 - Lamba mesh'lerinde UV gerekmez; malzemeyi oyun verir, modelin verdiği malzeme kullanılmaz.
 - Sol ve sağ lamba, oyunda arabanın üstündeki gerçek konumlarından ayrılır. Ad ters verilse bile lamba doğru tarafta
   yanar, ama adları doğru vermek esastır.
@@ -297,6 +303,7 @@ ayrı node veya ayrı malzeme olarak ayırt edilebilen lensleri bulabilir.
 - [ ] Boyanacak malzemenin adı `CarPaint` ile başlıyor; boyanmayacak parçaların kendi malzemesi var
 - [ ] `LampRig` altında `Headlight_L/R`, `Brake_L/R`, `TurnFront_L/R` (ve varsa `TurnRear_L/R`); her biri ayrı bir
       kabuk mesh'i, lensin birkaç mm dışında
+- [ ] Modelde yanmayan lamba camı kalmadı: yan sinyal varsa `TurnSide_L/R` var; hepsi yanarken oyun malzemesiyle bakıldı
 - [ ] Collider, kamera, ışık yok
 - [ ] Uzunluk 6 m'den kısa; gövdenin ana kısmı yerden 0,3–1,0 m arasında
 - [ ] `Rebuild Cars` ve `Check Models` Console'da `[CarParty]` hatası vermeden geçiyor
@@ -338,6 +345,7 @@ dışa aktarılmaz.
 | `carheadlamps.py` | Derinliği olan far üniteleri (`hatchback-sports`, `sedan`, `suv`, `truck`, `van`): kabukta gerçek bir açıklık, onun kenarına oturan saydam dış cam, arkasında kapalı bir yuva ve içinde ışık kaynakları (mercekli far, reflektör çanağı, ışık kılavuzu, sinyal bloğu); LampRig'in `Headlight` / `TurnFront` kabukları (aşağıda "Far üniteleri") |
 | `carwheels.py` | Teker: kesitli ve oluklu lastik, jant (flanş, fıçı, arka plaka), delikli disk / kollu jant yüzü, bijon, kapak, fren diski, kaliper |
 | `gen_<araba>.py` | O arabanın ölçü tabloları ve kendine özgü parçaları |
+| `s13_shell.py`, `s13_fit.py`, `s13_atlas.py` | S13 kupenin (`gen_s13_coupe.py`) kendi kurucusu: parça çizgileri üzerinden geçen tek dörtgen ızgara, yuvasına oturan cam ve lamba birimleri, tek doku. Yeni araba ve modifiye parçaları için önerilen yol budur; anlatımı `.claude/skills/car-workshop/` içinde |
 | `gen_creature.py` | Yaratık: aynı gövde kurucu ve teker adımları. Ağız, gözler, lambalar, et şişlikleri, yarıklar, et dolmuş panel aralıkları ve pas kabuğun içine çizilir; dişler, kemikler (kaş, omurga, kaburgalar, dikenler, kuyruk yelpazesi), damarlar, zımbalar ve zincirler üstüne gelir |
 | `realcar_zfix.py` | Aynı düzlemde üst üste binen yüzeyleri ayırır (z-fighting) |
 | `compare_fbx.py` | Bir arabanın eski ve yeni FBX'inde oyunun ölçtüklerini yan yana yazar (sınır kutusu, çarpışma dış hattı, teker yerleri, lambalar) |

@@ -94,7 +94,7 @@ namespace CarParty.Cars
         const float HornVolume = 0.6f, HornShortest = 0.16f, HornAttack = 0.012f, HornRelease = 0.07f;
         MaterialPropertyBlock block;
         Transform rig;
-        Renderer[] headlights, frontSignals;
+        Renderer[] headlights, frontSignals, sideSignals; // sideSignals: repeaters on the wings, not on every car
         Renderer[] rearBrake, rearSignal, reverseLights;
         CarBeams beams;
         readonly Vector3[] lampPoints = new Vector3[4];
@@ -265,6 +265,8 @@ namespace CarParty.Cars
             Set(headlights[1], White, headlightsActive, 2.5f * lens * headlightGlow);
             Set(frontSignals[0], Amber, signalGlow[0] > 0.01f, 2.6f * signalGlow[0]);
             Set(frontSignals[1], Amber, signalGlow[1] > 0.01f, 2.6f * signalGlow[1]);
+            Set(sideSignals[0], Amber, signalGlow[0] > 0.01f, 2.6f * signalGlow[0]);
+            Set(sideSignals[1], Amber, signalGlow[1] > 0.01f, 2.6f * signalGlow[1]);
             for (int side = 0; side < 2; side++)
             {
                 Set(reverseLights[side], White, reverseGlow > 0.01f, 1.41f * reverseGlow);
@@ -371,6 +373,7 @@ namespace CarParty.Cars
             headlights = new[] { Find("Headlight_L"), Find("Headlight_R") };
             // sorted by position, not name: an import may mirror the rig
             frontSignals = BySide(Find("TurnFront_L"), Find("TurnFront_R"));
+            sideSignals = BySide(Find("TurnSide_L", optional: true), Find("TurnSide_R", optional: true));
             rearBrake = BySide(Find("Brake_L"), Find("Brake_R"));
             reverseLights = BySide(Find("Reverse_L", optional: true), Find("Reverse_R", optional: true));
             // no rear indicators: blink amber in the tail lamps
@@ -464,6 +467,7 @@ namespace CarParty.Cars
             }
             BreakNear(headlights, e.point);
             BreakNear(frontSignals, e.point);
+            BreakNear(sideSignals, e.point);
             BreakNear(rearBrake, e.point);
             BreakNear(rearSignal, e.point);
             BreakNear(reverseLights, e.point);
@@ -580,7 +584,7 @@ namespace CarParty.Cars
             if (nodes == null) return;
             var near = PanelPoints(nodes);
             if (near.Count == 0) return;
-            foreach (var lamps in new[] { headlights, frontSignals, rearBrake, rearSignal, reverseLights })
+            foreach (var lamps in new[] { headlights, frontSignals, sideSignals, rearBrake, rearSignal, reverseLights })
             {
                 if (lamps == null) continue;
                 foreach (var lamp in lamps)

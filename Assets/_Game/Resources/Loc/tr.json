@@ -1673,6 +1673,8 @@
   "car.l300.summary": "Yüksek tavanlı dizel minibüs. Yavaş döner ve virajda yatar ama itilmez.",
   "car.911": "Boksör",
   "car.911.summary": "Motoru arkada, arkadan itişli boksör altılı. Çevik ve çekişi güçlü, ama virajda gazı kesersen kuyruk öne geçer.",
+  "car.s13": "Yanlama",
+  "car.s13.summary": "Hafif, arkadan itişli kupe. Kuyruğu kolay kopar ama kayarken dengesini bozmaz.",
   "badge.flag": "BAYRAK",
   "badge.cut": "İZ YOK",
   "badge.derby": "%{a}",
