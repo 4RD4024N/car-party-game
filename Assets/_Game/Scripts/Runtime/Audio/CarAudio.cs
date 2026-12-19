@@ -141,6 +141,8 @@ namespace CarParty.Audio
         const float EngineLevel = 0.95f;
         float mixTarget = 1f, mixLevel = 1f;
         bool focused;
+        // the studio films it from afar: the loudest, but still passing by and fading as a car out there does
+        bool filmed;
 
         void OnEnable() => Everyone.Add(this);
         void OnDisable() => Everyone.Remove(this);
@@ -189,12 +191,14 @@ namespace CarParty.Audio
             lastEar = ear;
             lastEarTime = now;
 
+            var studioCar = Cameras.Studio.StudioCam.Active && !Cameras.Studio.StudioCam.GameView ? Cameras.Studio.StudioCam.Instance.Target : null;
             Ranked.Clear();
             foreach (var a in Everyone)
             {
                 if (!a || !a.car) continue;
-                a.focused = followed && a.transform == followed;
-                if (!a.focused && a.car.IsInWorld) Ranked.Add(a);
+                a.filmed = studioCar && a.transform == studioCar.transform;
+                a.focused = !studioCar && followed && a.transform == followed;
+                if (!a.focused && !a.filmed && a.car.IsInWorld) Ranked.Add(a);
             }
             sortEar = ear;
             Ranked.Sort(ByDistanceToEar);
@@ -202,16 +206,16 @@ namespace CarParty.Audio
             float crowd = 1f / (1f + 0.15f * Mathf.Max(0, heard - 1));
             for (int i = 0; i < Ranked.Count; i++) Ranked[i].mixTarget = i < AudibleOthers ? OtherShare * crowd : 0f;
             foreach (var a in Everyone)
-                if (a && a.focused) a.mixTarget = 1f;
+                if (a && (a.focused || a.filmed)) a.mixTarget = 1f;
         }
 
         float EngineMix(float dt)
         {
             Mix();
             mixLevel = Mathf.MoveTowards(mixLevel, mixTarget, dt * 1.5f);
-            engineSource.minDistance = focused ? FocusMinDistance : OtherMinDistance;
+            engineSource.minDistance = focused || filmed ? FocusMinDistance : OtherMinDistance;
             // Unity drops the lowest priority past the real voices: never your own engine (a dropped synth clicks on return)
-            engineSource.priority = focused ? 0 : mixTarget > 0f ? OtherEnginePriority : SilentEnginePriority;
+            engineSource.priority = focused || filmed ? 0 : mixTarget > 0f ? OtherEnginePriority : SilentEnginePriority;
             float distance = listener ? Vector3.Distance(listener.position, transform.position) : 0f;
             float far = focused ? 0f : Mathf.InverseLerp(NearFilter, FarFilter, distance);
             // equal steps of pitch, not Hz

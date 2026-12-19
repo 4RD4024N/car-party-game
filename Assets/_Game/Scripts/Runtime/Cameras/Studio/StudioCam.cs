@@ -9,8 +9,8 @@ using UnityEngine.Rendering.Universal;
 
 namespace CarParty.Cameras.Studio
 {
-    /// <summary>The studio: a camera for filming that works in every mode, for players and spectators alike (F11). Nine shots
-    /// (auto director, FPV drone, free, orbit, tracking, heli, front chase, wheel, tripod), a car to film, lens and focus,
+    /// <summary>The studio: a camera for filming that works in every mode, for players and spectators alike (F5). Ten shots
+    /// (auto director, FPV drone, free, orbit, tracking, heli, front chase, wheel, tripod, the driving camera's own views), a car to film, lens and focus,
     /// a clean screen and letterbox, slow motion in practice, photos and films. ChaseCamera takes its pose</summary>
     [DefaultExecutionOrder(-100)]
     public class StudioCam : MonoBehaviour
@@ -23,7 +23,10 @@ namespace CarParty.Cameras.Studio
         public static Quaternion Rotation => Instance.pose.rotation;
         public static float FieldOfView => Instance.fov;
 
-        public StudioShot Shot { get; private set; } = StudioShot.Auto;
+        /// <summary>Starts on the view the player drives by; nothing cuts by itself until the auto director is picked.</summary>
+        public StudioShot Shot { get; private set; } = StudioShot.Game;
+        /// <summary>The driving camera films the target itself, in any of its views (ChaseCamera).</summary>
+        public static bool GameView => Active && Instance.Shot == StudioShot.Game;
         /// <summary>The shot on screen: the auto director's pick while in auto.</summary>
         public StudioShot ShownShot => Shot == StudioShot.Auto ? autoShot : Shot;
         public NetworkPlayer Target { get; set; }
@@ -111,6 +114,8 @@ namespace CarParty.Cameras.Studio
         // the car to film first: the one the game camera follows, else the local car, else anyone
         static NetworkPlayer DefaultTarget()
         {
+            // the stage is being filmed with the player's car put away
+            if (StageDirector.Hides(NetworkPlayer.Local)) return StageDirector.Cars().FirstOrDefault();
             var chase = FindAnyObjectByType<ChaseCamera>();
             if (chase && chase.SpectatedPlayer) return chase.SpectatedPlayer;
             var local = NetworkPlayer.Local;
@@ -125,6 +130,12 @@ namespace CarParty.Cameras.Studio
             if (shot == StudioShot.Auto)
             {
                 director.Begin();
+                return;
+            }
+            if (shot == StudioShot.Game)
+            {
+                rig = null;
+                Zoom = 0f;
                 return;
             }
             Enter(shot, ManualBlend);
@@ -201,7 +212,7 @@ namespace CarParty.Cameras.Studio
 
         public void CycleTarget(int step)
         {
-            var cars = NetworkPlayer.All.Where(p => p && p.IsInWorld).ToList();
+            var cars = StageDirector.Cars();
             if (cars.Count == 0) return;
             int at = Target ? cars.IndexOf(Target) : -1;
             Target = cars[((at + step) % cars.Count + cars.Count) % cars.Count];
@@ -233,13 +244,14 @@ namespace CarParty.Cameras.Studio
         {
             var keys = Keyboard.current;
             var pad = Gamepad.current;
-            if (keys != null && keys.f11Key.wasPressedThisFrame && !Typing) Toggle();
+            // F11 too, as it was: macOS keeps that one for showing the desktop
+            if (keys != null && (keys.f5Key.wasPressedThisFrame || keys.f11Key.wasPressedThisFrame) && !Typing) Toggle();
             WatchSpectator();
             HoldMouse();
             if (!open) return;
             // a session left or a bent clock outside practice: back to the real speed
             if (!CanBendTime && TimeScale != 1f) SetTimeScale(1f);
-            if (Target && !Target.IsSpawned) Target = null;
+            if (Target && !Target.IsSpawned && !StageDirector.Has(Target) || StageDirector.Hides(Target)) Target = null;
             if (!Target || !Target.IsInWorld && rig != null && rig.NeedsTarget) Target = DefaultTarget() ?? Target;
             if (!Typing) ReadKeys(keys, pad);
         }
@@ -249,7 +261,7 @@ namespace CarParty.Cameras.Studio
         // the mouse turns the lens: kept in the window while filming, given back to a menu or the chat
         void HoldMouse()
         {
-            bool want = open && !Typing && Application.isFocused;
+            bool want = open && !Typing && !StageDirector.HasMouse && Application.isFocused;
             if (want == mouseHeld) return;
             mouseHeld = want;
             Cursor.lockState = want ? CursorLockMode.Locked : CursorLockMode.None;
@@ -267,7 +279,11 @@ namespace CarParty.Cameras.Studio
                 Open();
             }
             // back to driving: the car needs the keys again
-            if (!spectating && spectatorSeen) Close();
+            if (!spectating && spectatorSeen)
+            {
+                Close();
+                Shot = StudioShot.Game;
+            }
             spectatorSeen = spectating;
         }
 
@@ -280,6 +296,8 @@ namespace CarParty.Cameras.Studio
             {
                 for (int i = 0; i < 9; i++)
                     if (keys[Key.Digit1 + i].wasPressedThisFrame || keys[Key.Numpad1 + i].wasPressedThisFrame) Select((StudioShot)i);
+                if (keys.digit0Key.wasPressedThisFrame || keys.numpad0Key.wasPressedThisFrame) Select(StudioShot.Game);
+                if (Controls.KeyBindings.WasPressed("Camera")) NextGameView();
                 if (keys.qKey.wasPressedThisFrame) CycleTarget(-1);
                 if (keys.eKey.wasPressedThisFrame) CycleTarget(1);
                 if (keys.hKey.wasPressedThisFrame) Clean = !Clean;
@@ -294,7 +312,7 @@ namespace CarParty.Cameras.Studio
                 if (keys.kKey.wasPressedThisFrame) ToggleAutoRecord();
             }
             var mouse = Mouse.current;
-            if (mouse != null && rig is not FreeRig and not DroneRig)
+            if (mouse != null && !StageDirector.HasMouse && rig is not FreeRig and not DroneRig)
             {
                 float scroll = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(scroll) > 0.01f) Zoom = Mathf.Clamp(Zoom + Mathf.Sign(scroll) * 4f, -40f, 40f);
@@ -303,13 +321,28 @@ namespace CarParty.Cameras.Studio
             {
                 if (pad.dpad.right.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame) CycleTarget(1);
                 if (pad.dpad.left.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame) CycleTarget(-1);
-                if (pad.dpad.up.wasPressedThisFrame) Select((StudioShot)(((int)Shot + 1) % 9));
-                if (pad.dpad.down.wasPressedThisFrame) Select((StudioShot)(((int)Shot + 8) % 9));
+                if (pad.dpad.up.wasPressedThisFrame) Select((StudioShot)(((int)Shot + 1) % ShotCount));
+                if (pad.dpad.down.wasPressedThisFrame) Select((StudioShot)(((int)Shot + ShotCount - 1) % ShotCount));
                 if (pad.buttonNorth.wasPressedThisFrame) drone.Acro = !drone.Acro;
                 if (pad.buttonWest.wasPressedThisFrame) TakePhoto();
                 if (pad.buttonEast.wasPressedThisFrame) Close();
                 if (pad.selectButton.wasPressedThisFrame) Clean = !Clean;
             }
+        }
+
+        public static readonly int ShotCount = System.Enum.GetValues(typeof(StudioShot)).Length;
+        ChaseCamera chase;
+
+        ChaseCamera Chase => chase ? chase : chase = FindAnyObjectByType<ChaseCamera>();
+
+        /// <summary>The driving camera's view on screen (hood, close, follow ...).</summary>
+        public string GameViewName => Chase ? Chase.ModeName : string.Empty;
+
+        // the Camera key as in driving: to the driving camera first, then through its views
+        void NextGameView()
+        {
+            if (Shot != StudioShot.Game) Select(StudioShot.Game);
+            else if (Chase) Chase.NextMode();
         }
 
         public void TakePhoto()
@@ -353,6 +386,19 @@ namespace CarParty.Cameras.Studio
         {
             posed = false;
             if (!open) return;
+            if (Shot == StudioShot.Game)
+            {
+                // ChaseCamera places the lens; the next shot glides from where it is
+                var main = Camera.main;
+                if (main)
+                {
+                    pose = new Pose(main.transform.position, main.transform.rotation);
+                    fov = main.fieldOfView;
+                }
+                lensKnown = false;
+                UpdateFocus();
+                return;
+            }
             if (Shot == StudioShot.Auto) director.Tick(this);
             if (rig == null) Enter(Shot == StudioShot.Auto ? autoShot : Shot);
             if (rig.NeedsTarget && !Target)
@@ -416,12 +462,12 @@ namespace CarParty.Cameras.Studio
             {
                 input.Move = new Vector2((keys.dKey.isPressed ? 1f : 0f) - (keys.aKey.isPressed ? 1f : 0f),
                     (keys.wKey.isPressed ? 1f : 0f) - (keys.sKey.isPressed ? 1f : 0f));
-                input.Lift = (keys.spaceKey.isPressed ? 1f : 0f) - (keys.leftCtrlKey.isPressed || keys.cKey.isPressed ? 1f : 0f);
+                input.Lift = (keys.spaceKey.isPressed ? 1f : 0f) - (keys.leftCtrlKey.isPressed ? 1f : 0f);
                 input.Yaw = (keys.rightArrowKey.isPressed ? 1f : 0f) - (keys.leftArrowKey.isPressed ? 1f : 0f);
                 input.Fast = keys.leftShiftKey.isPressed;
                 input.Slow = keys.leftAltKey.isPressed;
             }
-            if (mouse != null && !menu) input.Look = mouse.delta.ReadValue() * 0.12f;
+            if (mouse != null && !menu && !StageDirector.HasMouse) input.Look = mouse.delta.ReadValue() * 0.12f;
             if (pad != null)
             {
                 var left = pad.leftStick.ReadValue();

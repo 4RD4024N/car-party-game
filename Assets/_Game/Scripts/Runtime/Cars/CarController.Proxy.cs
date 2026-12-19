@@ -27,7 +27,10 @@ namespace CarParty.Cars
         // its body moves by forces here: driven here, or a loose proxy
         bool Physical => simulate || loose;
 
-        bool CanLoosen => LooseProxies && !simulate && !loose && Time.time >= looseAgainAt && IsInWorld && sim != null && ProxyPathVelocity != null
+        /// <summary>A proxy that is only placed (the stage's cars): it never turns into a real body.</summary>
+        public bool OnRails { get; set; }
+
+        bool CanLoosen => LooseProxies && !OnRails && !simulate && !loose && Time.time >= looseAgainAt && IsInWorld && sim != null && ProxyPathVelocity != null
                           // on a loop or wall ride its owner's own gravity holds it
                           && (StuntSurface.Count == 0 || Vector3.Dot(transform.up, Vector3.up) > 0.85f);
 

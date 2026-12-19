@@ -14,7 +14,8 @@ using Debug = UnityEngine.Debug;
 namespace CarParty.Cameras.Studio
 {
     /// <summary>Films the screen to an mp4 through ffmpeg, when ffmpeg is on this machine (CARPARTY_FFMPEG, TRAILER_FFMPEG, next to the
-    /// game or on PATH): 30 frames a second of wall-clock time, read back from the GPU off the main thread's way, without sound.
+    /// game or on PATH): 30 frames a second of wall-clock time, read back from the GPU off the main thread's way, the game's
+    /// sound (FilmSound) put in when the film ends.
     /// Beside each film a .json lists the moments in it (HighlightFeed) for Tools/trailer/cut_highlights.py.
     /// The auto recorder films every round on its own</summary>
     public class StudioRecorder : MonoBehaviour
@@ -43,6 +44,9 @@ namespace CarParty.Cameras.Studio
                     if (Environment.GetEnvironmentVariable(name) is { Length: > 0 } set && File.Exists(set)) return ffmpeg = set;
                 string exe = Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor ? "ffmpeg.exe" : "ffmpeg";
                 var places = new List<string> { Path.GetDirectoryName(Application.dataPath) ?? string.Empty };
+                // macOS: an app opened from the Dock or the Hub does not get the shell's PATH
+                if (Application.platform is RuntimePlatform.OSXEditor or RuntimePlatform.OSXPlayer)
+                    places.AddRange(new[] { "/opt/homebrew/bin", "/usr/local/bin" });
                 places.AddRange((Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator));
                 foreach (string dir in places)
                 {
@@ -77,7 +81,9 @@ namespace CarParty.Cameras.Studio
         public string LastFile { get; private set; }
 
         Process process;
-        Thread writer;
+        Thread writer, finisher;
+        FilmSound sound;
+        FilmSoundTap tap;
         BlockingCollection<byte[]> frames;
         readonly ConcurrentBag<byte[]> spare = new();
         RenderTexture screen, scaled;
@@ -107,6 +113,7 @@ namespace CarParty.Cameras.Studio
 
         void Update()
         {
+            if (Recording) Listen();
             if (!AutoRecord || !Available) return;
             // the auto recorder: from a round's start to a moment after its end
             var gm = GameManager.Instance;
@@ -120,6 +127,32 @@ namespace CarParty.Cameras.Studio
                 Stop();
             else if (Recording && autoStarted && state == GameState.RoundEnd && gm.StateTimeRemaining < 1f)
                 Stop();
+        }
+
+        // the ear can change with the map's camera: the tap goes with it
+        void Listen()
+        {
+            if (!tap || !tap.TryGetComponent(out AudioListener ear) || !ear.isActiveAndEnabled)
+            {
+                AudioListener now = null;
+                foreach (var l in FindObjectsByType<AudioListener>())
+                    if (l.isActiveAndEnabled) { now = l; break; }
+                if (now)
+                {
+                    StopListening();
+                    tap = now.gameObject.AddComponent<FilmSoundTap>();
+                    tap.Sound = sound;
+                }
+            }
+            sound.KeepUp(Seconds);
+        }
+
+        void StopListening()
+        {
+            if (!tap) return;
+            tap.Sound = null;
+            Destroy(tap);
+            tap = null;
         }
 
         /// <summary>By hand: starts or stops a film.</summary>
@@ -195,6 +228,8 @@ namespace CarParty.Cameras.Studio
             scaled = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32);
             framesSent = 0;
             startedAt = Time.unscaledTime;
+            sound = new FilmSound(Path.ChangeExtension(file, ".wav"), AudioSettings.outputSampleRate);
+            Listen();
             moments.Clear();
             LastFile = file;
             StartCoroutine(Capture());
@@ -209,6 +244,11 @@ namespace CarParty.Cameras.Studio
             frames.CompleteAdding();
             var p = process;
             var w = writer;
+            var heard = sound;
+            string film = file;
+            StopListening();
+            heard.End();
+            sound = null;
             process = null;
             writer = null;
             autoStarted = false;
@@ -218,14 +258,48 @@ namespace CarParty.Cameras.Studio
             Destroy(screen);
             Destroy(scaled);
             // ffmpeg finishes the file on its own time
-            new Thread(() =>
+            finisher = new Thread(() =>
             {
                 w?.Join(10000);
-                try { p.WaitForExit(60000); } catch (InvalidOperationException) { }
+                bool whole = false;
+                try { whole = p.WaitForExit(60000) && p.ExitCode == 0; } catch (InvalidOperationException) { }
                 p.Dispose();
-            }) { IsBackground = true }.Start();
+                if (heard.Finish(10000) && whole) AddSound(film, heard.Path);
+            }) { IsBackground = true };
+            finisher.Start();
             Debug.Log($"[CarParty] film done: {file}");
         }
+
+        // the picture as it is, the sound beside it; on any trouble the silent film and the wav both stay
+        static void AddSound(string film, string wav)
+        {
+            string draft = film + ".part";
+            try
+            {
+                using (var p = Process.Start(new ProcessStartInfo { FileName = ffmpeg, Arguments = SoundArguments(film, wav, draft), UseShellExecute = false, CreateNoWindow = true }))
+                {
+                    if (p == null) return;
+                    if (!p.WaitForExit(120000))
+                    {
+                        p.Kill();
+                        return;
+                    }
+                    if (p.ExitCode != 0) return;
+                }
+                // replaced in one step: never a moment with neither
+                File.Replace(draft, film, null);
+                File.Delete(wav);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[CarParty] film left without sound: " + e.Message);
+            }
+        }
+
+        /// <summary>The film's own length decides: sound is filled up with silence or cut to it.</summary>
+        public static string SoundArguments(string film, string wav, string target) =>
+            $"-nostdin -y -loglevel error -i {Quote(film)} -i {Quote(wav)} -map 0:v -map 1:a -c:v copy -af apad -c:a aac -b:a 192k -ac 2 " +
+            $"-shortest -movflags +faststart -f mp4 {Quote(target)}";
 
         IEnumerator Capture()
         {
@@ -294,7 +368,12 @@ namespace CarParty.Cameras.Studio
 
         void OnDestroy() => Stop();
 
-        void OnApplicationQuit() => Stop();
+        void OnApplicationQuit()
+        {
+            Stop();
+            // the last film gets its sound before the threads go
+            finisher?.Join(15000);
+        }
 
         static string Sanitize(string name)
         {

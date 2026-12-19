@@ -15,12 +15,12 @@ namespace CarParty.UI
         static readonly string[] ShotKeys =
         {
             "studio.shot.auto", "studio.shot.drone", "studio.shot.free", "studio.shot.orbit", "studio.shot.tracking",
-            "studio.shot.heli", "studio.shot.front", "studio.shot.wheel", "studio.shot.tripod",
+            "studio.shot.heli", "studio.shot.front", "studio.shot.wheel", "studio.shot.tripod", "studio.shot.game",
         };
 
         VisualElement studioPanel, studioBars, studioHelp, studioRec;
         Label studioShot, studioTarget, studioInfo, studioNote, studioRecTime, studioReason;
-        readonly Button[] studioChips = new Button[9];
+        readonly Button[] studioChips = new Button[10];
         string studioSignature;
         bool hudHidden;
 
@@ -61,7 +61,7 @@ namespace CarParty.UI
             {
                 var shot = (StudioShot)i;
                 var chip = Btn(string.Empty, () => { if (StudioCam.Instance) StudioCam.Instance.Select(shot); }, "studio-chip");
-                chip.Add(Text((i + 1).ToString(), "studio-chip-key"));
+                chip.Add(Text(((i + 1) % 10).ToString(), "studio-chip-key"));
                 var name = Text(Loc.T(ShotKeys[i]), "studio-chip-name");
                 Loc.Bind(name, ShotKeys[i]);
                 chip.Add(name);
@@ -100,16 +100,18 @@ namespace CarParty.UI
                 hudHidden = !hudHidden;
             // filming clean: the game's screens go (a menu opened on top still shows)
             bool clean = open && cam.Clean && !menuOpen;
-            bool hideHud = hudHidden && !menuOpen;
+            // the stage's panel stands where the HUD is
+            bool hideHud = (hudHidden || StagePanelUp) && !menuOpen;
             for (int i = 0; i < root.childCount; i++)
             {
                 var child = root[i];
-                if (child == studioPanel || child == studioBars) continue;
+                if (child == studioPanel || child == studioBars || child == stagePanel || child == stageRec) continue;
                 bool hide = clean || (hideHud && (child == hud || child == roomHint || (child == chatPanel && !ChatFocused)));
                 child.style.visibility = hide ? Visibility.Hidden : StyleKeyword.Null;
             }
             Show(studioBars, open && cam.Letterbox);
             Show(studioPanel, open && !clean);
+            RefreshStage(clean);
             if (!open || clean) return;
 
             int shown = (int)cam.Shot;
@@ -120,9 +122,10 @@ namespace CarParty.UI
             }
             string shot = Loc.T(ShotKeys[(int)cam.ShownShot]);
             if (cam.Shot == StudioShot.Auto) shot = Loc.T("studio.auto.on", ("a", shot));
+            if (cam.Shot == StudioShot.Game) shot += " · " + cam.GameViewName;
             SetText(studioShot, shot);
             SetText(studioReason, cam.Shot == StudioShot.Auto ? cam.Director.Reason : string.Empty);
-            SetText(studioTarget, cam.Target ? Loc.T("studio.target", ("player", cam.Target.DisplayName)) : Loc.T("studio.target.none"));
+            SetText(studioTarget, cam.Target ? Loc.T("studio.target", ("player", StageDirector.NameOf(cam.Target))) : Loc.T("studio.target.none"));
 
             var recorder = StudioRecorder.Instance;
             bool recording = recorder && recorder.Recording;
@@ -136,6 +139,8 @@ namespace CarParty.UI
             string info = Loc.T("studio.info.lens", ("a", Mathf.RoundToInt(StudioCam.FieldOfView)));
             if (cam.ShownShot == StudioShot.Drone)
                 info += "\n" + Loc.T(cam.Drone.Acro ? "studio.info.acro" : "studio.info.level", ("a", Mathf.RoundToInt(cam.Drone.Speed * 3.6f)));
+            if (cam.Shot == StudioShot.Heli) info += "\n" + Loc.T("studio.info.heli");
+            if (cam.Shot == StudioShot.Game) info += "\n" + Loc.T("studio.info.game");
             if (cam.Focus) info += "\n" + Loc.T("studio.info.focus");
             if (cam.Letterbox) info += "\n" + Loc.T("studio.info.letterbox");
             if (StudioCam.CanBendTime && cam.TimeScale < 1f)

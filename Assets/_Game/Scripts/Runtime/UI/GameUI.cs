@@ -184,6 +184,7 @@ namespace CarParty.UI
             BuildResults();
             BuildPad();
             BuildStudio();
+            BuildStage();
             RegisterMenuSounds(root);
             loadingPanel.BringToFront();
             if (!GetComponent<PodiumStage>()) gameObject.AddComponent<PodiumStage>();
@@ -337,6 +338,10 @@ namespace CarParty.UI
                     break;
                 case View.Main:
                     if (!menuOpen) ShowPage(Page.Title);
+                    break;
+                // the stage's panel goes first, the menu on the next press
+                case View.Room or View.Match when !menuOpen && Cameras.Studio.StageDirector.HasMouse:
+                    Cameras.Studio.StageDirector.Instance.ClosePanel();
                     break;
                 case View.Room or View.Match:
                     menuOpen = !menuOpen;

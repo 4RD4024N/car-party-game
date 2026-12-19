@@ -325,6 +325,9 @@ namespace CarParty.Cameras
                 spectatedPlayer = null;
                 next = local ? local.transform : offlineTarget && offlineTarget.gameObject.activeInHierarchy ? offlineTarget : null;
             }
+            // the studio films this car with the driving camera
+            var filmed = Studio.StudioCam.GameView ? Studio.StudioCam.Instance.Target : null;
+            if (filmed) next = filmed.transform;
             if (target == next) return;
             target = next;
             mouseLook.Reset();
@@ -378,6 +381,8 @@ namespace CarParty.Cameras
             }
         }
 
+        public void NextMode() => SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
+
         public void CompleteTransition()
         {
             transitionProgress = 1f;
@@ -400,6 +405,15 @@ namespace CarParty.Cameras
         void ReadControls()
         {
             lookingBack = false;
+            // filming with this camera: the studio has the keys and holds the mouse, which still looks around
+            if (Studio.StudioCam.GameView)
+            {
+                looking = false;
+                bool turns = Application.isFocused && !UI.GameUI.KeyboardTaken && !Studio.StageDirector.HasMouse && Mouse.current != null;
+                if (Mode == CarCameraMode.Hood) mouseLook.Reset();
+                else mouseLook.Step(turns ? Mouse.current.delta.ReadValue() : Vector2.zero, Time.unscaledDeltaTime);
+                return;
+            }
             if (InputBlocked || CarInput.Blocked || !Application.isFocused || ResultsUp)
             {
                 ReleaseMouse();
@@ -432,7 +446,9 @@ namespace CarParty.Cameras
             bool stickLook = target && stick != Vector2.zero && Mode != CarCameraMode.Hood && !ModeOverride;
             if (stickLook) mouseLook.StepStick(stick, Time.unscaledDeltaTime);
             var mouse = Mouse.current;
-            if (!target || mouse == null || FreeMouse && !mouse.rightButton.isPressed)
+            // the stage's panel has the pointer: the right button held still looks around
+            bool pointer = FreeMouse || Studio.StageDirector.HasMouse;
+            if (!target || mouse == null || pointer && !mouse.rightButton.isPressed)
             {
                 ReleaseMouse();
                 if (!stickLook) mouseLook.Step(Vector2.zero, Time.unscaledDeltaTime);

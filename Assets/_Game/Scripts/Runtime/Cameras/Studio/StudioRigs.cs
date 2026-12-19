@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace CarParty.Cameras.Studio
 {
-    /// <summary>The studio camera's shots, in the order of their number keys (1..9).</summary>
-    public enum StudioShot { Auto, Drone, Free, Orbit, Tracking, Heli, FrontChase, Wheel, Tripod }
+    /// <summary>The studio camera's shots, in the order of their number keys (1..9, 0). Game: the driving camera on the filmed car, its views by the Camera key.</summary>
+    public enum StudioShot { Auto, Drone, Free, Orbit, Tracking, Heli, FrontChase, Wheel, Tripod, Game }
 
     /// <summary>What a shot reads each frame: the operator's sticks and keys, already mixed from keyboard, mouse and pad.</summary>
     public struct StudioInput
@@ -301,29 +301,40 @@ namespace CarParty.Cameras.Studio
         }
     }
 
-    /// <summary>High and behind, as from a helicopter: a long lens that lags the car a little.</summary>
+    /// <summary>High over the car, as from a helicopter: a long lens that lags the car a little. Flown round it by hand:
+    /// the mouse or A/D turn it, W/S nearer and farther, Space/Ctrl or the mouse up and down</summary>
     public class HeliRig : StudioRig
     {
-        Vector3 smoothed, smoothVelocity;
+        // the car's place and heading lag; what the operator does shows at once
+        Vector3 centre, centreVelocity;
+        float heading, headingVelocity, turn;
         float behind = 22f, up = 16f;
 
         public override void Enter(Vector3 position, Quaternion rotation, NetworkPlayer target)
         {
             base.Enter(position, rotation, target);
-            smoothed = target ? Want(target) : position;
-            smoothVelocity = Vector3.zero;
+            turn = headingVelocity = 0f;
+            centreVelocity = Vector3.zero;
+            centre = target ? target.transform.position : position;
+            heading = target ? HeadingOf(target) : 0f;
             FieldOfView = 32f;
         }
 
-        Vector3 Want(NetworkPlayer target) => target.transform.position - FlatForward(target.transform) * behind + Vector3.up * up;
+        static float HeadingOf(NetworkPlayer target) => Quaternion.LookRotation(FlatForward(target.transform)).eulerAngles.y;
 
         public override void Tick(float dt, in StudioInput input, NetworkPlayer target)
         {
             if (!target) return;
             behind = Mathf.Clamp(behind - input.Move.y * dt * 10f, 6f, 60f);
-            up = Mathf.Clamp(up + input.Lift * dt * 8f, 4f, 60f);
-            smoothed = Vector3.SmoothDamp(smoothed, Want(target), ref smoothVelocity, 0.9f, Mathf.Infinity, dt);
-            Position = Unblocked(Focus(target), smoothed);
+            up = Mathf.Clamp(up + input.Lift * dt * 12f - input.Look.y * 0.3f, 4f, 60f);
+            turn += input.Look.x + input.Move.x * dt * 70f;
+            // a respawn or the next loop of a drive: there with the car, not flown across the map
+            var at = target.transform.position;
+            if ((at - centre).sqrMagnitude > 80f * 80f) Enter(Position, Rotation, target);
+            centre = Vector3.SmoothDamp(centre, at, ref centreVelocity, 0.9f, Mathf.Infinity, dt);
+            heading = Mathf.SmoothDampAngle(heading, HeadingOf(target), ref headingVelocity, 0.9f, Mathf.Infinity, dt);
+            var want = centre + Quaternion.Euler(0f, heading + turn, 0f) * Vector3.back * behind + Vector3.up * up;
+            Position = Unblocked(Focus(target), want);
             Rotation = Quaternion.Slerp(Rotation, Look(Position, Focus(target)), 1f - Mathf.Exp(-dt * 6f));
         }
     }

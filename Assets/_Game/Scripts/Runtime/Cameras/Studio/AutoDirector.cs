@@ -142,7 +142,7 @@ namespace CarParty.Cameras.Studio
         // the cars in recent moments, the fast ones, and someone else than the last for a change
         static NetworkPlayer PickTarget(StudioCam cam)
         {
-            var cars = NetworkPlayer.All.Where(p => p && p.IsInWorld && p.Car).ToList();
+            var cars = StageDirector.Cars().Where(p => p.Car).ToList();
             if (cars.Count == 0) return null;
             float now = Time.unscaledTime;
             var score = new Dictionary<NetworkPlayer, float>();
