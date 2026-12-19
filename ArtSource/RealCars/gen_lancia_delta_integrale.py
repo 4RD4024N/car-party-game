@@ -514,15 +514,6 @@ cp.merge_into(PO["body_panel_boot"], gw)
 gw.bm.free()
 d.to_object("body_details", body)
 
-# under the bonnet: a transverse turbo four, its radiator before it
-eg = Geo()
-xe, ye0, ye1 = 0.36, Y_BAY0 + 0.08, Y_BAY1 - 0.08
-ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="inline", n=4, slant=-10.0, front=1, turbo=True, intake="box", cover="red", radiator=(0.24, ye0 + 0.06, ztop - 0.10))
-zr = min(t_low(x, Y_BAY0 - 0.02) for x in np.linspace(-0.44, 0.44, 5)) - 0.060
-eg.rbox((-0.44, Y_BAY0 - 0.05, Z_BAY + 0.02), (0.44, Y_BAY0, zr), "EngineMetal", 0.01, 1)
-eg.tube([(0.30, Y_BAY0, zr - 0.06), (0.30, Y_BAY0 + 0.06, zr - 0.08), (0.24, ye0 + 0.06, ztop - 0.10)], 0.022, "Hose", 6)
-eg.to_object("body_engine", body)
 
 ys = list(np.arange(-0.60, 1.74, 0.2)) + [1.74]
 wall = [(side.P(uy(y), BELT(y)).x - 0.035, y, BELT(y) + 0.004) for y in ys]
@@ -581,5 +572,11 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=40, rim_mat="Rim", barrel_mat="RimShade", t
                    dict(kind="cap", r=0.026, a=af - 0.028, h=0.006, mat="RimShade", shape="flat"),
                    dict(kind="lugs", n=5, r=0.042, a=af - 0.030, mat="RimShade", size=0.007, h=0.010, phase=54.0)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, AXF, AXR)
+
+# under the bonnet: a transverse turbo four, its radiator before it
+eg = Geo()
+cp.engine(eg, (-0.90, Y_BAY0 - 0.15, Z_BAY), (0.90, Y_BAY1 + 0.20, 3.0), layout="inline", n=4, slant=-10.0, front=-1, turbo=True, intake="box",
+          cover="red", lid=PO["body_panel_bonnet"], axle=AXF)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=cp.PANELS4)

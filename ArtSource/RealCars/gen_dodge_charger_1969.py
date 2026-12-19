@@ -519,16 +519,6 @@ cp.wiper(d, SG, (0.03, ycr_f(0.03) - 0.035), (-0.32, ycr_f(0.32) + 0.085), blade
 cp.antenna(d, (-0.93, -1.30, SG.z(-0.93, -1.30)), h=0.60)
 d.to_object("body_details", body)
 
-# under the bonnet: a longitudinal V8 with a round air cleaner on top, its radiator before it
-eg = Geo()
-xe, ye0, ye1 = 0.40, Y_BAY0 + 0.20, Y_BAY1 - 0.08
-ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="v", n=8, along_y=True, bank=90.0, front=-1, intake="cleaner", cover="orange",
-          mats={"block": "EngineCoverOrange"}, radiator=(0.20, ye0 + 0.04, ztop - 0.12))
-zr = min(t_low(x, Y_BAY0 + 0.05) for x in np.linspace(-0.52, 0.52, 5)) - 0.060
-eg.rbox((-0.52, Y_BAY0 + 0.02, Z_BAY + 0.02), (0.52, Y_BAY0 + 0.07, zr), "EngineMetal", 0.01, 1)
-eg.tube([(0.34, Y_BAY0 + 0.07, zr - 0.06), (0.32, Y_BAY0 + 0.13, zr - 0.08), (0.20, ye0 + 0.04, ztop - 0.12)], 0.024, "Hose", 6)
-eg.to_object("body_engine", body)
 
 ys = list(np.arange(-0.95, 1.06, 0.2)) + [1.06]
 wall = [(side.P(uy(y), zg(y)).x - 0.035, y, zg(y) + 0.004) for y in ys]
@@ -606,5 +596,11 @@ wheel = dict(R=WR, W=W, rim_R=RIM, rim_mat="Chrome", N=40, tyre=dict(grooves=3, 
                    dict(kind="lugs", n=5, r=0.060, a=af - 0.022, mat="Chrome", phase=54.0),
                    dict(kind="ring", prof=[(W / 2 + 0.0125, 0.274), (W / 2 + 0.0125, 0.264)], mat="BadgeRed", N=40)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, AXF, AXR)
+
+# under the bonnet: a longitudinal V8 with a round air cleaner on top, its radiator before it
+eg = Geo()
+cp.engine(eg, (-0.90, Y_BAY0 - 0.25, Z_BAY), (0.90, Y_BAY1 + 0.15, 3.0), layout="v", n=8, along_y=True, bank=90.0, front=-1, intake="cleaner",
+          cover="orange", mats={"block": "EngineCoverOrange"}, lid=PO["body_panel_bonnet"], axle=AXF, sump=0.20)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=("bumper_front", "bumper_rear", "bonnet", "boot", "door_L", "door_R", "mirror_L", "mirror_R", "grille"))

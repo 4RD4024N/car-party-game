@@ -1813,6 +1813,7 @@ def check(root, rig, name, panels=()):
         print("CHECK ERROR", msg)
     if panels:
         panel_check(root, panels, err)
+    engine_check(root, err)
     if root.name != name:
         err("root is %r, not %r" % (root.name, name))
     kids = {o.name: o for o in root.children}
@@ -1972,6 +1973,38 @@ def panel_check(root, expect, err):
         print("  PANELCHECK %d panels, %d lie-on-each-other pairs, cavity crosses lamps %d" % (len(pan), sum(bad.values()), hits))
 
 
+def engine_check(root, err):
+    """body_engine against the rest of the car: no triangle of it crossing the body, the panels, the wheels or the
+    lamps, and its least clearance under the closed bonnet / engine lid (at least 2 cm). Prints an ENGINECHECK line."""
+    eng = next((o for o in root.children_recursive if o.name == "body_engine"), None)
+    if eng is None or not len(eng.data.polygons):
+        return
+    E = _bvh(_tris_of(eng, None, 0.02))
+    hits = {}
+    for o in root.children_recursive:
+        if o.type != 'MESH' or o is eng or not len(o.data.polygons):
+            continue
+        T = _bvh(_tris_of(o))
+        k = len(E.overlap(T)) if T is not None else 0
+        if k:
+            hits[o.name] = k
+    lids = [o for o in root.children_recursive if o.type == 'MESH' and o.name in ("body_panel_bonnet", "body_panel_boot")]
+    L = _bvh([t for o in lids for t in _tris_of(o)]) if lids else None
+    cl = 9.0
+    if L is not None:
+        mw = eng.matrix_world
+        for v in eng.data.vertices:
+            h = L.ray_cast(mw @ v.co, Vector((0, 0, 1)), 0.5)
+            if h[0] is not None:
+                cl = min(cl, h[3])
+    print("  ENGINECHECK crosses %s, least clearance under the lid %s" % (
+        ", ".join("%s %d" % kv for kv in hits.items()) or "nothing", "%.3f m" % cl if cl < 9 else "-"))
+    for k, n in hits.items():
+        err("body_engine crosses %s (%d triangle pairs)" % (k, n))
+    if cl < 0.02:
+        err("body_engine is %.3f m under the lid (2 cm at least)" % cl)
+
+
 def side_pair(geo, name, parent=None):
     """A part built on the car's left (+X) as two objects: <name>_L as built and <name>_R its mirror image (a crash
     panel such as a mirror: body_panel_mirror). Frees geo."""
@@ -2060,8 +2093,9 @@ def _hull2(pts):
     return lo_[:-1] + up_[:-1]
 
 
-def engine(geo, lo, hi, layout="inline", n=4, along_y=False, slant=0.0, bank=90.0, turbo=False, intake=None, diesel=False,
-           aircooled=False, front=-1, battery=True, mats=None, cover=None, radiator=None, ignition=None, dress=None):
+def _engine_core(geo, lo, hi, layout="inline", n=4, along_y=False, slant=0.0, bank=90.0, turbo=False, intake=None, diesel=False,
+                 aircooled=False, front=-1, battery=True, mats=None, cover=None, radiator=None, ignition=None, dress=None,
+                 real=False, gear=0, gearkind=None, info=None):
     """An engine (1.5-3.5k triangles) filling the box lo..hi (world, metres; keep its top 3-4 cm under the lid's back),
     built to read at game distance: countable cylinders (coil packs or plug leads, intake runners, header pipes),
     mid-tone metals and a coloured cam cover. layout: "inline" (n cylinders, leaning 'slant' degrees: one cam cover
@@ -2077,7 +2111,12 @@ def engine(geo, lo, hi, layout="inline", n=4, along_y=False, slant=0.0, bank=90.
     engines; the bottom hose meets the box's face below it). ignition: "coils" or "leads" (plug leads to a
     distributor; default with intake "cleaner"). dress: the bay's battery, reservoirs and air box in the free
     corners (default for front engines). mats: overrides of {"block", "head", "cover", "metal", "bright", "header",
-    "hose", "cable", "plastic", ...}. Everything is kept inside the box. Prints an ENGINE line; returns the faces."""
+    "hose", "cable", "plastic", ...}. Everything is kept inside the box. Prints an ENGINE line; returns the faces.
+    real: the box is the engine's own real-size envelope (engine() places it in the bay): the block's length is fixed
+    to the box less its belt drive, nothing is drawn in, no ENGINE line, the bay's pieces are left to engine();
+    gear 0-3: the gearbox (none, bell housing, short, full) of kind gearkind ("transverse", "tunnel", "transaxle",
+    "f1") on the block's flywheel end; info: a dict that gets the points engine() needs (throttle, thermostat, water
+    pump, crank height, flywheel end)."""
     m = {"block": "EngineIron" if diesel else "EngineBlock", "head": "EngineBlock", "cover": "EngineCover",
          "metal": "EngineMetal", "bright": "EngineBright", "header": "EngineHeader", "hose": "Hose", "cable": "HVOrange",
          "plastic": "EnginePlastic", "battery": "Battery", "tank": "Reservoir", "capred": "CapRed",
@@ -2107,7 +2146,7 @@ def engine(geo, lo, hi, layout="inline", n=4, along_y=False, slant=0.0, bank=90.
     if ignition is None:
         ignition = "leads" if intake == "cleaner" else "coils"
     if dress is None:
-        dress = base.y < 0 and layout in ("inline", "v")
+        dress = base.y < 0 and layout in ("inline", "v") and not real
 
     def P(a, b, z):
         return base + ax * a + bx * b + up * z
@@ -2280,6 +2319,9 @@ def engine(geo, lo, hi, layout="inline", n=4, along_y=False, slant=0.0, bank=90.
     wpump = None
     if layout == "inline":
         Lc, ac = 0.66 * La, -sf * 0.02 * La
+        if real:        # the block to the box's flywheel end, the belt drive before its other end
+            Lc = La - 0.10
+            ac = -sf * (0.5 * La - 0.015 - 0.5 * Lc)
         wbk = min(0.30 * Wb, 0.20) * k
         wh, wc = 1.08 * wbk, 0.92 * wbk
         zb = 0.10 * H
@@ -2352,7 +2394,7 @@ def engine(geo, lo, hi, layout="inline", n=4, along_y=False, slant=0.0, bank=90.
             pump = (ac + sf * 0.30 * Lc, si * (0.5 * wbk + 0.045), 0.42 * H)
             blk(pump[0], pump[1], pump[2] - 0.05, 0.07, 0.035, 0.05, m["metal"], 0.0, 0.01)
             injector_lines(F, As, vtop, wc, pump)
-        if not along_y:   # gearbox at the far end
+        if not along_y and not real:   # gearbox at the far end
             blk(-sf * 0.43 * La, 0, 0.30 * H, 0.06 * La, 0.17 * Wb, 0.22 * H, m["head"], 0.0, 0.02)
         therm = Q(F, ac + sf * (0.5 * Lc + 0.01), 0.0, hb + 0.55 * hh)
         cyl(Q(F, ac + sf * (0.5 * Lc - 0.02), 0.0, hb + 0.55 * hh), therm, 0.024, m["head"], 8)
@@ -2678,6 +2720,21 @@ def engine(geo, lo, hi, layout="inline", n=4, along_y=False, slant=0.0, bank=90.
             airbox(slot(False, si), tb)
         if battery:
             battery_(slot(False, xs))
+    if real:
+        if layout in ("inline", "v"):
+            ac_, Lc_ = core
+            a_fw, zg = ac_ - sf * 0.5 * Lc_, min(0.20 * H, 0.06 + 0.04 * H)
+        elif layout == "flat":
+            a_fw, zg = ac - sf * 0.5 * Lc, zcl
+        elif layout == "twin":
+            a_fw, zg = ac - sf * 0.27 * La, 0.24 * H
+        else:
+            a_fw, zg = None, None
+        if gear and a_fw is not None:
+            fs.extend(_gearbox(geo, P, sf, a_fw, zg, gear, gearkind, m))
+        if info is not None:
+            info.update(tb=tb, therm=therm, wpump=wpump, a_fw=a_fw, zcr=zg, sf=sf, si=si, xs=xs)
+        return fs
     # keep it inside the box: a side that reaches past it is drawn in (reported, so the layout can be fixed)
     vs = list({v for f in fs if f is not None and f.is_valid for v in f.verts})
     fit = []
@@ -2701,3 +2758,698 @@ def engine(geo, lo, hi, layout="inline", n=4, along_y=False, slant=0.0, bank=90.
         "longitudinal" if along_y else "transverse", m["cover"], lo.x, lo.y, lo.z, hi.x, hi.y, hi.z, geo.tris() - t0,
         ", drawn in to fit: " + ", ".join(fit) if fit else ", inside its box"))
     return fs
+
+
+def _gearbox(geo, P, sf, a0, zg, level, kind, m):
+    """The gearbox on the block's flywheel end a0 (core frame: a along the crank, b across, z up; zg the crank's
+    height), its length by level (1 bell housing only, 2 short, 3 full) - real sizes. kind: "transverse" (a front
+    drive box in line with the crank, its differential behind), "tunnel" (a longitudinal box running back into the
+    tunnel), "transaxle" (a wide box with the differential, rear and mid engines), "f1" (a long narrow race box)."""
+    fs = []
+    d = -sf
+    O = P(0, 0, 0)
+    A, Bv = P(1, 0, 0) - O, P(0, 1, 0) - O
+
+    def at(a, b, z):
+        return P(a0 + d * a, b, z)
+
+    def cyl(a_, a1_, b, z, r, mat_, N=14, r1=None):
+        fs.extend(geo.cyl(at(a_, b, z), at(a1_, b, z), r, mat_, N, r1=r1))
+
+    def box(a_, b, z, ha, hb, hz, mat_, r=0.02):
+        fs.extend(geo.slab(at(a_, b, z), A, Bv, (ha, hb, hz), mat_, r, 2))
+
+    metal, rib = m["metal"], m["head"]
+    if kind == "transverse":
+        cyl(-0.01, 0.11, 0.03, zg + 0.02, 0.19, metal, 16, r1=0.16)
+        cyl(0.02, 0.15, 0.14, zg - 0.08, 0.11, metal, 12)
+        if level >= 2:
+            Lk = 0.13 if level == 2 else 0.24
+            box(0.11 + Lk / 2, 0.05, zg + 0.02, Lk / 2, 0.15, 0.15, metal, 0.035)
+            for k in (0.3, 0.7):
+                box(0.11 + k * Lk, 0.05, zg + 0.02, 0.006, 0.157, 0.157, rib, 0.01)
+            cyl(0.11 + Lk - 0.01, 0.11 + Lk + 0.03, 0.03, zg + 0.03, 0.10, metal, 12)
+            box(0.11 + 0.5 * Lk, 0.13, zg + 0.20, 0.04, 0.035, 0.035, m["plastic"], 0.01)
+            for k in (-1, 1):
+                fs.extend(geo.tube([at(0.11 + 0.5 * Lk + k * 0.02, 0.16, zg + 0.21), at(0.11 + 0.5 * Lk + k * 0.02, 0.24, zg + 0.20),
+                                    at(0.11 + 0.5 * Lk + k * 0.04, 0.30, zg + 0.12)], 0.007, m["hose"], 5))
+    elif kind == "tunnel":
+        cyl(-0.01, 0.20, 0.0, zg, 0.21, metal, 16, r1=0.15)
+        if level >= 2:
+            Lk = 0.16 if level == 2 else 0.34
+            cyl(0.19, 0.20 + Lk, 0.0, zg, 0.13, metal, 14, r1=0.115)
+            for k in (0.35, 0.75):
+                cyl(0.20 + k * Lk - 0.006, 0.20 + k * Lk + 0.006, 0.0, zg, 0.135 - 0.015 * k, rib, 14)
+            fs.extend(geo.cyl(at(0.20 + 0.6 * Lk, 0.0, zg + 0.10), at(0.20 + 0.6 * Lk, 0.0, zg + 0.20), 0.022, m["plastic"], 8))
+            if level >= 3:
+                cyl(0.20 + Lk - 0.01, 0.20 + Lk + 0.18, 0.0, zg, 0.075, metal, 12, r1=0.06)
+    elif kind == "transaxle":
+        cyl(-0.01, 0.10, 0.0, zg, 0.17, metal, 16, r1=0.155)
+        if level >= 2:
+            Lk = 0.14 if level == 2 else 0.26
+            box(0.10 + Lk / 2, 0.0, zg - 0.01, Lk / 2, 0.17, 0.14, metal, 0.035)
+            for s in (-1, 1):
+                fs.extend(geo.cyl(at(0.10 + 0.55 * Lk, s * 0.16, zg - 0.04), at(0.10 + 0.55 * Lk, s * 0.21, zg - 0.04), 0.09, rib, 12))
+            cyl(0.10 + Lk - 0.01, 0.10 + Lk + 0.03, 0.0, zg + 0.02, 0.08, metal, 12)
+    else:   # "f1"
+        cyl(-0.01, 0.08, 0.0, zg + 0.01, 0.15, metal, 14, r1=0.125)
+        if level >= 2:
+            Lk = 0.18 if level == 2 else 0.40
+            box(0.08 + Lk / 2, 0.0, zg + 0.02, Lk / 2, 0.11, 0.12, metal, 0.03)
+            for k in (0.25, 0.55, 0.85):
+                box(0.08 + k * Lk, 0.0, zg + 0.02, 0.006, 0.115, 0.125, rib, 0.01)
+            cyl(0.08 + Lk - 0.01, 0.08 + Lk + 0.03, 0.0, zg + 0.02, 0.06, metal, 10)
+    return fs
+
+
+def _win(a, wx, wy, fn, pad):
+    """Each cell of a 2D array combined (fn: np.maximum / np.minimum) with the cells within wx, wy of it."""
+    import numpy as np
+    nx, ny = a.shape
+    p = np.full((nx + 2 * wx, ny + 2 * wy), pad, dtype=a.dtype)
+    p[wx:wx + nx, wy:wy + ny] = a
+    out = a.copy()
+    for dx in range(-wx, wx + 1):
+        for dy in range(-wy, wy + 1):
+            out = fn(out, p[wx + dx:wx + dx + nx, wy + dy:wy + dy + ny])
+    return out
+
+
+class Bay:
+    """An engine bay as height fields over a grid of 'step' cells in the box lo..hi (x, y): the lid's underside
+    less 'clear' and the floor under it (the first surface of the car below the lid: the tub's floor and walls, the
+    wheel arches, the lamps' backs). Both are taken the safe way, from the 3 x 3 cells round each. A column the lid
+    does not cover is no place. 'pit': the tub floor's height (geometry under it is cut away: there the engine goes
+    on down out of sight). lid None: a plain box, floor lo z, top hi z. Also keeps what has been placed (the lowest
+    and highest z of it in each cell)."""
+
+    def __init__(self, lo, hi, lid=None, step=0.02, clear=0.035, pit=None):
+        import numpy as np
+        self.step, self.clear = step, clear
+        self.x0, self.y0 = lo[0], lo[1]
+        self.nx = max(1, int(math.ceil((hi[0] - lo[0]) / step)))
+        self.ny = max(1, int(math.ceil((hi[1] - lo[1]) / step)))
+        self.pit = lo[2] if pit is None else pit
+        xs = self.x0 + step * (np.arange(self.nx) + 0.5)
+        ys = self.y0 + step * (np.arange(self.ny) + 0.5)
+        self.X, self.Y = np.meshgrid(xs, ys, indexing="ij")
+        lz = np.full((self.nx, self.ny), np.nan)
+        fz = np.full((self.nx, self.ny), np.nan)
+        if lid is None:
+            lz[:] = hi[2] + clear
+            fz[:] = lo[2]
+        else:
+            root = lid
+            while root.parent:
+                root = root.parent
+            obs = [o for o in root.children_recursive if o.type == 'MESH' and o is not lid and len(o.data.polygons)
+                   and not o.name.startswith("body_engine")]
+            LB, OB = _bvh(_tris_of(lid)), _bvh([t for o in obs for t in _tris_of(o)])
+            top = max((lid.matrix_world @ v.co).z for v in lid.data.vertices) + 0.2
+            dn = Vector((0, 0, -1))
+            AB = _bvh([t for o in obs + [lid] for t in _tris_of(o)])
+            up = Vector((0, 0, 1))
+            for i, x in enumerate(xs):
+                for j, y in enumerate(ys):
+                    h = LB.ray_cast(Vector((x, y, top)), dn)
+                    if h[0] is not None:
+                        q = h[0]
+                        for _ in range(8):
+                            g = LB.ray_cast(q - Vector((0, 0, 0.0005)), dn, 0.12)
+                            if g[0] is None:
+                                break
+                            q = g[0]
+                        f = OB.ray_cast(Vector((x, y, q.z - 0.003)), dn)
+                        if f[0] is not None:
+                            lz[i, j], fz[i, j] = q.z, f[0].z
+                    # the pit going on under the body (a slam panel, the cowl): its ceiling is the body over it
+                    p = Vector((x, y, self.pit + 0.006))
+                    d = OB.ray_cast(p, dn, 0.02)
+                    if d[0] is not None and d[0].z >= self.pit - 0.006:
+                        u = AB.ray_cast(p, up, 3.0)
+                        if u[0] is not None and (np.isnan(lz[i, j]) or u[0].z - d[0].z > lz[i, j] - fz[i, j] + 0.02):
+                            lz[i, j], fz[i, j] = u[0].z, d[0].z
+        ok = ~np.isnan(lz) & ~np.isnan(fz) & (lz - fz > 0.03)
+        self.lid_raw = np.where(ok, lz, -9.0)
+        self.floor_raw = np.where(ok, fz, 9.0)
+        self.valid = _win(ok.astype(np.uint8), 1, 1, np.minimum, 0).astype(bool)
+        self.lid = _win(self.lid_raw, 1, 1, np.minimum, -9.0) - clear
+        self.floor = _win(self.floor_raw, 1, 1, np.maximum, 9.0)
+        self.occ_lo = np.full((self.nx, self.ny), np.inf)
+        self.occ_hi = np.full((self.nx, self.ny), -np.inf)
+        self.ylim = (-np.inf, np.inf)
+
+    def idx(self, X, Y):
+        import numpy as np
+        i = np.floor((X - self.x0) / self.step).astype(int)
+        j = np.floor((Y - self.y0) / self.step).astype(int)
+        inside = (i >= 0) & (i < self.nx) & (j >= 0) & (j < self.ny)
+        return np.clip(i, 0, self.nx - 1), np.clip(j, 0, self.ny - 1), inside
+
+    def pit_at(self, i, j):
+        return self.floor[i, j] <= self.pit + 0.012
+
+    def bad(self, W, E, gap=0.012, cut=True):
+        """How many of the points W (n x 3, world) are out of the bay - above the lid less its clearance, in or
+        under the floor and walls, in what has been placed - not counting those under the pit's cut, plus the
+        edges E (pairs of indices) that the cut crosses anywhere but over the pit's floor."""
+        import numpy as np
+        zc = self.pit + 0.002
+        keep = W[:, 2] >= zc if cut else np.ones(len(W), bool)
+        i, j, inside = self.idx(W[:, 0], W[:, 1])
+        z = W[:, 2]
+        good = inside & self.valid[i, j] & (z <= self.lid[i, j]) & ((z >= self.floor[i, j] + gap) | (self.pit_at(i, j) & cut))
+        good &= (z < self.occ_lo[i, j] - gap) | (z > self.occ_hi[i, j] + gap)
+        good &= (W[:, 1] >= self.ylim[0]) & (W[:, 1] <= self.ylim[1])
+        n = int(np.count_nonzero(keep & ~good))
+        if cut and len(E):
+            a, b = E[:, 0], E[:, 1]
+            cr = keep[a] != keep[b]
+            if cr.any():
+                pa, pb = W[a[cr]], W[b[cr]]
+                t = ((zc - pa[:, 2]) / (pb[:, 2] - pa[:, 2]))[:, None]
+                pc = pa + t * (pb - pa)
+                i2, j2, in2 = self.idx(pc[:, 0], pc[:, 1])
+                n += int(np.count_nonzero(~(in2 & self.valid[i2, j2] & self.pit_at(i2, j2))))
+        return n
+
+    def why(self, W, gap=0.012):
+        """What is wrong with points W (debugging): counts of those outside, over the lid, in the walls, in what is
+        placed, past the y limits (all above the cut)."""
+        import numpy as np
+        zc = self.pit + 0.002
+        keep = W[:, 2] >= zc
+        i, j, inside = self.idx(W[:, 0], W[:, 1])
+        z = W[:, 2]
+        out = keep & ~(inside & self.valid[i, j])
+        lid = keep & ~out & (z > self.lid[i, j])
+        wall = keep & ~out & ~((z >= self.floor[i, j] + gap) | self.pit_at(i, j))
+        occ = keep & ~((z < self.occ_lo[i, j] - gap) | (z > self.occ_hi[i, j] + gap))
+        yl = keep & ~((W[:, 1] >= self.ylim[0]) & (W[:, 1] <= self.ylim[1]))
+        r = dict(out=int(out.sum()), lid=int(lid.sum()), wall=int(wall.sum()), occ=int(occ.sum()), ylim=int(yl.sum()))
+        if out.any():
+            r["out_at"] = tuple(np.round(W[out][0], 3))
+        if wall.any():
+            r["wall_at"] = tuple(np.round(W[wall][0], 3))
+        return r
+
+    def occupy(self, tris, pad=0.0):
+        """Marks the cells under triangles (world) as taken between their lowest and highest z."""
+        s = self.step
+        for t in tris:
+            xs, ys, zs = [p[0] for p in t], [p[1] for p in t], [p[2] for p in t]
+            i0, i1 = int(math.floor((min(xs) - pad - self.x0) / s)), int(math.floor((max(xs) + pad - self.x0) / s))
+            j0, j1 = int(math.floor((min(ys) - pad - self.y0) / s)), int(math.floor((max(ys) + pad - self.y0) / s))
+            i0, j0 = max(i0, 0), max(j0, 0)
+            i1, j1 = min(i1, self.nx - 1), min(j1, self.ny - 1)
+            if i0 > i1 or j0 > j1:
+                continue
+            lo_, hi_ = min(zs), max(zs)
+            sl = (slice(i0, i1 + 1), slice(j0, j1 + 1))
+            self.occ_lo[sl] = self.occ_lo[sl].clip(None, lo_)
+            self.occ_hi[sl] = self.occ_hi[sl].clip(hi_, None)
+
+    def spot(self, hx, hy, h, cost, mode="floor", gap=0.012, flat=0.06, hmin=None):
+        """The best place (lowest cost(X, Y)) for a piece of footprint 2hx x 2hy (x across, y along), h tall (None:
+        up to the lid): mode "floor" stands it on the floor (flat to 'flat' under it, no wall rising beside it),
+        "sink" stands it in the pit from the cut up, "hang" hangs it as high as it goes (on a wall: the brake
+        booster). Returns (x, y, z0, h) or None."""
+        import numpy as np
+        s = self.step
+        wx, wy = max(0, int(math.ceil(hx / s - 0.5))), max(0, int(math.ceil(hy / s - 0.5)))
+        V = _win(self.valid.astype(np.uint8), wx, wy, np.minimum, 0).astype(bool)
+        F = _win(self.floor, wx, wy, np.maximum, 9.0)
+        Fr = _win(self.floor_raw, wx, wy, np.maximum, 9.0)
+        Fm = _win(self.floor_raw, wx, wy, np.minimum, -9.0)
+        L = _win(self.lid, wx, wy, np.minimum, -9.0)
+        OL = _win(self.occ_lo, wx + 1, wy + 1, np.minimum, np.inf)
+        OH = _win(self.occ_hi, wx + 1, wy + 1, np.maximum, -np.inf)
+        if mode == "sink":
+            z0 = np.full(V.shape, self.pit + 0.002)
+            ok = V & (F <= self.pit + 0.012)
+        elif mode == "hang":
+            z0 = L - (h if h is not None else 0.0)
+            ok = V & (z0 >= F + gap)
+        else:
+            z0 = Fr + 0.003
+            ok = V & (F <= z0 + 0.012) & (z0 - Fm <= flat)
+        hh = (L - z0) if h is None else np.full(V.shape, float(h))
+        ok &= (z0 + hh <= L + 1e-6) & (hh >= (hmin if hmin is not None else (h or 0.0)) - 1e-6)
+        ok &= (OH < z0 - gap) | (OL > z0 + hh + gap)
+        ok &= (self.Y - hy >= self.ylim[0]) & (self.Y + hy <= self.ylim[1])
+        if not ok.any():
+            return None
+        c = np.where(ok, cost(self.X, self.Y), np.inf)
+        k = np.unravel_index(int(np.argmin(c)), c.shape)
+        return float(self.X[k]), float(self.Y[k]), float(z0[k]), float(hh[k])
+
+
+def _world_tris(g):
+    out = []
+    for f in g.bm.faces:
+        vs = [v.co.copy() for v in f.verts]
+        for k in range(1, len(vs) - 1):
+            out.append([vs[0], vs[k], vs[k + 1]])
+    return out
+
+
+def _cut(g, z):
+    """Everything of a Geo below z cut away (open where it is cut: it stands on the bay's floor there)."""
+    geom = list(g.bm.verts) + list(g.bm.edges) + list(g.bm.faces)
+    bmesh.ops.bisect_plane(g.bm, geom=geom, dist=1e-5, plane_co=(0, 0, z), plane_no=(0, 0, 1), clear_inner=True)
+    loose = [v for v in g.bm.verts if not v.link_faces]
+    if loose:
+        bmesh.ops.delete(g.bm, geom=loose, context='VERTS')
+
+
+def engine_size(layout, n=4, diesel=False, intake=None):
+    """Real outside sizes of an engine: (La along the crank with its belt drive, Wb across it over the manifolds,
+    H from the sump's bottom to the top of what sits on it), metres. Inline: bore pitch 92 mm (diesel 108 mm),
+    0.68 m tall (diesel 0.74), 0.62 m across; V8 0.80 x 0.72 x 0.70 (a diesel 0.86 x 0.76 x 0.78), a 60-degree V12
+    1.00 x 0.66 x 0.62, a race V10 0.62 x 0.55 x 0.50; flat six 0.72 x 0.85 x 0.60; the air-cooled twin
+    0.50 x 0.44 x 0.52; an electric drive unit 0.86 x 0.52 x 0.55 (a 0.33 m motor drum)."""
+    if layout == "inline":
+        p = 0.108 if diesel else 0.092
+        return n * p + 0.07 + 0.10, (0.66 if diesel else 0.62), (0.74 if diesel else 0.68) + (0.04 if intake == "cleaner" else 0.0)
+    if layout == "v":
+        if n >= 12:
+            return 0.92, 0.66, 0.62
+        if n == 10:
+            return 0.62, 0.55, 0.50
+        if diesel:
+            return 0.86, 0.76, 0.78
+        return 0.80, 0.72, 0.70 + (0.06 if intake in ("cleaner", "blower") else 0.0)
+    return {"flat": (0.62, 0.85, 0.60), "twin": (0.50, 0.44, 0.52), "electric": (0.86, 0.52, 0.55)}[layout]
+
+
+def engine(geo, lo, hi, layout="inline", n=4, along_y=False, slant=0.0, bank=90.0, turbo=False, intake=None, diesel=False,
+           aircooled=False, front=-1, battery=True, mats=None, cover=None, radiator=None, ignition=None, dress=None,
+           lid=None, axle=None, seat="front", sump=0.18, gearbox="auto", fill=True, scale_min=0.4, size=None, show=0.30,
+           fallback=None):
+    """An engine of its real size for its layout and cylinders (engine_size, or size=(La, Wb, H)), with its
+    gearbox, sitting in the bay the way a real one sits, and the bay round it filled with real-size parts.
+    lo..hi: the bay (x, y: its opening and depth; lo z: the tub's floor, where the engine is cut - below it, it
+    goes on down out of sight). lid: the panel over the bay (bonnet or engine lid): the bay is measured under it
+    (Bay) and everything is kept inside it, 3.5 cm under the lid; None: the plain box lo..hi. seat: where it goes
+    along the bay - "front" (its front end as far forward as it goes: a front engine behind its radiator, a mid
+    engine against the bulkhead), "rear" (as far back: the 911, the 126), "axle" (centred on the axle's y: an
+    electric drive) or "centre". sump: the height of the sump's bottom over the ground when the lid lets it (it
+    is lowered, then scaled down a step at a time, until it fits: the ENGINE line says how much). gearbox:
+    "transverse", "tunnel", "transaxle", "f1", None, or "auto" (by layout: transverse across the car, tunnel
+    along it in front, transaxle behind, f1 behind a V10; none for electric). fill: the bay's parts round it -
+    front bays: radiator with fan shroud across the front, strut towers over the wheels (axle given: the front
+    axle's y), battery, fuse box, air box and duct, brake booster with master cylinder, washer and coolant tanks, a
+    wiring loom, a heat shield on the firewall; rear and mid bays: the heat shield on the bulkhead, a coolant tank
+    when water-cooled. The rest as _engine_core. The heart (layout "heart") still fills its box. Prints an ENGINE
+    line and a BAY line; returns the faces it added."""
+    import numpy as np
+    if layout == "heart":
+        return _engine_core(geo, lo, hi, layout, n, along_y, slant, bank, turbo, intake, diesel, aircooled, front, battery,
+                            mats, cover, radiator, ignition, dress)
+    m = {"block": "EngineIron" if diesel else "EngineBlock", "head": "EngineBlock", "cover": "EngineCover",
+         "metal": "EngineMetal", "bright": "EngineBright", "header": "EngineHeader", "hose": "Hose", "cable": "HVOrange",
+         "plastic": "EnginePlastic", "battery": "Battery", "tank": "Reservoir", "capred": "CapRed",
+         "capyellow": "CapYellow", "capblue": "CapBlue", "bay": "EngineBay"}
+    if cover is not None and isinstance(cover, str):
+        m["cover"] = ENGINE_COVERS.get(cover, cover)
+    m.update(mats or {})
+    lo, hi = Vector(lo), Vector(hi)
+    t0 = geo.tris()
+    bay = Bay(lo, hi, lid)
+    frontbay = (lo.y + hi.y) < 0
+    fdir = -1 if frontbay else 1          # toward the end of the car the bay is at
+    if gearbox == "auto":
+        gearbox = None if layout == "electric" else ("transverse" if not along_y else
+                                                     ("tunnel" if frontbay else ("f1" if layout == "v" and n == 10 else
+                                                                                 ("tunnel" if layout == "v" else "transaxle"))))
+    sf = 1 if front > 0 else -1
+    La, Wb, H = size or engine_size(layout, n, diesel, intake)
+    out = []
+    items = []
+    clip = bay.pit + 0.002
+
+    def stamp(g, cut=True, occ=True):
+        if cut:
+            _cut(g, clip)
+        if occ:
+            bay.occupy(_world_tris(g))
+        out.extend(geo.stamp(g))
+        g.bm.free()
+
+    # -- the radiator across the front and the heat shield on the firewall or bulkhead first: the engine goes between
+    I_, J_ = np.indices(bay.valid.shape)
+    pit_x = bay.X[bay.valid & bay.pit_at(I_, J_)]
+    hw = float(np.max(np.abs(pit_x))) + 0.5 * bay.step if len(pit_x) else 0.3
+    rad = None
+    if fill and frontbay and layout in ("inline", "v") and radiator is not False:
+        fans = not along_y and radiator != "thin"   # an engine along the car drives its own fan off the belt: no electric fans
+        hy = 0.035 if fans else 0.024
+        for hx in np.arange(min(0.40, hw - 0.02), 0.17, -0.02):
+            r = bay.spot(hx, hy, None, lambda X, Y: Y * 10 + np.abs(X), mode="sink", hmin=0.22)
+            if r:
+                rad = (r, hx)
+                break
+        if rad:
+            (x, y, z0, h), hx = rad
+            g = Geo()
+            _radiator(g, m, x, y, z0, hx, h, fdir, fans)
+            items.append("radiator %.2f x %.2f" % (2 * hx, h))
+            stamp(g)
+            bay.ylim = (y + hy + (0.02 if fans else 0.012), bay.ylim[1])
+    # -- the engine: built at its real size round the origin (sump's bottom at z 0), then placed
+    if along_y:
+        elo, ehi = Vector((-Wb / 2, -La / 2, 0.0)), Vector((Wb / 2, La / 2, H))
+    else:
+        elo, ehi = Vector((-La / 2, -Wb / 2, 0.0)), Vector((La / 2, Wb / 2, H))
+    levels = [3, 2, 1, 0] if gearbox else [0]      # 0: the gearbox all under the floor and firewall, out of sight
+    variants = []
+    for lv in levels:
+        g = Geo()
+        info = {}
+        _engine_core(g, elo, ehi, layout, n, along_y, slant, bank, turbo, intake, diesel, aircooled, front, battery,
+                     mats, cover, None, ignition, False, real=True, gear=lv, gearkind=gearbox, info=info)
+        g.bm.verts.index_update()
+        V = np.array([v.co[:] for v in g.bm.verts])
+        E = np.array([(e.verts[0].index, e.verts[1].index) for e in g.bm.edges], dtype=int).reshape(-1, 2)
+        Vm = np.vstack([V, 0.5 * (V[E[:, 0]] + V[E[:, 1]])]) if len(E) else V
+        variants.append((lv, g, info, V, E, Vm))
+    best = None
+    ylo, yhi = bay.y0, bay.y0 + bay.ny * bay.step
+    scales = [1.0, 0.96, 0.92, 0.88, 0.84, 0.80, 0.76, 0.72, 0.68, 0.64, 0.60, 0.56, 0.52, 0.48, 0.44, 0.40]
+    for sc in [s_ for s_ in scales if s_ >= scale_min - 1e-6]:
+        # every place along and across the bay, with the highest the lid lets the engine sit there
+        cands = []
+        for lv, g, info, V, E, Vm in variants:
+            Vs = Vm * sc
+            cx = 0.5 * (Vs[:, 0].min() + Vs[:, 0].max())
+            dx_nom = -cx if not along_y else 0.0
+            cl = []
+            for dx in np.arange(-0.16, 0.1601, 0.02) + round(dx_nom / 0.02) * 0.02:
+                for dy in np.arange(ylo - Vs[:, 1].min() - 0.1, yhi - Vs[:, 1].max() + 0.1, 0.02):
+                    if seat == "front":
+                        c = dy + Vs[:, 1].min()
+                    elif seat == "rear":
+                        c = -(dy + Vs[:, 1].max())
+                    elif seat == "axle":
+                        c = abs(dy - (axle if axle is not None else 0.5 * (ylo + yhi)))
+                    else:
+                        c = abs(dy - 0.5 * (ylo + yhi))
+                    W = Vs + np.array([dx, dy, 0.0])
+                    i, j, inside = bay.idx(W[:, 0], W[:, 1])
+                    lidv = np.where(inside & bay.valid[i, j], bay.lid[i, j], np.inf)
+                    dzmax = float(np.min(lidv - W[:, 2]))
+                    if np.isfinite(dzmax) and dzmax >= 0.03:
+                        cl.append((c + 1.5 * abs(dx - dx_nom), dx, dy, dzmax))
+            cl.sort()
+            cands.append((lv, g, info, Vm * sc, E, cl))
+        if os.environ.get("ENGINE_DEBUG_MAP") and sc == 1.0:
+            for j in range(bay.ny - 1, -1, -2):
+                print("BAYMAP %6.2f " % bay.Y[0, j] + "".join(
+                    ("  ." if not bay.valid[i, j] else ("%3d" % (int(round(100 * bay.floor[i, j])) % 100) if not bay.pit_at(i, j) else " p%s" % chr(48 + min(9, int(10 * (bay.lid[i, j] - bay.pit))))))
+                    for i in range(0, bay.nx, 3)))
+        if os.environ.get("ENGINE_DEBUG") and sc in [float(v) for v in os.environ.get("ENGINE_DEBUG_SC", "1.0 0.84 0.68").split()]:
+            I_, J_ = np.indices(bay.valid.shape)
+            print("BAYDEBUG valid %d pit %d ylim %s lid %.2f..%.2f" % (bay.valid.sum(), (bay.valid & bay.pit_at(I_, J_)).sum(), bay.ylim,
+                  bay.lid[bay.valid].min(), bay.lid[bay.valid].max()))
+            for lv, g, info, Vs, E, cl in cands:
+                if lv not in (0, 3):
+                    continue
+                rs = []
+                for dzo in (0.0, 0.06, 0.12):
+                    r2 = []
+                    for _, dx, dy, dzmax in cl:
+                        dz = min(sump, dzmax) - dzo
+                        r2.append((bay.bad(Vs + np.array([dx, dy, dz]), E), dx, dy, dz, dzmax))
+                    r2.sort()
+                    rs += r2[:1]
+                for b_, dx, dy, dz, dzmax in rs:
+                    W = Vs + np.array([dx, dy, dz])
+                    print("BAYDEBUG sc %.2f lv %d dx %.2f dy %.2f dz %.3f dzmax %.3f top %.3f bad %d %s" % (sc, lv, dx, dy, dz, dzmax, W[:, 2].max(), b_, bay.why(W)))
+        # the highest band (the sump nearest its real height) first, then the longest gearbox, then the best place
+        # a little higher than its real sump when the lid lets it (more of it shows), and at least 65 % of it over the
+        # pit's floor when its bottom is far under it
+        dzt = max(sump + 0.09, bay.pit - 0.35 * H * sc)
+        while dzt >= 0.03 and best is None:
+            for lv, g, info, Vs, E, cl in cands:
+                for _, dx, dy, dzmax in cl:
+                    dz = min(dzt, dzmax)
+                    if dz <= dzt - 0.03 + 1e-9:
+                        continue
+                    Wd = Vs + np.array([dx, dy, dz])
+                    if Wd[:, 2].max() < bay.pit + max(0.12, show * H * sc):      # too low to show
+                        continue
+                    if bay.bad(Wd, E) == 0:
+                        best = (sc, lv, g, info, dx, dy, dz)
+                        break
+                if best:
+                    break
+            dzt -= 0.03
+        if best:
+            break
+    if best is None:
+        for v_ in variants:
+            v_[1].bm.free()
+        if fallback is not None:      # a bay too small for any real engine: the engine drawn to fill this box
+            out = _engine_core(geo, fallback[0], fallback[1], layout, n, along_y, slant, bank, turbo, intake, diesel,
+                               aircooled, front, battery, mats, cover, radiator, ignition, dress)
+            print("ENGINE NOTE: the bay is too small for a real %s engine, drawn to fill (%.2f %.2f %.2f)..(%.2f %.2f %.2f)"
+                  % ((layout,) + tuple(fallback[0]) + tuple(fallback[1])))
+            return out
+        print("ENGINE WARNING: no place in the bay for the %s engine, left out" % layout)
+        return out
+    sc, lv, g, info, dx, dy, dz = best
+    for v_ in variants:
+        if v_[1] is not g:
+            v_[1].bm.free()
+    T = Matrix.Translation((dx, dy, dz)) @ Matrix.Scale(sc, 4)
+    for v in g.bm.verts:
+        v.co = T @ v.co
+
+    def tw(p):
+        return None if p is None else T @ Vector(p)
+    tb, therm, wpump = tw(info.get("tb")), tw(info.get("therm")), tw(info.get("wpump"))
+    te = geo.tris()
+    stamp(g)
+    engine_tris = geo.tris() - te
+    # -- radiator hoses
+    hoses = Geo()
+    if rad and therm is not None:
+        (x, y, z0, h), hx = rad
+        zt = z0 + h - 0.05
+        side = 1 if therm.x > x else -1
+        inlet = Vector((x + side * (hx - 0.03), y - fdir * 0.03, zt))
+        top = max(therm.z, inlet.z) + 0.02
+        hoses.tube([therm, therm + Vector((0, fdir * 0.03, 0.02)), Vector((0.5 * (therm.x + inlet.x), 0.5 * (therm.y + inlet.y), top)),
+                    inlet - Vector((0, fdir * 0.02, 0)), inlet], 0.021, m["hose"], 8)
+        if wpump is not None:
+            outl = Vector((x - side * (hx - 0.03), y - fdir * 0.03, z0 + 0.05))
+            hoses.tube([wpump, Vector((wpump.x, 0.5 * (wpump.y + outl.y), max(wpump.z - 0.04, outl.z))), outl], 0.021, m["hose"], 8)
+    if len(hoses.bm.faces):
+        stamp(hoses, occ=False)
+    else:
+        hoses.bm.free()
+    vs_all = [v.co for f in out for v in f.verts]
+    emn = Vector([min(c[k] for c in vs_all) for k in range(3)])
+    emx = Vector([max(c[k] for c in vs_all) for k in range(3)])
+    shield = None
+    if fill:
+        for hx in np.arange(min(0.50, hw - 0.02), 0.17, -0.02):
+            r = bay.spot(hx, 0.008, None, (lambda X, Y: -Y * 10 + np.abs(X)) if frontbay else (lambda X, Y: Y * 10 + np.abs(X)),
+                         mode="sink", hmin=0.15)
+            if r:
+                shield = (r, hx)
+                break
+        if shield:
+            (x, y, z0, h), hx = shield
+            g = Geo()
+            h = h - 0.03
+            _heat_shield(g, m, x, y, z0, hx, h)
+            items.append("heat shield %.2f x %.2f" % (2 * hx, h))
+            stamp(g)
+    if fill and frontbay and layout in ("inline", "v"):
+        _bay_front(bay, m, items, stamp, tb, along_y, sf, axle, emn, emx, intake, battery)
+    elif fill and not aircooled and layout in ("v", "electric"):
+        _bay_rear(bay, m, items, stamp)
+    gb = ({0: "under the floor, out of sight", 1: "bell housing", 2: "short", 3: "full"}[lv] + " " + gearbox) if gearbox else "none"
+    print("ENGINE %s %s%s%s%s%s, %s, cover %s, real %.2f x %.2f x %.2f m%s, gearbox %s, sump at %.2f, offset (%.2f %.2f), "
+          "%d tris engine, %d tris in all" % (
+              layout, "%d" % n if layout in ("inline", "v", "flat") else "", " %+.0f deg" % slant if slant and layout == "inline" else "",
+              " turbo" if turbo else "", " " + intake if intake else "", " diesel" if diesel else "" + (" air-cooled" if aircooled else ""),
+              "longitudinal" if along_y else "transverse", m["cover"], sc * La, sc * Wb, sc * H,
+              "" if sc == 1.0 else " (scaled to %.2f to fit)" % sc, gb, dz, dx, dy, engine_tris, geo.tris() - t0))
+    print("BAY pit %.2f, %d x %d cells, everything in (%.2f %.2f %.2f)..(%.2f %.2f %.2f); %s" % (
+        bay.pit, bay.nx, bay.ny, emn.x, emn.y, emn.z, emx.x, emx.y, emx.z, ", ".join(items) if items else "nothing else"))
+    return out
+
+
+def _radiator(g, m, x, y, z0, hx, h, fdir, fans=True):
+    """Radiator across the front (its face toward fdir), end tanks, and (fans) the fan shroud with its fan(s) behind
+    it: 7 cm deep in all; without fans 4.8 cm (an engine along the car has its own fan on its belt)."""
+    zc = z0 + 0.5 * h
+    X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+    yc = y + fdir * (0.017 if fans else 0.0)          # core in front, shroud behind
+    g.slab((x, yc, zc), X, Y, (hx - 0.035, 0.014, 0.5 * h - 0.015), m["metal"], 0.004, 1)
+    for k in range(1, int(h / 0.05)):
+        g.slab((x, yc + fdir * 0.015, z0 + k * 0.05), X, Y, (hx - 0.045, 0.002, 0.004), m["head"], 0.0, 1)
+    for s in (-1, 1):
+        g.slab((x + s * (hx - 0.022), yc, zc), X, Y, (0.022, 0.018, 0.5 * h), m["plastic"], 0.008, 1)
+    g.cyl((x + hx - 0.022, yc, z0 + h - 0.012), (x + hx - 0.022, yc, z0 + h), 0.016, m["metal"], 10)
+    if not fans:
+        return
+    ys = y - fdir * 0.010
+    g.slab((x, ys, zc - 0.01), X, Y, (hx - 0.045, 0.008, 0.5 * h - 0.03), m["plastic"], 0.006, 1)
+    nf = 2 if hx > 0.30 else 1
+    rf = min(0.16, 0.5 * h - 0.05, (hx - 0.05) / nf - 0.01)
+    for k in range(nf):
+        fx = x + (0 if nf == 1 else (k - 0.5) * (hx - 0.05))
+        c0 = Vector((fx, ys - fdir * 0.008, zc - 0.01))
+        g.torus(c0 - fdir * Y * 0.004, Y, rf + 0.008, 0.010, m["plastic"], 20, 6)
+        g.cyl(c0, c0 - fdir * Y * 0.016, 0.045, m["metal"], 12)
+        for b in range(5):
+            t = 2 * math.pi * b / 5 + 0.3
+            d = Vector((math.cos(t), 0, math.sin(t)))
+            g.slab(c0 - fdir * Y * 0.008 + d * (0.5 * rf + 0.02), d, Y, (0.5 * rf - 0.025, 0.007, 0.004), m["plastic"], 0.0, 1)
+
+
+def _heat_shield(g, m, x, y, z0, hx, h):
+    """A ribbed heat shield standing against the firewall or bulkhead."""
+    X, Y = Vector((1, 0, 0)), Vector((0, 1, 0))
+    g.slab((x, y, z0 + 0.5 * h), X, Y, (hx, 0.005, 0.5 * h), m["metal"], 0.003, 1)
+    nr = max(2, int(h / 0.07))
+    for k in range(1, nr):
+        g.slab((x, y, z0 + k * h / nr), X, Y, (hx - 0.02, 0.009, 0.006), m["bright"], 0.003, 1)
+
+
+def _tank(m, spot, cap, stamp):
+    x, y, z0, h = spot
+    g = Geo()
+    X, Y = Vector((1, 0, 0)), Vector((0, 1, 0))
+    hx = 0.065 if cap == "capblue" else 0.075
+    hy = 0.085 if cap == "capblue" else 0.05
+    hz = 0.5 * (h - 0.026)
+    g.slab((x, y, z0 + hz), X, Y, (hx, hy, hz), m["tank"], min(0.025, 0.45 * min(hx, hy)), 2)
+    g.cyl((x, y, z0 + 2 * hz - 0.004), (x, y, z0 + 2 * hz + 0.024), 0.026, m[cap], 10)
+    stamp(g, cut=False)
+
+
+def _bay_front(bay, m, items, stamp, tb, along_y, sf, axle, emn, emx, intake, battery):
+    """The front bay's parts round the engine, each where a real one is and only where it fits."""
+    import numpy as np
+    X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+    yf, yb = bay.y0, bay.y0 + bay.ny * bay.step         # the bay's front and back
+    gb_side = -sf if not along_y else 1                 # the gearbox's side (transverse: the end away from the belt)
+
+    def corner(sx, yy):
+        return lambda Xa, Ya: np.abs(Xa - sx * 1.0) + 1.2 * np.abs(Ya - yy)
+
+    # strut towers over the front wheels
+    if axle is not None:
+        for sx in (1, -1):
+            r = bay.spot(0.085, 0.085, None, lambda Xa, Ya, sx=sx: -sx * Xa + 2.0 * np.abs(Ya - axle), hmin=0.06, flat=0.05)
+            if r and sx * r[0] > 0.35 and abs(r[1] - axle) < 0.25:
+                x, y, z0, h = r
+                g = Geo()
+                ht = h - 0.01
+                g.cyl((x, y, z0), (x, y, z0 + ht - 0.02), 0.080, m["bay"], 16)
+                g.cyl((x, y, z0 + ht - 0.02), (x, y, z0 + ht), 0.075, m["bay"], 16, r1=0.068)
+                g.cyl((x, y, z0 + ht - 0.002), (x, y, z0 + ht + 0.006), 0.030, m["metal"], 10)
+                g.cyl((x, y, z0 + ht + 0.006), (x, y, z0 + ht + 0.020), 0.010, m["bright"], 8)
+                for b in range(3):
+                    t = 2 * math.pi * b / 3 + 0.5
+                    p = Vector((x + 0.052 * math.cos(t), y + 0.052 * math.sin(t), z0 + ht - 0.004))
+                    g.cyl(p, p + Z * 0.012, 0.009, m["metal"], 6)
+                items.append("strut tower")
+                stamp(g, cut=False)
+    # battery (0.25 x 0.17 x 0.19) in a front corner, over the gearbox's side when the engine is across
+    bat = None
+    if battery:
+        for sx in (gb_side, -gb_side):
+            bat = bay.spot(0.09, 0.13, 0.215, corner(sx, yf), flat=0.05)
+            if bat:
+                break
+        if bat:
+            x, y, z0, h = bat
+            g = Geo()
+            g.slab((x, y, z0 + 0.007), X, Y, (0.092, 0.132, 0.007), m["metal"], 0.003, 1)          # tray
+            g.slab((x, y, z0 + 0.014 + 0.095), X, Y, (0.085, 0.125, 0.095), m["battery"], 0.008, 2)
+            zt = z0 + 0.014 + 0.19
+            for k, cm in ((-1, m["capred"]), (1, m["plastic"])):
+                p = Vector((x - 0.05 * float(np.sign(x)), y + k * 0.085, zt))
+                g.cyl(p - Z * 0.004, p + Z * 0.020, 0.016, cm, 8)
+            g.slab((x + 0.02 * float(np.sign(x)), y, zt + 0.006), X, Y, (0.012, 0.11, 0.004), m["metal"], 0.002, 1)   # hold-down bar
+            items.append("battery")
+            stamp(g, cut=False)
+    # fuse box beside the battery
+    if bat:
+        fuse = bay.spot(0.06, 0.08, 0.085, lambda Xa, Ya: np.hypot(Xa - bat[0], Ya - bat[1]), flat=0.05)
+        if fuse:
+            x, y, z0, h = fuse
+            g = Geo()
+            g.slab((x, y, z0 + 0.035), X, Y, (0.055, 0.075, 0.035), m["plastic"], 0.006, 1)
+            g.slab((x, y, z0 + 0.077), X, Y, (0.058, 0.078, 0.008), m["plastic"], 0.006, 1)
+            items.append("fuse box")
+            stamp(g, cut=False)
+    # air box and its duct to the throttle
+    if tb is not None and intake != "cleaner":
+        abx = bay.spot(0.11, 0.16, 0.15, corner(float(np.sign(tb.x)) or -gb_side, yf), flat=0.05)
+        if abx:
+            x, y, z0, h = abx
+            g = Geo()
+            g.slab((x, y, z0 + 0.045), X, Y, (0.10, 0.15, 0.045), m["plastic"], 0.02, 2)
+            g.slab((x, y, z0 + 0.10), X, Y, (0.10, 0.15, 0.05), m["plastic"], 0.02, 2)
+            g.slab((x, y, z0 + 0.092), X, Y, (0.106, 0.156, 0.006), m["metal"], 0.004, 1)
+            o = Vector((x + 0.04 * float(np.sign(tb.x - x)), y + 0.06 * float(np.sign(tb.y - y)), z0 + 0.15))
+            mid = Vector((0.5 * (o.x + tb.x), 0.5 * (o.y + tb.y), max(o.z, tb.z) + 0.03))
+            g.tube([o - Z * 0.02, o + Z * 0.02, mid, tb], 0.034, m["hose"], 8)
+            items.append("air box")
+            stamp(g, cut=False)
+    # brake booster and master cylinder on the firewall, the driver's side (+X)
+    bst = bay.spot(0.12, 0.15, 0.25, lambda Xa, Ya: np.abs(Xa - 0.36) * 2.0 - Ya * 4.0, mode="hang")
+    if bst:
+        x, y, z0, h = bst
+        g = Geo()
+        r = 0.115
+        zc = z0 + r + 0.005
+        yb_ = y + 0.15
+        g.cyl((x, yb_ - 0.005, zc), (x, yb_ - 0.13, zc), r, m["plastic"], 18)
+        g.torus(Vector((x, yb_ - 0.067, zc)), Y, r, 0.008, m["plastic"], 18, 5)
+        g.cyl((x, yb_ - 0.13, zc), (x, yb_ - 0.29, zc), 0.032, m["metal"], 10)
+        g.slab((x, yb_ - 0.21, zc + 0.032 + 0.03), X, Y, (0.035, 0.05, 0.03), m["tank"], 0.01, 1)
+        g.cyl((x, yb_ - 0.21, zc + 0.088), (x, yb_ - 0.21, zc + 0.11), 0.02, m["capyellow"], 10)
+        for k in (-1, 1):
+            g.tube([Vector((x + k * 0.015, yb_ - 0.27, zc - 0.02)), Vector((x + k * 0.03, yb_ - 0.29, zc - 0.07)),
+                    Vector((x + k * 0.05, yb_ - 0.29, zc - 0.16))], 0.0045, m["bright"], 4)
+        items.append("brake booster")
+        stamp(g, cut=True)
+    # washer tank in the other front corner, coolant tank by the right strut tower
+    side_b = -gb_side if not bat else (-1 if bat[0] > 0 else 1)
+    w = bay.spot(0.07, 0.09, 0.20, corner(side_b, yf), flat=0.05)
+    if w:
+        _tank(m, w, "capblue", stamp)
+        items.append("washer tank")
+    c = bay.spot(0.08, 0.055, 0.14, lambda Xa, Ya: np.abs(Xa + 0.5) + np.abs(Ya - (axle if axle is not None else 0.5 * (yf + yb))), flat=0.05)
+    if c:
+        _tank(m, c, "capyellow", stamp)
+        items.append("coolant tank")
+    # wiring loom from the battery back along the fender to the firewall and across to the engine
+    if bat:
+        x, y, z0, h = bat
+        zl = z0 + 0.03
+        p_end = Vector((0.5 * (emn.x + emx.x), min(emx.y, bay.ylim[1]) - 0.02, zl + 0.04))
+        pts = [Vector((x, y + 0.135, zl + 0.15)), Vector((x, y + 0.20, zl + 0.05)), Vector((0.6 * x + 0.4 * p_end.x, 0.5 * (y + 0.2 + p_end.y), zl + 0.05)), p_end]
+        W = np.array([[p.x, p.y, p.z] for p in pts])
+        sm = np.array([W[k] + (W[k + 1] - W[k]) * t for k in range(len(W) - 1) for t in np.linspace(0.15, 0.85, 5)])
+        if bay.bad(sm, np.zeros((0, 2), int), gap=0.0, cut=False) == 0:
+            g = Geo()
+            g.tube(pts, 0.012, m["hose"], 6)
+            items.append("loom")
+            stamp(g, cut=False, occ=False)
+
+
+def _bay_rear(bay, m, items, stamp):
+    """A water-cooled rear or mid engine's bay: its coolant tank where it fits."""
+    import numpy as np
+    c = bay.spot(0.08, 0.055, 0.14, lambda Xa, Ya: -np.abs(Xa) + 0.5 * Ya, flat=0.05)
+    if c:
+        _tank(m, c, "capyellow", stamp)
+        items.append("coolant tank")

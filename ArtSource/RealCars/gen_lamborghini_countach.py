@@ -526,12 +526,6 @@ cp.side_pair(Lg, "body_panel_mirror", body)
 cp.wiper(d, SG, (0.06, Y_COWL + 0.050), (-0.30, sh.ycr(0, 0.30) + 0.110), blade=0.56)
 d.to_object("body_details", body)
 
-# behind the cabin under the cover: the V12 lying along the car, its gearbox ahead of it, belts at the back
-eg = Geo()
-xe, ye0, ye1 = 0.38, Y_BAY0 + 0.02, Y_BAY1 - 0.03
-ztop = min(sh.top.z(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="v", n=12, along_y=True, bank=60.0, front=1, intake="trumpets", ignition="leads", cover="red")
-eg.to_object("body_engine", body)
 
 ZFL = 0.25
 Y_TUB = AXF + FRONT[-1][0] + 0.020
@@ -603,6 +597,12 @@ def dial(Wd, dish):
 
 
 cw.add_wheels(root, dial(W_F, 0.022), dial(W_R, 0.080), TF, TR, AXF, AXR)
+
+# behind the cabin under the cover: the V12 lying along the car, its gearbox ahead of it, belts at the back
+eg = Geo()
+cp.engine(eg, (-0.60, Y_BAY0 - 0.15, Z_BAY), (0.60, Y_BAY1 + 0.15, 3.0), layout="v", n=12, along_y=True, bank=60.0, front=1, intake="trumpets",
+          ignition="leads", cover="red", lid=PO["body_panel_boot"], seat="front", sump=0.14)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=("grille", "bumper_front", "bumper_rear", "bonnet", "boot", "door_L", "door_R",
                                          "mirror_L", "mirror_R", "headlamp_L", "headlamp_R"))

@@ -358,15 +358,6 @@ for x in (0.40, 0.53, 0.66):
                  (sx * x - 0.004, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.008)
 u_.to_object("body_under", body)
 
-# under the engine cover: a V10 lying along the car behind the cockpit, its gearbox behind it
-eg = Geo()
-xe, ye0, ye1 = 0.13, 0.32, 1.00
-ztop = min(t_top(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(max(ye0, Y_EC), ye1, 9)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="v", n=10, bank=72.0, along_y=True, front=-1, intake="trumpets", cover="silver")
-zg = min(t_top(x, y) for x in (-0.09, 0.0, 0.09) for y in np.linspace(1.00, 1.66, 7)) - 0.060
-eg.rbox((-0.085, 1.00, Z_BAY), (0.085, 1.66, zg), "EngineMetal", 0.02, 1)
-eg.cyl((0.0, 1.66, Z_BAY + 0.06), (0.0, 1.72, Z_BAY + 0.06), 0.035, "EngineMetal", 10)
-eg.to_object("body_engine", body)
 
 RIM = 0.205
 
@@ -385,5 +376,11 @@ cw.add_wheels(root, wheel(WF_), wheel(WRR), TF, TR, AXF, AXR)
 
 # the game takes a node of this name for the hood view (no bonnet to measure on)
 cp.empty("HoodCamera", root).location = (0.0, 0.40, 1.04)
+
+# under the engine cover: a V10 lying along the car behind the cockpit, its gearbox behind it
+eg = Geo()
+cp.engine(eg, (-0.70, 0.30, Z_BAY), (0.70, 1.90, 3.0), layout="v", n=10, bank=72.0, along_y=True, front=-1, intake="trumpets", cover="silver",
+          lid=PO["body_panel_boot"], seat="front", sump=0.08)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=("bumper_front", "bumper_rear", "bonnet", "boot", "mirror_L", "mirror_R", "headlamp_L", "headlamp_R"))

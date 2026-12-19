@@ -389,15 +389,6 @@ for yc in (-AX, AX):
     rim = [side.P(uy(yc) + RA * math.cos(math.radians(a)), WR + RA * math.sin(math.radians(a)), -0.010) for a in lin(-30.0, 210.0, 41)]
     wells.append((rim, (yc, WR)))
 sh.underside(ul, wells, 0.50, 0.36)
-# under the bonnet: a longitudinal inline four, its radiator before it
-eg = Geo()
-xe, ye0, ye1 = 0.27, -1.40, -0.98
-ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="inline", n=4, along_y=True, slant=8.0, front=-1, intake="cleaner", cover="black", radiator=(0.18, ye0 + 0.02, ztop - 0.10))
-zr = min(t_low(x, Y_BAY0 + 0.02) for x in np.linspace(-0.40, 0.40, 5)) - 0.070
-eg.rbox((-0.40, Y_BAY0 + 0.005, Z_BAY + 0.02), (0.40, Y_BAY0 + 0.045, zr), "EngineMetal", 0.01, 1)
-eg.tube([(0.20, Y_BAY0 + 0.045, zr - 0.05), (0.18, ye0 + 0.02, ztop - 0.10)], 0.022, "Hose", 6)
-eg.to_object("body_engine", body)
 
 u_ = Geo()
 u_.both(ul)
@@ -429,5 +420,11 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=48, tyre=dict(grooves=2, groove_w=0.016, gr
                    dict(kind="cap", r=0.050, a=af - 0.012, h=0.030, mat="Chrome"),
                    dict(kind="lugs", n=5, r=0.066, a=af - 0.014, mat="RimShade")])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, -AX, AX)
+
+# under the bonnet: a longitudinal inline four, its radiator before it
+eg = Geo()
+cp.engine(eg, (-0.90, Y_BAY0 - 0.35, Z_BAY), (0.90, Y_BAY1 + 0.10, 3.0), layout="inline", n=4, along_y=True, slant=8.0, front=-1, intake="cleaner",
+          cover="black", lid=PO["body_panel_bonnet"], axle=-AX, sump=0.30)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=cp.PANELS)

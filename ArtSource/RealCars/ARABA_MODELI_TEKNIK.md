@@ -532,7 +532,19 @@ Betikte nasıl işaretlenir:
 - **Üçgen tasarrufu:** panelin arka yüzü ve gövdedeki kopya `limit` derecesinden (öntanım 30) düz yerlerde birleşir;
   ağız duvarının dibi en çok 20 cm'de ya da 15 derecelik dönüşte bir köşe tutar. Bütçe sıkışırsa düz kapılara
   `limit=40` verilir.
-- **Motor:** `cp.engine(geo, alt köşe, üst köşe, layout=...)` motor bölmesine bir motor koyar (1500–3500 üçgen).
+- **Motor:** `cp.engine(geo, alt köşe, üst köşe, layout=..., lid=PO["body_panel_bonnet"], axle=...)` motor bölmesine
+  gerçek boyutta bir motor ve şanzıman koyar (bölmeyle birlikte 2000–5000 üçgen). Boyut kutudan değil, motor türünden
+  gelir (`engine_size`): sıra motor silindir başına 9–11 cm, V8 0,80 × 0,72, V12 0,92 m, boxer 0,85 geniş, 126'nın
+  ikizi 0,50. Şanzıman: enine motorda sürücü tarafında (+X), boyuna motorda arkada (tünele iner), arka ve orta motorda
+  transaxle. Kutu (`alt köşe`, `üst köşe`) bölmenin tamamıdır; alt z bölme tabanıdır: motor oradan kesilir, altı
+  görünmeden aşağı iner. `lid` verilirse bölme kapağın altından ışınla ölçülür, her şey kapağın 3,5 cm altında, teker,
+  çamurluk, far ve kabinin dışında kalır. Önce `sump` yüksekliği denenir, sonra motor 3 cm adımlarla iner, en son
+  küçültülür; `ENGINE` satırı gerçek ölçüyü ve küçültmeyi (`scaled to`) yazar, `BAY` satırı konan parçaları. Bölme
+  hiçbir gerçek motoru almıyorsa `fallback=(alt, üst)` eski davranışla kutuyu dolduran motor çizer (126p).
+  `fill=True` ön bölmeyi doldurur: radyatör ve fan kovanı, amortisör kuleleri, akü, sigorta kutusu, hava kutusu ve
+  borusu, fren servosu, cam suyu ve su depoları, kablo demeti, ısı kalkanı. `radiator="thin"` fansız ince radyatör,
+  `False` hiç. Motor bloğu `cp.finish`'ten hemen önce kurulur (bölme ölçülürken çamurluk astarı ve tekerler hazır
+  olsun). `check()` motorun başka bir nesneyi kesmediğini ve kapağa 2 cm'den yaklaşmadığını denetler (`ENGINECHECK`).
   Kapak kopunca oyun mesafesinden okunmalı: silindirler sayılır (bobin ya da buji kabloları, emme kolları, egzoz
   manifoldu borusu her silindire bir tane), metaller orta tonda, külbütör kapağı renkli. Biçimler:
   - `inline`: tek kapak, yağ kapağı; `v`: iki sıra, iki kapak, vadide plenum; `intake="cleaner"` yuvarlak parlak hava
@@ -542,12 +554,10 @@ Betikte nasıl işaretlenir:
   - `electric`: kaburgalı motor gövdesi, invertör kutusu, kalın turuncu kablolar, soğutma hortumları; `heart`: organik
     (malzemesi `mats` ile).
   - `diesel`: dökme demir blok, enjektörler ve boruları; `turbo`: salyangoz ve intercooler borusu.
-  - Öndeki motorda kayış ucu (krank kasnağı, kayış, alternatör), `radiator=(x, y, z)` ile radyatöre üst ve alt hortum;
-    bölmenin boş köşelerinde akü, beyaz su ve cam suyu depoları, hava kutusu (ya da fren servosu).
+  - Öndeki motorda kayış ucu (krank kasnağı, kayış, alternatör) ve radyatöre üst ve alt hortum.
 
   `cover=` kapak rengini verir (`"red"`, `"blue"`, `"silver"`, `"black"`, `"orange"`, malzeme adı ya da renk). Yazı,
-  logo, rozet konmaz. Motor kutunun içinde kalır, üstü kapağın arka yüzünün 3–4 cm altındadır; taşan yan içeri
-  çekilir ve `ENGINE` satırına yazılır (`inside its box` olmalı). Motor `body_engine` nesnesidir, panel değildir.
+  logo, rozet konmaz. Motor `body_engine` nesnesidir, panel değildir.
 - **Far ünitesi:** `hl.Unit(..., panel="body_panel_headlamp_{s}")`; gövdeye ünitenin yerine koyu bir çanak için
   `HL.cavity(skin)` (`sh.build`'den sonra, `sh.finish`'ten önce). Bagaj kapağındaki stop ünitesi
   `tl.Unit(..., panel="body_panel_boot_lamps")` ile kapakla birlikte kopar.

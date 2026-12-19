@@ -514,12 +514,6 @@ for sx in (1, -1):
 cp.merge_into(PO["body_panel_boot"], bi)
 bi.bm.free()
 
-# under the rear cover: a transverse electric motor on the rear axle, its inverter and orange cables
-eg = Geo()
-xe, ye0, ye1 = 0.40, 1.05, 1.60
-ztop = min(min(sh.top.z(x, y) - 0.075 for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)), zc - 0.107) - 0.040
-cp.engine(eg, (-xe, ye0, 0.25), (xe, ye1, ztop), layout="electric", cover="blue")
-eg.to_object("body_engine", body)
 cow = list(reversed(sh.creases[0]))
 
 
@@ -583,6 +577,11 @@ def aero(Wd, dish):
 
 
 cw.add_wheels(root, aero(WF_, 0.012), aero(WRR, 0.018), TF, TR, AXF, AXR)
+
+# under the rear cover: a transverse electric motor on the rear axle, its inverter and orange cables
+eg = Geo()
+cp.engine(eg, (-0.70, 0.80, 0.25), (0.70, 2.00, 3.0), layout="electric", cover="blue", lid=PO["body_panel_boot"], seat="axle", axle=AXR, sump=0.12)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=("bumper_front", "bumper_rear", "bonnet", "boot", "door_L", "door_R", "mirror_L", "mirror_R", "headlamp_L",
                                          "headlamp_R"))

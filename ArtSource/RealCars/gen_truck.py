@@ -586,15 +586,6 @@ sh.underside(ul, wells, 0.50, 0.41)
 for ye, s_ in ((AXF - ARX, -1), (AXF + ARX, 1), (AXR - ARX, -1), (AXR + ARX, 1)):
     z = ZB(ye) + 0.004
     ul.poly([(0.490, ye, z), (0.862, ye, z), (0.862, ye + s_ * 0.090, z), (0.490, ye + s_ * 0.090, z)], "Underbody", (0, 0, -1))
-# under the bonnet: a longitudinal turbo-diesel V8, its radiator before it
-eg = Geo()
-xe, ye0, ye1 = 0.38, -2.16, -1.32
-ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="v", n=8, bank=90.0, along_y=True, front=-1, turbo=True, diesel=True, cover="black", radiator=(0.22, ye0 + 0.02, ztop - 0.14))
-zr = min(t_low(x, -2.26) for x in np.linspace(-0.44, 0.44, 5)) - 0.070
-eg.rbox((-0.44, -2.29, Z_BAY + 0.02), (0.44, -2.24, zr), "EngineMetal", 0.01, 1)
-eg.tube([(0.30, -2.24, zr - 0.06), (0.28, -2.18, zr - 0.10), (0.22, ye0 + 0.02, ztop - 0.14)], 0.026, "Hose", 6)
-eg.to_object("body_engine", body)
 
 u_ = Geo()
 u_.both(ul)
@@ -634,5 +625,11 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=40, tyre=dict(grooves=3, groove_w=0.016, gr
                    dict(kind="cap", r=0.054, a=af - 0.014, h=0.028, mat="Chrome"),
                    dict(kind="lugs", n=6, r=0.072, a=af - 0.016, mat="RimShade", phase=30.0)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, AXF, AXR)
+
+# under the bonnet: a longitudinal turbo-diesel V8, its radiator before it
+eg = Geo()
+cp.engine(eg, (-0.90, Y_BAY0 - 0.20, Z_BAY), (0.90, Y_BAY1 + 0.10, 3.0), layout="v", n=8, bank=90.0, along_y=True, front=-1, turbo=True, diesel=True,
+          cover="black", lid=PO["body_panel_bonnet"], axle=AXF, sump=0.40)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=cp.PANELS4)

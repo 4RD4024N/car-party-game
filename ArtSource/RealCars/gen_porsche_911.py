@@ -601,15 +601,6 @@ cp.wiper(d, SG, (0.30, sh.ycr(0, 0.30) + 0.012), (-0.02, sh.ycr(0, 0.02) + 0.090
 cp.wiper(d, SG, (-0.12, sh.ycr(0, 0.12) + 0.012), (-0.42, sh.ycr(0, 0.42) + 0.100), blade=0.42)
 d.to_object("body_details", body)
 
-# under the rear lid: the air-cooled flat six, its big upright fan; under the front lid: the spare wheel in the luggage tub
-eg = Geo()
-xe, ye0, ye1 = 0.40, Y_BAY0 + 0.02, Y_BAY1 - 0.06
-ztop = min(sh.top.z(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="flat", n=6, along_y=True, aircooled=True, front=1, cover="black")
-yw = 0.5 * (Y_TRUNK0 + Y_TRUNK1)
-eg.cyl((0.0, yw, Z_TRUNK), (0.0, yw, Z_TRUNK + 0.13), 0.27, "Hose", 20)
-eg.cyl((0.0, yw, Z_TRUNK + 0.13), (0.0, yw, Z_TRUNK + 0.135), 0.17, "EngineMetal", 16)
-eg.to_object("body_engine", body)
 
 ZFL = 0.26
 
@@ -682,5 +673,14 @@ def cup(Wd, dish):
 
 
 cw.add_wheels(root, cup(W_F, 0.016), cup(W_R, 0.040), TF, TR, AXF, AXR)
+
+# under the rear lid: the air-cooled flat six, its big upright fan; under the front lid: the spare wheel in the luggage tub
+eg = Geo()
+cp.engine(eg, (-0.70, Y_BAY0 - 0.15, Z_BAY + 0.025), (0.70, Y_BAY1 + 0.30, 3.0), layout="flat", n=6, along_y=True, aircooled=True, front=1, cover="black",
+          lid=PO["body_panel_boot"], seat="rear", sump=0.20)
+yw = 0.5 * (Y_TRUNK0 + Y_TRUNK1)
+eg.cyl((0.0, yw, Z_TRUNK), (0.0, yw, Z_TRUNK + 0.13), 0.27, "Hose", 20)
+eg.cyl((0.0, yw, Z_TRUNK + 0.13), (0.0, yw, Z_TRUNK + 0.135), 0.17, "EngineMetal", 16)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=("bumper_front", "bumper_rear", "bonnet", "boot", "door_L", "door_R", "mirror_L", "mirror_R", "headlamp_L", "headlamp_R"))

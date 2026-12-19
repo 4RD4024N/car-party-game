@@ -602,15 +602,6 @@ u_.cyl((0.0, 2.050, 0.226), (0.0, 2.050, 0.312), 0.335, "Tire", 24)
 u_.cyl((0.0, 2.050, 0.220), (0.0, 2.050, 0.240), 0.190, "RimDark", 16)
 u_.to_object("body_under", body)
 
-# under the bonnet: a longitudinal V8, its radiator in front
-eg = Geo()
-xe, ye0, ye1 = 0.38, -2.06, -1.22
-ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 9)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="v", n=8, along_y=True, bank=90.0, front=-1, cover="blue", radiator=(0.20, -2.08, ztop - 0.10))
-zr_ = min(t_low(x, -2.22) for x in np.linspace(-0.46, 0.46, 5)) - 0.060
-eg.rbox((-0.46, -2.25, Z_BAY + 0.02), (0.46, -2.20, zr_), "EngineMetal", 0.01, 1)
-eg.tube([(0.32, -2.20, zr_ - 0.06), (0.30, -2.16, ztop - 0.10), (0.20, -2.08, ztop - 0.10)], 0.026, "Hose", 6)
-eg.to_object("body_engine", body)
 # the exhaust and engine boxes stay above the body's lower edge (seen from the side they read as a loose block)
 cp.tuck_under(body, (AXF, AXR), ARX, keep=[(X_PIPE, Y_PIPE - 0.19, Z_PIPE)])
 
@@ -626,5 +617,11 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=40, rim_mat="Rim", barrel_mat="RimShade",
                    dict(kind="cap", r=0.040, a=af - 0.042, h=0.010, mat="RimDark", shape="flat"),
                    dict(kind="lugs", n=6, r=0.060, a=af - 0.044, mat="Rim", size=0.008, h=0.011, phase=60.0)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, AXF, AXR)
+
+# under the bonnet: a longitudinal V8, its radiator in front
+eg = Geo()
+cp.engine(eg, (-0.95, Y_BAY0 - 0.10, Z_BAY), (0.95, Y_BAY1 + 0.20, 3.0), layout="v", n=8, along_y=True, bank=90.0, front=-1, cover="blue",
+          lid=PO["body_panel_bonnet"], axle=AXF, sump=0.30)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=cp.PANELS4)

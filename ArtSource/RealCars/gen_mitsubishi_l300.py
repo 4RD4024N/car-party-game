@@ -371,10 +371,6 @@ for yc in (-AX, AX):
     rim = [side.P(uy(yc) + RA * math.cos(math.radians(a)), WR + RA * math.sin(math.radians(a)), -0.005) for a in lin(-25.0, 205.0, 41)]
     wells.append((rim, (yc, WR)))
 sh.underside(ul, wells, 0.48, 0.42)
-# under the cab: a longitudinal four-cylinder diesel inside the seats' box (its sump shows under the floor)
-eg = Geo()
-cp.engine(eg, (-0.26, -1.42, 0.42), (0.26, -0.84, 0.80), layout="inline", n=4, along_y=True, slant=-15.0, front=-1, diesel=True, cover="black")
-eg.to_object("body_engine", body)
 
 u_ = Geo()
 u_.both(ul)
@@ -405,5 +401,11 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=40, tyre=dict(grooves=4, groove_w=0.009, bu
                    dict(kind="cap", r=0.046, a=af - 0.010, h=0.020, mat="Chrome"),
                    dict(kind="lugs", n=5, r=0.060, a=af - 0.012, mat="RimShade", phase=54.0)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, -AX, AX)
+
+# under the cab: a longitudinal four-cylinder diesel in the seats' box, cut at the cab floor (z 0.56), the rest below it
+eg = Geo()
+cp.engine(eg, (-0.26, -1.42, 0.565), (0.26, -0.84, 0.80), layout="inline", n=4, along_y=True, slant=-15.0, front=-1, diesel=True,
+          cover="black", radiator=False, fill=False, sump=0.27, show=0.20)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=[p for p in cp.PANELS if p != "bonnet"] + ["rdoor_R"])

@@ -346,12 +346,6 @@ for yc in (-AX, AX):
     rim = [side.P(uy(yc) + RA * math.cos(math.radians(a)), WR + RA * math.sin(math.radians(a)), -0.010) for a in lin(-12.0, 192.0, 37)]
     wells.append(([p for p in rim if p.z > ZBOT(p.y) + 0.004], (yc, WR)))
 sh.underside(ul, wells, 0.40, 0.20)
-# under the engine lid: the air-cooled twin, its fan housing on the right
-eg = Geo()
-xe, ye0, ye1 = 0.30, Y_BAY0 + 0.01, 1.36
-ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="twin", n=2, front=-1, aircooled=True, cover="black")
-eg.to_object("body_engine", body)
 
 u_ = Geo()
 u_.both(ul)
@@ -377,5 +371,14 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=36, lip=0.011, barrel_drop=0.022, tyre=dict
                    dict(kind="cap", r=0.040, a=af - 0.010, h=0.018, mat="Chrome"),
                    dict(kind="lugs", n=4, r=0.052, a=af - 0.012, mat="RimShade", size=0.008, h=0.010, phase=45.0)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, -AX, AX)
+
+# under the engine lid: the air-cooled twin, its fan housing on the right
+eg = Geo()
+xe, ye0, ye1 = 0.30, 1.258, 1.37       # behind the bay's front wall (y 1.24), over the chassis rails and exhaust (z 0.34)
+ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
+_fb = ((-xe, ye0, 0.345), (xe, ye1, ztop))      # the 126's bay is 12 cm deep: no real twin fits, it fills this box
+cp.engine(eg, (-0.60, Y_BAY0 - 0.10, Z_BAY), (0.60, Y_BAY1 + 0.20, 3.0), layout="twin", n=2, front=-1, aircooled=True, cover="black",
+          lid=PO["body_panel_boot"], seat="rear", sump=0.14, gearbox=None, fallback=_fb)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=[p for p in cp.PANELS if p != "grille"])

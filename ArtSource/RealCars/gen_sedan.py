@@ -579,15 +579,6 @@ cp.wiper(d, SG, (0.52, sh.ycr(0, 0.52) + 0.020), (0.17, sh.ycr(0, 0.17) + 0.085)
 cp.wiper(d, SG, (-0.10, sh.ycr(0, 0.10) + 0.020), (-0.45, sh.ycr(0, 0.45) + 0.085), blade=0.44)
 d.to_object("body_details", body)
 
-# under the bonnet: a transverse inline four behind its radiator
-eg = Geo()
-xe, ye0, ye1 = 0.36, -2.02, -1.46
-ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="inline", n=4, slant=-12.0, front=1, intake="box", cover="blue", radiator=(0.24, -1.98, ztop - 0.12))
-zr = min(t_low(x, -2.14) for x in np.linspace(-0.44, 0.44, 5)) - 0.060
-eg.rbox((-0.44, -2.17, Z_BAY + 0.02), (0.44, -2.12, zr), "EngineMetal", 0.01, 1)
-eg.tube([(0.30, -2.12, zr - 0.06), (0.30, -2.06, zr - 0.08), (0.24, -1.98, ztop - 0.12)], 0.022, "Hose", 6)
-eg.to_object("body_engine", body)
 
 X_WELL = 0.600
 XN = X_WELL - 0.012
@@ -708,5 +699,11 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=40, rim_mat="Rim", barrel_mat="RimShade", t
                    dict(kind="cap", r=0.031, a=af - 0.036, h=0.008, mat="RimShade", shape="flat"),
                    dict(kind="lugs", n=5, r=0.050, a=af - 0.038, mat="RimShade", size=0.008, h=0.010, phase=54.0)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, AXF, AXR)
+
+# under the bonnet: a transverse inline four, its gearbox on the left, in a full bay (radiator, struts, battery ...)
+eg = Geo()
+cp.engine(eg, (-0.80, -2.26, Z_BAY), (0.80, -1.02, 1.20), layout="inline", n=4, slant=-12.0, front=-1, intake="box", cover="blue",
+          lid=PO["body_panel_bonnet"], axle=AXF)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=cp.PANELS4)

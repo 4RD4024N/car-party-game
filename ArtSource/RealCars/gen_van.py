@@ -552,15 +552,6 @@ def well(uc, yc, n=41):
     return [side.P(uc + RA * math.cos(math.radians(a)), WR + RA * math.sin(math.radians(a)), LIP) for a in lin(ang(1), 180.0 - ang(-1), n)], (yc, WR)
 
 
-# under the bonnet: a transverse four-cylinder turbo-diesel, its radiator before it
-eg = Geo()
-xe, ye0, ye1 = 0.36, -2.24, -1.94
-ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
-cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="inline", n=4, slant=-10.0, front=1, turbo=True, diesel=True, cover="black", radiator=(0.26, ye0 + 0.02, ztop - 0.10))
-zr = min(t_low(x, Y_BAY0 + 0.02) for x in np.linspace(-0.42, 0.42, 5)) - 0.070
-eg.rbox((-0.42, Y_BAY0 + 0.005, Z_BAY + 0.02), (0.42, Y_BAY0 + 0.045, zr), "EngineMetal", 0.01, 1)
-eg.tube([(0.30, Y_BAY0 + 0.045, zr - 0.06), (0.26, ye0 + 0.02, ztop - 0.10)], 0.024, "Hose", 6)
-eg.to_object("body_engine", body)
 
 ul = Geo()
 sh.underside(ul, [well(uAF, AXF), well(uAR, AXR)], 0.48, 0.345)
@@ -595,5 +586,11 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=36, rim_mat="Steel", barrel_mat="RimShade",
                         th=0.007, mat="Steel", wall="RimDark", N=40, holes=dict(n=10, shape="round", r=0.148, d=0.030, seg=10)),
                    dict(kind="cap", r=0.097, a=af - 0.004, h=0.016, mat="Cover", shape="flat")])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, AXF, AXR)
+
+# under the bonnet: a transverse four-cylinder turbo-diesel, its radiator before it
+eg = Geo()
+cp.engine(eg, (-0.95, Y_BAY0 - 0.10, Z_BAY), (0.95, Y_BAY1 + 0.25, 3.0), layout="inline", n=4, slant=-10.0, front=-1, turbo=True, diesel=True,
+          cover="black", lid=PO["body_panel_bonnet"], axle=AXF, sump=0.30, radiator="thin", show=0.25)
+eg.to_object("body_engine", body)
 
 cp.finish(root, rig, NAME, OUT, panels=cp.PANELS + ("rdoor_R",))
