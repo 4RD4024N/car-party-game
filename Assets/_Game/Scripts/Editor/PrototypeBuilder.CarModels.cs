@@ -36,6 +36,7 @@ namespace CarParty.EditorTools
             ("lamborghini-countach", "Countach"),
             ("lancia-delta-integrale", "Delta Integrale"),
             ("mitsubishi-l300", "L300"),
+            ("porsche-911", "911"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -274,6 +275,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 1f,
                 engineRecording = "diesel",
                 turnHelp = 0.85f, turnRate = 0.85f, steerQuickness = 0.7f, rearTyres = 1.07f,
+            },
+            "porsche-911" => new CarTuning
+            {
+                summary = "Arkadan motorlu boksör altılı, arkadan itişli; hafif ve çevik, kalkışta yapışır. Virajda gaz kesilince kuyruk döner.",
+                launchPull = 0.75f, driveGrip = 1.42f, dragScale = 1.25f, zeroToHundred = 4.83f,
+                topSpeedKmh = 166f, skidpadKmh = 93.5f,
+                massScale = 0.95f, powerScale = 1.22f, gripScale = 1.03f, steerScale = 1.12f,
+                suspensionScale = 1.1f, centerOfMassOffset = -0.03f, frontDriveShare = 0f, topSpeedScale = 1.06f,
+                boostScale = 0.85f, handbrakeScale = 1.15f, downforceScale = 0.9f, gearCount = 5, shiftTime = 0.34f,
+                antiRollScale = 1.2f, bodyRollPerG = 1.8f, bodyPitchPerG = 1.3f,
+                engineSound = EngineSound.Sport, idlePitch = 0.8f, maxPitch = 2.2f, engineVolume = 1.05f,
+                engineRecording = "porsche-911",
+                wheelspin = 1.3f, turnHelp = 0.82f, turnRate = 1.04f, steerQuickness = 1.12f, throttleSlide = 0.5f, throttleSoftness = 0.12f,
             },
             "van" => new CarTuning
             {

@@ -23,9 +23,10 @@ declare -A GEN=(
   [race-future]=gen_race_future.py
   [race]=gen_race.py
   [creature]=gen_creature.py
+  [porsche-911]=gen_porsche_911.py
 )
 NAMES=("$@")
-[ ${#NAMES[@]} -eq 0 ] && NAMES=(dodge-charger-1969 mercedes-w124 lada-niva lamborghini-countach lancia-delta-integrale mitsubishi-l300 fiat-126p-mavi sedan-sports hatchback-sports sedan suv truck van race-future race creature)
+[ ${#NAMES[@]} -eq 0 ] && NAMES=(dodge-charger-1969 mercedes-w124 lada-niva lamborghini-countach lancia-delta-integrale mitsubishi-l300 fiat-126p-mavi sedan-sports hatchback-sports sedan suv truck van race-future race creature porsche-911)
 status=0
 cd "$HERE"
 for name in "${NAMES[@]}"; do

@@ -1,0 +1,3 @@
+redline 9000
+cylinders 6
+seam 1

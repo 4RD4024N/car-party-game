@@ -1,6 +1,7 @@
 """Engine recordings -> seamless loops for EngineSynth's recorded layer (Assets/_Game/Resources/EngineRec/<folder>/).
 
   python prepare_engine_loops.py "<folder holding the engine folders>" [folder ...]
+  python prepare_engine_loops.py --pack "<pack folder with paket.json>" <game folder>
 
 Every engine folder that holds <name>_idle_exhaust_t1.wav is done (or only the ones named). The pack is recorded to
 the engine recording sheet (engine-sim, exhaust only, 48 kHz mono, one fixed gain per engine); its not.txt gives the
@@ -130,21 +131,103 @@ def main(src, only):
             for i, rpm in enumerate(rpms):
                 x, sr = take("%s_%d" % (kind, i + 1))
                 loops.append(("%s_%d.wav" % (kind, rpm), loop(x, sr, rpm), sr))
+        publish(name, loops, redline, cylinders)
+
+
+def publish(name, loops, redline, cylinders, trim_db=None):
+    folder = os.path.join(OUT, name)
+    os.makedirs(folder, exist_ok=True)
+    for f in os.listdir(folder):
+        if f.endswith(".wav") and f not in [l[0] for l in loops]:
+            os.remove(os.path.join(folder, f))
+            if os.path.exists(os.path.join(folder, f + ".meta")): os.remove(os.path.join(folder, f + ".meta"))
+    open(os.path.join(folder, "engine.txt"), "w", encoding="utf-8", newline="\n").write(
+        "redline %d\ncylinders %d\nseam 1\n" % (redline, cylinders))
+    report = []
+    for f, d, sr in loops:
+        gain = min(TARGET_RMS / np.sqrt(np.mean(d ** 2)), PEAK_LIMIT / np.abs(d).max())
+        gain *= 10 ** ((trim_db or {}).get(f.split("_")[0], 0.0) / 20.0)
+        write(os.path.join(folder, f), d * gain, sr)
+        report.append("%s %+.0f dB" % (f, 20 * np.log10(gain)))
+    print("%s (%d cyl, redline %d): %s" % (name, cylinders, redline, ", ".join(report)))
+
+
+# the newer packs (paket.json, one folder per rpm on a fine grid: <N>rpm/100-gas.wav, no-gas.wav, idle-<N>rpm/) hold far
+# more points than the game needs; these are the targets, each taken from the nearest grid point
+PACK_LOAD = (1500, 2500, 3500, 4500, 5500, 6600, 7600, 8600)
+PACK_OFF = (2500, 3500, 5000, 7000)
+
+
+# the newer packs run through an exhaust response fitted to real recordings and come out far brighter than the old ones
+# (spectral centroid ~3 kHz against 0.4-1.2 kHz): next to the other cars they read as a different, louder sound. Their
+# average spectrum is bent onto the old packs' in third-octave bands; the filter is applied around the loop (circular),
+# so the seam stays whole
+MATCH_TO = ("sport", "v10", "dodge-charger-1969", "mercedes-w124")
+MATCH_LIMIT_DB = 30.0
+# the shut-throttle idle of a pack is still the brightest loop after matching (~6 dB over the old packs' idles above
+# 300 Hz, where the ear hears loudness): it is taken down by this much against the levelled loops
+PACK_IDLE_TRIM_DB = -6.0
+
+
+def bands(sr, n):
+    edges = 25.0 * 2.0 ** (np.arange(0, 31) / 3.0)
+    freqs = np.fft.rfftfreq(n, 1.0 / sr)
+    return edges[edges < sr / 2], freqs
+
+
+def band_db(x, sr, n=1 << 15):
+    edges, freqs = bands(sr, n)
+    frames = [x[i:i + n] * np.hanning(n) for i in range(0, len(x) - n, n // 2)] or [np.resize(x, n) * np.hanning(n)]
+    power = np.mean([np.abs(np.fft.rfft(f)) ** 2 for f in frames], axis=0)
+    return np.array([10 * np.log10(power[(freqs >= lo) & (freqs < hi)].mean() + 1e-20) for lo, hi in zip(edges, edges[1:])])
+
+
+def average_db(loops):
+    # each loop counts once, at its own level: the tilt matters, not the loudness
+    curves = [c - c.max() for c in (band_db(d, sr) for _, d, sr in loops)]
+    return np.mean(curves, axis=0)
+
+
+def match(loops, sr):
+    ref = []
+    for name in MATCH_TO:
         folder = os.path.join(OUT, name)
-        os.makedirs(folder, exist_ok=True)
-        for f in os.listdir(folder):
-            if f.endswith(".wav") and f not in [l[0] for l in loops]:
-                os.remove(os.path.join(folder, f))
-                if os.path.exists(os.path.join(folder, f + ".meta")): os.remove(os.path.join(folder, f + ".meta"))
-        open(os.path.join(folder, "engine.txt"), "w", encoding="utf-8", newline="\n").write(
-            "redline %d\ncylinders %d\nseam 1\n" % (redline, cylinders))
-        report = []
-        for f, d, sr in loops:
-            gain = min(TARGET_RMS / np.sqrt(np.mean(d ** 2)), PEAK_LIMIT / np.abs(d).max())
-            write(os.path.join(folder, f), d * gain, sr)
-            report.append("%s %+.0f dB" % (f, 20 * np.log10(gain)))
-        print("%s (%d cyl, redline %d): %s" % (name, cylinders, redline, ", ".join(report)))
+        for f in sorted(os.listdir(folder)):
+            if f.endswith(".wav"):
+                d, r = sf.read(os.path.join(folder, f))
+                ref.append((f, d, r))
+    gain = np.clip(average_db(ref) - average_db(loops), -MATCH_LIMIT_DB, MATCH_LIMIT_DB)
+    gain -= gain.max()
+    out = []
+    for f, d, r in loops:
+        edges, freqs = bands(r, len(d))
+        centres = np.sqrt(edges[:-1] * edges[1:])
+        curve = 10 ** (np.interp(np.log(np.maximum(freqs, 1.0)), np.log(centres), gain) / 20.0)
+        y = np.fft.irfft(np.fft.rfft(d) * curve, len(d))
+        out.append((f, y - y.mean(), r))
+    return out
+
+
+def main_pack(src, name):
+    info = __import__("json").load(open(os.path.join(src, "paket.json"), encoding="utf-8"))
+    redline, cylinders = int(info["kesici_rpm"]), int(info["silindir"])
+    grid = sorted(int(d[:-3]) for d in os.listdir(src) if re.fullmatch(r"\d+rpm", d))
+    nearest = lambda rpm: min(grid, key=lambda g: abs(g - rpm))
+    idle_dir = next(d for d in os.listdir(src) if d.startswith("idle-"))
+    x, sr = sf.read(os.path.join(src, idle_dir, "idle-no-gas.wav"))
+    # the pack's idle is held by the dyno and named in its folder; measuring it, as for the old packs, catches a
+    # multiple of it on a high-revving engine (3125 for a 970 rpm idle at a 9000 cut)
+    idle = int(re.search(r"\d+", idle_dir).group())
+    loops = [("idle_%d.wav" % idle, loop(x, sr, idle), sr)]
+    for kind, take, targets in (("load", "100-gas", PACK_LOAD), ("off", "no-gas", PACK_OFF)):
+        for rpm in sorted({nearest(t) for t in targets}):
+            x, sr = sf.read(os.path.join(src, "%drpm" % rpm, take + ".wav"))
+            loops.append(("%s_%d.wav" % (kind, rpm), loop(x, sr, rpm), sr))
+    publish(name, match(loops, sr), redline, cylinders, {"idle": PACK_IDLE_TRIM_DB})
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2:])
+    if sys.argv[1] == "--pack":
+        main_pack(sys.argv[2], sys.argv[3])
+    else:
+        main(sys.argv[1], sys.argv[2:])

@@ -1609,6 +1609,8 @@
   "car.delta_integrale.summary": "Dört çeker ralli hatchback. Hafif, yapışkan ve çevik, burnu virajı hemen bulur.",
   "car.l300": "Dolmuş",
   "car.l300.summary": "Yüksek tavanlı dizel minibüs. Yavaş döner ve virajda yatar ama itilmez.",
+  "car.911": "Boksör",
+  "car.911.summary": "Motoru arkada, arkadan itişli boksör altılı. Çevik ve çekişi güçlü, ama virajda gazı kesersen kuyruk öne geçer.",
   "badge.flag": "BAYRAK",
   "badge.cut": "İZ YOK",
   "badge.derby": "%{a}",

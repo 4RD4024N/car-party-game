@@ -1609,6 +1609,8 @@
   "car.delta_integrale.summary": "All-wheel-drive rally hatch. Light, grippy and eager to turn in.",
   "car.l300": "Minibus",
   "car.l300.summary": "Tall diesel minibus. Slow to turn and leans in corners, but won't be pushed around.",
+  "car.911": "Boxer",
+  "car.911.summary": "Rear-engined flat-six, rear-wheel drive. Nimble with strong traction, but lift off mid-corner and the tail comes round.",
   "badge.flag": "FLAG",
   "badge.cut": "NO TRAIL",
   "badge.derby": "{a}%",

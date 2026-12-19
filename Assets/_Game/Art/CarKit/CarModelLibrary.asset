@@ -1085,5 +1085,72 @@ MonoBehaviour:
     wheelRadius: 0.35
     hoodCamera: {x: 0, y: 1.38, z: 1.8}
     hullOutline: []
+  - displayName: 911
+    model: {fileID: 919132149155446097, guid: 78f342b80078cfa42acbbec3cd487cb5, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: -0.0000000025352591, y: -0.15600902, z: -0.028999984}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Arkadan motorlu boks\xF6r alt\u0131l\u0131, arkadan iti\u015Fli; hafif ve \xE7evik, kalk\u0131\u015Fta yap\u0131\u015F\u0131r. Virajda gaz kesilince kuyruk d\xF6ner."
+      massScale: 0.95
+      powerScale: 1.22
+      launchScale: 1
+      launchPull: 0.75
+      gripScale: 1.03
+      driveGrip: 1.42
+      steerScale: 1.12
+      suspensionScale: 1.1
+      centerOfMassOffset: -0.03
+      frontDriveShare: 0
+      topSpeedScale: 1.06
+      dragScale: 1.25
+      boostScale: 0.85
+      handbrakeScale: 1.15
+      downforceScale: 0.9
+      antiRollScale: 1.2
+      wheelspin: 1.3
+      turnHelp: 0.82
+      turnRate: 1.04
+      steerQuickness: 1.12
+      throttleSlide: 0.5
+      rearTyres: 1
+      throttleSoftness: 0.12
+      bodyRollPerG: 1.8
+      bodyPitchPerG: 1.3
+      freeBodyLean: 0
+      gearCount: 5
+      shiftTime: 0.34
+      zeroToHundred: 4.83
+      topSpeedKmh: 166
+      skidpadKmh: 93.5
+      engineSound: 1
+      idlePitch: 0.8
+      maxPitch: 2.2
+      engineVolume: 1.05
+      engineDepth: 1
+      engineRecording: porsche-911
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 0
+    ownWing: 0
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: -0.10899997}
+    hullSize: {x: 1.6100003, y: 0.7, z: 4.05}
+    wheelAnchors:
+    - {x: -0.6899999, y: 0.45, z: 1.1360002}
+    - {x: 0.6900001, y: 0.45, z: 1.1359999}
+    - {x: -0.6870001, y: 0.45, z: -1.1359999}
+    - {x: 0.68699986, y: 0.45, z: -1.1360002}
+    wheelRadius: 0.315991
+    hoodCamera: {x: 0, y: 0.89, z: 0.97}
+    hullOutline: []
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}
