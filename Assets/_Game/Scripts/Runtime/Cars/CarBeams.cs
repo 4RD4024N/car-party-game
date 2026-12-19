@@ -36,6 +36,8 @@ namespace CarParty.Cars
 
         readonly Transform car, root;
         readonly Light[] heads = new Light[2];
+        /// <summary>Headlamps lighting the road now.</summary>
+        public int HeadsLit => (heads[0].enabled ? 1 : 0) + (heads[1].enabled ? 1 : 0);
         readonly MeshRenderer[] shafts = new MeshRenderer[2];
         readonly Light rear;
         readonly LampFlares glare, tails;
@@ -140,7 +142,7 @@ namespace CarParty.Cars
                     light.cookie = dipped ? HeadlightCookie.Dipped : CarLights.TorchCookie;
                     light.intensity = style.intensity * each * 0.5f * level * (dipped ? wall * CarLightBudget.Throw(f.darkness) : 2f);
                     // by day the sun drowns them: no shadow is worth drawing
-                    bool cast = style.shadows && f.grant.shadows && f.darkness > 0.3f;
+                    bool cast = style.shadows && f.grant.shadows && f.darkness > 0.3f && (i == 0 || f.grant.bothCast);
                     var shadows = cast ? LightShadows.Soft : LightShadows.None;
                     if (light.shadows != shadows) light.shadows = shadows;
                 }

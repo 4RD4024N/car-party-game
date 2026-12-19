@@ -282,7 +282,7 @@ takip edilen araba, sonra kameranın gördüğü en yakınlar:
 | Detay: yolu aydınlatan araba | 2 | 3 | 5 | 8 |
 | Gölge: farı gölge düşüren araba | 0 | 1 | 2 | 3 |
 
-- Takip edilen arabanın yüksek ve ultrada iki ayrı farı olur, ötekilerin iki farı tek ışıktır. Bütçe dışındaki arabanın camı, parlaması ve huzmesi yine görünür.
+- Yolu aydınlatan her arabanın çalışan farı kadar ışığı olur (sıra değişince iki far bire inmez); takip edilen arabanın yeri farı kapalıyken de ayrılıdır. Gölgeyi onun iki farı, ötekilerin yalnızca sol farı düşürür. Gece avının fenerinde ötekiler tek ışıktır. Bütçe dışındaki arabanın camı, parlaması ve huzmesi yine görünür.
 - Gündüz far gölgesi çizilmez. Işığın biçimi `HeadlightCookie`'den (kısa far maskesi). 55 shader'a `_LIGHT_COOKIES` eklendi: varyant sayısı arttığı için
   ilk build uzar. Oyunda süre ölçülmedi.
 

@@ -10,8 +10,9 @@ namespace CarParty.Cars
     public struct CarLightGrant
     {
         public bool lit;        // real light on the road, before and behind the car
-        public bool pair;       // a light for each headlamp rather than one for both
+        public bool pair;       // a light for each headlamp rather than one for both (always, but for the night hunt's torches)
         public bool shadows;
+        public bool bothCast;   // the two headlamps each cast; else the left one does
     }
 
     /// <summary>
@@ -68,7 +69,9 @@ namespace CarParty.Cars
             order.Clear();
             foreach (var car in cars)
             {
-                if (!car || !car.WantsLight) continue;
+                if (!car) continue;
+                // the followed car keeps its place with its lamps off too: switching them takes nothing from the cars beside it
+                if (!car.WantsLight && car.transform != followed) continue;
                 float score = 0f;
                 if (cam && car.transform != followed)
                 {
@@ -84,24 +87,26 @@ namespace CarParty.Cars
             }
             order.Sort((a, b) => a.score.CompareTo(b.score));
             int detail = Mathf.Clamp(GraphicsOptions.Detail.Index, 0, LitCars.Length - 1);
-            Share(order.Count, LitCars[detail], ShadowCars[Mathf.Clamp(GraphicsOptions.Shadows.Index, 0, ShadowCars.Length - 1)], detail, CarLights.Beam.torch);
+            bool leads = followed && order.Count > 0 && order[0].car.transform == followed;
+            Share(order.Count, leads, LitCars[detail], ShadowCars[Mathf.Clamp(GraphicsOptions.Shadows.Index, 0, ShadowCars.Length - 1)], detail, CarLights.Beam.torch);
         }
 
-        static void Share(int count, int lit, int shadowed, int detail, bool torch)
+        static void Share(int count, bool leads, int lit, int shadowed, int detail, bool torch)
         {
             // the night hunt's torches must not shine through a wall at whoever hides behind it: each one lit casts
             if (torch && GraphicsOptions.Shadows.Value > 0f) lit = shadowed = Mathf.Min(lit, 4);
             grants.Clear();
             for (int i = 0; i < count; i++)
-                grants[order[i].car] = GrantAt(i, lit, shadowed, detail);
+                grants[order[i].car] = GrantAt(i, lit, shadowed, detail, leads && i == 0, torch);
         }
 
-        /// <summary>What the car at this place in the order gets.</summary>
-        public static CarLightGrant GrantAt(int place, int lit, int shadowed, int detail) => new()
+        /// <summary>What the car at this place in the order gets. A car's headlamps are never made fewer by its place: only whether it lights the road at all, and what casts.</summary>
+        public static CarLightGrant GrantAt(int place, int lit, int shadowed, int detail, bool followed, bool torch = false) => new()
         {
             lit = place < lit,
             shadows = place < Mathf.Min(lit, shadowed),
-            pair = place == 0 && detail >= 2,
+            pair = !torch || followed && detail >= 2,
+            bothCast = followed || torch,
         };
 
         /// <summary>How much the car's lamps stand out at this hour: 1 at night, little by day.</summary>
