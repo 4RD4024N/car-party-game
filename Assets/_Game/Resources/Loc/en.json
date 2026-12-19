@@ -648,6 +648,8 @@
   "room.start.waiting": "WAITING FOR {a} PLAYERS",
   "room.start.few": "NEED AT LEAST {a} PLAYERS",
   "room.start.nomode": "PICK A MODE",
+  "room.lights": "{a}/{b} READY",
+  "room.lights.go": "LIGHTS GREEN",
   "room.bar": "ROOM {code}   ·   {a}/{b} PLAYERS   ·   {c} READY",
   "room.bar.solo": "Single player   ·   {a} bots",
   "room.bar.keys": "{Menu}: Room menu   ·   {Ready}: Ready   ·   {Chat}: Chat",

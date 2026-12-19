@@ -82,10 +82,19 @@
 
     --radius: 2px;
 
-    /* sticker language (ART_DIRECTION 4, menus): thick navy outline, a heavier edge under it, orange under the hero button */
-    --sticker-line: var(--navy-deep);
-    --sticker-edge: var(--brand-orange);
-    --sticker-radius: 6px;
+    /* room pit wall: the gantry's housings and lamps, the boards' black, the poles */
+    --pit-plate: rgb(22, 30, 46);
+    --pit-black: rgb(11, 14, 21);
+    --pit-pod: rgb(17, 20, 28);
+    --pit-pole: rgb(128, 134, 148);
+    --pit-hollow: rgba(12, 17, 28, 0.45);
+    --pit-radius: 10px;
+    --lamp-off: rgb(52, 22, 28);
+    --lamp-off-ring: rgb(30, 14, 18);
+    --lamp-red: rgb(255, 58, 58);
+    --lamp-red-ring: rgb(255, 160, 150);
+    --lamp-green: rgb(52, 232, 104);
+    --lamp-green-ring: rgb(178, 255, 196);
 }
 
 .cp-root {
@@ -6353,374 +6362,553 @@
     font-size: var(--fs-small);
 }
 
-/* ---- room as stickers (ART_DIRECTION 4, menus): flat fills, thick navy outline, a heavier edge below, slight lean.
-   Only looks: every size and position above stays, borders sit inside them. ---- */
+/* ---- room as the pit wall: the start gantry hangs over the scene, every player's board is held out along the bottom,
+   the drawer on the right is the rack the modes slot into.
+   1920 wide: room plate 32..592, gantry strip 608..1232, right column 1248..1888, pit wall 32..1232.
+   Narrow (4:3): the gantry takes the top left and the room plate drops under it. ---- */
 
 .room-panel .room-plate {
-    border-width: 4px;
-    border-color: var(--sticker-line);
-    border-top-width: 8px;
+    background-color: var(--pit-plate);
+    border-width: 0;
+    border-top-width: 6px;
     border-top-color: var(--accent);
-    border-bottom-width: 10px;
-    border-radius: var(--sticker-radius);
+    border-radius: var(--pit-radius);
 }
 
+/* room name, code, and the invite / leave / hide row under them */
 .room-title-plate {
-    rotate: -2deg;
-    padding: 18px 26px 20px 26px;
-}
-
-.room-panel .room-title-plate .header {
-    font-size: var(--fs-d1);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
-    color: var(--brand-white);
-}
-
-.room-panel .room-title-plate > .muted {
-    font-size: var(--fs-small);
-    color: var(--accent);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
-    letter-spacing: 2px;
-}
-
-.room-panel .room-code-row {
-    border-left-width: 0;
-    border-radius: var(--sticker-radius);
-    background-color: var(--navy-deep);
-}
-
-/* the code: a yellow sticker, navy outline, orange along its lower edge like the logo */
-.room-panel .room-code {
-    border-width: 3px;
-    border-color: var(--sticker-line);
-    border-bottom-width: 6px;
-    border-bottom-color: var(--sticker-edge);
-    border-right-width: 6px;
-    border-right-color: var(--sticker-edge);
-    border-radius: var(--sticker-radius);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
-    rotate: -3deg;
-}
-
-/* the room's buttons (bar, corner, small ones in the drawer; not tabs, chips or swatches, which are buttons too):
-   outlined, sitting on a darker edge that presses down */
-.room-main-buttons > .btn,
-.room-panel .btn-small {
-    border-width: 4px;
-    border-color: var(--sticker-line);
-    border-bottom-width: 10px;
-    border-radius: var(--sticker-radius);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
-    transition-property: background-color, border-color, color, translate, scale, rotate;
-}
-
-.room-main-buttons > .btn:hover,
-.room-panel .btn-small:hover {
-    translate: 0 -2px;
-}
-
-.room-main-buttons > .btn:active {
-    translate: 0 3px;
-    border-bottom-width: 5px;
-}
-
-.room-main-buttons > .btn:disabled,
-.room-panel .btn-small:disabled {
-    translate: 0 0;
-}
-
-.room-panel .btn-small {
-    border-width: 3px;
-    border-bottom-width: 6px;
-}
-
-.room-panel .btn-small:active {
-    translate: 0 2px;
-    border-bottom-width: 3px;
-}
-
-/* start: the hero sticker, yellow, leaning, orange under its outline */
-.room-panel .room-main-buttons > .btn-primary {
-    font-size: var(--fs-head);
-    border-color: var(--sticker-line);
-    border-bottom-color: var(--sticker-edge);
-    border-right-width: 8px;
-    border-right-color: var(--sticker-edge);
-    rotate: -2deg;
-}
-
-.room-panel .room-main-buttons > .btn-primary:hover {
-    rotate: -3deg;
-    scale: 1.03 1.03;
-}
-
-.room-panel .room-main-buttons > .btn-primary.btn-waiting,
-.room-panel .room-main-buttons > .btn-primary.btn-waiting:hover {
-    font-size: var(--fs-sub);
-    background-color: var(--btn);
-    border-color: var(--sticker-line);
-    color: var(--text-soft);
     rotate: 0deg;
-    scale: 1 1;
+    max-width: 560px;
 }
 
-.room-panel .room-main-buttons > .btn-good {
-    border-color: var(--sticker-line);
-    rotate: -1deg;
+.cp-narrow .room-title-plate {
+    top: 250px;
+    max-width: 420px;
 }
 
-.room-panel .room-main-buttons > .btn-good:hover {
-    background-color: var(--green-lit);
+.room-title-plate .room-corner {
+    position: relative;
+    right: auto;
+    top: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 12px;
 }
 
-/* leaving: red text until pointed at, then a red sticker */
-.room-panel .btn-danger {
-    border-color: var(--sticker-line);
-    border-bottom-color: var(--sticker-line);
+.room-title-plate .room-corner > .btn-small {
+    margin: 4px 8px 4px 0;
 }
 
-.room-panel .room-info {
+/* -- the start gantry -- */
+
+.room-gantry-strip {
+    position: absolute;
+    top: 0;
+    left: 608px;
+    right: 688px;
+    align-items: center;
+}
+
+.cp-narrow .room-gantry-strip {
+    left: 32px;
+}
+
+.room-gantry {
+    align-items: center;
+    max-width: 100%;
+    padding: 16px 28px 14px 28px;
+    background-color: var(--pit-black);
+    border-width: 0 4px 6px 4px;
+    border-color: var(--navy);
+    border-bottom-left-radius: 22px;
+    border-bottom-right-radius: 22px;
+    transition-property: scale, opacity, translate;
+    transition-duration: 0.18s;
+}
+
+.room-gantry--flash {
+    scale: 1.06 1.06;
+}
+
+.gantry-lights {
+    flex-direction: row;
+    justify-content: center;
+    max-width: 100%;
+}
+
+.gantry-pod {
+    width: 60px;
+    min-width: 40px;
+    height: 112px;
+    flex-shrink: 1;
+    margin: 0 6px;
+    padding: 6px 0;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--pit-pod);
+    border-width: 4px;
+    border-color: var(--navy);
+    border-radius: 14px;
+}
+
+.gantry-lamp {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    border-width: 4px;
+    transition-property: background-color, border-color;
+    transition-duration: 0.25s;
+}
+
+.gantry-lamp--off {
+    background-color: var(--lamp-off);
+    border-color: var(--lamp-off-ring);
+}
+
+.gantry-lamp--red {
+    background-color: var(--lamp-red);
+    border-color: var(--lamp-red-ring);
+}
+
+.gantry-lamp--green {
+    background-color: var(--lamp-green);
+    border-color: var(--lamp-green-ring);
+}
+
+/* six or more players: slimmer pods so eight still hang between the plate and the drawer */
+.room-gantry--crowded .gantry-pod {
+    width: 48px;
+    height: 92px;
+    margin: 0 4px;
+}
+
+.room-gantry--crowded .gantry-lamp {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    border-width: 3px;
+}
+
+.gantry-count {
+    font-size: var(--fs-head);
+    letter-spacing: 2px;
+    color: var(--brand-white);
+    margin: 8px 0 0 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.room-gantry--go .gantry-count {
+    color: var(--lamp-green);
+}
+
+/* what the room waits for, under the count (it was the bottom bar's middle) */
+.room-panel .room-gantry .room-info {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: auto;
+    max-width: 520px;
+    margin: 0;
     font-size: var(--fs-small);
     color: var(--text-soft);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* -- right column: the drawers' tabs, the drawer, the match buttons -- */
+
+.room-tabstrip {
+    right: 32px;
+    top: 32px;
+    width: 640px;
+    flex-direction: row;
+    margin: 0;
+    padding: 8px 8px 8px 8px;
+    border-top-width: 0;
+}
+
+.room-panel .room-tabstrip {
+    border-top-width: 0;
+}
+
+.room-panel .room-tabstrip .tab {
+    font-size: var(--fs-small);
+    height: 52px;
+}
+
+.room-drawer {
+    top: 120px;
+    bottom: 144px;
+    width: 640px;
+}
+
+.room-main-buttons {
+    position: absolute;
+    right: 32px;
+    bottom: 32px;
+    width: 640px;
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.room-main-buttons > .btn,
+.cp-narrow .room-main-buttons > .btn {
+    width: 150px;
+    margin: 0 0 0 12px;
+    flex-shrink: 0;
+}
+
+.room-main-buttons > .btn-good,
+.cp-narrow .room-main-buttons > .btn-good {
+    width: 190px;
+}
+
+.room-main-buttons > .btn-primary,
+.cp-narrow .room-main-buttons > .btn-primary {
+    width: auto;
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: var(--fs-head);
+}
+
+.room-main-buttons > .btn-primary.btn-waiting {
+    font-size: var(--fs-body);
+    white-space: normal;
+}
+
+/* -- the pit wall: boards on poles along the bottom -- */
+
+.room-pit {
+    position: absolute;
+    left: 32px;
+    right: 688px;
+    bottom: 0;
+    align-items: flex-start;
+}
+
+.pit-spectators {
+    font-size: var(--fs-small);
+    color: var(--text-soft);
+    margin: 0 0 30px 6px;
+}
+
+.pit-boards {
+    flex-direction: row;
+    align-items: flex-end;
+    max-width: 100%;
+}
+
+.pit-board {
+    width: 150px;
+    min-width: 96px;
+    flex-shrink: 1;
+    margin: 0 6px;
+    align-items: center;
+    transition-property: translate, scale;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out-back;
+}
+
+.room-pit--crowded .pit-board {
+    width: 128px;
+}
+
+.cp-narrow .room-pit--crowded .pit-board {
+    min-width: 64px;
+    margin: 0 4px;
+}
+
+/* the board itself: the player's colour across its top (set per board), the number big */
+.pit-board-face {
+    width: 100%;
+    height: 176px;
+    align-items: center;
+    padding: 4px 10px 0 10px;
+    overflow: hidden;
+    background-color: var(--pit-black);
+    border-width: 4px;
+    border-color: var(--navy);
+    border-top-width: 12px;
+    border-radius: var(--pit-radius);
+}
+
+.room-pit--crowded .pit-board-face {
+    height: 156px;
+}
+
+.pit-board-number {
+    font-size: var(--fs-d3);
+    margin: -8px 0 -10px 0;
+    padding: 0;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
 }
 
-/* section heads: a yellow label stuck on, not a line */
-.room-panel .section {
-    align-self: flex-start;
-    background-color: var(--accent);
-    color: var(--ink);
-    border-width: 3px;
-    border-color: var(--sticker-line);
-    border-left-width: 3px;
-    border-left-color: var(--sticker-line);
-    border-radius: var(--sticker-radius);
-    padding: 2px 16px;
-    rotate: -2deg;
+.room-pit--crowded .pit-board-number {
+    font-size: var(--fs-d2);
+}
+
+.pit-board-name {
+    font-size: var(--fs-small);
     letter-spacing: 1px;
-}
-
-/* player cards: solid card, the player's colour as a thick left band (set per row), a darker edge below */
-.room-panel .list-row {
-    background-image: none;
-    background-color: var(--row-solid);
-    border-width: 3px;
-    border-color: var(--sticker-line);
-    border-left-width: 12px;
-    border-bottom-width: 7px;
-    border-radius: var(--sticker-radius);
-    padding-right: 14px;
-    margin: 8px 0;
-}
-
-.room-panel .list-row--compact {
-    margin: 4px 0;
-    border-bottom-width: 5px;
-}
-
-.room-panel .list-row--ready {
-    background-color: var(--green-plate);
-}
-
-.room-panel .list-row--flash {
-    background-color: var(--green-plate-lit);
-}
-
-.room-panel .player-slot {
-    border-width: 3px;
-    border-color: var(--sticker-line);
-    border-radius: var(--sticker-radius);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    rotate: -6deg;
-}
-
-.room-panel .tag {
-    border-width: 2px;
-    border-color: var(--sticker-line);
-    border-radius: var(--sticker-radius);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    color: var(--brand-white);
+    margin: 0;
+    max-width: 100%;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
-    rotate: -3deg;
 }
 
-.room-panel .tag.muted {
-    background-color: var(--navy-deep);
+.pit-board-tags {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    min-height: 26px;
+    margin-top: 2px;
+}
+
+.room-panel .pit-board-tags .tag {
+    font-size: var(--fs-caption);
+    padding: 2px 6px;
+    margin: 1px 2px;
+}
+
+.room-panel .pit-board-tags .tag-quiet {
+    background-color: var(--pit-plate);
     color: var(--muted);
 }
 
-.room-panel .free-slots {
-    border-width: 3px;
-    border-color: var(--edge-strong);
-    border-left-width: 3px;
-    border-left-color: var(--edge-strong);
-    border-radius: var(--sticker-radius);
+/* ready / waiting along the foot, edge to edge */
+.pit-board-status {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 30px;
+    margin: 0;
+    font-size: var(--fs-small);
+    letter-spacing: 2px;
+    color: var(--muted);
+    background-color: var(--pit-plate);
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
 }
 
-/* filter and rule chips: outlined pills, the picked one yellow and tipped */
-.room-panel .chip {
-    background-color: var(--btn);
-    border-width: 3px;
-    border-color: var(--sticker-line);
-    border-radius: 25px;
-    color: var(--text-soft);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
-    transition-property: background-color, color, rotate, scale;
-}
-
-.room-panel .chip:hover {
-    background-color: var(--btn-lit);
+.pit-board-status--ready {
     color: var(--brand-white);
+    background-color: var(--green);
 }
 
-.room-panel .chip--active,
-.room-panel .chip--active:hover {
-    background-color: var(--accent);
-    color: var(--ink);
-    rotate: -2deg;
+.pit-board-pole {
+    width: 14px;
+    height: 40px;
+    background-color: var(--pit-pole);
+    border-width: 0 3px;
+    border-color: var(--navy);
 }
 
-.room-panel .rule-row {
-    background-color: var(--row-solid);
+/* yours is held out higher, ringed in yellow */
+.pit-board--you {
+    translate: 0 -22px;
+}
+
+.pit-board--you .pit-board-face {
+    border-left-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+.pit-board--ready .pit-board-face {
+    border-bottom-color: var(--green-lit);
+}
+
+.pit-board--you.pit-board--ready .pit-board-face {
+    border-bottom-color: var(--green-lit);
+}
+
+.pit-board--flash {
+    scale: 1.1 1.1;
+}
+
+/* the host's kick, only while pointing at the board (always with a pad) */
+.pit-board .player-kick {
+    display: none;
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    height: 30px;
+    margin: 0;
+    padding: 0 8px;
+    font-size: var(--fs-caption);
+}
+
+.pit-board:hover .player-kick,
+.pad-mode .pit-board .player-kick {
+    display: flex;
+}
+
+/* the empty board: a hollow outline, a + to add a bot for the host */
+.pit-board--free {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 0;
+    margin: 0 6px;
+    border-radius: 0;
+    opacity: 0.75;
+}
+
+.pit-board--free .pit-board-face {
+    background-color: var(--pit-hollow);
     border-width: 3px;
-    border-color: var(--sticker-line);
-    border-radius: var(--sticker-radius);
-    padding: 10px 14px;
-    margin: 6px 0;
+    border-color: var(--edge-strong);
+    justify-content: center;
 }
 
-.room-panel .rule-title {
-    color: var(--text-soft);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+.pit-board--free .pit-board-number {
+    color: var(--muted);
 }
 
-.room-panel .room-mode-count {
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    color: var(--brand-white);
-    font-size: var(--fs-sub);
+.pit-board--free .pit-board-name {
+    color: var(--muted);
+    white-space: normal;
 }
 
-/* mode cards: picked ones stand up on a yellow edge and lean a touch; left out ones lie flat and dark */
+.pit-board--free .pit-board-pole {
+    opacity: 0.5;
+}
+
+.pit-board--add:hover {
+    opacity: 1;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* it is a button: none of the theme's button fill when pressed */
+.pit-board--add:active {
+    background-color: rgba(0, 0, 0, 0);
+    scale: 0.97 0.97;
+}
+
+.pit-board--add:hover .pit-board-face {
+    border-color: var(--accent);
+}
+
+.pit-board--add:hover .pit-board-number,
+.pit-board--add:hover .pit-board-name {
+    color: var(--accent);
+}
+
+/* -- the mode rack: cartridges with the mode's colour on the label and a lamp lit while it is in -- */
+
 .room-panel .mode-card {
+    width: 150px;
+    height: 204px;
+    padding: 8px 8px 10px 8px;
+    background-color: var(--pit-black);
     border-width: 3px;
-    border-color: var(--sticker-line);
-    border-bottom-width: 8px;
-    border-radius: var(--sticker-radius);
-    transition-property: background-color, border-color, scale, rotate, opacity;
+    border-color: var(--navy);
+    border-bottom-width: 3px;
+    border-radius: 12px 12px 4px 4px;
+    transition-property: background-color, border-color, scale, translate, opacity;
+}
+
+.room-panel .mode-card:hover {
+    background-color: var(--pit-plate);
+    border-color: var(--edge-hover);
 }
 
 .room-panel .mode-card--on,
 .room-panel .mode-card--on:hover,
 .room-panel .mode-card--readonly.mode-card--on:hover {
-    background-color: var(--fill-solid);
-    border-color: var(--sticker-line);
-    border-bottom-width: 8px;
-    border-bottom-color: var(--accent);
-    rotate: -2deg;
+    background-color: var(--pit-plate);
+    border-color: var(--navy);
+    border-bottom-width: 3px;
+    border-bottom-color: var(--navy);
 }
 
 .room-panel .mode-card--on:hover {
-    scale: 1.05 1.05;
-    rotate: -3deg;
+    scale: 1.04 1.04;
+    border-color: var(--accent);
+    border-bottom-color: var(--accent);
 }
 
 .room-panel .mode-card--readonly.mode-card--on:hover {
     scale: 1 1;
-    rotate: -2deg;
+    border-color: var(--navy);
+    border-bottom-color: var(--navy);
 }
 
+/* left out: pulled half out of the rack, dark */
 .room-panel .mode-card--off,
-.room-panel .mode-card--off:hover,
 .room-panel .mode-card--readonly.mode-card--off:hover {
-    background-color: var(--navy-deep);
-    border-color: var(--sticker-line);
-    border-bottom-color: var(--sticker-line);
-    opacity: 0.7;
+    background-color: var(--pit-black);
+    translate: 0 8px;
+    opacity: 0.6;
 }
 
 .room-panel .mode-card--off:hover {
-    opacity: 1;
+    opacity: 0.9;
+    translate: 0 4px;
 }
 
-.room-panel .mode-card--readonly.mode-card--off:hover {
-    opacity: 0.7;
+.mode-cart-label {
+    width: 100%;
+    height: 106px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 3px;
+    border-color: var(--navy-deep);
+    border-radius: 8px;
+}
+
+.room-panel .mode-logo {
+    width: 84px;
+    height: 84px;
 }
 
 .room-panel .mode-name {
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    font-size: var(--fs-small);
     color: var(--brand-white);
+    margin-top: 6px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
 }
 
 .room-panel .mode-card--off .mode-name {
-    color: var(--faint);
+    color: var(--muted);
+}
+
+.mode-cart-lamp {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    border-width: 2px;
+    background-color: var(--lamp-off);
+    border-color: var(--lamp-off-ring);
+}
+
+.mode-card--on .mode-cart-lamp {
+    background-color: var(--lamp-green);
+    border-color: var(--lamp-green-ring);
 }
 
 .room-panel .cross-bar {
-    height: 8px;
-    margin-top: -4px;
-    border-radius: 4px;
+    height: 6px;
+    margin-top: -3px;
     background-color: var(--red);
 }
 
-/* the mode's card beside the drawer */
-.mode-tip {
-    border-width: 4px;
-    border-color: var(--sticker-line);
-    border-top-width: 8px;
-    border-bottom-width: 10px;
-    border-radius: var(--sticker-radius);
-    background-color: var(--navy);
-    rotate: -1deg;
+/* the room's feed lines go under the gantry, beside the drawer */
+.match-feed--room {
+    right: 704px;
+    top: 250px;
 }
 
-.mode-tip-title {
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    color: var(--brand-white);
-}
-
-/* names over the cars in the pit: small stickers */
-.pit-plate {
-    border-width: 3px;
-    border-color: var(--sticker-line);
-    border-bottom-width: 7px;
-    border-radius: var(--sticker-radius);
-    rotate: -3deg;
-}
-
-.pit-plate-slot {
-    border-width: 2px;
-    border-color: var(--sticker-line);
-    border-radius: var(--sticker-radius);
-    rotate: -6deg;
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-}
-
-.pit-plate-name {
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-}
-
-.pit-plate-tag {
-    border-width: 2px;
-    border-color: var(--sticker-line);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-}
-
-.pit-plate--ready {
-    border-color: var(--sticker-line);
-    border-bottom-color: var(--green-lit);
-}
-
-.pit-plate--you {
-    border-color: var(--sticker-line);
-    border-bottom-color: var(--accent);
+.cp-narrow .match-feed--room {
+    width: 260px;
 }
 
 /* ---- studio camera (UI.GameUI.Studio, Cameras.Studio): a camera operator's screen, kept to the edges so the frame stays clear ---- */

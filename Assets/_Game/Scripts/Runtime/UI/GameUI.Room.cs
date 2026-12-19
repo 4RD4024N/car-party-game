@@ -88,10 +88,27 @@ namespace CarParty.UI
             titlePlate.Add(roomCodeRow);
             roomPanel.Add(titlePlate);
 
+            // invite, leave and hide sit under the room's name: the top middle is the start gantry's
             inviteButton = Loc.Bind(Btn(string.Empty, () => SessionManager.Instance.InviteFriends(), "btn-small"), "ui.room.invite");
             leaveButton = Btn(string.Empty, () => SessionManager.Instance.LeaveRoom(), "btn-small", "btn-danger");
             var hide = Loc.Bind(Btn(string.Empty, () => menuOpen = false, "btn-small"), "ui.room.hide");
-            roomPanel.Add(With(Row(inviteButton, leaveButton, hide), "room-corner"));
+            titlePlate.Add(With(Row(inviteButton, leaveButton, hide), "room-corner"));
+
+            // the start gantry hanging from the top: a pod of two lamps a player, red as each gets ready, all green to go
+            // (a clear strip over the scene between the room plate and the drawer, the gantry centred in it)
+            var gantryStrip = With(new VisualElement(), "room-gantry-strip");
+            gantryStrip.pickingMode = PickingMode.Ignore;
+            roomGantry = With(new VisualElement(), "room-gantry", "anim-in", "pop");
+            roomGantry.pickingMode = PickingMode.Ignore;
+            roomLights = With(new VisualElement(), "gantry-lights");
+            roomLights.pickingMode = PickingMode.Ignore;
+            roomGantry.Add(roomLights);
+            roomLightsCount = Text("", "gantry-count");
+            roomGantry.Add(roomLightsCount);
+            roomInfo = Text("", "muted", "room-info");
+            roomGantry.Add(roomInfo);
+            gantryStrip.Add(roomGantry);
+            roomPanel.Add(gantryStrip);
 
             roomDrawer = With(new VisualElement(), "room-plate", "room-drawer", "anim-in", "slide-right");
             roomPanel.Add(roomDrawer);
@@ -114,8 +131,6 @@ namespace CarParty.UI
             playersPage.Add(roomTabPlayers);
             roomPlayersHeader = Text("", "section", "room-column-head");
             roomTabPlayers.Add(roomPlayersHeader);
-            roomPlayers = new VisualElement();
-            roomTabPlayers.Add(roomPlayers);
             addBotButton = Btn(string.Empty, () => SessionManager.Instance.AddBot(), "btn-small");
             removeBotButton = Btn(string.Empty, () => SessionManager.Instance.RemoveBot(), "btn-small");
             Loc.Bind(addBotButton, "room.bot.add");
@@ -166,17 +181,29 @@ namespace CarParty.UI
             // the garage builds straight into its page
             roomGarage = roomCarColumn;
 
-            // the bar: the drawers' buttons, what the room waits for, ready and start
-            roomTabs = With(new VisualElement(), "row", "room-tabs");
+            // the drawers' buttons over the drawer; players have no drawer, their boards are always out
+            roomTabs = With(new VisualElement(), "row", "room-tabs", "room-plate", "room-tabstrip", "anim-in", "slide-right");
             for (int i = 0; i < roomTabButtons.Length; i++)
             {
                 var tab = (RoomTab)i;
                 roomTabButtons[i] = Btn(string.Empty, () => OpenRoomTab(tab), "tab");
                 roomTabs.Add(roomTabButtons[i]);
             }
+            Show(roomTabButtons[(int)RoomTab.Players], false);
             roomGarageButton = roomTabButtons[(int)RoomTab.Garage];
             roomSettingsButton = roomTabButtons[(int)RoomTab.Settings];
-            roomInfo = Text("", "muted", "room-info");
+            roomPanel.Add(roomTabs);
+
+            // the pit wall along the bottom: every player's board held out, and an empty one for the next
+            roomPit = With(new VisualElement(), "room-pit", "anim-in", "slide-up");
+            roomPit.pickingMode = PickingMode.Ignore;
+            roomSpectators = Text("", "muted", "pit-spectators");
+            roomPit.Add(roomSpectators);
+            roomPlayers = With(new VisualElement(), "pit-boards");
+            roomPlayers.pickingMode = PickingMode.Ignore;
+            roomPit.Add(roomPlayers);
+            roomPanel.Add(roomPit);
+
             readyButton = Btn(string.Empty, () =>
             {
                 if (NetworkPlayer.Local) NetworkPlayer.Local.ToggleReady();
@@ -188,8 +215,12 @@ namespace CarParty.UI
                 var me = NetworkPlayer.Local;
                 if (me) me.RequestSpectator(!me.IsSpectator);
             });
-            roomHostButtons = With(Row(spectateButton, readyButton, startButton), "room-main-buttons");
-            roomPanel.Add(With(Row(roomTabs, roomInfo, roomHostButtons), "room-plate", "room-bottom", "anim-in", "slide-up"));
+            // bottom right, start lowest and biggest
+            roomHostButtons = With(new VisualElement(), "room-main-buttons", "anim-in", "slide-up");
+            roomHostButtons.Add(spectateButton);
+            roomHostButtons.Add(readyButton);
+            roomHostButtons.Add(startButton);
+            roomPanel.Add(roomHostButtons);
             root.Add(roomPanel);
 
             modeTip = With(new VisualElement(), "mode-tip", "anim-in", "pop");
@@ -298,7 +329,7 @@ namespace CarParty.UI
             // ping in 20 ms steps, so the list isn't rebuilt every millisecond
             string signature = string.Join("|", gm.Players.Select(p => $"{p.NetworkObjectId}:{p.DisplayName}:{p.IsReady}:{p.Color}:{p.IsBot}:{p.Ping / 20}"))
                                + "#" + string.Join("|", NetworkPlayer.Spectators.Where(p => p).Select(p => p.DisplayName))
-                               + session.IsHost + session.MaxPlayers + Loc.Language;
+                               + session.IsHost + session.MaxPlayers + session.CanAddBot + session.IsPractice + Loc.Language;
             if (signature != playersSignature)
             {
                 // newly ready players light up with a chime, not on first join
@@ -306,38 +337,35 @@ namespace CarParty.UI
                 playersSignature = signature;
                 bool newlyReady = false;
                 roomPlayers.Clear();
-                bool crowded = gm.Players.Count > 4;
+                bool crowded = gm.Players.Count > 5;
+                roomPit.EnableInClassList("room-pit--crowded", crowded);
                 int joined = 0;
                 foreach (var player in gm.Players)
                 {
-                    var row = With(PlayerRow(session, player), "list-row");
-                    // a player new to the list slides in, the rest stay put when the list is rebuilt
-                    if (roomRowsShown.Add(player.NetworkObjectId)) BroadcastMotion.SlideIn(row, joined++);
-                    row.EnableInClassList("list-row--compact", crowded);
-                    row.EnableInClassList("list-row--ready", player.IsReady);
+                    var board = PitBoard(session, player);
+                    // a player new to the wall rises in, the rest stay put when the wall is rebuilt
+                    if (roomRowsShown.Add(player.NetworkObjectId)) BroadcastMotion.SlideIn(board, joined++, -40f);
                     if (player.IsReady && known && !readyShown.Contains(player.NetworkObjectId))
                     {
-                        Flash(row, "list-row--flash", 220);
+                        Flash(board, "pit-board--flash", 260);
                         newlyReady = true;
                         if (player != NetworkPlayer.Local) feed.Push(player.DisplayName, Loc.T("ui.feed.ready"), player.Color);
                     }
-                    roomPlayers.Add(row);
+                    roomPlayers.Add(board);
                 }
                 readyShown.Clear();
                 foreach (var player in gm.Players)
                     if (player.IsReady) readyShown.Add(player.NetworkObjectId);
                 if (newlyReady) SoundBank.PlayUi(SoundBank.UiReady, 0.55f);
                 int free = session.MaxPlayers - gm.Players.Count - NetworkPlayer.Spectators.Count;
-                if (free > 0) roomPlayers.Add(Text(Loc.Plural("ui.room.free", free), "muted", "free-slots"));
+                if (free > 0) roomPlayers.Add(FreeBoard(session, free));
                 // spectators: in the room, never in a round
                 var watching = NetworkPlayer.Spectators.Where(p => p).Select(p => p.DisplayName).ToList();
-                if (watching.Count > 0)
-                {
-                    var line = Text(Loc.T("ui.room.spectators", ("a", string.Join(", ", watching))), "muted", "free-slots");
-                    line.enableRichText = false;
-                    roomPlayers.Add(line);
-                }
+                roomSpectators.text = watching.Count > 0 ? Loc.T("ui.room.spectators", ("a", string.Join(", ", watching))) : "";
+                roomSpectators.enableRichText = false;
+                Show(roomSpectators, watching.Count > 0);
             }
+            RefreshRoomLights(session, gm);
 
             using (RoomModesMarker.Auto()) RefreshRoomModes(session, gm);
             using (RoomRulesMarker.Auto()) RefreshRoomRules(session, gm);
@@ -448,15 +476,21 @@ namespace CarParty.UI
             card.RegisterCallback<PointerEnterEvent>(_ => ShowModeTip(card, mode));
             card.RegisterCallback<PointerLeaveEvent>(_ => Show(modeTip, false));
 
+            // a cartridge: the mode's own colour on its label, the icon on it, a lamp in the corner lit while it is in
+            var (_, accent) = ModeCard.LookOf(mode);
+            var label = With(new VisualElement(), "mode-cart-label");
+            label.style.backgroundColor = on ? accent : Color.Lerp(accent, new Color(0.09f, 0.12f, 0.18f), 0.7f);
             var logo = With(new VisualElement(), "mode-logo");
             var icon = ModeIcon(mode);
             if (icon) logo.style.backgroundImage = icon;
             else logo.Add(With(new Label(mode.DisplayName.Substring(0, 1)), "mode-logo-letter"));
             if (!on) logo.Add(Cross());
-            card.Add(logo);
+            label.Add(logo);
+            card.Add(label);
             card.Add(With(new Label(mode.DisplayName), "mode-name"));
             bool teams = mode.HudLayout is HudArchetype.Team or HudArchetype.Asymmetric;
             card.Add(With(new Label(Loc.T(teams ? "room.mode.teams" : "room.mode.solo")), "mode-meta"));
+            card.Add(With(new VisualElement(), "mode-cart-lamp"));
             foreach (var child in card.Query<VisualElement>().ToList())
                 if (child != card) child.pickingMode = PickingMode.Ignore;
             return card;
@@ -842,36 +876,106 @@ namespace CarParty.UI
             if (button.text != text) button.text = text;
         }
 
-        VisualElement PlayerRow(SessionManager session, NetworkPlayer player)
+        VisualElement roomGantry, roomLights, roomPit;
+        Label roomLightsCount, roomSpectators;
+        string lightsSignature;
+
+        // one pod of two lamps a player: dark until they are ready (bots and the host always are), then red; every
+        // pod green once the match can start
+        void RefreshRoomLights(SessionManager session, GameManager gm)
         {
-            var slot = With(new Label((player.Slot + 1).ToString()), "player-slot");
-            slot.style.backgroundColor = player.Color;
-            slot.style.color = player.Color.grayscale > 0.45f ? new Color(0.08f, 0.08f, 0.1f) : Color.white;
-            var name = Text(player.DisplayName, "grow", "ellipsis");
-            name.style.color = player.TextColor;
-            name.enableRichText = false;
-            var row = With(Row(slot, name), "player-row");
-            row.style.borderLeftColor = player.Color;
-            if (player.IsHostPlayer && session.Mode != SessionMode.Solo) row.Add(Text(Loc.T("room.tag.host"), "tag", "tag-host"));
-            if (player == NetworkPlayer.Local) row.Add(Text(Loc.T("room.tag.you"), "tag", "tag-you"));
-            if (player.IsBot) row.Add(Text(Loc.T("room.tag.bot"), "tag"));
-            else if (session.Mode != SessionMode.Solo)
+            bool solo = session.Mode == SessionMode.Solo;
+            int total = gm.Players.Count(p => p);
+            int lit = gm.Players.Count(p => p && (solo || p.IsReady || p.IsBot || p.IsHostPlayer));
+            bool go = gm.CanStartMatch;
+            string signature = $"{total}:{lit}:{go}:{Loc.Language}";
+            if (signature == lightsSignature) return;
+            bool wentGreen = go && lightsSignature != null && !lightsSignature.EndsWith($":{true}:{Loc.Language}");
+            lightsSignature = signature;
+            roomLights.Clear();
+            roomGantry.EnableInClassList("room-gantry--go", go);
+            roomGantry.EnableInClassList("room-gantry--crowded", total > 5);
+            for (int i = 0; i < Mathf.Max(1, total); i++)
             {
-                if (!player.IsHostPlayer && player.Ping > 0)
-                    row.Add(Text($"{player.Ping} ms", "tag", player.Ping > 150 ? "tag-bad" : "muted"));
-                row.Add(Text(Loc.T(player.IsReady ? "room.tag.ready" : "room.tag.waiting"), "tag", player.IsReady ? "tag-ready" : "muted"));
+                var pod = With(new VisualElement(), "gantry-pod");
+                pod.pickingMode = PickingMode.Ignore;
+                string state = go ? "gantry-lamp--green" : i < lit ? "gantry-lamp--red" : "gantry-lamp--off";
+                for (int l = 0; l < 2; l++)
+                {
+                    var lamp = With(new VisualElement(), "gantry-lamp", state);
+                    lamp.pickingMode = PickingMode.Ignore;
+                    pod.Add(lamp);
+                }
+                roomLights.Add(pod);
             }
+            roomLightsCount.text = go ? Loc.T("room.lights.go") : Loc.T("room.lights", ("a", lit), ("b", total));
+            if (wentGreen) Flash(roomGantry, "room-gantry--flash", 320);
+        }
+
+        // a player's pit board: big number in their colour, name, ready or not, held out on its pole (yours a little higher)
+        VisualElement PitBoard(SessionManager session, NetworkPlayer player)
+        {
+            bool solo = session.Mode == SessionMode.Solo;
+            // the host and bots never wait: their boards read ready from the start
+            bool waits = !solo && !player.IsBot && !player.IsHostPlayer;
+            var board = With(new VisualElement(), "pit-board");
+            board.EnableInClassList("pit-board--ready", player.IsReady || !waits);
+            board.EnableInClassList("pit-board--you", player == NetworkPlayer.Local);
+            var face = With(new VisualElement(), "pit-board-face");
+            face.style.borderTopColor = player.Color;
+            var number = With(new Label((player.Slot + 1).ToString()), "pit-board-number");
+            number.style.color = player.TextColor;
+            face.Add(number);
+            var name = Text(player.DisplayName, "pit-board-name", "ellipsis");
+            name.enableRichText = false;
+            face.Add(name);
+
+            var tags = With(new VisualElement(), "pit-board-tags");
+            if (player.IsHostPlayer && !solo) tags.Add(Text(Loc.T("room.tag.host"), "tag", "tag-host"));
+            if (player == NetworkPlayer.Local) tags.Add(Text(Loc.T("room.tag.you"), "tag", "tag-you"));
+            if (player.IsBot) tags.Add(Text(Loc.T("room.tag.bot"), "tag"));
+            else if (!solo && !player.IsHostPlayer && player.Ping > 0)
+                tags.Add(Text($"{player.Ping} ms", "tag", player.Ping > 150 ? "tag-bad" : "tag-quiet"));
+            face.Add(tags);
+
+            // the strip along the board's foot
+            var status = Text(Loc.T(player.IsReady || !waits ? "room.tag.ready" : "room.tag.waiting"), "pit-board-status");
+            status.EnableInClassList("pit-board-status--ready", player.IsReady || !waits);
+            face.Add(status);
+
             if (session.IsHost && player.IsBot)
             {
                 var bot = player;
-                row.Add(Btn(Loc.T("room.bot.kick"), () => SessionManager.Instance.RemoveBot(bot), "btn-small", "btn-danger", "player-kick"));
+                face.Add(Btn(Loc.T("room.bot.kick"), () => SessionManager.Instance.RemoveBot(bot), "btn-small", "btn-danger", "player-kick", "pit-board-kick"));
             }
             else if (session.IsHost && !player.IsHostPlayer)
             {
                 ulong id = player.OwnerClientId;
-                row.Add(Btn(Loc.T("room.kick"), () => SessionManager.Instance.Kick(id), "btn-small", "btn-danger", "player-kick"));
+                face.Add(Btn(Loc.T("room.kick"), () => SessionManager.Instance.Kick(id), "btn-small", "btn-danger", "player-kick", "pit-board-kick"));
             }
-            return row;
+            board.Add(face);
+            var pole = With(new VisualElement(), "pit-board-pole");
+            pole.pickingMode = PickingMode.Ignore;
+            board.Add(pole);
+            return board;
+        }
+
+        // the empty board after the players: the host adds a bot with it, everyone else sees how many places are left
+        VisualElement FreeBoard(SessionManager session, int free)
+        {
+            bool addsBot = session.IsHost && !session.IsPractice && session.CanAddBot;
+            VisualElement board = addsBot
+                ? With(new Button(() => SessionManager.Instance.AddBot()) { focusable = false }, "pit-board", "pit-board--free", "pit-board--add")
+                : With(new VisualElement(), "pit-board", "pit-board--free");
+            var face = With(new VisualElement(), "pit-board-face");
+            face.Add(With(new Label("+"), "pit-board-number"));
+            face.Add(Text(addsBot ? Loc.T("room.bot.add") : Loc.Plural("ui.room.free", free), "pit-board-name"));
+            board.Add(face);
+            var pole = With(new VisualElement(), "pit-board-pole");
+            board.Add(pole);
+            foreach (var child in board.Query<VisualElement>().ToList())
+                if (child != board) child.pickingMode = PickingMode.Ignore;
+            return board;
         }
     }
 }

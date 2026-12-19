@@ -648,6 +648,8 @@
   "room.start.waiting": "{a} OYUNCU BEKLENİYOR",
   "room.start.few": "EN AZ {a} OYUNCU GEREKLİ",
   "room.start.nomode": "MOD SEÇ",
+  "room.lights": "{a}/{b} HAZIR",
+  "room.lights.go": "IŞIKLAR YEŞİL",
   "room.bar": "ODA {code}   ·   {a}/{b} OYUNCU   ·   {c} HAZIR",
   "room.bar.solo": "Tek oyuncu   ·   {a} bot",
   "room.bar.keys": "{Menu}: Oda menüsü   ·   {Ready}: Hazır   ·   {Chat}: Sohbet",
