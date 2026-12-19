@@ -81,6 +81,11 @@
     --sheen: rgba(255, 255, 255, 0.18);
 
     --radius: 2px;
+
+    /* sticker language (ART_DIRECTION 4, menus): thick navy outline, a heavier edge under it, orange under the hero button */
+    --sticker-line: var(--navy-deep);
+    --sticker-edge: var(--brand-orange);
+    --sticker-radius: 6px;
 }
 
 .cp-root {
@@ -6346,6 +6351,376 @@
 
 .room-panel .mode-name {
     font-size: var(--fs-small);
+}
+
+/* ---- room as stickers (ART_DIRECTION 4, menus): flat fills, thick navy outline, a heavier edge below, slight lean.
+   Only looks: every size and position above stays, borders sit inside them. ---- */
+
+.room-panel .room-plate {
+    border-width: 4px;
+    border-color: var(--sticker-line);
+    border-top-width: 8px;
+    border-top-color: var(--accent);
+    border-bottom-width: 10px;
+    border-radius: var(--sticker-radius);
+}
+
+.room-title-plate {
+    rotate: -2deg;
+    padding: 18px 26px 20px 26px;
+}
+
+.room-panel .room-title-plate .header {
+    font-size: var(--fs-d1);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    color: var(--brand-white);
+}
+
+.room-panel .room-title-plate > .muted {
+    font-size: var(--fs-small);
+    color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    letter-spacing: 2px;
+}
+
+.room-panel .room-code-row {
+    border-left-width: 0;
+    border-radius: var(--sticker-radius);
+    background-color: var(--navy-deep);
+}
+
+/* the code: a yellow sticker, navy outline, orange along its lower edge like the logo */
+.room-panel .room-code {
+    border-width: 3px;
+    border-color: var(--sticker-line);
+    border-bottom-width: 6px;
+    border-bottom-color: var(--sticker-edge);
+    border-right-width: 6px;
+    border-right-color: var(--sticker-edge);
+    border-radius: var(--sticker-radius);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    rotate: -3deg;
+}
+
+/* the room's buttons (bar, corner, small ones in the drawer; not tabs, chips or swatches, which are buttons too):
+   outlined, sitting on a darker edge that presses down */
+.room-main-buttons > .btn,
+.room-panel .btn-small {
+    border-width: 4px;
+    border-color: var(--sticker-line);
+    border-bottom-width: 10px;
+    border-radius: var(--sticker-radius);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    transition-property: background-color, border-color, color, translate, scale, rotate;
+}
+
+.room-main-buttons > .btn:hover,
+.room-panel .btn-small:hover {
+    translate: 0 -2px;
+}
+
+.room-main-buttons > .btn:active {
+    translate: 0 3px;
+    border-bottom-width: 5px;
+}
+
+.room-main-buttons > .btn:disabled,
+.room-panel .btn-small:disabled {
+    translate: 0 0;
+}
+
+.room-panel .btn-small {
+    border-width: 3px;
+    border-bottom-width: 6px;
+}
+
+.room-panel .btn-small:active {
+    translate: 0 2px;
+    border-bottom-width: 3px;
+}
+
+/* start: the hero sticker, yellow, leaning, orange under its outline */
+.room-panel .room-main-buttons > .btn-primary {
+    font-size: var(--fs-head);
+    border-color: var(--sticker-line);
+    border-bottom-color: var(--sticker-edge);
+    border-right-width: 8px;
+    border-right-color: var(--sticker-edge);
+    rotate: -2deg;
+}
+
+.room-panel .room-main-buttons > .btn-primary:hover {
+    rotate: -3deg;
+    scale: 1.03 1.03;
+}
+
+.room-panel .room-main-buttons > .btn-primary.btn-waiting,
+.room-panel .room-main-buttons > .btn-primary.btn-waiting:hover {
+    font-size: var(--fs-sub);
+    background-color: var(--btn);
+    border-color: var(--sticker-line);
+    color: var(--text-soft);
+    rotate: 0deg;
+    scale: 1 1;
+}
+
+.room-panel .room-main-buttons > .btn-good {
+    border-color: var(--sticker-line);
+    rotate: -1deg;
+}
+
+.room-panel .room-main-buttons > .btn-good:hover {
+    background-color: var(--green-lit);
+}
+
+/* leaving: red text until pointed at, then a red sticker */
+.room-panel .btn-danger {
+    border-color: var(--sticker-line);
+    border-bottom-color: var(--sticker-line);
+}
+
+.room-panel .room-info {
+    font-size: var(--fs-small);
+    color: var(--text-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+/* section heads: a yellow label stuck on, not a line */
+.room-panel .section {
+    align-self: flex-start;
+    background-color: var(--accent);
+    color: var(--ink);
+    border-width: 3px;
+    border-color: var(--sticker-line);
+    border-left-width: 3px;
+    border-left-color: var(--sticker-line);
+    border-radius: var(--sticker-radius);
+    padding: 2px 16px;
+    rotate: -2deg;
+    letter-spacing: 1px;
+}
+
+/* player cards: solid card, the player's colour as a thick left band (set per row), a darker edge below */
+.room-panel .list-row {
+    background-image: none;
+    background-color: var(--row-solid);
+    border-width: 3px;
+    border-color: var(--sticker-line);
+    border-left-width: 12px;
+    border-bottom-width: 7px;
+    border-radius: var(--sticker-radius);
+    padding-right: 14px;
+    margin: 8px 0;
+}
+
+.room-panel .list-row--compact {
+    margin: 4px 0;
+    border-bottom-width: 5px;
+}
+
+.room-panel .list-row--ready {
+    background-color: var(--green-plate);
+}
+
+.room-panel .list-row--flash {
+    background-color: var(--green-plate-lit);
+}
+
+.room-panel .player-slot {
+    border-width: 3px;
+    border-color: var(--sticker-line);
+    border-radius: var(--sticker-radius);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    rotate: -6deg;
+}
+
+.room-panel .tag {
+    border-width: 2px;
+    border-color: var(--sticker-line);
+    border-radius: var(--sticker-radius);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    rotate: -3deg;
+}
+
+.room-panel .tag.muted {
+    background-color: var(--navy-deep);
+    color: var(--muted);
+}
+
+.room-panel .free-slots {
+    border-width: 3px;
+    border-color: var(--edge-strong);
+    border-left-width: 3px;
+    border-left-color: var(--edge-strong);
+    border-radius: var(--sticker-radius);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+/* filter and rule chips: outlined pills, the picked one yellow and tipped */
+.room-panel .chip {
+    background-color: var(--btn);
+    border-width: 3px;
+    border-color: var(--sticker-line);
+    border-radius: 25px;
+    color: var(--text-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    transition-property: background-color, color, rotate, scale;
+}
+
+.room-panel .chip:hover {
+    background-color: var(--btn-lit);
+    color: var(--brand-white);
+}
+
+.room-panel .chip--active,
+.room-panel .chip--active:hover {
+    background-color: var(--accent);
+    color: var(--ink);
+    rotate: -2deg;
+}
+
+.room-panel .rule-row {
+    background-color: var(--row-solid);
+    border-width: 3px;
+    border-color: var(--sticker-line);
+    border-radius: var(--sticker-radius);
+    padding: 10px 14px;
+    margin: 6px 0;
+}
+
+.room-panel .rule-title {
+    color: var(--text-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.room-panel .room-mode-count {
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    color: var(--brand-white);
+    font-size: var(--fs-sub);
+}
+
+/* mode cards: picked ones stand up on a yellow edge and lean a touch; left out ones lie flat and dark */
+.room-panel .mode-card {
+    border-width: 3px;
+    border-color: var(--sticker-line);
+    border-bottom-width: 8px;
+    border-radius: var(--sticker-radius);
+    transition-property: background-color, border-color, scale, rotate, opacity;
+}
+
+.room-panel .mode-card--on,
+.room-panel .mode-card--on:hover,
+.room-panel .mode-card--readonly.mode-card--on:hover {
+    background-color: var(--fill-solid);
+    border-color: var(--sticker-line);
+    border-bottom-width: 8px;
+    border-bottom-color: var(--accent);
+    rotate: -2deg;
+}
+
+.room-panel .mode-card--on:hover {
+    scale: 1.05 1.05;
+    rotate: -3deg;
+}
+
+.room-panel .mode-card--readonly.mode-card--on:hover {
+    scale: 1 1;
+    rotate: -2deg;
+}
+
+.room-panel .mode-card--off,
+.room-panel .mode-card--off:hover,
+.room-panel .mode-card--readonly.mode-card--off:hover {
+    background-color: var(--navy-deep);
+    border-color: var(--sticker-line);
+    border-bottom-color: var(--sticker-line);
+    opacity: 0.7;
+}
+
+.room-panel .mode-card--off:hover {
+    opacity: 1;
+}
+
+.room-panel .mode-card--readonly.mode-card--off:hover {
+    opacity: 0.7;
+}
+
+.room-panel .mode-name {
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    color: var(--brand-white);
+}
+
+.room-panel .mode-card--off .mode-name {
+    color: var(--faint);
+}
+
+.room-panel .cross-bar {
+    height: 8px;
+    margin-top: -4px;
+    border-radius: 4px;
+    background-color: var(--red);
+}
+
+/* the mode's card beside the drawer */
+.mode-tip {
+    border-width: 4px;
+    border-color: var(--sticker-line);
+    border-top-width: 8px;
+    border-bottom-width: 10px;
+    border-radius: var(--sticker-radius);
+    background-color: var(--navy);
+    rotate: -1deg;
+}
+
+.mode-tip-title {
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    color: var(--brand-white);
+}
+
+/* names over the cars in the pit: small stickers */
+.pit-plate {
+    border-width: 3px;
+    border-color: var(--sticker-line);
+    border-bottom-width: 7px;
+    border-radius: var(--sticker-radius);
+    rotate: -3deg;
+}
+
+.pit-plate-slot {
+    border-width: 2px;
+    border-color: var(--sticker-line);
+    border-radius: var(--sticker-radius);
+    rotate: -6deg;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.pit-plate-name {
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.pit-plate-tag {
+    border-width: 2px;
+    border-color: var(--sticker-line);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.pit-plate--ready {
+    border-color: var(--sticker-line);
+    border-bottom-color: var(--green-lit);
+}
+
+.pit-plate--you {
+    border-color: var(--sticker-line);
+    border-bottom-color: var(--accent);
 }
 
 /* ---- studio camera (UI.GameUI.Studio, Cameras.Studio): a camera operator's screen, kept to the edges so the frame stays clear ---- */
