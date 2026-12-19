@@ -210,6 +210,9 @@ namespace CarParty.UI
         // the pearl's second colour is only a choice while the car wears the pearl finish
         static bool PearlPartShown() => CurrentFinish() == (int)PaintFinish.Pearl;
 
+        // a car with a wing of its own takes no kit spoiler
+        static bool SpoilerPartShown(CarModelLibrary library) => !library || !library[CurrentModel()].ownWing;
+
         // the list for a part, in order; -1 is auto paint, stock rims, no hat
         static (int from, int to) EditorRange(EditorPart part, CarModelLibrary library) => KitPart(part, out var slot) ? (-1, CarKit.Count(slot) - 1) : part switch
         {
@@ -320,8 +323,11 @@ namespace CarParty.UI
             if (garageEditor == null) return;
             var library = Library;
             if (editorPart == EditorPart.Pearl && !PearlPartShown()) editorPart = EditorPart.Finish;
+            bool spoilerShown = SpoilerPartShown(library);
+            if (editorPart == EditorPart.Spoiler && !spoilerShown) editorPart = EditorPart.Tyre;
             for (int i = 0; i < editorTabButtons.Count; i++) editorTabButtons[i].EnableInClassList("tab--active", i == (int)editorPart);
             Show(editorTabButtons[(int)EditorPart.Pearl], PearlPartShown());
+            Show(editorTabButtons[(int)EditorPart.Spoiler], spoilerShown);
             editorPartName.text = Loc.T(EditorParts[(int)editorPart].key);
             int shown = EditorShown(editorPart);
             bool open = EditorOpen(editorPart, shown, library);

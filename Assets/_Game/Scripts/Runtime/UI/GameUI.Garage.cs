@@ -242,6 +242,8 @@ namespace CarParty.UI
                 foreach (var pair in kitNames)
                 {
                     int choice = kitNow[pair.Key];
+                    // the car's own wing stays: shown as none, the kit spoiler is not fitted on it
+                    if (pair.Key == KitSlot.Spoiler && !SpoilerPartShown(Library)) choice = -1;
                     pair.Value.text = CarKit.ChoiceName(pair.Key, choice);
                     pair.Value.style.color = pair.Key == KitSlot.Neon && choice >= 0 ? CarKit.NeonColors[choice] : new StyleColor(StyleKeyword.Null);
                 }

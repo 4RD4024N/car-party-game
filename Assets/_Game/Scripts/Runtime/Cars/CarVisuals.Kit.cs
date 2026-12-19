@@ -204,7 +204,8 @@ namespace CarParty.Cars
             }
 
             var parts = new KitMesh(PartSlots);
-            if (choice.Spoiler >= 0) Spoiler(parts, shape, choice.Spoiler);
+            // a model with its own wing keeps it: a kit spoiler would sit on top of it
+            if (choice.Spoiler >= 0 && !entry.ownWing) Spoiler(parts, shape, choice.Spoiler);
             if (choice.Front >= 0) FrontPiece(parts, shape, choice.Front);
             if (choice.Skirts >= 0) Skirts(parts, shape, choice.Skirts);
 
@@ -222,6 +223,8 @@ namespace CarParty.Cars
                 go.GetComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<OwnedMesh>().mesh = mesh;
                 go.GetComponent<MeshRenderer>().sharedMaterials = partMaterials;
+                // fitted after the body was bound: dents and scratches with it
+                if (TryGetComponent(out CarDamage damage)) damage.AddPart(go.GetComponent<MeshFilter>());
             }
             if (choice.Topper >= 0) Aerial(shape, entry, choice, PartMaterials(entry, choice));
 

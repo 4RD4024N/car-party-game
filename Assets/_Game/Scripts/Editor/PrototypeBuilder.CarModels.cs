@@ -39,6 +39,8 @@ namespace CarParty.EditorTools
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
+        // models built with a rear wing of their own: the garage's spoiler would sit on top of it
+        static readonly HashSet<string> OwnWingModels = new() { "sedan-sports", "race" };
         static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van" };
 
         static List<(string file, string name)> AllCarModels()
@@ -695,6 +697,7 @@ namespace CarParty.EditorTools
                     selectable = !ModeOnlyModels.Contains(file),
                     lampRig = lampRig,
                     ledLamps = LedModels.Contains(file),
+                    ownWing = OwnWingModels.Contains(file),
                     paintMaterial = foreign != null ? foreign.paint : CarVisuals.DefaultPaintMaterial,
                     localPosition = position,
                     localRotation = rotation,

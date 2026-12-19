@@ -68,6 +68,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.04871154}
     hullSize: {x: 1.8000004, y: 0.7, z: 4.5624905}
@@ -134,6 +135,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
+    ownWing: 1
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.012499809}
     hullSize: {x: 1.8800004, y: 0.7, z: 4.295}
@@ -200,6 +202,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.067545414}
     hullSize: {x: 1.7700003, y: 0.7, z: 3.8550107}
@@ -266,6 +269,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
+    ownWing: 1
     ownChassis: 1
     hullCenter: {x: 0.00000017881393, y: 0.65, z: 0.13750005}
     hullSize: {x: 1.7087387, y: 0.7, z: 4.013548}
@@ -332,6 +336,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.0039155483}
     hullSize: {x: 1.7680447, y: 0.7, z: 4.0599546}
@@ -398,6 +403,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.12006712}
     hullSize: {x: 1.9800005, y: 0.7, z: 4.8493843}
@@ -464,6 +470,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.15549994}
     hullSize: {x: 1.8600004, y: 0.7, z: 5.0790005}
@@ -530,6 +537,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.029999971}
     hullSize: {x: 2.0000005, y: 0.7, z: 4.8}
@@ -596,6 +604,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.04400003}
     hullSize: {x: 1.3400002, y: 0.7, z: 2.632}
@@ -662,6 +671,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.072463036}
     hullSize: {x: 1.8839357, y: 0.7, z: 4.8073034}
@@ -728,6 +738,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.13362956}
     hullSize: {x: 2.1052928, y: 0.7, z: 5.1558704}
@@ -794,6 +805,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.11599994}
     hullSize: {x: 1.6960003, y: 0.7, z: 4.5680003}
@@ -860,6 +872,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.002499938}
     hullSize: {x: 1.6200004, y: 0.7, z: 3.5440001}
@@ -926,6 +939,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.13149989}
     hullSize: {x: 1.7939893, y: 0.7, z: 3.9869998}
@@ -992,6 +1006,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.06899941}
     hullSize: {x: 1.6100003, y: 0.7, z: 3.721999}
@@ -1058,6 +1073,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
+    ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.099999905}
     hullSize: {x: 1.7600003, y: 0.7, z: 4.2090006}

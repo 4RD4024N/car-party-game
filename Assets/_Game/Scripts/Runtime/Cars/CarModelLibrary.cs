@@ -38,6 +38,8 @@ namespace CarParty.Cars
 
             [Tooltip("Modern lamps: on and off at once. Off: halogen bulbs, whose filaments take a moment to heat and to cool.")]
             public bool ledLamps;
+            [Tooltip("The model has a rear wing of its own: the garage offers no spoiler for it (one would sit on top of it).")]
+            public bool ownWing;
 
             [Header("Own chassis (realistic models, at their real size)")]
             [Tooltip("The car's physics take this model's own size: hull, wheel positions and wheel size below. " +
