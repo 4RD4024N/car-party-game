@@ -187,6 +187,10 @@ namespace CarParty.UI
             {
                 var tab = (RoomTab)i;
                 roomTabButtons[i] = Btn(string.Empty, () => OpenRoomTab(tab), "tab");
+                // the main menu's pin: a short yellow line from the open tab down to its drawer
+                var pin = With(new VisualElement(), "room-tab-pin");
+                pin.pickingMode = PickingMode.Ignore;
+                roomTabButtons[i].Add(pin);
                 roomTabs.Add(roomTabButtons[i]);
             }
             Show(roomTabButtons[(int)RoomTab.Players], false);

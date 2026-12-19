@@ -95,6 +95,12 @@
     --lamp-red-ring: rgb(255, 160, 150);
     --lamp-green: rgb(52, 232, 104);
     --lamp-green-ring: rgb(178, 255, 196);
+    /* the main menu's strips and steel (title screen, garage labels, the cart's plate) */
+    --strip-navy: rgba(22, 30, 46, 0.88);
+    --strip-shadow: rgba(22, 30, 46, 0.6);
+    --steel-plate: rgba(22, 30, 46, 0.93);
+    --steel-edge: rgb(58, 62, 70);
+    --steel-foot: rgb(52, 56, 64);
 }
 
 .cp-root {
@@ -6909,6 +6915,285 @@
 
 .cp-narrow .match-feed--room {
     width: 260px;
+}
+
+/* ---- the room in the main menu's language (title screen, menu garage): slanted strips, italic capitals, the picked one
+   yellow and stepped up with a pin under it, steel-edged plates, the name over a dark fade. The pit wall above stays. ---- */
+
+/* the room's name like the title screen's: big capitals over a fade, no plate */
+.room-panel .room-title-plate {
+    left: 0;
+    max-width: 640px;
+    padding: 26px 90px 28px 32px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/fade.png");
+    -unity-background-scale-mode: stretch-to-fill;
+    border-width: 0;
+    border-radius: 0;
+}
+
+.cp-narrow .room-panel .room-title-plate {
+    max-width: 470px;
+}
+
+.room-panel .room-title-plate .header {
+    font-size: var(--fs-d2);
+    color: var(--brand-white);
+    letter-spacing: 1px;
+    margin: 0 0 -4px 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    text-shadow: 0 4px 0 var(--navy-outline);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--navy);
+}
+
+/* the visibility line, as the title's tagline */
+.room-panel .room-title-plate > .muted {
+    font-size: var(--fs-body);
+    letter-spacing: 2px;
+    color: var(--text-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.room-panel .room-code-row {
+    padding: 0;
+    margin: 14px 0 0 0;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.room-panel .room-code-caption {
+    font-size: var(--fs-small);
+    letter-spacing: 2px;
+    color: var(--text-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+/* the code on a yellow strip */
+.room-panel .room-code {
+    height: 48px;
+    padding: 0 34px 0 18px;
+    font-size: var(--fs-sub);
+    letter-spacing: 6px;
+    color: var(--ink);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--accent);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
+    border-width: 0;
+    border-radius: 0;
+    rotate: 0deg;
+}
+
+/* every button in the room a slanted strip, as on the title screen and over the garage's stations */
+.room-main-buttons > .btn,
+.room-panel .btn-small,
+.room-panel .chip {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--strip-navy);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
+    border-width: 0;
+    border-radius: 0;
+    padding: 0 30px 0 18px;
+    color: var(--text);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    text-shadow: 0 2px 0 var(--strip-shadow);
+    transition-property: scale, translate, -unity-background-image-tint-color, color, opacity;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.room-main-buttons > .btn:hover,
+.room-panel .btn-small:hover,
+.room-panel .chip:hover {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: var(--btn-lit);
+    color: var(--brand-white);
+    translate: 6px 0;
+}
+
+.room-main-buttons > .btn:active,
+.room-panel .btn-small:active,
+.room-panel .chip:active {
+    background-color: rgba(0, 0, 0, 0);
+    translate: 8px 2px;
+    scale: 0.98 0.98;
+}
+
+.room-main-buttons > .btn:disabled,
+.room-panel .btn-small:disabled {
+    translate: 0 0;
+    opacity: 0.4;
+}
+
+/* picked chip: yellow and stepped up, like the focused station */
+.room-panel .chip--active,
+.room-panel .chip--active:hover {
+    -unity-background-image-tint-color: var(--accent);
+    color: var(--ink);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    translate: 0 -3px;
+}
+
+.room-panel .btn-small {
+    font-size: var(--fs-small);
+    letter-spacing: 1px;
+}
+
+/* leaving: red letters on the strip, the strip red when pointed at */
+.room-panel .btn-danger,
+.room-panel .btn-small.btn-danger {
+    -unity-background-image-tint-color: var(--strip-navy);
+    color: var(--red-text);
+}
+
+.room-panel .btn-danger:hover,
+.room-panel .btn-small.btn-danger:hover {
+    -unity-background-image-tint-color: var(--red);
+    color: var(--brand-white);
+}
+
+/* start: the yellow strip, bigger, steps up when pointed at */
+.room-main-buttons > .btn-primary,
+.room-main-buttons > .btn-primary:active {
+    -unity-background-image-tint-color: var(--accent);
+    color: var(--ink);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 0 40px 0 22px;
+}
+
+.room-main-buttons > .btn-primary:hover {
+    -unity-background-image-tint-color: var(--accent-lit);
+    color: var(--ink);
+    translate: 0 -4px;
+    scale: 1.05 1.05;
+}
+
+.room-main-buttons > .btn-primary.btn-waiting,
+.room-main-buttons > .btn-primary.btn-waiting:hover,
+.room-main-buttons > .btn-primary.btn-waiting:disabled {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: var(--strip-navy);
+    color: var(--text-soft);
+    text-shadow: 0 2px 0 var(--strip-shadow);
+    translate: 0 0;
+    scale: 1 1;
+    opacity: 1;
+}
+
+.room-main-buttons > .btn-good,
+.room-main-buttons > .btn-good:active {
+    -unity-background-image-tint-color: var(--green);
+    color: var(--brand-white);
+}
+
+.room-main-buttons > .btn-good:hover {
+    -unity-background-image-tint-color: var(--green-lit);
+}
+
+/* the drawers' names: strips floating over the scene, no plate under them; the open one yellow, stepped up, pinned */
+.room-panel .room-tabstrip {
+    background-color: rgba(0, 0, 0, 0);
+    padding: 0;
+    border-width: 0;
+    align-items: flex-start;
+}
+
+.room-panel .room-tabstrip .tab,
+.room-panel .room-tabstrip .tab:hover {
+    height: 52px;
+    margin: 0 6px 0 0;
+    padding: 0 22px 0 10px;
+    font-size: var(--fs-small);
+    letter-spacing: 1px;
+    color: var(--text);
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--strip-navy);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    text-shadow: 0 2px 0 var(--strip-shadow);
+    transition-property: scale, translate, -unity-background-image-tint-color, color;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.room-panel .room-tabstrip .tab:hover {
+    -unity-background-image-tint-color: var(--btn-lit);
+    color: var(--brand-white);
+}
+
+.room-panel .room-tabstrip .tab--active,
+.room-panel .room-tabstrip .tab--active:hover {
+    -unity-background-image-tint-color: var(--accent);
+    color: var(--ink);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    scale: 1.06 1.06;
+    translate: 0 -4px;
+}
+
+.room-tab-pin {
+    position: absolute;
+    left: 50%;
+    bottom: -38px;
+    width: 3px;
+    height: 36px;
+    margin-left: -2px;
+    background-color: var(--accent);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.16s;
+}
+
+.tab--active > .room-tab-pin {
+    opacity: 1;
+}
+
+/* the drawer: the main menu garage's steel plate (its Garage page on the tool cart) */
+.room-panel .room-drawer {
+    background-color: var(--steel-plate);
+    border-width: 0;
+    border-top-width: 6px;
+    border-top-color: var(--accent);
+    border-bottom-width: 3px;
+    border-bottom-color: var(--steel-foot);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-left-color: var(--steel-edge);
+    border-right-color: var(--steel-edge);
+    border-radius: 0;
+}
+
+/* the gantry's words in the title's type, with its drop shadow */
+.gantry-count {
+    text-shadow: 0 3px 0 var(--navy-outline);
+}
+
+.room-panel .pit-board-name {
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+/* the pit boards' kick, small enough for the board's corner */
+.room-panel .pit-board .player-kick {
+    height: 30px;
+    padding: 0 18px 0 8px;
+    font-size: var(--fs-caption);
+    translate: 0 0;
 }
 
 /* ---- studio camera (UI.GameUI.Studio, Cameras.Studio): a camera operator's screen, kept to the edges so the frame stays clear ---- */
