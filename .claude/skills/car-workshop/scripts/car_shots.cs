@@ -1,5 +1,5 @@
 // body of an editor method, run by car_shots.py through MCP for Unity (C# 6, no scripts added to the project)
-string outDir = "@OUT@"; bool dent = @DENT@, dark = @DARK@; System.IO.Directory.CreateDirectory(outDir);
+string outDir = "@OUT@"; bool dent = @DENT@, dark = @DARK@, close = @CLOSE@; System.IO.Directory.CreateDirectory(outDir);
 var lib = AssetDatabase.LoadAssetAtPath<CarParty.Cars.CarModelLibrary>("Assets/_Game/Art/CarKit/CarModelLibrary.asset");
 var ps = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
 var junk = new System.Collections.Generic.List<UnityEngine.Object>();
@@ -15,11 +15,16 @@ var pr = mk("probe").AddComponent<ReflectionProbe>(); pr.mode = UnityEngine.Rend
 var sun = mk("sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1.3f; sun.transform.rotation = Quaternion.Euler(45, 120, 0); sun.shadows = LightShadows.None;
 var cam = mk("cam").AddComponent<Camera>(); cam.scene = ps; cam.nearClipPlane = .1f; cam.farClipPlane = 200; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.55f, .62f, .55f);
 var paint = Shader.Find("CarParty/Car Paint Damage"); var lamp = Shader.Find("CarParty/Car Lamp"); var trimS = Shader.Find("CarParty/Car Trim"); Shader.SetGlobalFloat("_CarRim", 1f); Shader.SetGlobalVector("_MapRimColour", new Vector4(.6f,.75f,.95f,1));
-foreach (string file in "@CARS@".Split(',')) {
- CarParty.Cars.CarModelLibrary.Entry e = null; for (int i = 0; i < lib.Count; i++) if (lib[i].model && lib[i].model.name == file) e = lib[i];
+foreach (string asked in "@CARS@".Split(',')) { string[] worn = asked.Split('+'); string file = worn[0], shown = asked; int index = -1;
+ CarParty.Cars.CarModelLibrary.Entry e = null; for (int i = 0; i < lib.Count; i++) if (lib[i].model && lib[i].model.name == file) { e = lib[i]; index = i; }
  if (e == null) { log += file + ": not in the library; "; continue; }
- var car = UnityEngine.Object.Instantiate(e.model); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(car, ps); int verts = 0, tris = 0;
- car.transform.position = e.localPosition; car.transform.rotation = e.localRotation; car.transform.localScale = Vector3.one * e.scale;
+ int verts = 0, tris = 0; GameObject whole = null, car;
+ if (worn.Length == 1) { car = UnityEngine.Object.Instantiate(e.model); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(car, ps); car.transform.position = e.localPosition; car.transform.rotation = e.localRotation; car.transform.localScale = Vector3.one * e.scale; }
+ else { // parts go on through the game's own code
+  whole = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Cars/Car.prefab")); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(whole, ps); whole.transform.position = Vector3.zero; whole.transform.rotation = Quaternion.identity;
+  var parts = new CarParty.Cars.CarParts(string.Join(",", worn, 1, worn.Length - 1));
+  for (int w = 1; w < worn.Length; w++) if (!System.Array.Exists(e.parts, x => x.id == worn[w])) log += "NO PART " + worn[w] + "; ";
+  var look = new CarParty.Cars.CarVisuals.Look { model = index, color = Color.red, rimColor = -1, hat = -1, parts = parts }; whole.GetComponent<CarParty.Cars.CarVisuals>().SetLook(ref look); car = whole.transform.Find("Body").gameObject; }
  foreach (var r in car.GetComponentsInChildren<Renderer>(true)) {
   var mf = r.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) continue; verts += mf.sharedMesh.vertexCount; tris += (int)(mf.sharedMesh.triangles.Length / 3);
   if (r.name.StartsWith("body_inner") || r.name.StartsWith("Reverse") || (dark && r.transform.parent && r.transform.parent.name == "LampRig")) { r.enabled = false; continue; }
@@ -35,9 +40,13 @@ foreach (string file in "@CARS@".Split(',')) {
  string[] names = { "rear", "front", "above", "quarter", "side", "tail" };
  Vector3[] from = { new Vector3(0, 2.7f, -6.2f), new Vector3(-3.4f, 1f, 4.6f), new Vector3(-3.6f, 2.4f, 4.4f), new Vector3(-3.4f, 1f, -3.4f), new Vector3(-4.5f, 1.15f, .3f), new Vector3(-2.3f, 2.3f, -4.6f) };
  Vector3[] at = { new Vector3(0, .45f, 0), new Vector3(-.1f, .5f, .2f), new Vector3(-.2f, .5f, .1f), new Vector3(-.5f, .5f, -.9f), new Vector3(0, .6f, 0), new Vector3(-.1f, .6f, -2f) }; float[] fov = { 26, 28, 32, 26, 34, 22 };
+ if (close) {
+  names = new[] { "intake", "face", "lamp", "stop", "wheel", "back" };
+  from = new[] { new Vector3(-.5f, .5f, 3.6f), new Vector3(-1.2f, .85f, 4.3f), new Vector3(-1.5f, .8f, 3.4f), new Vector3(-1.3f, .95f, -3.7f), new Vector3(-2.6f, .5f, 1.5f), new Vector3(-1f, .75f, -4.4f) };
+  at = new[] { new Vector3(0, .36f, 2.1f), new Vector3(0, .5f, 2f), new Vector3(-.55f, .58f, 2f), new Vector3(-.45f, .66f, -2f), new Vector3(-.75f, .31f, 1.24f), new Vector3(0, .5f, -2f) }; fov = new[] { 26f, 30f, 18f, 24f, 22f, 32f }; }
  for (int q = 0; q < 2; q++) for (int k = 0; k < 6; k++) { int w = q == 0 ? 480 : 960, h = q == 0 ? 270 : 540;
   var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); rt.antiAliasing = q == 0 ? 1 : 4; cam.targetTexture = rt; cam.fieldOfView = fov[k]; cam.transform.position = from[k]; cam.transform.LookAt(at[k]); cam.Render(); cam.Render();
-  RenderTexture.active = rt; var t = new Texture2D(w, h, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply(); System.IO.File.WriteAllBytes(outDir + "/" + file + (dent ? "-dent" : "") + "_" + names[k] + (q == 0 ? "_small" : "") + ".png", t.EncodeToPNG()); RenderTexture.active = null; cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(rt); UnityEngine.Object.DestroyImmediate(t); }
- UnityEngine.Object.DestroyImmediate(car); log += file + " verts " + verts + " tris " + tris + "; "; }
+  RenderTexture.active = rt; var t = new Texture2D(w, h, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply(); System.IO.File.WriteAllBytes(outDir + "/" + shown + (dent ? "-dent" : "") + "_" + names[k] + (q == 0 ? "_small" : "") + ".png", t.EncodeToPNG()); RenderTexture.active = null; cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(rt); UnityEngine.Object.DestroyImmediate(t); }
+ UnityEngine.Object.DestroyImmediate(whole ? whole : car); log += shown + " verts " + verts + " tris " + tris + "; "; }
 } finally { Shader.SetGlobalFloat("_CarRim", oldRim); Shader.SetGlobalVector("_MapRimColour", oldCol);  ShaderUtil.allowAsyncCompilation = was; UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(ps); foreach (var o in junk) UnityEngine.Object.DestroyImmediate(o); }
 return log;

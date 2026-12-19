@@ -3,10 +3,11 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    public enum KitSlot { Spoiler, Front, Skirts, Topper, RimStyle, Tyre, Neon }
+    // the first three held the drawn spoiler, front piece and skirts (modelled parts now: CarParts); saved choices keep the rest's places
+    public enum KitSlot { Topper = 3, RimStyle, Tyre, Neon }
 
     /// <summary>
-    /// The garage's add-ons: body parts, aerial topper, rim model, tyre and underglow. Each slot holds -1 (none, or the
+    /// The garage's add-ons that fit any car: aerial topper, rim model, tyre and underglow. Each slot holds -1 (none, or the
     /// model's own rims and tyres) or an index; packed four bits a slot (index + 1) so it travels as one int.
     /// </summary>
     [Serializable]
@@ -14,8 +15,6 @@ namespace CarParty.Cars
     {
         public const int SlotCount = 7;
 
-        // spoiler: lip, ducktail, GT wing, rally wing; front: splitter, bull bar; skirts: skirts, side steps
-        public const int SpoilerCount = 4, FrontCount = 2, SkirtCount = 2;
         // garage order
         public static readonly string[] TopperIds = { "ball", "star", "heart", "duck", "flag", "dice" };
         // five-spoke, multi-spoke, mesh, deep dish, steel, turbine, aero disc
@@ -38,13 +37,11 @@ namespace CarParty.Cars
 
         public static int Count(KitSlot slot) => slot switch
         {
-            KitSlot.Spoiler => SpoilerCount,
-            KitSlot.Front => FrontCount,
-            KitSlot.Skirts => SkirtCount,
             KitSlot.Topper => TopperIds.Length,
             KitSlot.RimStyle => RimStyleCount,
             KitSlot.Tyre => TyreCount,
-            _ => NeonColors.Length,
+            KitSlot.Neon => NeonColors.Length,
+            _ => 0,
         };
 
         [SerializeField] int packed;
@@ -72,9 +69,6 @@ namespace CarParty.Cars
             return copy;
         }
 
-        public int Spoiler => this[KitSlot.Spoiler];
-        public int Front => this[KitSlot.Front];
-        public int Skirts => this[KitSlot.Skirts];
         public int Topper => this[KitSlot.Topper];
         public int RimStyle => this[KitSlot.RimStyle];
         public int Tyre => this[KitSlot.Tyre];

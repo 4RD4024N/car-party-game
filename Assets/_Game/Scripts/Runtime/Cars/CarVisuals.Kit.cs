@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    // garage add-ons (CarKit): spoiler, front piece, skirts and an aerial topper as one "Kit" node on the body, built in
-    // code from the body's own shape; rims and tyres turned into the wheel meshes (KitWheels); underglow (NeonUnderglow).
+    // garage add-ons for any car (CarKit): an aerial topper built in code on the body's own shape; rims and tyres turned into
+    // the wheel meshes (KitWheels); underglow (NeonUnderglow). A car's own modelled parts are CarVisuals.Parts.
     // Every wheel also gets its brake caliper fitted between the rim's face and its back (some models had the spokes
     // running through it).
     public partial class CarVisuals
@@ -16,7 +16,7 @@ namespace CarParty.Cars
         // per-car materials of the add-ons, made again with them (the turned wheels' go with the body, in wheelCopies)
         readonly List<Material> kitMaterials = new();
         // kitTopper: the topper's coat when it wears the car's colour (ball, flag)
-        Material kitPaint, kitTopper;
+        Material kitTopper;
 
         public CarKit Kit => new(kit);
 
@@ -42,7 +42,7 @@ namespace CarParty.Cars
             foreach (var m in kitMaterials)
                 if (m) Destroy(m);
             kitMaterials.Clear();
-            kitPaint = kitTopper = null;
+            kitTopper = null;
         }
 
         static Material NewMaterial(Shader shader, string name, Color color, float metallic, float smoothness)
@@ -64,7 +64,7 @@ namespace CarParty.Cars
 
         // ---------------------------------------------------------------- body parts
 
-        // the body's points in car space (no wheels, lamps, hat or kit), per model
+        // the stock body's points in car space (no wheels or lamps), per model
         class BodyShape
         {
             public Vector3[] points;
@@ -87,23 +87,8 @@ namespace CarParty.Cars
             if (!entry.model || !body) return null;
             if (Shapes.TryGetValue(entry.model, out var cached)) return cached;
             using var _ = ShapeMarker.Auto();
-            var wheelRoots = new List<Transform>();
-            foreach (string node in entry.wheelNodes)
-            {
-                var w = FindDeep(body, node);
-                if (w) wheelRoots.Add(w);
-            }
-            var lampRig = body.Find(LampRigName);
-            var points = new List<Vector3>();
-            foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
-            {
-                var mesh = filter.sharedMesh;
-                if (!mesh || !mesh.isReadable || IsAddOn(filter.transform, transform)) continue;
-                if (lampRig && filter.transform.IsChildOf(lampRig)) continue;
-                if (wheelRoots.Exists(w => filter.transform.IsChildOf(w))) continue;
-                Matrix4x4 toCar = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
-                foreach (var v in mesh.vertices) points.Add(toCar.MultiplyPoint3x4(v));
-            }
+            var wheelRoots = StockWheels(entry);
+            var points = StockPoints(entry, wheelRoots);
             if (points.Count < 32) return Shapes[entry.model] = null;
 
             var shape = new BodyShape { points = points.ToArray() };
@@ -122,15 +107,16 @@ namespace CarParty.Cars
             shape.bottom = Pct(p => p.y, 0.003f);
 
             float fz = float.MinValue, rz = float.MaxValue, tyre = 0f;
+            var toCar = StockToCar(entry);
             foreach (var w in wheelRoots)
             {
-                float z = transform.InverseTransformPoint(w.position).z;
+                float z = toCar.MultiplyPoint3x4(w.position).z;
                 fz = Mathf.Max(fz, z);
                 rz = Mathf.Min(rz, z);
                 var filter = w.GetComponentInChildren<MeshFilter>();
                 if (filter && filter.sharedMesh)
                 {
-                    Vector3 e = Vector3.Scale(filter.sharedMesh.bounds.extents, filter.transform.lossyScale);
+                    Vector3 e = Vector3.Scale(filter.sharedMesh.bounds.extents, filter.transform.lossyScale) * entry.scale;
                     tyre = Mathf.Max(tyre, Mathf.Max(Mathf.Abs(e.y), Mathf.Abs(e.z)));
                 }
             }
@@ -175,14 +161,14 @@ namespace CarParty.Cars
         }
 
         // body part slots
-        const int PartPaint = 0, PartDark = 1, PartMetal = 2, PartTopper = 3, PartAccent = 4, PartSlots = 5;
+        const int PartDark = 0, PartTopper = 1, PartAccent = 2, PartSlots = 3;
 
         void DressKit()
         {
             if (!Application.isPlaying || !body) return;
             using var _ = KitMarker.Auto();
             foreach (Transform child in body)
-                if (child.name == KitName || child.name == AerialName)
+                if (child.name == AerialName)
                 {
                     child.name += " (old)";
                     Destroy(child.gameObject);
@@ -203,30 +189,7 @@ namespace CarParty.Cars
                 return;
             }
 
-            var parts = new KitMesh(PartSlots);
-            // a model with its own wing keeps it: a kit spoiler would sit on top of it
-            if (choice.Spoiler >= 0 && !entry.ownWing) Spoiler(parts, shape, choice.Spoiler);
-            if (choice.Front >= 0) FrontPiece(parts, shape, choice.Front);
-            if (choice.Skirts >= 0) Skirts(parts, shape, choice.Skirts);
-
-            Matrix4x4 carToBody = body.worldToLocalMatrix * transform.localToWorldMatrix;
-            bool any = false;
-            for (int s = 0; s < PartSlots; s++) any |= parts.Has(s);
-            if (any)
-            {
-                var partMaterials = PartMaterials(entry, choice);
-                var moved = new KitMesh(PartSlots);
-                moved.Stamp(parts, carToBody);
-                var go = new GameObject(KitName, typeof(MeshFilter), typeof(MeshRenderer));
-                go.transform.SetParent(body, false);
-                var mesh = moved.ToMesh("Kit (body)");
-                go.GetComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<OwnedMesh>().mesh = mesh;
-                go.GetComponent<MeshRenderer>().sharedMaterials = partMaterials;
-                // fitted after the body was bound: dents and scratches with it
-                if (TryGetComponent(out CarDamage damage)) damage.AddPart(go.GetComponent<MeshFilter>());
-            }
-            if (choice.Topper >= 0) Aerial(shape, entry, choice, PartMaterials(entry, choice));
+            if (choice.Topper >= 0) Aerial(shape, entry, choice, PartMaterials(choice));
 
             if (choice.Neon >= 0)
             {
@@ -240,35 +203,19 @@ namespace CarParty.Cars
             else if (neon) neon.Set(-1, null, default);
         }
 
-        Material[] PartMaterials(CarModelLibrary.Entry entry, CarKit choice)
+        Material[] PartMaterials(CarKit choice)
         {
-            var paint = entry.ownMaterials && material ? material : KitPaintMaterial();
             var dark = KitMaterial("KitDark", new Color(0.06f, 0.06f, 0.065f), 0.1f, 0.35f);
-            var metal = KitMaterial("KitMetal", new Color(0.62f, 0.63f, 0.66f), 0.75f, 0.5f);
             var (topperColor, accentColor) = TopperColors(choice.Topper);
             var topper = KitMaterial("KitTopper", topperColor, 0f, 0.45f);
             if (choice.Topper is 0 or 4) kitTopper = topper;
             var accent = KitMaterial("KitAccent", accentColor, 0f, 0.4f);
-            return new[] { paint, dark, metal, topper, accent };
-        }
-
-        // the kit cars' paint is a colormap: their add-ons take a plain coat in the car's colour
-        Material KitPaintMaterial()
-        {
-            if (!kitPaint) kitPaint = KitMaterial("KitPaint", color, 0.3f, 0.6f);
-            TintKit();
-            return kitPaint;
+            return new[] { dark, topper, accent };
         }
 
         void TintKit()
         {
             if (kitTopper) kitTopper.SetColor(BaseColorId, color);
-            if (!kitPaint) return;
-            kitPaint.SetColor(BaseColorId, color);
-            float metal = finish == PaintFinish.Metallic ? 0.75f : finish == PaintFinish.Matte ? 0.05f : 0.3f;
-            float smooth = finish == PaintFinish.Matte ? 0.2f : 0.62f;
-            if (kitPaint.HasProperty(MetallicId)) kitPaint.SetFloat(MetallicId, metal);
-            if (kitPaint.HasProperty(SmoothnessId)) kitPaint.SetFloat(SmoothnessId, smooth);
         }
 
         (Color topper, Color accent) TopperColors(int topper) => topper switch
@@ -298,115 +245,6 @@ namespace CarParty.Cars
             Reach(s, p => p.z > edge - 0.05f && p.z < edge + 0.45f && p.y > height - 0.3f && p.y < height + 0.05f,
                 p => Mathf.Abs(p.x - s.midX), 0.97f, s.halfWidth * 0.85f);
 
-        // a section in the car's side plane (z, y) run across from x0 to x1
-        static void Prism(KitMesh g, int slot, IReadOnlyList<Vector2> section, float x0, float x1)
-        {
-            Vector2 c = Vector2.zero;
-            foreach (var p in section) c += p;
-            c /= section.Count;
-            var outline = new List<Vector2>();
-            foreach (var p in section) outline.Add(p - c);
-            g.Extrude(slot, new Vector3((x0 + x1) * 0.5f, c.y, c.x), outline, Vector3.forward, Vector3.up, Vector3.right, x1 - x0);
-        }
-
-        static void Spoiler(KitMesh g, BodyShape s, int style)
-        {
-            Deck(s, out float edge, out float y);
-            float half = DeckHalfWidth(s, edge, y);
-            float x = s.midX;
-            switch (style)
-            {
-                case 0: // lip on the deck's edge
-                    Prism(g, PartPaint, new[] { new Vector2(edge + 0.13f, y - 0.01f), new Vector2(edge + 0.005f, y - 0.01f), new Vector2(edge - 0.012f, y + 0.045f), new Vector2(edge + 0.05f, y + 0.02f) },
-                        x - half * 0.94f, x + half * 0.94f);
-                    break;
-                case 1: // ducktail: the deck sweeps up
-                    Prism(g, PartPaint, new[]
-                    {
-                        new Vector2(edge + 0.32f, y - 0.012f), new Vector2(edge + 0.005f, y - 0.012f), new Vector2(edge - 0.03f, y + 0.10f),
-                        new Vector2(edge + 0.06f, y + 0.07f), new Vector2(edge + 0.18f, y + 0.025f),
-                    }, x - half * 0.96f, x + half * 0.96f);
-                    break;
-                default: // wings on uprights: GT, then the tall rally one
-                {
-                    bool rally = style == 3;
-                    float rise = rally ? 0.36f : 0.24f, chord = rally ? 0.32f : 0.27f;
-                    float span = half * (rally ? 0.98f : 0.92f);
-                    float cz = edge + chord * 0.5f + 0.02f, cy = y + rise;
-                    float pitch = 9f * Mathf.Deg2Rad;
-                    var foil = new List<Vector2>();
-                    // airfoil (z forward, y up), round nose at the front, thin tail lifted at the back
-                    Vector2[] raw =
-                    {
-                        new(0.5f, 0f), new(0.44f, 0.05f), new(0.25f, 0.085f), new(0f, 0.075f), new(-0.3f, 0.045f), new(-0.5f, 0.012f),
-                        new(-0.5f, -0.004f), new(-0.2f, -0.02f), new(0.2f, -0.03f), new(0.44f, -0.025f),
-                    };
-                    foreach (var p in raw)
-                    {
-                        float pz = p.x * chord, py = p.y * chord;
-                        float rz = pz * Mathf.Cos(pitch) + py * Mathf.Sin(pitch);
-                        float ry = -pz * Mathf.Sin(pitch) + py * Mathf.Cos(pitch);
-                        foil.Add(new Vector2(cz + rz, cy + ry));
-                    }
-                    Prism(g, PartPaint, foil, x - span, x + span);
-                    // end plates
-                    float plateH = rally ? 0.16f : 0.12f;
-                    foreach (float side in new[] { -1f, 1f })
-                    {
-                        float px = x + side * (span + 0.006f);
-                        g.Box(PartDark, new Vector3(px - 0.008f, cy - plateH * 0.55f, cz - chord * 0.62f), new Vector3(px + 0.008f, cy + plateH * 0.45f, cz + chord * 0.55f));
-                        // uprights down to the deck
-                        float ux = x + side * span * (rally ? 0.42f : 0.3f);
-                        // stand near the edge, where the deck is (an open bed or a gap leaves no floor under the wing)
-                        float uz = edge + 0.07f;
-                        float foot = TopAt(s, ux, uz, 0.06f);
-                        if (float.IsNaN(foot)) foot = y;
-                        foot = Mathf.Clamp(foot, y - 0.12f, cy - 0.06f);
-                        g.Box(PartDark, new Vector3(ux - 0.014f, foot - 0.02f, uz - 0.045f), new Vector3(ux + 0.014f, cy, uz + 0.045f));
-                    }
-                    break;
-                }
-            }
-        }
-
-        static void FrontPiece(KitMesh g, BodyShape s, int style)
-        {
-            float strip = s.halfWidth * 0.7f;
-            // the lowest body under the front, and how far forward it reaches there
-            float low = Reach(s, p => p.z > s.front - 0.4f && Mathf.Abs(p.x - s.midX) < strip, p => p.y, 0.01f, s.bottom);
-            float lowFront = Reach(s, p => p.y < low + 0.15f && Mathf.Abs(p.x - s.midX) < strip, p => p.z, 0.995f, s.front);
-            float half = Reach(s, p => p.z > lowFront - 0.45f && p.y < low + 0.25f, p => Mathf.Abs(p.x - s.midX), 0.97f, s.halfWidth * 0.9f);
-            float x = s.midX;
-            if (style == 0)
-            {
-                // splitter: a dark blade under the bumper, a little proud of it
-                g.Box(PartDark, new Vector3(x - half * 0.92f, low - 0.02f, lowFront - 0.2f), new Vector3(x + half * 0.92f, low + 0.002f, lowFront + 0.04f));
-                foreach (float side in new[] { -1f, 1f })
-                    g.Box(PartDark, new Vector3(x + side * half * 0.92f - 0.01f, low - 0.02f, lowFront - 0.12f), new Vector3(x + side * half * 0.92f + 0.01f, low + 0.07f, lowFront + 0.04f));
-                return;
-            }
-            // bull bar in front of the grille
-            float hood = TopAt(s, x, s.front - 0.25f, 0.12f);
-            if (float.IsNaN(hood)) hood = Mathf.Lerp(s.bottom, s.top, 0.55f);
-            float mid = Reach(s, p => p.y > low + 0.12f && p.y < hood - 0.06f && Mathf.Abs(p.x - s.midX) < strip, p => p.z, 0.995f, s.front);
-            float z = mid + 0.07f, r = 0.024f;
-            float bottomY = low + 0.04f, topY = Mathf.Max(bottomY + 0.25f, hood - 0.04f);
-            float px = Mathf.Min(half * 0.42f, 0.42f);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                Vector3 foot = new(x + side * px, bottomY, z), head = new(x + side * px, topY - 0.06f, z);
-                g.Tube(PartMetal, foot, head, r, r, 10);
-                // the bend over into the top bar
-                g.Tube(PartMetal, head, new Vector3(x + side * px * 0.6f, topY, z - 0.01f), r, r, 10);
-                // the mount back to the bumper
-                g.Tube(PartMetal, new Vector3(x + side * px, bottomY + 0.08f, z), new Vector3(x + side * px, bottomY + 0.08f, z - 0.12f), r * 0.8f, r * 0.8f, 8);
-            }
-            g.Tube(PartMetal, new Vector3(x - px * 0.6f, topY, z - 0.01f), new Vector3(x + px * 0.6f, topY, z - 0.01f), r, r, 10);
-            g.Tube(PartMetal, new Vector3(x - px, bottomY + 0.12f, z), new Vector3(x + px, bottomY + 0.12f, z), r, r, 10);
-            // a guard plate low down
-            g.Box(PartDark, new Vector3(x - px * 0.9f, bottomY - 0.02f, z - 0.02f), new Vector3(x + px * 0.9f, bottomY + 0.05f, z + 0.015f));
-        }
-
         // where the doors end below, between the wheels
         static float SillHeight(BodyShape s)
         {
@@ -417,50 +255,6 @@ namespace CarParty.Cars
                 to = Mathf.Lerp(s.back, s.front, 0.6f);
             }
             return Reach(s, p => p.z > from && p.z < to && Mathf.Abs(p.x - s.midX) > s.halfWidth * 0.55f, p => p.y, 0.01f, s.bottom + 0.1f);
-        }
-
-        static void Skirts(KitMesh g, BodyShape s, int style)
-        {
-            float from = s.rearAxle + s.tyre * 1.12f, to = s.frontAxle - s.tyre * 1.12f;
-            if (to - from < 0.3f) return;
-            float sill = SillHeight(s);
-            float side = Reach(s, p => p.z > from && p.z < to && p.y > sill && p.y < sill + 0.25f, p => Mathf.Abs(p.x - s.midX), 0.97f, s.halfWidth);
-            foreach (float sign in new[] { -1f, 1f })
-            {
-                float x = s.midX + sign * side;
-                if (style == 0)
-                {
-                    // a skirt along the sill, the ends turned in, a dark blade under it
-                    float inner = x - sign * 0.06f, outer = x + sign * 0.014f;
-                    float lo = sill - 0.05f, hi = sill + 0.06f;
-                    g.Hexa(PartPaint, new[]
-                    {
-                        new Vector3(inner, lo, from), new Vector3(outer, lo, from + 0.05f), new Vector3(outer, lo, to - 0.05f), new Vector3(inner, lo, to),
-                        new Vector3(inner, hi, from), new Vector3(outer, hi, from + 0.03f), new Vector3(outer, hi, to - 0.03f), new Vector3(inner, hi, to),
-                    });
-                    g.Box(PartDark, new Vector3(Mathf.Min(inner, outer - sign * 0.002f), lo - 0.016f, from + 0.06f), new Vector3(Mathf.Max(inner, outer - sign * 0.002f), lo, to - 0.06f));
-                }
-                else
-                {
-                    // side step: a tube with a dark tread on it, on two brackets
-                    float tx = x + sign * 0.05f, ty = sill - 0.04f, r = 0.026f;
-                    float z0 = from + 0.08f, z1 = to - 0.08f;
-                    g.Tube(PartMetal, new Vector3(tx, ty, z0), new Vector3(tx, ty, z1), r, r, 10);
-                    g.Tube(PartMetal, new Vector3(tx, ty, z0), new Vector3(x - sign * 0.06f, ty + 0.02f, z0 - 0.06f), r, r, 10);
-                    g.Tube(PartMetal, new Vector3(tx, ty, z1), new Vector3(x - sign * 0.06f, ty + 0.02f, z1 + 0.06f), r, r, 10);
-                    float lo = Mathf.Min(tx - sign * 0.06f, tx + sign * 0.035f), hi = Mathf.Max(tx - sign * 0.06f, tx + sign * 0.035f);
-                    for (int i = 0; i < 3; i++)
-                    {
-                        float zc = Mathf.Lerp(z0, z1, (i + 0.5f) / 3f), len = (z1 - z0) / 3f * 0.42f;
-                        g.Box(PartDark, new Vector3(lo, ty + r * 0.6f, zc - len), new Vector3(hi, ty + r * 0.6f + 0.016f, zc + len));
-                    }
-                    foreach (float t in new[] { 0.3f, 0.7f })
-                    {
-                        float zc = Mathf.Lerp(z0, z1, t);
-                        g.Box(PartDark, new Vector3(Mathf.Min(x - sign * 0.07f, tx), ty - 0.012f, zc - 0.03f), new Vector3(Mathf.Max(x - sign * 0.07f, tx), ty + 0.012f, zc + 0.03f));
-                    }
-                }
-            }
         }
 
         // ---------------------------------------------------------------- aerial

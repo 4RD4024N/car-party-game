@@ -2,28 +2,68 @@
 
 Kapsam: yalnız **dış kozmetik**. Parça sürüşü, çarpışma kutusunu, hızı değiştirmez; çok oyunculuda kimseye avantaj vermez.
 
-## Şu an oyunda olan
-`CarKit.cs` + `CarVisuals.Kit.cs`: spoyler (4), ön ek (dudak, koruma demiri), yan etek (etek, basamak), anten süsü, jant biçimi (7),
-lastik (5), neon (9). Bunlar **koddan, her arabanın gövdesine göre** kurulur; modellenmiş dosya yoktur.
-
-- Seçimler tek bir `int`'te, yuva başına 4 bit durur (en çok 15 seçenek). 7 yuva dolu, **yalnız 1 yuvalık yer kaldı**. Kaput, arka tampon,
-  egzoz gibi yuvalar için ikinci bir `int` gerekir; bu ağ durumunu, kayıtlı görünümleri (preset) ve `StageTake` kaydını da etkiler.
-- Seçenekler **sona** eklenir; sıra değişirse oyuncuların kaydı kayar. Adları `kit.<yuva>.<sıra>` (tr ve en).
-
-## Henüz olmayan (önerilen düzen)
-Arabaya özel modellenmiş parçayı yükleyen kod **daha yazılmadı**. Parçalar şimdiden şu düzende hazırlanırsa yükleyici basit kalır:
+## Sistem nasıl çalışıyor
+Parça bir dosyadır, ekleyince **kod yazılmaz**:
 
 ```
-Assets/_Game/Art/RealCars/<araba>/parts/<yuva>-<varyant>.fbx      kaynağı: ArtSource/RealCars/gen_<araba>_parts.py
+Assets/_Game/Art/RealCars/<araba>/parts/<yuva>-<varyant>.fbx      örnek: s13-coupe/parts/bonnet-vented.fbx
 ```
-- Her parça arabanın **kendi koordinatında**, yeri (0,0,0), dönüşsüz. Takınca hizalama gerekmez.
-- **Stok parçanın yerine geçen** (kaput, tampon): node adı stokla **aynı** olur, `body_panel_bonnet`. Yükleyici stoku gizler, yenisini koyar;
-  kopma, göçme ve iç kısmın görünmesi kendiliğinden çalışır. Varyant adı dosya adındadır, node adında değil.
-- **Stok parçanın üstüne eklenen** (ön dudak, canard): adı bağlı olduğu panelle başlar, `body_panel_bumper_front_lip`; panelle birlikte düşer.
-- **Gövdede kalan** (yan etek, çamurluk eki): `body_skirt_L/R`, `body_fender_FL...`. Hiçbir panel adıyla başlamaz.
-- Aynı `.fbx` içinde iki varyant **olmaz**: oyun paneli ad başından tanır, ikisini de aynı kaput sanar.
-- Lambalı parça (far, stop) kendi `LampRig` kabuklarını da getirir, adlar aynı.
-- Malzemeler arabanın kiyle aynı: `CarPaint`, `Trim_Atlas`, `LampDark`. Yeni renk gerekirse atlasta boş kare var, yeni doku açma.
+Dosya klasöre konunca (ya da silinince) editör araba kütüphanesini kendisi yeniler, parça o arabanın garajında görünür. Günlükte
+`[CarParty] Part ...: replaces / adds ...` satırı ne yaptığını söyler; ad ya da düzen yanlışsa hata yazar ve parçayı almaz.
+
+- Seçim **adla** saklanır ve gönderilir (`bonnet-vented,exhaust-twin`), sıra numarasıyla değil: parça eklemek, çıkarmak, sıralamak
+  kimsenin kaydını bozmaz. Bilinmeyen ad stok parçada kalır. Bu yüzden yayınlanmış bir parçanın **dosya adını değiştirme**.
+- Her araba kendi seçimini hatırlar; kayıtlı görünümler (preset) parçaları da tutar.
+- Parça, gövde kurulurken takılır: boya, kir, göçme, kopma, lamba ve egzoz alevi ek iş istemeden çalışır.
+- Çarpışma kutusu ve sürüş hep **stok** modelden gelir (`StockPoints`); geniş parça kimseye avantaj vermez.
+- Kod: `CarParts.cs` (yuva tablosu, seçim), `CarVisuals.Parts.cs` (takma), `PrototypeBuilder.CarParts.cs` (klasörü tarama),
+  `CarPartsTests.cs` (her parçayı her arabada takıp söker).
+
+**Yeni yuva** (ör. difüzör): `CarParts.cs` içinde enum'un **sonuna** bir değer, tabloya bir satır; `tr.json` ve `en.json`'a `part.<yuva>`.
+Garaj iğnesi ve sekmesi tablodan çıkar.
+
+**Ad metni**: `part.<yuva>.<varyant>` (tr ve en). Yazılmazsa varyant adı olduğu gibi gösterilir.
+
+Her arabaya uyan, koddan üretilenler ayrı durur (`CarKit`): jant biçimi, lastik, neon, anten süsü. Eski koddan çizilen spoyler, ön ek
+ve yan etek kaldırıldı; onların yerine arabaya özel parça yapılır.
+
+## Dosyanın içi
+Kök boş nesne → `body` (ve lambası varsa `LampRig`) → parçanın node'ları. Arabanın **kendi koordinatında**, yeri (0,0,0), dönüşsüz.
+
+| Node adı | Ne olur |
+|---|---|
+| Arabadakiyle **aynı** (`body_panel_bonnet`) | Stok olanı çıkarır, yerine geçer; kopma ve iç kısım çalışmaya devam eder |
+| Bir panel adıyla **başlar** (`body_panel_bumper_front_lip`) | Eklenir, o panelle birlikte kopar |
+| Başka (`body_skirt_L`) | Eklenir, gövdede kalır |
+| Arabadakiyle aynı adlı **boş** nesne | Stok olanı çıkarır, yerine bir şey koymaz ("Spoylersiz") |
+| `ExhaustMouth1`, `2`... (boş) | Egzoz ağzı: alev ve duman buradan çıkar |
+| `Without_<yuva>` (boş), ör. `Without_lip` | Bu parça takılıyken o yuvaya yer yok: kendi dudağı olan tamponda ayrı dudak takılmaz ve garajda görünmez |
+
+- Değişebilsin istenen şey stok arabada **ayrı node** olmalı (S13'te `body_exhaust`, `body_panel_boot_spoiler`).
+- Lambalı parça (far, stop) kendi `LampRig` kabuklarını getirir; adlar aynı, stok kabuklar çıkar.
+- Malzeme adları arabanınkiyle aynı: `CarPaint`, `Trim_Atlas`, `LampDark`. Oyun adı tutan malzemeyi arabanınkiyle değiştirir, parça
+  ek malzeme ve doku getirmez. Adı tutmayan olduğu gibi çizilir ve uyarı verir.
+- Yatık siyah yüzeyler (dudak üstü, panjur içi) `LampDark` olsun; `Trim` gökyüzü parlamasıyla griye döner.
+
+## Parça üretme
+`ArtSource/RealCars/gen_s13_parts.py` örnektir: arabanın üreticisini çalıştırır, kabuğu elinde tutar, her parçayı bir fonksiyonla yapar.
+```
+blender -b --python gen_s13_parts.py -- ../../Assets/_Game/Art/RealCars/s13-coupe/parts [bonnet-vented ...]
+```
+Yeni S13 parçası: `@part("<yuva>-<varyant>")` ile bir fonksiyon ekle. Yeni araba: aynı düzende `gen_<araba>_parts.py`; arabanın üreticisi
+`CAR_PARTS` ortam değişkeni varken kaydetmeden durmalı. Günlükte `PARTS OK` ara. Parçayı resimde görmek için:
+```
+python3 .claude/skills/car-workshop/scripts/car_shots.py <klasör> s13-coupe+bonnet-vented+exhaust-twin
+```
+
+**Tampon gibi biçimi değişen parça:** `with Reshaped(move):` kabuğun noktalarını geçici olarak oynatır (satır, sütun, nokta → yeni nokta) ve
+normalleri yeniden hesaplar; panel sonra her zamanki gibi `skin_part` ile kesilir. Komşu panele değen kenarda oynatma **sıfıra** inmeli ki
+derz tutsun. `punched` hücreleri çıkarır, `mouth` yuvarlatılmış ağzı, koyu duvarını ve tabanını koyar. Ağız genişse arkasına bir de
+koyu kutu koy: kavisli yüzeyde duvarla taban arasında aralık kalıyor. Arka tamponda egzozun geçtiği yere düz tabanlı çentik bırak
+(kalın egzoz da sığsın). FBX Blender'a geri alınınca yatık durur; bakmak için `PARTS_BLEND=<dosya>` ile `.blend` olarak kaydettir.
+
+S13'te hazır olanlar: `bumper_front-street`, `bumper_rear-street`, `bonnet-vented`, `lip-street`, `skirts-street`, `spoiler-none`, `spoiler-ducktail`, `spoiler-gt`, `exhaust-twin`,
+`exhaust-cannon`.
 
 ## Parçanın oturması
 1. Parça, arabanın kabuğunun **aynı ızgara hücrelerinden** başlar (`s13_shell.py` satır/sütunları). Kenarı derzin ortasındadır.
@@ -51,7 +91,7 @@ Assets/_Game/Art/RealCars/<araba>/parts/<yuva>-<varyant>.fbx      kaynağı: Art
 | Far / stop | stok, füme, projektörlü; açılır kapanır farlı arabada "uykulu" | stok kadar |
 | Ayna `body_panel_mirror_*` | stok, yarış (küçük), karbon | 170 |
 | Tavan | düz, hava kepçesi, portbagaj, cam tavan, tavan spoyleri | 400 |
-| Ön dudak, canard, difüzör kanadı | tampona eklenir | 200 |
+| Ön dudak `..._bumper_front_lip` | sokak, kanatçıklı (canard) | 300 |
 
 Ucuz ama çok fark eden, aklına gelmeyebilecekler:
 - **Duruş**: yükseklik, kamber, jant ofseti (yalnız görsel; tekerin fizik yeri değişmez)
@@ -73,5 +113,5 @@ kamerasından görünmüyor.
 - [ ] Koptuğunda arkası dolu; onarınca geri geliyor
 - [ ] Teker tam kırık ve süspansiyon basıkken çarpmıyor
 - [ ] Bütçe tutuyor; yeni malzeme ya da doku yok
-- [ ] Garaj adı tr ve en dosyasında; seçenek listenin sonunda
-- [ ] Bütün arabalara mı, yalnız bir arabaya mı ait olduğu yazılı
+- [ ] Garaj adı tr ve en dosyasında (`part.<yuva>.<varyant>`)
+- [ ] `CarPartsTests` (EditMode) geçiyor

@@ -51,7 +51,12 @@ Her biri ayrı birimdir ve gövdedeki yuvaya oturur: yuvarlatılmış açıklık
 ### 5. Hafifletme (game-ready)
 Hedef: araba başına **45-60 bin üçgen**, en çok 9 malzeme, 1 doku (1024). S13: 42.965 üçgen, 9 malzeme, 76 ayrı çizim.
 - Boyasız opak her şey tek malzemede toplanır: `Trim_Atlas` (`s13_atlas.py`). Düz renkler atlasta birer karedir.
-- Dokuya bırak: petek, fan, ızgara dilimi, lastik dişi, far içi oluk, stop bölmesi. Silüeti değiştiren şey geometri kalır.
+- Dokuya bırak: petek, fan, ızgara dilimi, lastik dişi, far içi oluk, stop bölmesi ve prizması, gösterge, delikli fren diski,
+  intercooler. Silüeti değiştiren şey geometri kalır. Düz tek renkli duran her yüzeye "burası doku ister mi" diye bak.
+- Doku yalnız renktir (gölgelendirici normal haritası okumaz): ışık ve gölgeyi **boyayarak** ver. Deliğin içi koyu, telin alt kenarı
+  açık, derin yer köşede daha koyu olsun.
+- Desen oyun mesafesinde okunacak irilikte olsun: petek gözü 3 cm, tel ile delik arasında belirgin fark. 2 cm'lik petek bulanık
+  lekeye döner. Atlasın `.png.meta` ayarı: aniso 8, mip bias -0.5, yüksek kaliteli sıkıştırma.
 - Ayrı kalması gerekenler: `CarPaint` (oyun boyar), `Glass*` (çatlar), `Tire` / `Rim*` / `BrakeDisc` (garaj değiştirir),
   `LampDark` (derz ve teker yuvası; adındaki "Lamp" gökyüzü parlamasını engeller).
 - Boyalı yüzlerin UV'si **tek nokta** (0,0) olmalı. Blender'ın varsayılan UV'si her yüzü ayırır: köşe sayısı şişer ve araba darbe
@@ -69,7 +74,7 @@ ister (Mac'in kendi bash'i 3.2'dir; `brew install bash` ya da yukarıdaki iki ko
 
 ### 7. Oyuna ekleme (yeni araba)
 1. `PrototypeBuilder.CarModels.cs`: `CarModels` listesinin **sonuna** ekle (araya koyma, oyuncuların kayıtlı seçimi kayar);
-   `TuningFor`'a sürüş ayarı; kendi spoyleri varsa `OwnWingModels`; LED farlıysa `LedModels`.
+   `TuningFor`'a sürüş ayarı; LED farlıysa `LedModels`. Parçalar `parts/` klasöründen kendiliğinden gelir (modifiye.md).
 2. `CarFx.cs` `ExhaustLocations`: egzoz ağzının arabanın kutusundaki yeri (0 sol/alt/arka – 1 sağ/üst/ön), lambalar hariç ölçülür.
 3. `Progression.cs`: açılma seviyesi (isteğe bağlı). `tr.json` ve `en.json`: `car.<ad>` ve `car.<ad>.summary`.
 4. Editör açıkken kütüphane kendiliğinden kurulur. Kapalıyken:
@@ -85,7 +90,8 @@ Unity editörü açık ve MCP for Unity bağlıyken:
 python3 .claude/skills/car-workshop/scripts/car_shots.py <çıktı klasörü> <ad> [başka-ad ...] [--dent]
 ```
 Açık sahneye dokunmadan, oyunun boya / trim / lamba gölgelendiricileriyle, gökyüzü parlaması ve bütün lambalar açıkken kare alır.
-`--dent` darbeden sonraki normal hesabını taklit eder. Yanına var olan bir arabayı da koy (ör. `porsche-911`), kıyasla.
+`--dent` darbeden sonraki normal hesabını taklit eder, `--close` ayrıntıları çeker (ızgara, far, stop, teker), `--batch <Unity>` proje
+kapalıyken kendi açar. Yanına var olan bir arabayı da koy (ör. `porsche-911`), kıyasla.
 MCP yoksa: Unity'de `Car Party → Cars → Check Models` ve belgedeki `RenderCarLibrarySheet` komutu.
 
 Bakılacaklar:

@@ -88,6 +88,8 @@ namespace CarParty.Players
         readonly NetworkVariable<sbyte> horn = new(-1);
         // garage add-ons (CarKit, packed)
         readonly NetworkVariable<int> kit = new();
+        // the chosen car's modelled parts (CarParts), by name
+        readonly NetworkVariable<FixedString512Bytes> parts = new();
         // alpha 0 means none
         readonly NetworkVariable<Color32> teamColor = new();
         // -1 means the player's own
@@ -146,6 +148,9 @@ namespace CarParty.Players
         public int PearlColor => pearlColor.Value;
         public int Horn => horn.Value;
         public CarKit Kit => new(kit.Value);
+        public CarParts Parts => new(parts.Value.ToString());
+        /// <summary>What the driven car wears: none of them on a car a mode put this player in.</summary>
+        public CarParts WornParts => DrivenModel == CarModel ? Parts : default;
 
         /// <summary>The pearl finish's second colour for a choice; clear for the plain hue shift.</summary>
         public static Color PearlTint(int index) =>
@@ -276,6 +281,7 @@ namespace CarParty.Players
             hat.OnValueChanged += OnLookChanged;
             pearlColor.OnValueChanged += OnLookChanged;
             kit.OnValueChanged += OnLookChanged;
+            parts.OnValueChanged += OnLookChanged;
             horn.OnValueChanged += OnHornChanged;
             teamColor.OnValueChanged += OnModeLookChanged;
             modelOverride.OnValueChanged += OnModeLookChanged;
@@ -302,6 +308,7 @@ namespace CarParty.Players
                     ApplyLookChoice(approved.Payload.carModel, approved.Payload.colorIndex, approved.Payload.paintFinish);
                     ApplyExtras(approved.Payload.rimColor, approved.Payload.hat, approved.Payload.pearlColor);
                     kit.Value = CarKit.Clean(approved.Payload.kit);
+                    parts.Value = new CarParts(approved.Payload.parts).Text;
                     ApplyHorn(approved.Payload.horn);
                     spectator.Value = approved.Payload.spectator;
                 }
@@ -352,6 +359,7 @@ namespace CarParty.Players
             hat.OnValueChanged -= OnLookChanged;
             pearlColor.OnValueChanged -= OnLookChanged;
             kit.OnValueChanged -= OnLookChanged;
+            parts.OnValueChanged -= OnLookChanged;
             horn.OnValueChanged -= OnHornChanged;
             teamColor.OnValueChanged -= OnModeLookChanged;
             modelOverride.OnValueChanged -= OnModeLookChanged;
@@ -978,7 +986,7 @@ namespace CarParty.Players
             visuals.SetLook(new CarVisuals.Look
             {
                 model = DrivenModel, color = Color, finish = Finish, rimColor = RimColor, hat = Hat,
-                pearlTint = PearlTint(PearlColor), kit = Kit,
+                pearlTint = PearlTint(PearlColor), kit = Kit, parts = WornParts,
             });
         }
 
@@ -1060,7 +1068,10 @@ namespace CarParty.Players
             PlayerProfile.CarModel = model;
             PlayerProfile.ColorIndex = color;
             PlayerProfile.Finish = finish;
+            bool other = model != CarModel;
             ChangeLookRpc(model, color, finish);
+            // another car comes with the parts last put on it
+            if (other) ChangePartsRpc(PlayerProfile.PartsOf(model).Text);
         }
 
         public void ChangeExtras(int rim, int hatIndex) => ChangeExtras(rim, hatIndex, PearlColor);
@@ -1103,6 +1114,25 @@ namespace CarParty.Players
             if (!GameManager.Instance || GameManager.Instance.State != GameState.Lobby) return;
             if (!TakeLookToken()) return;
             kit.Value = CarKit.Clean(packed);
+        }
+
+        /// <summary>Owner: the modelled parts of the car now driven; kept with that car in the profile and sent to everyone (lobby only).</summary>
+        public void ChangeParts(CarParts value) => ChangeParts(CarModel, value);
+
+        /// <summary>The same for a car only just chosen, whose index has not come back from the host yet.</summary>
+        public void ChangeParts(int model, CarParts value)
+        {
+            if (!IsOwner) return;
+            PlayerProfile.SetParts(model, value);
+            ChangePartsRpc(value.Text);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void ChangePartsRpc(FixedString512Bytes text)
+        {
+            if (!GameManager.Instance || GameManager.Instance.State != GameState.Lobby) return;
+            if (!TakeLookToken()) return;
+            parts.Value = new CarParts(text.ToString()).Text;
         }
 
         // host-side token bucket: each look change rebuilds the car on every machine, so spamming is held to one a second

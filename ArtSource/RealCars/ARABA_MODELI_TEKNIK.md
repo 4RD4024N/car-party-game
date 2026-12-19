@@ -276,6 +276,9 @@ Unity -batchmode -quit -projectPath . -executeMethod CarParty.EditorTools.Protot
 2. `TuningFor` içine `"<ad>" => new CarTuning { ... }` ile sürüş ve ses ayarını ekleyin. Eklenmezse model temel
    arabanın ayarlarıyla sürülür.
 
+**Modifiye parçaları:** `Art/RealCars/<ad>/parts/<yuva>-<varyant>.fbx` dosyaları arabanın listesine kendiliğinden girer ve
+garajda seçilir. Düzen `.claude/skills/car-workshop/references/modifiye.md` içindedir.
+
 **c) Bu belgedeki adlara uymayan bir model:** (b)'ye ek olarak `ForeignCars` içine bir kayıt ekleyin. Modeli yeniden
 hazırlamaya gerek kalmaz.
 

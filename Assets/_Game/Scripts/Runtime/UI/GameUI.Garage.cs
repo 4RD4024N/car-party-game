@@ -43,6 +43,7 @@ namespace CarParty.UI
             VisualElement pearlSection = null;
             Label hatName = null, hornName = null;
             var kitNames = new Dictionary<KitSlot, Label>();
+            var partRows = new List<(CarPartSlot slot, VisualElement section, Label name)>();
             // locked car being previewed, -1 for none
             int browsed = -1;
 
@@ -147,13 +148,34 @@ namespace CarParty.UI
             garage.Add(Row(Btn("◀", () => StepHat(-1), "btn-small"), hatName, Btn("▶", () => StepHat(1), "btn-small")));
 
             // garage add-ons, one picker row each
-            foreach (var slot in new[] { KitSlot.RimStyle, KitSlot.Tyre, KitSlot.Spoiler, KitSlot.Front, KitSlot.Skirts, KitSlot.Neon, KitSlot.Topper })
+            foreach (var slot in new[] { KitSlot.RimStyle, KitSlot.Tyre, KitSlot.Neon, KitSlot.Topper })
             {
                 var s = slot;
                 garage.Add(Loc.Bind(Text("", "section"), CarKit.SlotKey(s)));
                 var name = Text("", "picker-name");
                 kitNames[s] = name;
                 garage.Add(Row(Btn("◀", () => StepKit(s, -1), "btn-small"), name, Btn("▶", () => StepKit(s, 1), "btn-small")));
+            }
+
+            // the car's modelled parts: a row for each slot it has any for
+            for (int i = 0; i < CarPartSlots.Count; i++)
+            {
+                var slot = (CarPartSlot)i;
+                var section = new VisualElement();
+                section.Add(Loc.Bind(Text("", "section"), CarPartSlots.TextKey(slot)));
+                var name = Text("", "picker-name");
+                section.Add(Row(Btn("◀", () => StepPart(slot, -1), "btn-small"), name, Btn("▶", () => StepPart(slot, 1), "btn-small")));
+                garage.Add(section);
+                partRows.Add((slot, section, name));
+            }
+
+            void StepPart(CarPartSlot slot, int step)
+            {
+                FocusRoomShot(AreaShot(CarPartSlots.AreaOf(slot)));
+                int count = PartCount(slot) + 1;
+                PickPart(slot, ((PartNow(slot) + 1 + step) % count + count) % count - 1);
+                garage.schedule.Execute(Refresh).ExecuteLater(150); // the networked look arrives a moment later
+                Refresh();
             }
 
             void StepKit(KitSlot slot, int step)
@@ -242,10 +264,13 @@ namespace CarParty.UI
                 foreach (var pair in kitNames)
                 {
                     int choice = kitNow[pair.Key];
-                    // the car's own wing stays: shown as none, the kit spoiler is not fitted on it
-                    if (pair.Key == KitSlot.Spoiler && !SpoilerPartShown(Library)) choice = -1;
                     pair.Value.text = CarKit.ChoiceName(pair.Key, choice);
                     pair.Value.style.color = pair.Key == KitSlot.Neon && choice >= 0 ? CarKit.NeonColors[choice] : new StyleColor(StyleKeyword.Null);
+                }
+                foreach (var (slot, section, name) in partRows)
+                {
+                    Show(section, PartCount(slot) > 0);
+                    name.text = PartName(slot, PartNow(slot));
                 }
                 hornName.text = PlayerProfile.HornName(CurrentHorn());
                 int finish = CurrentFinish();
@@ -314,9 +339,15 @@ namespace CarParty.UI
         static string KitShot(KitSlot slot) => slot switch
         {
             KitSlot.RimStyle or KitSlot.Tyre => "CarWheel",
-            KitSlot.Spoiler or KitSlot.Topper => "CarRoof",
-            KitSlot.Front => "CarFront",
+            KitSlot.Topper => "CarRoof",
             KitSlot.Neon => "CarLow",
+            _ => "CarSide",
+        };
+
+        static string AreaShot(CarPartArea area) => area switch
+        {
+            CarPartArea.Front => "CarFront",
+            CarPartArea.Rear => "CarRoof",
             _ => "CarSide",
         };
 
@@ -359,20 +390,55 @@ namespace CarParty.UI
             }
         }
 
+        // the owner's own choice first, as with the kit
+        static CarParts CurrentParts() => PlayerProfile.PartsOf(CurrentModel());
+
+        static CarModelLibrary.Entry CurrentEntry()
+        {
+            var library = Library;
+            return library && library.Count > 0 ? library[CurrentModel()] : null;
+        }
+
+        // none in a slot another part leaves no room for: its row and tab go away while that part is on
+        static int PartCount(CarPartSlot slot)
+        {
+            var entry = CurrentEntry();
+            return entry == null || entry.PartBlocked(slot, CurrentParts()) ? 0 : entry.PartCount(slot);
+        }
+
+        /// <summary>The slot's choice as the garage counts them: -1 the stock part, then the car's own list.</summary>
+        static int PartNow(CarPartSlot slot) => CurrentEntry()?.PartIndex(slot, CurrentParts()[slot]) ?? -1;
+
+        static string PartName(CarPartSlot slot, int index) => CurrentEntry()?.PartAt(slot, index)?.ShownName ?? Loc.T("part.stock");
+
+        static void PickPart(CarPartSlot slot, int index)
+        {
+            var value = CurrentParts().With(slot, CurrentEntry()?.PartAt(slot, index)?.id);
+            var local = NetworkPlayer.Local;
+            if (local) local.ChangeParts(value);
+            else
+            {
+                PlayerProfile.SetParts(CurrentModel(), value);
+                ApplyOfflineLook();
+            }
+        }
+
         static void ApplyOfflineLook()
         {
             var offline = FindAnyObjectByType<OfflineOnly>();
             if (!offline || !offline.TryGetComponent(out CarVisuals visuals)) return;
             int color = Progression.OpenPaint(PlayerProfile.ColorIndex);
+            int model = Progression.OpenModel(visuals.Library, PlayerProfile.CarModel);
             visuals.SetLook(new CarVisuals.Look
             {
-                model = Progression.OpenModel(visuals.Library, PlayerProfile.CarModel),
+                model = model,
                 color = color >= 0 && color < NetworkPlayer.PaintColors.Length ? NetworkPlayer.PaintColors[color] : NetworkPlayer.SlotColors[0],
                 finish = (PaintFinish)Progression.OpenFinish(PlayerProfile.Finish),
                 rimColor = PlayerProfile.RimColor,
                 hat = PlayerProfile.Hat,
                 pearlTint = NetworkPlayer.PearlTint(PlayerProfile.PearlColor),
                 kit = PlayerProfile.Kit,
+                parts = PlayerProfile.PartsOf(model),
             });
         }
     }

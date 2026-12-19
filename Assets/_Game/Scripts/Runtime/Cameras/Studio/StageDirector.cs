@@ -534,7 +534,7 @@ namespace CarParty.Cameras.Studio
                 Look = new CarVisuals.Look
                 {
                     model = local.DrivenModel, color = local.Color, finish = local.Finish, rimColor = local.RimColor, hat = local.Hat,
-                    pearlTint = NetworkPlayer.PearlTint(local.PearlColor), kit = local.Kit,
+                    pearlTint = NetworkPlayer.PearlTint(local.PearlColor), kit = local.Kit, parts = local.WornParts,
                 },
             };
         }

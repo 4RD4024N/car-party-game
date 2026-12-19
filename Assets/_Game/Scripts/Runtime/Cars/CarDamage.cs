@@ -35,7 +35,6 @@ namespace CarParty.Cars
             public List<Vector2> mask; // per vertex: x scratches, y soot (UV3)
             public float scale;
             public Bounds reach; // box of the stock vertices: a hit clear of it skips the part
-            public bool borrowed; // fitted after Bind (garage kit): its mesh belongs to whoever made it
             public bool gone; // a split panel lying in the road: hidden on the car, takes no dents till mended
         }
 
@@ -181,31 +180,6 @@ namespace CarParty.Cars
             scratchColorStrength = 0f;
             FindGlass();
             FindPanels(wheels);
-        }
-
-        /// <summary>A piece fitted on the body after Bind (the garage kit: spoiler, lip, skirts): dents and scratches with
-        /// the body. Its mesh is bent in place and stays the caller's to destroy.</summary>
-        public void AddPart(MeshFilter filter)
-        {
-            DropGoneParts();
-            if (!body || !filter || !filter.transform.IsChildOf(body)) return;
-            var mesh = filter.sharedMesh;
-            if (!mesh || !mesh.isReadable) return;
-            mesh.MarkDynamic();
-            var part = NewPart(filter.transform, mesh, mesh.vertices, null);
-            part.borrowed = true;
-            parts.Add(part);
-        }
-
-        // parts whose node was destroyed (an old kit swapped in the garage)
-        void DropGoneParts()
-        {
-            for (int i = parts.Count - 1; i >= 0; i--)
-            {
-                if (parts[i].space) continue;
-                if (!parts[i].borrowed && parts[i].mesh) Destroy(parts[i].mesh);
-                parts.RemoveAt(i);
-            }
         }
 
         void FindGlass()
@@ -863,7 +837,7 @@ namespace CarParty.Cars
         void Release()
         {
             foreach (var part in parts)
-                if (part.mesh && !part.borrowed) Destroy(part.mesh);
+                if (part.mesh) Destroy(part.mesh);
             parts.Clear();
             Uncrack();
             DropCracked();

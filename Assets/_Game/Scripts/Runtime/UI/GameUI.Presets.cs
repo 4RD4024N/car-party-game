@@ -54,7 +54,7 @@ namespace CarParty.UI
         CarPreset CurrentPreset() => new()
         {
             model = CurrentModel(), color = CurrentColor(), finish = CurrentFinish(), pearl = CurrentPearl(),
-            rim = CurrentRim(), hat = CurrentHat(), horn = CurrentHorn(), kit = CurrentKit().Packed,
+            rim = CurrentRim(), hat = CurrentHat(), horn = CurrentHorn(), kit = CurrentKit().Packed, parts = CurrentParts(),
         };
 
         void PresetSlot(int slot)
@@ -100,6 +100,7 @@ namespace CarParty.UI
                 local.ChangeLook(model, color, finish);
                 local.ChangeExtras(preset.rim, preset.hat, preset.pearl);
                 local.ChangeKit(kit);
+                local.ChangeParts(model, preset.parts);
                 local.ChangeHorn(preset.horn);
             }
             else
@@ -111,6 +112,7 @@ namespace CarParty.UI
                 PlayerProfile.Hat = preset.hat;
                 PlayerProfile.PearlColor = preset.pearl;
                 PlayerProfile.Kit = kit;
+                PlayerProfile.SetParts(model, preset.parts);
                 PlayerProfile.Horn = preset.horn;
                 var offline = FindAnyObjectByType<OfflineOnly>();
                 if (offline && offline.TryGetComponent(out CarLights lights)) lights.HornStyle = preset.horn;

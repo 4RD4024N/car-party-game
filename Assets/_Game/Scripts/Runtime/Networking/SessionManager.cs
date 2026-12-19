@@ -21,7 +21,7 @@ namespace CarParty.Networking
     [RequireComponent(typeof(NetworkManager))]
     public class SessionManager : MonoBehaviour
     {
-        const int GameProtocol = 7, DemoProtocol = 1005;
+        const int GameProtocol = 8, DemoProtocol = 1005;
         /// <summary>The network demo's build (one scene, Car Party/Network Demo).</summary>
         public const string DemoScene = "NetDemo";
         /// <summary>The demo's rooms and the game's never see or join each other: their scenes differ.</summary>
@@ -548,6 +548,7 @@ namespace CarParty.Networking
                 pearlColor = Players.PlayerProfile.PearlColor,
                 horn = Players.PlayerProfile.Horn,
                 kit = Players.PlayerProfile.Kit.Packed,
+                parts = Players.PlayerProfile.PartsOf(Players.Progression.OpenModel(Players.Progression.FindLibrary(), Players.PlayerProfile.CarModel)).Text,
                 spectator = joinAsSpectator,
             }.ToBytes();
             return true;

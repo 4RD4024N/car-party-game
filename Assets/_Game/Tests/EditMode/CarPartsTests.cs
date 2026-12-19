@@ -1,0 +1,126 @@
+using System.Collections.Generic;
+using System.Linq;
+using CarParty.Cars;
+using CarParty.Players;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace CarParty.Tests
+{
+    /// <summary>Modelled parts: how a choice is written, and that every part in the library goes on its car and comes off again.</summary>
+    public class CarPartsTests
+    {
+        static CarModelLibrary Library => AssetDatabase.LoadAssetAtPath<CarModelLibrary>("Assets/_Game/Art/CarKit/CarModelLibrary.asset");
+
+        [Test]
+        public void AChoiceIsKeptByName()
+        {
+            var parts = new CarParts("exhaust-twin,bonnet-vented");
+            Assert.AreEqual("bonnet-vented,exhaust-twin", parts.Text, "in slot order, however it came");
+            Assert.AreEqual("bonnet-vented", parts[CarPartSlot.Bonnet]);
+            Assert.AreEqual("", parts[CarPartSlot.Spoiler]);
+            parts = parts.With(CarPartSlot.Bonnet, "bonnet-scoop").With(CarPartSlot.BumperRear, "bumper_rear-short");
+            Assert.AreEqual("bonnet-scoop,bumper_rear-short,exhaust-twin", parts.Text);
+            Assert.AreEqual("bumper_rear-short,exhaust-twin", parts.With(CarPartSlot.Bonnet, null).Text);
+            Assert.AreEqual(new CarParts(parts.Text), parts);
+            Assert.IsTrue(default(CarParts).IsEmpty);
+            Assert.AreEqual(default(CarParts), new CarParts(null));
+        }
+
+        [Test]
+        public void WhatIsNotAPartIsDropped()
+        {
+            Assert.AreEqual("bonnet-vented", new CarParts("bonnet-vented,bonnet-scoop").Text, "one a slot, the first");
+            foreach (string bad in new[] { "wings-big", "bonnet", "bonnet-", "-vented", "Bonnet-vented", "bonnet-<b>", "bonnet-a b", "bonnet-" + new string('a', 60) })
+                Assert.IsTrue(new CarParts(bad).IsEmpty, bad);
+            string flood = string.Join(",", Enumerable.Repeat("bonnet-vented", 500));
+            Assert.AreEqual("bonnet-vented", new CarParts(flood).Text);
+            for (int i = 0; i < CarPartSlots.Count; i++)
+            {
+                Assert.IsTrue(CarPartSlots.TryParse(CarPartSlots.NameOf((CarPartSlot)i) + "-x", out var slot));
+                Assert.AreEqual((CarPartSlot)i, slot, "the table is in the enum's order");
+            }
+            // every slot filled with ordinary names still fits the network value
+            string full = string.Join(",", Enumerable.Range(0, CarPartSlots.Count).Select(i => CarPartSlots.NameOf((CarPartSlot)i) + "-a-long-variant-name"));
+            Assert.AreEqual(full.Length, new CarParts(full).Text.Length);
+        }
+
+        [Test]
+        public void OldKitsLoseOnlyTheDrawnParts()
+        {
+            // spoiler 2, front 1, skirts 1, topper 3, rims 4 as they were packed
+            int old = 2 | 1 << 4 | 1 << 8 | 3 << 12 | 4 << 16;
+            var kit = new CarKit(old);
+            Assert.AreEqual(2, kit.Topper);
+            Assert.AreEqual(3, kit.RimStyle);
+            Assert.AreEqual(3 << 12 | 4 << 16, kit.Packed);
+        }
+
+        [Test]
+        public void EveryPartGoesOnAndComesOff()
+        {
+            var library = Library;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Cars/Car.prefab");
+            for (int i = 0; i < library.Count; i++)
+            {
+                var entry = library[i];
+                if (entry.parts.Length == 0) continue;
+                var go = Object.Instantiate(prefab);
+                try
+                {
+                    var car = go.GetComponent<CarVisuals>();
+                    var look = new CarVisuals.Look { model = i, color = Color.red, rimColor = -1, hat = -1 };
+                    car.SetLook(look);
+                    var stock = Nodes(go);
+                    var materials = Materials(go);
+                    foreach (var part in entry.parts)
+                    {
+                        string what = $"{entry.model.name} {part.id}";
+                        Assert.IsTrue(part.model, what);
+                        look.parts = new CarParts(part.id);
+                        car.SetLook(look);
+                        Assert.AreEqual(part.id, car.Parts.Text);
+                        var now = Nodes(go);
+                        Assert.AreEqual(now.Distinct().Count(), now.Count, what + ": a node is there twice, so the stock one stayed");
+                        Assert.IsFalse(stock.SequenceEqual(now) && Meshes(go).SetEquals(StockMeshes(entry)), what + " changed nothing");
+                        Assert.IsTrue(Materials(go).IsSubsetOf(materials), what + " brought materials of its own");
+                    }
+                    look.parts = default;
+                    car.SetLook(look);
+                    CollectionAssert.AreEqual(stock, Nodes(go), entry.model.name + ": stock again");
+                    look.parts = new CarParts("bonnet-no-such-part");
+                    car.SetLook(look);
+                    CollectionAssert.AreEqual(stock, Nodes(go), "an unknown part leaves the stock one on");
+                }
+                finally { Object.DestroyImmediate(go); }
+            }
+        }
+
+        [Test]
+        public void ABumperWithItsOwnLipTakesNoOther()
+        {
+            var bumper = new CarPart { id = "bumper_front-a", slot = CarPartSlot.BumperFront, without = new[] { CarPartSlot.Lip } };
+            var entry = new CarModelLibrary.Entry { parts = new[] { bumper, new CarPart { id = "lip-a", slot = CarPartSlot.Lip } } };
+            Assert.IsTrue(entry.PartBlocked(CarPartSlot.Lip, new CarParts("bumper_front-a,lip-a")));
+            Assert.IsFalse(entry.PartBlocked(CarPartSlot.Lip, new CarParts("lip-a")));
+            Assert.IsFalse(entry.PartBlocked(CarPartSlot.Bonnet, new CarParts("bumper_front-a")));
+        }
+
+        [Test]
+        public void APresetKeepsItsParts()
+        {
+            var preset = new CarPreset { model = 3, color = 1, kit = 3 << 12, parts = new CarParts("bonnet-vented,exhaust-twin") };
+            Assert.IsTrue(CarPreset.Read(preset.Write(), out var back));
+            Assert.AreEqual(preset, back);
+            Assert.IsTrue(CarPreset.Read("3,1,0,0,0,0,0,0", out var old), "from before parts");
+            Assert.IsTrue(old.parts.IsEmpty);
+        }
+
+        static Transform Body(GameObject go) => go.transform.Find("Body");
+        static List<string> Nodes(GameObject go) => Body(go).GetComponentsInChildren<Transform>(true).Select(t => t.name).OrderBy(n => n).ToList();
+        static HashSet<Material> Materials(GameObject go) => Body(go).GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).ToHashSet();
+        static HashSet<Mesh> Meshes(GameObject go) => Body(go).GetComponentsInChildren<MeshFilter>(true).Select(f => f.sharedMesh).ToHashSet();
+        static HashSet<Mesh> StockMeshes(CarModelLibrary.Entry e) => e.model.GetComponentsInChildren<MeshFilter>(true).Select(f => f.sharedMesh).ToHashSet();
+    }
+}

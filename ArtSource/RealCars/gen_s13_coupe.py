@@ -330,6 +330,8 @@ def recess(part, sel, depth, floor, wall, push=None, inset=0.0, behind=None, til
         r0, r1, c1 = min(rr), max(rr) + 1, max(cc) + 1
 
         def place(fi, k):
+            if callable(tile):                                   # a place by itself: tile(point) -> uv
+                return tile(V[F[fi][0][k if F[fi][4] > 0 else 3 - k]])
             r_, c_, sx = F[fi][2] + (k > 1), F[fi][3] + (k in (1, 2)), F[fi][4]
             return ATLAS.uv(tile, .5 + .5 * sx * c_ / c1, (r_ - r0) / (r1 - r0))
     pos, bnd = shrink(sel, inset, only_shared=False)
@@ -892,10 +894,11 @@ Q = Part()
 turn_signal(Q)
 fit.absorb(P, Q)
 fit.absorb(P, fit.mirror(Part, Q))
-recess(P, low, 0.026, "GrilleDark", "Trim", BACK, tile="intake")
+z0_, z1_ = min(V[v].z for fi in low for v in F[fi][0]), max(V[v].z for fi in low for v in F[fi][0])
+recess(P, low, 0.044, "GrilleDark", "LampDark", BACK, tile=lambda p: ATLAS.uv("mesh", .5 + p.x, (p.z - z0_) / (z1_ - z0_)))
 k = Part()                                                       # its openings from behind
 for fi in up_slat + low + up_turn:
-    k.face([k.vert(V[v] + BACK * .030) for v in reversed(F[fi][0])], "PanelCavity")
+    k.face([k.vert(V[v] + BACK * (.050 if fi in low else .030)) for v in reversed(F[fi][0])], "PanelCavity")
 fit.absorb(P, k.coarse(.12))
 P.build("body_panel_bumper_front", body)
 
@@ -1083,9 +1086,11 @@ for s in (1, -1):
     x = S.outline(S.s_y(-.885))[0]
     lo, hi = sorted((s * (x - .006), s * (x + .0062)))            # the side repeater
     d.rbox((lo, -.914, .6250), (hi, -.858, .6490), "LensAmber", .004, 1)
-cp.exhaust_tip(d, (.430, 2.190, .262), r=.036, length=.20, N=10)
 d.rbox((.230, 1.690, .185), (.600, 2.000, .325), "Exhaust", .045, 1)
 Part().geo(d).build("body_details", body)
+d = Geo()                                                        # the tail pipe by itself: the garage changes it
+cp.exhaust_tip(d, (.430, 2.190, .262), r=.036, length=.20, N=10)
+Part().geo(d).build("body_exhaust", body)
 
 # ---- cabin ----------------------------------------------------------------------------------------------------------------
 it = Geo()
@@ -1164,6 +1169,9 @@ def decimate(ob, ratio):
     bpy.ops.object.modifier_apply(modifier="d")
 
 
+DIAL = (.35, .858 + .022)                                        # between the dials, and their height (cp.dashboard)
+
+
 def to_atlas(ob):
     """What the shared helpers built, over to the game's materials; tyres get their tread and wall."""
     me = ob.data
@@ -1175,7 +1183,19 @@ def to_atlas(ob):
     slots = list(dict.fromkeys(final))
     pick = [(slots.index(final[p.material_index]), names[p.material_index], final[p.material_index]) for p in me.polygons]
     for p, (_i, n, f) in zip(me.polygons, pick):
-        if f == "Trim_Atlas" or f == "BrakeDisc":
+        co = [me.vertices[me.loops[li].vertex_index].co for li in p.loop_indices]
+        if f == "BrakeDisc":                                     # an eighth of the picture's two per eighth of a turn
+            an = [math.atan2(c.z, c.y) / (2 * math.pi) for c in co]
+            an = [a + (1 if a < max(an) - .5 else 0) for a in an]
+            base = math.floor(min(an) * 8) / 8
+            for li, a_, c in zip(p.loop_indices, an, co):
+                uv[li].uv = ATLAS.uv("disc", min(1, (a_ - base) * 4), max(0, min(1, (math.hypot(c.y, c.z) - .055) / .085)))
+        elif f == "Trim_Atlas" and n == "LensWhite" and ob.name == "body_interior":                       # the two dials
+            left_ = sum(c.x for c in co) / len(co) > DIAL[0]
+            for li, c in zip(p.loop_indices, co):
+                s_, t_ = .5 - (c.x - DIAL[0] - (.075 if left_ else -.075)) / .0935, .5 + (c.z - DIAL[1]) / .0905
+                uv[li].uv = ATLAS.uv("speedo" if left_ else "tacho", max(0, min(1, s_)), max(0, min(1, t_)))
+        elif f == "Trim_Atlas":
             at = swatch(n)
             for li in p.loop_indices:
                 uv[li].uv = at
@@ -1210,7 +1230,7 @@ for o in [o for o in root.children_recursive if o.type == 'MESH' and o.data.uv_l
                 uv_[li].uv = (0.0, 0.0)
 PNG = os.path.join(os.path.dirname(os.path.abspath(OUT or __file__)), NAME + ".png")
 img = ATLAS.save(PNG)
-for n in ("Trim_Atlas", "Tire"):
+for n in ("Trim_Atlas", "Tire", "BrakeDisc"):
     m = cp.M[n]
     m.use_nodes = True
     t = m.node_tree.nodes.new("ShaderNodeTexImage")
@@ -1235,67 +1255,9 @@ print("GAME total %d tris, %d of them hidden until a part comes off; materials %
     total, inner, sorted({m.name for o in root.children_recursive if o.type == 'MESH' for m in o.data.materials}), draws))
 
 
-# ---- far models: the same skin in one piece, without gaps or anything behind it, and plain wheels --------------------------
-def far_mat(z, fi):
-    _v, t, r_, c, _s = F[fi]
-    if z.startswith(("glass", "doorglass", "quarter")):
-        return "GlassFar"
-    if z.startswith("headlamp"):
-        return "LensAmberDeep" if c >= CI["SE"] else "LensDeep"
-    if z.startswith("taillamp"):
-        return ("LensRed" if r_ < R_LB + 2 else "LensSmoke" if c >= CI["R2"] else "LensAmberDeep")
-    if fi in hole:
-        return "LensAmberDeep" if fi in up_turn else "GrilleDark"
-    if z == "grille":
-        return "Trim" if r_ == R_LB + 1 else "CarPaint"
-    return paint(fi)
-
-
-def far(level, ratio, N):
-    """s13-coupe_LOD<level>: body and four wheel nodes."""
-    top_ = cp.empty("%s_LOD%d" % (NAME, level))
-    P = Part()
-    ix = [P.vert(p) for p in V]
-    for z, fis in ZONES.items():
-        for fi in fis:
-            P.face([ix[v] for v in F[fi][0]], far_mat(z, fi))
-    P = P.coarse(ratio)
-    for ax in (AXF, AXR):                                        # the wheel wells' dark, the floor
-        for s_ in (1, -1):
-            q = [(s_ * .60, ax + RA * 1.02 * math.cos(a), ZC + RA * 1.02 * math.sin(a)) for a in np.linspace(-.3, math.pi + .3, 7)]
-            vs = [P.vert(p) for p in q]
-            P.face(vs if s_ < 0 else vs[::-1], "Underbody", None, False)
-    P.face([P.vert(p) for p in ((-.70, -2.0, .25), (-.70, 2.0, .25), (.70, 2.0, .25), (.70, -2.0, .25))], "Underbody", None, False)
-    n = sum(len(f) - 2 for f in P.f)
-    P.build("body_LOD%d" % level, top_)
-    for nm, sx, ax in (("front-left", 1, AXF), ("front-right", -1, AXF), ("back-left", 1, AXR), ("back-right", -1, AXR)):
-        g = Geo()
-        w = WW / 2
-        g.lathe([(w * .55, 0.0), (w * .55, RIM * .30), (w * .62, RIM * .97), (w, RIM * 1.08), (w, WR * .95), (w * .75, WR), (-w * .75, WR), (-w, WR * .95)][::-1],
-                ["Tire", "Tire", "Tire", "Tire", "Tire", "Rim", "RimShade"], (0, 0, 0), (1, 0, 0), N)
-        Q = Part().geo(g)
-        Q.mat = ["TireFar" if m == "Tire" else "RimFar" if m == "Rim" else "RimDark2" if m == "RimShade" else m for m in Q.mat]
-        if sx < 0:
-            Q = fit.mirror(Part, Q)
-        n += sum(len(f) - 2 for f in Q.f)
-        ob = Q.build("wheel-%s_LOD%d" % (nm, level), top_)
-        ob.location = (sx * .732, ax, WR)
-    print("FAR LOD%d %d tris" % (level, n))
-    return top_
-
-
-for n_, like in (("GlassFar", (.030, .040, .050)), ("TireFar", (.018, .018, .019)), ("RimFar", (.50, .52, .54)), ("RimDark2", (.16, .17, .18))):
-    cp.mat(n_, like, 0.0, 0.6)
-LODS = [far(1, .62, 16), far(2, .17, 10)]
-Part.made = [(o, N_) for o, N_ in Part.made if "_LOD" in o.name]
-for top_ in LODS:
-    for o in [top_] + list(top_.children):
-        o.hide_render = True
-        o.hide_set(True)
-img.pixels.foreach_set(np.dstack([__import__("s13_atlas").srgb(ATLAS.px), np.ones(ATLAS.px.shape[:2])]).astype(np.float32).ravel())
-img.save()
-for m in list(bpy.data.materials):
-    if not m.users:
-        bpy.data.materials.remove(m)
-bpy.ops.file.pack_all()
-cp.save(OUT)
+if "CAR_PARTS" not in os.environ:                                # gen_s13_parts.py goes on from here with the shell in hand
+    for m in list(bpy.data.materials):
+        if not m.users:
+            bpy.data.materials.remove(m)
+    bpy.ops.file.pack_all()
+    cp.save(OUT)

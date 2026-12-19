@@ -21,6 +21,11 @@ Harita, model, materyal ve arayüz yapmadan önce [görsel kural setini](docs/AR
 
 Harita kurarken ya da yenilerken [harita yapma yolunu](docs/MAP_WORKFLOW.md) izle. Harita ya da pist zemini yaparken [zemin algılama kuralına](docs/SURFACES.md) uy.
 
+## Araba ve modifiye parçası yapmak
+Yol, kurallar, bütçe ve görülmüş hatalar **car-workshop** skill'indedir: [.claude/skills/car-workshop/SKILL.md](.claude/skills/car-workshop/SKILL.md),
+parçalar için [modifiye.md](.claude/skills/car-workshop/references/modifiye.md). `.claude` gizli klasördür: Finder'da **Cmd+Shift+.**, Windows'ta
+"gizli öğeler" ile görünür. Claude Code ve Codex onu depo klasöründe açılan **yeni** oturumda kendiliğinden bulur (`/car-workshop`).
+
 ## Kurulum
 1. Git LFS kurulu olmalı: `git lfs install`
 2. Repoyu klonla: `git clone https://github.com/4RD4024N/car-party-game.git`

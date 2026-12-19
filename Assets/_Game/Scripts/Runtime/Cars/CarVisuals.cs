@@ -83,6 +83,7 @@ namespace CarParty.Cars
             public Color color, pearlTint;
             public PaintFinish finish;
             public CarKit kit;
+            public CarParts parts;
         }
 
         /// <summary>All of it at once: the body is built at most one time, where the separate setters build it for the model and
@@ -97,6 +98,7 @@ namespace CarParty.Cars
                 SetHat(look.hat);
                 SetPearlTint(look.pearlTint);
                 SetKit(look.kit);
+                SetParts(look.parts);
                 return;
             }
             int newModel = Mathf.Clamp(look.model, 0, library.Count - 1);
@@ -106,7 +108,8 @@ namespace CarParty.Cars
             var oldKit = Kit;
             bool kitChanged = look.kit.Packed != kit;
             bool wheels = kitChanged && (oldKit.RimStyle != look.kit.RimStyle || oldKit.Tyre != look.kit.Tyre);
-            bool build = newModel != model || !body || wheels && Application.isPlaying;
+            bool partsChanged = look.parts != Parts;
+            bool build = newModel != model || !body || partsChanged || wheels && Application.isPlaying;
             bool colorChanged = look.color != color, finishChanged = look.finish != finish;
             bool paint = build || colorChanged || finishChanged || newPearl != pearlTint || !material;
             bool rims = build || newRim != rimColor, hats = build || newHat != hat;
@@ -118,6 +121,7 @@ namespace CarParty.Cars
             color = look.color;
             finish = look.finish;
             kit = look.kit.Packed;
+            parts = look.parts.Text;
 
             if (build) Build();
             if (paint) Paint();
@@ -221,6 +225,7 @@ namespace CarParty.Cars
                 lampRig.transform.localRotation = Quaternion.identity;
                 lampRig.transform.localScale = Vector3.one;
             }
+            FitParts(entry);
             foreach (var c in instance.GetComponentsInChildren<Collider>()) DestroySafe(c);
             if (!entry.ownMaterials)
                 foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
@@ -252,23 +257,7 @@ namespace CarParty.Cars
             if (Outlines.TryGetValue(key, out var cached)) return cached;
 
             using var _ = OutlineMarker.Auto();
-            var wheelRoots = new List<Transform>();
-            foreach (string node in entry.wheelNodes)
-            {
-                var wheel = FindDeep(body, node);
-                if (wheel) wheelRoots.Add(wheel);
-            }
-            var lampRig = body.Find(LampRigName);
-            var points = new List<Vector3>();
-            foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
-            {
-                var mesh = filter.sharedMesh;
-                if (!mesh || !mesh.isReadable) continue;
-                if (lampRig && filter.transform.IsChildOf(lampRig)) continue;
-                if (wheelRoots.Exists(w => filter.transform.IsChildOf(w))) continue;
-                Matrix4x4 toCar = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
-                foreach (var v in mesh.vertices) points.Add(toCar.MultiplyPoint3x4(v));
-            }
+            var points = StockPoints(entry, StockWheels(entry));
             var outline = OutlineFrom(points);
             Outlines[key] = outline;
             return outline;

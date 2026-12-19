@@ -887,10 +887,16 @@ namespace CarParty.Fx
                 : Matrix4x4.TRS(body.localPosition, body.localRotation, body.localScale);
             Matrix4x4 toBody = rest.inverse;
             Quaternion turn = Quaternion.Inverse(rest.rotation);
-            foreach (var location in locations)
+            var spots = new List<Vector3>();
+            // a fitted exhaust part says where its pipes end
+            foreach (var t in body.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith(CarVisuals.ExhaustMouthName)) spots.Add(rest.MultiplyPoint3x4(body.InverseTransformPoint(t.position)) + Vector3.back * .03f);
+            if (spots.Count == 0)
+                foreach (var location in locations)
+                    spots.Add(found ? new Vector3(Mathf.Lerp(min.x, max.x, location.x), Mathf.Lerp(min.y, max.y, location.y),
+                        Mathf.Lerp(min.z, max.z, location.z) - (location.z == 0f ? .03f : 0f)) : new Vector3(0f, .6f, -1.85f));
+            foreach (var p in spots)
             {
-                var p = found ? new Vector3(Mathf.Lerp(min.x, max.x, location.x), Mathf.Lerp(min.y, max.y, location.y),
-                    Mathf.Lerp(min.z, max.z, location.z) - (location.z == 0f ? .03f : 0f)) : new Vector3(0f, .6f, -1.85f);
                 var fx = new ExhaustFx();
                 fx.flame = CreateSystem("BoostFlame", glowMaterial, transform, p);
                 ConfigureFlame(fx.flame);

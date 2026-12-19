@@ -6,16 +6,17 @@ namespace CarParty.Players
     public struct CarPreset : System.IEquatable<CarPreset>
     {
         public int model, color, finish, pearl, rim, hat, horn, kit;
+        public Cars.CarParts parts;
 
         public bool Equals(CarPreset o) => model == o.model && color == o.color && finish == o.finish && pearl == o.pearl
-                                           && rim == o.rim && hat == o.hat && horn == o.horn && kit == o.kit;
+                                           && rim == o.rim && hat == o.hat && horn == o.horn && kit == o.kit && parts == o.parts;
 
         public override bool Equals(object obj) => obj is CarPreset o && Equals(o);
-        public override int GetHashCode() => System.HashCode.Combine(model, color, finish, pearl, rim, hat, horn, kit);
+        public override int GetHashCode() => System.HashCode.Combine(model, color, finish, pearl, rim, hat, horn, System.HashCode.Combine(kit, parts));
 
-        internal string Write() => $"{model},{color},{finish},{pearl},{rim},{hat},{horn},{kit}";
+        public string Write() => $"{model},{color},{finish},{pearl},{rim},{hat},{horn},{kit},{parts.Text.Replace(',', ';')}";
 
-        internal static bool Read(string text, out CarPreset preset)
+        public static bool Read(string text, out CarPreset preset)
         {
             preset = default;
             var parts = text.Split(',');
@@ -23,7 +24,12 @@ namespace CarParty.Players
             var v = new int[8];
             for (int i = 0; i < 8; i++)
                 if (!int.TryParse(parts[i], out v[i])) return false;
-            preset = new CarPreset { model = v[0], color = v[1], finish = v[2], pearl = v[3], rim = v[4], hat = v[5], horn = v[6], kit = v[7] };
+            preset = new CarPreset
+            {
+                model = v[0], color = v[1], finish = v[2], pearl = v[3], rim = v[4], hat = v[5], horn = v[6],
+                // a preset from before modelled parts may hold drawn ones: those are gone
+                kit = Cars.CarKit.Clean(v[7]), parts = new Cars.CarParts(parts.Length > 8 ? parts[8].Replace(';', ',') : ""),
+            };
             return true;
         }
     }

@@ -13,8 +13,8 @@ namespace CarParty.UI
         public const int Count = 10;
 
         /// <summary>
-        /// On the side facing the eye: [0] door (paint), [1] under the nose (lip), [2] grille (horn), [3] front wheel's hub (rims),
-        /// [4] its tyre, [5] sill, [6] the floor beside the sill (underglow), [7] rear deck (spoiler), [8] over the roof (hat),
+        /// On the side facing the eye: [0] door (paint), [1] under the nose (the front's parts), [2] grille (horn), [3] front wheel's hub (rims),
+        /// [4] its tyre, [5] sill (the side's parts), [6] the floor beside the sill (underglow), [7] rear deck (the rear's parts), [8] over the roof (hat),
         /// [9] the aerial's foot, rear left (CarVisuals.Kit Aerial).
         /// </summary>
         public static bool Points(CarController car, Vector3 eye, Vector3[] points)

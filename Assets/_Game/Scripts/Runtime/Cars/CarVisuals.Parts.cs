@@ -1,0 +1,146 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CarParty.Cars
+{
+    // modelled parts (CarPart): put on while the body is being built, before anything binds to it, so paint, dirt, dents, panels
+    // coming off and lamps treat them as the car's own. A part's nodes replace the stock nodes of the same name; the rest are
+    // added. The parts change looks only: the hull and the physics always come from the stock model.
+    public partial class CarVisuals
+    {
+        [SerializeField] string parts = "";
+
+        const string PartBodyNode = "body";
+        /// <summary>Name start of a part's empty at an exhaust mouth: the flame and smoke go there.</summary>
+        public const string ExhaustMouthName = "ExhaustMouth";
+
+        public CarParts Parts => new(parts);
+
+        public void SetParts(CarParts value)
+        {
+            if (value.Text == Parts.Text) return;
+            parts = value.Text;
+            if (!library || library.Count == 0) return;
+            Build();
+            Paint();
+            PaintRims();
+            Dress();
+            DressKit();
+        }
+
+        void FitParts(CarModelLibrary.Entry entry)
+        {
+            if (string.IsNullOrEmpty(parts) || entry.parts == null || entry.parts.Length == 0) return;
+            var chosen = Parts;
+            Dictionary<string, Material> own = null;
+            foreach (var part in entry.parts)
+            {
+                if (!part.model || chosen[part.slot] != part.id || entry.PartBlocked(part.slot, chosen)) continue;
+                own ??= MaterialsByName(body);
+                FitPart(part, own);
+            }
+        }
+
+        static Dictionary<string, Material> MaterialsByName(Transform root)
+        {
+            var found = new Dictionary<string, Material>();
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials)
+                    if (m) found.TryAdd(NameOf(m), m);
+            return found;
+        }
+
+        void FitPart(CarPart part, Dictionary<string, Material> own)
+        {
+            // a part is modelled in its car's space: laid on the body it is in place
+            var made = Instantiate(part.model, body).transform;
+            made.localPosition = Vector3.zero;
+            made.localRotation = Quaternion.identity;
+            made.localScale = Vector3.one;
+            // the car's materials for those of the same name: one paint to tint, one texture, no extra materials
+            foreach (var r in made.GetComponentsInChildren<Renderer>(true))
+            {
+                var materials = r.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                    if (materials[i] && own.TryGetValue(NameOf(materials[i]), out var car)) materials[i] = car;
+                r.sharedMaterials = materials;
+            }
+            var holders = new List<Transform>();
+            foreach (Transform holder in made) holders.Add(holder);
+            foreach (var holder in holders)
+            {
+                // body/..., LampRig/...
+                var target = holder.name == LampRigName ? body.Find(LampRigName) : FindDeepOutside(body, PartBodyNode, made);
+                if (!target) target = body;
+                var nodes = new List<Transform>();
+                foreach (Transform node in holder) nodes.Add(node);
+                foreach (var node in nodes)
+                {
+                    if (node.name.StartsWith(CarPart.WithoutName)) continue; // a word to the garage, not a node
+                    var stock = FindDeepOutside(body, node.name, made);
+                    if (stock) Discard(stock);
+                    // an empty takes the stock node away and leaves nothing (a boot without its spoiler)
+                    bool empty = node.childCount == 0 && !node.name.StartsWith(ExhaustMouthName)
+                                 && (!node.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || filter.sharedMesh.bounds.size.sqrMagnitude < 1e-8f);
+                    if (!empty) node.SetParent(target, true);
+                }
+            }
+            Discard(made);
+        }
+
+        static Transform FindDeepOutside(Transform root, string name, Transform outside)
+        {
+            if (root == outside) return null;
+            if (root.name == name) return root;
+            foreach (Transform child in root)
+            {
+                var found = FindDeepOutside(child, name, outside);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        // out of the body at once: Destroy waits for the frame's end, and what is built next must not find it
+        static void Discard(Transform t)
+        {
+            t.gameObject.SetActive(false);
+            t.SetParent(null, false);
+            DestroySafe(t.gameObject);
+        }
+
+        // ------------------------------------------------ the stock model's points, whatever parts this car wears
+
+        static Matrix4x4 StockToCar(CarModelLibrary.Entry entry) =>
+            Matrix4x4.TRS(entry.localPosition, entry.localRotation, Vector3.one * entry.scale) * entry.model.transform.worldToLocalMatrix;
+
+        static List<Transform> StockWheels(CarModelLibrary.Entry entry)
+        {
+            var wheels = new List<Transform>();
+            foreach (string node in entry.wheelNodes)
+            {
+                var wheel = FindDeep(entry.model.transform, node);
+                if (wheel) wheels.Add(wheel);
+            }
+            return wheels;
+        }
+
+        // car space; no wheels, no lamp shells. From the model itself: every car of it gets the same hull on every machine
+        static List<Vector3> StockPoints(CarModelLibrary.Entry entry, List<Transform> wheels)
+        {
+            var model = entry.model.transform;
+            var toCar = StockToCar(entry);
+            var lamps = model.Find(LampRigName);
+            var points = new List<Vector3>();
+            foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                if (!mesh || !mesh.isReadable) continue;
+                if (lamps && filter.transform.IsChildOf(lamps)) continue;
+                if (wheels.Exists(w => filter.transform.IsChildOf(w))) continue;
+                var m = toCar * filter.transform.localToWorldMatrix;
+                foreach (var v in mesh.vertices) points.Add(m.MultiplyPoint3x4(v));
+            }
+            return points;
+        }
+    }
+}

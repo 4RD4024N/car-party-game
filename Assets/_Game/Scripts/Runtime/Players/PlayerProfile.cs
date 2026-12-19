@@ -119,7 +119,7 @@ namespace CarParty.Players
 
         const string KitKey = "carparty.kit";
 
-        /// <summary>The garage add-ons: spoiler, front, skirts, aerial topper, rim model, tyre, underglow.</summary>
+        /// <summary>The garage add-ons for any car: aerial topper, rim model, tyre, underglow.</summary>
         public static Cars.CarKit Kit
         {
             get => new(PlayerPrefs.GetInt(KitKey, 0));
@@ -128,6 +128,18 @@ namespace CarParty.Players
                 PlayerPrefs.SetInt(KitKey, value.Packed);
                 PlayerPrefs.Save();
             }
+        }
+
+        const string PartsKey = "carparty.parts.";
+
+        /// <summary>The modelled parts chosen for a car (an index into the car library): each car keeps its own.</summary>
+        public static Cars.CarParts PartsOf(int model) => new(PlayerPrefs.GetString(PartsKey + model, ""));
+
+        public static void SetParts(int model, Cars.CarParts value)
+        {
+            if (value.IsEmpty) PlayerPrefs.DeleteKey(PartsKey + model);
+            else PlayerPrefs.SetString(PartsKey + model, value.Text);
+            PlayerPrefs.Save();
         }
 
         /// <summary>Index into <see cref="NetworkPlayer.PaintColors"/>, or <see cref="AutoColor"/> for the room slot's colour.</summary>

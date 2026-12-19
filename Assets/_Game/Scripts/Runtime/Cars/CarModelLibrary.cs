@@ -38,8 +38,8 @@ namespace CarParty.Cars
 
             [Tooltip("Modern lamps: on and off at once. Off: halogen bulbs, whose filaments take a moment to heat and to cool.")]
             public bool ledLamps;
-            [Tooltip("The model has a rear wing of its own: the garage offers no spoiler for it (one would sit on top of it).")]
-            public bool ownWing;
+            [Tooltip("Modelled parts this car can wear, from its parts folder (slot order, then name).")]
+            public CarPart[] parts = Array.Empty<CarPart>();
 
             [Header("Own chassis (realistic models, at their real size)")]
             [Tooltip("The car's physics take this model's own size: hull, wheel positions and wheel size below. " +
@@ -56,6 +56,45 @@ namespace CarParty.Cars
             [Tooltip("Body outline points, car space, baked by PrototypeBuilder for a skinned model (its mesh cannot be walked at run time). " +
                      "Empty: the outline comes from the model's meshes, or the hull box alone.")]
             public Vector3[] hullOutline = Array.Empty<Vector3>();
+
+            public int PartCount(CarPartSlot slot)
+            {
+                int n = 0;
+                if (parts != null)
+                    foreach (var p in parts) if (p.slot == slot) n++;
+                return n;
+            }
+
+            /// <summary>Whether another part this car wears leaves no room for the slot (a bumper with a lip of its own).</summary>
+            public bool PartBlocked(CarPartSlot slot, in CarParts worn)
+            {
+                if (parts != null && !worn.IsEmpty)
+                    foreach (var p in parts)
+                        if (p.without != null && p.without.Length > 0 && worn[p.slot] == p.id && Array.IndexOf(p.without, slot) >= 0) return true;
+                return false;
+            }
+
+            /// <summary>The slot's part at an index as the garage lists them; null for -1 (stock) or past the end.</summary>
+            public CarPart PartAt(CarPartSlot slot, int index)
+            {
+                if (parts != null && index >= 0)
+                    foreach (var p in parts) if (p.slot == slot && index-- == 0) return p;
+                return null;
+            }
+
+            /// <summary>Where an id stands in its slot's list; -1 (stock) when this car has no such part.</summary>
+            public int PartIndex(CarPartSlot slot, string id)
+            {
+                int n = 0;
+                if (parts != null && !string.IsNullOrEmpty(id))
+                    foreach (var p in parts)
+                    {
+                        if (p.slot != slot) continue;
+                        if (p.id == id) return n;
+                        n++;
+                    }
+                return -1;
+            }
         }
 
         [SerializeField] Entry[] models = Array.Empty<Entry>();

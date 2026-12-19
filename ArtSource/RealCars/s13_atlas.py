@@ -1,11 +1,12 @@
 """
 The S13's one texture: flat colour swatches for every plain part, and drawn tiles for what used to be modelled (radiator
-core, fans, lamp reflectors, tail lamps, grille slats, tyre tread, cam cover). 1024 x 1024, albedo only: the game's trim,
+core, fans, lamp reflectors, tail lamps, grille slats and mesh, intercooler, dials, brake disc, carbon weave, tyres, cam cover). 1024 x 1024, albedo only: the game's trim,
 tyre and wheel shaders read _BaseMap and nothing else.
 
   A = Atlas(); A.swatch("Trim", (r, g, b)) -> uv; A.uv("rad", s, t) -> uv; A.save(path)
 Colours are linear (as in the materials); the file is sRGB.
 """
+import math
 import bpy
 import numpy as np
 
@@ -13,8 +14,10 @@ N = 1024
 #        x, y (from below), width, height
 TILES = {"tread": (0, 960, 1024, 64), "wall": (0, 896, 1024, 64),
          "tail": (0, 768, 512, 128), "turn": (512, 768, 256, 64), "slats": (512, 832, 512, 64), "amber": (768, 768, 256, 64),
-         "lamp": (0, 640, 512, 128), "corner": (512, 640, 256, 128), "intake": (768, 640, 256, 64), "plate": (768, 704, 256, 64),
-         "rad": (0, 384, 256, 256), "fan": (256, 384, 256, 256), "cover": (512, 384, 128, 256), "seat": (640, 384, 128, 256)}
+         "lamp": (0, 640, 512, 128), "corner": (512, 640, 256, 128), "disc": (768, 640, 256, 64), "plate": (768, 704, 256, 64),
+         "rad": (0, 384, 256, 256), "fan": (256, 384, 256, 256), "cover": (512, 384, 128, 256), "speedo": (640, 384, 128, 128), "tacho": (640, 512, 128, 128),
+         "carbon": (768, 384, 256, 256), "mesh": (0, 0, 512, 176), "cooler": (512, 0, 512, 176)}
+CARBON = .50                                                    # metres the carbon tile covers
 CELL = 48
 
 
@@ -34,7 +37,9 @@ class Atlas:
             self.px[y:y + h, x:x + w] = getattr(self, "_" + name)(s, t)
 
     def uv(self, name, s, t, pad=2.0):
-        """A place in a tile, s and t 0..1; kept 'pad' pixels off the neighbours."""
+        """A place in a tile, s and t 0..1; kept 'pad' pixels off the neighbours. mesh_duct: a small opening's share of the mesh."""
+        if name == "mesh_duct":
+            name, s, t = "mesh", .30 + .17 * s, .10 + .80 * t
         x, y, w, h = TILES[name]
         return (x + pad + s * (w - 2 * pad)) / N, (y + pad + t * (h - 2 * pad)) / N
 
@@ -42,7 +47,7 @@ class Atlas:
         if name not in self.cells:
             i = len(self.cells)
             x, y = (i % (N // CELL)) * CELL, 384 - CELL * (i // (N // CELL) + 1)
-            assert y >= 0, "atlas full"
+            assert y >= 176, "atlas full"
             self.px[y:y + CELL, x:x + CELL] = rgb
             self.cells[name] = ((x + CELL / 2) / N, (y + CELL / 2) / N)
         return self.cells[name]
@@ -82,15 +87,23 @@ class Atlas:
             c = self._mix(c, (k,) * 3, self._band(t, g - .02, g + .02, .02))
         return c
 
+    def _prisms(self, u, t, n=10):
+        """The inside of a lens pressed in small pyramids: each facet its own light."""
+        x, y = (u * n) % 1 - .5, (t * n) % 1 - .5
+        up, side = np.abs(y) > np.abs(x), x > 0
+        v = np.where(up, np.where(y > 0, 1.16, .80), np.where(side, 1.04, .92))
+        return np.where(np.maximum(np.abs(x), np.abs(y)) > .455, .70, v)
+
     def _tail(self, s, t):
         """s 0 the lamp's outer end, 1 its inner end."""
-        rib = .90 + .16 * (np.sin(t * np.pi * 2 * 15) > 0)
+        rib = self._prisms(s * 3.9, t)
         soft = .78 + .30 * np.sin(np.pi * np.clip(s, 0, 1)) ** .5
         red = np.array((.46, .014, .012)) * (rib * soft)[..., None]
         deep = np.array((.20, .007, .007)) * rib[..., None]
         amber = np.array((.70, .20, .012)) * (rib * soft)[..., None]
         smoke = np.array((.42, .43, .45)) * rib[..., None]
         inner = self._step(s, .655, .004)
+        smoke = np.array((.42, .43, .45)) * (.86 + .22 * (np.sin(s * np.pi * 2 * 64) > 0))[..., None]     # the reversing lamp: upright flutes
         low = self._mix(red, deep, np.maximum(inner, 1 - self._step(t, .17, .02)))
         c = self._mix(low, self._mix(amber, smoke, inner), self._step(t, .51, .01))
         for k in (.20, .42):                                     # the bulbs' hot spots behind the red
@@ -100,8 +113,7 @@ class Atlas:
         return self._mix(c, (.012, .012, .014), np.maximum(line, edge))
 
     def _amber(self, s, t):
-        rib = .88 + .20 * (np.sin(t * np.pi * 2 * 10) > 0)
-        return np.array((.70, .20, .012)) * rib[..., None]
+        return np.array((.70, .20, .012)) * self._prisms(s * 3.0, t, 8)[..., None]
 
     def _turn(self, s, t):
         c = self._amber(s, t * .8)
@@ -109,14 +121,84 @@ class Atlas:
         return c
 
     def _slats(self, s, t):
-        a = (t * 4) % 1
-        return self._mix(np.full(s.shape + (3,), .006), np.array((.052, .054, .058)), self._band(a, .24, .80, .10) * (.7 + .3 * a))
+        a = (t * 4) % 1                                          # a blade: lit upper edge, face falling into shade, black gap
+        c = self._mix(np.full(s.shape + (3,), .003), np.array((.030, .031, .034)), self._band(a, .30, .90, .04))
+        c = self._mix(c, (.120, .124, .130), self._band(a, .78, .90, .04))
+        post = self._band((s * 8 + .5) % 1, .485, .515, .006)    # (the uprights that hold the blades)
+        return self._mix(c, (.016, .016, .018), post * .8)
 
-    def _intake(self, s, t):
-        c = np.full(s.shape + (3,), .005)
-        for g in (.22, .50, .78):
-            c = self._mix(c, (.045, .047, .050), self._band(t, g - .05, g + .05, .03))
-        return c * (.5 + .5 * t)[..., None]
+    def _mesh(self, s, t):
+        """Honeycomb before a dark duct: the condenser's fins just to be seen behind it. 1.0 x .14 m."""
+        x, y, a = s * 1.0, t * .14, .0290
+        px, py = x / a, y / a
+        rx, ry = 1.0, math.sqrt(3)
+        ax, ay = px % rx - rx / 2, py % ry - ry / 2
+        bx, by = (px - rx / 2) % rx - rx / 2, (py - ry / 2) % ry - ry / 2
+        near = ax ** 2 + ay ** 2 < bx ** 2 + by ** 2
+        gx, gy = np.where(near, ax, bx), np.where(near, ay, by)
+        d = .5 - np.maximum(np.abs(gx), np.abs(gx) * .5 + np.abs(gy) * .866)        # 0 on a wire's middle .. .5 in a cell's
+        c = np.full(s.shape + (3,), .0035)
+        fin = self._band((t * 11) % 1, .30, .62, .15) * (.6 + .4 * self._band((s * 170) % 1, .2, .7, .3))
+        c = self._mix(c, (.012, .0125, .013), fin * .6)
+        c *= (.35 + .65 * np.clip(d / .30, 0, 1))[..., None]                         # the wire's shade on what is behind
+        wire = 1 - self._step(d, .090, .045)
+        lit = np.where(gy > 0, .075, .165)                                           # a cell's lower wire catches the light
+        return self._mix(c, np.repeat(lit[..., None], 3, 2) * np.array((.97, 1.0, 1.04)), wire)
+
+    def _cooler(self, s, t):
+        """An intercooler's core: flat tubes with folded fins between them, a tank's weld at each end."""
+        row = (t * 9) % 1
+        fold = np.abs(((s * 92 + np.where((t * 9).astype(int) % 2 == 0, .5, 0)) % 1) * 2 - 1)
+        c = np.repeat((.050 + .115 * fold * (1 - .5 * np.abs(row - .5) * 2))[..., None], 3, 2)
+        tube = 1 - self._band(row, .17, .83, .05)
+        c = self._mix(c, (.40, .41, .42), tube * (.80 + .20 * np.sin(s * 40)))
+        c = self._mix(c, (.30, .31, .32), 1 - self._band(s, .022, .978, .004))
+        c = self._mix(c, (.12, .12, .125), self._band(s, .022, .028, .003) + self._band(s, .972, .978, .003))
+        return c * (.55 + .45 * t)[..., None]
+
+    def _disc(self, s, t):
+        """Two eighths of a brake disc: s round it, t from the hat out. Turned face, drilled, a dark cooling rim."""
+        a = (s * 2) % 1
+        v = .30 + .030 * np.sin(t * 160) + .018 * np.sin(t * 71 + 1) + .05 * np.sin(s * 4 * np.pi)
+        c = np.repeat(v[..., None], 3, 2) * np.array((1.0, .99, .97))
+        for k, r in ((.18, .34), (.50, .55), (.82, .76)):
+            d = np.hypot((a - k) * 1.25, t - r)
+            c = self._mix(c, (.46, .46, .46), 1 - self._step(d, .098, .02))
+            c = self._mix(c, (.018, .018, .018), 1 - self._step(d, .074, .02))
+        c = self._mix(c, (.10, .10, .105), 1 - self._step(t, .12, .02))
+        return self._mix(c, (.12, .115, .11), self._step(t, .95, .02))
+
+    def _dial(self, s, t, value, red):
+        x, y = s - .5, t - .5
+        r, a = np.hypot(x, y), np.degrees(np.arctan2(y, x))
+        turn = (225 - a) % 360                                   # 0 at lower left, 270 at lower right
+        c = np.full(s.shape + (3,), .006)
+        on = (turn <= 271)
+        major = self._band((turn / 27 + .5) % 1, .44, .56, .03) * on * self._band(r, .33, .44, .01)
+        minor = self._band((turn / 6.75 + .5) % 1, .40, .60, .05) * on * self._band(r, .39, .44, .01)
+        c = self._mix(c, (.75, .75, .72), np.maximum(major, minor * .7))
+        if red:
+            c = self._mix(c, (.60, .02, .015), self._band(turn, 205, 270, 2) * self._band(r, .445, .47, .008))
+        h = np.radians(225 - value)
+        along, off = x * np.cos(h) + y * np.sin(h), np.abs(-x * np.sin(h) + y * np.cos(h))
+        c = self._mix(c, (.95, .16, .02), self._band(along, -.05, .36, .01) * (1 - self._step(off, .014, .01)))
+        c = self._mix(c, (.03, .03, .032), 1 - self._step(r, .065, .01))
+        return self._mix(c, (.11, .11, .115), self._step(r, .478, .01))
+
+    def _speedo(self, s, t):
+        return self._dial(s, t, 0, False)
+
+    def _tacho(self, s, t):
+        return self._dial(s, t, 30, True)
+
+    def _carbon(self, s, t):
+        """2 x 2 twill, 25 mm the repeat."""
+        n = 40
+        i, j = np.floor(s * n), np.floor(t * n)
+        fs, ft = (s * n) % 1, (t * n) % 1
+        over = ((i + j) % 4) < 2
+        v = np.where(over, .020 + .030 * np.sin(np.pi * fs) ** .7, .010 + .014 * np.sin(np.pi * ft) ** .7)
+        return np.repeat(v[..., None], 3, 2) * np.array((.97, 1.0, 1.05))
 
     def _plate(self, s, t):
         c = np.full(s.shape + (3,), .74)
@@ -169,7 +251,3 @@ class Atlas:
             c = self._mix(c, (.05, .05, .055), 1 - self._step(d, .07, .02))
         d = np.hypot(s - .17, (t - .12) * 2)
         return self._mix(c, (.02, .02, .022), 1 - self._step(d, .12, .02))
-
-    def _seat(self, s, t):
-        c = np.full(s.shape + (3,), .050)
-        return self._mix(c, (.085, .085, .092), self._band((t * 12) % 1, .10, .90, .1) * self._band(s, .18, .82, .03))

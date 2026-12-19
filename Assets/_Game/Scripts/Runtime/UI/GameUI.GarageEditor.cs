@@ -12,38 +12,52 @@ namespace CarParty.UI
     /// <summary>
     /// Garage station: the car on the lift is the editor; same rules as the flat page in GameUI.Garage.cs, which rooms still use.
     /// It opens on the whole car with two strips: CAR (the car itself) and CUSTOMIZATION, which puts a map pin on the car where
-    /// each change is fitted (lip, horn, rims, tyres, sills, underglow, spoiler, hat, aerial; the paint on the door). A pin
+    /// each change is fitted (horn, rims, tyres, underglow, hat, aerial; the paint on the door; the car's own parts at its front, side and rear). A pin
     /// takes the camera there and lists only that change (paint and rims have a few, side by side). Back steps out one level.
     /// </summary>
     public partial class GameUI
     {
-        // in tab order; EditorParts follows it
-        enum EditorPart { Car, Paint, Finish, Pearl, Rims, RimStyle, Tyre, Spoiler, Front, Skirts, Neon, Hat, Topper, Horn }
+        // in tab order; EditorParts follows it. From Parts on: the car's modelled parts, one for each CarPartSlot
+        enum EditorPart { Car, Paint, Finish, Pearl, Rims, RimStyle, Tyre, Neon, Hat, Topper, Horn, Parts }
 
-        static readonly (EditorPart part, string key)[] EditorParts =
+        static readonly (EditorPart part, string key)[] EditorParts = WithParts(new[]
         {
             (EditorPart.Car, "ui.garage.car"), (EditorPart.Paint, "ui.garage.paint"),
             (EditorPart.Finish, "ui.garage.finish"), (EditorPart.Pearl, "ui.garage.pearl"),
             (EditorPart.Rims, "ui.garage.rims"),
             (EditorPart.RimStyle, "kit.rimstyle"), (EditorPart.Tyre, "kit.tyre"),
-            (EditorPart.Spoiler, "kit.spoiler"), (EditorPart.Front, "kit.front"),
-            (EditorPart.Skirts, "kit.skirts"), (EditorPart.Neon, "kit.neon"),
+            (EditorPart.Neon, "kit.neon"),
             (EditorPart.Hat, "ui.garage.hat"), (EditorPart.Topper, "kit.topper"),
             (EditorPart.Horn, "ui.garage.horn"),
-        };
+        });
+
+        static (EditorPart, string)[] WithParts((EditorPart, string)[] fixedOnes)
+        {
+            var all = new List<(EditorPart, string)>(fixedOnes);
+            for (int i = 0; i < CarPartSlots.Count; i++) all.Add((EditorPart.Parts + i, CarPartSlots.TextKey((CarPartSlot)i)));
+            return all.ToArray();
+        }
+
+        static EditorPart[] PartsIn(CarPartArea area) => System.Array.ConvertAll(CarPartSlots.In(area), s => EditorPart.Parts + (int)s);
+
+        static bool ModelledPart(EditorPart part, out CarPartSlot slot)
+        {
+            slot = (CarPartSlot)Mathf.Max(0, part - EditorPart.Parts);
+            return part >= EditorPart.Parts;
+        }
 
         // each pin: its camera, the changes made there and where it stands (MenuGarage.CarPoints); Car has no pin (the whole car)
         static readonly (string key, string shot, EditorPart[] parts, int point)[] EditorGroups =
         {
             ("ui.garage.car", "CarFront", new[] { EditorPart.Car }, -1),
             ("editor.group.paint", "CarSide", new[] { EditorPart.Paint, EditorPart.Finish, EditorPart.Pearl }, 0),
-            ("kit.front", "CarFront", new[] { EditorPart.Front }, 1),
+            ("editor.group.front", "CarFront", PartsIn(CarPartArea.Front), 1),
             ("ui.garage.horn", "CarFront", new[] { EditorPart.Horn }, 2),
             ("editor.group.rims", "CarWheelRight", new[] { EditorPart.RimStyle, EditorPart.Rims }, 3),
             ("kit.tyre", "CarWheelRight", new[] { EditorPart.Tyre }, 4),
-            ("kit.skirts", "CarSide", new[] { EditorPart.Skirts }, 5),
+            ("editor.group.side", "CarSide", PartsIn(CarPartArea.Side), 5),
             ("kit.neon", "CarSide", new[] { EditorPart.Neon }, 6),
-            ("kit.spoiler", "CarRoof", new[] { EditorPart.Spoiler }, 7),
+            ("editor.group.rear", "CarRoof", PartsIn(CarPartArea.Rear), 7),
             ("ui.garage.hat", "Hat", new[] { EditorPart.Hat }, 8),
             ("kit.topper", "CarRoof", new[] { EditorPart.Topper }, 9),
         };
@@ -61,14 +75,10 @@ namespace CarParty.UI
             {
                 EditorPart.RimStyle => KitSlot.RimStyle,
                 EditorPart.Tyre => KitSlot.Tyre,
-                EditorPart.Spoiler => KitSlot.Spoiler,
-                EditorPart.Front => KitSlot.Front,
-                EditorPart.Skirts => KitSlot.Skirts,
                 EditorPart.Neon => KitSlot.Neon,
                 _ => KitSlot.Topper,
             };
-            return part is EditorPart.RimStyle or EditorPart.Tyre or EditorPart.Spoiler or EditorPart.Front or EditorPart.Skirts
-                or EditorPart.Neon or EditorPart.Topper;
+            return part is EditorPart.RimStyle or EditorPart.Tyre or EditorPart.Neon or EditorPart.Topper;
         }
 
         EditorPart editorPart;
@@ -220,15 +230,11 @@ namespace CarParty.UI
             RefreshEditor();
         }
 
-        // a part of the car shown (spoiler: not on a car with its own wing)
-        bool EditorGroupShown(int group) => group != GroupOf(EditorPart.Spoiler) || SpoilerPartShown(Library);
+        // a pin is out while there is anything to change at it (the front, side and rear: on a car with parts for them)
+        bool EditorGroupShown(int group) => System.Array.Exists(EditorGroups[group].parts, EditorPartShown);
 
-        bool EditorPartShown(EditorPart part) => part switch
-        {
-            EditorPart.Pearl => PearlPartShown(),
-            EditorPart.Spoiler => SpoilerPartShown(Library),
-            _ => true,
-        };
+        bool EditorPartShown(EditorPart part) => part == EditorPart.Pearl ? PearlPartShown()
+            : !ModelledPart(part, out var slot) || PartCount(slot) > 0;
 
         void FocusEditorWhole(int which)
         {
@@ -263,7 +269,7 @@ namespace CarParty.UI
             editorGroup = group;
             if (group > 0) editorFocus = group;
             editorPins = group > 0;
-            editorPart = EditorGroups[group].parts[0];
+            editorPart = System.Array.Find(EditorGroups[group].parts, EditorPartShown);
             RefreshEditor();
             EditorMove();
         }
@@ -535,11 +541,9 @@ namespace CarParty.UI
         // the pearl's second colour is only a choice while the car wears the pearl finish
         static bool PearlPartShown() => CurrentFinish() == (int)PaintFinish.Pearl;
 
-        // a car with a wing of its own takes no kit spoiler
-        static bool SpoilerPartShown(CarModelLibrary library) => !library || !library[CurrentModel()].ownWing;
-
         // the list for a part, in order; -1 is auto paint, stock rims, no hat
-        static (int from, int to) EditorRange(EditorPart part, CarModelLibrary library) => KitPart(part, out var slot) ? (-1, CarKit.Count(slot) - 1) : part switch
+        static (int from, int to) EditorRange(EditorPart part, CarModelLibrary library) => KitPart(part, out var slot) ? (-1, CarKit.Count(slot) - 1)
+            : ModelledPart(part, out var fitted) ? (-1, PartCount(fitted) - 1) : part switch
         {
             EditorPart.Car => (0, (library ? library.Count : 1) - 1),
             EditorPart.Paint => (-1, NetworkPlayer.PaintColors.Length - 1),
@@ -550,7 +554,8 @@ namespace CarParty.UI
             _ => (-1, CarVisuals.HatIds.Length - 1),
         };
 
-        int EditorCurrent(EditorPart part) => KitPart(part, out var slot) ? CurrentKit()[slot] : part switch
+        int EditorCurrent(EditorPart part) => KitPart(part, out var slot) ? CurrentKit()[slot]
+            : ModelledPart(part, out var fitted) ? PartNow(fitted) : part switch
         {
             EditorPart.Car => CurrentModel(),
             EditorPart.Paint => CurrentColor(),
@@ -591,6 +596,12 @@ namespace CarParty.UI
             if (KitPart(editorPart, out var kitSlot))
             {
                 PickKit(CurrentKit().With(kitSlot, next));
+                RefreshEditor();
+                return;
+            }
+            if (ModelledPart(editorPart, out var partSlot))
+            {
+                PickPart(partSlot, next);
                 RefreshEditor();
                 return;
             }
@@ -642,7 +653,7 @@ namespace CarParty.UI
             if (garageEditor == null) return;
             var library = Library;
             if (editorPart == EditorPart.Pearl && !PearlPartShown()) editorPart = EditorPart.Finish;
-            // another car without room for a kit spoiler: out of the rear, back to the whole car
+            // another car without parts there: out of the pin, back to the whole car
             if (editorGroup >= 0 && !EditorGroupShown(editorGroup))
             {
                 editorGroup = -1;
@@ -657,7 +668,8 @@ namespace CarParty.UI
             editorCarTab.EnableInClassList("tab--active", editorWholeFocus == 0);
             editorCustomTab.EnableInClassList("tab--active", editorWholeFocus == 1);
             Show(editorBackTab, !whole || editorPins);
-            bool several = !whole && EditorGroups[editorGroup].parts.Length > 1;
+            if (!whole && !EditorPartShown(editorPart)) editorPart = System.Array.Find(EditorGroups[editorGroup].parts, EditorPartShown);
+            bool several = !whole && System.Array.FindAll(EditorGroups[editorGroup].parts, EditorPartShown).Length > 1;
             for (int i = 0; i < editorTabButtons.Count; i++)
             {
                 var part = EditorParts[i].part;
@@ -669,7 +681,7 @@ namespace CarParty.UI
             RefreshPresets();
             if (whole) return;
             editorGroupName.text = Loc.T(EditorGroups[editorGroup].key);
-            Show(editorGroupName, EditorGroups[editorGroup].parts.Length > 1);
+            Show(editorGroupName, several || ModelledPart(editorPart, out _));
             editorPartName.text = Loc.T(EditorParts[(int)editorPart].key);
             int shown = EditorShown(editorPart);
             bool open = EditorOpen(editorPart, shown, library);
@@ -684,6 +696,7 @@ namespace CarParty.UI
                 editorItem.text = CarKit.ChoiceName(kitSlot, shown);
                 if (kitSlot == KitSlot.Neon && shown >= 0) swatch = CarKit.NeonColors[shown];
             }
+            else if (ModelledPart(editorPart, out var partSlot)) editorItem.text = PartName(partSlot, shown);
             else switch (editorPart)
             {
                 case EditorPart.Car:

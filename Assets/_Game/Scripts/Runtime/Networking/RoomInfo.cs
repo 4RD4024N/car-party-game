@@ -34,6 +34,8 @@ namespace CarParty.Networking
         public int horn = -1;
         // garage add-ons (Cars.CarKit, packed)
         public int kit;
+        // the car's modelled parts (Cars.CarParts)
+        public string parts = "";
         // watches and films the matches instead of driving in them
         public bool spectator;
 

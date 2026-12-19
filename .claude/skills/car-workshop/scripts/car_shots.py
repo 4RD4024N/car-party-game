@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Pictures of library cars in the game's own shaders, taken by the open Unity editor (MCP for Unity must be running).
 
-  python3 car_shots.py <out folder> <model> [<model> ...] [--dent] [--port 6400] [--dark]
+  python3 car_shots.py <out folder> <model> [<model> ...] [--dent] [--port <n>] [--dark] [--close] [--batch <Unity executable>]
 
-<model> is the FBX's name (s13-coupe, porsche-911). Every lamp is lit, the sky rim is on. Works in a preview scene: the open
+<model> is the FBX's name (s13-coupe, porsche-911), with parts as the garage fits them: s13-coupe+bonnet-vented+exhaust-twin. Every lamp is lit, the sky rim is on. Works in a preview scene: the open
 scene is not touched. --dent recomputes the normals the way a hit does. --dark leaves the lamps off.
+--close: details instead of the whole car (intake, face, lamp, stop, wheel, rear). --batch: with the project closed, starts Unity by
+itself, brings the car library up to date first and takes the pictures (about a minute).
 Writes <model>_<view>.png (960x540, MSAA 4x) and <model>_<view>_small.png (480x270, no anti-aliasing, as a far car looks).
 """
-import json, os, socket, struct, sys
+import glob, json, os, socket, struct, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -35,14 +37,55 @@ def run(code, port, timeout=300):
             return json.loads(take(n).decode())
 
 
+def editor_port():
+    """The port this project's editor listens on, from the status files MCP for Unity keeps; 6400 when there are none."""
+    root = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", "Assets")).replace("\\", "/")
+    for f in sorted(glob.glob(os.path.expanduser("~/.unity-mcp/unity-mcp-status-*.json")), key=os.path.getmtime, reverse=True):
+        try:
+            s = json.load(open(f, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if s.get("project_path", "").replace("\\", "/").rstrip("/") == root:
+            return s.get("unity_port", 6400)
+    return 6400
+
+
+def batch(code, unity):
+    """The same with the editor closed: the code goes into a script that is gone again afterwards."""
+    root = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+    script = os.path.join(root, "Assets", "_Game", "Scripts", "Editor", "TmpCarShots.cs")
+    log = os.path.join(root, "Logs", "car_shots.log")
+    with open(script, "w", encoding="utf-8") as f:
+        f.write("using UnityEngine; using UnityEditor;\npublic static class TmpCarShots {\n public static void Run() { CarParty.EditorTools.PrototypeBuilder."
+                "RunCarUpkeepOnce(); Debug.Log(\"CAR SHOTS \" + Take()); }\n static string Take() {\n" + code + "\n}\n}\n")
+    try:
+        done = subprocess.run([unity, "-batchmode", "-quit", "-projectPath", root, "-executeMethod", "TmpCarShots.Run", "-logFile", log]).returncode
+    finally:
+        for f in (script, script + ".meta"):
+            if os.path.exists(f):
+                os.remove(f)
+    lines = open(log, encoding="utf-8", errors="replace").read().splitlines()
+    said = [x for x in lines if x.startswith("CAR SHOTS ")]
+    trouble = [x for x in lines if "error CS" in x or "another Unity instance" in x or x.startswith("[CarParty]") and ("missing" in x or "not a part" in x)]
+    print("\n".join(dict.fromkeys(trouble)))
+    if not said:
+        sys.exit("Unity ended with %d; see %s" % (done, log))
+    print(said[-1][10:])
+
+
 def main():
     args = sys.argv[1:]
-    port = 6400
+    port = editor_port()
     if "--port" in args:
         i = args.index("--port")
         port = int(args[i + 1])
         del args[i:i + 2]
-    dent, dark = "--dent" in args, "--dark" in args
+    unity = None
+    if "--batch" in args:
+        i = args.index("--batch")
+        unity = args[i + 1]
+        del args[i:i + 2]
+    dent, dark, close = "--dent" in args, "--dark" in args, "--close" in args
     args = [a for a in args if not a.startswith("--")]
     if len(args) < 2:
         sys.exit(__doc__)
@@ -50,7 +93,11 @@ def main():
     os.makedirs(out, exist_ok=True)
     code = open(os.path.join(HERE, "car_shots.cs"), encoding="utf-8").read()
     code = (code.replace("@OUT@", out).replace("@CARS@", ",".join(args[1:]))
-            .replace("@DENT@", str(dent).lower()).replace("@DARK@", str(dark).lower()))
+            .replace("@DENT@", str(dent).lower()).replace("@DARK@", str(dark).lower()).replace("@CLOSE@", str(close).lower()))
+    if unity:
+        batch(code, unity)
+        print("pictures in", out)
+        return
     try:
         r = run(code, port)
     except OSError as e:

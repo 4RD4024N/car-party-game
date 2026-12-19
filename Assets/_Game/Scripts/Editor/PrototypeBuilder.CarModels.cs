@@ -41,8 +41,6 @@ namespace CarParty.EditorTools
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
-        // models built with a rear wing of their own: the garage's spoiler would sit on top of it
-        static readonly HashSet<string> OwnWingModels = new() { "sedan-sports", "race", "s13-coupe" };
         static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van" };
 
         static List<(string file, string name)> AllCarModels()
@@ -67,6 +65,7 @@ namespace CarParty.EditorTools
             if (!library) return false;
             var held = Enumerable.Range(0, library.Count).Select(i => library[i].model).ToList();
             if (held.Any(m => !m)) return true;
+            if (CarPartsOutOfDate(library)) return true;
             var names = held.Select(m => m.name).ToHashSet();
             return AllCarModels().Any(m => !names.Contains(m.file)
                 && (AssetImporter.GetAtPath($"{RealCarsPath}/{m.file}/{m.file}.fbx") || AssetImporter.GetAtPath($"{CarKitPath}/Models/{m.file}.fbx")));
@@ -726,7 +725,7 @@ namespace CarParty.EditorTools
                     selectable = !ModeOnlyModels.Contains(file),
                     lampRig = lampRig,
                     ledLamps = LedModels.Contains(file),
-                    ownWing = OwnWingModels.Contains(file),
+                    parts = FindCarParts(asset, file),
                     paintMaterial = foreign != null ? foreign.paint : CarVisuals.DefaultPaintMaterial,
                     localPosition = position,
                     localRotation = rotation,

@@ -117,7 +117,7 @@ namespace CarParty.Cameras.Studio
     public static class StageFile
     {
         const int Magic = 0x31545343; // "CST1"
-        const int Version = 2;        // 2: the hour. Raise it when StageSample, CarInputState or CarDrivetrainState changes
+        const int Version = 3;        // 2: the hour. 3: the cars' modelled parts. Raise it when StageSample, CarInputState or CarDrivetrainState changes
         public const int MaxParts = 12;
 
         static int SampleSize => Marshal.SizeOf<StageSample>();
@@ -150,6 +150,7 @@ namespace CarParty.Cameras.Studio
                 for (int i = 0; i < 4; i++) w.Write(p.Look.pearlTint[i]);
                 w.Write((byte)p.Look.finish);
                 w.Write(p.Look.kit.Packed);
+                w.Write(p.Look.parts.Text);
             }
         }
 
@@ -162,7 +163,7 @@ namespace CarParty.Cameras.Studio
             using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
             if (r.ReadInt32() != Magic) throw new InvalidDataException("stage file");
             int version = r.ReadInt32();
-            if (version is not (1 or Version) || r.ReadInt32() != SampleSize) throw new InvalidDataException("stage file");
+            if (version is < 1 or > Version || r.ReadInt32() != SampleSize) throw new InvalidDataException("stage file");
             hour = version >= 2 ? r.ReadByte() : -1;
             int count = r.ReadInt32();
             if (count < 0 || count > MaxParts) throw new InvalidDataException("stage file");
@@ -186,6 +187,7 @@ namespace CarParty.Cameras.Studio
                 for (int i = 0; i < 4; i++) p.Look.pearlTint[i] = r.ReadSingle();
                 p.Look.finish = (PaintFinish)Mathf.Clamp(r.ReadByte(), 0, CarVisuals.FinishCount - 1);
                 p.Look.kit = new CarKit(r.ReadInt32());
+                if (version >= 3) p.Look.parts = new CarParts(r.ReadString());
                 list.Add(p);
             }
             return list;
