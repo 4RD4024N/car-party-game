@@ -88,7 +88,7 @@ namespace CarParty.UI
         Vector3 roomShotAt, roomShotLook;
         bool roomShotOn;
 
-        /// <summary>CarFront, CarSide, CarWheel, CarRoof or CarLow (the ground under the sill, for the neon).</summary>
+        /// <summary>CarFront, CarSide, CarRear, CarWheel, CarRoof or CarLow (the ground under the sill, for the neon).</summary>
         void FocusRoomShot(string shot)
         {
             roomShot = shot;
@@ -114,6 +114,10 @@ namespace CarParty.UI
                 case "CarSide":
                     p = new Vector3(side * (halfW + 3.6f), ground + 1.35f, z + 0.6f);
                     aim = new Vector3(0f, ground + 0.55f, z);
+                    break;
+                case "CarRear":
+                    p = new Vector3(side * (halfW + 1f), ground + 1.4f, z - halfL - 2.1f);
+                    aim = new Vector3(0f, ground + 0.6f, z - halfL * 0.3f);
                     break;
                 case "CarLow":
                     p = new Vector3(side * (halfW + 3.2f), ground + 0.55f, z + 0.9f);

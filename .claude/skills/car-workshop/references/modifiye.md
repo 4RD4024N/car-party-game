@@ -57,13 +57,41 @@ python3 .claude/skills/car-workshop/scripts/car_shots.py <klasör> s13-coupe+bon
 ```
 
 **Tampon gibi biçimi değişen parça:** `with Reshaped(move):` kabuğun noktalarını geçici olarak oynatır (satır, sütun, nokta → yeni nokta) ve
-normalleri yeniden hesaplar; panel sonra her zamanki gibi `skin_part` ile kesilir. Komşu panele değen kenarda oynatma **sıfıra** inmeli ki
-derz tutsun. `punched` hücreleri çıkarır, `mouth` yuvarlatılmış ağzı, koyu duvarını ve tabanını koyar. Ağız genişse arkasına bir de
-koyu kutu koy: kavisli yüzeyde duvarla taban arasında aralık kalıyor. Arka tamponda egzozun geçtiği yere düz tabanlı çentik bırak
-(kalın egzoz da sığsın). FBX Blender'a geri alınınca yatık durur; bakmak için `PARTS_BLEND=<dosya>` ile `.blend` olarak kaydettir.
+normalleri yeniden hesaplar; panel sonra her zamanki gibi `skin_part` ile kesilir. Komşu panelle **derz paylaşan** kenarda oynatma
+sıfıra inmeli; komşunun üstünü örten yerde ise onun dışında kalmalı. `punched` hücreleri çıkarır, `mouth` yuvarlatılmış ağzı, koyu duvarını ve tabanını koyar. Ağız genişse arkasına bir de
+koyu kutu koy: kavisli yüzeyde duvarla taban arasında aralık kalıyor. Egzoz penceresine kalın ve çift egzoz da sığmalı. FBX Blender'a geri alınınca yatık durur; bakmak için `PARTS_BLEND=<dosya>` ile `.blend` olarak kaydettir.
 
 S13'te hazır olanlar: `bumper_front-street`, `bumper_rear-street`, `bonnet-vented`, `lip-street`, `skirts-street`, `spoiler-none`, `spoiler-ducktail`, `spoiler-gt`, `exhaust-twin`,
 `exhaust-cannon`.
+
+## Önce gerçek parçayı bul
+Parçayı kafadan çizme. Her yeni parçada, betiğe dokunmadan önce:
+
+1. **O arabaya özel** gerçek parçayı ara: araba kodu + parça + "aero / drift / body kit" (ör. "S13 rear bumper"). Parça satan sitelerin takılı
+   araba fotoğrafları en iyisi; arama özetine değil **fotoğrafın kendisine** bak.
+2. En az üç açı topla: önden ya da arkadan çapraz, **tam yan**, alçaktan. Yan görünüş olmadan başlama; en büyük hata oradan çıkıyor.
+   Kullanıcı fotoğraf attıysa ölçüt odur.
+3. Fotoğrafa bakıp şunları **yaz**, sonra modelle:
+   - Parça **nerede başlıyor, nerede bitiyor**? Hangi stok derzi aşıyor, hangi komşu panelin **üstünü örtüyor**?
+   - Alt kenarı ne kadar alçak, düz mü, dışa açılıyor mu? Yan etekle aynı hizada mı?
+   - Açıklıkların sayısı, biçimi, birbirine göre boyu; içinde ne görünüyor (intercooler, petek, boşluk)?
+   - Stoktan ne kaldırılmış (çıta, şerit, sis farı)?
+4. Bitince **aynı açıdan** kare alıp fotoğrafın yanına koy ve bu listeyi tek tek karşılaştır.
+
+Stok parçanın sınırını yeni parçanın sınırı sanma. Marka, logo, çıkartma kopyalanmaz; biçim dili alınır.
+
+### Tamponlar (aero / drift)
+Stok derzde bitip aşağı dimdik inen tampon **yanlıştır**. Doğrusu:
+
+- **Üst yarı** stok derzde biter (farın ve stopun arkasında). **Alt yarı** çamurluğun üstünü örterek **teker yuvasının kenarına kadar** uzanır;
+  önde ve arkada aynı. Uzantının üst kenarı yan şerit hizasındadır ve kendi derzi vardır.
+- Uzantı çamurluktan 8-10 mm dışarıda durur; arka kenarı teker yuvasının yayını izler.
+- Alt kenar teker yuvasından teker yuvasına **tek hizada** (z ≈ 0,17 m, yan etekle aynı), son 4 cm'de etek gibi 3-4 cm **dışa açılır**.
+- Arkada egzoz için sade, yuvarlak köşeli bir **pencere** olur. Alt kenarı kesip çentik açma, diş diş kanat koyma.
+- Yan siyah şerit tampona ve uzantıya devam etmez; gövde rengi kalır.
+
+Betikte hazırı var: `aero(derz, yuva, iç, orta kesit, yan kesit)` noktaları oynatır, `over_wing()` örtülen çamurluk hücrelerini verir, `foot()` alt
+kenarı ve yuva kenarını içe kapatır. Yan kesit, çamurluğun kendi kesitinin dışında kalmalı; yoksa çamurluk tamponu deler.
 
 ## Parçanın oturması
 1. Parça, arabanın kabuğunun **aynı ızgara hücrelerinden** başlar (`s13_shell.py` satır/sütunları). Kenarı derzin ortasındadır.
@@ -108,6 +136,8 @@ Ucuz ama çok fark eden, aklına gelmeyebilecekler:
 kamerasından görünmüyor.
 
 ## Parça teslim listesi
+- [ ] Gerçek parçanın fotoğrafıyla aynı açıdan yan yana bakıldı; başladığı ve bittiği yer, alt kenar, açıklıklar tutuyor
+- [ ] Tam yandan bakıldı: tampon, çamurluk ve yan etek tek hat
 - [ ] Node adı stokla aynı (ya da doğru panel adıyla başlıyor), koordinat (0,0,0)
 - [ ] Takılıyken derz her yanda eşit, arka plan görünmüyor; `--dent` karesi pürüzsüz
 - [ ] Koptuğunda arkası dolu; onarınca geri geliyor

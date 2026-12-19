@@ -57,7 +57,7 @@ namespace CarParty.UI
             ("kit.tyre", "CarWheelRight", new[] { EditorPart.Tyre }, 4),
             ("editor.group.side", "CarSide", PartsIn(CarPartArea.Side), 5),
             ("kit.neon", "CarSide", new[] { EditorPart.Neon }, 6),
-            ("editor.group.rear", "CarRoof", PartsIn(CarPartArea.Rear), 7),
+            ("editor.group.rear", "CarRear", PartsIn(CarPartArea.Rear), 7),
             ("ui.garage.hat", "Hat", new[] { EditorPart.Hat }, 8),
             ("kit.topper", "CarRoof", new[] { EditorPart.Topper }, 9),
         };
@@ -401,6 +401,7 @@ namespace CarParty.UI
             {
                 EditorPart.Car => lift + fwd * 2.2f + right * 1.0f + Vector3.up * 0.9f,
                 EditorPart.Rims or EditorPart.RimStyle or EditorPart.Tyre => lift + fwd * 1.3f + right * 0.9f + Vector3.up * 0.4f,
+                _ when GroupOf(editorPart) == GroupOf(EditorPart.Parts + (int)CarPartSlot.BumperRear) => lift - fwd * 1.2f + right * 1.5f + Vector3.up * 1.7f,
                 EditorPart.Hat or EditorPart.Topper => lift + Vector3.up * (HatPlateHeight() + 0.1f),
                 _ => lift - right * 0.9f + Vector3.up * 0.9f + fwd * 0.6f,
             };

@@ -347,7 +347,7 @@ namespace CarParty.UI
         static string AreaShot(CarPartArea area) => area switch
         {
             CarPartArea.Front => "CarFront",
-            CarPartArea.Rear => "CarRoof",
+            CarPartArea.Rear => "CarRear",
             _ => "CarSide",
         };
 

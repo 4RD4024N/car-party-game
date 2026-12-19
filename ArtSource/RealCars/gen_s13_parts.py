@@ -117,11 +117,11 @@ def ring_cell(fi):
     return F[fi][2], F[fi][3]
 
 
-def punched(P, sel, holes, **kw):
+def punched(P, sel, holes, mat=None, **kw):
     """A panel without some of its cells (an opening each), no gap round them."""
     keep = C.shrink
     C.shrink = C.shrink_in(set(holes))
-    C.skin_part(P, [fi for fi in sel if fi not in holes], C.paint, back="PanelCavity", **kw)
+    C.skin_part(P, [fi for fi in sel if fi not in holes], mat or C.paint, back="PanelCavity", **kw)
     C.shrink = keep
 
 
@@ -139,6 +139,66 @@ def mouth(P, cells, radius, depth, flat, floor=None, lip=.010, strips=12, go=Non
 
 
 P_FRONT = [True]
+
+
+# ---- aero bumpers -----------------------------------------------------------------------------------------------------------
+# An aftermarket bumper does not end at the stock seam. Above, it does (the wing or quarter panel is there); below, it goes on over
+# the wing as far as the WHEEL ARCH, a few millimetres proud of it, and all along its foot runs one level, flared lip.
+LIP_Z, CREASE_Z = .168, .208                                      # the foot, and the crease the flare starts from (the skirts' height)
+
+
+def off_outline(c, p):
+    """How far a shell point stands outside the car's outline at its column, and the way out there."""
+    x, y, nx, ny = S.outline(S.col_s(c, p.z))
+    return (p.x - x) * nx + (p.y - y) * ny, Vector((nx, ny, 0))
+
+
+def aero(seam, arch, inner, centre, side_prof):
+    """move() for an aero bumper. seam: the column of the stock bumper's end; arch: the wheel arch's column; inner: the column
+    (toward the car's middle) from where it is all bumper. centre, side_prof: [(z, out)...] its section before the car and over
+    the wing. The wing's own section must stay inside side_prof."""
+    def move(r, c, p):
+        lo_, hi_ = min(inner, arch), max(inner, arch)
+        ramp = sm((c - inner) / (seam - inner)) if inner != seam else 1.0
+        if (c - arch) * (arch - seam) > 0 or r > C.R_MT:
+            return None
+        if r >= C.R_MB:                                          # the upper part: stock before the car, proud of the wing
+            if ramp <= 0:
+                return None
+            _o, n = off_outline(c, p)
+            return p + n * (.010 * ramp)
+        lo, li, ml = C.G[0][c].z, C.G[C.R_LI][c].z, C.G[C.R_ML][c].z
+        top = C.G[C.R_MB][c].z
+        z = float(np.interp(p.z, [lo, li, ml, top], [LIP_Z, CREASE_Z, lerp(CREASE_Z, top, .84), top]))
+        f = lambda prof: float(np.interp(z, [a for a, _ in prof], [b for _, b in prof]))
+        return side(c, z, lerp(f(centre), f(side_prof), ramp))
+    return move
+
+
+def over_wing(seam, arch):
+    """The wing's cells such a bumper covers."""
+    a, b = min(seam, arch), max(seam, arch)
+    return [fi for fi in C.ZONES["body"] if F[fi][1] == "ring" and a <= F[fi][3] < b and F[fi][2] < C.R_MT]
+
+
+def foot(P, cols, arch):
+    """The underside of the lip turned in, and the edge along the wheel arch: nobody looks into the hollow bumper."""
+    at = {}
+    for vs, tag, r, c, sx in C.F:
+        if tag == "ring" and len(vs) == 4:
+            for v, (dr, dc) in zip(vs if sx > 0 else list(reversed(vs)), ((0, 0), (0, 1), (1, 1), (1, 0))):
+                at[(r + dr, c + dc, sx)] = C.V[v]
+    g = Geo()
+    for sx in (1, -1):
+        line = [at[(0, c, sx)] for c in cols]
+        inn = []
+        for c, p in zip(cols, line):
+            _x, _y, nx, ny = S.outline(S.col_s(c, LIP_Z))
+            inn.append(p + Vector((-nx * sx * .060, -ny * .060, .006)))
+        g.grid([line, inn], "LampDark", (0, 0, -1), smooth=False)
+        edge = [at[(r, arch, sx)] for r in range(0, C.R_MT + 1)]
+        g.grid([edge, [q + Vector((-sx * .055, 0, 0)) for q in edge]], "LampDark", (0, 1 if arch < CI["WB"] else -1, 0), smooth=False)
+    P.geo(g)
 
 
 def box_picture(P, tile, x0, x1, z0, z1, y, look):
@@ -213,25 +273,20 @@ def lip_street(h):
 # ---- sides ----------------------------------------------------------------------------------------------------------------
 @part("bumper_front-street")
 def bumper_front_street(h):
-    """A deep drift bumper: one wide mouth with the intercooler in it, a meshed duct each side, a lip of its own."""
-    ZF, KEEP_Z = C.ZONES["bumper_front"], .398                    # the shell above this height stays the car's
-    c_in, c_out = CI["FD"], CI["SE"]
-
-    def move(r, c, p):
-        if r >= C.R_ML or c > c_out:
-            return None
-        k = 1 - sm((c - c_in) / (c_out - c_in))                  # back to the wing's edge at the bumper's end
-        z = KEEP_Z - (KEEP_Z - p.z) * lerp(1.0, 1.46, k)
-        inset = lerp(.030, .004, sm((KEEP_Z - z) / .14)) + .020 * sm((.205 - z) / .05)
-        q = side(c, p.z, -inset)
-        return Vector((lerp(p.x, q.x, k), lerp(p.y, q.y, k), z))
+    """A deep drift bumper: one wide mouth with the intercooler in it, a meshed duct each side. Below the lamps it goes on over the
+    front wing to the wheel arch, and its foot flares out all round."""
+    ZF = list(C.ZONES["bumper_front"]) + over_wing(CI["SE"], CI["A0"])
+    move = aero(CI["SE"], CI["A0"], CI["FC"],
+                [(LIP_Z, .030), (CREASE_Z, .004), (.30, -.004), (.40, -.020), (.436, 0.0)],
+                [(LIP_Z, .046), (CREASE_Z, .018), (.30, .010), (.40, .003), (.424, 0.0)])
     P_FRONT[0] = True
     with Reshaped(move):
         turn = {fi for fi in ZF if C.R_MB <= ring_cell(fi)[0] < C.R_MT and CI["F2"] <= ring_cell(fi)[1] < CI["FC"]}
         big = {fi for fi in ZF if C.R_LI <= ring_cell(fi)[0] < C.R_MB and ring_cell(fi)[1] < CI["F2"] - 1}
-        duct = {fi for fi in ZF if C.R_LI + 1 <= ring_cell(fi)[0] < C.R_ML and CI["F2"] <= ring_cell(fi)[1] < CI["FC"]}
+        duct = {fi for fi in ZF if C.R_LI + 1 <= ring_cell(fi)[0] < C.R_ML and CI["F2"] <= ring_cell(fi)[1] < CI["FE"]}
         P = Part()
-        punched(P, ZF, turn | big | duct, flange=.010)
+        punched(P, ZF, turn | big | duct, mat="CarPaint", flange=.010)
+        foot(P, range(0, CI["A0"] + 1), CI["A0"])
         st, L = mouth(P, big, .034, .085, lambda v, fi: (C.V[v].x, C.V[v].z), strips=16)
         lo, hi = L[:, 1].min(), L[:, 1].max()
         half = np.abs(L[:, 0]).max()
@@ -252,17 +307,6 @@ def bumper_front_street(h):
         C.turn_signal(Q)
         fit.absorb(P, Q)
         fit.absorb(P, fit.mirror(Part, Q))
-        # the lip: a dark blade under the lower edge
-        row = [(c, -1) for c in range(c_out - 1, 0, -1)] + [(c, 1) for c in range(0, c_out)]
-        ix = {}
-        for vs, tag, r, c, sx in C.F:
-            if tag == "ring" and r == 0 and c < c_out and len(vs) == 4:
-                o = vs if sx > 0 else list(reversed(vs))
-                ix[(c, sx)], ix[(c + 1, sx)] = C.V[o[0]], C.V[o[1]]
-        edge = [ix[k if k[0] else (0, 1)] for k in row]
-        g = Geo()
-        g.sweep(edge, [(-.030, -.012), (.022, -.013), (.028, -.009), (.022, -.003), (-.030, .004)], "Trim", up=(0, 0, 1))
-        P.geo(g)
         back = Part()                                            # the openings from behind
         for fi in big | duct | turn:
             d = .092 if fi in big else .036
@@ -369,51 +413,40 @@ def spoiler_gt(h):
 
 @part("bumper_rear-street")
 def bumper_rear_street(h):
-    """Deep all the way across, with a notch each side for the pipes, a meshed outlet in each corner and diffuser blades."""
-    ZR, KEEP_Z = C.ZONES["bumper_rear"], .470
-    end, full, n0, n1 = CI["SR"], CI["RC"] - 1, CI["R2"] - 1, CI["R2"] + 1           # n0..n1: the notch
-
-    def move(r, c, p):
-        if r >= C.R_MB or c < end:
-            return None
-        k = lerp(.35, 1.0, sm((c - end) / (full - end))) if c < full else 1.0 if c < n0 else 0.0 if c <= n1 else .80
-        low = C.G[0][c].z
-        t = max(0.0, (KEEP_Z - p.z) / (KEEP_Z - low))
-        z = p.z - k * (low - .236) * min(1.0, t) ** 1.1           # one level line under it
-        inset = lerp(0.0, .016, sm((.30 - z) / .08))
-        q = side(c, p.z, -inset) if k > 0 else p
-        return Vector((lerp(p.x, q.x, k), lerp(p.y, q.y, k), z))
+    """The same at the back: one level, flared foot from wheel arch to wheel arch, over the quarter panels, a window for the pipes on
+    the left and a meshed outlet in each corner."""
+    ZR = list(C.ZONES["bumper_rear"]) + over_wing(CI["SR"], CI["B1"])
+    move = aero(CI["SR"], CI["B1"], CI["RC"],
+                [(LIP_Z, .022), (CREASE_Z, .000), (.30, -.004), (.42, -.008), (.49, 0.0)],
+                [(LIP_Z, .044), (CREASE_Z, .018), (.30, .011), (.42, .004), (.47, 0.0)])
     P_FRONT[0] = False
     with Reshaped(move):
         plate = {fi for fi in ZR if C.R_ML <= ring_cell(fi)[0] < C.RI["bt"] - 1 and ring_cell(fi)[1] >= CI["R1"]}
-        vent = {fi for fi in ZR if C.R_LI <= ring_cell(fi)[0] < C.R_ML and CI["RC"] - 1 <= ring_cell(fi)[1] < CI["RC"] + 1}
+        vent = {fi for fi in ZR if C.R_LI + 1 <= ring_cell(fi)[0] < C.R_ML and CI["RC"] - 1 <= ring_cell(fi)[1] < CI["RC"] + 1}
+        pipe = {fi for fi in ZR if C.R_LI <= ring_cell(fi)[0] < C.R_LI + 2 and CI["R2"] - 1 <= ring_cell(fi)[1] < CI["R2"] + 1 and F[fi][4] > 0}
         P = Part()
-        punched(P, ZR, plate | vent)
+        punched(P, ZR, plate | vent | pipe, mat="CarPaint")
+        foot(P, range(CI["B1"], S.NC), CI["B1"])
         C.recess(P, list(plate), .026, "CarPaint", "CarPaint", -C.BACK)
         y = C.tail(0)
+        zs = [C.V[v].z for fi in plate for v in F[fi][0]]
+        z0 = .5 * (min(zs) + max(zs)) - .048
         g = Geo()
-        g.box((-.165, y - .0255, .452), (.165, y - .0165, .548), "LensWhite")
+        g.box((-.165, y - .0255, z0), (.165, y - .0165, z0 + .096), "LensWhite")
         P.geo(g)
-        C.picture(P, "plate", [(.165, y - .016, .452), (-.165, y - .016, .452), (-.165, y - .016, .548), (.165, y - .016, .548)])
+        C.picture(P, "plate", [(.165, y - .016, z0), (-.165, y - .016, z0), (-.165, y - .016, z0 + .096), (.165, y - .016, z0 + .096)])
         Q = Part()
-        mouth(Q, C.left(vent), .014, .026, C.along_skin, "mesh_duct", strips=4, go=Vector((-.45, -.89, 0)), over=.006)
+        mouth(Q, C.left(vent), .016, .026, C.along_skin, "mesh_duct", strips=4, go=Vector((-.45, -.89, 0)), over=.006)
         fit.absorb(P, Q)
         fit.absorb(P, fit.mirror(Part, Q))
+        st = C.seat(list(pipe), C.along_skin)                    # the pipes' window: open, with a dark throat
+        L, tags = st.rounded(.002, .030)
+        st.opening(P, L, tags, "CarPaint", depth=.012)
+        st.wall(P, L, -C.BACK, [(-.004, .008), (-.010, .140)], "LampDark")
         back = Part()
         for fi in vent:
             back.face([back.vert(C.V[v] - C.BACK * .032) for v in reversed(F[fi][0])], "PanelCavity")
         fit.absorb(P, back)
-        # the diffuser: a carbon tray under the cut-away and its blades, clear of the silencer on the left
-        g = Geo()
-        g.grid([[(x, 2.135, .372) for x in (-.50, -.25, 0, .25, .50)], [(x, 2.020, .352) for x in (-.50, -.25, 0, .25, .50)]], "LampDark", (0, 0, -1), smooth=False)
-        for x in (-.21, -.07, .07, .21):
-            blade = [(2.150, .340), (2.172, .262), (2.135, .190), (1.985, .205), (1.950, .340)]
-            for sx, d in ((x - .005, -1), (x + .005, 1)):
-                g.poly([(sx, a, b) for a, b in blade], "Trim", (d, 0, 0))
-            ring = blade + blade[:1]
-            g.grid([[(x - .005, a, b) for a, b in ring], [(x + .005, a, b) for a, b in ring]], "Trim",
-                   lambda c: Vector((0, c.y - 2.07, c.z - .27)), smooth=False)
-        P.geo(g)
         P.build("body_panel_bumper_rear", h)
 
 

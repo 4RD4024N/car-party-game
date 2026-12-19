@@ -763,7 +763,7 @@ namespace CarParty.UI
 
         // ---- the car's detail shots ----
 
-        /// <summary>A close car shot (CarFront, CarSide, CarWheel, CarRoof): the art's camera, else one placed round the car.</summary>
+        /// <summary>A close car shot (CarFront, CarSide, CarRear, CarWheel, CarRoof): the art's camera, else one placed round the car.</summary>
         public void CarShot(string name, out Vector3 position, out Quaternion rotation)
         {
             if (CameraPair(name, out position, out var target))
@@ -784,6 +784,11 @@ namespace CarParty.UI
                 case "CarSide":
                     position = lift + right * 4.6f + fwd * 0.6f + up * 1.35f;
                     target = lift + up * 0.55f;
+                    break;
+                case "CarRear":
+                    // from behind, on the left: the trolley jack stands in the way on the right
+                    position = lift - fwd * 4.1f - right * 2.3f + up * 1.45f;
+                    target = lift - fwd * 0.9f + up * 0.62f;
                     break;
                 case "CarWheel":
                 {

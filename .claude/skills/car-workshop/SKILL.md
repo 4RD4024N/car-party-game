@@ -107,6 +107,9 @@ Bakılacaklar:
 `.blend`, `.fbx`, `.png` LFS'tedir (`.gitattributes`); `git lfs install` yapılmış olmalı. Commit'ten sonra `git lfs ls-files` içinde
 görün. Kare ve ara çıktıları commit'leme. Bu projede push doğrudan `origin/main`'edir, yalnız kullanıcı isteyince.
 
+## Parça eklerken
+Önce gerçek parçanın fotoğraflarını bul, tam yandan görünüşüne bak, nerede başlayıp bittiğini yaz. Adımlar: modifiye.md, "Önce gerçek parçayı bul".
+
 ## Revizyon yaparken
 Kullanıcının oyundan attığı fotoğrafı büyüt, **önce aynı hatayı kendi karelerinde üret**, sonra düzelt. Üretemiyorsan sebebini
 bulmamışsın demektir. Sonra öncesi ve sonrasını yan yana göster. Aynı fotoğrafta başka bir kusur görürsen onu da söyle.

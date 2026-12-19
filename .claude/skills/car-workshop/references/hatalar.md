@@ -17,6 +17,8 @@ Hepsi S13 yapılırken oyunda ya da karşılaştırmada çıktı.
 | Tavan kubbe gibi | Gözle çizilmiş tavan kenarı | Çizimle üst üste koy, tavan kenarını yükselt, tavanı düzleştir |
 | Yansıma derzde kırılıyor | Panel kendi normalini kullanıyor | Normalleri bütün kabuktan al |
 | Topoloji karışık, yansıma dalgalı | Bitmiş modele sonradan derz / yama | Izgarayı baştan o çizgiyle kur |
+| Aero tampon dimdik, kutu gibi duruyor | Stok derz sınır kabul edilmiş; alt kısım çamurluğu örtüp teker yuvasına uzanmıyor, alt kenar dışa açılmıyor | modifiye.md "Tamponlar": `aero()` + `over_wing()` |
+| Arka tamponun altı diş diş | Egzoz için alt kenardan çentik kesilmiş | Alt kenarı düz bırak, egzoza yuvarlak köşeli pencere aç |
 | Kopunca iç parçalar havada | Demir ve radyatör gövdeye bağlı değil | Şasi ucu, braket, travers ekle |
 | Kaput küçük görünüyor | Far üstündeki bant gövdede kalmış | Kaput ızgara ve farın üstüne kadar iner, yan derz farın üst kenarına tek çizgide gider |
 
