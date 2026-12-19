@@ -1,6 +1,7 @@
 using CarParty.Cameras.Studio;
 using CarParty.Localization;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace CarParty.UI
@@ -21,6 +22,7 @@ namespace CarParty.UI
         Label studioShot, studioTarget, studioInfo, studioNote, studioRecTime, studioReason;
         readonly Button[] studioChips = new Button[9];
         string studioSignature;
+        bool hudHidden;
 
         void BuildStudio()
         {
@@ -91,13 +93,20 @@ namespace CarParty.UI
             KeyboardTaken = ChatFocused || Controls.KeyBindings.Busy || (menuOpen && view is View.Main or View.Match);
             var cam = StudioCam.Instance;
             bool open = cam && StudioCam.Active;
+            var keys = Keyboard.current;
+            // F2 toggles clean HUD for recording while driving (unused in gameplay, menus, Steam and StudioCam)
+            if (!open && !KeyboardTaken && !IntroPlaying && keys != null && keys.f2Key.wasPressedThisFrame
+                && !keys.altKey.isPressed && !keys.ctrlKey.isPressed && !keys.shiftKey.isPressed)
+                hudHidden = !hudHidden;
             // filming clean: the game's screens go (a menu opened on top still shows)
             bool clean = open && cam.Clean && !menuOpen;
+            bool hideHud = hudHidden && !menuOpen;
             for (int i = 0; i < root.childCount; i++)
             {
                 var child = root[i];
                 if (child == studioPanel || child == studioBars) continue;
-                child.style.visibility = clean ? Visibility.Hidden : StyleKeyword.Null;
+                bool hide = clean || (hideHud && (child == hud || child == roomHint || (child == chatPanel && !ChatFocused)));
+                child.style.visibility = hide ? Visibility.Hidden : StyleKeyword.Null;
             }
             Show(studioBars, open && cam.Letterbox);
             Show(studioPanel, open && !clean);
