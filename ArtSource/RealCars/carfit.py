@@ -1,5 +1,5 @@
 """
-Lamps and windows as units of their own, seated in the S13's skin.
+Lamps and windows as units of their own, seated in a car's skin (cargrid.Skin).
 
 A Seat takes a run of skin cells (the place a unit goes), lays them out flat and gives the unit a surface to stand on:
 lift(q, level) is the point over the flat place q, 'level' out of the skin, with the skin's normal. In it

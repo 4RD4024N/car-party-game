@@ -39,9 +39,11 @@ Kök boş nesne → `body` (ve lambası varsa `LampRig`) → parçanın node'lar
 | `ExhaustMouth1`, `2`... (boş) | Egzoz ağzı: alev ve duman buradan çıkar |
 | `Without_<yuva>` (boş), ör. `Without_lip` | Bu parça takılıyken o yuvaya yer yok: kendi dudağı olan tamponda ayrı dudak takılmaz ve garajda görünmez |
 
-- Değişebilsin istenen şey stok arabada **ayrı node** olmalı (S13'te `body_exhaust`, `body_panel_boot_spoiler`).
+- Değişebilsin istenen şey stok arabada **ayrı node** olmalı (`body_exhaust`, `body_panel_boot_spoiler`). Eski arabaların çoğunda egzoz ve
+  spoyler `body_details` içindedir: o arabaya egzoz ya da spoyler yapmadan önce `gen_<araba>.py`'de ayrı node'a çıkarıp yeniden üret.
 - Lambalı parça (far, stop) kendi `LampRig` kabuklarını getirir; adlar aynı, stok kabuklar çıkar.
-- Malzeme adları arabanınkiyle aynı: `CarPaint`, `Trim_Atlas`, `LampDark`. Oyun adı tutan malzemeyi arabanınkiyle değiştirir, parça
+- Malzeme adları arabanınkiyle aynı: atlaslı arabada `CarPaint`, `Trim_Atlas`, `LampDark`; eski arabada kendi adları (`Trim`, `Chrome`,
+  `GrilleDark`...). Oyun adı tutan malzemeyi arabanınkiyle değiştirir, parça
   ek malzeme ve doku getirmez. Adı tutmayan olduğu gibi çizilir ve uyarı verir.
 - **Petek / delikli ızgara** `LampMesh` malzemesidir: atlasın alfa kanalında delikleri olan karo, alfa kırpmayla çizilir (ayarını
   `RealCarPostprocessor` bu adı görünce yapar). Teli 1,5-2 cm içeride, arkasını 6-11 cm derin ve dolu yap: koyu duvarlar, tabanda
@@ -49,28 +51,38 @@ Kök boş nesne → `body` (ve lambası varsa `LampRig`) → parçanın node'lar
 - Yatık siyah yüzeyler (dudak üstü, panjur içi) `LampDark` olsun; `Trim` gökyüzü parlamasıyla griye döner.
 
 ## Parça üretme
-`ArtSource/RealCars/gen_s13_parts.py` örnektir: arabanın üreticisini çalıştırır, kabuğu elinde tutar, her parçayı bir fonksiyonla yapar.
-```
-blender -b --python gen_s13_parts.py -- ../../Assets/_Game/Art/RealCars/s13-coupe/parts [bonnet-vented ...]
-```
-Yeni S13 parçası: `@part("<yuva>-<varyant>")` ile bir fonksiyon ekle. Yeni araba: aynı düzende `gen_<araba>_parts.py`; arabanın üreticisi
-`CAR_PARTS` ortam değişkeni varken kaydetmeden durmalı. Günlükte `PARTS OK` ara. Parçayı resimde görmek için:
-```
-python3 .claude/skills/car-workshop/scripts/car_shots.py <klasör> s13-coupe+bonnet-vented+exhaust-twin
-```
+Ortak takım `ArtSource/RealCars/cartuning.py`. Her parça `@part("<yuva>-<varyant>")` ile işaretli bir fonksiyondur, betik `export()` ile
+biter. Arabaya iki yoldan ulaşılır:
 
-**Tampon gibi biçimi değişen parça:** `with Reshaped(move):` kabuğun noktalarını geçici olarak oynatır (satır, sütun, nokta → yeni nokta) ve
-normalleri yeniden hesaplar; panel sonra her zamanki gibi `skin_part` ile kesilir. Komşu panelle **derz paylaşan** kenarda oynatma
-sıfıra inmeli; komşunun üstünü örten yerde ise onun dışında kalmalı. `punched` hücreleri çıkarır, `mouth` yuvarlatılmış ağzı, koyu duvarını ve tabanını koyar. Ağız genişse arkasına bir de
-koyu kutu koy: kavisli yüzeyde duvarla taban arasında aralık kalıyor. Egzoz penceresine kalın ve çift egzoz da sığmalı. FBX Blender'a geri alınınca yatık durur; bakmak için `PARTS_BLEND=<dosya>` ile `.blend` olarak kaydettir.
+| | **Her araba** (`from_blend`) | **Izgarayla kurulmuş araba** (`borrow`) |
+|---|---|---|
+| Kaynak | Arabanın `.blend`'i | Üreticisi (`gen_<araba>.py`, `cargrid.Skin`) |
+| Başlangıç | `gen_parts_template.py`'yi `gen_<araba>_parts.py` diye kopyala | `gen_s13_parts.py` düzeni |
+| Yapılabilen | Stok paneli bükme (`car.panel(...).bend(...)`: kubbe, çıkıntı), üstüne ekleme (etek, dudak, spoyler, egzoz) | Ayrıca paneli baştan kesme: yeni ağızlar, tekere uzanan tampon |
+| Yer bulma | `car.side`, `car.front`, `car.rear`, `car.height`, `car.wheels` | Ayrıca satır ve sütunlar (`CI`, `RI`) |
 
-S13'te hazır olanlar: `bumper_front-street`, `bumper_rear-street`, `bonnet-vented`, `lip-street`, `skirts-street`, `spoiler-none`, `spoiler-ducktail`, `spoiler-gt`, `exhaust-twin`,
-`exhaust-cannon`.
+```
+blender -b --python gen_parts_template.py -- <araba>.blend <FBX klasörü> [<parça> ...]      # her araba
+blender -b --python gen_<araba>_parts.py -- ../../Assets/_Game/Art/RealCars/<araba>/parts [<parça> ...]
+```
+Günlükte `PARTS OK` ara; `PART ERROR` arabada olmayan malzemeyi, rengi ve yere 8 cm'den alçak ineni söyler. Oyundaki gibi görmek için:
+```
+python3 .claude/skills/car-workshop/scripts/car_shots.py <klasör> <araba>+<parça>+<parça> --dent
+```
+Eski bir arabaya bambaşka ağızlı tampon gerekiyorsa stok paneli bükmek yetmez: paneli, stok derzini izleyen kendi küçük ızgarasıyla kur
+ve arkasını `PanelCavity` ile kapat.
+
+**Tampon gibi biçimi değişen parça (ızgaralı araba):** `with Reshaped(skin, move):` kabuğun noktalarını geçici olarak oynatır (satır, sütun,
+nokta → yeni nokta) ve normalleri yeniden hesaplar; panel sonra her zamanki gibi `skin.skin_part` ile kesilir. Komşu panelle **derz
+paylaşan** kenarda oynatma sıfıra inmeli; komşunun üstünü örten yerde ise onun dışında kalmalı. `punched` hücreleri çıkarır, `mouth`
+yuvarlatılmış ağzı, koyu duvarını ve tabanını koyar. Ağız genişse arkasına bir de koyu kutu koy: kavisli yüzeyde duvarla taban arasında
+aralık kalıyor. Egzoz penceresine kalın ve çift egzoz da sığmalı. FBX Blender'a geri alınınca yatık durur; bakmak için
+`PARTS_BLEND=<dosya>` ile `.blend` olarak kaydettir.
 
 ## Önce gerçek parçayı bul
 Parçayı kafadan çizme. Her yeni parçada, betiğe dokunmadan önce:
 
-1. **O arabaya özel** gerçek parçayı ara: araba kodu + parça + "aero / drift / body kit" (ör. "S13 rear bumper"). Parça satan sitelerin takılı
+1. **O arabaya özel** gerçek parçayı ara: araba kodu + parça + "aero / drift / body kit" (ör. "E30 rear bumper drift"). Parça satan sitelerin takılı
    araba fotoğrafları en iyisi; arama özetine değil **fotoğrafın kendisine** bak.
 2. En az üç açı topla: önden ya da arkadan çapraz, **tam yan**, alçaktan. Yan görünüş olmadan başlama; en büyük hata oradan çıkıyor.
    Kullanıcı fotoğraf attıysa ölçüt odur.
@@ -89,29 +101,28 @@ Stok derzde bitip aşağı dimdik inen tampon **yanlıştır**. Doğrusu:
 - **Üst yarı** stok derzde biter (farın ve stopun arkasında). **Alt yarı** çamurluğun üstünü örterek **teker yuvasının kenarına kadar** uzanır;
   önde ve arkada aynı. Uzantının üst kenarı yan şerit hizasındadır ve kendi derzi vardır.
 - Uzantı çamurluktan 6-10 mm dışarıda durur; arka kenarı teker yuvasının yayını izler.
-- Alt kenar teker yuvasından teker yuvasına **tek, kesintisiz çizgidir** (z ≈ 0,17-0,18 m, yan etekle aynı; arkada ortaya doğru 3 cm yükselebilir),
-  en altta etek gibi **dışa açılır**: önde son 4 cm'de 3-4 cm, arkada son 2,5 cm'de 2 cm.
+- Alt kenar teker yuvasından teker yuvasına **tek, kesintisiz çizgidir**, yan etekle aynı hizada; arkada ortaya doğru biraz yükselebilir. En
+  altta etek gibi **dışa açılır**. Alçak arabada alt kenar yaklaşık 17-18 cm, açılma birkaç cm'dir; ölçüyü fotoğraftan al.
 - Arkada egzoz için sade, yuvarlak köşeli bir **pencere** olur. Alt kenarı kesip çentik açma, diş diş kanat koyma.
 - **Plaka** düz ve kendine ait bir yüzde durur; iki yüzün birleştiği hattın ya da keskin kıvrımın üstüne gelmez.
 - Dolgun mu ince mi, keskin mi yumuşak mı olacağı **tasarım tercihidir**, kural değildir; parçanın tarzına ve kullanıcının isteğine göre seç.
 - Yan siyah şerit tampona ve uzantıya devam etmez; gövde rengi kalır.
 
-Betikte hazırı var: (`foot_z` alt kenarın yüksekliği, `flare` eteğin boyu, `proud` çamurluktan payı; `Reshaped(move, creases=...)` yeni keskin hat)
- `aero(derz, yuva, iç, orta kesit, yan kesit)` noktaları oynatır, `over_wing()` örtülen çamurluk hücrelerini verir, `foot()` alt
-kenarı ve yuva kenarını içe kapatır. Yan kesit, çamurluğun kendi kesitinin dışında kalmalı; yoksa çamurluk tamponu deler.
+Izgaralı arabada hazırı var: `aero(skin, derz, yuva, iç, orta kesit, yan kesit)` noktaları oynatır, `over_wing()` örtülen çamurluk
+hücrelerini verir, `foot()` alt kenarı ve yuva kenarını içe kapatır. `foot_z` alt kenarın yüksekliği, `flare` eteğin boyu, `proud`
+çamurluktan payı; `Reshaped(..., creases=...)` yeni keskin hat ekler. Yan kesit, çamurluğun kendi kesitinin dışında kalmalı; yoksa
+çamurluk tamponu deler.
 
 ## Parçanın oturması
-1. Parça, arabanın kabuğunun **aynı ızgara hücrelerinden** başlar (`s13_shell.py` satır/sütunları). Kenarı derzin ortasındadır.
+1. Parça, arabanın kendi yüzeyinden başlar: ızgaralı arabada **aynı ızgara hücreleri**, eskide stok panelin kendi mesh'i (`car.panel`). Kenarı derzin ortasındadır.
 2. Kabuktan ayrılan yerleri (güç kubbesi, hava girişi) hücreleri iterek kur; sınır sırası yerinde kalsın ki derz bozulmasın.
 3. Derz payı, kalınlık, arka yüz stokla aynı: 7 mm, 14 mm, seyreltilmiş arka yüz.
 4. Her varyantı **stok komşularıyla** ve birbiriyle dene: geniş çamurluk + stok tampon, geniş çamurluk + yan etek boşluk bırakmamalı.
 5. Tekerle kontrol: ön teker tam kırıkken ve süspansiyon basıkken parçaya girmesin. Yere 8 cm'den alçak inme; kaldırım ve rampada gömülür.
 6. Kaput çıkıntısı kaput/kokpit kamerasını (`HoodCamera`) kapatmasın.
 
-Örnek kaput varyantları: `ArtSource/RealCars/experiments/sedan_sports_hoods.py` (Spor Sedan; deneme, oyunda değil).
-
 ## Yuvalar ve varyant fikirleri
-Öncelik sırasıyla. Bütçe, stok parçanın üçgenine göre (S13).
+Öncelik sırasıyla. Bütçe üçgen sayısıdır, orta boy araba içindir; stok parçanın iki katını geçme.
 
 | Yuva | Varyantlar | Bütçe |
 |---|---|---|

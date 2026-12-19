@@ -9,12 +9,12 @@ its edge is drawn in by half a gap and turned inward. The parts that come off ar
 bonnet, bumpers, head lamps, grille, doors, mirrors, boot lid. Behind them stand an engine bay, radiator, crash beams, a
 boot and a cabin. Wheels, seats and the like come from the shared carparts / carwheels helpers. No badges.
 
-Game-ready: one texture (s13_atlas.py, s13-coupe.png beside the .blend) and nine materials: CarPaint (tinted by the game),
-Trim_Atlas (everything else that is opaque), LampDark (gaps and wheel wells, kept out of the game's sky rim), Glass, GlassLamp, and on the wheels Tire, Rim, RimShade, BrakeDisc, whose names
-the garage's wheel parts go by. What is only seen once a part is gone is in two objects of its own, body_inner_front and
-body_inner_rear: the game draws them from the moment a part in front of them comes off.
+How the grid is cut, seated, checked and saved is cargrid.py's; here is only what is this car's own. Game-ready: one texture
+(caratlas.py, s13-coupe.png beside the .blend) and ten materials (cargrid.KEEP and Trim_Atlas). What is only seen once a part
+is gone is in two objects of its own, body_inner_front and body_inner_rear: the game draws them from the moment a part in front
+of them comes off.
 """
-import bpy, bmesh, math, os, sys
+import bpy, math, os, sys
 import numpy as np
 from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,344 +23,43 @@ import carparts as cp
 import carwheels as cw
 import carheadlamps as hl
 import carskin as sk
+import cargrid as cg
+import carfit as fit
 import s13_shell as S
-import s13_fit as fit
-from s13_atlas import Atlas
-from s13_shell import CI, RI, NX, NR, NC, SK, JS, AXF, AXR, WR, ZC, RA, lerp, sm
+from caratlas import Atlas
+from cargrid import Part, glow, picture, sheet, thin, lerp, sm
+from s13_shell import CI, RI, NX, NR, NC, SK, JS, AXF, AXR, WR, ZC, RA
 
 Geo = cp.Geo
 NAME = "s13-coupe"
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else None
 cp.reset()
-cp.materials(CarPaint=((0.80, 0.80, 0.80), 0.60, 0.20), TrimGrey=((0.045, 0.047, 0.050), 0.0, 0.65), BeamSteel=((0.50, 0.52, 0.55), 0.0, 0.50),
+ATLAS = Atlas(NAME)
+cg.materials(ATLAS, TrimGrey=((0.045, 0.047, 0.050), 0.0, 0.65), BeamSteel=((0.50, 0.52, 0.55), 0.0, 0.50),
              LensAmberDeep=((0.66, 0.18, 0.010), 0.0, 0.20), LensSmoke=((0.40, 0.41, 0.43), 0.0, 0.20),
              Seat=((0.055, 0.055, 0.060), 0.0, 0.70))
 hl.materials()
-cp.mat("Trim_Atlas", (1.0, 1.0, 1.0), 0.0, 0.62)
-# the body's dark insides (gaps, wheel wells): "Lamp" in its name keeps the game's Car Trim off it, whose sky rim whitens what is seen edge on
-cp.mat("LampDark", (.006, .006, .007), 0.0, 0.95)
-# the mesh in an opening: the atlas with its holes cut out (RealCarPostprocessor turns alpha clipping on by this name)
-cp.mat("LampMesh", (.10, .10, .10), 0.0, 0.60)
 root = cp.empty(NAME)
-ATLAS = Atlas()
-KEEP = {"CarPaint": "CarPaint", "Glass": "Glass", "GlassLamp": "GlassLamp", "Tire": "Tire", "Rim": "Rim", "RimShade": "RimShade", "RimDark": "RimShade", "BrakeDisc": "BrakeDisc", "LampDark": "LampDark", "LampMesh": "LampMesh"}
-
-
-def swatch(m):
-    c = cp.M[m].diffuse_color
-    return ATLAS.swatch(m, (c[0], c[1], c[2]))
-
-
 LAST = NR - 1
 
 # ---- the whole skin, both sides ------------------------------------------------------------------------------------------
 G = S.ring()
 T = S.top(G)
 W = S.side(G, T)
-V, _ix = [], {}
-F = []              # (vertex indices, patch, row, column, side +1 left / -1 right)
-
-
-def vid(p):
-    k = (round(p[0], 5), round(p[1], 5), round(p[2], 5))
-    if k not in _ix:
-        _ix[k] = len(V)
-        V.append(Vector(p))
-    return _ix[k]
-
-
-def add_grid(A, tag, c0=0):
-    for r in range(len(A) - 1):
-        for c in range(len(A[0]) - 1):
-            q = (A[r][c], A[r][c + 1], A[r + 1][c + 1], A[r + 1][c])
-            if any(p is None for p in q):
-                continue
-            for sx in (1, -1):
-                v = [vid((sx * p.x, p.y, p.z)) for p in q]
-                v = [a for i, a in enumerate(v) if a != v[i - 1]]
-                if len(v) < 3:
-                    continue
-                if sx < 0:                    # rows and columns run so that the left side looks outward as it is
-                    v.reverse()
-                F.append((v, tag, r, c + c0, sx))
-
-
-add_grid(G, "ring")
-add_grid(T, "top")             # row j is ring column NX + j
-add_grid(W, "side", CI["WB"])
-EF = {}                        # edge -> faces
-for fi, f in enumerate(F):
-    for a, b in zip(f[0], f[0][1:] + f[0][:1]):
-        EF.setdefault((min(a, b), max(a, b)), []).append(fi)
-bad = [e for e, fs in EF.items() if len(fs) > 2]
-print("SKIN verts %d faces %d (%d quads, %d triangles), edges with over two faces %d" % (
-    len(V), len(F), sum(len(f[0]) == 4 for f in F), sum(len(f[0]) == 3 for f in F), len(bad)))
-
-
-def edges_of(A, pts):
-    """Mesh edges along a run of grid points, both sides."""
-    out = set()
-    for p, q in zip(pts, pts[1:]):
-        if p is None or q is None:
-            continue
-        for sx in (1, -1):
-            a, b = vid((sx * p.x, p.y, p.z)), vid((sx * q.x, q.y, q.z))
-            out.add((min(a, b), max(a, b)))
-    return out
-
-
-SHARP = set()
-for row in ("bi", "lb", "ch"):
-    SHARP |= edges_of(G, [G[RI[row]][c] for c in range(CI["LE"] + 1)]) | edges_of(G, [G[RI[row]][c] for c in range(CI["LR"], NC)])
-SHARP |= edges_of(G, [G[RI["li"]][c] for c in range(NC)])
-SHARP |= edges_of(G, [G[LAST][c] for c in range(CI["WB"], CI["B1"] + 1)])
-SHARP |= edges_of(T, [T[c - NX][NX] for c in range(CI["WB"], CI["B1"] + 1)])
+skin = cg.Skin(S)
+skin.ring = G
+skin.add(G, "ring")
+skin.add(T, "top")             # row j is ring column NX + j
+skin.add(W, "side", CI["WB"])
+for row in ("bi", "lb", "ch"):                                   # the creases
+    skin.sharpen([G[RI[row]][c] for c in range(CI["LE"] + 1)])
+    skin.sharpen([G[RI[row]][c] for c in range(CI["LR"], NC)])
+skin.sharpen([G[RI["li"]][c] for c in range(NC)])
+skin.sharpen([G[LAST][c] for c in range(CI["WB"], CI["B1"] + 1)])
+skin.sharpen([T[c - NX][NX] for c in range(CI["WB"], CI["B1"] + 1)])
 for c in ("HR", "WB", "B1"):
-    SHARP |= edges_of(T, T[CI[c] - NX])
-SHARP |= edges_of(T, [T[j][S.CREASE] for j in range(2, CI["HR"] - NX + 1)])
-
-_me = bpy.data.meshes.new("skin")
-_me.from_pydata([tuple(p) for p in V], [], [f[0] for f in F])
-for p in _me.polygons:
-    p.use_smooth = True
-for e in _me.edges:
-    if (min(e.vertices), max(e.vertices)) in SHARP:
-        e.use_edge_sharp = True
-_me.update()
-_cn = [Vector(c.vector) for c in _me.corner_normals]
-CN = {}                        # (face, vertex) -> normal of the whole skin
-for p in _me.polygons:
-    for li in p.loop_indices:
-        CN[(p.index, _me.loops[li].vertex_index)] = _cn[li]
-FN = [Vector(p.normal) for p in _me.polygons]
-bpy.data.meshes.remove(_me)
-
-
-# ---- parts ----------------------------------------------------------------------------------------------------------------
-class Part:
-    """A mesh being gathered: skin faces with the skin's normals, walls, and shapes made with carparts.Geo."""
-    made = []
-
-    def __init__(self):
-        self.v, self.f, self.n, self.mat, self.smooth, self.tex = [], [], [], [], [], []
-
-    def vert(self, p):
-        self.v.append(Vector(p))
-        return len(self.v) - 1
-
-    def face(self, vs, mat, normals=None, smooth=True, uv=None):
-        """mat: a material, or with uv (one per corner) the atlas."""
-        if len(set(vs)) < 3:
-            return
-        self.f.append(list(vs))
-        self.n.append(normals)
-        self.mat.append(mat)
-        self.smooth.append(smooth)
-        self.tex.append(uv)
-
-    def geo(self, g):
-        """Takes in a Geo (freed)."""
-        ng = [f for f in g.bm.faces if len(f.verts) > 4]
-        if ng:
-            bmesh.ops.triangulate(g.bm, faces=ng)
-        g.bm.normal_update()
-        ix = {v: self.vert(v.co) for v in g.bm.verts}
-        tmp = bpy.data.meshes.new("t")
-        g.bm.to_mesh(tmp)
-        cn = [Vector(c.vector) for c in tmp.corner_normals]
-        for p in tmp.polygons:
-            vs = list(p.vertices)
-            base = len(self.v) - len(tmp.vertices)
-            self.face([base + i for i in vs], g.slots[p.material_index], [cn[li] for li in p.loop_indices], p.use_smooth)
-        bpy.data.meshes.remove(tmp)
-        g.bm.free()
-        return self
-
-    def coarse(self, ratio):
-        """The same surface with about 'ratio' of its faces: for backs nobody looks at closely."""
-        if not self.f:
-            return self
-        slots = list(dict.fromkeys(self.mat))
-        me = bpy.data.meshes.new("c")
-        me.from_pydata([tuple(p) for p in self.v], [], self.f)
-        for m in slots:
-            me.materials.append(cp.M[m])
-        for p, m in zip(me.polygons, self.mat):
-            p.material_index = slots.index(m)
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-        bm.to_mesh(me)
-        bm.free()
-        ob = bpy.data.objects.new("c", me)
-        cp.scene.collection.objects.link(ob)
-        d = ob.modifiers.new("d", 'DECIMATE')
-        d.ratio = ratio
-        ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
-        P = Part()
-        P.v = [v.co.copy() for v in ev.vertices]
-        for p in ev.polygons:
-            P.face(list(p.vertices), slots[p.material_index])
-        bpy.data.objects.remove(ob)
-        bpy.data.meshes.remove(me)
-        return P
-
-    def build(self, name, parent, uv=None):
-        me = bpy.data.meshes.new(name)
-        me.from_pydata([tuple(p) for p in self.v], [], self.f)
-        final = [m if m == "LampMesh" else "Trim_Atlas" if t else KEEP.get(m, "Trim_Atlas") for m, t in zip(self.mat, self.tex)]
-        slots = list(dict.fromkeys(final))
-        for m in slots:
-            me.materials.append(cp.M[m])
-        l = me.uv_layers.new(name="UVMap")
-        for p, m, s, t, f in zip(me.polygons, self.mat, self.smooth, self.tex, final):
-            p.material_index = slots.index(f)
-            p.use_smooth = s
-            for k, li in enumerate(p.loop_indices):
-                if t:
-                    l.data[li].uv = t[k]
-                elif f == "Trim_Atlas":
-                    l.data[li].uv = swatch(m)
-                elif uv:
-                    l.data[li].uv = uv(me.vertices[me.loops[li].vertex_index].co)
-                else:                                            # one place for all: a face with a UV of its own shares no vertex,
-                    l.data[li].uv = (0.0, 0.0)                   # and the game's dents then shade it flat
-        me.update()
-        ob = bpy.data.objects.new(name, me)
-        cp.scene.collection.objects.link(ob)
-        ob.parent = parent
-        Part.made.append((ob, self.n))
-        return ob
-
-    @staticmethod
-    def shade():
-        """Puts the normals on at the very end (finish() rebuilds the meshes)."""
-        for ob, N in Part.made:
-            me = ob.data
-            if len(me.polygons) != len(N):
-                print("SHADE %s: faces changed, left as they are" % ob.name)
-                continue
-            cn = [Vector(c.vector) for c in me.corner_normals]
-            for p, n in zip(me.polygons, N):
-                if n is not None:
-                    for li, q in zip(p.loop_indices, n):
-                        cn[li] = q
-            me.normals_split_custom_set([tuple(c) for c in cn])
-
-
-def shrink(sel, gap, only_shared=True):
-    """{vertex: (new place, mean normal, inward direction)} of a set of skin faces, its border drawn in by 'gap' (where another part lies
-    beyond; a free edge such as a wheel arch stays)."""
-    sel = set(sel)
-    vn, dirs, bnd = {}, {}, []
-    for fi in sel:
-        for v in F[fi][0]:
-            vn[v] = vn.get(v, Vector()) + CN[(fi, v)]
-    for fi in sel:
-        vs = F[fi][0]
-        c = sum((V[v] for v in vs), Vector()) / len(vs)
-        for a, b in zip(vs, vs[1:] + vs[:1]):
-            fs = EF[(min(a, b), max(a, b))]
-            if sum(g in sel for g in fs) == 1:
-                shared = len(fs) > 1
-                bnd.append((a, b, fi, shared))
-                if shared or not only_shared:
-                    e = (V[b] - V[a]).normalized()
-                    d = FN[fi].cross(e)
-                    if d.dot(c - V[a]) < 0:
-                        d.negate()
-                    dirs.setdefault(a, []).append(d)
-                    dirs.setdefault(b, []).append(d)
-    out = {}
-    for v, n in vn.items():
-        n = n.normalized()
-        d = dirs.get(v)
-        if d:
-            s = d[0] + d[-1]
-            k = 1 + d[0].dot(d[-1])
-            mv = s / max(k, 0.35)
-            out[v] = (V[v] + mv * gap, n, mv)
-        else:
-            out[v] = (V[v].copy(), n, Vector())
-    return out, bnd
-
-
-def skin_part(part, sel, mat, gap=0.0036, depth=0.014, flange=0.0, back=None, back_at=0.012, lift=0.0, wall_mat=None, skip_back=None, back_to=None, coarse=0.16):
-    """Puts skin faces into a part: the faces, their border turned in by 'depth', a 'flange' under the neighbour, a back."""
-    pos, bnd = shrink(sel, gap)
-    ix = {v: part.vert(p + n * lift) for v, (p, n, _d) in pos.items()}
-    m_of = mat if callable(mat) else (lambda fi: mat)
-    for fi in sel:
-        vs = F[fi][0]
-        part.face([ix[v] for v in vs], m_of(fi), [CN[(fi, v)] for v in vs])
-    ix1, ix2 = {}, {}
-    for a, b, fi, shared in bnd:
-        for v in (a, b):
-            if v not in ix1:
-                p, n, d = pos[v]
-                ix1[v] = part.vert(p - n * depth)
-                if flange:
-                    ix2[v] = part.vert(p - n * depth - (d.normalized() if d.length > 1e-6 else d) * flange)
-        m = (wall_mat or "GrilleDark") if shared else m_of(fi)          # a gap reads dark
-        part.face([ix[b], ix[a], ix1[a], ix1[b]], m, None, False)
-        if flange and shared:
-            part.face([ix1[b], ix1[a], ix2[a], ix2[b]], wall_mat or "GrilleDark", None, False)
-    if back:
-        own = Part()
-        ib = {}
-        for fi in sel:
-            if skip_back and skip_back(fi):
-                continue
-            vs = F[fi][0]
-            to = back_to(fi) if back_to else own
-            for v in vs:
-                if (v, id(to)) not in ib:
-                    p, n, d = pos[v]
-                    ib[(v, id(to))] = to.vert(p - n * back_at)
-            to.face([ib[(v, id(to))] for v in reversed(vs)], back(fi) if callable(back) else back)
-        fit.absorb(part, own.coarse(coarse))
-    return pos
-
-
-def recess(part, sel, depth, floor, wall, push=None, inset=0.0, behind=None, tile=None):
-    """An opening in the skin: walls in from its border and a floor. push: the way in (else along the normals).
-    behind: the material of its outside, for a part that comes off and is seen from the back."""
-    first = len(part.f)
-    if tile:                                                     # tile: the atlas' picture on the floor, across the whole opening
-        rr, cc = [F[fi][2] for fi in sel], [F[fi][3] for fi in sel]
-        r0, r1, c1 = min(rr), max(rr) + 1, max(cc) + 1
-
-        def place(fi, k):
-            if callable(tile):                                   # a place by itself: tile(point) -> uv
-                return tile(V[F[fi][0][k if F[fi][4] > 0 else 3 - k]])
-            r_, c_, sx = F[fi][2] + (k > 1), F[fi][3] + (k in (1, 2)), F[fi][4]
-            return ATLAS.uv(tile, .5 + .5 * sx * c_ / c1, (r_ - r0) / (r1 - r0))
-    pos, bnd = shrink(sel, inset, only_shared=False)
-    go = (lambda n: push * depth) if push is not None else (lambda n: -n * depth)
-    if inset:
-        rim, inn = {}, {}
-        for a, b, fi, _s in bnd:
-            for v in (a, b):
-                if v not in rim:
-                    rim[v], inn[v] = part.vert(V[v]), part.vert(pos[v][0])
-            part.face([rim[a], rim[b], inn[b], inn[a]], wall, [CN[(fi, a)], CN[(fi, b)], CN[(fi, b)], CN[(fi, a)]])
-    ix = {v: part.vert(p + go(n)) for v, (p, n, _d) in pos.items()}
-    for fi in sel:
-        vs = F[fi][0]
-        order = [0, 1, 2, 3] if F[fi][4] > 0 else [3, 2, 1, 0]
-        part.face([ix[v] for v in vs], floor(fi) if callable(floor) else floor, [CN[(fi, v)] for v in vs], True, [place(fi, k) for k in order] if tile else None)
-    floor_n = len(part.f)
-    top_ = {}
-    for a, b, fi, _s in bnd:
-        for v in (a, b):
-            if v not in top_:
-                top_[v] = (part.vert(pos[v][0]), part.vert(pos[v][0] + go(pos[v][1])))
-        part.face([top_[a][0], top_[b][0], top_[b][1], top_[a][1]], wall, None, False)
-    if behind:
-        for q in list(part.f[first:]):
-            part.face([part.vert(part.v[i]) for i in reversed(q)], behind, None, False)
-    return pos
+    skin.sharpen(T[CI[c] - NX])
+skin.sharpen([T[j][S.CREASE] for j in range(2, CI["HR"] - NX + 1)])
 
 
 # ---- which cell belongs to what -------------------------------------------------------------------------------------------
@@ -391,6 +90,15 @@ def zone(f):
         if R_LB <= r < R_CH and CI["SR"] <= c < CI["R1"]:
             return "taillamp" + s
         return "body"
+    if tag == "top":                                             # its rows are the ring's columns, its columns run out from the middle
+        cc = r + NX
+        if cc < CI["HR"]:
+            return "bonnet"
+        if CI["WB"] <= cc < CI["WT"] and c < NX - 1:
+            return "glass_front"
+        if CI["BX"] <= cc < CI["B1"] and c < NX - 1:
+            return "glass_rear"
+        return "boot" if cc >= CI["B1"] else "body"
     if 1 <= r < SK - 2 and CI["GS"] <= c < CI["BF"]:
         return "doorglass" + s
     if 1 <= r < SK - 2 and CI["DR"] <= c < CI["B0"]:
@@ -400,26 +108,10 @@ def zone(f):
     return "body"
 
 
-# the top patch's rows are the ring's columns, its columns run out from the middle
-ZONES = {}
-for fi, f in enumerate(F):
-    v, t, r, c, s = f
-    if t == "top":
-        cc = r + NX
-        if cc < CI["HR"]:
-            z = "bonnet"
-        elif CI["WB"] <= cc < CI["WT"] and c < NX - 1:
-            z = "glass_front"
-        elif CI["BX"] <= cc < CI["B1"] and c < NX - 1:
-            z = "glass_rear"
-        elif cc >= CI["B1"]:
-            z = "boot"
-        else:
-            z = "body"
-    else:
-        z = zone(f)
-    ZONES.setdefault(z, []).append(fi)
-print("ZONES", {k: len(v) for k, v in sorted(ZONES.items())})
+skin.close(zone)
+V, F, ZONES = skin.V, skin.F, skin.zones
+seat, left, cell = skin.seat, skin.left, skin.cell
+along_skin = skin.along
 
 
 def paint(fi):
@@ -437,11 +129,6 @@ def paint(fi):
         if 1 <= r < SK - 2 and (CI["BF"] <= c < CI["DR"] or CI["DF"] <= c < CI["GS"]):
             return "Trim"
     return "CarPaint"
-
-
-def mid(fi):
-    vs = F[fi][0]
-    return sum((V[v] for v in vs), Vector()) / len(vs)
 
 
 def pt(r, c, f=0.0, inn=0.0, sx=1):
@@ -475,33 +162,9 @@ def no_back(fi):
     return t == "ring" and (CI["DF"] <= c < CI["DR"]) and r < 3
 
 
-_keep = shrink
-
-
-def shrink_in(holes):
-    """shrink() for a panel with openings: no gap along an opening."""
-    def f(sel, gap, only_shared=True):
-        if set(sel) & holes or not only_shared:
-            return _keep(sel, gap, only_shared)
-        s2 = set(sel)
-        saved = {}
-        for fi in s2:
-            vs = F[fi][0]
-            for a, b in zip(vs, vs[1:] + vs[:1]):
-                e = (min(a, b), max(a, b))
-                fs = EF[e]
-                if len(fs) == 2 and any(g in holes for g in fs):
-                    saved[e] = fs
-                    EF[e] = [fi]
-        r = _keep(sel, gap, only_shared)
-        EF.update(saved)
-        return r
-    return f
-
-
 B = Part()
-shrink = shrink_in({fi for z in ("glass_front", "glass_rear", "quarter_L", "quarter_R", "taillamp_L", "taillamp_R") for fi in ZONES[z]} |
-                   {fi for z in ("headlamp_L", "headlamp_R") for fi in ZONES[z] if F[fi][3] >= CI["FC"]})
+OPEN = [fi for z in ("glass_front", "glass_rear", "quarter_L", "quarter_R", "taillamp_L", "taillamp_R") for fi in ZONES[z]] + \
+       [fi for z in ("headlamp_L", "headlamp_R") for fi in ZONES[z] if F[fi][3] >= CI["FC"]]
 INF, INR, _bc = Part(), Part(), Part()                           # inner front, inner rear; the cabin's lining
 _bf, _br = Part(), Part()
 
@@ -515,52 +178,19 @@ def back_home(fi):
     return _bc
 
 
-skin_part(B, ZONES["body"], paint, flange=0.018, wall_mat="LampDark", back=body_back, skip_back=no_back, back_to=back_home)
+with skin.holes(OPEN):
+    skin.skin_part(B, ZONES["body"], paint, flange=0.018, wall_mat="LampDark", back=body_back, skip_back=no_back, back_to=back_home)
 fit.absorb(B, _bc.coarse(.5))
 fit.absorb(INF, _bf.coarse(.25))
 fit.absorb(INR, _br.coarse(.25))
-shrink = _keep
 
 # ---- windows and tail lamps: units of their own, seated in rounded openings ---------------------------------------------
-def along_skin(v, fi):
-    """A ring cell's corner laid flat: along the car's outline, and height (left side)."""
-    _vs, _t, r, c, _s = F[fi]
-    k = F[fi][0].index(v)
-    r, c = r + (k > 1), c + (k in (1, 2))
-    return S.col_s(c, V[v].z), V[v].z
-
-
-def on_plane(U, W):
-    U, W = Vector(U), Vector(W).normalized()
-    return lambda v, fi: (V[v].dot(U), V[v].dot(W))
-
-
-def seat(cells, flat):
-    return fit.Seat(V, F, EF, CN, cells, flat)
-
-
-def left(cells):
-    return [fi for fi in cells if F[fi][4] > 0]
-
-
-def window(zone_, frame, pane_, flat, d, radii, mat, width, height, band=0.0, turn=24.0, n=20, rows=8):
-    """A window: the opening and its seal into 'frame', the pane (with a black printed band) into 'pane_'."""
-    st = seat(zone_, flat)
-    L, tags = st.rounded(d, radii, turn)
-    st.opening(frame, L, tags, mat, inside="Interior")
-    st.bead(frame, L, width, height)
-    if band:
-        st.ring(frame, [(st.inset(L, width - .002), -.0012), (st.inset(L, width + band), -.0010)], "Trim")
-    st.ladder(pane_, st.inset(L, width - .005 + band), n, rows, "Glass", lambda q, e, x, f: -.0016)
-    return st
-
-
 glass = {}
 for z, nm, foot, head in (("glass_front", "body_glass_front", T[CI["WB"] - NX][0], T[CI["WT"] - NX][0]), ("glass_rear", "body_glass_rear", T[CI["B1"] - NX][0], T[CI["BX"] - NX][0])):
     P = Part()
     row_ = [(p.x, p.dot((head - foot).normalized())) for p in T[CI["WB"] - NX]]
     foot_b = lambda x: float(np.interp(abs(x), [p[0] for p in row_], [p[1] for p in row_]))
-    window(ZONES[z], B, P, on_plane((1, 0, 0), head - foot), .004, .058, "CarPaint" if z == "glass_rear" else (lambda q: "Trim" if q[1] < foot_b(q[0]) + .03 else "CarPaint"),
+    skin.window(ZONES[z], B, P, skin.on_plane((1, 0, 0), head - foot), .004, .058, "CarPaint" if z == "glass_rear" else (lambda q: "Trim" if q[1] < foot_b(q[0]) + .03 else "CarPaint"),
            .015, .0045, band=.026, n=8, rows=4)
     glass[nm] = (P, lambda p: (p.x, p.z * 1.4))
 LEAN = (-.52, 0, .854)                                           # the side windows' tumblehome
@@ -574,7 +204,7 @@ for sx in (1, -1):
                 q = [a_[k_], a_[k_ + 1], b_[k_ + 1], b_[k_]]     # counted from the left side, looking out
                 B.face(q if sx * look > 0 else q[::-1], "LampDark" if look > 0 else "Interior", None, False)
 Q, P = Part(), Part()
-window(left(ZONES["quarter_L"]), Q, P, on_plane((0, 1, 0), LEAN), .003, .016, "Trim", .015, .0036, band=.005, n=5, rows=2)
+skin.window(left(ZONES["quarter_L"]), Q, P, skin.on_plane((0, 1, 0), LEAN), .003, .016, "Trim", .015, .0036, band=.005, n=5, rows=2)
 fit.absorb(B, Q)
 fit.absorb(B, fit.mirror(Part, Q))
 glass["body_glass_quarter_L"] = (P, lambda p: (p.y, p.z))
@@ -586,11 +216,6 @@ RIGP = {}
 
 LID = Part()
 ZT_LID = G[R_LB + 2][CI["R1"]].z
-
-
-def glow(level):
-    """A lamp's lit shell: the lens' own net 3 mm out, so no facet of the lens comes through it; its border stays under the seal."""
-    return lambda q, e, x, f: level(q, e, x, f, .0030 * sm(e / .006))
 
 
 def tail_lamp(Q):
@@ -683,35 +308,6 @@ for ax, c0, cm, c1, row in S.ARCH:
                 I_.face(tri, mt, None, False)
 
 
-def sheet(g, rows, mat, look, thick=0.003, other=None):
-    """A pressed sheet seen from both sides: rows of points; 'mat' on the side that looks along / toward look(centre),
-    'other' on its back, 'thick' behind."""
-    rows = [[Vector(p) for p in r] for r in rows]
-    nr, nc = len(rows), len(rows[0])
-    look = look if callable(look) else (lambda c, d=Vector(look): d)
-    nrm = [[Vector() for _ in range(nc)] for _ in range(nr)]
-    quads = []
-    for i in range(nr - 1):
-        for j in range(nc - 1):
-            q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
-            P = [rows[a][b] for a, b in q]
-            n = (P[2] - P[0]).cross(P[3] - P[1])
-            c = sum(P, Vector()) / 4
-            if n.dot(look(c)) < 0:
-                q.reverse()
-                n.negate()
-            if n.length < 1e-10:
-                continue
-            quads.append(q)
-            for a, b in q:
-                nrm[a][b] += n.normalized()
-    f0 = [[g.bm.verts.new(p) for p in r] for r in rows]
-    b0 = [[g.bm.verts.new(p - (n.normalized() if n.length > 1e-9 else n) * thick) for p, n in zip(r, m)] for r, m in zip(rows, nrm)]
-    for q in quads:
-        g._face([f0[a][b] for a, b in q], mat, False)
-        g._face([b0[a][b] for a, b in reversed(q)], other or mat, False)
-
-
 # ---- what is only seen with parts gone: plain shapes, the detail drawn in the atlas ---------------------------------------
 Z_BAY, X_BAY, Y_RAD, Y_FW = 0.270, 0.515, -1.930, -0.795
 
@@ -723,20 +319,6 @@ def nose(x):
 
 def tail(x):
     return S.outline(S.s_tail(abs(x)))[1]
-
-
-def picture(part, tile, quad, mirror=False):
-    """A flat picture from the atlas: quad = its corners (low start, low end, high end, high start)."""
-    st = [(0, 0), (1, 0), (1, 1), (0, 1)]
-    if mirror:
-        st = [(1, 0), (0, 0), (0, 1), (1, 1)]
-    part.face([part.vert(p) for p in quad], "Trim", None, False, [ATLAS.uv(tile, *q) for q in st])
-
-
-def thin(cols, n):
-    """About n of the columns, first and last kept."""
-    cols = list(cols)
-    return [cols[round(i * (len(cols) - 1) / (n - 1))] for i in range(n)]
 
 
 g = Geo()
@@ -843,20 +425,12 @@ INF.build("body_inner_front", body)
 INR.build("body_inner_rear", body)
 
 # ---- panels ---------------------------------------------------------------------------------------------------------------
-def panel(name, sel, mat=paint, **kw):
-    P = Part()
-    kw.setdefault("back", "PanelCavity")
-    skin_part(P, sel, mat, **kw)
-    return P
-
-
-P = panel("bonnet", ZONES["bonnet"])
+P = skin.panel(ZONES["bonnet"], paint)
 P.build("body_panel_bonnet", body)
 cp.PROTECT.append("body_panel_bonnet")
 
 # front bumper: slats and the turn signals in the upper opening, the lower intake
 ZF = ZONES["bumper_front"]
-cell = lambda fi: (F[fi][2], F[fi][3])
 up_slat = [fi for fi in ZF if R_MB <= cell(fi)[0] < R_MT and cell(fi)[1] < CI["F2"]]
 up_turn = [fi for fi in ZF if R_MB <= cell(fi)[0] < R_MT and CI["F2"] <= cell(fi)[1] < CI["FC"]]
 low = [fi for fi in ZF if R_LI <= cell(fi)[0] < R_ML and cell(fi)[1] < CI["F2"] - 1]
@@ -864,18 +438,10 @@ hole = set(up_slat + up_turn + low)
 P = Part()
 
 
-def open_part(P, sel, holes, mat=paint, **kw):
-    """A panel with openings: the openings' cells go, the rest is the part; each opening gets its recess."""
-    rest = [fi for fi in sel if fi not in holes]
-    # borders against an opening take no gap: shrink() sees the opening as a neighbour, so they are put back by the recess' rim
-    skin_part(P, rest, mat, gap=kw.pop("gap", 0.0036), **kw)
-
-
 BACK = Vector((0, 1, 0))
-shrink = shrink_in(hole)
-open_part(P, ZF, hole, back="PanelCavity", flange=.010)
-shrink = _keep
-recess(P, up_slat, 0.016, "GrilleDark", "Trim", BACK, tile="slats")
+with skin.holes(hole):
+    skin.skin_part(P, [fi for fi in ZF if fi not in hole], paint, back="PanelCavity", flange=.010)
+skin.recess(P, up_slat, 0.016, "GrilleDark", "Trim", BACK, tile="slats")
 
 
 def turn_signal(Q):
@@ -897,10 +463,10 @@ turn_signal(Q)
 fit.absorb(P, Q)
 fit.absorb(P, fit.mirror(Part, Q))
 z0_, z1_ = min(V[v].z for fi in low for v in F[fi][0]), max(V[v].z for fi in low for v in F[fi][0])
-recess(P, low, 0.110, "GrilleDark", "LampDark", BACK, tile=lambda p: ATLAS.uv("core", .5 + p.x, (p.z - z0_) / (z1_ - z0_)))
+skin.recess(P, low, 0.110, "GrilleDark", "LampDark", BACK, tile=lambda p: ATLAS.uv("core", .5 + p.x, (p.z - z0_) / (z1_ - z0_)))
 for fi in low:                                                   # the mesh across it, the dark and the radiator behind
     vs = F[fi][0]
-    P.face([P.vert(V[v] + BACK * .020) for v in vs], "LampMesh", [CN[(fi, v)] for v in vs], True, ATLAS.mesh_uv([(V[v].x, V[v].z) for v in vs]))
+    P.face([P.vert(V[v] + BACK * .020) for v in vs], "LampMesh", [skin.CN[(fi, v)] for v in vs], True, ATLAS.mesh_uv([(V[v].x, V[v].z) for v in vs]))
 k = Part()                                                       # its openings from behind
 for fi in up_slat + low + up_turn:
     k.face([k.vert(V[v] + BACK * (.116 if fi in low else .030)) for v in reversed(F[fi][0])], "PanelCavity")
@@ -911,19 +477,17 @@ P.build("body_panel_bumper_front", body)
 ZR_ = ZONES["bumper_rear"]
 plate = {fi for fi in ZR_ if R_ML <= cell(fi)[0] < RI["bt"] - 1 and cell(fi)[1] >= CI["R1"]}
 P = Part()
-shrink = shrink_in(plate)
-open_part(P, ZR_, plate, back="PanelCavity")
-shrink = _keep
-recess(P, list(plate), 0.026, "CarPaint", "CarPaint", -BACK)
+with skin.holes(plate):
+    skin.skin_part(P, [fi for fi in ZR_ if fi not in plate], paint, back="PanelCavity")
+skin.recess(P, list(plate), 0.026, "CarPaint", "CarPaint", -BACK)
 g = Geo()
 g.box((-.165, tail(0) - .0255, .452), (.165, tail(0) - .0165, .548), "LensWhite")
 P.geo(g)
 picture(P, "plate", [(.165, tail(0) - .016, .452), (-.165, tail(0) - .016, .452), (-.165, tail(0) - .016, .548), (.165, tail(0) - .016, .548)])
 P.build("body_panel_bumper_rear", body)
 
-shrink = shrink_in(set(ZONES["taillamp_L"] + ZONES["taillamp_R"]))
-P = panel("boot", ZONES["boot"])
-shrink = _keep
+with skin.holes(ZONES["taillamp_L"] + ZONES["taillamp_R"]):
+    P = skin.panel(ZONES["boot"], paint)
 fit.absorb(P, LID)
 fit.absorb(P, fit.mirror(Part, LID))
 P.build("body_panel_boot", body)
@@ -949,13 +513,12 @@ Part().geo(g).build("body_panel_boot_spoiler", body)
 for s, sx in (("L", 1), ("R", -1)):
     P = Part()
     zd = ZONES["door_" + s]
-    shrink = shrink_in(set(ZONES["doorglass_" + s]))
-    skin_part(P, zd, paint, back=lambda fi: "Interior")
-    shrink = _keep
+    with skin.holes(ZONES["doorglass_" + s]):
+        skin.skin_part(P, zd, paint, back=lambda fi: "Interior")
     if s == "L":
         DQ, DG = Part(), Part()
         top_b = max(V[v].dot(Vector(LEAN)) for fi in ZONES["doorglass_L"] for v in F[fi][0])
-        window(ZONES["doorglass_L"], DQ, DG, on_plane((0, 1, 0), LEAN), .003, lambda q: .42 if (q[0] < .1 and q[1] > top_b - .06) else .012, "Trim", .015, .0036, turn=12.0,
+        skin.window(ZONES["doorglass_L"], DQ, DG, skin.on_plane((0, 1, 0), LEAN), .003, lambda q: .42 if (q[0] < .1 and q[1] > top_b - .06) else .012, "Trim", .015, .0036, turn=12.0,
                n=9, rows=3)
     fit.absorb(P, DQ if s == "L" else fit.mirror(Part, DQ))
     gl = DG if s == "L" else fit.mirror(Part, DG)
@@ -974,7 +537,7 @@ for s, sx in (("L", 1), ("R", -1)):
 
 # grille: three slats in body colour over a dark opening
 P = Part()
-recess(P, ZONES["grille"], 0.030, "GrilleDark", "Trim", BACK, inset=0.004)
+skin.recess(P, ZONES["grille"], 0.030, "GrilleDark", "Trim", BACK, inset=0.004)
 k = Part()
 for fi in ZONES["grille"]:
     k.face([k.vert(V[v] + BACK * .032) for v in reversed(F[fi][0])], "PanelCavity")
@@ -993,48 +556,13 @@ H, L_ = Part(), Part()
 zl = left(ZONES["headlamp_L"])
 
 
-def lamp_unit(cells, radii, go, depth, floor, flutes, lens, lean=0.0, split=None):
-    """One unit into the housing H and the lens L_: plate round it, seal, fluted housing, crowned lens."""
-    st = seat(cells, along_skin)
-    L, tags = st.rounded(.0022, radii)
-    st.opening(H, L, tags, "Trim", depth=.010, level=-.0022)
-    st.bead(H, L, .0042, .0026, "Trim", sink=.004)
-    N = st.inset(L, .0036)
-    st.wall(H, L, go, [(.0040, .002), (.0120, depth)], "LampBezel")
-    M = st.inset(L, .0115)
-    st.ladder(H, M, flutes, [0, .5, 1], floor, lambda q, e, x, f: depth + .006 * math.sin(math.pi * f), go=go, close=False, uv=lambda a, f: ATLAS.uv(floor, a, f))
-    k = len(H.f)                                                 # the housing from behind
-    st.ladder(H, st.inset(L, .004), 4, 1, "PanelCavity", lambda q, e, x, f: depth + .010, go=go, close=False)
-    for i in range(k, len(H.f)):
-        H.f[i].reverse()
-    bk = [H.vert(st.lift(q)[0] + go * .004) for q in L]
-    b2 = [H.vert(st.lift(q)[0] + go * (depth + .010)) for q in st.inset(L, .004)]
-    for i in range(len(bk)):
-        j = (i + 1) % len(bk)
-        st.face(H, [bk[j], bk[i], b2[i], b2[j]], "PanelCavity", None, False)
-
-    def level(q, e, x, f, up=0.0):
-        return -.0012 + .0042 * sm(e / .011) + up
-    if split is None:
-        st.ladder(L_, N, 8, [0, .12, .88, 1], lens, level)
-        return st, N, level, None
-    x0, x1 = (N[:, 0] - lean * (N[:, 1] - N[:, 1].mean())).min(), (N[:, 0] - lean * (N[:, 1] - N[:, 1].mean())).max()
-    cut = x0 + split * (x1 - x0)
-    args = dict(lean=lean, stops=(cut - .0013, cut + .0013))
-    st.ladder(L_, N, 7, [0, .12, .88, 1], lens, level, keep=lambda x, f: x < cut - .0013, **args)
-    rib = level
-    st.ladder(H, N, 7, [0, .12, .88, 1], "amber", level, keep=lambda x, f: x > cut + .0013, uv=lambda a, f: ATLAS.uv("amber", a, f), **args)
-    st.ladder(H, N, 7, [0, .12, .88, 1], "LampBlack", level, keep=lambda x, f: abs(x - cut) < .0013, **args)
-    return st, N, rib, (cut, args)
-
-
 main = [fi for fi in zl if cell(fi)[1] < CI["FC"]]
 corner = [fi for fi in zl if cell(fi)[1] >= CI["FC"]]
-lamp_unit(main, .0075, BACK, .050, "lamp", 6, "GlassLamp")
+skin.lamp_unit(H, L_, main, .0075, BACK, .050, "lamp", 6, "GlassLamp")
 _c = seat(corner, along_skin).P
 ca, cb = _c[:, 0].min(), _c[:, 0].max()
 cdir = (BACK * .75 + Vector((-.66, 0, 0))).normalized()
-st, N, rib, (cut, args) = lamp_unit(corner, lambda q: .0065 if q[0] < ca + .03 else (.030 if q[1] < .6 else .010), cdir, .030, "corner", 5, "GlassLamp", lean=.62, split=.68)
+st, N, rib, (cut, args) = skin.lamp_unit(H, L_, corner, lambda q: .0065 if q[0] < ca + .03 else (.030 if q[1] < .6 else .010), cdir, .030, "corner", 5, "GlassLamp", lean=.62, split=.68)
 P = Part()
 st.ladder(P, N, 7, [0, .12, .88, 1], "LampShell", glow(rib), keep=lambda x, f: x > cut + .0013, **args)
 fit.absorb(RIGP["TurnFront"], P)
@@ -1164,107 +692,6 @@ wheel = dict(R=WR, W=WW, rim_R=RIM, N=36, rim_mat="Rim", barrel_mat="RimShade", 
                    dict(kind="lugs", n=4, r=.047, a=af - .042, mat="RimDark", size=.008, h=.010, phase=45.0)])
 cw.add_wheels(root, wheel, wheel, .7325, .730, AXF, AXR)
 
-cp.finish(root, rig, NAME, None, panels=cp.PANELS)
-
-
-def decimate(ob, ratio):
-    d = ob.modifiers.new("d", 'DECIMATE')
-    d.ratio = ratio
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.modifier_apply(modifier="d")
-
-
 DIAL = (.35, .858 + .022)                                        # between the dials, and their height (cp.dashboard)
-
-
-def to_atlas(ob):
-    """What the shared helpers built, over to the game's materials; tyres get their tread and wall."""
-    me = ob.data
-    names = [m.name for m in me.materials]
-    if not me.uv_layers:
-        me.uv_layers.new(name="UVMap")
-    uv = me.uv_layers[0].data
-    final = [KEEP.get(n, "Trim_Atlas") for n in names]
-    slots = list(dict.fromkeys(final))
-    pick = [(slots.index(final[p.material_index]), names[p.material_index], final[p.material_index]) for p in me.polygons]
-    for p, (_i, n, f) in zip(me.polygons, pick):
-        co = [me.vertices[me.loops[li].vertex_index].co for li in p.loop_indices]
-        if f == "BrakeDisc":                                     # an eighth of the picture's two per eighth of a turn
-            an = [math.atan2(c.z, c.y) / (2 * math.pi) for c in co]
-            an = [a + (1 if a < max(an) - .5 else 0) for a in an]
-            base = math.floor(min(an) * 8) / 8
-            for li, a_, c in zip(p.loop_indices, an, co):
-                uv[li].uv = ATLAS.uv("disc", min(1, (a_ - base) * 4), max(0, min(1, (math.hypot(c.y, c.z) - .055) / .085)))
-        elif f == "Trim_Atlas" and n == "LensWhite" and ob.name == "body_interior":                       # the two dials
-            left_ = sum(c.x for c in co) / len(co) > DIAL[0]
-            for li, c in zip(p.loop_indices, co):
-                s_, t_ = .5 - (c.x - DIAL[0] - (.075 if left_ else -.075)) / .0935, .5 + (c.z - DIAL[1]) / .0905
-                uv[li].uv = ATLAS.uv("speedo" if left_ else "tacho", max(0, min(1, s_)), max(0, min(1, t_)))
-        elif f == "Trim_Atlas":
-            at = swatch(n)
-            for li in p.loop_indices:
-                uv[li].uv = at
-        elif f == "Tire":
-            co = [me.vertices[me.loops[li].vertex_index].co for li in p.loop_indices]
-            an = [math.atan2(c.z, c.y) / (2 * math.pi) for c in co]
-            an = [a + (1 if a < max(an) - .5 else 0) for a in an]
-            rr = [math.hypot(c.y, c.z) for c in co]
-            tread = min(rr) > WR * .955
-            for li, c, a_, r_ in zip(p.loop_indices, co, an, rr):
-                t = (c.x / (WW * .8) + .5) if tread else (r_ - RIM) / (WR - RIM)
-                u_v = ATLAS.uv("tread" if tread else "wall", 0, max(0.0, min(1.0, t)))
-                uv[li].uv = (a_ * 2, u_v[1])
-    me.materials.clear()
-    for n in slots:
-        me.materials.append(cp.M[n])
-    for p, (i, _n, _f) in zip(me.polygons, pick):
-        p.material_index = i
-
-
-done = {ob.name for ob, _n in Part.made}
-for o in [o for o in root.children_recursive if o.type == 'MESH' and o.name not in done]:
-    if o.name == "body_interior":
-        decimate(o, .55)
-    to_atlas(o)
-Part.shade()
-for o in [o for o in root.children_recursive if o.type == 'MESH' and o.data.uv_layers]:
-    uv_ = o.data.uv_layers.active.data
-    for p in o.data.polygons:
-        if o.data.materials and o.data.materials[p.material_index].name == "CarPaint":
-            for li in p.loop_indices:
-                uv_[li].uv = (0.0, 0.0)
-PNG = os.path.join(os.path.dirname(os.path.abspath(OUT or __file__)), NAME + ".png")
-img = ATLAS.save(PNG)
-for n in ("Trim_Atlas", "Tire", "BrakeDisc", "LampMesh"):
-    m = cp.M[n]
-    m.use_nodes = True
-    t = m.node_tree.nodes.new("ShaderNodeTexImage")
-    t.image = img
-    b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (1, 1, 1, 1)
-    b.inputs["Metallic"].default_value = 0
-    m.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
-    if n == "LampMesh":
-        m.node_tree.links.new(t.outputs["Alpha"], b.inputs["Alpha"])
-for m in bpy.data.materials:
-    m.use_backface_culling = True
-inner = total = 0
-draws = 0
-for o in root.children_recursive:
-    if o.type == 'MESH':
-        n = sum(len(p.vertices) - 2 for p in o.data.polygons)
-        total += n
-        draws += len(o.data.materials)
-        if o.name.startswith("body_inner"):
-            inner += n
-        print("MESH %-32s tris %5d  %s" % (o.name, n, [m.name for m in o.data.materials]))
-print("GAME total %d tris, %d of them hidden until a part comes off; materials %s; sub-meshes %d" % (
-    total, inner, sorted({m.name for o in root.children_recursive if o.type == 'MESH' for m in o.data.materials}), draws))
-
-
-if "CAR_PARTS" not in os.environ:                                # gen_s13_parts.py goes on from here with the shell in hand
-    for m in list(bpy.data.materials):
-        if not m.users:
-            bpy.data.materials.remove(m)
-    bpy.ops.file.pack_all()
-    cp.save(OUT)
+cg.finish(root, rig, NAME, OUT, (WR, WW, RIM), DIAL)
+cg.save(OUT)

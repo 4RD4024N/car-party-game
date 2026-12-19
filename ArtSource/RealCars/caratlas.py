@@ -1,10 +1,14 @@
 """
-The S13's one texture: flat colour swatches for every plain part, and drawn tiles for what used to be modelled (radiator
-core, fans, lamp reflectors, tail lamps, grille slats and mesh, intercooler, dials, brake disc, carbon weave, tyres, cam cover). 1024 x 1024, albedo only: the game's trim,
-tyre and wheel shaders read _BaseMap and nothing else.
+A car's one texture: flat colour swatches for every plain part, and drawn tiles for what need not be modelled (radiator core,
+fans, lamp reflectors, tail lamps, grille slats and mesh, intercooler, dials, brake disc, carbon weave, tyres, cam cover).
+1024 x 1024, albedo only: the game's trim, tyre and wheel shaders read _BaseMap and nothing else.
 
-  A = Atlas(); A.swatch("Trim", (r, g, b)) -> uv; A.uv("rad", s, t) -> uv; A.save(path)
+  A = Atlas("my-car"); A.swatch("Trim", (r, g, b)) -> uv; A.uv("rad", s, t) -> uv; A.save(path)
 Colours are linear (as in the materials); the file is sRGB.
+
+Another car's lamps look different: subclass it and draw the tile anew, its place in the picture stays:
+  class Mine(Atlas):
+      def _tail(self, s, t): ...      s along, t up, both 0..1 arrays -> colours (..., 3)
 """
 import math
 import bpy
@@ -29,7 +33,8 @@ def srgb(c):
 
 
 class Atlas:
-    def __init__(self):
+    def __init__(self, name):
+        self.name = name
         self.px = np.zeros((N, N, 3))
         self.px[:] = (0.02, 0.02, 0.022)
         self.alpha = np.ones((N, N))                             # 0 in the mesh's holes (material LampMesh cuts them out)
@@ -66,7 +71,7 @@ class Atlas:
         return self.cells[name]
 
     def save(self, path):
-        im = bpy.data.images.new("s13-coupe", N, N, alpha=True)
+        im = bpy.data.images.new(self.name, N, N, alpha=True)
         im.alpha_mode = 'CHANNEL_PACKED'
         out = np.ones((N, N, 4), np.float32)
         out[:, :, :3] = srgb(self.px)

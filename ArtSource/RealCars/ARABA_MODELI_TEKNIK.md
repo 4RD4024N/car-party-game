@@ -348,7 +348,10 @@ dışa aktarılmaz.
 | `carheadlamps.py` | Derinliği olan far üniteleri (`hatchback-sports`, `sedan`, `suv`, `truck`, `van`): kabukta gerçek bir açıklık, onun kenarına oturan saydam dış cam, arkasında kapalı bir yuva ve içinde ışık kaynakları (mercekli far, reflektör çanağı, ışık kılavuzu, sinyal bloğu); LampRig'in `Headlight` / `TurnFront` kabukları (aşağıda "Far üniteleri") |
 | `carwheels.py` | Teker: kesitli ve oluklu lastik, jant (flanş, fıçı, arka plaka), delikli disk / kollu jant yüzü, bijon, kapak, fren diski, kaliper |
 | `gen_<araba>.py` | O arabanın ölçü tabloları ve kendine özgü parçaları |
-| `s13_shell.py`, `s13_fit.py`, `s13_atlas.py` | S13 kupenin (`gen_s13_coupe.py`) kendi kurucusu: parça çizgileri üzerinden geçen tek dörtgen ızgara, yuvasına oturan cam ve lamba birimleri, tek doku. Yeni araba ve modifiye parçaları için önerilen yol budur; anlatımı `.claude/skills/car-workshop/` içinde |
+| `cargrid.py`, `carfit.py`, `caratlas.py` | Yeni arabalar için önerilen kurucu: parça çizgileri üzerinden geçen tek dörtgen ızgara, yuvasına oturan cam ve lamba birimleri, tek doku. Anlatımı `.claude/skills/car-workshop/` içinde |
+| `new_car.py` | O kurucuyla yeni bir arabayı çalışan iskeletle başlatır |
+| `cartuning.py`, `gen_parts_template.py` | Modifiye parçaları: ortak takım ve her arabada çalışan şablon |
+| `s13_shell.py`, `gen_s13_parts.py` | S13 kupenin ölçüleri ve modifiye parçaları |
 | `gen_creature.py` | Yaratık: aynı gövde kurucu ve teker adımları. Ağız, gözler, lambalar, et şişlikleri, yarıklar, et dolmuş panel aralıkları ve pas kabuğun içine çizilir; dişler, kemikler (kaş, omurga, kaburgalar, dikenler, kuyruk yelpazesi), damarlar, zımbalar ve zincirler üstüne gelir |
 | `realcar_zfix.py` | Aynı düzlemde üst üste binen yüzeyleri ayırır (z-fighting) |
 | `compare_fbx.py` | Bir arabanın eski ve yeni FBX'inde oyunun ölçtüklerini yan yana yazar (sınır kutusu, çarpışma dış hattı, teker yerleri, lambalar) |

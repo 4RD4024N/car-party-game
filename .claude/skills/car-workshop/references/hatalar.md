@@ -1,6 +1,6 @@
 # Görülen hatalar: belirti → neden → çözüm
 
-Hepsi S13 yapılırken oyunda ya da karşılaştırmada çıktı.
+Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarlanabilir.
 
 | Belirti | Neden | Çözüm |
 |---|---|---|
@@ -27,7 +27,10 @@ Hepsi S13 yapılırken oyunda ya da karşılaştırmada çıktı.
 ## Betik tuzakları
 - Bir dosyayı betikle düzeltirken her değişikliğin gerçekten uygulandığını denetle (`assert count == 1`); komut zincirini hata olunca **durdur**.
   Yoksa eski modelin karesine bakıp yanlış sonuca varırsın.
-- `cp.finish()` mesh'leri yeniden kurar; özel normaller **en son** verilir.
+- `cp.finish()` mesh'leri yeniden kurar; özel normaller **en son** verilir (`cargrid.finish` sırayı tutar).
+- Üretim deterministiktir. Ortak modülü değiştirdiysen eski ve yeni çıktının köşe, yüz, normal ve UV'lerini karşılaştır; istemediğin araba
+  değişmemiş olmalı.
+- `Reshaped` içindeyken `skin.V` ve `skin.CN` değişir: onları önceden bir değişkene alma, her seferinde `skin.V` diye oku.
 - `bpy.ops.file.pack_all()` sonrası `.blend` dokuyu içinde taşır; FBX taşımaz, PNG ayrıca kopyalanır.
 - Unity'nin deneme amaçlı içe aktardığı FBX'i `RealCars` dışına koyarsan eksen düzeltmesi uygulanmaz, parçalar dağınık görünür.
 - Aynı proje editörde açıkken ikinci Unity (`-batchmode`) açılamaz.

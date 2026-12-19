@@ -6,13 +6,35 @@ description: Fender Bender için sıfırdan araba modeli yapma, var olan arabay�
 # Araba atölyesi
 
 Arabalar elle değil, **Blender'ı çalıştıran Python betiğiyle** üretilir. Kaynak betiktir; `.blend` ve `.fbx` çıktıdır.
-Örnek iş: S13 kupe (`ArtSource/RealCars/gen_s13_coupe.py`, oyunda "Yanlama"). Buradaki kurallar o araba yapılırken
-kullanıcının oyunda bulduğu hatalardan çıktı; hepsinin bir sebebi var.
+Hat her araba için aynıdır: ortak kod ortak modüllerde durur, arabanın dosyalarında yalnız o arabanın ölçüleri ve biçimi olur.
 
-**Önce oku**
-- `ArtSource/RealCars/ARABA_MODELI_TEKNIK.md`: node adları, malzeme adları, lambalar, ölçüler. Ad tutmazsa oyun parçayı tanımaz.
-- Modifiye parçası yapılacaksa [references/modifiye.md](references/modifiye.md).
-- Bir şey bozuk görünüyorsa [references/hatalar.md](references/hatalar.md): belirti → neden → çözüm.
+**Hangi iş, hangi yol**
+
+| İş | Yol |
+|---|---|
+| **Yeni araba** | Aşağıdaki akış, 1'den 9'a |
+| **Var olan arabayı düzeltme, hafifletme** | Kendi `gen_<araba>.py`'si. Eski arabalar `carskin.py` ile kurulu (ARABA_MODELI_TEKNIK.md §13); yöntemini değiştirme, yalnız istenen yeri düzelt. Sonra 6, 8, 9 |
+| **Modifiye parçası** (her arabaya) | [references/modifiye.md](references/modifiye.md), sonra 8, 9 |
+| **Bir şey bozuk görünüyor** | [references/hatalar.md](references/hatalar.md): belirti → neden → çözüm |
+
+Her durumda önce `ArtSource/RealCars/ARABA_MODELI_TEKNIK.md`: node adları, malzeme adları, lambalar, ölçüler. Ad tutmazsa oyun parçayı
+tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.md](references/ornek-s13.md). Oradaki ölçüler **o arabanındır**;
+yöntemi al, sayıyı alma.
+
+**Dosyalar** (`ArtSource/RealCars/`)
+
+| Dosya | İçinde |
+|---|---|
+| `cargrid.py` | Ortak kurucu: eğriler (`Spline`, `Mono`, `Outline`), kabuk (`Skin`: panel, açıklık, cam, far kesme), `Part`, malzemeler, denetim, doku, kaydetme |
+| `carfit.py` | Yuvaya oturan birimler: yuvarlak açıklık, fitil, cam, muhafaza |
+| `caratlas.py` | Arabanın tek dokusu: düz renk kareleri ve çizilmiş karolar |
+| `carparts.py`, `carwheels.py` | Koltuk, direksiyon, silecek, ayna, egzoz, motor; teker ve jant |
+| `cartuning.py` | Modifiye parçaları: her araba için |
+| `new_car.py` | Yeni arabayı çalışan bir iskeletle başlatır |
+| `<ad>_shell.py`, `gen_<ad>.py`, `gen_<ad>_parts.py` | Arabanın kendisi: ölçüler; bölgeler, lambalar, iç; parçalar |
+
+Ortak modüle bir arabanın ölçüsünü yazma; ikinci arabada da gereken bir şeyi ise arabanın dosyasında bırakma, ortak modüle taşı. Ortak
+modülü değiştirince onu kullanan **bütün** arabaları yeniden üretip karşılaştır.
 
 ## Değişmez kurallar
 - Marka, logo, rozet, gerçek model adı modele ve oyun metnine girmez. Oyundaki ad uydurma olur (Boksör, Kama, Yanlama).
@@ -25,37 +47,57 @@ kullanıcının oyunda bulduğu hatalardan çıktı; hepsinin bir sebebi var.
 
 ### 1. Referans
 Dört görünüşlü ölçülü çizim bul, fabrika ölçülerini yaz (uzunluk, genişlik, yükseklik, dingil arası, iz genişliği), birkaç gerçek
-fotoğrafla derz yerlerini doğrula. Çizimi silüetin altına koyup **üst üste karşılaştır**; tavan ve cam eğrisi gözle tutmaz.
-Emin olmadığın bir ayrıntıyı uydurma, fotoğrafta bak.
+fotoğrafla derz yerlerini doğrula. Emin olmadığın bir ayrıntıyı uydurma, fotoğrafta bak. Yaz: kaç kapı, kaç yan cam, farlar ve stoplar
+kaç birim, hangi derz nerede başlayıp bitiyor, o arabayı uzaktan tanıtan üç şey ne.
 
-### 2. Dış kabuk (`s13_shell.py`)
-- Tek bir dörtgen ızgara. **Izgaranın çizgileri arabanın kendi parça çizgileridir**: kaput kenarı, far, tampon, kapı, cam, çamurluk.
-  Parça böylece kenar döngüsünden ayrılır; sonradan boolean kesip yamama, topoloji ve yansıma bozulur.
-- Üç yama yeter: çevre (eteğin altından bele kadar), üst (kaput-cam-tavan-bagaj), yan camlar.
-- Üstten görünüşte panel eğrileri **tek yönde** dönmeli. Gövde hattından içeri pay vererek kurulan paneli ayrıca sayıyla denetle:
-  5 mm'lik bir çukur bile parlak boyada göçük gibi okunur (S13'ün stop paneli böyleydi).
+### 2. Başlat ve ölçüleri gir (`<ad>_shell.py`)
+```
+python3 ArtSource/RealCars/new_car.py <ad>
+```
+İlk dakikadan üretilen bir iskelet yazar (içi henüz örnek arabanın ölçüleri). Tabloları sırayla yeni arabanınkiyle değiştir, **her
+adımda üret ve çizimin üstüne koyup karşılaştır**:
+1. Dingiller, teker ve teker yuvası (`AXF`, `AXR`, `WR`, `ZC`, `RA`)
+2. Üstten görünüş (`_O`), sonra bel / kaput / bagaj kenarı (`_ex`, `_ez`, `NOSE_*`, `TAIL_*`)
+3. Sütunlar (`COLS`): **arabanın kendi parça çizgileri**. Dört kapılıda ikinci kapının sütunları eklenir, az parçalı burunda far sütunu
+   çıkar; `CI` adları `gen_<ad>.py`'de bölgeleri belirler
+4. Satırlar (`ROWZ` yükseklik, `ROWA` içeri pay): etek, tampon, şerit, far altı, far üstü
+5. Kaput, tavan, bagaj yükseklikleri ve tavan kenarı. Tavan ve cam eğrisi gözle tutmaz, çizimle üst üste koy
 
-### 3. Parçalara bölme
+Kurallar:
+- Tek dörtgen ızgara, üç yama: çevre (eteğin altından bele), üst (kaput-cam-tavan-bagaj), yan camlar. Parça kenar döngüsünden ayrılır;
+  sonradan boolean kesip yamama, topoloji ve yansıma bozulur.
+- Üstten görünüşte panel eğrileri **tek yönde** dönmeli; gövde hattından içeri pay vererek kurulan paneli ayrıca sayıyla denetle. 5 mm'lik
+  bir çukur bile parlak boyada göçük gibi okunur.
+- Cam, far ve derzler tablolardan izler; ama iç parçalar (motor bölmesi, radyatör, bagaj kutusu, koltuk, ayna, egzoz) `gen_<ad>.py`'de
+  **düz sayılarla** durur. Boy ya da dingil arası değişince onları elden geçir.
+
+### 3. Parçalara bölme (`gen_<ad>.py`)
+- `zone()` her hücrenin hangi panele ait olduğunu söyler; `skin.skin_part` paneli, `with skin.holes(...)` açıklıklı paneli keser,
+  `skin.recess` gömük yüzeyi kurar.
 - Kopan parçalar `body_panel_*`, altlarındaki iç kısım `body_inner_front` / `body_inner_rear`. İç kısım parça kopana kadar çizilmez,
   o yüzden sade kalır: radyatör, fan, motor kapağı **doku**dur.
+- Sonradan değişebilsin istenen her şey (egzoz ucu, spoyler, ızgara) **ayrı node** olsun.
 - Derz 7 mm. 4 mm'lik derz oyunda kesik kesik noktalara dönüşür. Derzin arkası dolu olsun; açıksa gökyüzü görünür.
 - Panel, kendi normallerini değil **bütün kabuğun normallerini** taşır; yansıma derzin üstünden kesilmeden geçer.
 
-### 4. Lamba, cam, fitil (`s13_fit.py`)
+### 4. Lamba, cam, fitil
 Her biri ayrı birimdir ve gövdedeki yuvaya oturur: yuvarlatılmış açıklık → fitil → cam. Gövde yüzeyine boyanmış lamba olmaz.
-- Yanan kabuk (`LampRig`) **camın kendi ağından** üretilir, 3 mm dışarıda. Farklı bölünürse cam üçgen üçgen deler.
+Hazırı: `skin.window` (cam), `skin.lamp_unit` (mercekli far), biçimi farklı olan için `skin.seat` ve `carfit.Seat` adımları.
+- Yanan kabuk (`LampRig`) **camın kendi ağından** üretilir, 3 mm dışarıda (`glow`). Farklı bölünürse cam üçgen üçgen deler.
 - Modeldeki **her** lamba camının yanan karşılığı vardır; çamurluktaki yan sinyal `TurnSide_L/R`.
 - Stop ve far grubunun arkasına koyu bir taban koy; fitil aralığından arkası görünmesin.
 - Stop gövdenin köşesini en çok 8-10 cm dönsün; fazlası yukarıdan bakınca yamuk görünür.
 
 ### 5. Hafifletme (game-ready)
-Hedef: araba başına **45-60 bin üçgen**, en çok 10 malzeme, 1 doku (1024). S13: 43.037 üçgen, 10 malzeme, 79 ayrı çizim.
-- Boyasız opak her şey tek malzemede toplanır: `Trim_Atlas` (`s13_atlas.py`). Düz renkler atlasta birer karedir.
+Hedef: araba başına **45-60 bin üçgen**, en çok 10 malzeme, 1 doku (1024). Günlükteki `GAME total` satırı
+sayar, aşınca `BUDGET OVER` yazar.
+- Boyasız opak her şey tek malzemede toplanır: `Trim_Atlas` (`caratlas.py`). Düz renkler atlasta birer karedir.
+- Far içi, stop, ızgara karosu her arabada başkadır: `Atlas`'tan türet, yalnız o karonun çizimini (`_tail`, `_lamp`...) değiştir.
 - Dokuya bırak: petek, fan, ızgara dilimi, lastik dişi, far içi oluk, stop bölmesi ve prizması, gösterge, delikli fren diski,
   intercooler. Silüeti değiştiren şey geometri kalır. Düz tek renkli duran her yüzeye "burası doku ister mi" diye bak.
 - Doku yalnız renktir (gölgelendirici normal haritası okumaz): ışık ve gölgeyi **boyayarak** ver. Deliğin içi koyu, telin alt kenarı
   açık, derin yer köşede daha koyu olsun.
-- Arkası görünmesi gereken delikli yüzey (petek) boyanmaz, **gerçekten delinir**: `LampMesh` (modifiye.md). Göz 1,7 cm.
+- Arkası görünmesi gereken delikli yüzey (petek) boyanmaz, **gerçekten delinir**: `LampMesh` (modifiye.md). Göz 1,7 cm iyi okunuyor.
 - Atlasın `.png.meta` ayarı: aniso 8, mip bias -0.5, yüksek kaliteli sıkıştırma; alfa varsa `mipMapsPreserveCoverage` açık, yoksa petek
   uzakta kaybolur.
 - Ayrı kalması gerekenler: `CarPaint` (oyun boyar), `Glass*` (çatlar), `Tire` / `Rim*` / `BrakeDisc` (garaj değiştirir),
@@ -69,7 +111,7 @@ Hedef: araba başına **45-60 bin üçgen**, en çok 10 malzeme, 1 doku (1024). 
 blender -b --python ArtSource/RealCars/gen_<araba>.py -- ArtSource/RealCars/<ad>.blend      # günlükte "CHECK OK" ara
 blender -b ArtSource/RealCars/<ad>.blend --python ArtSource/RealCars/export_realcar.py -- <ad> <tam yol>/Assets/_Game/Art/RealCars/<ad>/<ad>.fbx
 ```
-Betik `.blend`'in yanına `<ad>.png` (atlas) yazarsa onu da FBX'in yanına taşı. `build_all.sh <ad>` ikisini birden yapar ama bash 4
+`new_car.py`'nin yazdığı satırla arabayı `build_all.sh`'ye ekle. Betik `.blend`'in yanına `<ad>.png` (atlas) yazarsa onu da FBX'in yanına taşı. `build_all.sh <ad>` ikisini birden yapar ama bash 4
 ister (Mac'in kendi bash'i 3.2'dir; `brew install bash` ya da yukarıdaki iki komut). Blender yolu: Mac'te
 `/Applications/Blender.app/Contents/MacOS/Blender`, başka yerde `BLENDER=` değişkeni.
 
@@ -114,3 +156,7 @@ görün. Kare ve ara çıktıları commit'leme. Bu projede push doğrudan `origi
 ## Revizyon yaparken
 Kullanıcının oyundan attığı fotoğrafı büyüt, **önce aynı hatayı kendi karelerinde üret**, sonra düzelt. Üretemiyorsan sebebini
 bulmamışsın demektir. Sonra öncesi ve sonrasını yan yana göster. Aynı fotoğrafta başka bir kusur görürsen onu da söyle.
+
+## Yeni bir şey öğrenince
+Her arabada geçerli bir kural buraya ya da hatalar.md'ye, parça bilgisi modifiye.md'ye, yalnız bir arabayı ilgilendiren sayı ve karar
+`references/ornek-<araba>.md`'ye yazılır. Beğeni (kaba, ince, keskin) kural değildir.

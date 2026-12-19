@@ -9,8 +9,8 @@ off along edge loops and nothing is cut. Three patches share their border points
   side    the side windows between the belt and the roof's edge
 """
 import math
-import numpy as np
 from mathutils import Vector
+from cargrid import Mono, Outline, Spline, lerp, sm
 
 AXF, AXR = -1.289, 1.186
 WR = 0.310                      # tyre radius
@@ -18,100 +18,12 @@ ZC, RA = 0.318, 0.372           # wheel arch: centre height, radius
 HALF = 0.845
 
 
-def sm(t):
-    t = max(0.0, min(1.0, t))
-    return t * t * (3 - 2 * t)
-
-
-def lerp(a, b, t):
-    return a + (b - a) * t
-
-
-class Spline:
-    """Natural cubic through (x, y...) points (x rising)."""
-
-    def __init__(self, x, y):
-        self.x = np.array(x, float)
-        y = np.array(y, float)
-        self.y = y if y.ndim > 1 else y[:, None]
-        n = len(self.x)
-        h = np.diff(self.x)
-        A = np.eye(n)
-        r = np.zeros_like(self.y)
-        for i in range(1, n - 1):
-            A[i, i - 1], A[i, i], A[i, i + 1] = h[i - 1], 2 * (h[i - 1] + h[i]), h[i]
-            r[i] = 6 * ((self.y[i + 1] - self.y[i]) / h[i] - (self.y[i] - self.y[i - 1]) / h[i - 1])
-        self.m = np.linalg.solve(A, r)
-        self.h = h
-
-    def __call__(self, t):
-        i = int(np.clip(np.searchsorted(self.x, t) - 1, 0, len(self.h) - 1))
-        h = self.h[i]
-        a, b = (self.x[i + 1] - t) / h, (t - self.x[i]) / h
-        v = a * self.y[i] + b * self.y[i + 1] + ((a ** 3 - a) * self.m[i] + (b ** 3 - b) * self.m[i + 1]) * h * h / 6
-        return v if len(v) > 1 else float(v[0])
-
-
-class Mono:
-    """Monotone cubic (no overshoot) through (x, y) points."""
-
-    def __init__(self, pts):
-        self.x = [p[0] for p in pts]
-        self.y = [p[1] for p in pts]
-        n = len(pts)
-        d = [(self.y[i + 1] - self.y[i]) / (self.x[i + 1] - self.x[i]) for i in range(n - 1)]
-        m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) for i in range(1, n - 1)] + [d[-1]]
-        self.m = m
-
-    def __call__(self, t):
-        x, y, m = self.x, self.y, self.m
-        t = max(x[0], min(x[-1], t))
-        i = 0
-        while i < len(x) - 2 and t > x[i + 1]:
-            i += 1
-        h = x[i + 1] - x[i]
-        s = (t - x[i]) / h
-        return ((1 + 2 * s) * (1 - s) ** 2 * y[i] + s * (1 - s) ** 2 * h * m[i] + s * s * (3 - 2 * s) * y[i + 1] + s * s * (s - 1) * h * m[i + 1])
-
-
 # ---- plan outline at the bumpers / the widest line ---------------------------------------------------------------------
 _O = [(0, -2.235), (.14, -2.2325), (.276, -2.225), (.476, -2.199), (.600, -2.168), (.675, -2.132), (.722, -2.083), (.752, -2.012),
       (.777, -1.925), (.803, -1.82), (.827, -1.68), (.840, -1.52), (.845, -1.32), (.845, -.9), (.843, -.3), (.844, .3), (.8455, .8), (.845, 1.1),
       (.838, 1.4), (.825, 1.65), (.812, 1.85), (.799, 1.99), (.782, 2.085), (.748, 2.150), (.685, 2.189), (.55, 2.209), (.3, 2.228), (0, 2.235)]
-_s = [0.0]
-for a, b in zip(_O, _O[1:]):
-    _s.append(_s[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
-_sp = Spline(_s, _O)
-SMAX = _s[-1]
-_S = np.linspace(0, SMAX, 3001)
-_P = np.array([_sp(s) for s in _S])
-
-
-def outline(s):
-    """(x, y, outward nx, ny) of the plan outline at arc length s."""
-    p = _sp(s)
-    e = 1e-3
-    q0, q1 = _sp(max(0, s - e)), _sp(min(SMAX, s + e))
-    t = q1 - q0
-    t = t / np.linalg.norm(t)
-    if s < 1e-6 or s > SMAX - 1e-6:
-        t = np.array([1.0, 0.0]) if s < 1 else np.array([-1.0, 0.0])
-    return p[0], p[1], t[1], -t[0]
-
-
-def s_y(y):
-    k = (_S > 0.75) & (_S < SMAX - 0.70)
-    return float(np.interp(y, _P[k, 1], _S[k]))
-
-
-def s_nose(x):
-    k = _S < 0.80
-    return float(np.interp(x, _P[k, 0], _S[k]))
-
-
-def s_tail(x):
-    k = _S > SMAX - 0.78
-    return float(np.interp(-x, -_P[k, 0], _S[k]))
+_plan = Outline(_O)
+SMAX, outline, s_y, s_nose, s_tail = _plan.max, _plan.at, _plan.s_y, _plan.s_nose, _plan.s_tail
 
 
 # ---- columns of the ring: name, s on the lower rows (a number or f(z)), where it meets the last row, segments to the next ---
