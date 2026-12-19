@@ -22,6 +22,7 @@ from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
 
+
 NAME = "mercedes-w124"
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else None
 
@@ -222,12 +223,13 @@ BED = -0.003
 Z_L0, Z_L1 = 0.618, 0.788
 ZLC = 0.5 * (Z_L0 + Z_L1)
 HL = cl.Unit(side, sk.rrect(0.318, Z_L0, 0.672, Z_L1, 0.012), depth=0.080, base=BED, seat=0.004, crown=0.0015, margin=0.010,
-             flutes=dict(dir="v", pitch=0.017, amp=0.0022), gap=0.004, gasket=0.006, wall="LampSilver", name=NAME + " head")
+             flutes=dict(dir="v", pitch=0.017, amp=0.0022), gap=0.004, gasket=0.006, wall="LampSilver", name=NAME + " head",
+             panel="body_panel_headlamp_{s}")
 HL.reflector(0.552, ZLC, w=0.178, h=0.132, depth=0.054, bulb=0.012)
 HL.reflector(0.388, ZLC, w=0.096, depth=0.038, flange=0.005, bulb=0.009)
 TURN = cl.Unit(side, sk.rrect(0.684, Z_L0, 0.892, Z_L1, 0.012), depth=0.026, base=BED, seat=0.004, crown=0.0015, margin=0.008,
                flutes=dict(dir="h", pitch=0.017, amp=0.0026), gap=0.004, lens="LensAmber", lens_tag="TurnFront", step=0.020, edge=0.016,
-               name=NAME + " turn")
+               name=NAME + " turn", panel="body_panel_headlamp_{s}")
 
 # tail lamps: three ribbed bands, the inner edge leaning out toward the top (the lid is narrower at its foot)
 TAIL_LVL = -0.002
@@ -259,6 +261,55 @@ def handle_z(y):
 
 
 Z_GT = sh.z_top(0.0) - 0.006  # the grille shell's upper edge
+RG = RA + 0.032             # the bumpers' cut round the wheel arches, between the arch's lip and the rubbing strips' ends
+
+
+def arch_meet(uc, z_of, a, rear):
+    """Where the bumper's top line z_of(u) meets the cut round the arch at uc: the angle (degrees)."""
+    for _ in range(12):
+        s_ = math.degrees(math.asin(clamp((z_of(uc + RG * math.cos(math.radians(a))) - WR) / RG, -1.0, 1.0)))
+        a = s_ if rear else 180.0 - s_
+    return a
+
+
+def bumper_front_path():
+    """The front bumper's cut: along the step over the plank line (row 6) from the nose to the arch, round it down."""
+    z6 = side.zf[6]
+    a0 = arch_meet(uAF, z6, 150.0, False)
+    u0 = uAF + RG * math.cos(math.radians(a0))
+    edge = [(-0.10, z6(0.0))] + [(u, z6(u)) for u in sh.us if u < u0 - 0.004]
+    return edge + [(uAF + RG * math.cos(math.radians(a)), WR + RG * math.sin(math.radians(a))) for a in np.linspace(a0, 215.0, 16)]
+
+
+def bumper_rear_path():
+    z6 = side.zf[6]
+    a0 = arch_meet(uAR, z6, 30.0, True)
+    u0 = uAR + RG * math.cos(math.radians(a0))
+    edge = [(U + 0.10, z6(U))] + [(u, z6(u)) for u in reversed(sh.us) if u > u0 + 0.004]
+    return edge + [(uAR + RG * math.cos(math.radians(a)), WR + RG * math.sin(math.radians(a))) for a in np.linspace(a0, -35.0, 16)]
+
+
+def arch_groove(path):
+    """The part of a bumper's cut that runs round the arch (the top runs along the plank's step, already a crease)."""
+    k = next(i for i, p in enumerate(path) if abs(math.hypot(p[0] - (uAF if p[0] < U / 2 else uAR), p[1] - WR) - RG) < 1e-6)
+    return path[k:]
+
+
+def door_outline():
+    """The doors' common shut line (front and rear door, the rear one round the arch) in the side view (y, z)."""
+    RD = RA + 0.045
+    arc = [(AX + RD * math.cos(math.radians(a)), WR + RD * math.sin(math.radians(a))) for a in np.arange(177.0, 124.0, -3.0)]
+    top = [(y, belt_run(y)) for y in np.linspace(Y_DR, Y_DF, 25)]
+    return sk.round_poly([(Y_DF, Z_DOOR), (AX - RD, Z_DOOR)] + arc + [(Y_DR, arc[-1][1] + 0.060)] + top,
+                         [0.04, 0.03] + [0] * len(arc) + [0.05, 0.03] + [0] * (len(top) - 2) + [0.03], 3)
+
+
+def boot_side_path():
+    (a0, a1), _ = sh.cut_ends(0)
+    um = 0.5 * (a0[0] + a1[0])
+    lid = sk.round_poly([(um, 0.5 * (a0[1] + a1[1])), (um, 0.830), (U - A_T1 + 0.028, 0.830), (U - A_T0 + 0.032, 0.584), (U + 0.2, 0.584)],
+                        [0, 0.03, 0.025, 0.03, 0], 3, closed=False)
+    return [(p.x, p.y) for p in lid], (a0, a1), um
 
 
 def side_regions(left):
@@ -314,23 +365,16 @@ def side_regions(left):
         zh = handle_z(0.5 * (a + b))
         R.append(Region(SV(sk.rrect(a, zh - 0.028, b, zh + 0.028, 0.012)), level=-0.011, ramp=0.008, mat="Trim", ramp_mat="Trim", name="recess"))
     GR, GL = [], []
-    RD = RA + 0.045
-    arc = [(AX + RD * math.cos(math.radians(a)), WR + RD * math.sin(math.radians(a))) for a in np.arange(177.0, 124.0, -3.0)]
-    top = [(y, belt_run(y)) for y in np.linspace(Y_DR, Y_DF, 25)]
-    C = sk.round_poly([(Y_DF, Z_DOOR), (AX - RD, Z_DOOR)] + arc + [(Y_DR, arc[-1][1] + 0.060)] + top,
-                      [0.04, 0.03] + [0] * len(arc) + [0.05, 0.03] + [0] * (len(top) - 2) + [0.03], 3)
-    paths = [(SV(C), True), (SV([(YB, Z_DOOR), (YB, belt_run(YB))]), False)]
+    paths = [(SV(door_outline()), True), (SV([(YB, Z_DOOR), (YB, belt_run(YB))]), False), (arch_groove(bumper_front_path()), False),
+             (arch_groove(bumper_rear_path()), False)]
     if not left:
         paths.append((SV(sk.rrect(1.745, 0.690, 1.875, 0.815, 0.02)), True))
     for path, closed in paths:
         rg, ln = sk.groove(path, closed=closed)
         GR += rg
         GL += ln
-    (a0, a1), _ = sh.cut_ends(0)
-    um = 0.5 * (a0[0] + a1[0])
-    lid = sk.round_poly([(um, 0.5 * (a0[1] + a1[1])), (um, 0.830), (U - A_T1 + 0.028, 0.830), (U - A_T0 + 0.032, 0.584), (U + 0.2, 0.584)],
-                        [0, 0.03, 0.025, 0.03, 0], 3, closed=False)
-    rg, ln = sk.groove(lid, start=(a0, a1))
+    lid, ends, _ = boot_side_path()
+    rg, ln = sk.groove(lid, start=ends)
     return R + GR + rg, L + GL + ln
 
 
@@ -358,6 +402,39 @@ Y_HEAD = -0.470
 Y_REAR = 1.180
 
 
+def hood_path():
+    """The bonnet's shut line: from the border at the nose's corner along the wings, across before the screen (the
+    nose's face and its rounded edge stay with the body). Returns (left half's path, its border pair)."""
+    B, iA = sh.B, sh.us.index(sh.kinks[0])
+    edge = [tuple(p) for p in sk.offset_line(B[:iA + 1], -0.034) if p[1] > B[0][1] + 0.115 and p[1] < sh.ycr(0, p[0]) - 0.13]
+    i = min(range(iA), key=lambda i: abs(0.5 * (B[i][1] + B[i + 1][1]) - (edge[0][1] - 0.040)) + (0 if B[i][0] > edge[0][0] - 0.05 else 9))
+    b0, b1 = B[i], B[i + 1]
+    k = len(edge)
+    rear = [(x, sh.ycr(0, x) - 0.095) for x in np.linspace(edge[-1][0], 0.0, 8)]
+    path = sk.round_poly([(0.5 * (b0[0] + b1[0]), 0.5 * (b0[1] + b1[1]))] + edge + rear + [(-rear[-2][0], rear[-2][1])],
+                         [0.0, 0.02] + [0.0] * (k - 1) + [0.05] + [0.0] * 8, 4, closed=False)
+    return [(p.x, p.y) for p in path], (b0, b1)
+
+
+def hood_outline():
+    path, (b0, b1) = hood_path()
+    half = [(0.0, YF - 1.0), (b0[0] + 0.5, YF - 1.0), (b0[0] + 0.5, path[0][1])] + [p for p in path if p[0] >= 0.0]
+    return sym(half)
+
+
+def boot_top_path():
+    _, (b0, b1) = sh.cut_ends(0)
+    bm = (0.5 * (b0[0] + b1[0]), 0.5 * (b0[1] + b1[1]))
+    xf = 0.6
+    for _ in range(8):
+        xf = sh.xB(sh.ycr(1, xf) + 0.075) - 0.064
+    front = [(x, sh.ycr(1, x) + 0.075) for x in np.linspace(xf, 0.0, 8)]
+    wing = [(sh.xB(y) - 0.064, y) for y in np.linspace(bm[1] - 0.10, front[0][1] + 0.10, 5)]   # along the wing's edge, not straight to the corner
+    path = sk.round_poly([bm] + wing + front + [(-front[-2][0], front[-2][1])], [0] * (1 + len(wing)) + [0.06] + [0] * len(front), 4, closed=False)
+    print("LID from x %.3f y %.3f, forward along x %.3f..%.3f to y %.3f" % (bm[0], bm[1], wing[0][0], wing[-1][0], front[0][1]))
+    return [(p.x, p.y) for p in path], (b0, b1)
+
+
 def top_regions():
     R, L = [], []
     B, iA = sh.B, sh.us.index(sh.kinks[0])
@@ -369,11 +446,8 @@ def top_regions():
         for s in (1, -1):
             L.append(Line([(s * B[i][0], B[i][1])] + [(s * dome_x(y)[j], y) for y in ys], step=0.2))
     # bonnet: its shut lines run along the wings and across before the screen (the nose's face is the bonnet's own)
-    edge = [tuple(p) for p in sk.offset_line(B[:iA + 1], -0.034) if p[1] > B[0][1] + 0.115 and p[1] < sh.ycr(0, p[0]) - 0.13]
-    k = len(edge)
-    rear = [(x, sh.ycr(0, x) - 0.095) for x in np.linspace(edge[-1][0], 0.0, 8)]
-    hood = sk.round_poly(edge + rear + [(-rear[-2][0], rear[-2][1])], [0.0] * k + [0.05] + [0.0] * 8, 4, closed=False)
-    rg, ln = sk.groove(hood)
+    hood, ends = hood_path()
+    rg, ln = sk.groove(hood, start=ends)
     R += rg
     L += ln
     xc = B[iA][0] - 0.06
@@ -389,16 +463,8 @@ def top_regions():
     rg, ln = sk.gap(sun, [sun], width=0.007, depth=0.005)
     R += rg
     L += ln
-    _, (b0, b1) = sh.cut_ends(0)
-    bm = (0.5 * (b0[0] + b1[0]), 0.5 * (b0[1] + b1[1]))
-    xf = 0.6
-    for _ in range(8):
-        xf = sh.xB(sh.ycr(1, xf) + 0.075) - 0.064
-    front = [(x, sh.ycr(1, x) + 0.075) for x in np.linspace(xf, 0.0, 8)]
-    wing = [(sh.xB(y) - 0.064, y) for y in np.linspace(bm[1] - 0.10, front[0][1] + 0.10, 5)]   # along the wing's edge, not straight to the corner
-    path = sk.round_poly([bm] + wing + front + [(-front[-2][0], front[-2][1])], [0] * (1 + len(wing)) + [0.06] + [0] * len(front), 4, closed=False)
-    print("LID from x %.3f y %.3f, forward along x %.3f..%.3f to y %.3f" % (bm[0], bm[1], wing[0][0], wing[-1][0], front[0][1]))
-    rg, ln = sk.groove(path, start=(b0, b1))
+    path, ends = boot_top_path()
+    rg, ln = sk.groove(path, start=ends)
     bnd = sk.as_poly(sh.bnd_top)
     for r in R + rg:  # must stay in the top patch, border shared
         P = np.array([p for p in r.out if p[0] > 1e-4])
@@ -408,16 +474,38 @@ def top_regions():
     return R + rg, L + ln
 
 
+def closed_below(path, z=-1.0):
+    """A cut path that runs off the patch's lower edge, closed under it: the outline of what lies below / inside."""
+    return list(path) + [(path[-1][0], z), (path[0][0], z)]
+
+
+Y_BAY0, Y_BAY1 = -1.98, Y_COWL - 0.10      # the engine bay's floor along the car (behind the lamps .. the bulkhead)
+Z_BAY = 0.40
+_bp, _be, UM_LID = boot_side_path()
+_tp, _te = boot_top_path()
+_door = SV(door_outline())
+PANELS = [
+    sk.Panel("grille", tags=("shell", "grille"), cavity=0.05),
+    sk.Panel("door", side=sk.clip_poly(_door, 0, uy(YB)), per_side=True, cavity=0.03, limit=40.0),
+    sk.Panel("rdoor", side=sk.clip_poly(_door, 0, uy(YB), keep_below=False), per_side=True, cavity=0.03, limit=40.0),
+    sk.Panel("bumper_front", side=closed_below(bumper_front_path())),
+    sk.Panel("bumper_rear", side=closed_below(bumper_rear_path())),
+    sk.Panel("bonnet", top=hood_outline(), cavity=sk.Tub(Z_BAY, 0.50, Y_BAY0, Y_BAY1, wall="EngineBay", ledge="y")),
+    sk.Panel("boot", side=_bp + [(U + 0.2, 3.0), (UM_LID, 3.0)], top=_tp + [(-0.3, 4.0), (_tp[0][0], 4.0)],
+             seam=(UM_LID, U + 1.0), cavity=sk.Tub(0.42, 0.60, 1.86, 2.40, wall="BootLiner")),
+]
 root = cp.empty(NAME)
-skin, T = sh.build(side_regions, top_regions)
+skin, T = sh.build(side_regions, top_regions, PANELS)
+HL.cavity(skin)
+TURN.cavity(skin)
 rig = cp.lamp_rig(root, {})
 LAMPS = cl.build([HL, TURN], rig)
 TAIL_OBJS = tc.build(TAILS, rig)
 it = Geo()
 sh.lining(it, lambda y: BELT(y) - 0.030, Y_COWL - 0.12, Y_BACK + 0.10)
-PANES = [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"), ("glass_a", "L", "body_glass_L1"),
-         ("glass_b", "L", "body_glass_L2"), ("glass_c", "L", "body_glass_L3"), ("glass_a", "R", "body_glass_R1"),
-         ("glass_b", "R", "body_glass_R2"), ("glass_c", "R", "body_glass_R3")]
+PANES = [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear")] + [
+    (tag, s_, "body_panel_%s_%s_glass%s" % (door, s_, n)) for s_ in "LR" for tag, door, n in (("glass_a", "door", ""), ("glass_b", "rdoor", ""),
+                                                                                           ("glass_c", "rdoor", "2"))]
 
 
 def reveals(thickness=0.022):
@@ -439,7 +527,8 @@ reveals()
 body, panes = sh.finish(root, PANES)
 cl.attach(LAMPS, body)
 tc.attach(TAIL_OBJS, body)
-SG = cp.Surf(body, *panes)
+SG = cp.Surf(body, *panes, *sh.panel_objs.values())
+PO = sh.panel_objs
 
 
 def across(pts):
@@ -447,25 +536,35 @@ def across(pts):
     return [Vector((-p.x, p.y, p.z)) for p in reversed(pts[1:])] + list(pts)
 
 
-d = Geo()
+gb = Geo()
 # grille: fine level slats and an upright bar in the dark core
 SLAT = [(-0.005, -0.003), (0.005, -0.003), (0.005, 0.003), (-0.005, 0.003)]
 Z_G0, Z_G1 = 0.592, Z_GT - 0.029
 for z in np.linspace(Z_G0 + 0.016, Z_G1 - 0.016, 8):
-    d.sweep(across([side.P(u, z, -0.013) for u in (0.0, 0.085, 0.170, UG0 - 0.027)]), SLAT, "ChromeDark", up=(0, 0, 1))
-d.bar(side.P(0.0, Z_G0, -0.008), side.P(0.0, Z_G1, -0.008), 0.016, 0.016, "Chrome", (0, -1, 0), 0.003)
+    gb.sweep(across([side.P(u, z, -0.013) for u in (0.0, 0.085, 0.170, UG0 - 0.027)]), SLAT, "ChromeDark", up=(0, 0, 1))
+gb.bar(side.P(0.0, Z_G0, -0.008), side.P(0.0, Z_G1, -0.008), 0.016, 0.016, "Chrome", (0, -1, 0), 0.003)
+cp.merge_into(PO["body_panel_grille"], gb)
+gb.bm.free()
+gb = Geo()
 for z in (0.258, 0.279):
-    d.sweep(across([side.P(u, z, -0.012) for u in (0.0, 0.23, 0.455)]), SLAT, "Cladding", up=(0, 0, 1))
+    gb.sweep(across([side.P(u, z, -0.012) for u in (0.0, 0.23, 0.455)]), SLAT, "Cladding", up=(0, 0, 1))
+cp.merge_into(PO["body_panel_bumper_front"], gb)
+gb.bm.free()
+d = Geo()
 for x in X_PIPES:
     cp.exhaust_tip(d, (x, Y_PIPE, Z_PIPE), r=0.027, length=0.20)
-Lg = Geo()
 GRIP = [(p.x, p.y) for p in sk.round_poly([(-0.006, -0.012), (0.006, -0.012), (0.006, 0.012), (-0.006, 0.012)], 0.004, 2)]
-for a, b in HANDLES:
+for (a, b), door in zip(HANDLES, ("door", "rdoor")):      # each door's handle goes with it
+    hg = Geo()
     zh = handle_z(0.5 * (a + b))
     ys = [a + 0.010, a + 0.030] + list(np.linspace(a + 0.045, b - 0.045, 4)) + [b - 0.030, b - 0.010]
     lf = [-0.008, 0.008] + [0.012] * 4 + [0.008, -0.008]
-    fs = Lg.sweep([side.P(uy(y), zh, l) for y, l in zip(ys, lf)], GRIP, "Chrome", up=(0, 0, 1))
-    Lg.shade(50, fs)
+    fs = hg.sweep([side.P(uy(y), zh, l) for y, l in zip(ys, lf)], GRIP, "Chrome", up=(0, 0, 1))
+    hg.shade(50, fs)
+    cp.merge_into(PO["body_panel_%s_L" % door], hg)
+    cp.merge_into(PO["body_panel_%s_R" % door], hg, mirror=True)
+    hg.bm.free()
+Mg = Geo()
 mg = Geo()
 zb_ = BELT(Y_MIR)
 x0, x1, y0, y1, z0, z1 = X_MIRROR - 0.125, X_MIRROR, Y_MIR - 0.052, Y_MIR + 0.046, zb_ + 0.034, zb_ + 0.140
@@ -480,21 +579,30 @@ dx = X_MIRROR - max(v.co.x for v in mg.bm.verts)
 for v in mg.bm.verts:
     v.co.x += dx
 mg.shade(50)
-Lg.stamp(mg)
+Mg.stamp(mg)
 mg.bm.free()
-Lg.poly([(x0 + dx + 0.020, y1 + 0.003, z0 + 0.018), (x1 - 0.018, y1 + 0.003, z0 + 0.018), (x1 - 0.018, y1 + 0.003, z1 - 0.018), (x0 + dx + 0.020, y1 + 0.003, z1 - 0.018)],
+Mg.poly([(x0 + dx + 0.020, y1 + 0.003, z0 + 0.018), (x1 - 0.018, y1 + 0.003, z0 + 0.018), (x1 - 0.018, y1 + 0.003, z1 - 0.018), (x0 + dx + 0.020, y1 + 0.003, z1 - 0.018)],
         "Mirror", (0, 1, 0))
 xs_ = side.P(uy(Y_MIR), zb_ + 0.078).x - 0.006
-Lg.rbox((xs_, Y_MIR - 0.044, zb_ + 0.004), (X_MIRROR - 0.075, Y_MIR + 0.036, zb_ + 0.080), "Trim", 0.014, 2)
+Mg.rbox((xs_, Y_MIR - 0.044, zb_ + 0.004), (X_MIRROR - 0.075, Y_MIR + 0.036, zb_ + 0.080), "Trim", 0.014, 2)
+cp.side_pair(Mg, "body_panel_mirror", body)
 print("MIRROR y %.3f, body x %.3f at the belt, foot from x %.3f, head x %.3f..%.3f z %.3f..%.3f" % (Y_MIR, side.P(uy(Y_MIR), zb_).x, xs_, x0 + dx, x1, z0, z1))
-d.both(Lg)
-Lg.bm.free()
 cp.wiper(d, SG, (0.02, Y_COWL + 0.045), (-0.33, Y_COWL + 0.100), blade=0.62)
 ax_, ay_ = 0.770, 2.020
 az_ = SG.z(ax_, ay_)
 LEAN = (0.0, 0.30)
 cp.antenna(d, (ax_, ay_, az_), h=(Z_AERIAL - 0.001 - az_) * math.sqrt(1.0 + LEAN[0] ** 2 + LEAN[1] ** 2), lean=LEAN)
 d.to_object("body_details", body)
+
+# under the bonnet: a longitudinal inline six leaning to the right, its radiator before it
+eg = Geo()
+xe, ye0, ye1 = 0.33, Y_BAY0 + 0.10, Y_BAY1 - 0.06
+ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 7)) - 0.012 - 0.040
+cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="inline", n=6, along_y=True, slant=-20.0, front=-1, intake="box", cover="silver", radiator=(0.20, ye0 + 0.05, ztop - 0.10))
+zr = min(t_low(x, Y_BAY0 - 0.02) for x in np.linspace(-0.44, 0.44, 5)) - 0.060
+eg.rbox((-0.44, Y_BAY0 - 0.05, Z_BAY + 0.02), (0.44, Y_BAY0, zr), "EngineMetal", 0.01, 1)
+eg.tube([(0.30, Y_BAY0, zr - 0.06), (0.30, Y_BAY0 + 0.06, zr - 0.08), (0.20, ye0 + 0.05, ztop - 0.10)], 0.022, "Hose", 6)
+eg.to_object("body_engine", body)
 
 X_WELL = 0.590
 XN = X_WELL - 0.012
@@ -625,4 +733,4 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=40, tyre=dict(grooves=4, groove_w=0.008, bu
                    dict(kind="lugs", n=5, r=0.062, a=af - 0.024, mat="RimShade", size=0.008, h=0.008, phase=54.0)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, -AX, AX)
 
-cp.finish(root, rig, NAME, OUT)
+cp.finish(root, rig, NAME, OUT, panels=cp.PANELS4)

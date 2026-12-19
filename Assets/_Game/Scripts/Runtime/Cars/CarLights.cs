@@ -358,6 +358,7 @@ namespace CarParty.Cars
         {
             rig = currentRig;
             brokenLamps.Clear();
+            goneLamps.Clear();
             lampHubs.Clear();
             if (!rig) return;
             Renderer Find(string name, bool optional = false)
@@ -417,6 +418,8 @@ namespace CarParty.Cars
         }
 
         readonly HashSet<Renderer> brokenLamps = new();
+        // shells of a headlamp unit that has come off the car (CarDamage.PieceLost): not drawn till the car is mended
+        readonly HashSet<Renderer> goneLamps = new();
         bool listening;
 
         // flicker from time and lamp only, breaks from replayed dents: identical on every machine
@@ -425,7 +428,7 @@ namespace CarParty.Cars
             if (!lamp) return false;
             if (!damage && !TryGetComponent(out damage)) return true;
             Listen();
-            if (brokenLamps.Contains(lamp)) return false;
+            if (brokenLamps.Contains(lamp) || goneLamps.Contains(lamp)) return false;
             var filter = lamp.GetComponent<MeshFilter>();
             Vector3 centre = filter && filter.sharedMesh ? lamp.transform.TransformPoint(filter.sharedMesh.bounds.center) : lamp.transform.position;
             float dent = damage.DentAt(centre);
@@ -471,7 +474,7 @@ namespace CarParty.Cars
             if (lamps == null) return;
             foreach (var lamp in lamps)
             {
-                if (!lamp || brokenLamps.Contains(lamp)) continue;
+                if (!lamp || brokenLamps.Contains(lamp) || goneLamps.Contains(lamp)) continue;
                 var filter = lamp.GetComponent<MeshFilter>();
                 Vector3 centre = filter && filter.sharedMesh ? lamp.transform.TransformPoint(filter.sharedMesh.bounds.center) : lamp.transform.position;
                 if ((centre - point).sqrMagnitude > LampBreakReach * LampBreakReach) continue;
@@ -551,10 +554,82 @@ namespace CarParty.Cars
             damage.Repaired += () =>
             {
                 brokenLamps.Clear();
+                goneLamps.Clear();
                 System.Array.Clear(importedBroken, 0, importedBroken.Length);
             };
             damage.HitTaken += OnHit;
+            damage.PieceLost += OnPieceLost;
             listening = true;
+        }
+
+        // a headlamp unit gone: that side's headlight and front indicator go with it. Any other piece of a split model takes
+        // the lamps it carries (a boot lid's tail lamps, a tailgate's third brake light): their shells lie a few mm off its lenses
+        void OnPieceLost(CarPiece piece, Vector3 fromMiddle)
+        {
+            if (piece is CarPiece.HeadlampLeft or CarPiece.HeadlampRight)
+            {
+                foreach (var lamps in new[] { headlights, frontSignals })
+                {
+                    if (lamps == null) continue;
+                    foreach (var lamp in lamps)
+                        if (lamp && SideOf(lamp) < 0f == fromMiddle.x < 0f) goneLamps.Add(lamp);
+                }
+                return;
+            }
+            var nodes = damage ? damage.PieceNodes(piece) : null;
+            if (nodes == null) return;
+            var near = PanelPoints(nodes);
+            if (near.Count == 0) return;
+            foreach (var lamps in new[] { headlights, frontSignals, rearBrake, rearSignal, reverseLights })
+            {
+                if (lamps == null) continue;
+                foreach (var lamp in lamps)
+                    if (lamp && !goneLamps.Contains(lamp) && OnPanel(lamp, near)) goneLamps.Add(lamp);
+            }
+        }
+
+        // m: a shell lies 4-5 mm off its lens; with the cells either side a point within about 3 cm counts, a lamp beside the panel does not
+        const float LampOnPanel = 0.015f;
+
+        // the panel's points in world space, hashed into cells of LampOnPanel
+        static HashSet<Vector3Int> PanelPoints(IReadOnlyList<Transform> nodes)
+        {
+            var cells = new HashSet<Vector3Int>();
+            foreach (var node in nodes)
+            {
+                if (!node) continue;
+                foreach (var filter in node.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    var mesh = filter.sharedMesh;
+                    if (!mesh || !mesh.isReadable) continue;
+                    var m = filter.transform.localToWorldMatrix;
+                    foreach (var v in mesh.vertices) cells.Add(Cell(m.MultiplyPoint3x4(v)));
+                }
+            }
+            return cells;
+        }
+
+        static Vector3Int Cell(Vector3 p) => Vector3Int.FloorToInt(p / LampOnPanel);
+
+        // most of the shell's points have a panel point within a cell or so of them
+        static bool OnPanel(Renderer lamp, HashSet<Vector3Int> near)
+        {
+            if (!lamp.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable) return false;
+            var m = lamp.transform.localToWorldMatrix;
+            var points = filter.sharedMesh.vertices;
+            int step = Mathf.Max(1, points.Length / 64), tested = 0, hits = 0;
+            for (int i = 0; i < points.Length; i += step)
+            {
+                var c = Cell(m.MultiplyPoint3x4(points[i]));
+                tested++;
+                bool hit = false;
+                for (int x = -1; x <= 1 && !hit; x++)
+                for (int y = -1; y <= 1 && !hit; y++)
+                for (int z = -1; z <= 1 && !hit; z++)
+                    hit = near.Contains(c + new Vector3Int(x, y, z));
+                if (hit) hits++;
+            }
+            return tested > 0 && hits * 2 > tested;
         }
 
         public int ImportedBrokenCount
@@ -594,6 +669,11 @@ namespace CarParty.Cars
         void Set(Renderer renderer, Color color, bool enabled, float intensity)
         {
             if (!renderer) return;
+            if (goneLamps.Contains(renderer))
+            {
+                renderer.enabled = false;
+                return;
+            }
             enabled &= Working(renderer);
             // a smashed lamp stays drawn, dark and cracked, for as long as the car is in the world
             bool broken = brokenLamps.Contains(renderer) && car.IsInWorld && renderer.sharedMaterial == lampMaterial;
@@ -620,6 +700,7 @@ namespace CarParty.Cars
             foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (!filter.sharedMesh || filter.transform.IsChildOf(rig) || filter.name.StartsWith(LensName)) continue;
+                if (filter.name.StartsWith(CarDamage.PanelPrefix, System.StringComparison.OrdinalIgnoreCase)) continue;
                 if (filter.name.StartsWith("body", System.StringComparison.OrdinalIgnoreCase)) { bodyMesh = filter; break; }
                 if (!bodyMesh || filter.sharedMesh.vertexCount > bodyMesh.sharedMesh.vertexCount) bodyMesh = filter;
             }

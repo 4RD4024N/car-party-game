@@ -36,6 +36,7 @@ namespace CarParty.Cars
             public float scale;
             public Bounds reach; // box of the stock vertices: a hit clear of it skips the part
             public bool borrowed; // fitted after Bind (garage kit): its mesh belongs to whoever made it
+            public bool gone; // a split panel lying in the road: hidden on the car, takes no dents till mended
         }
 
         /// <summary>The size of a hit on the body (see <see cref="ShapeOf"/>).</summary>
@@ -250,7 +251,8 @@ namespace CarParty.Cars
         {
             foreach (var g in glass)
             {
-                if (!g.renderer) continue;
+                // a door's window goes with the door
+                if (!g.renderer || !g.renderer.gameObject.activeInHierarchy) continue;
                 Vector3 worldCentre = transform.TransformPoint(g.localCentre);
                 float near = Mathf.Max(g.localExtents.x, Mathf.Max(g.localExtents.y, g.localExtents.z)) + 0.3f;
                 // distance to the pane's box, not its middle: one glass material often holds every window
@@ -515,7 +517,7 @@ namespace CarParty.Cars
             bool dented = false;
             foreach (var part in parts)
             {
-                if (!part.space) continue;
+                if (!part.space || part.gone) continue;
                 var space = part.space;
                 Vector3 local = space.InverseTransformPoint(point);
                 // skip parts the hit can't reach: no vertex is nearer than the part's box, stretch only widens by that factor
@@ -655,7 +657,7 @@ namespace CarParty.Cars
             if (!float.IsFinite(worldPoint.x + worldPoint.y + worldPoint.z) || !(radius > 0f) || !(amount > 0f)) return;
             foreach (var part in parts)
             {
-                if (!part.space) continue;
+                if (!part.space || part.gone) continue;
                 Vector3 local = part.space.InverseTransformPoint(worldPoint);
                 float far = radius / part.scale;
                 if (part.reach.SqrDistance(local) >= far * far) continue;

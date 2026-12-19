@@ -100,15 +100,40 @@ def knuckle(g, c, axis, length, r, mat="Bone", N=8):
     return g.lathe(prof, mat, c, axis, N)
 
 
+VEIN_TO = {"where": None, "geos": {}}      # where(point) -> a crash panel's name or None, and the Geos the parts on panels go to
+
+
 def vein(g, surf, view, pts, r=0.013, sx=1, mat="Vein", N=5, steps=4, taper=0.55):
-    """A vein crawling over the skin along the points of a flat view, half sunk, thinning toward its end."""
+    """A vein crawling over the skin along the points of a flat view, half sunk, thinning toward its end. Where it
+    crosses onto a crash panel (VEIN_TO) it is cut there, both ends sunk, the panel's piece in the panel's Geo."""
     P = [h for h in (skin(surf, view, p[0], p[1], sx) for p in crv(pts, steps)) if h is not None]
+    low = [h for h in P if view == 'top' and h[0].z < sh.top.z(h[0].x, h[0].y) - 0.05]     # fell past the skin into a bay
+    if low:
+        print("VEIN %d point(s) under the skin left out, first at (%.3f %.3f %.3f)" % ((len(low),) + tuple(low[0][0])))
+        P = [h for h in P if not any(h is q for q in low)]
     if len(P) < 3:
         return []
-    path = [p + n * (r * 0.30) for p, n in P]
-    path[0] = P[0][0] - P[0][1] * r
-    path[-1] = P[-1][0] - P[-1][1] * r
-    return g.tube(path, r, mat, N, scale=lambda i, t: (1.0 - taper * t,) * 2)
+    keys = [VEIN_TO["where"](p) if VEIN_TO["where"] else None for p, n in P]
+    runs = []
+    for i, k in enumerate(keys):
+        if runs and runs[-1][0] == k:
+            runs[-1][2] = i + 1
+        else:
+            runs.append([k, i, i + 1])
+    for i in range(len(runs) - 1, 0, -1):      # a run of fewer than 3 points joins the one before
+        if runs[i][2] - runs[i][1] < 3 or runs[i - 1][2] - runs[i - 1][1] < 3:
+            runs[i - 1][2] = runs[i][2]
+            del runs[i]
+    n, out = len(P), []
+    for k, a, b in runs:
+        Q = P[a:min(b + 1, n)]
+        path = [p + nr * (r * 0.30) for p, nr in Q]
+        path[0] = Q[0][0] - Q[0][1] * r
+        path[-1] = Q[-1][0] - Q[-1][1] * r
+        t0, t1 = a / (n - 1), (a + len(Q) - 1) / (n - 1)
+        tg = VEIN_TO["geos"].setdefault(k, Geo()) if k else g
+        out += tg.tube(path, r, mat, N, scale=lambda i, t, t0=t0, t1=t1: (1.0 - taper * (t0 + (t1 - t0) * t),) * 2)
+    return out
 
 
 def along(P, s):
@@ -332,6 +357,37 @@ def seam(R, L, path, closed=False):
     L += ln
 
 
+# crash panels' shut lines (flesh seams; cut along their middle). Side view (y, z) / tail (distance from its centre line, z)
+DOOR_PATH = [(-0.52, 0.25), (-0.52, 1.10), (0.40, 1.10), (0.40, 0.25)]          # the door: the old seams joined over the top
+GATE_PATH = [(-0.20, 1.14), (0.47, 1.14), (0.47, 0.60), (0.40, 0.555), (-0.20, 0.555)]       # the tailgate under the rear glass
+RG = 0.60           # the bumpers' cut round the torn wheel openings
+Z_FB, U_FB = 0.80, 0.722        # the front corners: under the flank's swellings, between the mouth's lip and the turn lamp
+Z_RB = 0.53                     # the rear bumper: the tail's lower band under the turn lamps
+
+
+def wheel_arc(uc, a0, a1, n=12):
+    return [(uc + RG * math.cos(math.radians(a)), WR + RG * math.sin(math.radians(a))) for a in np.linspace(a0, a1, n)]
+
+
+def bumper_front_path():
+    a0 = 180.0 - math.degrees(math.asin((Z_FB - WR) / RG))
+    u1 = uAF + RG * math.cos(math.radians(a0))
+    pts = [(U_FB, 0.25), (U_FB, Z_FB)] + [(u, Z_FB) for u in np.linspace(U_FB, u1, 8)[1:-1]]
+    pts = [(p.x, p.y) for p in sk.round_poly(pts, [0.0, 0.04] + [0.0] * (len(pts) - 2), 4, closed=False)]
+    return pts + wheel_arc(uAF, a0, 215.0)
+
+
+def bumper_rear_path():
+    a0 = math.degrees(math.asin((Z_RB - WR) / RG))
+    u1 = uAR + RG * math.cos(math.radians(a0))
+    pts = TP([(0.40, 0.555), (0.52, Z_RB)]) + [(u, Z_RB) for u in np.arange(U - 0.60, u1 + 0.04, -0.10)]
+    return pts + wheel_arc(uAR, a0, -35.0)
+
+
+def closed_below(path, z=-1.0):
+    return list(path) + [(path[-1][0], z), (path[0][0], z)]
+
+
 MW = 0.645
 
 
@@ -360,10 +416,10 @@ RAG_F, RAG_R = ragged(ARCH, 3), ragged(ARCH, 8)
 # flank swellings (side view): centre, radius, material, height, aspect, turn, boil
 FLANK = {True: [((-0.60, 0.72), 0.19, "Flesh", 0.016, 1.4, 12, 0.0), ((0.86, 0.80), 0.15, "FleshDark", 0.012, 1.2, -20, 0.014),
                 ((2.12, 0.74), 0.12, "Flesh", 0.014, 1.0, 0, 0.0), ((1.74, 1.42), 0.16, "FleshDark", 0.014, 1.3, -10, 0.0),
-                ((-2.12, 0.92), 0.080, "Flesh", 0.012, 1.9, 5, 0.0)],
+                ((-2.12, 0.92), 0.080, "Flesh", 0.012, 1.9, 5, 0.0)],     # (-2.12, 0.92) / (-2.14, 0.70): clear of the front corner's seam
          False: [((0.12, 0.80), 0.20, "Flesh", 0.016, 1.3, -15, 0.016), ((-0.76, 0.62), 0.12, "FleshDark", 0.012, 1.0, 0, 0.0),
                  ((2.14, 0.82), 0.12, "Flesh", 0.014, 1.0, 40, 0.0), ((0.98, 1.46), 0.17, "Flesh", 0.012, 1.4, 15, 0.020),
-                 ((-2.14, 0.72), 0.075, "Flesh", 0.012, 1.8, 10, 0.0)]}
+                 ((-2.14, 0.70), 0.075, "Flesh", 0.012, 1.8, 10, 0.0)]}
 # bonnet and roof (top view of each half)
 CROWN = {True: [((0.32, -1.95), 0.14, "Flesh", 0.030, 1.0, 0, 0.030), ((0.38, -1.24), 0.12, "Flesh", 0.022, 1.2, 30, 0.0),
                 ((0.31, 0.74), 0.16, "FleshDark", 0.030, 1.1, 0, 0.034), ((0.28, 1.62), 0.13, "Flesh", 0.024, 1.0, 0, 0.0),
@@ -445,9 +501,10 @@ def side_regions(left):
     g = [(p.x, p.y) for p in sk.round_poly([(-0.20, 1.245), (0.66, 1.245), (0.60, zw), (-0.20, zw)], [0, 0.04, 0.04, 0], 3)]
     R.append(Region(TP(sk.offset_poly(g, 0.022)), level=0.002, mat="Rust", step=0.06))
     R.append(Region(TP(g), level=-0.006, ramp=0.004, mat="Glass", ramp_mat="Rust", step=0.06, name="glass_rear"))
-    for y in (-0.52, 0.40):
-        seam(R, L, SV([(y, 0.43), (y, 1.10)]))
-    seam(R, L, TP([(0.47, 1.14), (0.47, 0.60), (0.40, 0.555), (-0.20, 0.555)]))
+    seam(R, L, SV(DOOR_PATH))
+    seam(R, L, TP(GATE_PATH))
+    seam(R, L, bumper_front_path())
+    seam(R, L, bumper_rear_path())
     return R, L
 
 
@@ -482,13 +539,23 @@ def top_regions():
     g = screen(lambda x: sh.ycr(0, x) + 0.065, lambda x: -0.385 + 0.05 * (x / 0.8) ** 2, lambda y: sh.xB(y) - 0.075)
     R.append(Region(sk.offset_poly(g, 0.024), level=0.002, mat="Rust", step=0.06))
     R.append(Region(g, level=-0.006, ramp=0.004, mat="Glass", ramp_mat="Rust", step=0.06, name="glass_front"))
-    seam(R, L, sym([(p.x, p.y) for p in sk.round_poly([(0.0, -2.20), (0.74, -2.20), (0.76, -1.05), (0.0, -1.05)], [0, 0.09, 0.09, 0], 3,
-                                                       closed=False)]), closed=True)
+    seam(R, L, BONNET, closed=True)
     return R, L
 
 
+BONNET = sym([(p.x, p.y) for p in sk.round_poly([(0.0, -2.20), (0.74, -2.20), (0.76, -1.05), (0.0, -1.05)], [0, 0.09, 0.09, 0], 3, closed=False)])
+Z_BAY = 0.66        # the engine bay's floor: above the throat behind the mouth
+PANELS = [
+    sk.Panel("headlamp", side=sk.offset_poly(EYE, 0.032), per_side=True, cavity=0.030, cavity_mat="FleshDark"),      # the eye with its socket; its hollow is dark flesh
+    sk.Panel("bumper_front", side=closed_below(bumper_front_path())),
+    sk.Panel("bumper_rear", side=closed_below(TP([(-0.20, 0.555)]) + bumper_rear_path())),
+    sk.Panel("boot", side=TP(GATE_PATH), cavity=None),        # its hold is built below (a box: the gate stands upright)
+    sk.Panel("door", side=SV([(-0.52, -1.0)] + DOOR_PATH[1:3] + [(0.40, -1.0)]), per_side=True, cavity=0.030),
+    sk.Panel("bonnet", top=BONNET, cavity=sk.Tub(Z_BAY, 0.55, -1.90, -1.15, wall="FleshDark", floor_mat="Throat")),
+]
+
 root = cp.empty(NAME)
-skin_, T = sh.build(side_regions, top_regions)
+skin_, T = sh.build(side_regions, top_regions, PANELS)
 lamps = {}
 for s in "LR":
     lamps["Headlight_" + s] = sh.tagged(s, "Headlight", "Headlight~")
@@ -498,7 +565,62 @@ for s in "LR":
 rig = cp.lamp_rig(root, lamps)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"),
                                ("glass_side", "L", "body_glass_L"), ("glass_side", "R", "body_glass_R")])
-S = cp.Surf(body, *panes)
+PO = sh.panel_objs
+S = cp.Surf(body, *panes, *PO.values())
+
+
+def in_poly(x, y, poly):
+    return bool(sk.pip(np.array([(x, y)]), sk.as_poly(poly))[0])
+
+
+def where(p):
+    """The crash panel a part at p sits on (bones, chains, staples, veins go with it), or None."""
+    if abs(p.x) > 0.55 and -0.535 <= p.y <= 0.415 and 0.25 < p.z < 1.11:
+        return "body_panel_door_" + ("L" if p.x > 0 else "R")
+    if p.z > 1.0 and in_poly(p.x, p.y, BONNET):
+        return "body_panel_bonnet"
+    if p.y > 1.9 and p.z < Z_RB:
+        return "body_panel_bumper_rear"
+    return None
+
+
+def split_geo(g, where):
+    """Moves every connected piece of a Geo whose middle where() puts on a panel into that panel's object."""
+    bm, seen, out = g.bm, set(), {}
+    for f in list(bm.faces):
+        if f in seen:
+            continue
+        comp, todo = [], [f]
+        seen.add(f)
+        while todo:
+            x = todo.pop()
+            comp.append(x)
+            for v in x.verts:
+                for y in v.link_faces:
+                    if y not in seen:
+                        seen.add(y)
+                        todo.append(y)
+        vs = list({v for x in comp for v in x.verts})
+        key = where(sum((v.co for v in vs), Vector()) / len(vs))
+        if key is None:
+            continue
+        t = out.setdefault(key, Geo())
+        vm = {v: t.bm.verts.new(v.co) for v in vs}
+        for x in comp:
+            t._face([vm[v] for v in x.verts], g.slots[x.material_index], x.smooth)
+            for e in x.edges:
+                if not e.smooth:
+                    ne = t.bm.edges.get((vm[e.verts[0]], vm[e.verts[1]]))
+                    if ne:
+                        ne.smooth = False
+        bmesh.ops.delete(bm, geom=comp, context='FACES')
+    return out
+
+
+def onto_panels(parts):
+    for key, t in parts.items():
+        cp.merge_into(PO[key], t)
+        t.bm.free()
 
 
 def face(x, z, lift=0.0):
@@ -659,6 +781,7 @@ staples(lambda t: ('side', lerp(1.52, 1.86, t), lerp(1.34, 1.50, t), -1), 0.10, 
 staples(lambda t: ('side', -0.52, lerp(0.50, 1.05, t), -1), 0.085, 6)
 staples(lambda t: ('side', 0.40, lerp(0.50, 1.05, t), 1), 0.085, 6)
 
+VEIN_TO["where"] = where
 paths = []
 for seed in range(6):
     rnd = random.Random(seed + 40)
@@ -681,7 +804,7 @@ for i in range(15):
 for seed, xs in enumerate(paths):
     rnd = random.Random(seed + 90)
     pts = [(x, -2.02 + 0.28 * i) for i, x in enumerate(xs)]
-    vein(fl, S, 'top', pts, 0.014 - 0.001 * (seed % 3), steps=3)
+    vein(fl, S, 'top', pts, 0.014 - 0.0006 * seed, steps=3)        # no two the same: crossing tubes then never share a face
     for _ in range(2):
         i = rnd.randrange(1, 12)
         sg = 1.0 if rnd.random() < 0.5 else -1.0
@@ -694,10 +817,36 @@ for sx, y0s in ((1, (-0.70, -0.18, 0.30, 0.78, 2.08)), (-1, (-0.86, -0.34, 0.50,
         vein(fl, S, 'side', [(y, 0.955), (y + 0.035 + b, 0.84), (y - 0.02 + b, 0.72), (y + 0.03, 0.60), (y + 0.01 - b, 0.50)], 0.011, sx,
              steps=3, taper=0.6)
 
+onto_panels(split_geo(bn, where))
+onto_panels(split_geo(ch, where))
+onto_panels(VEIN_TO["geos"])
 dt.to_object("body_details", body)
 bn.to_object("body_bones", body)
 fl.to_object("body_flesh", body)
 ch.to_object("body_chains", body)
+
+# under the bonnet: a heart in a fleshy bay, its arteries running into the bay's walls
+eg = Geo()
+xe, ye0, ye1 = 0.34, -1.86, -1.24
+ztop = min(t_low(x, y) for x in lin(-xe, xe, 7) for y in lin(ye0, ye1, 7)) - 0.012 - 0.040
+cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="heart", mats={"block": "Flesh", "cover": "FleshDark", "hose": "Vein"})
+hc = Vector((0.0, 0.5 * (ye0 + ye1), Z_BAY + 0.45 * (ztop - Z_BAY)))
+eg.tube(crv([hc + Vector((0.02, 0.05, 0.12)), (0.06, -1.42, ztop - 0.02), (0.10, -1.24, ztop - 0.05), (0.12, -1.16, Z_BAY + 0.10)], 3), 0.034, "Flesh", 8,
+        scale=lambda i, t: (1.0 - 0.3 * t,) * 2)
+for sx in (1, -1):
+    eg.tube(crv([hc + Vector((sx * 0.10, -0.08, 0.02)), (sx * 0.30, -1.80, Z_BAY + 0.12), (sx * 0.50, -1.86, Z_BAY + 0.03)], 3), 0.016, "Vein", 6)
+    eg.tube(crv([hc + Vector((sx * 0.12, 0.10, -0.04)), (sx * 0.34, -1.30, Z_BAY + 0.05), (sx * 0.52, -1.22, Z_BAY + 0.01)], 3), 0.013, "Vein", 6)
+eg.to_object("body_engine", body)
+
+# behind the tailgate: the hold, a box wider and taller than the opening so its rim hides behind the skin
+hg = Geo()
+xh, y0h, y1h, z0h, z1h = 0.50, 1.76, RY - 0.035, 0.525, 1.17
+hg.poly([(-xh, y0h, z0h), (xh, y0h, z0h), (xh, y1h, z0h), (-xh, y1h, z0h)], "Throat", (0, 0, 1))
+hg.poly([(-xh, y0h, z1h), (xh, y0h, z1h), (xh, y1h, z1h), (-xh, y1h, z1h)], "FleshDark", (0, 0, -1))
+hg.poly([(-xh, y0h, z0h), (xh, y0h, z0h), (xh, y0h, z1h), (-xh, y0h, z1h)], "FleshDark", (0, 1, 0))
+for sx in (1, -1):
+    hg.poly([(sx * xh, y0h, z0h), (sx * xh, y1h, z0h), (sx * xh, y1h, z1h), (sx * xh, y0h, z1h)], "FleshDark", (-sx, 0, 0))
+hg.to_object("body_hold", body)
 
 ul = Geo()
 wells = []
@@ -730,4 +879,4 @@ cw.add_wheels(root, wheel, wheel, WX, WX, YA_F, YA_R)
 
 cp.empty("HoodCamera", root).location = HOOD_CAMERA
 
-cp.finish(root, rig, NAME, OUT)
+cp.finish(root, rig, NAME, OUT, panels=("bumper_front", "bumper_rear", "bonnet", "boot", "door_L", "door_R", "headlamp_L", "headlamp_R"))

@@ -88,8 +88,11 @@ side = sk.Side(G, [(u, section(u)) for u in US])
 SETBACK = Pchip([0.0, uy(-1.80), uy(-0.80), uy(-0.44), uy(-0.20), uy(0.50), uy(1.08), uy(1.50), U],
                 [0.012, 0.016, 0.022, 0.020, 0.028, 0.030, 0.018, 0.016, 0.012])
 ZROWS = [0.16, 0.19, 0.22, 0.25, 0.28, 0.31, 0.34, 0.37, 0.40, 0.43, 0.46, 0.49, 0.52, 0.55, 0.58]
+# crash panels' shut lines across the body: the nose tip (with the front wing), the nose cover, the engine cover
+Y_TIP, Y_NC, Y_EC = -1.80, -0.86, 0.47
+U_TIP, U_NC, U_EC = uy(Y_TIP), uy(Y_NC), uy(Y_EC)
 sh = sk.Shell(side, lambda x, y: -1.0, t_top, sk.stations(G, 0.06, 0.02, at=[uy(-0.44), uy(-0.22)]), SETBACK, k=3, zrows=ZROWS,
-              top_step=0.06, top_w=0.78)
+              top_step=0.06, top_w=0.78, cuts=[(U_TIP, 0.008), (U_NC, 0.008), (U_EC, 0.008)])
 
 
 def tr(a0, z0, a1, z1, r=0.008):
@@ -103,7 +106,22 @@ def side_regions(left):
     R.append(Region(sk.rrect(u0 + 0.045, 0.280, u1 - 0.030, 0.420, 0.04), level=-0.070, ramp=0.030, mat="GrilleDark", name="inlet"))
     R.append(Region(tr(-0.20, 0.262, 0.062, 0.338), level=-0.002, ramp=0.002, mat="Trim", name="tail"))
     R.append(Region(tr(-0.20, 0.272, 0.050, 0.328, 0.006), level=0.002, ramp=0.002, mat="LensRed", name="Brake"))
-    return R, L
+    rg, ln = sk.groove(tip_side_path(), start=sh.cut_ends(0)[0])
+    return R + rg, L + ln
+
+
+def tip_side_path():
+    """The nose tip's shut line down the side: from the rounded edge's cut to under the nose."""
+    (a0, a1), _ = sh.cut_ends(0)
+    um = 0.5 * (a0[0] + a1[0])
+    return [(um, 0.5 * (a0[1] + a1[1])), (um, side.zbot(um) - 0.06)]
+
+
+def top_cut_path(n):
+    """A shut line straight across the top from the rounded edge's cut n to past the centre line."""
+    _, (b0, b1) = sh.cut_ends(n)
+    y = 0.5 * (b0[1] + b1[1])
+    return [(0.5 * (b0[0] + b1[0]), y), (0.0, y), (-0.04, y)], (b0, b1)
 
 
 def sym(half):
@@ -121,8 +139,9 @@ def top_regions():
     ys = np.linspace(-0.42, 1.76, 37)
     for f in (0.0, 0.5, 1.0):
         pts = [(X0(y) + f * FLW(y), y) for y in ys if X0(y) + f * FLW(y) < sh.xB(y) - 0.025]
-        if len(pts) > 1:
-            L.append(Line(pts, step=0.2))
+        for part in ([p for p in pts if p[1] < Y_EC - 0.015], [p for p in pts if p[1] > Y_EC + 0.015]):     # broken at the cover's shut line
+            if len(part) > 1:
+                L.append(Line(part, step=0.2))
     R.append(Region(sym([(p.x, p.y) for p in sk.round_poly([(0.0, -0.02), (0.238, -0.14), (0.246, 0.10), (0.16, 0.195), (0.0, 0.200)],
                                                            [0, 0.04, 0.05, 0.05, 0], 3, closed=False)]), level=None, mat="Trim", name="pad"))
     R.append(Region(sk.offset_poly(COCKPIT, 0.028), inner=COCKPIT, level=0.014, hole=True, ramp_mat="Trim", name="cockpit"))
@@ -131,24 +150,55 @@ def top_regions():
     for i in range(6):
         y0 = 0.14 + i * 0.056
         R.append(Region(sk.rrect(0.37, y0, 0.61, y0 + 0.026, 0.008), level=-0.010, ramp=0.005, mat="GrilleDark", name="gill"))
+    for n in range(3):
+        path, ends = top_cut_path(n)
+        rg, ln = sk.groove(path, start=ends)
+        R += rg
+        L += ln
     return R, L
 
 
+def above(y):
+    """A top view outline: everything behind y."""
+    return [(-1.0, y), (2.0, y), (2.0, 4.0), (-1.0, 4.0)]
+
+
+def below(y):
+    return [(-1.0, -4.0), (2.0, -4.0), (2.0, y), (-1.0, y)]
+
+
+# the engine bay: a level floor on the chassis spine (body_under's plate tops out at z 0.270), kept off the tail's end
+Z_BAY = 0.280
+PANELS = [
+    sk.Panel("bumper_front", side=[(-1.0, -1.0), (U_TIP, -1.0), (U_TIP, 3.0), (-1.0, 3.0)], top=below(Y_TIP), seam=(-1.0, U_TIP - 0.002),
+             cavity=None),
+    sk.Panel("bonnet", top=[(-1.0, Y_TIP), (2.0, Y_TIP), (2.0, Y_NC), (-1.0, Y_NC)], seam=(U_TIP + 0.002, U_NC - 0.002),
+             cavity=0.030),
+    sk.Panel("boot", top=above(Y_EC), seam=(U_EC + 0.002, U + 1.0), cavity=sk.Tub(Z_BAY, 0.26, 0.50, 1.78, wall="EngineBay")),
+]
+
+
 root = cp.empty(NAME)
-skin, T = sh.build(side_regions, top_regions)
+skin, T = sh.build(side_regions, top_regions, PANELS)
 
 d = Geo()
+fw = Geo()      # the front wing: body_panel_bumper_front with the nose tip
+rw = Geo()      # the rear wing (its end plates carry the rear lamps): body_panel_bumper_rear
+hg = {"L": Geo(), "R": Geo()}       # the lamp pods on the front wing's end plates: body_panel_headlamp_L / _R
 lamps = {}
 for sx, s in ((1, "L"), (-1, "R")):
-    d.rbox((sx * (X_FW - 0.010), Y_FW - 0.002, 0.100), (sx * (X_FW + 0.024), Y_FW + 0.034, 0.262), "Trim", 0.006, 1)
-    lamps["Headlight_" + s] = d.rbox((sx * (X_FW - 0.007), Y_FW - 0.010, 0.110), (sx * (X_FW + 0.021), Y_FW + 0.010, 0.204), "LensClear", 0.004, 1)
-    lamps["TurnFront_" + s] = d.rbox((sx * (X_FW - 0.007), Y_FW - 0.010, 0.212), (sx * (X_FW + 0.021), Y_FW + 0.010, 0.252), "LensAmber", 0.004, 1)
-    lamps["Brake_" + s] = sh.tagged(s, "Brake") + d.rbox((sx * (X_RW - 0.003), Y_RW - 0.010, 0.300), (sx * (X_RW + 0.017), Y_RW + 0.005, 0.500),
-                                                         "LensRed", 0.003, 1)
-    lamps["TurnRear_" + s] = d.rbox((sx * (X_RW - 0.003), Y_RW - 0.010, 0.508), (sx * (X_RW + 0.017), Y_RW + 0.005, 0.568), "LensAmber", 0.003, 1)
+    hg[s].rbox((sx * (X_FW - 0.010), Y_FW - 0.002, 0.100), (sx * (X_FW + 0.024), Y_FW + 0.034, 0.262), "Trim", 0.006, 1)
+    lamps["Headlight_" + s] = hg[s].rbox((sx * (X_FW - 0.007), Y_FW - 0.010, 0.110), (sx * (X_FW + 0.021), Y_FW + 0.010, 0.204), "LensClear", 0.004, 1)
+    lamps["TurnFront_" + s] = hg[s].rbox((sx * (X_FW - 0.007), Y_FW - 0.010, 0.212), (sx * (X_FW + 0.021), Y_FW + 0.010, 0.252), "LensAmber", 0.004, 1)
+    lamps["Brake_" + s] = sh.tagged(s, "Brake") + rw.rbox((sx * (X_RW - 0.003), Y_RW - 0.010, 0.300), (sx * (X_RW + 0.017), Y_RW + 0.005, 0.500),
+                                                          "LensRed", 0.003, 1)
+    lamps["TurnRear_" + s] = rw.rbox((sx * (X_RW - 0.003), Y_RW - 0.010, 0.508), (sx * (X_RW + 0.017), Y_RW + 0.005, 0.568), "LensAmber", 0.003, 1)
 rig = cp.lamp_rig(root, lamps)
 body, panes = sh.finish(root, [])
-SG = cp.Surf(body)
+PO = sh.panel_objs
+SG = cp.Surf(body, *PO.values())
+for s in "LR":
+    hg[s].to_object("body_panel_headlamp_" + s, body)
 
 
 def foil(c, t, ang, camber=0.05, n=8):
@@ -170,27 +220,31 @@ def span(x0, x1, y, z0, z1, n=2):
     return [Vector((lerp(x0, x1, i / n), y, lerp(z0, z1, smooth01(i / n)))) for i in range(n + 1)]
 
 
-def plate(outline, x0, x1, mat="CarPaint", r=0.02):
+def plate(g, outline, x0, x1, mat="CarPaint", r=0.02):
     """An upright plate between x0 and x1 from its outline in the side view [(y, z)], on both sides of the car."""
     pts = [(p[0], p[1]) for p in cp.fillet(outline, r, 3, closed=True)] if r > 0 else outline
     for sx in (1, -1):
-        d.prism(pts, mat, (min(sx * x0, sx * x1), 0.0, 0.0), (0, 1, 0), (0, 0, 1), abs(x1 - x0))
+        g.prism(pts, mat, (min(sx * x0, sx * x1), 0.0, 0.0), (0, 1, 0), (0, 0, 1), abs(x1 - x0))
 
 
-d.sweep([Vector((x, -2.14, 0.118 + 0.006 * abs(x) / X_FW)) for x in (-X_FW, -0.45, 0.0, 0.45, X_FW)], foil(0.26, 0.022, 4.0), "Trim", up=(0, 0, 1))
+fw.sweep([Vector((x, -2.14, 0.118 + 0.006 * abs(x) / X_FW)) for x in (-X_FW, -0.45, 0.0, 0.45, X_FW)], foil(0.26, 0.022, 4.0), "Trim", up=(0, 0, 1))
 for sx in (1, -1):
     a, b = (0.105, X_FW) if sx > 0 else (-X_FW, -0.105)
-    d.sweep(span(a, b, -1.9575, 0.160 if sx > 0 else 0.150, 0.150 if sx > 0 else 0.160), foil(0.17, 0.016, 14.0), "CarPaint", up=(0, 0, 1))
+    fw.sweep(span(a, b, -1.9575, 0.160 if sx > 0 else 0.150, 0.150 if sx > 0 else 0.160), foil(0.17, 0.016, 14.0), "CarPaint", up=(0, 0, 1))
     a, b = (0.130, 0.600) if sx > 0 else (-0.600, -0.130)
-    d.sweep(span(a, b, -1.855, 0.226 if sx > 0 else 0.206, 0.206 if sx > 0 else 0.226), foil(0.11, 0.013, 26.0), "CarPaint", up=(0, 0, 1))
-plate([(Y_FW, 0.095), (-1.86, 0.095), (-1.86, 0.250), (-1.95, 0.290), (-2.20, 0.290), (Y_FW, 0.262)], X_FW, X_FW + 0.014)
-d.sweep(span(-X_RW, X_RW, 1.66, 0.800, 0.800), foil(0.30, 0.030, 10.0), "Trim", up=(0, 0, 1))
-d.sweep(span(-X_RW, X_RW, 1.852, 0.873, 0.873), foil(0.14, 0.016, 32.0), "CarPaint", up=(0, 0, 1))
-d.sweep(span(-X_RW, X_RW, 1.80, 0.400, 0.400), foil(0.13, 0.014, 14.0), "Trim", up=(0, 0, 1))
-plate([(1.50, 0.50), (1.60, 0.27), (Y_RW, 0.27), (Y_RW, 0.92), (1.52, 0.92)], X_RW, X_RW + 0.014, r=0.03)
-d.prism([(1.46, 0.495), (1.60, 0.445), (1.74, 0.770), (1.58, 0.780)], "Trim", (-0.008, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.016)
-d.prism([(0.72, 0.895), (1.50, 0.630), (1.50, ZCEN(1.50) - 0.012)] + [(y, ZCEN(y) - 0.012) for y in (1.34, 1.10, 0.90, 0.72)], "CarPaint",
-        (-0.006, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.012)
+    fw.sweep(span(a, b, -1.855, 0.226 if sx > 0 else 0.206, 0.206 if sx > 0 else 0.226), foil(0.11, 0.013, 26.0), "CarPaint", up=(0, 0, 1))
+plate(fw, [(Y_FW, 0.095), (-1.86, 0.095), (-1.86, 0.250), (-1.95, 0.290), (-2.20, 0.290), (Y_FW, 0.262)], X_FW, X_FW + 0.014)
+rw.sweep(span(-X_RW, X_RW, 1.66, 0.800, 0.800), foil(0.30, 0.030, 10.0), "Trim", up=(0, 0, 1))
+rw.sweep(span(-X_RW, X_RW, 1.852, 0.873, 0.873), foil(0.14, 0.016, 32.0), "CarPaint", up=(0, 0, 1))
+rw.sweep(span(-X_RW, X_RW, 1.80, 0.400, 0.400), foil(0.13, 0.014, 14.0), "Trim", up=(0, 0, 1))
+plate(rw, [(1.50, 0.50), (1.60, 0.27), (Y_RW, 0.27), (Y_RW, 0.92), (1.52, 0.92)], X_RW, X_RW + 0.014, r=0.03)
+rw.prism([(1.46, 0.495), (1.60, 0.445), (1.74, 0.770), (1.58, 0.780)], "Trim", (-0.008, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.016)
+rw.to_object("body_panel_bumper_rear", body)
+fin = Geo()     # the fin on the engine cover goes with the cover
+fin.prism([(0.72, 0.895), (1.50, 0.630), (1.50, ZCEN(1.50) - 0.012)] + [(y, ZCEN(y) - 0.012) for y in (1.34, 1.10, 0.90, 0.72)], "CarPaint",
+          (-0.006, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.012)
+cp.merge_into(PO["body_panel_boot"], fin)
+fin.bm.free()
 
 HOOP = [(0.0, -0.615, 0.866), (0.075, -0.598, 0.868), (0.145, -0.535, 0.868), (0.205, -0.415, 0.862), (0.246, -0.250, 0.846), (0.268, -0.050, 0.803),
         (0.274, 0.100, 0.735), (0.270, 0.190, 0.640)]
@@ -222,11 +276,15 @@ blade((0.190, 1.52, 0.290), (XO_R, 1.44, 0.310), 0.030)
 for sx in (1, -1):
     d.cyl((sx * 0.22, AXR, 0.300), (sx * XO_R, AXR, WR), 0.020, "Chassis", 8)
 
-for sx in (1, -1):
-    cp.side_mirror(d, (0.262, -0.50, 0.612), sx, w=0.10, h=0.055, d=0.05, arm=0.13, mat_name="Trim", stalk_drop=0.02, r=0.012)
+mg = Geo()
+cp.side_mirror(mg, (0.262, -0.50, 0.612), 1, w=0.10, h=0.055, d=0.05, arm=0.13, mat_name="Trim", stalk_drop=0.02, r=0.012)
+cp.side_pair(mg, "body_panel_mirror", body)
 d.rbox((-0.045, 0.44, 0.957), (0.045, 0.49, 0.974), "Trim", 0.006, 1)
 d.rbox((-0.012, 0.45, 0.940), (0.012, 0.48, 0.960), "Trim", 0.003, 1)
-cp.antenna(d, (0.0, -1.05, SG.z(0.0, -1.05)), h=0.09, lean=(0.0, 0.0), r=0.003)
+ag = Geo()      # the antenna stands on the nose cover
+cp.antenna(ag, (0.0, -1.05, SG.z(0.0, -1.05)), h=0.09, lean=(0.0, 0.0), r=0.003)
+cp.merge_into(PO["body_panel_bonnet"], ag)
+ag.bm.free()
 cp.exhaust_tip(d, (0.0, YR + 0.004, 0.460), r=0.042, length=0.24, mat_name="Exhaust", N=14)
 d.to_object("body_details", body)
 
@@ -250,11 +308,33 @@ it.bar(C - Vector((0.115, 0, 0)), C + Vector((0.115, 0, 0)), 0.075, 0.020, "Dash
 it.cyl(C - ax * 0.22, C - ax * 0.01, 0.018, "Dash", 8)
 it.to_object("body_interior", body)
 
-ul = Geo()
-sh.underside(ul, [], 0.20, 0.24)
+ul, tip = Geo(), Geo()
+for i in range(len(sh.us) - 1):     # sh.underside, the nose tip's part going with the front wing
+    a, b = sh.floor_pts[i], sh.floor_pts[i + 1]
+    a = a if a is not None else Vector((0.20, G.at(sh.us[i])[1], 0.24))
+    b = b if b is not None else Vector((0.20, G.at(sh.us[i + 1])[1], 0.24))
+    if abs(b.y - a.y) < 1e-4:
+        continue
+    (tip if sh.us[i + 1] <= U_TIP + 0.01 else ul).poly([a, b, (0.0, b.y, b.z), (0.0, a.y, a.z)], "Underbody", (0, 0, -1))
+tb = Geo()
+tb.both(tip)
+tip.bm.free()
+fw.stamp(tb)
+tb.bm.free()
+cp.merge_into(PO["body_panel_bumper_front"], fw)
+fw.bm.free()
 u_ = Geo()
 u_.both(ul)
 ul.bm.free()
+# a dark bulkhead closes the nose where its tip comes off
+i0, i1 = sh.cuts[0]
+half = [Vector((p.x, p.y, p.z)) for p in reversed(sh.seam.rows[i1])]
+half = [Vector((x, half[0].y, t_top(x, half[0].y))) for x in np.linspace(0.0, half[0].x, 5)[:-1]] + half
+half += [side.P(sh.us[i1], z) for z in np.linspace(sh.ZA[i1], side.zbot(sh.us[i1]), 6)[1:]]
+yb = max(p.y for p in half) + 0.004
+ring_ = [Vector((0.97 * p.x, yb, p.z - 0.03 * (p.z - 0.27))) for p in half]
+ring_ = ring_ + [Vector((0.0, yb, ring_[-1].z))]
+u_.poly(ring_ + [Vector((-p.x, p.y, p.z)) for p in reversed(ring_) if p.x > 1e-4], "PanelCavity", (0, -1, 0))
 FZ0, FZ1 = FLOOR
 
 
@@ -278,6 +358,16 @@ for x in (0.40, 0.53, 0.66):
                  (sx * x - 0.004, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.008)
 u_.to_object("body_under", body)
 
+# under the engine cover: a V10 lying along the car behind the cockpit, its gearbox behind it
+eg = Geo()
+xe, ye0, ye1 = 0.13, 0.32, 1.00
+ztop = min(t_top(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(max(ye0, Y_EC), ye1, 9)) - 0.012 - 0.040
+cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="v", n=10, bank=72.0, along_y=True, front=-1, intake="trumpets", cover="silver")
+zg = min(t_top(x, y) for x in (-0.09, 0.0, 0.09) for y in np.linspace(1.00, 1.66, 7)) - 0.060
+eg.rbox((-0.085, 1.00, Z_BAY), (0.085, 1.66, zg), "EngineMetal", 0.02, 1)
+eg.cyl((0.0, 1.66, Z_BAY + 0.06), (0.0, 1.72, Z_BAY + 0.06), 0.035, "EngineMetal", 10)
+eg.to_object("body_engine", body)
+
 RIM = 0.205
 
 
@@ -296,4 +386,4 @@ cw.add_wheels(root, wheel(WF_), wheel(WRR), TF, TR, AXF, AXR)
 # the game takes a node of this name for the hood view (no bonnet to measure on)
 cp.empty("HoodCamera", root).location = (0.0, 0.40, 1.04)
 
-cp.finish(root, rig, NAME, OUT)
+cp.finish(root, rig, NAME, OUT, panels=("bumper_front", "bumper_rear", "bonnet", "boot", "mirror_L", "mirror_R", "headlamp_L", "headlamp_R"))

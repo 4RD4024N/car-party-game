@@ -126,6 +126,8 @@ namespace CarParty.Cars
                 if (lampRig && filter.transform.IsChildOf(lampRig)) continue;
                 if (wheels.Exists(w => filter.transform.IsChildOf(w))) continue;
                 if (HasParentNamed(filter.transform, "Hat")) continue;
+                // a split model's panels come off whole (CarDamage)
+                if (HasParentNamed(filter.transform, CarDamage.PanelPrefix)) continue;
                 string n = filter.name.ToLowerInvariant();
                 if (System.Array.Exists(SkipMeshes, n.Contains)) continue;
                 var renderer = filter.GetComponent<MeshRenderer>();

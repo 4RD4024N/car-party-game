@@ -6,7 +6,7 @@ z-fighting fix shared by the gen_<car>.py scripts, called after every mesh is bu
 
 finds same-facing coplanar overlapping faces (method of ArtSource/ZFix3/_build/zscan_fbx.py) and pulls one face of each
 pair GAP away along its normal. "body" and the LampRig shells never move, the face in front is raised, nothing goes
-past the original bounding box. repeats until no overlaps are left.
+past the original bounding box, no face goes further than MAX_MOVE. repeats until no overlaps are left.
 """
 import math
 import bpy
@@ -19,6 +19,7 @@ MIN_AREA = 2e-5
 MIN_WIDTH = 0.0005
 GAP = 0.0025           # final distance between two overlapping layers (the scanner flags <= 2 mm)
 PROTECT = ("body",)
+MAX_MOVE = 0.02        # a face is never moved further than this in all (a chain of lifts or a pair that keeps coming back)
 
 
 def _clip(subject, clipp):
@@ -156,7 +157,7 @@ def find_pairs(objs):
     return out, (V, T, OID, PID, N, P0)
 
 
-def resolve(root, gap=GAP, protect=PROTECT, max_iter=12, log=print):
+def resolve(root, gap=GAP, protect=PROTECT, max_iter=12, log=print, max_move=MAX_MOVE):
     bpy.context.view_layer.update()
     rig = [o for o in root.children_recursive if o.name == "LampRig"]
     lamps = set(rig[0].children_recursive) if rig else set()
@@ -174,6 +175,7 @@ def resolve(root, gap=GAP, protect=PROTECT, max_iter=12, log=print):
                 return True
         return False
     total = 0
+    went = {}
     for it in range(max_iter):
         pairs, (V, T, OID, PID, N, P0) = find_pairs(objs)
         if not pairs:
@@ -246,6 +248,14 @@ def resolve(root, gap=GAP, protect=PROTECT, max_iter=12, log=print):
         for k, (v, d) in sink.items():
             if k not in moves_w:
                 moves_w[k] = (d, v + 1e-4, set())
+        for k in list(moves_w):
+            d = moves_w[k][1]
+            if went.get(k, 0.0) + d > max_move:
+                o = objs[k[0]]
+                log("ZFIX %s: %s polygon %d stays (its fix would move it %.3f m)" % (root.name, o.name, k[1], went.get(k, 0.0) + d))
+                del moves_w[k]
+            else:
+                went[k] = went.get(k, 0.0) + d
         if not moves_w:
             log("ZFIX %s: %d pair(s) left that nothing may move" % (root.name, len(pairs)))
             return total

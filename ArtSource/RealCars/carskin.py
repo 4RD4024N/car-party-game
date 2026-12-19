@@ -152,10 +152,12 @@ class Guide:
         return float(np.interp(y, self.P[:, 1], self.s))
 
     def u_front(self, x):
+        """u along the guide where the front half of the outline is x across."""
         k = int(np.argmax(self.P[:, 0]))
         return float(np.interp(x, self.P[:k, 0], self.s[:k]))
 
     def u_rear(self, x):
+        """u along the guide (from the nose) where the rear half of the outline is x across."""
         k = int(np.argmax(self.P[:, 0]))
         return float(np.interp(x, self.P[:k:-1, 0], self.s[:k:-1]))
 
@@ -340,12 +342,16 @@ class Seam:
         vr = [[geo.bm.verts.new(p) for p in row] for row in self.rows]
         cols = {a for a, b in self.cut_pairs}
         fs = []
+        self.cols = []      # the faces between station i and i + 1 (Panel.seam)
         for i in range(len(vr) - 1):
             m = self.cut_mat if i in cols else (self.mat(i) if self.mat else None) or mat_name
+            col = []
             for j in range(self.k):
                 f = geo._face((vr[i][j], vr[i + 1][j], vr[i + 1][j + 1], vr[i][j + 1]), m, True)
                 if f:
                     fs.append(f)
+                    col.append(f)
+            self.cols.append(col)
             if i in cols:
                 for row in (vr[i], vr[i + 1]):
                     for j in range(self.k):
@@ -740,12 +746,15 @@ def _tag(tags, name):
 def emit(geo, patch):
     bv = {i: geo.bm.verts.new(co) for i, co in patch.co.items()}
     by_tag = {}
-    for t, m, tg in zip(patch.tris, patch.mats, patch.tags):
+    panel = getattr(patch, "panel", None) or [None] * len(patch.tris)
+    for t, m, tg, pn in zip(patch.tris, patch.mats, patch.tags, panel):
         f = geo._face((bv[t[0]], bv[t[1]], bv[t[2]]), m, True)
         if f is None:
             continue
         if tg is not None:
             by_tag.setdefault(tg, []).append(f)
+        if pn is not None:
+            by_tag.setdefault(pn, []).append(f)
     for a, b in patch.sharp:
         e = geo.bm.edges.get((bv[a], bv[b]))
         if e:
@@ -916,10 +925,12 @@ class Shell:
         i0, i1 = self.cuts[n]
         return ((self.us[i0], self.ZA[i0]), (self.us[i1], self.ZA[i1])), (self.B[i0], self.B[i1])
 
-    def build(self, side_regions, top_regions):
+    def build(self, side_regions, top_regions, panels=()):
         """side_regions(left) -> (regions, lines) and top_regions() -> (regions, lines) give what is drawn on the
-        patches. Returns (skin Geo, tags {"L:name" / "R:name": faces}); floor_pts is the left side's lower rim."""
+        patches. panels: [Panel] - the parts finish() cuts out of the skin. Returns (skin Geo, tags {"L:name" /
+        "R:name": faces}); floor_pts is the left side's lower rim."""
         U = self.U
+        self.panels = list(panels)
         skin, T = Geo(), {}
         for left in (True, False):
             g, tags = Geo(), {}
@@ -937,11 +948,14 @@ class Shell:
                 return v
             ps = mesh_patch(self.bnd_side, on_side, R, L, self.grid_side, name="side",
                             snap=lambda p, q: (0.0 if abs(p) < 1e-4 else U if abs(p - U) < 1e-4 else p, q))
+            self._claim(ps, "side")
             tags.update(emit(g, ps))
             self.seam.emit(g)
+            claim_seam(tags, self.seam, self.panels)
             R, L = top_regions()
             pt = mesh_patch(self.bnd_top, lambda p, q, l: self.top.P(p, q, l), R, L, self.grid_top, name="top",
                             snap=lambda p, q: (0.0 if abs(p) < 1e-4 else p, q))
+            self._claim(pt, "top")
             for k, v in emit(g, pt).items():
                 tags.setdefault(k, []).extend(v)
             weld(g)
@@ -955,6 +969,9 @@ class Shell:
         weld(skin)
         self.skin, self.T = skin, T
         return skin, T
+
+    def _claim(self, patch, which):
+        claim(patch, which, self.panels)
 
     def tagged(self, side_, *names):
         return [f for n in names for f in self.T.get(side_ + ":" + n, []) if f.is_valid]
@@ -979,13 +996,20 @@ class Shell:
         made the 'body' object. Returns (body, pane objects)."""
         skin = self.skin
         objs = [split_off(skin, [f for s in sides for f in self.tagged(s, tag)], name, None) for tag, sides, name in panes]
+        cut = self.cut_panels()
         bmesh.ops.delete(skin.bm, geom=[v for v in skin.bm.verts if not v.link_faces], context='VERTS')
         body = skin.to_object("body", root)
         objs = [o for o in objs if o]
-        for o in objs:
+        for o in objs + cut:
             o.parent = body
         print("SKIN tris", sum(len(p.vertices) - 2 for p in body.data.polygons), "panes", [o.name for o in objs])
         return body, objs
+
+    def cut_panels(self):
+        """The panels given to build() made objects of their own (cut_panels); their cavities stay in the skin.
+        self.panel_objs: {object name: object}."""
+        self.panel_objs = cut_panels(self.skin, self.T, getattr(self, "panels", ()))
+        return list(self.panel_objs.values())
 
     def underside(self, geo, wells, x_in, z_in, mat="Underbody"):
         """Wheel wells and floor for the car's left (mirror it with Geo.both): wells [(rim points, (yc, zc))] - the
@@ -1001,3 +1025,509 @@ class Shell:
             if abs(b.y - a.y) < 1e-4:
                 continue
             geo.poly([a, b, (0.0, b.y, b.z), (0.0, a.y, a.z)], mat, (0, 0, -1))
+
+
+class Panel:
+    """A crash-detachable part cut out of the skin (ARABA_MODELI_TEKNIK.md 13), the object body_panel_<name> (per_side:
+    body_panel_<name>_L / _R, from the car's left (+X) and right half). It takes the faces whose middle lies inside
+    'side' (an outline in the side patch's (u, z); the right half uses the same outline) or 'top' (the top patch's
+    (x, y), both halves), the seam strips whose middle u lies in 'seam' (u0, u1), and the faces of the regions named
+    in 'tags' (with their chamfers). sides: the halves it is cut from, "LR", "L" or "R" (a sliding door on one side
+    only). Draw the outlines along the middle of the groove round the part: the cut then runs in the groove's bottom
+    and nothing shows while the car is whole. A face goes to the first panel that claims it. thickness: the part's
+    back lies that far in (dark PanelCavity, edges in the face's own material). cavity: what the body keeps behind
+    it - a number: a copy of the part that far in, joined to the opening's rim; a Tub: walls from the opening down to
+    a floor (engine bay, boot); a Box: walls straight along the car to an upright back wall (grille, tailgate); None:
+    nothing. limit: the angle (degrees) under which the hidden back and the cavity copy are merged into bigger faces.
+    cavity_mat: the material of a number cavity."""
+
+    def __init__(self, name, side=None, top=None, seam=None, tags=(), per_side=False, sides="LR", thickness=0.012, cavity=0.04,
+                 limit=30.0, cavity_mat="PanelCavity"):
+        self.name = name
+        self.side = None if side is None else as_poly(side)
+        self.top = None if top is None else as_poly(top)
+        self.seam, self.tags, self.per_side, self.sides = seam, tuple(tags), per_side, sides
+        self.thickness, self.cavity, self.limit, self.cavity_mat = thickness, cavity, limit, cavity_mat
+
+    def objname(self, s_=None):
+        return "body_panel_" + self.name + ("_" + s_ if s_ else "")
+
+
+class Tub:
+    """The body behind a lid: walls from the opening's edge, first 'rim' straight in along the skin's normal, then
+    to a level floor at z 'floor' whose outline is the opening's held inside x in [-x, x], y in [y0, y1] (keep it
+    clear of the wheel wells and the cabin). wall / floor_mat: materials (EngineBay for an engine bay, BootLiner for
+    a boot). ledge: "y" - after the rim the walls first go level into the floor's y range, then straight down (a
+    ledge over lamps under the lid's edge instead of a slope through them); "xy": into its x range too."""
+
+    def __init__(self, floor, x, y0, y1, wall="EngineBay", floor_mat=None, rim=0.03, ledge=None):
+        self.floor, self.x, self.y0, self.y1, self.rim, self.ledge = floor, x, y0, y1, rim, ledge
+        self.wall, self.floor_mat = wall, floor_mat or wall
+
+
+class Box:
+    """The body behind an upright opening (grille, tailgate, a nose lid): walls from the opening's edge, first 'rim'
+    in along the skin's normal, then straight along the car to an upright back wall at y 'at'. at None: only the rim
+    walls (a frame round an opening into the cabin, which a back wall would hide behind the panel's window). wall /
+    back: materials."""
+
+    def __init__(self, at, wall="PanelCavity", back=None, rim=0.01):
+        self.at, self.rim, self.wall, self.back = at, rim, wall, back or wall
+
+
+TILT = 0.003        # a cavity's rim wall leans out under the skin this far (at most 10 % of its depth): off the part's edge strip
+
+
+def claim(patch, which, panels):
+    """Which panel each triangle of a patch belongs to (the first whose outline holds its middle): patch.panel.
+    which: "side" or "top"."""
+    out = [None] * len(patch.tris)
+    if panels and patch.tris:
+        C = np.array([[sum(patch.uv[i][k] for i in t) / 3.0 for k in (0, 1)] for t in patch.tris])
+        for pn in panels:
+            poly = pn.side if which == "side" else pn.top
+            if poly is None:
+                continue
+            for k in np.nonzero(pip(C, poly))[0]:
+                if out[k] is None:
+                    out[k] = "@" + pn.name
+    patch.panel = out
+
+
+def claim_seam(tags, seam, panels):
+    """The seam's strips (Seam.emit) whose middle u lies in a panel's 'seam' range added to tags["@<name>"]."""
+    for i, col in enumerate(seam.cols):
+        um = 0.5 * (seam.us[i] + seam.us[i + 1])
+        for pn in panels:
+            if pn.seam and pn.seam[0] < um < pn.seam[1]:
+                tags.setdefault("@" + pn.name, []).extend(col)
+                break
+
+
+def cut_panels(skin, T, panels):
+    """The panels cut out of a skin Geo whose faces are tagged in T ({"L:name" / "R:name": faces}, as Shell.build
+    returns; claim / claim_seam put the "@<panel>" tags there): {object name: object}, each listed in
+    carparts.PROTECT. For a car that builds its own skin; Shell.finish does this itself."""
+    def tagged(side_, names):
+        return [f for n in names for f in T.get(side_ + ":" + n, []) if f.is_valid]
+    objs, taken = {}, set()
+    for pn in panels:
+        names = ["@" + pn.name] + [t for tg in pn.tags for t in (tg, tg + "~")]
+        for s_ in (tuple(pn.sides) if pn.per_side else (None,)):
+            fs = [f for side_ in ((s_,) if s_ else tuple(pn.sides)) for f in tagged(side_, names)]
+            fs = [f for f in dict.fromkeys(fs) if f not in taken]
+            taken.update(fs)
+            ob = cut_panel(skin, fs, pn.objname(s_), pn.thickness, pn.cavity, limit=pn.limit, cavity_mat=pn.cavity_mat)
+            if ob is not None:
+                objs[ob.name] = ob
+                cp.PROTECT.append(ob.name)
+    return objs
+
+
+def _loops(edges):
+    """Boundary edges grouped by connection: [[edge, ...], ...]."""
+    by_v = {}
+    for e in edges:
+        for v in e.verts:
+            by_v.setdefault(v, []).append(e)
+    seen, out = set(), []
+    for e in edges:
+        if e in seen:
+            continue
+        comp, todo = [], [e]
+        seen.add(e)
+        while todo:
+            x = todo.pop()
+            comp.append(x)
+            for v in x.verts:
+                for y in by_v[v]:
+                    if y not in seen:
+                        seen.add(y)
+                        todo.append(y)
+        out.append(comp)
+    return out
+
+
+def _thin_out(bm, faces, keep, limit, hold=()):
+    """Merges the nearly flat stretches of a copied surface (its boundary 'keep' untouched, the edges 'hold' kept)."""
+    fs = set(f for f in faces if f is not None and f.is_valid)
+    hold = set(hold)
+    edges = [e for e in {e for f in fs for e in f.edges} if len(e.link_faces) == 2 and all(g in fs for g in e.link_faces) and e not in hold]
+    verts = [v for v in {v for f in fs for v in f.verts} if v not in keep and all(g in fs for g in v.link_faces)]
+    if edges:
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(limit), use_dissolve_boundaries=False, verts=verts, edges=edges, delimit=set())
+
+
+def _relax(bm, verts, n, factor=0.5):
+    verts = [v for v in verts if v.is_valid]
+    for _ in range(n):
+        bmesh.ops.smooth_vert(bm, verts=verts, factor=factor, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+
+
+def _outward(e, face):
+    """The direction from a face across its edge e, square to the edge and to the skin's normal there: toward the
+    face on the other side where there is one (a cut along a groove's wall would leave the face's own plane no
+    side to tell), else away from the face's middle."""
+    a, b = e.verts[0].co, e.verts[1].co
+    t = (b - a).normalized()
+    n = (e.verts[0].normal + e.verts[1].normal).normalized()
+    other = [g for g in e.link_faces if g is not face]
+    d = (sum((g.calc_center_median() for g in other), Vector()) / len(other) if other else 0.5 * (a + b)) - face.calc_center_median()
+    for k in (t, n):
+        if k.length > 1e-9:
+            d -= k * d.dot(k)
+    return d.normalized() if d.length > 1e-9 else d
+
+
+def _ring(cut_e, ab):
+    """The opening's edge as one loop of vertices in the part's winding, and {vertex: next vertex}."""
+    nxt = {}
+    for e in cut_e:
+        a, b = ab(e)
+        nxt[a] = b
+    if not nxt:
+        return [], nxt
+    start = next(iter(nxt))
+    ring, v = [], start
+    while True:
+        ring.append(v)
+        v = nxt.get(v)
+        if v is None or v is start or len(ring) > len(nxt):
+            break
+    if v is not start:
+        print("WARN cavity: the opening's edge is not one closed loop (%d of %d edges)" % (len(ring), len(nxt)))
+    return ring, nxt
+
+
+def cut_panel(skin, faces, name, thickness=0.012, cavity=0.04, back_mat="PanelCavity", limit=30.0, cavity_mat="PanelCavity"):
+    """Moves faces of the skin Geo into an object of their own: the part (its faces as they were), a back 'thickness'
+    in along the skin's normals, and edges joining the two round every border (the opening's and a window's hole
+    alike), each facing away from the part. The skin keeps a cavity (see Panel) whose rim stands on the opening's
+    vertices and leans out under the skin. limit: see Panel. Prints a PANEL line. Returns the object (no parent)."""
+    faces = [f for f in dict.fromkeys(faces) if f is not None and f.is_valid]
+    if not faces:
+        print("WARN panel %s: no faces" % name)
+        return None
+    bm = skin.bm
+    bm.normal_update()
+    fset = set(faces)
+    verts = list(dict.fromkeys(v for f in faces for v in f.verts))
+    nrm = {v: v.normal.copy() for v in verts}
+    bnd = [e for e in dict.fromkeys(e for f in faces for e in f.edges) if sum(g in fset for g in e.link_faces) == 1]
+    own = {e: next(g for g in e.link_faces if g in fset) for e in bnd}
+    loops = _loops(bnd)
+    outer = [l for l in loops if any(len(e.link_faces) > 1 for e in l)]     # loops on the opening (not a hole of the part)
+    holes = [l for l in loops if l not in outer]
+    cut_e = [e for e in bnd if len(e.link_faces) > 1]
+    rim_v = {v for l in outer for e in l for v in e.verts}
+    bnd_v = {v for e in bnd for v in e.verts}
+    out_e = {e: _outward(e, own[e]) for e in bnd}
+    out_v = {}
+    for e in cut_e:
+        for v in e.verts:
+            out_v[v] = out_v.get(v, Vector()) + out_e[e]
+    for v, d in out_v.items():
+        d -= nrm[v] * d.dot(nrm[v])
+        out_v[v] = d.normalized() if d.length > 1e-9 else d
+
+    def ab(e):
+        """The edge's vertices in the order the part's face runs along it."""
+        a, b = e.verts
+        for lp in own[e].loops:
+            if lp.vert is a and lp.link_loop_next.vert is b:
+                return a, b
+        return b, a
+
+    P = Geo()
+    fv = {v: P.bm.verts.new(v.co) for v in verts}
+    for f in faces:
+        P._face([fv[v] for v in f.verts], skin.slots[f.material_index], f.smooth)
+    for e in {e for f in faces for e in f.edges}:
+        if not e.smooth:
+            ne = P.bm.edges.get((fv[e.verts[0]], fv[e.verts[1]]))
+            if ne:
+                ne.smooth = False
+    front_tris = P.tris()
+    bv = {v: P.bm.verts.new(v.co - nrm[v] * thickness) for v in verts}
+    back = [P._face([bv[v] for v in reversed(f.verts)], back_mat, True) for f in faces]
+    for e in bnd:
+        a, b = ab(e)
+        q = P._face((fv[b], fv[a], bv[a], bv[b]), skin.slots[own[e].material_index], False)
+        if q:
+            Geo._orient(q, out_e[e])
+    _relax(P.bm, [bv[v] for v in verts if v not in bnd_v], 3)
+    _thin_out(P.bm, back, {bv[v] for v in bnd_v}, limit)
+    ng = [f for f in P.bm.faces if len(f.verts) > 4]
+    if ng:
+        bmesh.ops.triangulate(P.bm, faces=ng, quad_method='BEAUTY', ngon_method='BEAUTY')
+    mn = Vector((min(v.co.x for v in verts), min(v.co.y for v in verts), min(v.co.z for v in verts)))
+    mx = Vector((max(v.co.x for v in verts), max(v.co.y for v in verts), max(v.co.z for v in verts)))
+    tris = P.tris()
+    t0 = skin.tris() - sum(len(f.verts) - 2 for f in faces)
+    if cavity is None:
+        kind = "none"
+    elif isinstance(cavity, Tub):
+        kind = _tub(skin, cut_e, nrm, out_v, out_e, ab, cavity)
+    elif isinstance(cavity, Box):
+        kind = _box(skin, cut_e, nrm, out_v, out_e, ab, cavity)
+    else:
+        kind = _cavity(skin, faces, verts, nrm, out_v, out_e, rim_v, cut_e, holes, ab, cavity, limit, cavity_mat, thickness)
+    bmesh.ops.delete(bm, geom=faces, context='FACES')
+    ob = P.to_object(name, None)
+    print("PANEL %-24s tris %5d (face %d, back and edges %d)  size %.2f x %.2f x %.2f m  centre (%.2f %.2f %.2f)  "
+          "rim %d edges (%d on the opening), holes %d; cavity %s, %d tris" % (
+              name, tris, front_tris, tris - front_tris, mx.x - mn.x, mx.y - mn.y, mx.z - mn.z,
+              (mn.x + mx.x) / 2, (mn.y + mx.y) / 2, (mn.z + mx.z) / 2, len(bnd), len(cut_e), len(holes), kind, skin.tris() - t0))
+    return ob
+
+
+def _lean(v, nrm, out_v, depth):
+    """Where a cavity's rim wall reaches 'depth' in from the opening's vertex v: along the normal, leaning out (TILT)."""
+    return v.co - nrm[v] * depth + out_v.get(v, Vector()) * min(TILT, 0.1 * depth)
+
+
+def _rim_wall(skin, e, a, b, a2, b2, mat, out_e):
+    """A quad of a cavity's wall from the opening's edge e (a, b) in to (a2, b2), facing into the opening."""
+    f = skin._face((a, b, b2, a2), mat, False)
+    if f:
+        Geo._orient(f, -out_e[e])
+    return f
+
+
+def _cavity(skin, faces, verts, nrm, out_v, out_e, rim_v, cut_e, holes, ab, cavity, limit, mat, thickness):
+    bm = skin.bm
+    cv = {v: bm.verts.new(_lean(v, nrm, out_v, cavity)) for v in verts}
+    fs = [skin._face([cv[v] for v in f.verts], mat, True) for f in faces]
+    hole_e = []
+    for l in holes:
+        for e in l:
+            ne = bm.edges.get((cv[e.verts[0]], cv[e.verts[1]]))
+            if ne:
+                hole_e.append(ne)
+    if hole_e:
+        got = bmesh.ops.holes_fill(bm, edges=hole_e, sides=0)
+        mi = skin.mi(mat)
+        for f in got["faces"]:
+            f.material_index = mi
+            fs.append(f)
+    _relax(bm, [cv[v] for v in verts if v not in rim_v], 6)
+    least = min(cavity, thickness + 0.006)
+    for v in verts:         # smoothed, but still behind the part's back (a deep recess in the part would come through)
+        d = (v.co - cv[v].co).dot(nrm[v])
+        if v not in rim_v and d < least:
+            cv[v].co -= nrm[v] * (least - d)
+    walls = []
+    for e in cut_e:
+        a, b = ab(e)
+        walls.append(_rim_wall(skin, e, a, b, cv[a], cv[b], mat, out_e))
+    kept = _sparse(cut_e, ab, cv)
+    hold = [bm.edges.get((v, cv[v])) for v in kept]
+    _thin_out(bm, fs + walls, set(rim_v) | {cv[v] for v in rim_v if v in kept or v not in out_v}, limit, hold)
+    _triangulate(bm, _new_faces(bm, mat, skin))
+    return "%.0f mm" % (1000 * cavity)
+
+
+SPARSE = (0.20, 15.0)       # a cavity's rim wall keeps a vertex at its foot at least every 200 mm and wherever it turns 15 degrees
+
+
+def _sparse(cut_e, ab, cv, step=SPARSE[0], turn=SPARSE[1]):
+    """The opening's vertices where a cavity's rim wall keeps its foot (cv: the foot of each); the feet between two
+    of them are laid on the straight line from one to the other, so thinning the wall merges it into strips no
+    longer than 'step' that bend no more than 'turn' degrees, at the foot or at the top (a long or bent strip's
+    triangles would cut corners or fold over)."""
+    nxt, prv = {}, {}
+    for e in cut_e:
+        a, b = ab(e)
+        nxt[a], prv[b] = b, a
+    deg = {}
+    for e in cut_e:
+        for v in e.verts:
+            deg[v] = deg.get(v, 0) + 1
+    kept, seen = set(), set()
+    cos_t = math.cos(math.radians(turn))
+    for s0 in [v for v in nxt if v not in prv] + list(nxt):
+        if s0 in seen:
+            continue
+        chain, v = [s0], nxt.get(s0)
+        seen.add(s0)
+        while v is not None and v not in seen:
+            chain.append(v)
+            seen.add(v)
+            v = nxt.get(v)
+        closed = v is s0
+        if closed:
+            chain.append(s0)
+        anchor = {0, len(chain) - 1} | {i for i, v in enumerate(chain) if deg.get(v, 0) != 2}
+        k, i = 0, 1
+        def straight(pts, k, i):
+            d, d0 = pts(i) - pts(k), pts(k + 1) - pts(k)
+            return d.length < 1e-9 or d0.length < 1e-9 or d.normalized().dot(d0.normalized()) >= cos_t
+        while i < len(chain):
+            foot = lambda j: cv[chain[j]].co
+            top = lambda j: chain[j].co
+            ok = (foot(i) - foot(k)).length <= step and straight(foot, k, i) and straight(top, k, i)
+            if i in anchor or not ok:
+                j = i if (i in anchor and ok) or i == k + 1 else i - 1
+                _lay(chain[k:j + 1], cv)
+                kept.add(chain[k])
+                kept.add(chain[j])
+                k = j
+                i = j + 1
+            else:
+                i += 1
+    return kept
+
+
+def _lay(run, cv):
+    """The feet between run[0] and run[-1] laid on the straight line between them (spaced as they were)."""
+    if len(run) < 3:
+        return
+    P = [cv[v].co.copy() for v in run]
+    L = [0.0]
+    for i in range(1, len(P)):
+        L.append(L[-1] + (P[i] - P[i - 1]).length)
+    if L[-1] < 1e-9:
+        return
+    for v, l in zip(run[1:-1], L[1:-1]):
+        cv[v].co = P[0].lerp(P[-1], l / L[-1])
+
+
+def _new_faces(bm, mat, skin):
+    """The skin's n-gons of a cavity's material (thinning leaves them; the faces it merged are new ones)."""
+    mi = skin.slots.index(mat)
+    return [f for f in bm.faces if f.material_index == mi and len(f.verts) > 4]
+
+
+def _triangulate(bm, faces):
+    """N-gons split into triangles that all face the way the n-gon did (a bent n-gon's split may fold one over)."""
+    ng = [f for f in dict.fromkeys(faces) if f.is_valid and len(f.verts) > 4]
+    if not ng:
+        return
+    for f in ng:
+        f.normal_update()
+    want = {f: f.normal.copy() for f in ng}
+    got = bmesh.ops.triangulate(bm, faces=ng, quad_method='BEAUTY', ngon_method='BEAUTY')
+    for t, f in got["face_map"].items():
+        t.normal_update()
+        if f in want and t.normal.dot(want[f]) < 0:
+            t.normal_flip()
+
+
+def _floor(skin, q, z, mat):
+    """A level floor at z over the outline q [(x, y)]: (its vertices for each point of q, its triangle count)."""
+    bm = skin.bm
+    n = len(q)
+    v2, _e2, f2, ov, _oe, _of = delaunay_2d_cdt([Vector(p) for p in q], [(i, (i + 1) % n) for i in range(n)], [], 0, 1e-5)
+    fl = [bm.verts.new((p.x, p.y, z)) for p in v2]
+    inv = {}
+    for o, ivs in enumerate(ov):
+        for iv in ivs:
+            inv[iv] = o
+    poly = as_poly(q)
+    nfl = 0
+    for f in f2:
+        for k in range(1, len(f) - 1):
+            t = (f[0], f[k], f[k + 1])
+            cx = sum(v2[i].x for i in t) / 3.0
+            cy = sum(v2[i].y for i in t) / 3.0
+            if pip(np.array([(cx, cy)]), poly)[0]:
+                nf = skin._face([fl[i] for i in t], mat, False)
+                if nf:
+                    Geo._orient(nf, (0, 0, 1))
+                    nfl += 1
+    return [fl[inv[i]] for i in range(n)], fl, nfl
+
+
+def _tub(skin, cut_e, nrm, out_v, out_e, ab, tub):
+    """Walls from the opening's edge to a floor (Tub)."""
+    bm = skin.bm
+    ring, nxt = _ring(cut_e, ab)
+    if not ring:
+        return "none"
+    n = len(ring)
+    q = [(clamp(v.co.x, -tub.x, tub.x), clamp(v.co.y, tub.y0, tub.y1)) for v in ring]
+    bot, fl, nfl = _floor(skin, q, tub.floor, tub.floor_mat)
+    if not nfl:
+        print("WARN tub: no floor (the opening's outline held in the floor's range has no area; an upright opening takes a Box)")
+    mid = [bm.verts.new(_lean(v, nrm, out_v, tub.rim)) for v in ring]
+    lvl = mid
+    if tub.ledge:
+        lvl = []
+        for m in mid:
+            c = m.co
+            p = Vector((clamp(c.x, -tub.x, tub.x) if tub.ledge == "xy" else c.x, clamp(c.y, tub.y0, tub.y1), c.z))
+            lvl.append(m if (p - c).length < 0.002 else bm.verts.new(p))
+    for i in range(n):
+        j = (i + 1) % n
+        if ring[j] is not nxt.get(ring[i]):
+            continue
+        e = bm.edges.get((ring[i], ring[j]))
+        _rim_wall(skin, e, ring[i], ring[j], mid[i], mid[j], tub.wall, out_e)
+        if lvl[i] is not mid[i] or lvl[j] is not mid[j]:
+            skin._face((mid[i], mid[j], lvl[j], lvl[i]), tub.wall, False)
+        skin._face((lvl[i], lvl[j], bot[j], bot[i]), tub.wall, False)
+    for p in fl:
+        if not p.link_faces:
+            bm.verts.remove(p)
+    return "%stub (floor z %.2f, %d floor tris)" % ("ledge " if tub.ledge else "", tub.floor, nfl)
+
+
+def _box(skin, cut_e, nrm, out_v, out_e, ab, box):
+    """Walls from the opening's edge straight along the car to an upright back wall (Box)."""
+    bm = skin.bm
+    ring, nxt = _ring(cut_e, ab)
+    if not ring:
+        return "none"
+    n = len(ring)
+    mid = [bm.verts.new(_lean(v, nrm, out_v, box.rim)) for v in ring]
+    if box.at is None:
+        for i in range(n):
+            j = (i + 1) % n
+            if ring[j] is nxt.get(ring[i]):
+                _rim_wall(skin, bm.edges.get((ring[i], ring[j])), ring[i], ring[j], mid[i], mid[j], box.wall, out_e)
+        return "frame %.0f mm deep" % (1000 * box.rim)
+    q = [(m.co.x, m.co.z) for m in mid]
+    v2, _e2, f2, ov, _oe, _of = delaunay_2d_cdt([Vector(p) for p in q], [(i, (i + 1) % n) for i in range(n)], [], 0, 1e-5)
+    bk = [bm.verts.new((p.x, box.at, p.y)) for p in v2]
+    inv = {iv: o for o, ivs in enumerate(ov) for iv in ivs}
+    poly = as_poly(q)
+    face_y = -1.0 if box.at > sum(m.co.y for m in mid) / n else 1.0
+    nb = 0
+    for f in f2:
+        for k in range(1, len(f) - 1):
+            t = (f[0], f[k], f[k + 1])
+            c = (sum(v2[i].x for i in t) / 3.0, sum(v2[i].y for i in t) / 3.0)
+            if pip(np.array([c]), poly)[0]:
+                nf = skin._face([bk[i] for i in t], box.back, False)
+                if nf:
+                    Geo._orient(nf, (0, face_y, 0))
+                    nb += 1
+    back = [bk[inv[i]] for i in range(n)]
+    for i in range(n):
+        j = (i + 1) % n
+        if ring[j] is not nxt.get(ring[i]):
+            continue
+        e = bm.edges.get((ring[i], ring[j]))
+        _rim_wall(skin, e, ring[i], ring[j], mid[i], mid[j], box.wall, out_e)
+        skin._face((mid[i], mid[j], back[j], back[i]), box.wall, False)
+    for p in bk:
+        if not p.link_faces:
+            bm.verts.remove(p)
+    return "box to y %.2f (%d back tris)" % (box.at, nb)
+
+
+def clip_poly(pts, axis, value, keep_below=True):
+    """The part of a closed outline on one side of the line p[axis] = value (a door's outline cut where the next
+    door begins)."""
+    P = [(float(p[0]), float(p[1])) for p in pts]
+    out = []
+    s = 1.0 if keep_below else -1.0
+    for i in range(len(P)):
+        a, b = P[i], P[(i + 1) % len(P)]
+        da, db = s * (value - a[axis]), s * (value - b[axis])
+        if da >= 0:
+            out.append(a)
+        if (da >= 0) != (db >= 0):
+            t = da / (da - db)
+            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out

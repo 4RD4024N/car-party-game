@@ -37,6 +37,7 @@ PALETTE = {
     "LampSilver": ((0.74, 0.75, 0.77), 0.0, 0.30, 1.0),
     "LampGuide":  ((0.93, 0.95, 0.97), 0.0, 0.25, 1.0),
     "LampLens":   ((0.36, 0.46, 0.56), 0.0, 0.10, 1.0),
+    "LampCavity": ((0.028, 0.028, 0.030), 0.0, 0.90, 1.0),     # where a unit that is a crash panel sat (cavity())
 }
 FORWARD = Vector((0.0, -1.0, 0.0))
 
@@ -113,9 +114,13 @@ class Unit:
     LENS = "GlassLamp"
 
     def __init__(self, side, outline, depth=0.060, seat=0.003, crown=0.0015, gap=0.006, gap_mat="Trim", frame=None,
-                 wall="LampBezel", floor="LampBlack", gasket=0.010, step=0.032, grid=0.046, thick=0.004, name="lamp"):
+                 wall="LampBezel", floor="LampBlack", gasket=0.010, step=0.032, grid=0.046, thick=0.004, name="lamp", panel=None):
         materials()
         self.side, self.name = side, name
+        # panel: the unit is a crash panel (ARABA_MODELI_TEKNIK.md 13): its housing object's name, "{s}" for one a side
+        # ("body_panel_headlamp_{s}" -> body_panel_headlamp_L / _R, lens body_panel_headlamp_L_glass), or one for both
+        # sides ("body_panel_boot_lamps", lens body_panel_boot_lamps_glass_L / _R). Give the body a cavity() for it.
+        self.panel = panel
         P = sk.as_poly(sk.dense(sk.as_poly(outline), step))
         self.P = sk.as_poly(P.astype(np.float32).astype(np.float64))
         self.seat, self.crown, self.gap, self.gap_mat, self.frame = seat, crown, gap, gap_mat, frame
@@ -440,9 +445,42 @@ class Unit:
         g.shade(50)
         return g.to_object(name, None)
 
+    def cavity(self, geo, extra=0.030, grow=0.005, mat="LampCavity"):
+        """What the body keeps where a panel unit sat, both sides, into geo (the skin's Geo before Shell.finish): a dark
+        closed cup a little wider and deeper than the housing, its rim on the opening's edge. Returns its tris."""
+        s, P, n = self.side, self.P, len(self.P)
+        g = Geo()
+        Q = sk.offset_poly(P, grow)
+        top = [g.bm.verts.new(s.P(float(u), float(z), -self.seat)) for u, z in P]
+        mid = [g.bm.verts.new(s.P(float(u), float(z), -(self.seat + self.gasket))) for u, z in Q]
+        V, T, ring = _mesh2d(Q, 2.0 * self.grid)
+        fv = [g.bm.verts.new(s.P(float(u), float(z), -(self.D(float(u), float(z)) + extra))) for u, z in V]
+        bot = [fv[i] for i in ring]
+        for i in range(n):
+            j = (i + 1) % n
+            inw = self._inward(i)
+            for quad in ((top[i], top[j], mid[j], mid[i]), (mid[i], mid[j], bot[j], bot[i])):
+                f = g._face(quad, mat, False)
+                if f:
+                    g._orient(f, inw)
+        for a, b, c in T:
+            f = g._face((fv[a], fv[b], fv[c]), mat, True)
+            if f:
+                m = (V[a] + V[b] + V[c]) / 3.0
+                g._orient(f, s.nrm(float(m[0]), float(m[1])))
+        t = 2 * g.tris()
+        geo.both(g)
+        g.bm.free()
+        print("%s %s cavity: %d tris (both)" % (self.KIND, self.name, t))
+        return t
+
     def build(self, rig, extra=None, lift=0.004):
-        """The LampRig shells and the objects (body_lamps, body_glass_lamp_L / _R). extra: {"Headlight": {"L": faces,
-        "R": faces}} - faces of other meshes (a light bar drawn on the skin) that light up with a unit."""
+        """The LampRig shells and the objects (body_lamps, body_glass_lamp_L / _R; with 'panel' the panel's objects).
+        extra: {"Headlight": {"L": faces, "R": faces}} - faces of other meshes (a light bar drawn on the skin) that light
+        up with a unit."""
+        if self.panel:
+            import carheadlamps_classic as hc
+            return hc.build([self], rig, lift, extra)
         near, front = self.check()
         g = self.g
         g.bm.normal_update()

@@ -319,6 +319,7 @@ namespace CarParty.UI
             {
                 TickGarageSite();
                 UpdateMenuCamera();
+                TickRoomEditor();
                 TickGarageFade();
             }
         }
@@ -330,7 +331,7 @@ namespace CarParty.UI
 
         void OnEscape()
         {
-            if (GarageBack()) return;
+            if (GarageBack() || editorInRoom && EditorBack()) return;
             switch (view)
             {
                 case View.Main when menuOpen && page != Page.Title:

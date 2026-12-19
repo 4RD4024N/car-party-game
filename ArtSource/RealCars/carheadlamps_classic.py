@@ -314,16 +314,28 @@ def build(units, rig, lift=0.004, extra=None):
     both = Geo()
     lit, clear = {}, []
     kind, (obj, pane) = units[0].KIND, units[0].OBJ
+    groups = {}         # a unit's panel name -> its Geos (one, or (left, right) for a "{s}" name); None: 'both'
+
+    def target(un, mirror):
+        key = getattr(un, "panel", None)
+        if not key:
+            return both
+        if key not in groups:
+            groups[key] = (Geo(), Geo()) if "{s}" in key else (Geo(),)
+        gs = groups[key]
+        return gs[1 if mirror and len(gs) == 2 else 0]
     for un in units:
         if hasattr(un, "_solid_lens"):
             un._solid_lens()
         near, front = un.check()
         g = un.g
         g.bm.normal_update()
-        t0 = both.tris()
+        t0 = sum(t.tris() for t in {target(un, False), target(un, True)})
         maps = []
         for mirror in (False, True):
             vmap, fmap = {}, {}
+            both_ = both
+            both = target(un, mirror)
             for v in g.bm.verts:
                 vmap[v] = both.bm.verts.new((-v.co.x, v.co.y, v.co.z) if mirror else v.co)
             for f in g.bm.faces:
@@ -343,6 +355,7 @@ def build(units, rig, lift=0.004, extra=None):
                     if ne:
                         ne.smooth = False
             maps.append(fmap)
+            both = both_
         for tag, faces in un.tags.items():
             for s_, fmap in zip("LR", maps):
                 lit.setdefault((tag, s_), []).extend(fmap[f] for f in faces if f in fmap and f.is_valid)
@@ -353,20 +366,40 @@ def build(units, rig, lift=0.004, extra=None):
               "%s %d tris (both); %s" % (
                   kind, un.name, 1000 * un.span, 1000 * un.size.z, 1000 * un.size.x, 1000 * un.size.y, 1000 * un.size.z,
                   un.P[:, 0].min(), un.P[:, 0].max(), un.P[:, 1].min(), un.P[:, 1].max(), getattr(un, "lens_mat", un.LENS), len(T),
-                  "housing and the rest" if getattr(un, "clear", True) else "in body_lamps", both.tris() - t0,
+                  "housing and the rest" if getattr(un, "clear", True) else "in body_lamps",
+                  sum(t.tris() for t in {target(un, False), target(un, True)}) - t0,
                   "sources clear the lens by %.1f mm, %d vertices before it" % (1000 * near, front) if near < 1e8 else "a solid lens, nothing behind it"))
         if front:
             print("WARN lamp %s: %d vertices of its light sources stand before the lens" % (un.name, front))
     both.bm.normal_update()
+    for gs in groups.values():
+        for t in gs:
+            t.bm.normal_update()
     for tag, sides in (extra or {}).items():
         for s_, fs in sides.items():
             lit.setdefault((tag, s_), []).extend(f for f in fs if f.is_valid)
     for (tag, s_), fs in lit.items():
         cp.lamp_shell("%s_%s" % (tag, s_), fs, rig, None, lift)
-    objs = [both.to_object(obj, None)]
-    for k, un in enumerate(clear):
-        sfx = "" if k == 0 else str(k + 1)
-        objs += [un._lens_object(pane + "_L" + sfx, False), un._lens_object(pane + "_R" + sfx, True)]
+    objs = [both.to_object(obj, None)] if len(both.bm.faces) or not groups else []
+    if not objs:
+        both.bm.free()
+    for key, gs in groups.items():
+        if len(gs) == 2:
+            objs += [gs[0].to_object(key.format(s="L"), None), gs[1].to_object(key.format(s="R"), None)]
+        else:
+            objs.append(gs[0].to_object(key, None))
+    count = {}
+    for un in clear:
+        key = getattr(un, "panel", None)
+        k = count[key] = count.get(key, 0) + 1
+        sfx = "" if k == 1 else str(k)
+        if not key:
+            names = (pane + "_L" + sfx, pane + "_R" + sfx)
+        elif "{s}" in key:
+            names = (key.format(s="L") + "_glass" + sfx, key.format(s="R") + "_glass" + sfx)
+        else:
+            names = (key + "_glass_L" + sfx, key + "_glass_R" + sfx)
+        objs += [un._lens_object(names[0], False), un._lens_object(names[1], True)]
     for un in units:
         un.g.bm.free()
         un.objects = objs

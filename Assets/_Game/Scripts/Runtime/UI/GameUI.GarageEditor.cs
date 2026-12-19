@@ -9,23 +9,51 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>Garage station: the car on the lift is the editor; same rules as the flat page in GameUI.Garage.cs, which rooms still use</summary>
+    /// <summary>
+    /// Garage station: the car on the lift is the editor; same rules as the flat page in GameUI.Garage.cs, which rooms still use.
+    /// It opens on the whole car with two strips: CAR (the car itself) and CUSTOMIZATION, which puts a map pin on the car where
+    /// each change is fitted (lip, horn, rims, tyres, sills, underglow, spoiler, hat, aerial; the paint on the door). A pin
+    /// takes the camera there and lists only that change (paint and rims have a few, side by side). Back steps out one level.
+    /// </summary>
     public partial class GameUI
     {
         // in tab order; EditorParts follows it
         enum EditorPart { Car, Paint, Finish, Pearl, Rims, RimStyle, Tyre, Spoiler, Front, Skirts, Neon, Hat, Topper, Horn }
 
-        static readonly (EditorPart part, string key, string shot)[] EditorParts =
+        static readonly (EditorPart part, string key)[] EditorParts =
         {
-            (EditorPart.Car, "ui.garage.car", "CarFront"), (EditorPart.Paint, "ui.garage.paint", "CarSide"),
-            (EditorPart.Finish, "ui.garage.finish", "CarSide"), (EditorPart.Pearl, "ui.garage.pearl", "CarSide"),
-            (EditorPart.Rims, "ui.garage.rims", "CarWheel"),
-            (EditorPart.RimStyle, "kit.rimstyle", "CarWheel"), (EditorPart.Tyre, "kit.tyre", "CarWheel"),
-            (EditorPart.Spoiler, "kit.spoiler", "CarRoof"), (EditorPart.Front, "kit.front", "CarFront"),
-            (EditorPart.Skirts, "kit.skirts", "CarSide"), (EditorPart.Neon, "kit.neon", "CarSide"),
-            (EditorPart.Hat, "ui.garage.hat", "CarRoof"), (EditorPart.Topper, "kit.topper", "CarRoof"),
-            (EditorPart.Horn, "ui.garage.horn", "CarFront"),
+            (EditorPart.Car, "ui.garage.car"), (EditorPart.Paint, "ui.garage.paint"),
+            (EditorPart.Finish, "ui.garage.finish"), (EditorPart.Pearl, "ui.garage.pearl"),
+            (EditorPart.Rims, "ui.garage.rims"),
+            (EditorPart.RimStyle, "kit.rimstyle"), (EditorPart.Tyre, "kit.tyre"),
+            (EditorPart.Spoiler, "kit.spoiler"), (EditorPart.Front, "kit.front"),
+            (EditorPart.Skirts, "kit.skirts"), (EditorPart.Neon, "kit.neon"),
+            (EditorPart.Hat, "ui.garage.hat"), (EditorPart.Topper, "kit.topper"),
+            (EditorPart.Horn, "ui.garage.horn"),
         };
+
+        // each pin: its camera, the changes made there and where it stands (MenuGarage.CarPoints); Car has no pin (the whole car)
+        static readonly (string key, string shot, EditorPart[] parts, int point)[] EditorGroups =
+        {
+            ("ui.garage.car", "CarFront", new[] { EditorPart.Car }, -1),
+            ("editor.group.paint", "CarSide", new[] { EditorPart.Paint, EditorPart.Finish, EditorPart.Pearl }, 0),
+            ("kit.front", "CarFront", new[] { EditorPart.Front }, 1),
+            ("ui.garage.horn", "CarFront", new[] { EditorPart.Horn }, 2),
+            ("editor.group.rims", "CarWheelRight", new[] { EditorPart.RimStyle, EditorPart.Rims }, 3),
+            ("kit.tyre", "CarWheelRight", new[] { EditorPart.Tyre }, 4),
+            ("kit.skirts", "CarSide", new[] { EditorPart.Skirts }, 5),
+            ("kit.neon", "CarSide", new[] { EditorPart.Neon }, 6),
+            ("kit.spoiler", "CarRoof", new[] { EditorPart.Spoiler }, 7),
+            ("ui.garage.hat", "Hat", new[] { EditorPart.Hat }, 8),
+            ("kit.topper", "CarRoof", new[] { EditorPart.Topper }, 9),
+        };
+
+        static int GroupOf(EditorPart part)
+        {
+            for (int g = 0; g < EditorGroups.Length; g++)
+                if (System.Array.IndexOf(EditorGroups[g].parts, part) >= 0) return g;
+            return 0;
+        }
 
         static bool KitPart(EditorPart part, out KitSlot slot)
         {
@@ -44,7 +72,17 @@ namespace CarParty.UI
         }
 
         EditorPart editorPart;
-        VisualElement garageEditor, editorPlate, editorTabs, editorLevelHolder, editorLevel, editorSwatch, editorStats;
+        // -1: the whole car (with its pins once CUSTOMIZATION is pressed); else the pin opened (EditorGroups)
+        int editorGroup = -1, editorFocus, editorWholeFocus;
+        bool editorPins;
+        VisualElement garageEditor, editorPlate, editorTabs, editorLevelHolder, editorLevel, editorSwatch, editorStats, editorHotspots;
+        Label editorGroupName;
+        Button editorBackTab, editorCarTab, editorCustomTab;
+        readonly List<Button> editorHotButtons = new();
+        readonly Vector3[] editorPoints = new Vector3[CarPins.Count];
+        // the editor docked in the room's Garage drawer (its strips and plate in the drawer, the pins on your own car)
+        bool editorInRoom;
+        readonly List<(int group, Vector2 at)> hotPlaced = new();
         Label editorPartName, editorItem, editorLock, editorCount, editorSummary;
         readonly List<Button> editorTabButtons = new();
         readonly List<VisualElement[]> editorPips = new();
@@ -68,7 +106,32 @@ namespace CarParty.UI
             }, "btn-small"));
             garageEditor.Add(editorLevelHolder);
 
+            editorHotspots = With(new VisualElement(), "editor-hotspots");
+            editorHotspots.pickingMode = PickingMode.Ignore;
+            for (int g = 0; g < EditorGroups.Length; g++)
+            {
+                int group = g;
+                var hot = With(new Button(() => OpenEditorGroup(group)) { focusable = false }, "editor-hot");
+                hot.RegisterCallback<PointerEnterEvent>(_ => FocusEditorGroup(group));
+                // a map pin: a teardrop head whose point sits on the spot, a dot in it
+                var head = With(new VisualElement(), "editor-hot-head");
+                head.pickingMode = PickingMode.Ignore;
+                hot.Add(head);
+                var dot = With(new VisualElement(), "editor-hot-dot");
+                dot.pickingMode = PickingMode.Ignore;
+                hot.Add(dot);
+                var name = Loc.Bind(Text("", "editor-hot-label"), EditorGroups[g].key);
+                name.pickingMode = PickingMode.Ignore;
+                hot.Add(name);
+                hot.style.display = DisplayStyle.None;
+                editorHotButtons.Add(hot);
+                if (EditorGroups[g].point >= 0) editorHotspots.Add(hot);
+            }
+            garageEditor.Add(editorHotspots);
+
             editorPlate = With(new VisualElement(), "garage-editor-plate");
+            editorGroupName = Text("", "garage-editor-group");
+            editorPlate.Add(editorGroupName);
             editorPartName = Text("", "garage-editor-part");
             editorPlate.Add(editorPartName);
             editorItem = Text("", "garage-editor-item");
@@ -102,14 +165,28 @@ namespace CarParty.UI
             garageEditor.Add(editorPlate);
 
             editorTabs = With(new VisualElement(), "garage-editor-tabs");
-            for (int i = 0; i < EditorParts.Length; i++)
-            {
-                var part = EditorParts[i].part;
-                var tab = Loc.Bind(Btn("", () => SelectEditorPart(part), "tab"), EditorParts[i].key);
-                editorTabButtons.Add(tab);
-                editorTabs.Add(tab);
-            }
+            // on the whole car: CAR and CUSTOMIZATION; with the pins out: back; in a pin: back, then its changes if more than one
+            editorCarTab = Loc.Bind(Btn("", () => OpenEditorGroup(0), "tab"), "ui.garage.car");
+            editorCarTab.RegisterCallback<PointerEnterEvent>(_ => FocusEditorWhole(0));
+            editorTabs.Add(editorCarTab);
+            editorCustomTab = Loc.Bind(Btn("", ShowEditorPins, "tab", "editor-custom-tab"), "editor.customization");
+            editorCustomTab.RegisterCallback<PointerEnterEvent>(_ => FocusEditorWhole(1));
+            editorTabs.Add(editorCustomTab);
+            editorBackTab = Btn("◀", () => EditorBack(), "tab", "editor-back-tab");
+            editorTabs.Add(editorBackTab);
+            // in each pin's own order (RIM STYLE ahead of RIM COLOUR); kept by part for RefreshEditor
+            var partTabs = new Button[EditorParts.Length];
+            foreach (var group in EditorGroups)
+                foreach (var part in group.parts)
+                {
+                    var which = part;
+                    var tab = Loc.Bind(Btn("", () => SelectEditorPart(which), "tab"), EditorParts[(int)part].key);
+                    partTabs[(int)part] = tab;
+                    editorTabs.Add(tab);
+                }
+            editorTabButtons.AddRange(partTabs);
             garageEditor.Add(editorTabs);
+            BuildPresetPanel();
             garageEditor.style.display = DisplayStyle.None;
             root.Add(garageEditor);
         }
@@ -122,6 +199,10 @@ namespace CarParty.UI
             if (visible && !was)
             {
                 editorPart = EditorPart.Car;
+                editorGroup = -1;
+                editorPins = false;
+                editorFocus = 1;
+                editorWholeFocus = 1;
                 browsing.Clear();
                 var fresh = LevelBlock();
                 editorLevelHolder.Insert(0, fresh);
@@ -137,15 +218,165 @@ namespace CarParty.UI
             editorPart = part;
             SoundBank.PlayUi(SoundBank.UiHover, 0.35f);
             RefreshEditor();
-            Go(EditorShot);
+        }
+
+        // a part of the car shown (spoiler: not on a car with its own wing)
+        bool EditorGroupShown(int group) => group != GroupOf(EditorPart.Spoiler) || SpoilerPartShown(Library);
+
+        bool EditorPartShown(EditorPart part) => part switch
+        {
+            EditorPart.Pearl => PearlPartShown(),
+            EditorPart.Spoiler => SpoilerPartShown(Library),
+            _ => true,
+        };
+
+        void FocusEditorWhole(int which)
+        {
+            if (editorGroup >= 0 || editorPins || which == editorWholeFocus) return;
+            editorWholeFocus = which;
+            SoundBank.PlayUi(SoundBank.UiHover, 0.35f);
+            RefreshEditor();
+        }
+
+        void ShowEditorPins()
+        {
+            if (editorPins && editorGroup < 0) return;
+            SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
+            editorPins = true;
+            editorGroup = -1;
+            RefreshEditor();
+            EditorMove();
+        }
+
+        void FocusEditorGroup(int group)
+        {
+            if (editorGroup >= 0 || !editorPins || group == editorFocus) return;
+            editorFocus = group;
+            SoundBank.PlayUi(SoundBank.UiHover, 0.35f);
+            RefreshEditor();
+        }
+
+        void OpenEditorGroup(int group)
+        {
+            if (group < 0 || group >= EditorGroups.Length || !EditorGroupShown(group)) return;
+            SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
+            editorGroup = group;
+            if (group > 0) editorFocus = group;
+            editorPins = group > 0;
+            editorPart = EditorGroups[group].parts[0];
+            RefreshEditor();
+            EditorMove();
+        }
+
+        void CloseEditorGroup()
+        {
+            if (editorGroup < 0) return;
+            SoundBank.PlayUi(SoundBank.UiTick, 0.5f);
+            editorGroup = -1;
+            RefreshEditor();
+            EditorMove();
+        }
+
+        /// <summary>Back in the garage editor, one level: a pin to the pins, the pins (or the car) to the whole car.</summary>
+        bool EditorBack()
+        {
+            if (editorInRoom ? !RoomEditorOpen : page != Page.Garage) return false;
+            if (editorGroup >= 0)
+            {
+                CloseEditorGroup();
+                return true;
+            }
+            if (!editorPins) return false;
+            SoundBank.PlayUi(SoundBank.UiTick, 0.5f);
+            editorPins = false;
+            RefreshEditor();
+            return true;
+        }
+
+        // the camera to what is being changed: the menu garage's moves, or the room's shots round your own car (held while a pin is open)
+        void EditorMove()
+        {
+            if (!editorInRoom)
+            {
+                Go(EditorShot);
+                return;
+            }
+            if (editorGroup < 0)
+            {
+                roomShot = null;
+                return;
+            }
+            string shot = EditorGroups[editorGroup].shot;
+            roomShot = editorPart == EditorPart.Neon ? "CarLow" : shot switch
+            {
+                "CarWheelRight" => "CarWheel",
+                "Hat" => "CarRoof",
+                _ => shot,
+            };
+            roomShotUntil = float.MaxValue;
+        }
+
+        Camera EditorCamera => editorInRoom ? chaseCamera ? chaseCamera.GetComponent<Camera>() : null : garageCam;
+
+        CarController EditorCar => editorInRoom ? NetworkPlayer.Local ? NetworkPlayer.Local.Car : null : garage ? garage.ParkedCar : null;
+
+        bool RoomEditorOpen => view == View.Room && menuOpen && roomDrawerOpen && roomTab == RoomTab.Garage;
+
+        /// <summary>The room's Garage drawer: the editor's strips and plate move into it, the pins go on your own car.</summary>
+        VisualElement BuildRoomEditor()
+        {
+            var dock = With(new VisualElement(), "editor-dock");
+            dock.Add(LevelBlock());
+            editorPlate.style.left = StyleKeyword.Null;
+            editorPlate.style.top = StyleKeyword.Null;
+            editorPlate.AddToClassList("editor-docked");
+            editorTabs.AddToClassList("editor-docked");
+            dock.Add(editorTabs);
+            dock.Add(editorPlate);
+            presetPanel.AddToClassList("editor-docked");
+            dock.Add(presetPanel);
+            if (!editorInRoom)
+            {
+                editorInRoom = true;
+                editorGroup = -1;
+                editorPins = false;
+                editorFocus = editorWholeFocus = 1;
+                browsing.Clear();
+            }
+            Show(editorLevelHolder, false);
+            garageEditor.style.display = DisplayStyle.Flex;
+            RefreshEditor();
+            return dock;
+        }
+
+        // every frame: the pins follow your car in the room; the drawer closed (or the room left), the editor goes home
+        void TickRoomEditor()
+        {
+            if (!editorInRoom) return;
+            if (!RoomEditorOpen || editorPlate.panel == null)
+            {
+                editorInRoom = false;
+                editorPlate.RemoveFromClassList("editor-docked");
+                editorTabs.RemoveFromClassList("editor-docked");
+                garageEditor.Add(editorPlate);
+                garageEditor.Add(editorTabs);
+                presetPanel.RemoveFromClassList("editor-docked");
+                garageEditor.Add(presetPanel);
+                Show(editorLevelHolder, true);
+                garageEditor.style.display = DisplayStyle.None;
+                roomShot = null;
+                return;
+            }
+            PlaceHotspots();
         }
 
         void EditorShot(out Vector3 position, out Quaternion rotation, out float fov)
         {
             fov = GarageFov;
+            string shot = editorGroup < 0 ? "CarOverview" : EditorGroups[editorGroup].shot;
             // the hat's shot rises with a tall car so the whole hat stays in frame
-            if (editorPart == EditorPart.Hat) garage.HatShot(fov, out position, out rotation);
-            else garage.CarShot(EditorParts[(int)editorPart].shot, out position, out rotation);
+            if (shot == "Hat") garage.HatShot(fov, out position, out rotation);
+            else garage.CarShot(shot, out position, out rotation);
             // breathing, never still
             float t = Time.unscaledTime;
             position += rotation * new Vector3(Mathf.Sin(t * 0.19f) * 0.04f, Mathf.Sin(t * 0.15f + 1f) * 0.02f, 0f);
@@ -163,18 +394,77 @@ namespace CarParty.UI
             return editorPart switch
             {
                 EditorPart.Car => lift + fwd * 2.2f + right * 1.0f + Vector3.up * 0.9f,
-                EditorPart.Rims => lift + fwd * 1.3f - right * 0.9f + Vector3.up * 0.4f,
-                EditorPart.Hat => lift + Vector3.up * (HatPlateHeight() + 0.1f),
+                EditorPart.Rims or EditorPart.RimStyle or EditorPart.Tyre => lift + fwd * 1.3f + right * 0.9f + Vector3.up * 0.4f,
+                EditorPart.Hat or EditorPart.Topper => lift + Vector3.up * (HatPlateHeight() + 0.1f),
                 _ => lift - right * 0.9f + Vector3.up * 0.9f + fwd * 0.6f,
             };
         }
 
+        // the pin's box and where its point is in it (CarParty.uss .editor-hot)
+        const float PinWidth = 48f, PinHeight = 64f, PinTip = 62f, PinGap = 46f;
+
         void PlaceEditor()
         {
-            if (garageEditor == null || garageEditor.style.display == DisplayStyle.None || !garageCam) return;
+            if (garageEditor == null || garageEditor.style.display == DisplayStyle.None || !garageCam || editorInRoom) return;
+            PlaceHotspots();
+            if (editorGroup < 0) return;
             var at = garageCam.WorldToScreenPoint(EditorAnchor());
             if (at.z <= 0f) at = new Vector3(garageCam.pixelWidth * 0.6f, garageCam.pixelHeight * 0.5f, 1f);
             PlaceNear(editorPlate, at, 70f * root.layout.height / Mathf.Max(1f, garageCam.pixelHeight));
+            // the presets' plate (top right, in CAR): the part's plate keeps to its left
+            if (presetPanel.resolvedStyle.display != DisplayStyle.Flex) return;
+            Rect presets = presetPanel.layout;
+            float w = editorPlate.resolvedStyle.width, left = editorPlate.style.left.value.value, top = editorPlate.style.top.value.value;
+            if (!float.IsNaN(w) && left + w > presets.xMin - 16f && top < presets.yMax + 16f)
+                editorPlate.style.left = Mathf.Max(24f, presets.xMin - 16f - w);
+        }
+
+        // the markers on the car, once the camera has got to the whole car; two close together: the lower steps down
+        void PlaceHotspots()
+        {
+            float now = Time.unscaledTime;
+            var cam = EditorCamera;
+            bool settled = editorInRoom || !rig.Moving(now) || rig.Progress(now) >= 0.8f;
+            bool up = editorGroup < 0 && editorPins && settled && root.panel != null && cam
+                      && CarPins.Points(EditorCar, cam.transform.position, editorPoints);
+            hotPlaced.Clear();
+            for (int g = 0; g < EditorGroups.Length; g++)
+            {
+                var hot = editorHotButtons[g];
+                int point = EditorGroups[g].point;
+                bool visible = up && point >= 0 && EditorGroupShown(g);
+                Vector3 at = default;
+                if (visible)
+                {
+                    at = cam.WorldToScreenPoint(editorPoints[point]);
+                    visible = at.z > 0.1f;
+                }
+                hot.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!visible) continue;
+                var panelPoint = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(at.x, cam.pixelHeight - at.y));
+                hotPlaced.Add((g, editorHotspots.WorldToLocal(panelPoint)));
+            }
+            // two points close together from this camera: the later pin leans aside by half a pin, measured from where the
+            // others really point (not where they were moved to), so no pin is pushed along a row away from its spot
+            hotPlaced.Sort((a, b) => a.at.x.CompareTo(b.at.x));
+            var size = root.layout.size;
+            for (int i = hotPlaced.Count - 1; i >= 0; i--)
+            {
+                var (g, at) = hotPlaced[i];
+                for (int j = 0; j < i; j++)
+                {
+                    var other = hotPlaced[j].at;
+                    if (Mathf.Abs(at.y - other.y) < PinHeight * 0.5f && at.x - other.x < PinGap * 0.5f)
+                    {
+                        at.x = other.x + PinGap * 0.5f;
+                        break;
+                    }
+                }
+                hotPlaced[i] = (g, at);
+                var hot = editorHotButtons[g];
+                hot.style.left = Mathf.Clamp(at.x - PinWidth * 0.5f, 24f, Mathf.Max(24f, size.x - PinWidth - 24f));
+                hot.style.top = Mathf.Clamp(at.y - PinTip, 24f, Mathf.Max(24f, size.y - PinHeight - 160f));
+            }
         }
 
         void EditorInput(Keyboard keys, Gamepad pad, bool typing)
@@ -197,13 +487,48 @@ namespace CarParty.UI
                 if (pad.leftShoulder.wasPressedThisFrame) part = -1;
                 if (pad.rightShoulder.wasPressedThisFrame) part = 1;
             }
+            bool open = keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame)
+                        || pad != null && pad.buttonSouth.wasPressedThisFrame;
+            int move = step != 0 ? step : part;
+            if (editorGroup < 0 && !editorPins)
+            {
+                // the whole car: CAR or CUSTOMIZATION
+                if (move != 0) FocusEditorWhole(1 - editorWholeFocus);
+                if (open)
+                {
+                    if (editorWholeFocus == 0) OpenEditorGroup(0);
+                    else ShowEditorPins();
+                }
+                return;
+            }
+            if (editorGroup < 0)
+            {
+                // the pins: any direction walks them, enter opens one
+                if (move != 0)
+                {
+                    int count = EditorGroups.Length - 1, next = editorFocus;
+                    for (int i = 0; i < count; i++)
+                    {
+                        next = (next - 1 + move + count) % count + 1;
+                        if (EditorGroupShown(next)) break;
+                    }
+                    FocusEditorGroup(next);
+                }
+                if (open) OpenEditorGroup(editorFocus);
+                return;
+            }
             if (step != 0) StepEditor(step);
             if (part != 0)
             {
-                int count = EditorParts.Length;
-                int next = ((int)editorPart + part + count) % count;
-                if ((EditorPart)next == EditorPart.Pearl && !PearlPartShown()) next = (next + part + count) % count;
-                SelectEditorPart((EditorPart)next);
+                // round the changes of this part of the car only
+                var parts = EditorGroups[editorGroup].parts;
+                int at = System.Array.IndexOf(parts, editorPart);
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    at = (at + part + parts.Length) % parts.Length;
+                    if (EditorPartShown(parts[at])) break;
+                }
+                SelectEditorPart(parts[at]);
             }
         }
 
@@ -273,13 +598,7 @@ namespace CarParty.UI
             {
                 case EditorPart.Car:
                     EditorLook(next, CurrentColor(), CurrentFinish());
-                    // a quick set-down on the lift with the new car
-                    var car = garage ? garage.ParkedCar : null;
-                    if (car)
-                    {
-                        car.Teleport(garage.CarLift.position + Vector3.up * 0.55f, car.transform.rotation, freshStart: true);
-                        SoundBank.PlayUi(SoundBank.LiftThunk, 0.55f);
-                    }
+                    SetDownOnLift();
                     break;
                 case EditorPart.Paint: EditorLook(CurrentModel(), next, CurrentFinish()); break;
                 case EditorPart.Finish: EditorLook(CurrentModel(), CurrentColor(), next); break;
@@ -323,11 +642,34 @@ namespace CarParty.UI
             if (garageEditor == null) return;
             var library = Library;
             if (editorPart == EditorPart.Pearl && !PearlPartShown()) editorPart = EditorPart.Finish;
-            bool spoilerShown = SpoilerPartShown(library);
-            if (editorPart == EditorPart.Spoiler && !spoilerShown) editorPart = EditorPart.Tyre;
-            for (int i = 0; i < editorTabButtons.Count; i++) editorTabButtons[i].EnableInClassList("tab--active", i == (int)editorPart);
-            Show(editorTabButtons[(int)EditorPart.Pearl], PearlPartShown());
-            Show(editorTabButtons[(int)EditorPart.Spoiler], spoilerShown);
+            // another car without room for a kit spoiler: out of the rear, back to the whole car
+            if (editorGroup >= 0 && !EditorGroupShown(editorGroup))
+            {
+                editorGroup = -1;
+                EditorMove();
+            }
+            if (editorFocus < 1 || !EditorGroupShown(editorFocus)) editorFocus = 1;
+            bool whole = editorGroup < 0;
+            for (int g = 0; g < editorHotButtons.Count; g++)
+                editorHotButtons[g].EnableInClassList("editor-hot--focus", g == editorFocus);
+            Show(editorCarTab, whole && !editorPins);
+            Show(editorCustomTab, whole && !editorPins);
+            editorCarTab.EnableInClassList("tab--active", editorWholeFocus == 0);
+            editorCustomTab.EnableInClassList("tab--active", editorWholeFocus == 1);
+            Show(editorBackTab, !whole || editorPins);
+            bool several = !whole && EditorGroups[editorGroup].parts.Length > 1;
+            for (int i = 0; i < editorTabButtons.Count; i++)
+            {
+                var part = EditorParts[i].part;
+                Show(editorTabButtons[i], several && GroupOf(part) == editorGroup && EditorPartShown(part));
+                editorTabButtons[i].EnableInClassList("tab--active", part == editorPart);
+            }
+            Show(editorPlate, !whole);
+            Show(editorHotspots, whole && editorPins);
+            RefreshPresets();
+            if (whole) return;
+            editorGroupName.text = Loc.T(EditorGroups[editorGroup].key);
+            Show(editorGroupName, EditorGroups[editorGroup].parts.Length > 1);
             editorPartName.text = Loc.T(EditorParts[(int)editorPart].key);
             int shown = EditorShown(editorPart);
             bool open = EditorOpen(editorPart, shown, library);

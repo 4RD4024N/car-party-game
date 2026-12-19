@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Cameras
 {
-    public enum CarCameraMode { Hood, Close, Follow, Far, Overview }
+    public enum CarCameraMode { Cockpit, Hood, Close, Follow, Far, Overview }
 
     /// <summary>Local camera controls and automatic spectating, using replicated in-world state.</summary>
     [RequireComponent(typeof(Camera))]
@@ -49,7 +49,8 @@ namespace CarParty.Cameras
         Quaternion transitionFromRotation = Quaternion.identity;
         float transitionFromFov = 60f;
         float transitionProgress = 1f;
-        bool transitionFromHood;
+        CarCameraMode transitionFromMode = CarCameraMode.Follow;
+        float savedNear = -1f;
         CameraCarShell shell;
         CarController shellCar;
         int shellVersion;
@@ -72,6 +73,7 @@ namespace CarParty.Cameras
         public bool ModeOverride { get; private set; }
         public string ModeName => Mode switch
         {
+            CarCameraMode.Cockpit => Localization.Loc.T("ui.camera.cockpit"),
             CarCameraMode.Hood => Localization.Loc.T("ui.camera.hood"),
             CarCameraMode.Close => Localization.Loc.T("ui.camera.close"),
             CarCameraMode.Far => Localization.Loc.T("ui.camera.far"),
@@ -92,6 +94,7 @@ namespace CarParty.Cameras
         void OnDisable()
         {
             ReleaseMouse();
+            CockpitClip(false);
             if (lens) lens.fieldOfView = overviewFov;
         }
         void OnApplicationFocus(bool focused) { if (!focused) ReleaseMouse(); }
@@ -100,7 +103,9 @@ namespace CarParty.Cameras
         {
             ResolveTarget();
             ReadControls();
-            if (ApplyModeCamera()) return;
+            bool overridden = ApplyModeCamera();
+            CockpitClip(!overridden && Mode == CarCameraMode.Cockpit && target);
+            if (overridden) return;
             if (!target) return; // no survivors: hold the last view until the next round
             float dt = Time.deltaTime;
             // respawns and teleports must not kick the spring
@@ -154,15 +159,15 @@ namespace CarParty.Cameras
             lens.fieldOfView = Mathf.Lerp(motion.RestFov, motion.Fov, 0.55f) + Mathf.Max(0f, launchPullback) * 1.2f
                                + DrivingCameraMotion.PulseFov;
 
-            float feedbackScale = Mode == CarCameraMode.Hood ? .35f : 1f;
+            float feedbackScale = Mode == CarCameraMode.Cockpit ? .25f : Mode == CarCameraMode.Hood ? .35f : 1f;
             float shakeSetting = GraphicsOptions.Shake.Value;
             float launchScale = feedbackScale * shakeSetting;
             Vector3 launchTravel = Quaternion.LookRotation(forward, cameraUp)
                 * (cameraLaunch.CameraTravel + cameraLaunch.CameraSwayOffset(Time.time, launchSpin)) * launchScale;
-            if (Mode == CarCameraMode.Hood)
+            if (Inside(Mode))
             {
-                HoodPose(forward, launchTravel, out Vector3 hoodPos, out Quaternion hoodRot);
-                transform.SetPositionAndRotation(hoodPos, hoodRot);
+                InsidePose(forward, launchTravel, out Vector3 insidePos, out Quaternion insideRot);
+                transform.SetPositionAndRotation(insidePos, insideRot);
                 smoothedPosition = transform.position;
                 velocity = Vector3.zero;
             }
@@ -205,13 +210,16 @@ namespace CarParty.Cameras
         {
             if (!target || !targetCar) return;
             float t = Mathf.SmoothStep(0f, 1f, transitionProgress);
-            float hoodShare = Mode == CarCameraMode.Hood ? t : transitionProgress < 1f && transitionFromHood ? 1f - t : 0f;
+            bool moving = transitionProgress < 1f;
+            // from one inside view to the other: through the cabin, as it should
+            if (Inside(Mode) && moving && Inside(transitionFromMode)) return;
+            float hoodShare = Inside(Mode) ? t : moving && Inside(transitionFromMode) ? 1f - t : 0f;
             if (hoodShare >= 0.999f) return;
             if (shellCar != targetCar || shellVersion != targetCar.BodyVersion)
             {
                 shellCar = targetCar;
                 shellVersion = targetCar.BodyVersion;
-                shell = CameraCarShell.Build(targetCar, Mathf.Max(0.25f, lens.nearClipPlane * 1.35f));
+                shell = CameraCarShell.Build(targetCar, Mathf.Max(0.25f, (savedNear > 0f ? savedNear : lens.nearClipPlane) * 1.35f));
             }
             if (shell == null) return;
             bool up = Vector3.Dot(target.up, cameraUp) >= 0f;
@@ -221,7 +229,7 @@ namespace CarParty.Cameras
             if (hoodShare > 0f)
             {
                 // near the hood the move fades out, so the hood view lands on its own spot
-                Vector3 hood = targetCar.HoodCameraAnchor ? target.InverseTransformPoint(targetCar.HoodCameraAnchor.position) : targetCar.HoodCameraLocal;
+                Vector3 hood = InsideLocal(Inside(Mode) ? Mode : transitionFromMode);
                 if (shell.Inside(hood, up, out float hoodExit)) lift -= (hoodExit - hood.y) * hoodShare;
                 if (lift * (exit - local.y) <= 0f) return;
             }
@@ -369,7 +377,7 @@ namespace CarParty.Cameras
                 transitionFromOffset = invBasis * (transform.position - target.position);
                 transitionFromRotation = invBasis * transform.rotation;
                 transitionFromFov = lens ? lens.fieldOfView : overviewFov;
-                transitionFromHood = Mode == CarCameraMode.Hood;
+                transitionFromMode = Mode;
                 transitionProgress = 0f;
             }
             Mode = mode;
@@ -506,11 +514,11 @@ namespace CarParty.Cameras
             LastFocus = target.position + cameraUp * FocusHeight();
             smoothedFocus = LastFocus;
             smoothedPosition = DesiredPosition();
-            if (Mode == CarCameraMode.Hood)
+            if (Inside(Mode))
             {
-                HoodPose(heading, Vector3.zero, out Vector3 hoodPos, out Quaternion hoodRot);
-                transform.SetPositionAndRotation(hoodPos, hoodRot);
-                smoothedPosition = hoodPos;
+                InsidePose(heading, Vector3.zero, out Vector3 insidePos, out Quaternion insideRot);
+                transform.SetPositionAndRotation(insidePos, insideRot);
+                smoothedPosition = insidePos;
             }
             else
             {
@@ -552,6 +560,48 @@ namespace CarParty.Cameras
         {
             float baseLook = Mode == CarCameraMode.Close ? lookHeight * 0.88f : lookHeight;
             return baseLook + (targetCar ? targetCar.CameraHeightOffset * 0.65f : 0f);
+        }
+
+        static bool Inside(CarCameraMode mode) => mode is CarCameraMode.Hood or CarCameraMode.Cockpit;
+
+        void InsidePose(Vector3 forward, Vector3 launchTravel, out Vector3 position, out Quaternion rotation)
+        {
+            if (Mode == CarCameraMode.Cockpit && targetCar && targetCar.DriverEyeAnchor) CockpitPose(launchTravel, out position, out rotation);
+            else HoodPose(forward, launchTravel, out position, out rotation);
+        }
+
+        // car space spot of an inside view (the cockpit falls back on the hood's on a car without a cabin)
+        Vector3 InsideLocal(CarCameraMode mode)
+        {
+            if (mode == CarCameraMode.Cockpit && targetCar.DriverEyeAnchor) return target.InverseTransformPoint(targetCar.DriverEyeAnchor.position);
+            return targetCar.HoodCameraAnchor ? target.InverseTransformPoint(targetCar.HoodCameraAnchor.position) : targetCar.HoodCameraLocal;
+        }
+
+        /// <summary>The driver's seat: rides the body's lean, half the car's roll; mouse and stick look round the cabin.</summary>
+        void CockpitPose(Vector3 launchTravel, out Vector3 position, out Quaternion rotation)
+        {
+            var eye = targetCar.DriverEyeAnchor;
+            float push = Mathf.Clamp(motion.Pushback * 0.02f, -0.02f, 0.04f);
+            position = eye.position - eye.forward * push + launchTravel * 0.5f;
+            Quaternion look = Quaternion.Euler(mouseLook.Pitch, mouseLook.Yaw + (lookingBack ? 180f : 0f), 0f);
+            Vector3 up = Vector3.Slerp(eye.up, cameraUp, 0.5f);
+            rotation = Quaternion.LookRotation(eye.rotation * look * Vector3.forward, up);
+        }
+
+        // inside the cabin the pillars and the wheel sit closer than the usual near plane
+        void CockpitClip(bool on)
+        {
+            if (!lens) return;
+            if (on && savedNear < 0f)
+            {
+                savedNear = lens.nearClipPlane;
+                lens.nearClipPlane = Mathf.Min(savedNear, 0.05f);
+            }
+            else if (!on && savedNear >= 0f)
+            {
+                lens.nearClipPlane = savedNear;
+                savedNear = -1f;
+            }
         }
 
         void HoodPose(Vector3 forward, Vector3 launchTravel, out Vector3 position, out Quaternion rotation)

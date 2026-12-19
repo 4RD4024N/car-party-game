@@ -6143,7 +6143,8 @@
     color: rgb(214, 214, 210);
 }
 
-/* Garage station: a plate by the part being changed, parts along the bottom, level top left */
+/* Garage station in the main menu's language: the whole car with a ring on each of its parts, slanted strips along the
+   bottom (the picked one yellow, stepped up, pinned), the changes of a part on the menu garage's steel plate by it */
 .garage-editor {
     position: absolute;
     left: 0;
@@ -6158,7 +6159,15 @@
     top: 40px;
     width: 420px;
     padding: 12px 16px 14px 16px;
-    background-color: rgba(22, 30, 46, 0.86);
+    background-color: var(--steel-plate);
+    border-top-width: 6px;
+    border-top-color: var(--accent);
+    border-bottom-width: 3px;
+    border-bottom-color: var(--steel-foot);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-left-color: var(--steel-edge);
+    border-right-color: var(--steel-edge);
 }
 
 .garage-editor-level .btn-small {
@@ -6168,11 +6177,26 @@
 
 .garage-editor-plate {
     position: absolute;
-    width: 460px;
-    padding: 12px 18px 14px 18px;
-    background-color: rgba(22, 30, 46, 0.92);
-    border-left-width: 6px;
-    border-left-color: var(--accent);
+    width: 480px;
+    padding: 12px 20px 14px 20px;
+    background-color: var(--steel-plate);
+    border-top-width: 6px;
+    border-top-color: var(--accent);
+    border-bottom-width: 3px;
+    border-bottom-color: var(--steel-foot);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-left-color: var(--steel-edge);
+    border-right-color: var(--steel-edge);
+}
+
+/* the part of the car over the change being made: WHEELS, then RIM COLOUR */
+.garage-editor-group {
+    font-size: var(--fs-small);
+    letter-spacing: 2px;
+    color: var(--text-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
 }
 
 .garage-editor-part {
@@ -6193,11 +6217,12 @@
     flex-grow: 1;
     margin: 0 10px 0 10px;
     font-size: var(--fs-head);
-    color: var(--text);
+    color: var(--brand-white);
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
     white-space: nowrap;
+    text-shadow: 0 3px 0 var(--navy-outline);
 }
 
 .garage-editor-swatch {
@@ -6207,10 +6232,6 @@
     border-width: 2px;
     border-color: rgb(230, 230, 230);
     border-radius: 14px;
-}
-
-.garage-editor-arrow {
-    min-width: 52px;
 }
 
 .garage-editor-summary {
@@ -6225,6 +6246,48 @@
     -unity-text-align: middle-right;
 }
 
+/* the plate's arrows and the level's button: slanted strips, lit when pointed at */
+.garage-editor .btn-small {
+    height: 44px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--strip-navy);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
+    border-width: 0;
+    border-radius: 0;
+    padding: 0 24px 0 14px;
+    font-size: var(--fs-small);
+    color: var(--text);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    text-shadow: 0 2px 0 var(--strip-shadow);
+    transition-property: scale, translate, -unity-background-image-tint-color, color;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.garage-editor .btn-small:hover {
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: var(--btn-lit);
+    color: var(--brand-white);
+    translate: 4px 0;
+}
+
+.garage-editor .btn-small:active {
+    background-color: rgba(0, 0, 0, 0);
+    translate: 6px 2px;
+    scale: 0.97 0.97;
+}
+
+.garage-editor-arrow {
+    min-width: 56px;
+}
+
+/* along the bottom: the parts of the car, or back and the changes of the open one */
 .garage-editor-tabs {
     position: absolute;
     left: 0;
@@ -6233,15 +6296,333 @@
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
+    align-items: flex-end;
     padding: 0 48px 0 48px;
 }
 
-.garage-editor-tabs .tab {
-    margin-top: 4px;
+.garage-editor-tabs .tab,
+.garage-editor-tabs .tab:hover {
+    height: 52px;
+    margin: 6px 4px 0 4px;
+    padding: 0 26px 0 14px;
+    font-size: var(--fs-small);
+    letter-spacing: 1px;
+    color: var(--text);
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--strip-navy);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    text-shadow: 0 2px 0 var(--strip-shadow);
+    transition-property: scale, translate, -unity-background-image-tint-color, color;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
 }
 
-.garage-editor-tabs .tab {
-    margin: 0 4px 0 4px;
+.garage-editor-tabs .tab:hover {
+    -unity-background-image-tint-color: var(--btn-lit);
+    color: var(--brand-white);
+}
+
+.garage-editor-tabs .tab--active,
+.garage-editor-tabs .tab--active:hover {
+    -unity-background-image-tint-color: var(--accent);
+    color: var(--ink);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    scale: 1.06 1.06;
+    translate: 0 -4px;
+}
+
+/* back to the whole car: a short dark strip ahead of the row */
+.garage-editor-tabs .editor-back-tab {
+    padding: 0 22px 0 12px;
+    margin-right: 14px;
+}
+
+/* in the room's Garage drawer: the strips and the plate stacked in the drawer instead of over the scene */
+.editor-dock {
+    flex-direction: column;
+}
+
+.garage-editor-tabs.editor-docked {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    justify-content: flex-start;
+    padding: 0;
+    margin: 14px 0 6px 0;
+}
+
+.garage-editor-plate.editor-docked {
+    position: relative;
+    width: auto;
+    margin-top: 10px;
+    border-left-width: 0;
+    border-right-width: 0;
+}
+
+/* CUSTOMIZATION: the yellow strip, bigger, like the title screen's main pick */
+.garage-editor-tabs .editor-custom-tab {
+    height: 60px;
+    padding: 0 40px 0 22px;
+    font-size: var(--fs-body);
+}
+
+/* PRESETS: the ten saved cars on the garage's steel plate, top right (the level plate is top left); a slot a slanted
+   strip with its number, the car's paint and its name; the slot being saved to yellow, the car you have on edged yellow */
+.preset-panel {
+    position: absolute;
+    right: 44px;
+    top: 40px;
+    width: 400px;
+    padding: 12px 16px 14px 16px;
+    background-color: var(--steel-plate);
+    border-top-width: 6px;
+    border-top-color: var(--accent);
+    border-bottom-width: 3px;
+    border-bottom-color: var(--steel-foot);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-left-color: var(--steel-edge);
+    border-right-color: var(--steel-edge);
+}
+
+.preset-title {
+    font-size: var(--fs-caption);
+    letter-spacing: 2px;
+    color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.preset-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.preset-slot,
+.preset-slot:hover {
+    width: 49%;
+    height: 48px;
+    margin: 8px 0 0 0;
+    padding: 0 20px 0 10px;
+    flex-direction: row;
+    align-items: center;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--strip-navy);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
+    transition-property: translate, -unity-background-image-tint-color;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.preset-slot:hover {
+    -unity-background-image-tint-color: var(--btn-lit);
+    translate: 3px 0;
+}
+
+.preset-slot-num {
+    min-width: 24px;
+    font-size: var(--fs-small);
+    color: var(--text-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.preset-slot-swatch {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    border-width: 2px;
+    border-color: rgb(230, 230, 230);
+    border-radius: 9px;
+    flex-shrink: 0;
+}
+
+.preset-slot-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-small);
+    color: var(--brand-white);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    text-shadow: 0 2px 0 var(--strip-shadow);
+}
+
+.preset-slot--empty .preset-slot-name {
+    color: rgb(150, 158, 170);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.preset-slot--current,
+.preset-slot--current:hover {
+    -unity-background-image-tint-color: var(--btn-lit);
+    border-left-width: 4px;
+    border-left-color: var(--accent);
+}
+
+.preset-slot--target,
+.preset-slot--target:hover {
+    -unity-background-image-tint-color: var(--accent);
+    translate: 0 -2px;
+}
+
+.preset-slot--target .preset-slot-name,
+.preset-slot--target .preset-slot-num {
+    color: var(--ink);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.preset-note {
+    margin-top: 10px;
+    white-space: normal;
+}
+
+.garage-editor .preset-save {
+    align-self: flex-end;
+    margin-top: 10px;
+    height: 52px;
+    padding: 0 34px 0 18px;
+    font-size: var(--fs-body);
+    -unity-background-image-tint-color: var(--accent);
+    color: var(--ink);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.garage-editor .preset-save:hover {
+    -unity-background-image-tint-color: var(--accent);
+    color: var(--ink);
+}
+
+/* in the room's Garage drawer: under the strips and the plate */
+.preset-panel.editor-docked {
+    position: relative;
+    right: auto;
+    top: auto;
+    width: auto;
+    margin-top: 10px;
+    border-left-width: 0;
+    border-right-width: 0;
+}
+
+/* a map pin on each spot a change is fitted: a white teardrop with a navy dot, its point on the spot; the pointed one
+   yellow and bigger, its name on a strip beside it */
+.editor-hotspots {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.editor-hot {
+    position: absolute;
+    width: 48px;
+    height: 64px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    transform-origin: 50% 97%;
+    transition-property: scale;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.editor-hot:hover {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* a square with one sharp corner, turned so that corner points down at the spot (its centre 25.5 px over the point) */
+.editor-hot-head {
+    position: absolute;
+    left: 6px;
+    top: 18px;
+    width: 36px;
+    height: 36px;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    border-bottom-left-radius: 18px;
+    border-bottom-right-radius: 0;
+    border-width: 3px;
+    border-color: var(--navy);
+    background-color: var(--brand-white);
+    rotate: 45deg;
+    transition-property: background-color;
+    transition-duration: 0.16s;
+}
+
+.editor-hot-dot {
+    position: absolute;
+    left: 17px;
+    top: 29px;
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    background-color: var(--navy);
+}
+
+.editor-hot-label {
+    position: absolute;
+    left: 48px;
+    top: 12px;
+    height: 44px;
+    padding: 0 30px 0 16px;
+    font-size: var(--fs-small);
+    letter-spacing: 1px;
+    white-space: nowrap;
+    color: var(--ink);
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--accent);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
+    opacity: 0;
+    translate: -8px 0;
+    transition-property: opacity, translate;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.editor-hot:hover,
+.editor-hot--focus {
+    scale: 1.2 1.2;
+}
+
+.editor-hot:hover > .editor-hot-head,
+.editor-hot--focus > .editor-hot-head {
+    background-color: var(--accent);
+}
+
+.editor-hot:hover > .editor-hot-label,
+.editor-hot--focus > .editor-hot-label {
+    opacity: 1;
+    translate: 0 0;
 }
 
 /* sticker slant: big call-outs lean slightly right (ART_DIRECTION 4) */

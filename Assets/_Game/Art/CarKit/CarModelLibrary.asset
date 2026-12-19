@@ -70,8 +70,8 @@ MonoBehaviour:
     ledLamps: 1
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.04871154}
-    hullSize: {x: 1.8000004, y: 0.7, z: 4.5624905}
+    hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.04871154}
+    hullSize: {x: 1.8, y: 0.7, z: 4.5624905}
     wheelAnchors:
     - {x: -0.7899999, y: 0.45, z: 1.4000001}
     - {x: 0.79000014, y: 0.45, z: 1.3999999}
@@ -137,8 +137,8 @@ MonoBehaviour:
     ledLamps: 1
     ownWing: 1
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.012499809}
-    hullSize: {x: 1.8800004, y: 0.7, z: 4.295}
+    hullCenter: {x: 0, y: 0.65, z: -0.012500048}
+    hullSize: {x: 1.8799999, y: 0.7, z: 4.295}
     wheelAnchors:
     - {x: -0.7599999, y: 0.45, z: 1.3500001}
     - {x: 0.7600001, y: 0.45, z: 1.3499999}
@@ -204,8 +204,8 @@ MonoBehaviour:
     ledLamps: 1
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.067545414}
-    hullSize: {x: 1.7700003, y: 0.7, z: 3.8550107}
+    hullCenter: {x: 0.000000059604645, y: 0.65, z: 0.067545295}
+    hullSize: {x: 1.77, y: 0.7, z: 3.8550112}
     wheelAnchors:
     - {x: -0.7599999, y: 0.45, z: 1.3000002}
     - {x: 0.7600001, y: 0.45, z: 1.3}
@@ -346,13 +346,13 @@ MonoBehaviour:
     - {x: -0.8150001, y: 0.45, z: -1.3199999}
     - {x: 0.8149999, y: 0.45, z: -1.3200002}
     wheelRadius: 0.345
-    hoodCamera: {x: 0, y: 0.82, z: 1.1}
+    hoodCamera: {x: 0, y: 0.81, z: 1.14}
     hullOutline: []
   - displayName: SUV
     model: {fileID: 919132149155446097, guid: b4cd81bfd1d8ec140a0ce62023d05af4, type: 3}
     selectable: 1
     lampRig: {fileID: 0}
-    localPosition: {x: 0, y: -0.245, z: 0}
+    localPosition: {x: 0.00000011920929, y: -0.245, z: -1.0421607e-14}
     localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
     scale: 1
     wheelNodes:
@@ -405,13 +405,13 @@ MonoBehaviour:
     ledLamps: 1
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.12006712}
-    hullSize: {x: 1.9800005, y: 0.7, z: 4.8493843}
+    hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.12006712}
+    hullSize: {x: 1.9799998, y: 0.7, z: 4.8493843}
     wheelAnchors:
-    - {x: -0.83499986, y: 0.45, z: 1.4750001}
-    - {x: 0.8350001, y: 0.45, z: 1.4749999}
-    - {x: -0.8350001, y: 0.45, z: -1.4749999}
-    - {x: 0.83499986, y: 0.45, z: -1.4750001}
+    - {x: -0.83499974, y: 0.45, z: 1.4750001}
+    - {x: 0.8350002, y: 0.45, z: 1.4749999}
+    - {x: -0.835, y: 0.45, z: -1.4749999}
+    - {x: 0.835, y: 0.45, z: -1.4750001}
     wheelRadius: 0.4049838
     hoodCamera: {x: 0, y: 1.2, z: 1.34}
     hullOutline: []
@@ -473,7 +473,7 @@ MonoBehaviour:
     ownWing: 0
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.15549994}
-    hullSize: {x: 1.8600004, y: 0.7, z: 5.0790005}
+    hullSize: {x: 1.8599999, y: 0.7, z: 5.0790005}
     wheelAnchors:
     - {x: -0.77999985, y: 0.45, z: 1.5500002}
     - {x: 0.7800001, y: 0.45, z: 1.55}
@@ -539,8 +539,8 @@ MonoBehaviour:
     ledLamps: 1
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.029999971}
-    hullSize: {x: 2.0000005, y: 0.7, z: 4.8}
+    hullCenter: {x: 0.00000011920929, y: 0.65, z: 0.029999733}
+    hullSize: {x: 2, y: 0.7, z: 4.8}
     wheelAnchors:
     - {x: -0.8199999, y: 0.45, z: 1.6000001}
     - {x: 0.8200001, y: 0.45, z: 1.5999999}
@@ -606,8 +606,8 @@ MonoBehaviour:
     ledLamps: 0
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.04400003}
-    hullSize: {x: 1.3400002, y: 0.7, z: 2.632}
+    hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.04400003}
+    hullSize: {x: 1.34, y: 0.7, z: 2.632}
     wheelAnchors:
     - {x: -0.60999995, y: 0.45, z: 0.9200001}
     - {x: 0.6100001, y: 0.45, z: 0.91999996}
@@ -620,7 +620,7 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: f065d6e92f9796e45b6b514f63598e3d, type: 3}
     selectable: 0
     lampRig: {fileID: 0}
-    localPosition: {x: -0.000009302696, y: -0.22, z: -0.049999952}
+    localPosition: {x: -0.000008706649, y: -0.22, z: -0.049999952}
     localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
     scale: 1
     wheelNodes:
@@ -673,21 +673,21 @@ MonoBehaviour:
     ledLamps: 0
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.072463036}
-    hullSize: {x: 1.8839357, y: 0.7, z: 4.8073034}
+    hullCenter: {x: -0.00000011920929, y: 0.65, z: -0.072463036}
+    hullSize: {x: 1.8839345, y: 0.7, z: 4.8073034}
     wheelAnchors:
-    - {x: -0.90000916, y: 0.45, z: 1.5000001}
-    - {x: 0.8999908, y: 0.45, z: 1.4999999}
-    - {x: -0.9000094, y: 0.45, z: -1.4999999}
-    - {x: 0.89999056, y: 0.45, z: -1.5000001}
+    - {x: -0.90000856, y: 0.45, z: 1.5000001}
+    - {x: 0.8999914, y: 0.45, z: 1.4999999}
+    - {x: -0.9000088, y: 0.45, z: -1.4999999}
+    - {x: 0.89999115, y: 0.45, z: -1.5000001}
     wheelRadius: 0.37995365
-    hoodCamera: {x: -0.000009203908, y: 1.1899999, z: 1.08}
+    hoodCamera: {x: -0.000008607862, y: 1.1899999, z: 1.08}
     hullOutline: []
   - displayName: Charger
     model: {fileID: 919132149155446097, guid: 3ea481cd1a641b74da2a3d5708ee0415, type: 3}
     selectable: 1
     lampRig: {fileID: 0}
-    localPosition: {x: -0.000000012720014, y: -0.183, z: -0.1455}
+    localPosition: {x: -0.0000001319293, y: -0.183, z: -0.1455}
     localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
     scale: 1
     wheelNodes:
@@ -740,13 +740,13 @@ MonoBehaviour:
     ledLamps: 0
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.13362956}
-    hullSize: {x: 2.1052928, y: 0.7, z: 5.1558704}
+    hullCenter: {x: 0, y: 0.65, z: -0.13362932}
+    hullSize: {x: 2.1052923, y: 0.7, z: 5.155871}
     wheelAnchors:
-    - {x: -0.9252499, y: 0.45, z: 1.5005002}
-    - {x: 0.9252501, y: 0.45, z: 1.5005}
-    - {x: -0.9252501, y: 0.45, z: -1.5005}
-    - {x: 0.9252499, y: 0.45, z: -1.5005002}
+    - {x: -0.92525, y: 0.45, z: 1.5005002}
+    - {x: 0.92525, y: 0.45, z: 1.5005}
+    - {x: -0.92525023, y: 0.45, z: -1.5005}
+    - {x: 0.92524976, y: 0.45, z: -1.5005002}
     wheelRadius: 0.34298882
     hoodCamera: {x: 0, y: 1.01, z: 1.36}
     hullOutline: []
@@ -754,7 +754,7 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 2bba217e2a9a05b419e7236284b26af7, type: 3}
     selectable: 1
     lampRig: {fileID: 0}
-    localPosition: {x: 0, y: -0.15600002, z: 0}
+    localPosition: {x: 0.000000059604645, y: -0.15600002, z: -5.2108035e-15}
     localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
     scale: 1
     wheelNodes:
@@ -807,13 +807,13 @@ MonoBehaviour:
     ledLamps: 0
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.11599994}
-    hullSize: {x: 1.6960003, y: 0.7, z: 4.5680003}
+    hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.11599994}
+    hullSize: {x: 1.696, y: 0.7, z: 4.568001}
     wheelAnchors:
-    - {x: -0.7539999, y: 0.45, z: 1.4000001}
-    - {x: 0.7540001, y: 0.45, z: 1.3999999}
-    - {x: -0.7540001, y: 0.45, z: -1.3999999}
-    - {x: 0.7539999, y: 0.45, z: -1.4000001}
+    - {x: -0.7539998, y: 0.45, z: 1.4000001}
+    - {x: 0.7540002, y: 0.45, z: 1.3999999}
+    - {x: -0.75400007, y: 0.45, z: -1.3999999}
+    - {x: 0.75399995, y: 0.45, z: -1.4000001}
     wheelRadius: 0.316
     hoodCamera: {x: 0, y: 1.02, z: 1.31}
     hullOutline: []
@@ -874,8 +874,8 @@ MonoBehaviour:
     ledLamps: 0
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.002499938}
-    hullSize: {x: 1.6200004, y: 0.7, z: 3.5440001}
+    hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.002499938}
+    hullSize: {x: 1.62, y: 0.7, z: 3.5440004}
     wheelAnchors:
     - {x: -0.71499985, y: 0.45, z: 1.1000001}
     - {x: 0.7150001, y: 0.45, z: 1.0999999}
@@ -1008,8 +1008,8 @@ MonoBehaviour:
     ledLamps: 0
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.06899941}
-    hullSize: {x: 1.6100003, y: 0.7, z: 3.721999}
+    hullCenter: {x: 0.000000059604645, y: 0.65, z: 0.06899941}
+    hullSize: {x: 1.6099999, y: 0.7, z: 3.7219987}
     wheelAnchors:
     - {x: -0.7499999, y: 0.45, z: 1.24}
     - {x: 0.7500001, y: 0.45, z: 1.2399998}
@@ -1075,8 +1075,8 @@ MonoBehaviour:
     ledLamps: 0
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.099999905}
-    hullSize: {x: 1.7600003, y: 0.7, z: 4.2090006}
+    hullCenter: {x: 0.00000011920929, y: 0.65, z: 0.10000014}
+    hullSize: {x: 1.76, y: 0.7, z: 4.2090006}
     wheelAnchors:
     - {x: -0.69999987, y: 0.45, z: 1.2100002}
     - {x: 0.7000001, y: 0.45, z: 1.2099999}
@@ -1142,8 +1142,8 @@ MonoBehaviour:
     ledLamps: 0
     ownWing: 0
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.10899997}
-    hullSize: {x: 1.6100003, y: 0.7, z: 4.05}
+    hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.10899997}
+    hullSize: {x: 1.6099999, y: 0.7, z: 4.0500007}
     wheelAnchors:
     - {x: -0.6899999, y: 0.45, z: 1.1360002}
     - {x: 0.6900001, y: 0.45, z: 1.1359999}

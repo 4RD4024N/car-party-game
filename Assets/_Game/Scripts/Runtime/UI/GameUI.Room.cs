@@ -42,7 +42,7 @@ namespace CarParty.UI
         void RebuildRoomCar()
         {
             roomCarColumn.Clear();
-            if (roomDrawerOpen && roomTab == RoomTab.Garage) roomCarColumn.Add(BuildGarage());
+            if (roomDrawerOpen && roomTab == RoomTab.Garage) roomCarColumn.Add(BuildRoomEditor());
         }
 
         /// <summary>Opens that drawer; the open one's own button closes it.</summary>

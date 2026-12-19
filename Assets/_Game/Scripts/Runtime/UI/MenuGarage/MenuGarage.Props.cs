@@ -795,6 +795,25 @@ namespace CarParty.UI
                     target = wheel;
                     break;
                 }
+                case "CarWheelRight":
+                {
+                    // the editor's wheel shot, on the side its overview looks at
+                    Vector3 wheel = lift + fwd * 1.3f + right * 0.85f + up * 0.35f;
+                    var car = parked ? parked.transform : null;
+                    var w = car ? FindChild(car, "Wheel_FR", "wheel-front-right") : null;
+                    if (w) wheel = w.position;
+                    position = wheel + right * 1.55f + fwd * 0.55f + up * 0.3f;
+                    target = wheel;
+                    break;
+                }
+                case "CarOverview":
+                {
+                    // the whole car from its front right, three quarters, a little above: room for a marker on every part
+                    float reach = ParkedBounds(out var b) ? Mathf.Clamp(b.size.magnitude * 1.12f, 4.4f, 7f) : 5.2f;
+                    target = lift + up * 0.55f - fwd * 0.1f;
+                    position = target + (fwd * 0.72f + right * 0.62f + up * 0.3f).normalized * reach;
+                    break;
+                }
                 default: // CarRoof
                     position = lift - fwd * 2.4f + right * 1.6f + up * 3.1f;
                     target = lift + up * 1.15f + fwd * 0.2f;
@@ -832,12 +851,20 @@ namespace CarParty.UI
             bool any = false;
             foreach (var r in car.GetComponentsInChildren<Renderer>())
             {
-                if (!r.enabled || r is not (MeshRenderer or SkinnedMeshRenderer)) continue;
+                if (!r.enabled || r is not (MeshRenderer or SkinnedMeshRenderer) || LampLight(r.transform, car)) continue;
                 if (!any) b = r.bounds;
                 else b.Encapsulate(r.bounds);
                 any = true;
             }
             return any;
+        }
+
+        // the lamps' light shafts reach metres ahead of the car: never part of its size
+        static bool LampLight(Transform t, Transform car)
+        {
+            for (; t && t != car; t = t.parent)
+                if (t.name is "LampLight" or "LampFlare") return true;
+            return false;
         }
 
         static Transform FindChild(Transform root, params string[] names)

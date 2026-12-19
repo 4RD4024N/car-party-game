@@ -210,7 +210,8 @@ def hl_outline(n=28):
     return sk.round_poly(pts, rr, 3)
 
 
-HL = hl.Unit(side, hl_outline(), depth=lambda u, z: lerp(0.078, 0.022, smooth01((u - 0.80) / 0.32)), name=NAME)
+HL = hl.Unit(side, hl_outline(), depth=lambda u, z: lerp(0.078, 0.022, smooth01((u - 0.80) / 0.32)), name=NAME,
+             panel="body_panel_headlamp_{s}")
 for uc, r in ((0.440, 0.030), (0.566, 0.033)):
     fs = HL.projector(uc, 0.627, r=r, ring=0.011, ring_mat="LampGuide")
     HL.tags["Headlight"] += [f for f in fs if f.is_valid and f.material_index == HL.g.mi("LampGuide")]
@@ -238,6 +239,38 @@ TLU.louvres(tl_box(TL_A0 + 0.014, 0.710, TL_A1 - 0.014, 0.737, (0.003,) * 4), pi
 TLU.block(tl_box(TL_A0 + 0.014, 0.747, 0.553, 0.783, (0.004,) * 4), mat="LensWhite", tag="Reverse")
 TLU.block(tl_box(0.567, 0.747, TL_A1 - 0.014, 0.783, (0.004, 0.006, 0.006, 0.004)), mat="LensAmber", tag="TurnRear")
 TAIL_UNITS = [TLU]
+
+
+Z_BFC, Z_BRC = 0.539, 0.553    # the bumpers' shut lines: between the kit's band and the head lamps / the boot lid
+
+
+def bumper_front_path():
+    """The front bumper's shut line: over the kit's band, then down in front of the flare."""
+    u1 = uf1 - 0.025
+    return [(p.x, p.y) for p in sk.round_poly([(-0.10, Z_BFC), (u1, Z_BFC), (u1, 0.0)], [0.0, 0.012, 0.0], 3, closed=False)]
+
+
+def bumper_rear_path():
+    u1 = ur2 + 0.025
+    return [(p.x, p.y) for p in sk.round_poly([(U + 0.2, Z_BRC), (u1, Z_BRC), (u1, 0.0)], [0.0, 0.012, 0.0], 3, closed=False)]
+
+
+def door_outline():
+    """The doors' common shut line (front and rear door, the rear one round the arch) in the side view (y, z)."""
+    RD = RA + 0.040
+    arc = [(AXR + RD * math.cos(math.radians(a)), WR + RD * math.sin(math.radians(a))) for a in np.arange(177.0, 134.0, -3.0)]
+    zc = arc[-1][1] + (1.10 - arc[-1][0])  # arc leaves at 45 degrees and meets the upright at y 1.10
+    br = belt_run(1.10, -0.66)
+    return sk.round_poly([(-0.66, DOOR_Z0), (AXR - RD, DOOR_Z0)] + arc + [(1.10, zc)] + br,
+                         [0.03, 0.03] + [0] * len(arc) + [0.09, 0.03] + [0] * (len(br) - 2) + [0.03], 3)
+
+
+def boot_side_path():
+    a0, a1 = (us[LID0], ZA[LID0]), (us[LID1], ZA[LID1])
+    um = 0.5 * (a0[0] + a1[0])
+    path = sk.round_poly([(um, 0.5 * (a0[1] + a1[1])), (um, 0.828), (U - 0.325, 0.828), (U - 0.325, 0.575), (U + 0.2, 0.575)],
+                         [0, 0.03, 0.03, 0.03, 0], 3, closed=False)
+    return path, (a0, a1), um
 
 
 def side_regions(left):
@@ -277,21 +310,13 @@ def side_regions(left):
     R.append(Region(SV(band(yg0, YB - 0.035, 0.022, 0.048, 0.0, r=0.03)), level=-0.006, ramp=0.003, mat="Glass", ramp_mat="Rubber", name="glass_f"))
     R.append(Region(SV(band(YB + 0.035, yg1, 0.022, 0.048, 0.0, r=0.03)), level=-0.006, ramp=0.003, mat="Glass", ramp_mat="Rubber", name="glass_r"))
     GR, GL = [], []
-    RD = RA + 0.040
-    arc = [(AXR + RD * math.cos(math.radians(a)), WR + RD * math.sin(math.radians(a))) for a in np.arange(177.0, 134.0, -3.0)]
-    zc = arc[-1][1] + (1.10 - arc[-1][0])  # arc leaves at 45 degrees and meets the upright at y 1.10
-    br = belt_run(1.10, -0.66)
-    C = sk.round_poly([(-0.66, DOOR_Z0), (AXR - RD, DOOR_Z0)] + arc + [(1.10, zc)] + br,
-                      [0.03, 0.03] + [0] * len(arc) + [0.09, 0.03] + [0] * (len(br) - 2) + [0.03], 3)
-    for path, closed in ((SV(C), True), (SV([(YB, DOOR_Z0), (YB, zb(YB) - 0.012)]), False)):
+    for path, closed in ((SV(door_outline()), True), (SV([(YB, DOOR_Z0), (YB, zb(YB) - 0.012)]), False), (bumper_front_path(), False),
+                         (bumper_rear_path(), False)):
         rg, ln = sk.groove(path, closed=closed)
         GR += rg
         GL += ln
-    a0, a1 = (us[LID0], ZA[LID0]), (us[LID1], ZA[LID1])
-    um = 0.5 * (a0[0] + a1[0])
-    path = sk.round_poly([(um, 0.5 * (a0[1] + a1[1])), (um, 0.828), (U - 0.325, 0.828), (U - 0.325, 0.575), (U + 0.2, 0.575)],
-                         [0, 0.03, 0.03, 0.03, 0], 3, closed=False)
-    rg, ln = sk.groove(path, start=(a0, a1))
+    path, ends, _ = boot_side_path()
+    rg, ln = sk.groove(path, start=ends)
     GR += rg
     GL += ln
     for y0, y1 in ((0.085, 0.215), (0.665, 0.795)):
@@ -377,14 +402,29 @@ def screen(e1, e2, m, r=0.05):
     return sym([(p.x, p.y) for p in sk.round_poly(pts, rr, 4, closed=False)])
 
 
+def hood_outline():
+    hood = [tuple(p) for p in sk.offset_line(B[:iA + 1], -0.035) if p[1] < ycr_f(p[0]) - 0.13]
+    k = len(hood)
+    hood += [(x, ycr_f(x) - 0.100) for x in np.linspace(hood[-1][0], 0.0, 8)]
+    return sym([(p.x, p.y) for p in sk.round_poly(hood, [0.0] * k + [0.05] + [0.0] * 7, 4, closed=False)])
+
+
+def boot_top_path():
+    b0, b1 = B[LID0], B[LID1]
+    xf = 0.6
+    for _ in range(8):
+        xf = xB(ycr_r(xf) + 0.075) - 0.045
+    front = [(x, ycr_r(x) + 0.075) for x in np.linspace(xf, 0.0, 8)]
+    path = sk.round_poly([(0.5 * (b0[0] + b1[0]), 0.5 * (b0[1] + b1[1]))] + front + [(-front[-2][0], front[-2][1])],
+                         [0, 0.06] + [0] * len(front), 4, closed=False)
+    return [(p.x, p.y) for p in path], (b0, b1)
+
+
 def top_regions():
     R, L = [], []
     for c in creases:
         L.append(Line(c, sharp=True, step=0.2))
-    hood = [tuple(p) for p in sk.offset_line(B[:iA + 1], -0.035) if p[1] < ycr_f(p[0]) - 0.13]
-    k = len(hood)
-    hood += [(x, ycr_f(x) - 0.100) for x in np.linspace(hood[-1][0], 0.0, 8)]
-    hood = sym([(p.x, p.y) for p in sk.round_poly(hood, [0.0] * k + [0.05] + [0.0] * 7, 4, closed=False)])
+    hood = hood_outline()
     rg, ln = sk.gap(hood, [hood])
     R += rg
     L += ln
@@ -401,14 +441,8 @@ def top_regions():
     rg, ln = sk.gap(sun, [sun], width=0.007, depth=0.005)
     R += rg
     L += ln
-    b0, b1 = B[LID0], B[LID1]
-    xf = 0.6
-    for _ in range(8):
-        xf = xB(ycr_r(xf) + 0.075) - 0.045
-    front = [(x, ycr_r(x) + 0.075) for x in np.linspace(xf, 0.0, 8)]
-    path = sk.round_poly([(0.5 * (b0[0] + b1[0]), 0.5 * (b0[1] + b1[1]))] + front + [(-front[-2][0], front[-2][1])],
-                         [0, 0.06] + [0] * len(front), 4, closed=False)
-    rg, ln = sk.groove(path, start=(b0, b1))
+    path, ends = boot_top_path()
+    rg, ln = sk.groove(path, start=ends)
     R += rg
     L += ln
     return R, L
@@ -420,15 +454,37 @@ def build_half(left):
     R, L = side_regions(left)
     ps = sk.mesh_patch(bnd_side, lambda p, q, l: side.P(p, q, l), R, L, grid_side, name="side",
                        snap=lambda p, q: (0.0 if abs(p) < 1e-4 else U if abs(p - U) < 1e-4 else p, q))
+    sk.claim(ps, "side", PANELS)
     tags.update(sk.emit(g, ps))
     seam.emit(g)
+    sk.claim_seam(tags, seam, PANELS)       # the rounded edge's strips the boot lid wraps over
     R, L = top_regions()
     pt = sk.mesh_patch(bnd_top, lambda p, q, l: top.P(p, q, l), R, L, grid_top, name="top", snap=lambda p, q: (0.0 if abs(p) < 1e-4 else p, q))
+    sk.claim(pt, "top", PANELS)
     for k, v in sk.emit(g, pt).items():
         tags.setdefault(k, []).extend(v)
     sk.weld(g)
     return g, tags, ps
 
+
+def closed_below(path, z=-1.0):
+    """A cut path that runs off the patch's lower edge, closed under it: the outline of what lies below / inside."""
+    return list(path) + [(path[-1][0], z), (path[0][0], z)]
+
+
+Y_BAY0, Y_BAY1, Z_BAY, X_BAY = -2.02, -1.02, 0.36, 0.38      # the engine bay's floor (between the wheel wells)
+_bp, _be, UM_LID = boot_side_path()
+_tp, _te = boot_top_path()
+PANELS = [
+    sk.Panel("grille", tags=("grille",), cavity=0.05),
+    sk.Panel("bumper_front", side=closed_below(bumper_front_path())),
+    sk.Panel("bumper_rear", side=closed_below(bumper_rear_path())),
+    sk.Panel("door", side=sk.clip_poly(SV(door_outline()), 0, uy(YB)), per_side=True, cavity=0.03),
+    sk.Panel("rdoor", side=sk.clip_poly(SV(door_outline()), 0, uy(YB), keep_below=False), per_side=True, cavity=0.03),
+    sk.Panel("bonnet", top=hood_outline(), cavity=sk.Tub(Z_BAY, X_BAY, Y_BAY0, Y_BAY1, wall="EngineBay")),
+    sk.Panel("boot", side=[(p.x, p.y) for p in _bp] + [(U + 0.2, 3.0), (UM_LID, 3.0)], top=_tp + [(-0.3, 4.0), (_tp[0][0], 4.0)],
+             seam=(UM_LID, U + 1.0), cavity=sk.Tub(0.44, 0.62, 1.76, 2.00, wall="BootLiner", rim=0.065)),   # rim: in over the tail lamps first
+]
 
 root = cp.empty(NAME)
 skin = Geo()
@@ -449,6 +505,7 @@ def tagged(side_, *names):
     return [f for n in names for f in T.get(side_ + ":" + n, []) if f.is_valid]
 
 
+HL.cavity(skin)
 rig = cp.lamp_rig(root, {})
 HL.build(rig)
 TL_OBJS = tl.build(TAIL_UNITS, rig)
@@ -466,18 +523,21 @@ for f in skin.bm.faces:
 sk.lining(skin, inner, it, 0.022)
 
 objs = []
-for name, sides_, out in (("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"), ("glass_f", "L", "body_glass_L1"),
-                          ("glass_r", "L", "body_glass_L2"), ("glass_f", "R", "body_glass_R1"), ("glass_r", "R", "body_glass_R2")):
+for name, sides_, out in (("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"),
+                          ("glass_f", "L", "body_panel_door_L_glass"), ("glass_r", "L", "body_panel_rdoor_L_glass"),
+                          ("glass_f", "R", "body_panel_door_R_glass"), ("glass_r", "R", "body_panel_rdoor_R_glass")):
     objs.append(sk.split_off(skin, [f for s in sides_ for f in tagged(s, name)], out, None))
+PO = sk.cut_panels(skin, T, PANELS)
+cut = list(PO.values())
 bmesh.ops.delete(skin.bm, geom=[v for v in skin.bm.verts if not v.link_faces], context='VERTS')
 body = skin.to_object("body", root)
 objs = [o for o in objs if o]
-for o in objs:
+for o in objs + cut:
     o.parent = body
 HL.attach(body)
 tl.attach(TL_OBJS, body)
 print("SKIN tris", sum(len(p.vertices) - 2 for p in body.data.polygons), "panes", [o.name for o in objs])
-SG = cp.Surf(body, *objs)
+SG = cp.Surf(body, *objs, *cut)
 
 
 def nose(u, z, lift=0.0):
@@ -485,27 +545,34 @@ def nose(u, z, lift=0.0):
 
 
 d = Geo()
+gg, bg = Geo(), Geo()         # the grille's bars go with the grille, the intakes' bars and the splitter with the bumper
 for z, u1, lift, m, w in ((0.595, 0.236, -0.014, "ChromeDark", 0.007), (0.620, 0.236, -0.014, "ChromeDark", 0.007), (0.645, 0.236, -0.014, "ChromeDark", 0.007),
                           (0.248, 0.40, -0.024, "TrimGrey", 0.010), (0.292, 0.40, -0.024, "TrimGrey", 0.010)):
     half = [nose(u, z, lift) for u in np.linspace(0.0, u1, 7)]
     path = [Vector((-p.x, p.y, p.z)) for p in reversed(half[1:])] + half
-    d.sweep(path, [(-0.006, -w / 2), (0.006, -w / 2), (0.006, w / 2), (-0.006, w / 2)], m, up=(0, 0, 1))
+    (gg if z > 0.5 else bg).sweep(path, [(-0.006, -w / 2), (0.006, -w / 2), (0.006, w / 2), (-0.006, w / 2)], m, up=(0, 0, 1))
+cp.merge_into(PO["body_panel_grille"], gg)
+gg.bm.free()
 half = []
 for u in np.linspace(0.0, uf1 - 0.03, 26):
     x, y, tx, ty = G.at(u)
     half.append(Vector((x, y, 0.150)))
 path = [Vector((-p.x, p.y, p.z)) for p in reversed(half[1:])] + half
-fs = d.sweep(path, [(-0.050, -0.007), (0.060, -0.004), (0.060, 0.003), (-0.050, 0.006)], "Trim", up=(0, 0, 1))
-d.shade(40, fs)
+fs = bg.sweep(path, [(-0.050, -0.007), (0.060, -0.004), (0.060, 0.003), (-0.050, 0.006)], "Trim", up=(0, 0, 1))
+bg.shade(40, fs)
+cp.merge_into(PO["body_panel_bumper_front"], bg)
+bg.bm.free()
 prof = [(0.0, 0.0), (0.02, 0.015), (0.08, 0.025), (0.16, 0.023), (0.25, 0.008), (0.25, 0.001), (0.16, -0.007), (0.06, -0.011), (0.015, -0.008)]
 ca, sa = math.cos(math.radians(-8.0)), math.sin(math.radians(-8.0))
 ZW = 1.135
 wing = [(2.170 + (c - 0.25) * ca - h * sa, ZW + (c - 0.25) * sa + h * ca) for c, h in prof]
-d.prism(wing, "CarPaint", (-0.69, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 1.38, angle=50.0)
+wg = Geo()                    # the wing stands on the boot lid and goes with it
+wg.prism(wing, "CarPaint", (-0.69, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 1.38, angle=50.0)
 plate = [(p.x, p.y) for p in sk.round_poly([(1.895, ZW - 0.070), (2.195, ZW - 0.050), (2.195, ZW + 0.050), (1.915, ZW + 0.012)], [0.02, 0.03, 0.03, 0.015], 3)]
 for m in (False, True):
-    d.prism(plate, "Trim", (0.690, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.014, bevel=0.003, mirror=m)
-    d.prism([(1.995, 0.955), (2.135, 0.965), (2.120, ZW - 0.012), (2.020, ZW - 0.030)], "Trim", (0.372, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.018, bevel=0.004, mirror=m)
+    wg.prism(plate, "Trim", (0.690, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.014, bevel=0.003, mirror=m)
+    wg.prism([(1.995, 0.955), (2.135, 0.965), (2.120, ZW - 0.012), (2.020, ZW - 0.030)], "Trim", (0.372, 0.0, 0.0), (0, 1, 0), (0, 0, 1), 0.018, bevel=0.004, mirror=m)
+wg.to_object("body_panel_boot_wing", body)
 for a in (0.37, 0.49):
     cp.exhaust_tip(d, (G.at(U - a)[0], Y_PIPE, 0.252), r=0.037, length=0.22)
 Lg = Geo()
@@ -529,8 +596,7 @@ Lg.poly([(p.x, y1 + 0.0012, p.y) for p in sk.round_poly([(gx0, z0 + 0.022), (gx1
         "Mirror", (0, 1, 0))
 sail = side.P(uy(-0.600), zb(-0.600) + 0.030)
 Lg.bar(sail + Vector((-0.015, 0, 0)), Vector((x0 + dx + 0.05, -0.605, z0 + 0.035)), 0.075, 0.045, "Trim", (0, 0, 1), 0.014)
-d.both(Lg)
-Lg.bm.free()
+cp.side_pair(Lg, "body_panel_mirror", body)
 cp.wiper(d, SG, (0.50, Y_COWL + 0.10), (0.16, Y_COWL + 0.085), blade=0.50)
 cp.wiper(d, SG, (-0.08, Y_COWL + 0.03), (-0.42, Y_COWL + 0.075), blade=0.46)
 d.to_object("body_details", body)
@@ -592,6 +658,16 @@ for a in (0.37, 0.49):
     u_.tube([(x, 1.50, 0.13), (x, 1.85, 0.252), (x, Y_PIPE - 0.20, 0.252)], 0.030, "Exhaust", 8)
 u_.to_object("body_under", body)
 
+# under the bonnet: a longitudinal inline six with its air box beside it
+eg = Geo()
+xe, ye0, ye1 = 0.30, -1.96, -1.08
+ztop = min(t_low(x, y) for x in np.linspace(-xe, xe, 7) for y in np.linspace(ye0, ye1, 9)) - 0.012 - 0.040
+cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="inline", n=6, along_y=True, slant=-10.0, front=-1, intake="box", cover="red", radiator=(0.16, -1.95, ztop - 0.12))
+zr = min(t_low(x, -2.02) for x in np.linspace(-0.40, 0.40, 5)) - 0.060
+eg.rbox((-0.40, -2.05, Z_BAY + 0.02), (0.40, -2.00, zr), "EngineMetal", 0.01, 1)
+eg.tube([(0.26, -2.00, zr - 0.05), (0.24, -1.98, ztop - 0.12), (0.16, -1.95, ztop - 0.12)], 0.022, "Hose", 6)
+eg.to_object("body_engine", body)
+
 W = 0.225
 RIM = 0.226
 af = cw.flange_a(W)
@@ -604,4 +680,4 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=40, rim_mat="Rim", barrel_mat="RimShade", t
                    dict(kind="lugs", n=5, r=0.050, a=af - 0.048, mat="RimDark", size=0.008, h=0.010, phase=54.0)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, AXF, AXR)
 
-cp.finish(root, rig, NAME, OUT)
+cp.finish(root, rig, NAME, OUT, panels=cp.PANELS4)

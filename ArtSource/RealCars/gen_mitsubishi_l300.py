@@ -115,7 +115,8 @@ def tr(a0, z0, a1, z1, r=0.012):
 
 BAND_LVL = -0.003
 HL = cl.Unit(side, sk.rrect(0.492, 0.786, 0.710, 0.924, 0.012), depth=0.080, base=BAND_LVL, seat=0.003, crown=0.002, margin=0.010,
-             flutes=dict(dir="v", pitch=0.016, amp=0.0022), gap=0.004, gasket=0.006, wall="LampSilver", name=NAME + " head")
+             flutes=dict(dir="v", pitch=0.016, amp=0.0022), gap=0.004, gasket=0.006, wall="LampSilver", name=NAME + " head",
+             panel="body_panel_headlamp_{s}")
 HL.bezel(0.007, 0.0045)
 HL.reflector(0.601, 0.855, w=0.192, h=0.114, depth=0.054, bulb=0.012)
 TURN = cl.Unit(side, sk.rrect(0.724, 0.786, 0.814, 0.924, 0.012), depth=0.026, base=BAND_LVL, seat=0.003, crown=0.002, margin=0.008,
@@ -127,6 +128,28 @@ TAILS = tc.cluster(side, [(tr(0.715, 1.065, 0.820, 1.187, 0.005), "LensAmber", "
                           (tr(0.715, 0.957, 0.820, 1.057, 0.005), "LensWhite", "Reverse"),
                           (tr(0.715, 0.803, 0.820, 0.949, 0.005), "LensRed", "Brake")],
                    gap=0.003, gap_mat="Trim", base=TAIL_LVL, seat=0.003, crown=0.001, margin=0.005, name=NAME + "_tail")
+
+
+Y_D0, Y_D1, Z_CLAD = -1.80, -0.68, 0.625      # the cab door's shut lines; the cladding's upper edge
+
+
+def door_outline():
+    """The cab door: between its shut lines, from the cladding up to the crease where the wall leans in (zf[4]); the
+    window frame above stays on the cab."""
+    u0 = uy(Y_D0)               # the front shut line stops under the crease
+    us = list(np.linspace(uy(Y_D1), u0, 8))
+    return [(u0, Z_CLAD), (uy(Y_D1), Z_CLAD)] + [(u, side.zf[4](u)) for u in us]
+
+
+def slide_path():
+    """The sliding side door (the car's right only), glass and all."""
+    return SV(sk.rrect(-0.56, 0.64, 0.62, 1.855, 0.04))
+
+
+def gate_path(grow=0.0):
+    """The tailgate's shut line on the tail (its left half, from the centre line); grow: drawn that far outward."""
+    return sk.round_poly([(U + 0.2, 0.80 - grow), (U - 0.66 - grow, 0.80 - grow), (U - 0.66 - grow, 1.855 + grow), (U + 0.2, 1.855 + grow)],
+                         [0, 0.05 + grow, 0.05 + grow, 0], 3, closed=False)
 
 
 def side_regions(left):
@@ -143,7 +166,7 @@ def side_regions(left):
     R.append(Region(sk.strip([(u, 1.005) for u in np.linspace(0.80, U - 0.75, 40)], 0.016), level=None, mat="Trim"))
     R.append(Region(sk.rrect(-0.2, 0.770, 0.824, 0.940, 0.012), level=BAND_LVL, ramp=0.003, mat="Trim"))
     R += HL.regions() + TURN.regions()
-    R.append(Region(sk.rrect(-0.2, 0.790, 0.460, 0.920, 0.010), level=-0.022, ramp=0.008, mat="GrilleDark", ramp_mat="Trim"))
+    R.append(Region(sk.rrect(-0.2, 0.790, 0.460, 0.920, 0.010), level=-0.022, ramp=0.008, mat="GrilleDark", ramp_mat="Trim", name="grille"))
     R.append(Region(sk.rrect(-0.2, 0.713, 0.570, 0.727, 0.004), level=0.004, ramp=0.003, mat="Chrome"))
     flap = sk.rrect(-0.55, 0.965, 0.55, 1.080, 0.03)
     rg, ln = sk.gap(flap, [flap], width=0.006, depth=0.004)
@@ -162,10 +185,9 @@ def side_regions(left):
         R.append(Region(SV(sk.offset_poly(g, 0.020)), mat="Rubber"))
         R.append(Region(SV(g), level=-0.004, ramp=0.003, mat="Glass", ramp_mat="Rubber", name=nm))
     GR, GL = [], []
-    paths = [(SV([(-1.80, 0.64), (-1.80, 1.235)]), False), (SV([(-0.68, 0.64), (-0.68, 1.855)]), False),
-             (sk.round_poly([(U + 0.2, 0.80), (U - 0.66, 0.80), (U - 0.66, 1.855), (U + 0.2, 1.855)], [0, 0.05, 0.05, 0], 3, closed=False), False)]
+    paths = [(SV([(Y_D0, 0.64), (Y_D0, 1.235)]), False), (SV([(Y_D1, 0.64), (Y_D1, 1.855)]), False), (gate_path(), False)]
     if not left:
-        paths.append((SV(sk.rrect(-0.56, 0.64, 0.62, 1.855, 0.04)), True))
+        paths.append((slide_path(), True))
         R.append(Region(SV(sk.rrect(0.66, 1.012, 1.62, 1.058, 0.010)), level=0.006, ramp=0.006, mat="Trim"))
     else:
         flap = SV(sk.rrect(1.72, 0.86, 1.86, 0.99, 0.02))
@@ -211,19 +233,40 @@ def top_regions():
     return R, L
 
 
+_gp = gate_path()
+PANELS = [
+    sk.Panel("grille", tags=("grille",), cavity=0.03),
+    sk.Panel("door", side=door_outline(), per_side=True, cavity=0.04),
+    sk.Panel("rdoor", side=slide_path(), per_side=True, sides="R", cavity=None),     # the sliding door (right only); behind it: the cabin
+    sk.Panel("boot", side=[(p.x, p.y) for p in _gp], cavity=None),
+]
 root = cp.empty(NAME)
-skin, T = sh.build(side_regions, top_regions)
+skin, T = sh.build(side_regions, top_regions, PANELS)
+HL.cavity(skin)
 rig = cp.lamp_rig(root, {})
 LAMPS = cl.build([HL, TURN], rig)
 TAIL_OBJS = tc.build(TAILS, rig)
 it = Geo()
 sh.lining(it, lambda y: 1.26, Y_COWL - 0.1, YR + 0.1)
-body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"), ("glass_a", "L", "body_glass_L1"),
-                               ("glass_b", "L", "body_glass_L2"), ("glass_c", "L", "body_glass_L3"), ("glass_a", "R", "body_glass_R1"),
-                               ("glass_b", "R", "body_glass_R2"), ("glass_c", "R", "body_glass_R3")])
+X_GATE = side.P(U - 0.66, 1.2).x
+gl = Geo()          # the tailgate's inner skin goes with it
+mine = [f for f in it.bm.faces if f.calc_center_median().y > 1.85 and abs(f.calc_center_median().x) < X_GATE and f.calc_center_median().z < 1.855]
+vm = {}
+for f in mine:
+    vs = [vm.setdefault(v, gl.bm.verts.new(v.co)) for v in f.verts]
+    gl._face(vs, it.slots[f.material_index], f.smooth)
+bmesh.ops.delete(it.bm, geom=mine, context='FACES')
+body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_panel_boot_glass"), ("glass_a", "L", "body_panel_door_L_glass"),
+                               ("glass_b", "L", "body_glass_L2"), ("glass_c", "L", "body_glass_L3"), ("glass_a", "R", "body_panel_door_R_glass"),
+                               ("glass_b", "R", "body_panel_rdoor_R_glass"), ("glass_c", "R", "body_glass_R3")])
 cl.attach(LAMPS, body)
 tc.attach(TAIL_OBJS, body)
-SG = cp.Surf(body, *panes)
+PO = sh.panel_objs
+
+
+SG = cp.Surf(body, *panes, *PO.values())
+cp.merge_into(PO["body_panel_boot"], gl)
+gl.bm.free()
 
 
 def mx(p, sx):
@@ -237,41 +280,73 @@ def across(pts):
 
 d = Geo()
 for front in (True, False):
+    bg = Geo()
     usb = np.linspace(0.0, 0.71 + 0.19 + 0.20, 26) if front else np.linspace(U, U - 0.60 - 0.38 - 0.14, 26)
     half = []
     for u in usb:
         x, y, tx, ty = G.at(float(u))
         o = (0.0165 + 0.055 * abs(tx)) if front else 0.0070
         half.append(Vector((x + ty * o, y - tx * o, 0.54 if front else 0.52)))
-    d.sweep(across(half) if front else across(half)[::-1], cp.rounded_rect(0.13, 0.32 if front else 0.28, 0.04, 3), "Cladding", up=(0, 0, 1))
+    bg.sweep(across(half) if front else across(half)[::-1], cp.rounded_rect(0.13, 0.32 if front else 0.28, 0.04, 3), "Cladding", up=(0, 0, 1))
     face = [p + Vector((0, -0.0655 if front else 0.0655, 0)) for p in half[:13]]
     for dz in ((-0.08, 0.06) if front else (-0.01,)):
-        d.sweep([p + Vector((0, 0, dz)) for p in across(face)][::(1 if front else -1)], cp.rounded_rect(0.004, 0.08, 0.001, 1), "Trim", up=(0, 0, 1))
-for sx in (1, -1):
-    d.rbox((sx * 0.61, Y_BF + 0.0005, 0.57), (sx * 0.74, Y_BF + 0.012, 0.63), "LensAmber", 0.004, 1)
+        bg.sweep([p + Vector((0, 0, dz)) for p in across(face)][::(1 if front else -1)], cp.rounded_rect(0.004, 0.08, 0.001, 1), "Trim", up=(0, 0, 1))
+    if front:
+        for sx in (1, -1):
+            bg.rbox((sx * 0.61, Y_BF + 0.0005, 0.57), (sx * 0.74, Y_BF + 0.012, 0.63), "LensAmber", 0.004, 1)
+    bg.to_object("body_panel_bumper_" + ("front" if front else "rear"), body)
+gb = Geo()
 for z in np.linspace(0.812, 0.898, 4):
-    d.sweep(across([side.P(u, z, -0.010) for u in (0.0, 0.22, 0.445)]), [(-0.005, -0.004), (0.006, -0.004), (0.006, 0.004), (-0.005, 0.004)], "ChromeDark", up=(0, 0, 1))
+    gb.sweep(across([side.P(u, z, -0.010) for u in (0.0, 0.22, 0.445)]), [(-0.005, -0.004), (0.006, -0.004), (0.006, 0.004), (-0.005, 0.004)], "ChromeDark", up=(0, 0, 1))
+cp.merge_into(PO["body_panel_grille"], gb)
+gb.bm.free()
+hg = Geo()
+cp.door_handle(hg, SG, -0.825, 1.15, 1, 0.16, "grip", mat_name="Trim")
+cp.merge_into(PO["body_panel_door_L"], hg)
+cp.merge_into(PO["body_panel_door_R"], hg, mirror=True)
+hg.bm.free()
+Mg = Geo()
+cp.side_mirror(Mg, (X_MIRROR - 0.18, -1.64, 1.33), 1, w=0.12, h=0.23, d=0.07, arm=0.06, mat_name="Trim", r=0.016)
+cp.side_pair(Mg, "body_panel_mirror", body)
 Lg = Geo()
-cp.door_handle(Lg, SG, -0.825, 1.15, 1, 0.16, "grip", mat_name="Trim")
-cp.side_mirror(Lg, (X_MIRROR - 0.18, -1.64, 1.33), 1, w=0.12, h=0.23, d=0.07, arm=0.06, mat_name="Trim", r=0.016)
 Lg.rbox((0.765, -0.71, 0.29), (0.868, 0.71, 0.37), "Trim", 0.02, 2)
 Lg.rbox((0.57, 1.695, 0.24), (0.82, 1.72, 0.62), "Rubber", 0.006, 1)
 d.both(Lg)
 Lg.bm.free()
 xs = SG.x(-0.42, 1.10, -1)
-d.rbox((-xs - 0.026, -0.455, 1.03), (-xs + 0.012, -0.385, 1.18), "Trim", 0.01, 2)
+hg = Geo()
+hg.rbox((-xs - 0.026, -0.455, 1.03), (-xs + 0.012, -0.385, 1.18), "Trim", 0.01, 2)
+cp.merge_into(PO["body_panel_rdoor_R"], hg)
+hg.bm.free()
 cp.wiper(d, SG, (0.56, Y_COWL + 0.035), (0.22, Y_COWL + 0.075), blade=0.42)
 cp.wiper(d, SG, (-0.06, Y_COWL + 0.035), (-0.40, Y_COWL + 0.075), blade=0.42)
+wg = Geo()
 p0, p1 = side.P(U, 1.385, 0.012), side.P(U - 0.28, 1.43, 0.016)
-d.bar(p0, p1, 0.014, 0.007, "Trim", (0, 1, 0.27), 0.002)
-d.bar(side.P(U - 0.10, 1.40, 0.022), side.P(U - 0.46, 1.46, 0.022), 0.016, 0.010, "Rubber", (0, 1, 0.27), 0.002)
+wg.bar(p0, p1, 0.014, 0.007, "Trim", (0, 1, 0.27), 0.002)
+wg.bar(side.P(U - 0.10, 1.40, 0.022), side.P(U - 0.46, 1.46, 0.022), 0.016, 0.010, "Rubber", (0, 1, 0.27), 0.002)
+cp.merge_into(PO["body_panel_boot"], wg)
+wg.bm.free()
+# where the tailgate was: its jambs round the opening and the sill down to the load floor
+ZFL = 0.56
+jg = Geo()
+rp = [(p.x, p.y) for p in gate_path(0.002)]
+rp = [(U, rp[0][1])] + [q for q in rp if q[0] < U - 1e-6] + [(U, rp[-1][1])]
+outs = [side.P(u, z, -0.006) for u, z in rp]
+ins = [p - side.nrm(u, z) * 0.030 for p, (u, z) in zip(outs, rp)]
+C3 = side.P(U - 0.33, 1.33)
+jg.grid([outs, ins], "CarPaint", lambda c: Vector((C3.x - c.x, C3.y - c.y, C3.z - c.z)))
+yin, zin = ins[0].y, ins[0].z
+jg.grid([[(x, yin, zin) for x in (0.0, X_GATE)], [(x, yin, ZFL) for x in (0.0, X_GATE)]], "Interior", (0, 1, 0))
+jg.grid([[(x, 1.80, ZFL) for x in (0.0, X_GATE)], [(x, yin, ZFL) for x in (0.0, X_GATE)]], "Interior", (0, 0, 1))
+d.both(jg)
+jg.bm.free()
+print("TAILGATE opening half width %.3f, jamb inner y %.3f at the sill z %.3f" % (X_GATE, yin, zin))
 cp.antenna(d, (-0.74, -1.74, SG.z(-0.74, -1.74)), h=0.70, lean=(0.0, 0.55))
 cp.exhaust_tip(d, (-0.52, YR + 0.03, 0.335), r=0.026, length=0.22)
 d.to_object("body_details", body)
 
 ys = list(np.arange(-1.80, 1.80, 0.3)) + [1.80]
 wall = [(side.P(uy(y), 1.26).x - 0.03, y, 1.264) for y in ys]
-ZFL = 0.56
 for sx in (1, -1):
     it.grid([[(sx * w[0], w[1], ZFL) for w in wall], [(sx * w[0], w[1], w[2]) for w in wall]], "Interior", (-sx, 0, 0))
 it.grid([[(-w[0], w[1], ZFL) for w in wall], [(w[0], w[1], ZFL) for w in wall]], "Interior", (0, 0, 1))
@@ -296,6 +371,11 @@ for yc in (-AX, AX):
     rim = [side.P(uy(yc) + RA * math.cos(math.radians(a)), WR + RA * math.sin(math.radians(a)), -0.005) for a in lin(-25.0, 205.0, 41)]
     wells.append((rim, (yc, WR)))
 sh.underside(ul, wells, 0.48, 0.42)
+# under the cab: a longitudinal four-cylinder diesel inside the seats' box (its sump shows under the floor)
+eg = Geo()
+cp.engine(eg, (-0.26, -1.42, 0.42), (0.26, -0.84, 0.80), layout="inline", n=4, along_y=True, slant=-15.0, front=-1, diesel=True, cover="black")
+eg.to_object("body_engine", body)
+
 u_ = Geo()
 u_.both(ul)
 ul.bm.free()
@@ -326,4 +406,4 @@ wheel = dict(R=WR, W=W, rim_R=RIM, N=40, tyre=dict(grooves=4, groove_w=0.009, bu
                    dict(kind="lugs", n=5, r=0.060, a=af - 0.012, mat="RimShade", phase=54.0)])
 cw.add_wheels(root, wheel, wheel, TRACK, TRACK, -AX, AX)
 
-cp.finish(root, rig, NAME, OUT)
+cp.finish(root, rig, NAME, OUT, panels=[p for p in cp.PANELS if p != "bonnet"] + ["rdoor_R"])

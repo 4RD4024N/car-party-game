@@ -980,6 +980,8 @@ namespace CarParty.Cars
 
         /// <summary>Per-vehicle hood camera mount point on the body mesh.</summary>
         public Transform HoodCameraAnchor { get; private set; }
+        /// <summary>The cockpit view's spot (DriverEye); null when the model has no cabin.</summary>
+        public Transform DriverEyeAnchor { get; private set; }
         public Vector3 HoodCameraLocal { get; private set; } = new(0f, 1.05f, 1.15f);
         public float CameraHeightOffset => Mathf.Max(0f, HoodCameraLocal.y - 1.32f) * 1.15f;
         public float CameraDistanceOffset => Mathf.Max(0f, bodyBounds.size.z - 4.7f) * 0.7f + CameraHeightOffset * 0.8f;
@@ -1002,6 +1004,7 @@ namespace CarParty.Cars
             leanBody = body;
             BodyVersion++;
             HoodCameraAnchor = body ? FindChildDeep(body, CarVisuals.HoodCameraName) : null;
+            DriverEyeAnchor = body ? FindChildDeep(body, CarVisuals.DriverEyeName) : null;
             steeringWheel = body ? SteeringWheelVisual.Find(body, transform) : null;
             if (!body) return;
             leanBodyPosition = body.localPosition;

@@ -621,7 +621,7 @@ namespace CarParty.UI
                 ? new StyleLength(Mathf.Max(34f, root.worldBound.yMax - editorTabs.worldBound.yMin + 14f))
                 : new StyleLength(StyleKeyword.Null);
             if (hints)
-                SetText(garageHintText, Loc.T((page == Page.Stats ? "ui.trophy.hint" : ChestView ? "ui.chest.hint" : "ui.editor.hint") + (PadActive() ? ".pad" : "")));
+                SetText(garageHintText, Loc.T((page == Page.Stats ? "ui.trophy.hint" : ChestView ? "ui.chest.hint" : (editorGroup >= 0 ? "ui.editor.hint" : editorPins ? "ui.editor.pins.hint" : "ui.editor.overview.hint")) + (PadActive() ? ".pad" : "")));
             if (page == Page.Stats) TickTrophies(now);
         }
 
@@ -959,6 +959,7 @@ namespace CarParty.UI
                 FocusTrophy(-1);
                 return true;
             }
+            if (EditorBack()) return true;
             if (CloseDrawerToChest()) return true;
             // Escape on the title goes to the exit door (quit confirmation)
             if (page == Page.Title && garage.HasSpot(GarageSpot.Quit))

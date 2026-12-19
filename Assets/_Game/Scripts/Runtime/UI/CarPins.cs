@@ -1,0 +1,54 @@
+using CarParty.Cars;
+using UnityEngine;
+
+namespace CarParty.UI
+{
+    /// <summary>
+    /// Where the garage editor's pins point on a car, fixed to the car itself: worked out in its own space from its physics body
+    /// (CarController.BodyBounds, the hull box and shape, roof and all) and its front wheel, then carried to the world wherever
+    /// the car stands, so the pins ride along when it moves. Same points on the menu garage's lift and in the room.
+    /// </summary>
+    public static class CarPins
+    {
+        public const int Count = 10;
+
+        /// <summary>
+        /// On the side facing the eye: [0] door (paint), [1] under the nose (lip), [2] grille (horn), [3] front wheel's hub (rims),
+        /// [4] its tyre, [5] sill, [6] the floor beside the sill (underglow), [7] rear deck (spoiler), [8] over the roof (hat),
+        /// [9] the aerial's foot, rear left (CarVisuals.Kit Aerial).
+        /// </summary>
+        public static bool Points(CarController car, Vector3 eye, Vector3[] points)
+        {
+            if (!car || points == null || points.Length < Count) return false;
+            var t = car.transform;
+            var b = car.BodyBounds;
+            if (b.size.sqrMagnitude < 0.01f) return false;
+            float side = t.InverseTransformPoint(eye).x >= b.center.x ? 1f : -1f;
+            float h = b.size.y, len = b.size.z, x = b.center.x + b.extents.x * side;
+            var wheel = side > 0f ? Find(t, "Wheel_FR", "wheel-front-right") : Find(t, "Wheel_FL", "wheel-front-left");
+            Vector3 hub = wheel ? t.InverseTransformPoint(wheel.position) : new Vector3(x, b.min.y + h * 0.25f, b.max.z - len * 0.2f);
+            hub.x = x;
+            float radius = Mathf.Clamp(hub.y - b.min.y, 0.2f, 0.5f);
+            points[0] = new Vector3(x, b.min.y + h * 0.64f, b.center.z + len * 0.06f);
+            points[1] = new Vector3(b.center.x, b.min.y + h * 0.14f, b.max.z);
+            points[2] = new Vector3(b.center.x, b.min.y + h * 0.42f, b.max.z);
+            points[3] = hub;
+            points[4] = hub + new Vector3(0f, radius * 0.86f, 0f);
+            points[5] = new Vector3(x, b.min.y + h * 0.2f, b.center.z - len * 0.16f);
+            points[6] = new Vector3(x + side * 0.2f, b.min.y + 0.02f, b.center.z + len * 0.1f);
+            points[7] = new Vector3(b.center.x, b.min.y + h * 0.74f, b.min.z + len * 0.05f);
+            points[8] = new Vector3(b.center.x, b.max.y + 0.14f, b.center.z - len * 0.04f);
+            points[9] = new Vector3(b.center.x - b.extents.x * 0.62f, b.min.y + h * 0.74f + 0.3f, b.min.z + len * 0.14f);
+            for (int i = 0; i < Count; i++) points[i] = t.TransformPoint(points[i]);
+            return true;
+        }
+
+        static Transform Find(Transform root, params string[] names)
+        {
+            foreach (var c in root.GetComponentsInChildren<Transform>())
+                foreach (var n in names)
+                    if (string.Equals(c.name, n, System.StringComparison.OrdinalIgnoreCase)) return c;
+            return null;
+        }
+    }
+}

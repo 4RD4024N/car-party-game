@@ -14,6 +14,7 @@ namespace CarParty.Cars
         const string BodyName = "Body";
         const string LampRigName = "LampRig";
         public const string HoodCameraName = "HoodCamera";
+        public const string DriverEyeName = "DriverEye";
         public const string DefaultPaintMaterial = "CarPaint";
 
         [SerializeField] CarModelLibrary library;
@@ -351,6 +352,7 @@ namespace CarParty.Cars
             if (!library || library.Count == 0 || !body) return;
             var entry = library[model];
             EnsureHoodCamera(entry);
+            EnsureDriverEye();
             var visuals = new List<Transform>();
             foreach (string node in entry.wheelNodes) visuals.Add(FindDeep(body, node));
             var car = GetComponent<CarController>();
@@ -371,6 +373,15 @@ namespace CarParty.Cars
                 hood.position = transform.TransformPoint(localPos);
                 hood.rotation = transform.rotation;
             }
+        }
+
+        // the cockpit view's spot, on the body so it leans with it
+        void EnsureDriverEye()
+        {
+            if (FindDeep(body, DriverEyeName) || !DriverEye.Find(body, transform, out Vector3 local)) return;
+            var eye = new GameObject(DriverEyeName).transform;
+            eye.SetParent(body, false);
+            eye.SetPositionAndRotation(transform.TransformPoint(local), transform.rotation);
         }
 
         Vector3 DefaultHoodCamera()

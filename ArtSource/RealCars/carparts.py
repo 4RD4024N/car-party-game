@@ -8,6 +8,7 @@ from mathutils.bvhtree import BVHTree
 
 M = {}
 scene = None
+PROTECT = []        # objects realcar_zfix must not move besides "body": panels cut out of the skin (carskin.Panel)
 
 
 def reset():
@@ -24,6 +25,7 @@ def reset():
     scene.unit_settings.system = 'METRIC'
     scene.unit_settings.scale_length = 1.0
     M.clear()
+    PROTECT.clear()
     return scene
 
 
@@ -86,6 +88,29 @@ PALETTE = {
     "Mirror":     ((0.36, 0.42, 0.48), 0.0, 0.10, 1.0),
     "Badge":      ((0.80, 0.58, 0.10), 0.9, 0.30, 1.0),
     "LampShell":  ((0.5, 0.5, 0.5), 0.0, 0.5, 1.0),
+    # crash-detachable panels (ARABA_MODELI_TEKNIK.md 13): their backs and what shows when they are gone
+    "PanelCavity": ((0.028, 0.028, 0.030), 0.0, 0.90, 1.0),
+    "EngineBay":  ((0.022, 0.022, 0.024), 0.0, 0.85, 1.0),
+    # the engine (engine()): mid-tone metals, a coloured cam cover per car, no near-black slabs
+    "EngineBlock": ((0.46, 0.47, 0.48), 0.0, 0.60, 1.0),          # cast aluminium: block, head, plenum
+    "EngineIron": ((0.24, 0.245, 0.25), 0.0, 0.75, 1.0),          # a diesel's cast-iron block
+    "EngineCover": ((0.075, 0.075, 0.08), 0.0, 0.80, 1.0),        # black crinkle
+    "EngineCoverRed": ((0.52, 0.045, 0.035), 0.0, 0.75, 1.0),
+    "EngineCoverBlue": ((0.07, 0.17, 0.42), 0.0, 0.70, 1.0),
+    "EngineCoverSilver": ((0.62, 0.63, 0.65), 0.0, 0.50, 1.0),
+    "EngineCoverOrange": ((0.78, 0.26, 0.04), 0.0, 0.60, 1.0),
+    "EngineMetal": ((0.34, 0.34, 0.35), 0.0, 0.55, 1.0),          # steel: pulleys, brackets, the radiator
+    "EngineBright": ((0.74, 0.75, 0.77), 0.0, 0.35, 1.0),         # polished: air cleaner, trumpets, fan, compressor
+    "EngineHeader": ((0.42, 0.34, 0.28), 0.0, 0.65, 1.0),         # heat-tinted exhaust headers
+    "EnginePlastic": ((0.10, 0.10, 0.105), 0.0, 0.70, 1.0),       # coil packs, air box, fan backing
+    "Battery":    ((0.12, 0.12, 0.13), 0.0, 0.70, 1.0),
+    "Reservoir":  ((0.80, 0.78, 0.70), 0.0, 0.55, 1.0),           # off-white coolant / washer tanks
+    "CapRed":     ((0.70, 0.06, 0.04), 0.0, 0.50, 1.0),
+    "CapYellow":  ((0.88, 0.62, 0.06), 0.0, 0.50, 1.0),
+    "CapBlue":    ((0.06, 0.26, 0.62), 0.0, 0.50, 1.0),
+    "Hose":       ((0.045, 0.045, 0.05), 0.0, 0.80, 1.0),
+    "BootLiner":  ((0.055, 0.055, 0.058), 0.0, 0.95, 1.0),
+    "HVOrange":   ((0.85, 0.30, 0.03), 0.0, 0.60, 1.0),
 }
 
 
@@ -1633,18 +1658,24 @@ def framed_grille(geo, c, w, h, facing=-1, frame="Chrome", frame_w=0.02, depth=0
         geo.box((x - bar * 0.75, yf + s * 0.003, z0), (x + bar * 0.75, yf - s * 0.016, z1), bar_mat)
 
 
-def finish(root, rig, name, out, zfix=True):
+PANELS = ("bumper_front", "bumper_rear", "bonnet", "boot", "door_L", "door_R", "mirror_L", "mirror_R", "grille", "headlamp_L",
+          "headlamp_R")       # the crash panels (body_panel_<name>) the game knows; a car without one gives its own list
+PANELS4 = PANELS + ("rdoor_L", "rdoor_R")     # the same for a car with four doors
+
+
+def finish(root, rig, name, out, zfix=True, panels=()):
     """The last steps of every generator: overlapping coplanar faces pulled apart, n-gons split, the report and the
-    checks of the spec printed, the .blend saved."""
+    checks of the spec printed, the .blend saved. panels: the crash panels the car must have (PANELS, less what it
+    lacks), checked by panel_check."""
     import realcar_zfix
     attach_steering(root)
     if os.environ.get("CAR_ZDEBUG"):
         zreport(root)
     if zfix:
-        realcar_zfix.resolve(root)
+        realcar_zfix.resolve(root, protect=("body",) + tuple(PROTECT))
     finish_root(root, rig)
     rep = report(root, rig)
-    errors = check(root, rig, name)
+    errors = check(root, rig, name, panels)
     save(out)
     return rep, errors
 
@@ -1774,12 +1805,14 @@ def report(root, rig):
     return {"body_min": tuple(mn), "body_max": tuple(mx), "tris": tris, "body_tris": body_tris, "wheels": wheels}
 
 
-def check(root, rig, name):
+def check(root, rig, name, panels=()):
     """The spec's rules (ARABA_MODELI_TEKNIK.md) held against the model; prints CHECK lines, returns the errors."""
     errors = []
     def err(msg):
         errors.append(msg)
         print("CHECK ERROR", msg)
+    if panels:
+        panel_check(root, panels, err)
     if root.name != name:
         err("root is %r, not %r" % (root.name, name))
     kids = {o.name: o for o in root.children}
@@ -1853,6 +1886,114 @@ def check(root, rig, name):
     return errors
 
 
+CAVITY_MATS = ("PanelCavity", "EngineBay", "BootLiner")
+
+
+def _tris_of(ob, mats=None, shrink=0.0):
+    """World triangles of an object (only faces of the materials 'mats'), each drawn in toward its middle by 'shrink'."""
+    me = ob.data
+    me.calc_loop_triangles()
+    names = [mm.name if mm else "" for mm in me.materials]
+    mw = ob.matrix_world
+    out = []
+    for lt in me.loop_triangles:
+        if mats is not None and (lt.material_index >= len(names) or not names[lt.material_index].startswith(mats)):
+            continue
+        ps = [mw @ me.vertices[i].co for i in lt.vertices]
+        c = (ps[0] + ps[1] + ps[2]) / 3.0
+        out.append([c + (p - c) * (1.0 - shrink) for p in ps])
+    return out
+
+
+def _bvh(tris):
+    vs, fs = [], []
+    for t in tris:
+        fs.append((len(vs), len(vs) + 1, len(vs) + 2))
+        vs.extend(t)
+    return BVHTree.FromPolygons(vs, fs) if fs else None
+
+
+LENS_MATS = ("Glass", "Lens", "EyeLens", "Lamp")     # what a lamp that is a crash panel shows (its paint is the skin's)
+
+
+def panel_check(root, expect, err):
+    """The crash panels: each expected body_panel_<name> there and not empty (a PANELCHECK line each: tris with its
+    glass / lamps, size, open edges), no face of a panel lying on a face of
+    the body or of another panel (z-fighting), and the body's cavities (PanelCavity, EngineBay, BootLiner) clear of
+    the lamps (they would show through the lens; a lamp that is a crash panel is tested by its lens and housing only:
+    its painted edge stands on its own cavity's rim)."""
+    import realcar_zfix
+    obs = [o for o in root.children_recursive if o.type == 'MESH' and len(o.data.polygons) and not (o.parent and o.parent.name == "LampRig")]
+    body = next((o for o in obs if o.name == "body"), None)
+    pan = [o for o in obs if o.name.lower().startswith("body_panel_")]
+    for p in expect:
+        nm = "body_panel_" + p
+        main = next((o for o in pan if o.name == nm), None)
+        if main is None:
+            err("panel %s is missing" % nm)
+            continue
+        parts = [o for o in pan if o.name.lower().startswith(nm.lower())]
+        tris = sum(len(lt.vertices) - 2 for o in parts for lt in o.data.polygons)
+        cs = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]
+        mn = Vector((min(c.x for c in cs), min(c.y for c in cs), min(c.z for c in cs)))
+        mx = Vector((max(c.x for c in cs), max(c.y for c in cs), max(c.z for c in cs)))
+        bm = bmesh.new()
+        bm.from_mesh(main.data)
+        opn = sum(1 for e in bm.edges if len(e.link_faces) < 2)
+        bm.free()
+        print("  PANELCHECK %-24s tris %5d (%s) size %.2f x %.2f x %.2f centre (%.2f %.2f %.2f) open edges %d" % (
+            nm, tris, ", ".join(o.name[len(nm):] or "main" for o in parts), mx.x - mn.x, mx.y - mn.y, mx.z - mn.z,
+            (mn.x + mx.x) / 2, (mn.y + mx.y) / 2, (mn.z + mx.z) / 2, opn))
+        if main.location.length > 1e-6 or (main.parent and main.parent.name != "body"):
+            err("panel %s must sit under body at the origin" % nm)
+    if body is not None and pan:
+        objs = [body] + pan
+        pairs, (V, T, OID, PID, N, P0) = realcar_zfix.find_pairs(objs)
+        bad = {}
+        for i, j, ar, hs in pairs:
+            a, b = objs[int(OID[i])].name, objs[int(OID[j])].name
+            if a != b:
+                bad[(a, b)] = bad.get((a, b), 0) + 1
+        for (a, b), k in bad.items():
+            err("%s and %s have %d faces lying on each other" % (a, b, k))
+        cav = _bvh(_tris_of(body, CAVITY_MATS, 0.03))
+        hits = 0
+        if cav is not None:
+            for o in obs:
+                if o is body or "lamp" not in o.name.lower():
+                    continue
+                t = _bvh(_tris_of(o, LENS_MATS if o in pan else None, 0.03))
+                if t is None:
+                    continue
+                k = len(cav.overlap(t))
+                if k:
+                    hits += k
+                    err("the body's cavity crosses %s (%d triangle pairs): it shows through the lens" % (o.name, k))
+        print("  PANELCHECK %d panels, %d lie-on-each-other pairs, cavity crosses lamps %d" % (len(pan), sum(bad.values()), hits))
+
+
+def side_pair(geo, name, parent=None):
+    """A part built on the car's left (+X) as two objects: <name>_L as built and <name>_R its mirror image (a crash
+    panel such as a mirror: body_panel_mirror). Frees geo."""
+    r = Geo()
+    r.stamp(geo, mirror=True)
+    return geo.to_object(name + "_L", parent), r.to_object(name + "_R", parent)
+
+
+def merge_into(ob, geo, mirror=False):
+    """Adds a Geo's faces to an existing mesh object (in its own coordinates; mirror: reflected x -> -x)."""
+    g = Geo.from_object(ob)
+    g.stamp(geo, mirror=mirror)
+    g.bm.normal_update()
+    g.bm.to_mesh(ob.data)
+    me = ob.data
+    for nm in g.slots[len(me.materials):]:
+        me.materials.append(M[nm])
+    g.bm.free()
+    me.update()
+    return ob
+
+
 def silhouette(surf, y_of, top, step=0.1, i0=2):
     """The centre line's height over the measured side silhouette (a list, one value every 'step' from the nose):
     (min, max) error in metres."""
@@ -1893,3 +2034,670 @@ def save(out):
     if out:
         bpy.ops.wm.save_as_mainfile(filepath=out)
         print("SAVED", out)
+
+
+ENGINE_COVERS = {"red": "EngineCoverRed", "blue": "EngineCoverBlue", "silver": "EngineCoverSilver", "black": "EngineCover",
+                 "orange": "EngineCoverOrange"}
+
+
+def _hull2(pts):
+    """Convex hull of 2D points, counter-clockwise."""
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+
+    def cr(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo_, up_ = [], []
+    for p in pts:
+        while len(lo_) >= 2 and cr(lo_[-2], lo_[-1], p) <= 0:
+            lo_.pop()
+        lo_.append(p)
+    for p in reversed(pts):
+        while len(up_) >= 2 and cr(up_[-2], up_[-1], p) <= 0:
+            up_.pop()
+        up_.append(p)
+    return lo_[:-1] + up_[:-1]
+
+
+def engine(geo, lo, hi, layout="inline", n=4, along_y=False, slant=0.0, bank=90.0, turbo=False, intake=None, diesel=False,
+           aircooled=False, front=-1, battery=True, mats=None, cover=None, radiator=None, ignition=None, dress=None):
+    """An engine (1.5-3.5k triangles) filling the box lo..hi (world, metres; keep its top 3-4 cm under the lid's back),
+    built to read at game distance: countable cylinders (coil packs or plug leads, intake runners, header pipes),
+    mid-tone metals and a coloured cam cover. layout: "inline" (n cylinders, leaning 'slant' degrees: one cam cover
+    with an oil filler), "v" (n, 'bank' degrees between the banks: two covers, intake in the valley), "flat" (boxer:
+    finned cylinders lying either side; aircooled: the upright fan in its shroud), "twin" (an air-cooled twin: two
+    finned cylinders beside a round fan housing), "electric" (ribbed motor drum, inverter, orange cables, coolant
+    lines), "heart" (organic: a lump with vessels; give mats). along_y: the crank runs along the car, else across.
+    front: the end (sign along the crank) the belt is on. turbo: the snail and the intercooler pipe. intake: None
+    (plenum and runners), "cleaner" (round air cleaner on a carburettor), "trumpets" (a race engine's open
+    trumpets, one per cylinder), "blower" (supercharger with its belt), "box" (same as None). diesel: a heavier iron
+    block, injectors and their lines instead of coils. cover: the cam cover colour, "red" "blue" "silver" "black"
+    "orange", a material name or an (r, g, b). radiator: a world point the top radiator hose runs to (front
+    engines; the bottom hose meets the box's face below it). ignition: "coils" or "leads" (plug leads to a
+    distributor; default with intake "cleaner"). dress: the bay's battery, reservoirs and air box in the free
+    corners (default for front engines). mats: overrides of {"block", "head", "cover", "metal", "bright", "header",
+    "hose", "cable", "plastic", ...}. Everything is kept inside the box. Prints an ENGINE line; returns the faces."""
+    m = {"block": "EngineIron" if diesel else "EngineBlock", "head": "EngineBlock", "cover": "EngineCover",
+         "metal": "EngineMetal", "bright": "EngineBright", "header": "EngineHeader", "hose": "Hose", "cable": "HVOrange",
+         "plastic": "EnginePlastic", "battery": "Battery", "tank": "Reservoir", "capred": "CapRed",
+         "capyellow": "CapYellow", "capblue": "CapBlue"}
+    if cover is not None:
+        if isinstance(cover, str):
+            m["cover"] = ENGINE_COVERS.get(cover, cover)
+        else:
+            if "EngineCoverPaint" not in M:
+                mat("EngineCoverPaint", tuple(cover), 0.0, 0.7)
+            m["cover"] = "EngineCoverPaint"
+    m.update(mats or {})
+    lo, hi = Vector(lo), Vector(hi)
+    base = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+    ax = Vector((0, 1, 0)) if along_y else Vector((1, 0, 0))
+    bx = Vector((1, 0, 0)) if along_y else Vector((0, 1, 0))
+    up = Vector((0, 0, 1))
+    La = (hi.y - lo.y) if along_y else (hi.x - lo.x)
+    Wb = (hi.x - lo.x) if along_y else (hi.y - lo.y)
+    H = hi.z - lo.z
+    fs = []
+    t0 = geo.tris()
+    sf = 1 if front > 0 else -1            # the belt end along the crank
+    xs = 1 if along_y else -1              # exhaust side across the crank (across the car: toward its nose)
+    si = -xs                               # intake side
+    k = 1.15 if diesel else 1.0
+    if ignition is None:
+        ignition = "leads" if intake == "cleaner" else "coils"
+    if dress is None:
+        dress = base.y < 0 and layout in ("inline", "v")
+
+    def P(a, b, z):
+        return base + ax * a + bx * b + up * z
+
+    def D(a, b, z):
+        return ax * a + bx * b + up * z
+
+    def blk(a, b, z, ha, hb, hz, mat_, tilt=0.0, r=0.0, seg=1):
+        t = math.radians(tilt)
+        Y = bx * math.cos(t) + up * math.sin(t)
+        fs.extend(geo.slab(P(a, b, z), ax, Y, (ha, hb, hz), mat_, r, seg))
+
+    def slabd(c, xd, yd, half, mat_, r=0.0):
+        fs.extend(geo.slab(P(*c), D(*xd), D(*yd), half, mat_, r, 1))
+
+    def pipe(pts, r, mat_, N=6):
+        fs.extend(geo.tube([P(*p) for p in pts], r, mat_, N))
+
+    def cyl(p0, p1, r, mat_, N=10, r1=None):
+        fs.extend(geo.cyl(P(*p0), P(*p1), r, mat_, N, r1=r1))
+
+    def lathe(prof, mats_, p0, p1, N=10):
+        o = P(*p0)
+        fs.extend(geo.lathe(prof, mats_, o, (P(*p1) - o).normalized(), N))
+
+    def trumpet(p0, p1, r0, r1, N=8):
+        h = (P(*p1) - P(*p0)).length
+        lathe([(0.0, r0), (h, r1), (h, 0.74 * r1), (0.35 * h, 0.72 * r0)], [m["bright"], m["bright"], m["plastic"]], p0, p1, N)
+
+    def R(F, u, v):                        # bank frame (u across the bank, v up its cylinders) -> (b, z)
+        bb, zb, t = F
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        return bb + u * c - v * s, zb + u * s + v * c
+
+    def Q(F, a, u, v):
+        b, z = R(F, u, v)
+        return (a, b, z)
+
+    def blkF(F, a, u, v, ha, hu, hv, mat_, r=0.0, seg=1):
+        b, z = R(F, u, v)
+        blk(a, b, z, ha, hu, hv, mat_, F[2], r, seg)
+
+    def bank_(F, a0, L, nb, hb, hh, hc, wbk, wh, wc):
+        """block, head and cam cover of one bank; returns the cylinders' a, their pitch and the cover's top v"""
+        blkF(F, a0, 0, hb / 2, L / 2, wbk / 2, hb / 2, m["block"])
+        blkF(F, a0, 0, hb + hh / 2, L / 2 - 0.004, wh / 2, hh / 2, m["head"], 0.006)
+        blkF(F, a0, 0, hb + hh + hc / 2, L / 2 - 0.016, wc / 2, hc / 2, m["cover"], min(0.42 * hc, 0.22 * wc), 2)
+        pitch = (L - 0.05) / nb
+        return [a0 - (L - 0.05) / 2 + pitch * (i + 0.5) for i in range(nb)], pitch, hb + hh + hc
+
+    def tops(F, As, pitch, vtop, wc):
+        """what sits on a cam cover, one per cylinder: coil packs or injectors"""
+        if diesel:
+            for a in As:
+                cyl(Q(F, a, 0, vtop - 0.01), Q(F, a, 0, vtop + 0.030), 0.013, m["bright"], 8)
+        elif ignition == "coils":
+            rc = min(0.021, 0.27 * pitch)
+            hcl = min(0.07 * H, 0.032)
+            for a in As:
+                cyl(Q(F, a, 0, vtop - 0.01), Q(F, a, 0, vtop + hcl), rc, m["plastic"], 8)
+                cyl(Q(F, a, 0, vtop + hcl), Q(F, a, 0, vtop + hcl + 0.006), 0.7 * rc, m["metal"], 8)
+
+    def injector_lines(F, As, vtop, wc, pump):
+        for j, a in enumerate(As):
+            q = pump[0] + (j - (len(As) - 1) / 2) * 0.012
+            pipe([(q, pump[1], pump[2]), Q(F, a, si * (0.5 * wc + 0.012), vtop + 0.012), Q(F, a, 0, vtop + 0.030)], 0.0055,
+                 m["bright"], 4)
+
+    def headers(F, As, so, wh, hb, hh, acol, bcol, zcol, rh, reach):
+        """one pipe per cylinder from the head's side down into a collector running along the block"""
+        for a in As:
+            p0 = Q(F, a, so * (wh / 2 - 0.004), hb + 0.5 * hh)
+            p1 = Q(F, a, so * (wh / 2 + reach), hb + 0.35 * hh)
+            p2 = (0.6 * a + 0.4 * acol, bcol, max(zcol + 0.06 * H, 0.5 * (p1[2] + zcol)))
+            pipe([p0, p1, p2, (acol, bcol, zcol)], rh, m["header"], 6)
+
+    def pulleys(a_bp, wheels, w=0.014):
+        """belt-driven accessories: pulleys [(b, z, r), ...] in the plane a_bp and the belt around them"""
+        for b, z, r in wheels:
+            cyl((a_bp - w, b, z), (a_bp + w, b, z), r, m["metal"], 12)
+            cyl((a_bp + w * 0.9, b, z), (a_bp + w * 1.15, b, z), 0.35 * r, m["bright"], 8)
+        pts = []
+        for b, z, r in wheels:
+            for kk in range(12):
+                t = 2 * math.pi * kk / 12
+                pts.append((round(b + (r + 0.004) * math.cos(t), 5), round(z + (r + 0.004) * math.sin(t), 5)))
+        hull = _hull2(pts)
+        path = [P(a_bp, b, z) for b, z in hull]
+        sec = [(-0.003, -0.9 * w), (0.003, -0.9 * w), (0.003, 0.9 * w), (-0.003, 0.9 * w)]
+        fs.extend(geo.sweep(path, sec, m["hose"], up=ax, closed=True))
+
+    def turbo_at(a, b, z, r, toward):
+        """the snail: turbine housing (exhaust side), centre and compressor; returns the compressor outlet"""
+        sa = -sf
+        cyl((a - sa * 0.9 * r, b, z), (a - sa * 0.2 * r, b, z), r, m["header"], 12)
+        cyl((a - sa * 0.2 * r, b, z), (a + sa * 0.2 * r, b, z), 0.45 * r, m["metal"], 8)
+        cyl((a + sa * 0.2 * r, b, z), (a + sa * 0.85 * r, b, z), 1.05 * r, m["bright"], 12)
+        fs.extend(geo.torus(P(a + sa * 0.55 * r, b, z), ax, 0.95 * r, 0.32 * r, m["bright"], 12, 6))
+        cyl((a + sa * 0.85 * r, b, z), (a + sa * 1.05 * r, b, z), 0.5 * r, m["plastic"], 10)
+        return (a + sa * 0.55 * r, b + toward * 0.3 * r, z + 0.9 * r)
+
+    # free places in the bay for the battery, reservoirs and air box: (belt end?, side sign) -> a and b ranges
+    def slot(belt_end, sb):
+        sa = sf if belt_end else -sf
+        if along_y:
+            ar = (0.08, 0.40) if belt_end else (0.12, 0.48)
+            br = (0.35, 0.49)
+        else:
+            ar, br = (0.37, 0.49), (0.27, 0.49)
+        a0, a1 = sorted((sa * ar[0] * La, sa * ar[1] * La))
+        b0, b1 = sorted((sb * br[0] * Wb, sb * br[1] * Wb))
+        return (a0, a1), (b0, b1), sa, sb
+
+    def corner(s, ha, hb):
+        """centre of a piece ha x hb pushed into the outer corner of slot s"""
+        (a0, a1), (b0, b1), sa, sb = s
+        ha, hb = min(ha, (a1 - a0) / 2), min(hb, (b1 - b0) / 2)
+        return (a1 - ha if sa > 0 else a0 + ha), (b1 - hb if sb > 0 else b0 + hb), ha, hb
+
+    def battery_(s):
+        a, b, ha, hb = corner(s, 0.12, 0.085)
+        hz = min(0.095, 0.24 * H)
+        blk(a, b, hz + 0.004, ha, hb, hz, m["battery"], 0.0, 0.008)
+        rt = min(0.016, 0.3 * hb)
+        for j, cm in ((-1, m["capred"]), (1, m["plastic"])):
+            cyl((a + j * 0.6 * ha, b - 0.45 * hb * s[3], 2 * hz + 0.002), (a + j * 0.6 * ha, b - 0.45 * hb * s[3], 2 * hz + 0.022),
+                rt, cm, 8)
+        blk(a, b + 0.3 * hb * s[3], 2 * hz + 0.008, 0.6 * ha, 0.012, 0.004, m["metal"])
+        return a, b
+
+    def reservoir(s, cap, tall=1.0):
+        a, b, ha, hb = corner(s, 0.075, 0.07)
+        hz = min(0.13 * tall, 0.27 * H * tall)
+        blk(a, b, hz + 0.01, ha, hb, hz, m["tank"], 0.0, min(0.025, 0.45 * min(ha, hb, hz)), 2)
+        rc = min(0.026, 0.55 * min(ha, hb))
+        cyl((a, b, 2 * hz + 0.008), (a, b, 2 * hz + 0.032), rc, m[cap], 10)
+        return a, b, 2 * hz
+
+    def airbox(s, to):
+        a, b, ha, hb = corner(s, 0.14, 0.10)
+        ha, hb = ha - 0.005, hb - 0.005
+        hz = min(0.075, 0.18 * H)
+        zc_ = min(0.42 * H, H - 2 * hz - 0.02)
+        blk(a, b, zc_, ha, hb, hz, m["plastic"], 0.0, 0.02, 2)
+        blk(a, b, zc_ + 0.15 * hz, ha + 0.004, hb + 0.004, 0.006, m["metal"])
+        rd = min(0.032, 0.5 * hz)
+        pipe([(a - s[2] * 0.4 * ha, b - s[3] * 0.5 * hb, zc_ + hz), (a - s[2] * 0.4 * ha, b - s[3] * 0.8 * hb, zc_ + hz + rd),
+              ((a + to[0]) / 2, (b + to[1]) / 2, max(zc_ + hz + rd, to[2]) + 0.01), to], rd, m["hose"], 8)
+
+    def booster(s):
+        a, b, ha, hb = corner(s, 0.11, 0.12)
+        r = min(ha, hb, 0.26 * H)
+        z = r + 0.06 * H
+        if along_y:     # the firewall is the far end: the booster's axis runs along the crank
+            ae = s[0][1] if s[2] > 0 else s[0][0]
+            cyl((ae, b, z), (ae - s[2] * 0.07, b, z), r, m["plastic"], 14)
+            cyl((ae - s[2] * 0.07, b, z), (ae - s[2] * 0.16, b, z), 0.25 * r, m["metal"], 8)
+            reservoir_pt = (ae - s[2] * 0.12, b, z + 0.25 * r)
+        else:           # across: the firewall is behind (+b)
+            be = 0.49 * Wb
+            cyl((a, be, z), (a, be - 0.07, z), r, m["plastic"], 14)
+            cyl((a, be - 0.07, z), (a, be - 0.16, z), 0.25 * r, m["metal"], 8)
+            reservoir_pt = (a, be - 0.12, z + 0.25 * r)
+        x, y, zz = reservoir_pt
+        blk(x, y, zz + 0.025, 0.03, 0.03, 0.025, m["tank"], 0.0, 0.008)
+        cyl((x, y, zz + 0.05), (x, y, zz + 0.065), 0.018, m["capyellow"], 8)
+
+    tb = None          # throttle: where the air box duct ends
+    therm = None       # thermostat: where the top radiator hose starts
+    wpump = None
+    if layout == "inline":
+        Lc, ac = 0.66 * La, -sf * 0.02 * La
+        wbk = min(0.30 * Wb, 0.20) * k
+        wh, wc = 1.08 * wbk, 0.92 * wbk
+        zb = 0.10 * H
+        F = (0.0, zb, slant)
+        hb, hh, hc = 0.43 * H, 0.16 * H, 0.12 * H
+        blk(ac, 0, 0.056 * H, 0.46 * Lc, 0.45 * wbk, 0.05 * H, m["block"], 0.0, 0.01)
+        As, pitch, vtop = bank_(F, ac, Lc, n, hb, hh, hc, wbk, wh, wc)
+        tops(F, As, pitch, vtop, wc)
+        if not diesel:     # oil filler cap between the first two cylinders
+            cyl(Q(F, 0.5 * (As[0] + As[1]), 0.27 * wc, vtop - 0.005), Q(F, 0.5 * (As[0] + As[1]), 0.27 * wc, vtop + 0.016),
+                min(0.022, 0.17 * wc), m["plastic"], 10)
+        else:
+            cyl(Q(F, 0.5 * (As[0] + As[1]), 0.27 * wc, vtop - 0.005), Q(F, 0.5 * (As[0] + As[1]), 0.27 * wc, vtop + 0.016),
+                min(0.022, 0.17 * wc), m["capyellow"], 10)
+        # intake: runners from the head's side up into a plenum along it, the throttle at its far end
+        rr = min(0.019, 0.26 * pitch)
+        up_ = 0.10 * Wb
+        hpw = 0.042 * Wb + 0.01
+        reach = abs(R(F, si * (wh / 2 + up_), hb + 1.05 * hh)[0]) + hpw + 0.07 * H * abs(math.sin(math.radians(slant)))
+        up_ = max(0.0, up_ - max(0.0, reach - (0.5 * Wb - 0.018)))     # a narrow bay: the plenum comes in
+        plen = Q(F, ac, si * (wh / 2 + up_), hb + 1.05 * hh)
+        for a in As:
+            pipe([Q(F, a, si * (wh / 2 - 0.004), hb + 0.45 * hh), Q(F, a, si * (wh / 2 + 0.55 * up_), hb + 0.40 * hh),
+                  Q(F, 0.85 * a + 0.15 * ac, si * (wh / 2 + up_), hb + 0.95 * hh)], rr, m["head"], 6)
+        blkF(F, ac, si * (wh / 2 + up_), hb + 1.05 * hh, 0.44 * Lc, hpw, 0.07 * H, m["head"], 0.02, 2)
+        if intake == "cleaner":     # carburettor on the plenum under a round air cleaner
+            rcl = min(0.15, 0.30 * Wb, 0.32 * Lc)
+            bcl = si * min(abs(plen[1]), 0.5 * Wb - rcl - 0.004)
+            zb0 = H - 0.11 * H
+            blk(ac, bcl, 0.5 * (plen[2] + zb0), 0.045, 0.04, 0.5 * (zb0 - plen[2]), m["metal"])
+            cyl((ac, bcl, zb0), (ac, bcl, zb0 + 0.02 * H), rcl, m["bright"], 18)
+            cyl((ac, bcl, zb0 + 0.02 * H), (ac, bcl, zb0 + 0.065 * H), 0.96 * rcl, m["plastic"], 18)
+            cyl((ac, bcl, zb0 + 0.065 * H), (ac, bcl, zb0 + 0.085 * H), rcl, m["bright"], 18)
+            cyl((ac, bcl, zb0 + 0.085 * H), (ac, bcl, H - 0.003), 0.02, m["metal"], 8)
+        else:
+            ta = ac - sf * 0.44 * Lc
+            cyl((ta, plen[1], plen[2]), (ta - sf * 0.045, plen[1], plen[2]), min(0.032, 0.08 * H), m["bright"], 10)
+            tb = (ta - sf * 0.05, plen[1], plen[2])
+        if ignition == "leads" and not diesel:     # plug leads from the cover's top to a distributor on the far side
+            dpos = (ac - sf * 0.38 * Lc, xs * (0.5 * wh + 0.035), 0.50 * H)
+            cyl((dpos[0], dpos[1], 0.30 * H), (dpos[0], dpos[1], dpos[2]), 0.030, m["plastic"], 10)
+            cyl((dpos[0], dpos[1], dpos[2]), (dpos[0], dpos[1], dpos[2] + 0.015), 0.034, m["capred"], 10)
+            for a in As:
+                p0 = Q(F, a, 0, vtop + 0.004)
+                cyl(Q(F, a, 0, vtop - 0.005), Q(F, a, 0, vtop + 0.016), 0.012, m["plastic"], 6)
+                p1 = Q(F, a, xs * (0.5 * wc + 0.012), vtop + 0.012)
+                pipe([Q(F, a, 0, vtop + 0.016), p1, (0.5 * (a + dpos[0]), dpos[1], 0.5 * (p1[2] + dpos[2])), (dpos[0], dpos[1], dpos[2] + 0.017)],
+                     0.0055, m["hose"], 4)
+        # exhaust: headers into a collector (or the turbo)
+        rh = min(0.017, 0.22 * pitch)
+        bcol = xs * (0.5 * wbk + 0.07 * Wb)
+        if turbo:
+            rt = min(0.055, 0.12 * Wb, 0.15 * H)
+            at_ = ac - sf * 0.18 * Lc
+            bt = xs * min(wh / 2 + 0.11 * Wb, 0.5 * Wb - 1.3 * rt)
+            zt = 0.40 * H
+            headers(F, As, xs, wh, hb, hh, at_ + sf * 1.2 * rt, bt, zt, rh, 0.05 * Wb)
+            outlet = turbo_at(at_, bt, zt, rt, xs)
+            if along_y:
+                pipe([outlet, (outlet[0], outlet[1], 0.62 * H), (-0.5 * La + 0.01 if sf < 0 else 0.5 * La - 0.01, 0.42 * Wb * xs, 0.62 * H)],
+                     0.03, m["bright"], 8)
+            else:
+                pipe([outlet, (outlet[0], xs * (0.5 * Wb - 0.03), outlet[2] + 0.03)],
+                     min(0.03, 0.9 * rt), m["bright"], 8)
+        else:
+            acol = ac - sf * 0.30 * Lc
+            headers(F, As, xs, wh, hb, hh, acol, bcol, 0.22 * H, rh, 0.05 * Wb)
+            pipe([(acol, bcol, 0.22 * H), (acol - sf * 0.05, bcol, 0.10 * H), (acol - sf * 0.07, bcol, rh * 1.6 + 0.004)], rh * 1.6, m["header"], 8)
+        if diesel:
+            pump = (ac + sf * 0.30 * Lc, si * (0.5 * wbk + 0.045), 0.42 * H)
+            blk(pump[0], pump[1], pump[2] - 0.05, 0.07, 0.035, 0.05, m["metal"], 0.0, 0.01)
+            injector_lines(F, As, vtop, wc, pump)
+        if not along_y:   # gearbox at the far end
+            blk(-sf * 0.43 * La, 0, 0.30 * H, 0.06 * La, 0.17 * Wb, 0.22 * H, m["head"], 0.0, 0.02)
+        therm = Q(F, ac + sf * (0.5 * Lc + 0.01), 0.0, hb + 0.55 * hh)
+        cyl(Q(F, ac + sf * (0.5 * Lc - 0.02), 0.0, hb + 0.55 * hh), therm, 0.024, m["head"], 8)
+        core = (ac, Lc)
+    elif layout == "v":
+        Lc, ac = 0.76 * La, -sf * 0.02 * La
+        t = 0.5 * bank
+        cs, sn = math.cos(math.radians(t)), math.sin(math.radians(t))
+        zc = 0.24 * H
+        top_room = (0.70 if intake in ("cleaner", "blower", "trumpets") else 0.78) * H
+        v = min((top_room - zc) / (cs + 0.22 * sn), (0.5 * Wb - 0.025) / (sn + 0.22 * cs))
+        hb, hh, hc = 0.52 * v, 0.25 * v, 0.23 * v
+        wbk, wh, wc = 0.40 * v * k, 0.44 * v * k, 0.38 * v * k
+        blk(ac, 0, 0.5 * zc + 0.01, 0.48 * Lc, min(0.17 * Wb, 0.9 * (hb * sn + wbk / 2 * cs)), 0.5 * zc, m["block"], 0.0, 0.01)
+        blk(ac, 0, zc + 0.25 * v * cs, 0.49 * Lc, 0.5 * v * sn, 0.30 * v * cs, m["block"])
+        banks = []
+        for sg in (-1, 1):
+            F = (0.0, zc, sg * t)
+            As, pitch, vtop = bank_(F, ac + sg * 0.012, Lc, n // 2, hb, hh, hc, wbk, wh, wc)
+            banks.append((F, As, pitch, vtop, -sg))     # -sg: the bank's outward u
+            tops(F, As, pitch, vtop, wc)
+            rh = min(0.016, 0.22 * pitch)
+            side = -sg      # the bank with t > 0 leans toward -b
+            bo = R(F, -sg * (wh / 2), hb)[0]
+            bcol = side * min(abs(bo) + 0.035, 0.5 * Wb - 0.02)
+            headers(F, As, -sg, wh, hb, hh, ac - sf * 0.35 * Lc, bcol, 0.16 * H, rh, min(0.03, 0.09 * Wb))
+        # the valley: inner top edges of the covers
+        vin = abs(R(banks[0][0], banks[0][4] * -1 * (wc / 2), banks[0][3])[0])
+        zin = R(banks[0][0], banks[0][4] * -1 * (wc / 2), banks[0][3])[1]
+        if intake == "trumpets":
+            rt0 = min(0.022, 0.30 * banks[0][2], 0.45 * vin)
+            for F, As, pitch, vtop, so in banks:
+                bb = 0.5 * R(F, -so * 0.5 * wh, hb + hh)[0]
+                blk(ac, bb, zin - 0.02, 0.47 * Lc, max(0.45 * vin, rt0 + 0.004), 0.04, m["head"], 0.0, 0.008)
+                for a in As:
+                    trumpet((a, bb, zin + 0.015), (a, bb, H - 0.004), rt0, min(1.45 * rt0, 0.6 * banks[0][2]), 8)
+            tb = None
+        elif intake in ("cleaner", "blower"):
+            blk(ac, 0, zin - 0.01, 0.30 * Lc, 0.9 * vin, 0.05 * H, m["head"], 0.0, 0.01)
+            if intake == "cleaner":
+                rcl = min(0.19, 0.48 * Wb * 0.5, 0.30 * Lc)
+                zb0 = max(zin + 0.04 * H, H - 0.13 * H)
+                blk(ac, 0, 0.5 * (zin + zb0), 0.07, 0.06, 0.5 * (zb0 - zin), m["metal"])
+                cyl((ac, 0, zb0), (ac, 0, zb0 + 0.025 * H), rcl, m["bright"], 20)
+                cyl((ac, 0, zb0 + 0.025 * H), (ac, 0, zb0 + 0.075 * H), 0.96 * rcl, m["plastic"], 20)
+                cyl((ac, 0, zb0 + 0.075 * H), (ac, 0, zb0 + 0.10 * H), rcl, m["bright"], 20)
+                fs.extend(geo.dome(P(ac, 0, zb0 + 0.10 * H), up, 0.55 * rcl, min(0.02 * H, H - zb0 - 0.11 * H), m["bright"], 16, 2))
+                cyl((ac, 0, zb0 + 0.10 * H), (ac, 0, H - 0.002), 0.022, m["metal"], 8)
+            else:
+                blk(ac, 0, zin + 0.06 * H, 0.26 * Lc, 0.8 * vin, 0.06 * H, m["cover"], 0.0, 0.015, 2)
+                blk(ac, 0, H - 0.04 * H, 0.10 * Lc, 0.5 * vin, 0.035 * H, m["bright"], 0.0, 0.01)
+                pulleys(ac + sf * (0.26 * Lc + 0.03), [(0.0, zin + 0.06 * H, 0.04)])
+            tb = None
+        else:
+            # plenum in the valley, a runner to each cylinder, throttle at the far end
+            zpl = zin + 0.03 * H
+            hpl = min(0.06 * H, 0.5 * (0.90 * H - zpl))
+            blk(ac, 0, zpl, 0.44 * Lc, max(0.75 * vin, 0.04), hpl, m["head"], 0.0, 0.02, 2)
+            for F, As, pitch, vtop, so in banks:
+                for a in As:
+                    p0 = Q(F, a, -so * (wh / 2 - 0.004), hb + 0.55 * hh)
+                    pipe([p0, (a, 0.5 * p0[1], zpl - 0.3 * hpl), (a, 0.2 * p0[1], zpl)], min(0.016, 0.24 * pitch), m["head"], 6)
+            ta = ac - sf * 0.44 * Lc
+            cyl((ta, 0, zpl), (ta - sf * 0.05, 0, zpl), min(0.035, 0.6 * hpl + 0.01), m["bright"], 10)
+            tb = (ta - sf * 0.055, 0, zpl)
+            if turbo:
+                rt = min(0.055, 0.12 * Wb, 0.12 * H)
+                at_ = ac - sf * 0.36 * Lc
+                zt = min(zpl + hpl + rt + 0.005, H - 1.3 * rt - 0.006)
+                outlet = turbo_at(at_, 0.0, zt, rt, xs)
+                for F, As, pitch, vtop, so in banks:
+                    pipe([(ac - sf * 0.35 * Lc, R(F, so * (wh / 2 + 0.03), hb)[0], 0.16 * H),
+                          (at_ - sf * 0.9 * rt, R(F, so * (wh / 2 + 0.03), hb)[0], 0.55 * H), (at_ - sf * 0.6 * rt, 0.4 * so * rt, zt)],
+                         0.018, m["header"], 6)
+                pipe([outlet, (outlet[0], xs * 0.40 * Wb, min(outlet[2] + 0.02, H - 0.04)),
+                      (sf * (0.5 * La - 0.01), xs * 0.42 * Wb, 0.62 * H)], 0.028, m["bright"], 8)
+        if ignition == "leads":
+            # distributor at the front of the valley, a plug lead from each cylinder
+            ad = ac + sf * 0.40 * Lc
+            zd = zin + 0.02
+            cyl((ad, 0, zin - 0.04), (ad, 0, zd + 0.05), 0.035, m["plastic"], 10)
+            cyl((ad, 0, zd + 0.05), (ad, 0, zd + 0.065), 0.04, m["capred"], 10)
+            for F, As, pitch, vtop, so in banks:
+                for a in As:
+                    p0 = Q(F, a, so * (wh / 2 + 0.006), hb + 0.75 * hh)
+                    p1 = Q(F, a, so * (wc / 2 + 0.010), vtop + 0.012)
+                    pipe([p0, p1, (0.5 * (a + ad), 0.5 * p1[1], max(p1[2], zd + 0.05)), (ad, 0.3 * p1[1] / max(abs(p1[1]), 1e-6) * 0.03, zd + 0.06)],
+                         0.0055, m["hose"], 4)
+        if diesel:
+            pump = (ac + sf * 0.30 * Lc, 0.0, zin + 0.01)
+            blk(pump[0], 0, zin - 0.02, 0.07, 0.04, 0.04, m["metal"], 0.0, 0.01)
+            for F, As, pitch, vtop, so in banks:
+                for j, a in enumerate(As):
+                    pipe([(pump[0] + (j - 1.5) * 0.01, 0.0, pump[2] + 0.02), Q(F, a, -so * (0.5 * wc + 0.012), vtop + 0.012),
+                          Q(F, a, 0, vtop + 0.030)], 0.0055, m["bright"], 4)
+        therm = (ac + sf * (0.5 * Lc + 0.005), 0.0, zin + 0.02)
+        cyl((ac + sf * (0.5 * Lc - 0.03), 0, zin + 0.02), therm, 0.026, m["head"], 8)
+        core = (ac, Lc)
+    elif layout == "flat":
+        Lc, ac = 0.80 * La, -sf * 0.06 * La
+        zcl = 0.30 * H
+        blk(ac, 0, zcl, 0.5 * Lc, 0.11 * Wb, 0.17 * H, m["head"], 0.0, 0.015)
+        blk(ac, 0, 0.06 * H, 0.42 * Lc, 0.09 * Wb, 0.05 * H, m["metal"], 0.0, 0.01)
+        nb = max(1, n // 2)
+        pitch = (Lc - 0.04) / nb
+        rcore = min(0.36 * pitch, 0.10 * H)
+        rfin = min(0.47 * pitch, 0.15 * H)
+        for s in (-1, 1):
+            for i in range(nb):
+                a = ac - (Lc - 0.04) / 2 + pitch * (i + 0.5) + s * 0.012
+                cyl((a, s * 0.10 * Wb, zcl), (a, s * 0.335 * Wb, zcl), rcore, m["metal"], 8)
+                for kk in range(5):
+                    bf = s * (0.135 + kk * 0.045) * Wb
+                    cyl((a, bf - 0.004, zcl), (a, bf + 0.004, zcl), rfin, m["head"], 10)
+                pipe([(a, s * 0.37 * Wb, zcl - 0.09 * H), (a, s * 0.36 * Wb, 0.10 * H), (a + 0.03, s * 0.33 * Wb, 0.05 * H)],
+                     0.016, m["header"], 6)
+            blk(ac + s * 0.012, s * 0.375 * Wb, zcl + 0.01 * H, 0.5 * Lc, 0.035 * Wb, 0.13 * H, m["head"], 0.0, 0.008)
+            blk(ac + s * 0.012, s * 0.43 * Wb, zcl - 0.01 * H, 0.47 * Lc, 0.022 * Wb, 0.09 * H, m["cover"], 0.0, 0.008, 2)
+        if aircooled:
+            af = sf * 0.20 * La
+            zf = 0.64 * H
+            rf = min(0.33 * H, 0.18 * Wb, H - zf - 0.006)
+            dep = min(0.10, 0.22 * La)
+            a0 = af - sf * dep / 2
+            lathe([(0.0, rf), (dep, rf), (dep, 0.84 * rf), (0.015, 0.84 * rf)], [m["cover"]] * 3, (a0, 0, zf), (a0 + sf, 0, zf), 20)
+            cyl((a0 - sf * 0.004, 0, zf), (a0 + sf * 0.016, 0, zf), 0.98 * rf, m["cover"], 20)
+            cyl((a0 + sf * 0.016, 0, zf), (a0 + sf * 0.02, 0, zf), 0.84 * rf, m["plastic"], 20)
+            blk(af - sf * 0.004, 0, 0.5 * (zf + zcl), 0.5 * dep - 0.004, 0.62 * rf, 0.5 * (zf - zcl), m["cover"], 0.0, 0.01)
+            for s in (-1, 1):
+                blk(af - sf * 0.004, s * (0.62 * rf + 0.06 * Wb), zcl + 0.15 * H, 0.5 * dep - 0.01, 0.06 * Wb, 0.035 * H, m["cover"], 0.0, 0.008)
+            nbl = 9
+            for kk in range(nbl):
+                th = 2 * math.pi * kk / nbl
+                rm_ = 0.58 * rf
+                slabd((a0 + sf * 0.6 * dep, rm_ * math.cos(th), zf + rm_ * math.sin(th)), (1, 0, 0),
+                      (0, math.cos(th), math.sin(th)), (0.018, 0.22 * rf, 0.010), m["bright"])
+            a_bp = sf * (0.5 * La - 0.022)
+            cyl((a0 + sf * 0.02, 0, zf), (a_bp, 0, zf), 0.30 * rf, m["bright"], 12)
+            pulleys(a_bp, [(0.0, zf, 0.26 * rf), (0.0, zcl, min(0.07, 0.17 * H))])
+            cyl((ac + sf * 0.5 * Lc - sf * 0.01, 0, zcl), (a_bp, 0, zcl), 0.03, m["metal"], 8)
+            # intake: plenum lengthwise behind the fan, a runner down to each cylinder's head
+            ap = ac - sf * 0.10 * La
+            hp = 0.26 * La
+            blk(ap, 0, 0.80 * H, hp, 0.065 * Wb, 0.065 * H, m["cover"], 0.0, 0.02, 2)
+            for s in (-1, 1):
+                for i in range(nb):
+                    a = ac - (Lc - 0.04) / 2 + pitch * (i + 0.5) + s * 0.012
+                    a_in = min(max(a, ap - hp + 0.03), ap + hp - 0.03)
+                    pipe([(a_in, s * 0.05 * Wb, 0.80 * H), (0.5 * (a + a_in), s * 0.20 * Wb, 0.74 * H), (a, s * 0.33 * Wb, 0.62 * H),
+                          (a, s * 0.37 * Wb, zcl + 0.13 * H)], 0.018, m["metal"], 6)
+            # air cleaner at the far end, its duct into the plenum; coil and oil filler beside it
+            ae = -sf * 0.40 * La
+            blk(ae, 0, 0.74 * H, 0.09 * La, 0.17 * Wb, 0.08 * H, m["plastic"], 0.0, 0.02, 2)
+            pipe([(ae + sf * 0.08 * La, 0, 0.80 * H), (ap - sf * hp, 0, 0.80 * H)], 0.035, m["hose"], 8)
+            cyl((ae, 0.28 * Wb, 0.40 * H), (ae, 0.28 * Wb, 0.62 * H), 0.03, m["plastic"], 10)
+            cyl((ae, 0.28 * Wb, 0.62 * H), (ae, 0.28 * Wb, 0.66 * H), 0.018, m["capred"], 8)
+            cyl((ae, -0.28 * Wb, 0.30 * H), (ae, -0.28 * Wb, 0.62 * H), 0.025, m["metal"], 8)
+            cyl((ae, -0.28 * Wb, 0.62 * H), (ae, -0.28 * Wb, 0.66 * H), 0.034, m["capyellow"], 10)
+        else:
+            blk(ac, 0, 0.62 * H, 0.30 * Lc, 0.10 * Wb, 0.10 * H, m["cover"], 0.0, 0.02, 2)
+        core = (ac, Lc)
+    elif layout == "twin":
+        ac = -sf * 0.17 * La
+        rcore = min(0.045, 0.30 * Wb)
+        rfin = min(0.085, 0.47 * Wb)
+        blk(ac, 0, 0.22 * H, 0.27 * La, min(0.40 * Wb, 0.09), 0.20 * H, m["head"], 0.0, 0.015)
+        cyls = [ac - 0.14 * La, ac + 0.14 * La]
+        for a in cyls:
+            cyl((a, 0, 0.40 * H), (a, 0, 0.70 * H), rcore, m["metal"], 10)
+            for kk in range(5):
+                zf_ = (0.45 + kk * 0.055) * H
+                cyl((a, 0, zf_ - 0.004), (a, 0, zf_ + 0.004), rfin, m["head"], 12)
+            cyl((a, 0, 0.70 * H), (a, 0, 0.77 * H), 0.92 * rfin, m["head"], 12)
+            blk(a, 0, 0.80 * H, 0.75 * rfin, min(0.42 * Wb, 0.75 * rfin), 0.03 * H, m["cover"], 0.0, 0.012, 2)
+            be = xs * (0.5 * Wb - 0.02)
+            pipe([(a, xs * 0.80 * rfin, 0.74 * H), (a, be, 0.60 * H), (a + sf * 0.05, be, 0.08 * H)], 0.016, m["header"], 6)
+        # carburettor and its round air cleaner between the cylinders
+        rcl = min(0.08, 0.13 * La)
+        blk(ac, 0, 0.78 * H, 0.035, 0.035, 0.08 * H, m["metal"])
+        cyl((ac, 0, 0.86 * H), (ac, 0, 0.89 * H), rcl, m["bright"], 16)
+        cyl((ac, 0, 0.89 * H), (ac, 0, 0.94 * H), 0.95 * rcl, m["plastic"], 16)
+        cyl((ac, 0, 0.94 * H), (ac, 0, 0.97 * H), rcl, m["bright"], 16)
+        # the round fan housing at the belt end, its face to the back
+        af = sf * 0.26 * La
+        zf = 0.50 * H
+        rf = min(0.30 * H, 0.22 * La)
+        b0 = -0.45 * Wb
+        lathe([(0.0, rf), (0.9 * Wb, rf), (0.9 * Wb, 0.82 * rf), (0.02, 0.82 * rf)], [m["cover"]] * 3, (af, b0, zf), (af, b0 + 1, zf), 20)
+        cyl((af, b0 - 0.004, zf), (af, b0 + 0.02, zf), 0.98 * rf, m["cover"], 20)
+        cyl((af, b0 + 0.02, zf), (af, b0 + 0.024, zf), 0.82 * rf, m["plastic"], 20)
+        cyl((af, b0 + 0.02, zf), (af, 0.47 * Wb, zf), 0.26 * rf, m["bright"], 12)
+        for kk in range(8):
+            th = 2 * math.pi * kk / 8
+            slabd((af + 0.55 * rf * math.cos(th), 0.25 * Wb, zf + 0.55 * rf * math.sin(th)), (0, 1, 0),
+                  (math.cos(th), 0, math.sin(th)), (0.02, 0.2 * rf, 0.009), m["bright"])
+        blk(0.5 * (af + cyls[0 if sf < 0 else 1]), 0, 0.42 * H, 0.10 * La, 0.30 * Wb, 0.05 * H, m["cover"], 0.0, 0.01)
+        # coil and two plug leads
+        cc = (ac, -xs * 0.30 * Wb, 0.58 * H)
+        cyl((cc[0], cc[1], 0.42 * H), (cc[0], cc[1], 0.62 * H), 0.022, m["plastic"], 8)
+        for a in cyls:
+            pipe([(a, -xs * 0.6 * rfin, 0.72 * H), (0.5 * (a + ac), -xs * 0.40 * Wb, 0.70 * H), (cc[0], cc[1], 0.63 * H)], 0.005, m["hose"], 4)
+        core = (ac, 0.6 * La)
+    elif layout == "electric":
+        rm = min(0.30 * H, 0.32 * Wb, 0.20)
+        am, Lm = -0.06 * La, 0.42 * La
+        zm = max(0.40 * H, rm * 1.1 + 0.01)
+        cyl((am - Lm / 2, 0, zm), (am + Lm / 2, 0, zm), rm, m["metal"], 20)
+        for kk in range(6):
+            ar_ = am - Lm / 2 + Lm * (kk + 0.5) / 6
+            cyl((ar_ - 0.007, 0, zm), (ar_ + 0.007, 0, zm), 1.08 * rm, m["head"], 20)
+        for e in (-1, 1):
+            cyl((am + e * Lm / 2, 0, zm), (am + e * (Lm / 2 + 0.03), 0, zm), 0.88 * rm, m["head"], 16)
+        ag = am + Lm / 2 + 0.03 + 0.11 * La
+        blk(ag, 0, zm - 0.02 * H, 0.11 * La, min(0.22 * Wb, 1.05 * rm), 0.9 * rm, m["head"], 0.0, 0.03, 2)
+        for e, a_in in ((-1, am - Lm / 2 - 0.03), (1, ag + 0.11 * La)):
+            cyl((a_in, 0, zm - 0.3 * rm), (e * (0.5 * La - 0.004), 0, zm - 0.3 * rm), 0.026, m["metal"], 8)
+        # inverter on top: a ribbed box
+        ai = -0.02 * La
+        hz = 0.075 * H
+        zi = H - hz - 0.012
+        blk(ai, 0.04 * Wb, zi, 0.30 * La, 0.25 * Wb, hz, m["cover"], 0.0, 0.02, 2)
+        for kk in range(7):
+            blk(ai - 0.24 * La + kk * 0.08 * La, 0.04 * Wb, zi + hz + 0.004, 0.012, 0.21 * Wb, 0.006, m["metal"])
+        for e in (-1, 1):
+            blk(ai + e * 0.22 * La, 0.04 * Wb, 0.5 * (zm + rm + zi - hz), 0.02, 0.15 * Wb, 0.5 * (zi - hz - zm - rm) + 0.01, m["metal"])
+        # three orange phase cables from the inverter's front into the motor's terminal box, two feeds to the front
+        tbx = (am - 0.20 * Lm, -0.75 * rm, zm + 0.55 * rm)
+        blk(tbx[0], tbx[1], tbx[2], 0.06, 0.04, 0.04, m["head"], 0.0, 0.01)
+        for j in (-1, 0, 1):
+            aj = tbx[0] + j * 0.035
+            pipe([(aj, 0.04 * Wb - 0.25 * Wb + 0.01, zi - 0.4 * hz), (aj, -0.38 * Wb, zi - 0.8 * hz), (aj, -0.38 * Wb, tbx[2] + 0.02),
+                  (aj, tbx[1] - 0.02, tbx[2] + 0.02)], 0.017, m["cable"], 8)
+        for j in (-1, 1):
+            pipe([(ai - 0.30 * La + 0.01, 0.04 * Wb + j * 0.08 * Wb, zi - 0.3 * hz), (-0.42 * La, j * 0.10 * Wb, zi - 0.5 * hz),
+                  (-0.46 * La, j * 0.10 * Wb, 0.22 * H), (-0.46 * La, j * 0.10 * Wb, 0.04)], 0.019, m["cable"], 8)
+        # coolant lines: inverter to motor, motor to the front, and their reservoir
+        pipe([(ai + 0.25 * La, 0.04 * Wb + 0.25 * Wb - 0.01, zi - 0.3 * hz), (ai + 0.25 * La, 0.40 * Wb, zi - 0.6 * hz),
+              (am + 0.3 * Lm, 0.40 * Wb, zm + 0.3 * rm), (am + 0.3 * Lm, 0.9 * rm, zm + 0.3 * rm)], 0.014, m["hose"], 6)
+        pipe([(am - 0.35 * Lm, 0.9 * rm, zm - 0.2 * rm), (am - 0.35 * Lm, 0.42 * Wb, zm - 0.2 * rm), (-0.40 * La, 0.42 * Wb, 0.25 * H),
+              (-0.40 * La, 0.5 * Wb - 0.004, 0.25 * H)], 0.014, m["hose"], 6)
+        s = ((0.38 * La, 0.49 * La), (0.28 * Wb, 0.49 * Wb), 1, 1)
+        ra, rb, rz = reservoir(s, "capblue", 0.8)
+        pipe([(ra, rb - 0.03, 0.10 * H), (0.30 * La, 0.30 * Wb, 0.10 * H), (ag, 0.20 * Wb, 0.25 * H)], 0.010, m["hose"], 6)
+        core = None
+        battery = False
+    else:   # "heart"
+        R0 = 0.36 * min(La, Wb, 1.0 * H)
+        c = (0.0, 0.0, 0.50 * H)
+        zt_ = H - 0.2 * R0 - 0.012
+        axh = Vector((0.18, 0.10, -1.0)).normalized()
+        prof = []
+        for kk in range(11):
+            th = math.pi * kk / 10
+            along = -math.cos(th) * R0 * (0.90 if kk < 5 else 1.30)
+            prof.append((along, math.sin(th) * R0 * (1.0 - 0.12 * math.sin(2 * th))))
+        prof[0] = (prof[0][0], 0.0)
+        prof[-1] = (prof[-1][0], 0.0)
+        fs.extend(geo.lathe(prof, m["block"], P(*c), D(axh.x, axh.y, axh.z), 16))
+        for e in (-1, 1):
+            fs.extend(geo.ball(P(0.42 * R0 * e, 0.15 * R0, min(0.50 * H + 0.75 * R0, H - 0.45 * R0 - 0.01)), 0.42 * R0, m["cover"], 12, 6))
+        aorta = [(0.0, -0.1 * R0, 0.50 * H + 0.5 * R0), (0.05 * R0, -0.15 * R0, min(zt_, 0.50 * H + 1.25 * R0)),
+                 (0.55 * R0, -0.25 * R0, min(zt_, 0.50 * H + 1.45 * R0)), (1.0 * R0, -0.30 * R0, min(zt_ - 0.02, 0.50 * H + 1.1 * R0)),
+                 (0.42 * La, -0.30 * Wb, 0.20 * H)]
+        fs.extend(geo.tube([P(*p) for p in aorta], 0.20 * R0, m["block"], 12, scale=lambda i, tt: (1.0 - 0.45 * tt,) * 2))
+        pul = [(-0.15 * R0, 0.05 * R0, 0.50 * H + 0.5 * R0), (-0.35 * R0, 0.10 * R0, min(zt_, 0.50 * H + 1.25 * R0)),
+               (-0.85 * R0, 0.20 * R0, min(zt_ - 0.02, 0.50 * H + 1.10 * R0)), (-0.42 * La, 0.32 * Wb, 0.30 * H)]
+        fs.extend(geo.tube([P(*p) for p in pul], 0.15 * R0, m["cover"], 10, scale=lambda i, tt: (1.0 - 0.5 * tt,) * 2))
+        for j, (a, b) in enumerate(((-0.45, -0.3), (0.45, -0.25), (-0.30, 0.42), (0.40, 0.40))):
+            pipe([(0.1 * a * La, 0.1 * b * Wb, 0.55 * H), (a * La * 0.6, b * Wb * 0.7, 0.75 * H), (a * La, b * Wb, 0.25 * H)], 0.02 + 0.006 * (j % 2), m["hose"])
+        for j in range(5):     # veins over the surface
+            th0 = 2 * math.pi * j / 5 + 0.4
+            pts = []
+            for kk in range(4):
+                ph = 0.35 + 0.30 * kk
+                rr_ = 1.03 * R0 * math.sin(ph * math.pi * 0.9)
+                pts.append(Vector(c) + Vector((rr_ * math.cos(th0 + 0.25 * kk), rr_ * math.sin(th0 + 0.25 * kk), 0.0))
+                           + Vector(tuple(axh)) * (-math.cos(ph * math.pi * 0.9) * R0 * 1.1))
+            pipe([tuple(p) for p in pts], 0.012, m["hose"], 5)
+        core = None
+        battery = False
+    if layout in ("inline", "v") and core is not None:
+        ac_, Lc_ = core
+        a_bp = sf * (0.5 * La - 0.022)
+        zcr = min(0.20 * H, 0.06 + 0.04 * H)
+        rcp = min(0.075, 0.19 * H, zcr - 0.012)
+        wp = (0.0, (0.48 if layout == "inline" else 0.42) * H, 0.6 * rcp)
+        ra_ = min(0.060, 0.09 * Wb, 0.15 * H)
+        alt = (si * min(0.16 * Wb, 0.2), (0.55 if layout == "inline" else 0.60) * H, 0.42 * rcp)
+        wheels = [(0.0, zcr, rcp), wp, alt]
+        if layout == "v":
+            wheels.append((xs * min(0.16 * Wb, 0.2), 0.55 * H, 0.45 * rcp))
+            cyl((a_bp - sf * 0.02, xs * min(0.16 * Wb, 0.2), 0.55 * H), (a_bp - sf * 0.12, xs * min(0.16 * Wb, 0.2), 0.55 * H),
+                min(0.05, 0.08 * Wb), m["head"], 12)
+        pulleys(a_bp, wheels)
+        cyl((a_bp - sf * 0.02, alt[0], alt[1]), (a_bp - sf * 0.13, alt[0], alt[1]), ra_, m["head"], 14)
+        for kk in range(3):
+            ar_ = a_bp - sf * (0.04 + 0.035 * kk)
+            cyl((ar_ - 0.004, alt[0], alt[1]), (ar_ + 0.004, alt[0], alt[1]), 1.06 * ra_, m["metal"], 14)
+        cyl((a_bp - sf * 0.02, 0, wp[1]), (ac_ + sf * 0.5 * Lc_ - sf * 0.01, 0, wp[1]), 0.045, m["head"], 10)
+        cyl((a_bp - sf * 0.02, 0, zcr), (ac_ + sf * 0.5 * Lc_ - sf * 0.01, 0, zcr), 0.035, m["metal"], 8)
+        wpump = (a_bp - sf * 0.05, 0.0, wp[1] - 0.05)
+    if radiator is not None and therm is not None:
+        d = Vector(radiator) - base
+        ra, rb, rz = d.dot(ax), d.dot(bx), d.z
+        ra = max(-0.5 * La + 0.03, min(0.5 * La - 0.03, ra))
+        rb = max(-0.5 * Wb + 0.03, min(0.5 * Wb - 0.03, rb))
+        rz = max(0.10 * H, min(H - 0.03, rz))
+        pipe([therm, (therm[0] + sf * 0.02, therm[1], therm[2] + 0.03), (0.5 * (therm[0] + ra), 0.5 * (therm[1] + rb), max(therm[2], rz) + 0.03),
+              (ra, rb, rz)], 0.021, m["hose"], 8)
+        if wpump is not None:
+            if along_y:
+                end = (-0.5 * La + 0.024, rb, 0.16 * H)
+            else:
+                end = (ra, -0.5 * Wb + 0.024, 0.10 * H)
+            pipe([wpump, (wpump[0], 0.5 * (wpump[1] + end[1]), 0.12 * H), end], 0.021, m["hose"], 8)
+    if dress and layout in ("inline", "v"):
+        reservoir(slot(True, si), "capyellow")
+        if not (turbo and along_y):
+            reservoir(slot(True, xs), "capblue", 1.15)
+        if intake == "cleaner" or diesel and layout == "v":
+            booster(slot(False, si))
+        elif tb is not None:
+            airbox(slot(False, si), tb)
+        if battery:
+            battery_(slot(False, xs))
+    # keep it inside the box: a side that reaches past it is drawn in (reported, so the layout can be fixed)
+    vs = list({v for f in fs if f is not None and f.is_valid for v in f.verts})
+    fit = []
+    for i, (l_, h_) in enumerate(zip(lo, hi)):
+        mn = min(v.co[i] for v in vs)
+        mx = max(v.co[i] for v in vs)
+        nmn, nmx = max(mn, l_ + 0.001), min(mx, h_ - 0.001)
+        if nmn > mn + 1e-6 or nmx < mx - 1e-6:
+            if nmn > mn + 0.0015 or nmx < mx - 0.0015:
+                fit.append("%s %+.0f/%+.0f mm" % ("xyz"[i], (mn - l_) * 1000, (mx - h_) * 1000))
+            if os.environ.get("ENGINE_DEBUG"):
+                for f in fs:
+                    if f is not None and f.is_valid and any(v.co[i] > h_ - 0.001 or v.co[i] < l_ + 0.001 for v in f.verts):
+                        print("  ENGINEOUT", "xyz"[i], geo.slots[f.material_index], tuple(round(c, 3) for c in f.calc_center_median()))
+            sc = (nmx - nmn) / max(mx - mn, 1e-9)
+            for v in vs:
+                v.co[i] = nmn + (v.co[i] - mn) * sc
+    print("ENGINE %s %s%s%s%s%s, %s, cover %s, box (%.2f %.2f %.2f)..(%.2f %.2f %.2f), %d tris%s" % (
+        layout, "%d" % n if layout in ("inline", "v", "flat") else "", " %+.0f deg" % slant if slant and layout == "inline" else "",
+        " turbo" if turbo else "", " " + intake if intake else "", " diesel" if diesel else "" + (" air-cooled" if aircooled else ""),
+        "longitudinal" if along_y else "transverse", m["cover"], lo.x, lo.y, lo.z, hi.x, hi.y, hi.z, geo.tris() - t0,
+        ", drawn in to fit: " + ", ".join(fit) if fit else ", inside its box"))
+    return fs

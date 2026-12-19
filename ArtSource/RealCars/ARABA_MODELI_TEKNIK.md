@@ -74,7 +74,8 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
 ```
 <ad>                    boş (empty) — kök, dosya adıyla aynı
 ├── body                gövde (mesh). Altında istediğiniz kadar parça olabilir:
-│   ├── body_hood ...   kaput, iç mekân, detaylar, camlar...
+│   ├── body_hood ...   iç mekân, detaylar, camlar...
+│   └── body_panel_...  çarpınca kopan paneller (isteğe bağlı, aşağıdaki liste)
 ├── wheel-front-left    sol ön teker (mesh node'un kendisinde)
 │   └── caliper-...     fren kaliperi (isteğe bağlı; tekerle dönmez, bkz. §4)
 ├── wheel-front-right   sağ ön teker
@@ -95,6 +96,15 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
 - Node adları **birebir** yazılmalıdır (büyük/küçük harf ve tire dahil). Teker ve lamba adlarını oyun adıyla arar.
 - Sol ve sağ, arabanın kendi soluna ve sağına göredir (sürücü koltuğundan bakınca).
 - Modelde collider bırakmayın; oyun hepsini siler, arabanın kendi fizik kutusu vardır (§8).
+- **Kopan paneller.** `body` altında şu adlarla ayrı mesh nesneleri olabilir (hepsi ya da bir kısmı):
+  `body_panel_bumper_front`, `body_panel_bumper_rear`, `body_panel_bonnet` (ön kapak; motoru arkada olan arabada da),
+  `body_panel_boot` (arka kapak: bagaj, bagaj kapısı ya da motor kapağı), `body_panel_door_L`, `body_panel_door_R` (ön kapılar), `body_panel_rdoor_L`, `body_panel_rdoor_R` (arka kapılar; `door_L2` olmaz, ön kapının adıyla başlar),
+  `body_panel_mirror_L`, `body_panel_mirror_R`, `body_panel_grille`, `body_panel_headlamp_L`, `body_panel_headlamp_R`
+  (far camı ve gövdesi). Adı panelin adıyla başlayan her şey o panelindir: kapının camı kapının çocuğu ya da
+  `body_panel_door_L_glass` gibi bir kardeş olabilir. Blender'ın `.001` eki de sorun değildir. Her panel kendi
+  malzemeleriyle kapalıya yakın bir parçadır; arkasında gövdede koyu, içe çökük bir boşluk yüzeyi modellenir ki panel
+  gidince delik görünmesin. Formula, fütüristik ya da yaratık modellerinde yalnız uyanlar olur (ör. ön kanat
+  `body_panel_bumper_front`).
 - Kamera, ışık ve animasyon dışa aktarılmaz, içe aktarıcı da almaz.
 
 ## 4. Tekerler
@@ -180,6 +190,14 @@ alabilir; oyun yine de çalışır.
 - Göçme vertex'leri iter. Yani düz, tek parça büyük bir yüzeyde vertex yoksa o yüzey eğilmez, yalnız kenarları oynar.
   Çarpılacak paneller birkaç kenar halkasıyla bölünmüş olursa göçük görünür olur.
 - Tekerler göçmez.
+- **Kopan paneller (§3).** Modelde en az bir `body_panel_*` varsa oyun yalnız onları koparır; her panelin çarpılma
+  bölgesi kendi mesh'inin kutusudur. Yeterince göçük alan panelin o anki hâli (göçük, çizik, kırık cam dahil) yola düşer,
+  arabadaki asıl node gizlenir; gövde içe itilmez, karartılmaz (arkadaki boşluk yüzeyi görünür). Ayna ve far en kolay,
+  ızgara orta, tampon, kapı ve kapaklar daha geç kopar. Far gidince o yanın `Headlight_X` ve `TurnFront_X` lambaları
+  söner. Sol/sağ, panelin durduğu yandan anlaşılır. Tur başında ya da lobide araba onarılınca paneller yerine döner.
+  Paneller küçük kopan parçalara (CarBreakaway) bölünmez, hep bütün olarak gider.
+- Hiç `body_panel_*` olmayan tek parça gövdede eski yol sürer: tampon, kaput ve kapı bölgeleri gövdeden kesilip
+  düşer, altındaki gövde içe itilip karartılır.
 
 ## 8. Oyunun modelden ölçtükleri (fizik)
 
@@ -471,3 +489,66 @@ kamerasının yeri modeldeki `HoodCamera` node'undan gelir (oyunun eski modelde 
 Ayrıntı düzeyi: araba başına yaklaşık 45–60 bin üçgen (gövde 25–40 bin, teker başına ~5 bin); Formula ~26 bin,
 Yaratık ~66 bin (bir maçta bir iki tane bulunur). Hasar, gövdenin her
 köşe noktasını gezdiği için gövdeyi gereğinden yoğun yapmayın; tekerler hasar almaz.
+
+### Kopabilen parçalar (panel)
+
+Çarpışmada kopan parçalar gövdenin altında ayrı mesh nesneleridir; oyun onları addan tanır: `body_panel_bumper_front`,
+`body_panel_bumper_rear`, `body_panel_bonnet`, `body_panel_boot` (bagaj kapağı, bagaj kapısı ya da motor kapağı),
+`body_panel_door_L` / `_R`, `body_panel_rdoor_L` / `_R` (arka kapı), `body_panel_mirror_L` / `_R`, `body_panel_grille`, `body_panel_headlamp_L` / `_R`. Adı bir
+panelin adıyla başlayan her nesne o panelle birlikte kopar (`body_panel_door_L_glass`, `body_panel_boot_lamps`). Paneller
+`body`'nin altında, yeri (0, 0, 0) ve dönüşsüz durur. Bir modelde tek bir panel bile varsa oyun yalnız adlı panelleri
+koparır; bu yüzden bir arabada ya hepsi ya da arabada gerçekten olmayanlar dışında hepsi bulunmalıdır.
+
+Betikte nasıl işaretlenir:
+
+- **Kabuktan kesilenler** (tampon, kaput, bagaj, kapı, ızgara): `sk.Panel(ad, side=..., top=..., seam=..., tags=...,
+  per_side=..., sides=..., cavity=..., limit=..., cavity_mat=...)` listesi `sh.build(side_regions, top_regions, PANELS)`'e
+  verilir; `sh.finish` onları ayrı nesne yapar (`sh.panel_objs`). `side` / `top` yamanın kendi düzlemindeki (yan: `(u, z)`,
+  üst: `(x, y)`) bir dış hattır; ortası bu hattın içinde kalan üçgenler panele geçer. Hat **panel aralığının (`groove`) tam
+  ortasından** çizilir: kesim oluğun dibinden geçer, araba bütünken hiçbir şey değişmez. Aralığı olmayan yere önce
+  `sk.groove` ile aralık eklenir. `seam=(u0, u1)`: yuvarlatılmış kenarın o aralıktaki şeritleri (yanı ve üstü saran bagaj
+  kapağı). `tags`: adı verilmiş bölgeler (ızgara). `per_side=True`: iki yarıdan `_L` ve `_R` (kapı); `sides="R"`: yalnız
+  sağ yarıdan (tek taraftaki sürgülü kapı).
+- **Kabuğunu kendisi kuran betik** (`sk.Shell` kullanmayan): yamalar için `sk.claim(patch, "side" / "top", PANELS)`,
+  yuvarlatılmış kenar için `sk.claim_seam(tags, seam, PANELS)`, sonunda `PO = sk.cut_panels(skin, T, PANELS)`.
+- **Kalınlık:** panel kendi yüzleri, 12 mm içeride koyu bir arka yüz (`PanelCavity`) ve aradaki boyalı kenardan oluşur.
+  Kenar her sınırda vardır (camın deliği de), yüzü panelden dışarı bakar.
+- **Arkası (gövdede kalan):** `cavity=0.04` panelin 4 cm içerideki koyu kopyası, kenarı açıklığa birleşik (rengi
+  `cavity_mat`, öntanım `PanelCavity`); `cavity=sk.Tub(floor, x, y0, y1, wall=...)` açıklıktan bir tabana inen duvarlar
+  (motor bölmesi `EngineBay`, bagaj `BootLiner`); tabanın dış hattı `|x| ≤ x`, `y0 ≤ y ≤ y1` içinde tutulur ki teker
+  yuvalarına ve kabine girmesin. `ledge="y"` (ya da `"xy"`): duvar önce düz içeri, sonra yatay, sonra aşağı iner; kapak
+  kenarının altındaki farların üstünden geçer. Dik açıklık (ızgara, bagaj kapısı) için `sk.Box(at, wall=...)`: duvarlar
+  araba boyunca `y = at`'teki dik bir arka duvara gider; `sk.Box(None, rim=...)` yalnız çerçevedir (kabine açılan kapı:
+  arka duvar camın arkasında görünürdü). Boşluğun ağız duvarı derisinin altına 3 mm eğik girer, panelin kenarıyla aynı
+  düzlemde durmaz.
+- **Üçgen tasarrufu:** panelin arka yüzü ve gövdedeki kopya `limit` derecesinden (öntanım 30) düz yerlerde birleşir;
+  ağız duvarının dibi en çok 20 cm'de ya da 15 derecelik dönüşte bir köşe tutar. Bütçe sıkışırsa düz kapılara
+  `limit=40` verilir.
+- **Motor:** `cp.engine(geo, alt köşe, üst köşe, layout=...)` motor bölmesine bir motor koyar (1500–3500 üçgen).
+  Kapak kopunca oyun mesafesinden okunmalı: silindirler sayılır (bobin ya da buji kabloları, emme kolları, egzoz
+  manifoldu borusu her silindire bir tane), metaller orta tonda, külbütör kapağı renkli. Biçimler:
+  - `inline`: tek kapak, yağ kapağı; `v`: iki sıra, iki kapak, vadide plenum; `intake="cleaner"` yuvarlak parlak hava
+    filtresi ve buji kabloları, `"trumpets"` yarış motorunun açık boğazları (her silindire bir).
+  - `flat` + `aircooled`: dik fan ve kovanı, iki yanda kanatlı silindirler; `twin`: iki kanatlı silindir, yuvarlak fan
+    kovanı.
+  - `electric`: kaburgalı motor gövdesi, invertör kutusu, kalın turuncu kablolar, soğutma hortumları; `heart`: organik
+    (malzemesi `mats` ile).
+  - `diesel`: dökme demir blok, enjektörler ve boruları; `turbo`: salyangoz ve intercooler borusu.
+  - Öndeki motorda kayış ucu (krank kasnağı, kayış, alternatör), `radiator=(x, y, z)` ile radyatöre üst ve alt hortum;
+    bölmenin boş köşelerinde akü, beyaz su ve cam suyu depoları, hava kutusu (ya da fren servosu).
+
+  `cover=` kapak rengini verir (`"red"`, `"blue"`, `"silver"`, `"black"`, `"orange"`, malzeme adı ya da renk). Yazı,
+  logo, rozet konmaz. Motor kutunun içinde kalır, üstü kapağın arka yüzünün 3–4 cm altındadır; taşan yan içeri
+  çekilir ve `ENGINE` satırına yazılır (`inside its box` olmalı). Motor `body_engine` nesnesidir, panel değildir.
+- **Far ünitesi:** `hl.Unit(..., panel="body_panel_headlamp_{s}")`; gövdeye ünitenin yerine koyu bir çanak için
+  `HL.cavity(skin)` (`sh.build`'den sonra, `sh.finish`'ten önce). Bagaj kapağındaki stop ünitesi
+  `tl.Unit(..., panel="body_panel_boot_lamps")` ile kapakla birlikte kopar.
+- **Ayna, kapı kolu, ızgara çubukları:** ayna ayrı bir `Geo`'da kurulur ve `cp.side_pair(geo, "body_panel_mirror", body)`
+  ile iki nesne olur; panele ait başka parçalar `cp.merge_into(sh.panel_objs[ad], geo, mirror=...)` ile eklenir.
+- **Denetim:** `cp.finish(..., panels=cp.PANELS)` (dört kapılıda `cp.PANELS4`; arabada olmayan parça listeden çıkarılır).
+  Günlükte her panel için `PANEL` (kesim) ve `PANELCHECK` (üçgen, boyut, açık kenar) satırı çıkar; eksik panel, gövdeyle
+  üst üste binen yüz ve bir far / stop ünitesinin içinden geçen boşluk yüzeyi `CHECK ERROR` verir (panel olan bir
+  lambada yalnız camı ve gövdesi sınanır; boyalı kenarı kendi boşluğunun ağzında durur). Far ünitesi panellerinin açık
+  kenarları ünitenin çanağıdır (camı ayrı nesne), kesimden gelmez.
+- **z-fighting düzeltmesi** (`realcar_zfix`) bir yüzü toplamda en çok 2 cm oynatır; daha fazlası gerekiyorsa yüz
+  yerinde kalır ve günlüğe yazılır.

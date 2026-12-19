@@ -5,10 +5,16 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>What can come off a car, as the damage HUD draws it.</summary>
-    public enum CarPiece { BumperFront, BumperRear, Bonnet, DoorLeft, DoorRight, WheelFrontLeft, WheelFrontRight, WheelRearLeft, WheelRearRight }
+    /// <summary>What can come off a car, as the damage HUD draws it (new kinds go at the end).</summary>
+    public enum CarPiece
+    {
+        BumperFront, BumperRear, Bonnet, DoorLeft, DoorRight, WheelFrontLeft, WheelFrontRight, WheelRearLeft, WheelRearRight,
+        Boot, MirrorLeft, MirrorRight, Grille, HeadlampLeft, HeadlampRight, RearDoorLeft, RearDoorRight,
+    }
 
-    /// <summary>Panels that come off: bumpers, bonnet and doors are regions of the body; once one has taken enough dents
+    /// <summary>Panels that come off. A model split into body_panel_* nodes (ArtSource/RealCars/ARABA_MODELI_TEKNIK.md §3) loses
+    /// those nodes whole: a copy of the node, dents and all, falls off and the node is hidden; the body already has the dark
+    /// cavity behind it. A one-piece body has bumpers, bonnet and doors as regions instead; once one has taken enough dents
     /// its faces are copied into a loose piece that falls and tumbles, and the body under it is left bare metal, pushed in.
     /// Wheels go too, from hard hits only: the corner drops onto its hub and drags (SimWheel).
     /// Decided from the same hits on every machine, so a door comes off everywhere; the piece itself is looks only.</summary>
@@ -25,8 +31,49 @@ namespace CarParty.Cars
         const float GlassWear = 2.5f;    // "glass" rule: pieces come off this many times sooner
         const int MostWheelsLost = 2;    // past this the car could not move at all
 
-        /// <summary>Whether panels, wheels and small parts (CarBreakaway) come off at all; off for now (owner, 2026-12-16)</summary>
-        public static bool PartsComeOff = false;
+        /// <summary>Whether panels, wheels and small parts (CarBreakaway) come off at all (back on with split models, owner 2026-12-19)</summary>
+        public static bool PartsComeOff = true;
+
+        /// <summary>Name start of a model node that comes off whole (body_panel_door_L, body_panel_door_L_glass, ...).</summary>
+        public const string PanelPrefix = "body_panel_";
+        const float PanelPad = 0.05f;    // m round a panel node's box: a hit on its edge still counts
+
+        // node name start, piece, dent (m, summed) that takes it off; mirrors and lamps go easiest
+        static readonly (string node, CarPiece piece, float limit)[] PanelNodes =
+        {
+            ("body_panel_bumper_front", CarPiece.BumperFront, 0.3f),
+            ("body_panel_bumper_rear", CarPiece.BumperRear, 0.3f),
+            ("body_panel_bonnet", CarPiece.Bonnet, 0.5f),
+            ("body_panel_boot", CarPiece.Boot, 0.5f),
+            ("body_panel_door_L", CarPiece.DoorLeft, 0.42f),
+            ("body_panel_door_R", CarPiece.DoorRight, 0.42f),
+            // a four-door car's back doors (not body_panel_door_L2: that would start like the front door's name)
+            ("body_panel_rdoor_L", CarPiece.RearDoorLeft, 0.42f),
+            ("body_panel_rdoor_R", CarPiece.RearDoorRight, 0.42f),
+            ("body_panel_mirror_L", CarPiece.MirrorLeft, 0.12f),
+            ("body_panel_mirror_R", CarPiece.MirrorRight, 0.12f),
+            ("body_panel_grille", CarPiece.Grille, 0.35f),
+            ("body_panel_headlamp_L", CarPiece.HeadlampLeft, 0.2f),
+            ("body_panel_headlamp_R", CarPiece.HeadlampRight, 0.2f),
+        };
+
+        /// <summary>The piece a model node belongs to (body_panel_door_L_glass: DoorLeft); false for any other node.</summary>
+        public static bool PanelPieceOf(string node, out CarPiece piece)
+        {
+            piece = default;
+            if (string.IsNullOrEmpty(node) || !node.StartsWith(PanelPrefix, System.StringComparison.OrdinalIgnoreCase)) return false;
+            foreach (var (name, p, _) in PanelNodes)
+            {
+                if (!node.StartsWith(name, System.StringComparison.OrdinalIgnoreCase)) continue;
+                piece = p;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Raised on every machine when a panel comes off, with its middle in car space from the body's middle
+        /// (x below 0: the car's left). The lamps hide a lost headlamp's shells.</summary>
+        public event System.Action<CarPiece, Vector3> PieceLost;
 
         sealed class Panel
         {
@@ -36,12 +83,14 @@ namespace CarParty.Cars
             public float wear, limit, least;
             public bool off;
             public Transform wheel;      // a wheel's own root: the corner loses it
+            public List<Transform> nodes; // the model's own body_panel_* nodes: they come off whole
         }
 
         readonly List<Panel> panels = new();
         readonly List<(Transform visual, Vector3 scale)> hiddenWheels = new();
         Vector3 bodyCentre;
         static readonly Queue<GameObject> pieces = new();
+        static MaterialPropertyBlock tint;
 
         /// <summary>How near a piece is to coming off (0..1), and whether it has; false if the car has no such piece.</summary>
         public bool PieceState(CarPiece piece, out float wear, out bool lost)
@@ -56,6 +105,14 @@ namespace CarParty.Cars
             wear = 0f;
             lost = false;
             return false;
+        }
+
+        /// <summary>A split model's own nodes for that piece (body_panel_*); null for a region of a one-piece body.</summary>
+        public IReadOnlyList<Transform> PieceNodes(CarPiece piece)
+        {
+            foreach (var panel in panels)
+                if (panel.piece == piece) return panel.nodes;
+            return null;
         }
 
         /// <summary>True once any piece has taken a dent.</summary>
@@ -90,20 +147,87 @@ namespace CarParty.Cars
             bodyCentre = box.center;
             Vector3 lo = box.min, s = box.size;
             float cx = box.center.x, cz = box.center.z;
-            static Bounds Box(float x0, float x1, float y0, float y1, float z0, float z1)
-            {
-                var b = new Bounds();
-                b.SetMinMax(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
-                return b;
-            }
+            // a split model: only its own panels come off (the rest of the body has no cavity to show)
+            if (!FindNamedPanels()) AddRegionPanels(lo, s, box, cx, cz);
+            FindWheelPanels(wheels, lo, cx, cz);
+        }
+
+        static Bounds Box(float x0, float x1, float y0, float y1, float z0, float z1)
+        {
+            var b = new Bounds();
+            b.SetMinMax(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
+            return b;
+        }
+
+        void AddRegionPanels(Vector3 lo, Vector3 s, Bounds box, float cx, float cz)
+        {
             panels.Add(new Panel { piece = CarPiece.BumperFront, limit = 0.3f, region = Box(lo.x - 1f, box.max.x + 1f, lo.y - 1f, lo.y + s.y * 0.45f, box.max.z - s.z * 0.15f, box.max.z + 1f) });
             panels.Add(new Panel { piece = CarPiece.BumperRear, limit = 0.3f, region = Box(lo.x - 1f, box.max.x + 1f, lo.y - 1f, lo.y + s.y * 0.45f, lo.z - 1f, lo.z + s.z * 0.15f) });
             panels.Add(new Panel { piece = CarPiece.Bonnet, limit = 0.5f, facing = Vector3.up, region = Box(cx - s.x * 0.42f, cx + s.x * 0.42f, lo.y + s.y * 0.4f, box.max.y, box.max.z - s.z * 0.34f, box.max.z - s.z * 0.05f) });
             float doorZ0 = cz - s.z * 0.18f, doorZ1 = cz + s.z * 0.14f, doorY0 = lo.y + s.y * 0.2f, doorY1 = lo.y + s.y * 0.62f;
             panels.Add(new Panel { piece = CarPiece.DoorLeft, limit = 0.42f, facing = Vector3.left, region = Box(lo.x - 1f, cx - s.x * 0.3f, doorY0, doorY1, doorZ0, doorZ1) });
             panels.Add(new Panel { piece = CarPiece.DoorRight, limit = 0.42f, facing = Vector3.right, region = Box(cx + s.x * 0.3f, box.max.x + 1f, doorY0, doorY1, doorZ0, doorZ1) });
+        }
 
-            // a corner box round each wheel, open to the outside; which corner from where the wheel sits
+        // the model's body_panel_* nodes, each piece's region the box of its own vertices; false if it has none
+        bool FindNamedPanels()
+        {
+            if (!body) return false;
+            var found = new Dictionary<CarPiece, List<Transform>>();
+            foreach (var node in body.GetComponentsInChildren<Transform>(true))
+            {
+                if (!PanelPieceOf(node.name, out var piece)) continue;
+                // a child of the same panel (its glass) goes with it
+                bool inside = false;
+                for (var up = node.parent; up && up != body && !inside; up = up.parent)
+                    inside = PanelPieceOf(up.name, out var above) && above == piece;
+                if (inside) continue;
+                if (!found.TryGetValue(piece, out var list)) found[piece] = list = new List<Transform>();
+                list.Add(node);
+            }
+            bool any = false;
+            foreach (var (_, piece, limit) in PanelNodes)
+            {
+                if (!found.TryGetValue(piece, out var nodes)) continue;
+                var region = new Bounds();
+                bool boxed = false;
+                foreach (var part in parts)
+                {
+                    if (!part.space || part.bodyWeight != null || part.stock.Length == 0 || !Under(part.space, nodes)) continue;
+                    var own = BoxOf(part.stock, transform.worldToLocalMatrix * part.space.localToWorldMatrix);
+                    if (!boxed) region = own; else region.Encapsulate(own);
+                    boxed = true;
+                }
+                if (!boxed) continue;
+                region.Expand(PanelPad * 2f);
+                // left and right from where it sits, not its name: a model may be turned round in the library
+                var sided = Sided(piece, region.center.x < bodyCentre.x);
+                if (panels.Exists(p => p.piece == sided)) continue;
+                panels.Add(new Panel { piece = sided, limit = limit, region = region, nodes = nodes });
+                any = true;
+            }
+            return any;
+        }
+
+        static CarPiece Sided(CarPiece piece, bool left) => piece switch
+        {
+            CarPiece.DoorLeft or CarPiece.DoorRight => left ? CarPiece.DoorLeft : CarPiece.DoorRight,
+            CarPiece.RearDoorLeft or CarPiece.RearDoorRight => left ? CarPiece.RearDoorLeft : CarPiece.RearDoorRight,
+            CarPiece.MirrorLeft or CarPiece.MirrorRight => left ? CarPiece.MirrorLeft : CarPiece.MirrorRight,
+            CarPiece.HeadlampLeft or CarPiece.HeadlampRight => left ? CarPiece.HeadlampLeft : CarPiece.HeadlampRight,
+            _ => piece,
+        };
+
+        static bool Under(Transform t, List<Transform> nodes)
+        {
+            foreach (var node in nodes)
+                if (node && (t == node || t.IsChildOf(node))) return true;
+            return false;
+        }
+
+        // a corner box round each wheel, open to the outside; which corner from where the wheel sits
+        void FindWheelPanels(List<Transform> wheels, Vector3 lo, float cx, float cz)
+        {
             if (wheels == null) return;
             foreach (var wheel in wheels)
             {
@@ -151,6 +275,7 @@ namespace CarParty.Cars
         {
             foreach (var panel in panels)
             {
+                if (panel.off && panel.nodes != null) ShowNodes(panel.nodes, true);
                 panel.wear = 0f;
                 panel.off = false;
             }
@@ -166,31 +291,20 @@ namespace CarParty.Cars
             if (car) foreach (var wheel in car.Wheels) wheel.lost = false;
         }
 
-        // the panel's faces, as the body has them now (dents and all), become a loose piece; the body there sinks into a dark
-        // bare cavity (the faces stay, sunk: the body is one shell, a hole would show the road through the car)
+        // the panel comes off as a loose piece that falls and tumbles: a split model's own nodes, else the body's faces there
         void TearOff(Panel panel, in ImpactEvent e)
         {
             panel.off = true;
             CountLoss(false);
-            var pieceMesh = new List<(Mesh mesh, Material[] materials, Matrix4x4 toWorld)>();
-            foreach (var part in parts)
-            {
-                if (!part.space || !part.mesh || part.bodyWeight != null) continue;
-                var renderer = part.space.GetComponent<MeshRenderer>();
-                if (!renderer) continue;
-                var cut = Cut(part, panel, renderer.sharedMaterials, out var materials);
-                if (cut) pieceMesh.Add((cut, materials, part.space.localToWorldMatrix));
-            }
-            if (pieceMesh.Count == 0) return;
-
-            var piece = new GameObject($"Lost{panel.piece}");
             var world = transform.TransformPoint(panel.region.center);
-            piece.transform.SetPositionAndRotation(world, transform.rotation);
+            var piece = panel.nodes != null ? CopyNodes(panel, world) : CutPiece(panel, world);
+            PieceLost?.Invoke(panel.piece, panel.region.center - bodyCentre);
+            if (!piece) return;
+
             var bounds = new Bounds();
             bool any = false;
-            foreach (var (mesh, materials, toWorld) in pieceMesh)
+            foreach (var r in piece.GetComponentsInChildren<Renderer>())
             {
-                var r = AddShell(piece.transform, mesh, materials, toWorld);
                 if (!any) bounds = r.bounds; else bounds.Encapsulate(r.bounds);
                 any = true;
             }
@@ -200,12 +314,76 @@ namespace CarParty.Cars
             collider.center = piece.transform.InverseTransformPoint(bounds.center);
             collider.size = new Vector3(Mathf.Max(Mathf.Abs(size.x), 0.08f), Mathf.Max(Mathf.Abs(size.y), 0.08f), Mathf.Max(Mathf.Abs(size.z), 0.08f));
             Vector3 outward = transform.TransformDirection((panel.region.center - bodyCentre).normalized);
-            Launch(piece, collider, 10f, outward * 2.5f + Vector3.up * 1.8f, Random.insideUnitSphere * 5f);
+            // a mirror or a lamp is a few kilos, a door or bonnet about ten
+            float mass = Mathf.Clamp(bounds.size.magnitude * 6f, 2f, 10f);
+            Launch(piece, collider, mass, outward * 2.5f + Vector3.up * 1.8f, Random.insideUnitSphere * 5f);
             if (TryGetComponent(out Fx.CarFx fx)) fx.PartBurst(world, outward);
             piece.AddComponent<LostPanel>().life = PieceLife;
             Keep(piece);
             var clip = Audio.SoundBank.ImpactClip(Audio.ImpactSound.Metal, Random.Range(0, Audio.SoundBank.ImpactVariants));
-            Audio.OneShotPool.Play(clip, world, 0.9f, Random.Range(0.8f, 0.95f), true, 0, 60f);
+            Audio.OneShotPool.Play(clip, world, mass < 5f ? 0.6f : 0.9f, Random.Range(0.8f, 0.95f) * (mass < 5f ? 1.25f : 1f), true, 0, 60f);
+        }
+
+        // the panel's faces, as the body has them now (dents and all), become a loose piece; the body there sinks into a dark
+        // bare cavity (the faces stay, sunk: the body is one shell, a hole would show the road through the car)
+        GameObject CutPiece(Panel panel, Vector3 world)
+        {
+            var pieceMesh = new List<(Mesh mesh, Material[] materials, Matrix4x4 toWorld)>();
+            foreach (var part in parts)
+            {
+                if (!part.space || !part.mesh || part.bodyWeight != null || part.gone) continue;
+                var renderer = part.space.GetComponent<MeshRenderer>();
+                if (!renderer) continue;
+                var cut = Cut(part, panel, renderer.sharedMaterials, out var materials);
+                if (cut) pieceMesh.Add((cut, materials, part.space.localToWorldMatrix));
+            }
+            if (pieceMesh.Count == 0) return null;
+            var piece = new GameObject($"Lost{panel.piece}");
+            piece.transform.SetPositionAndRotation(world, transform.rotation);
+            foreach (var (mesh, materials, toWorld) in pieceMesh) AddShell(piece.transform, mesh, materials, toWorld);
+            return piece;
+        }
+
+        // a split model's panel: a copy of its nodes as they are now (dents, scratches, cracked glass) falls off, the nodes
+        // themselves are hidden until the car is mended; the body behind has its own dark cavity, so it is left as it is
+        GameObject CopyNodes(Panel panel, Vector3 world)
+        {
+            var piece = new GameObject($"Lost{panel.piece}");
+            piece.transform.SetPositionAndRotation(world, transform.rotation);
+            foreach (var node in panel.nodes)
+            {
+                if (!node || !node.gameObject.activeSelf) continue;
+                var copy = Instantiate(node.gameObject, piece.transform, true);
+                copy.name = node.name;
+                foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>(true)) Destroy(behaviour);
+                foreach (var c in copy.GetComponentsInChildren<Collider>(true)) Destroy(c);
+                // its own meshes: the car's go back to stock when it is mended
+                foreach (var filter in copy.GetComponentsInChildren<MeshFilter>(true))
+                    if (filter.sharedMesh) filter.sharedMesh = Instantiate(filter.sharedMesh);
+                foreach (var t in copy.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = piece.layer;
+                // a tint set per renderer is not copied with it
+                Renderer[] from = node.GetComponentsInChildren<Renderer>(true), to = copy.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < from.Length && i < to.Length; i++)
+                {
+                    if (!from[i].HasPropertyBlock()) continue;
+                    tint ??= new MaterialPropertyBlock();
+                    from[i].GetPropertyBlock(tint);
+                    to[i].SetPropertyBlock(tint);
+                }
+            }
+            ShowNodes(panel.nodes, false);
+            if (piece.transform.childCount > 0) return piece;
+            Destroy(piece);
+            return null;
+        }
+
+        // hides or brings back a split panel's nodes; hidden ones take no dents
+        void ShowNodes(List<Transform> nodes, bool on)
+        {
+            foreach (var node in nodes)
+                if (node) node.gameObject.SetActive(on);
+            foreach (var part in parts)
+                if (part.space && Under(part.space, nodes)) part.gone = !on;
         }
 
         // the wheel comes off its hub and rolls away; the corner sits down on the hub (CarController.Wheel.lost)
