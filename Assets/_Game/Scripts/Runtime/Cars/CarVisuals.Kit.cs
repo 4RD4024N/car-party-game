@@ -86,6 +86,7 @@ namespace CarParty.Cars
         {
             if (!entry.model || !body) return null;
             if (Shapes.TryGetValue(entry.model, out var cached)) return cached;
+            using var _ = ShapeMarker.Auto();
             var wheelRoots = new List<Transform>();
             foreach (string node in entry.wheelNodes)
             {
@@ -110,8 +111,7 @@ namespace CarParty.Cars
             {
                 var values = new float[points.Count];
                 for (int i = 0; i < values.Length; i++) values[i] = f(points[i]);
-                System.Array.Sort(values);
-                return values[Mathf.Clamp(Mathf.RoundToInt(share * (values.Length - 1)), 0, values.Length - 1)];
+                return OrderStat.At(values, Mathf.Clamp(Mathf.RoundToInt(share * (values.Length - 1)), 0, values.Length - 1));
             }
             float minX = Pct(p => p.x, 0.01f), maxX = Pct(p => p.x, 0.99f);
             shape.midX = (minX + maxX) * 0.5f;
@@ -180,6 +180,7 @@ namespace CarParty.Cars
         void DressKit()
         {
             if (!Application.isPlaying || !body) return;
+            using var _ = KitMarker.Auto();
             foreach (Transform child in body)
                 if (child.name == KitName || child.name == AerialName)
                 {
@@ -678,6 +679,7 @@ namespace CarParty.Cars
 
         static WheelPlan PlanWheel(Mesh mesh, Material[] materials, Vector3 centre, float side, int rimStyle, int tyre, KitWheels.Caliper cal)
         {
+            using var _ = WheelPlanMarker.Auto();
             var vertices = new List<Vector3>();
             mesh.GetVertices(vertices);
             if (vertices.Count < 8) return null;

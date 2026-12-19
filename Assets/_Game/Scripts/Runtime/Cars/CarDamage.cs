@@ -110,8 +110,11 @@ namespace CarParty.Cars
         public float Amount { get; private set; }
 
         /// <summary>Takes the freshly built body (CarVisuals): drops old copies, prepares new parts.</summary>
+        static readonly Unity.Profiling.ProfilerMarker BindMarker = new("Car build: damage");
+
         public void Bind(Transform bodyRoot, IEnumerable<string> wheelNodes)
         {
+            using var _ = BindMarker.Auto();
             Release();
             body = bodyRoot;
             if (!body) return;
@@ -400,16 +403,35 @@ namespace CarParty.Cars
 
         static Part NewPart(Transform space, Mesh mesh, Vector3[] stock, float[] bodyWeight)
         {
-            var mask = new List<Vector2>(stock.Length);
-            for (int i = 0; i < stock.Length; i++) mask.Add(Vector2.zero);
+            var mask = new List<Vector2>(new Vector2[stock.Length]);
             mesh.SetUVs(3, mask); // clean mask: whatever UV3 held is not damage
-            var reach = new Bounds(stock.Length > 0 ? stock[0] : Vector3.zero, Vector3.zero);
-            foreach (var v in stock) reach.Encapsulate(v);
+            var reach = BoxOf(stock, Matrix4x4.identity);
             return new Part
             {
                 space = space, mesh = mesh, stock = stock, moved = (Vector3[])stock.Clone(), offsets = new Vector3[stock.Length],
                 mask = mask, bodyWeight = bodyWeight, scale = Mathf.Max(1e-5f, space.lossyScale.x), reach = reach,
             };
+        }
+
+        // Bounds.Encapsulate over every vertex took most of a car's binding
+        static Bounds BoxOf(Vector3[] points, in Matrix4x4 to)
+        {
+            var box = new Bounds();
+            if (points.Length == 0) return box;
+            Vector3 min = to.MultiplyPoint3x4(points[0]), max = min;
+            bool same = to.isIdentity;
+            for (int i = 1; i < points.Length; i++)
+            {
+                var p = same ? points[i] : to.MultiplyPoint3x4(points[i]);
+                if (p.x < min.x) min.x = p.x;
+                if (p.x > max.x) max.x = p.x;
+                if (p.y < min.y) min.y = p.y;
+                if (p.y > max.y) max.y = p.y;
+                if (p.z < min.z) min.z = p.z;
+                if (p.z > max.z) max.z = p.z;
+            }
+            box.SetMinMax(min, max);
+            return box;
         }
 
         /// <summary>How deep the body is pushed in around worldPoint (m), 0 untouched.</summary>

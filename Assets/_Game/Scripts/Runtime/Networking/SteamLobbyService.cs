@@ -62,7 +62,16 @@ namespace CarParty.Networking
         Action<List<RoomInfo>> pendingList, pendingCode;
         (string name, bool isPublic, int protocolVersion) createSettings;
 
-        public CSteamID CurrentLobby { get; private set; } = CSteamID.Nil;
+        CSteamID currentLobby = CSteamID.Nil;
+        public CSteamID CurrentLobby
+        {
+            get => currentLobby;
+            private set
+            {
+                currentLobby = value;
+                currentRoom = null;
+            }
+        }
         public bool InLobby => CurrentLobby != CSteamID.Nil;
         public bool IsBusy => pendingCreate != null || pendingJoin != null;
 
@@ -75,6 +84,8 @@ namespace CarParty.Networking
             lobbyEntered = CallResult<LobbyEnter_t>.Create(OnLobbyEntered);
             lobbyList = CallResult<LobbyMatchList_t>.Create((result, failed) => Finish(ref pendingList, result, failed));
             codeSearch = CallResult<LobbyMatchList_t>.Create((result, failed) => Finish(ref pendingCode, result, failed));
+            lobbyDataUpdated = Callback<LobbyDataUpdate_t>.Create(u => ForgetRoom(u.m_ulSteamIDLobby));
+            lobbyMembersChanged = Callback<LobbyChatUpdate_t>.Create(u => ForgetRoom(u.m_ulSteamIDLobby));
             joinRequested = Callback<GameLobbyJoinRequested_t>.Create(r => JoinRequested?.Invoke(r.m_steamIDLobby));
             presenceJoinRequested = Callback<GameRichPresenceJoinRequested_t>.Create(OnPresenceJoinRequested);
         }
@@ -82,6 +93,8 @@ namespace CarParty.Networking
         void OnDestroy()
         {
             LeaveLobby();
+            lobbyDataUpdated?.Dispose();
+            lobbyMembersChanged?.Dispose();
             joinRequested?.Dispose();
             presenceJoinRequested?.Dispose();
         }
@@ -132,6 +145,7 @@ namespace CarParty.Networking
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyVisibility,
                 createSettings.isPublic ? VisibilityPublic : VisibilityPrivate);
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyState, StateLobby);
+            currentRoom = null;
             UpdatePresence(inGame: false);
             callback?.Invoke(CurrentLobby, null);
         }
@@ -273,6 +287,7 @@ namespace CarParty.Networking
         {
             if (!InLobby || SteamMatchmaking.GetLobbyOwner(CurrentLobby) != SteamBootstrap.LocalSteamId) return;
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyState, inGame ? StatePlaying : StateLobby);
+            currentRoom = null;
             SteamMatchmaking.SetLobbyJoinable(CurrentLobby, true);
             UpdatePresence(inGame);
         }
@@ -326,7 +341,34 @@ namespace CarParty.Networking
             SteamFriends.SetRichPresence("status", status);
         }
 
-        public RoomInfo CurrentRoom => InLobby ? ReadRoom(CurrentLobby) : null;
+        /// <summary>This room as Steam has it, read again only when Steam says it changed: the room screen asks every frame, and a
+        /// read now and then waits on the Steam client for a whole frame or two.</summary>
+        public RoomInfo CurrentRoom
+        {
+            get
+            {
+                if (!InLobby) return null;
+                // the name and code may come a moment after joining
+                bool waiting = currentRoom != null && (string.IsNullOrEmpty(currentRoom.Code) || string.IsNullOrEmpty(currentRoom.Name))
+                    && Time.unscaledTime >= roomRetryAt;
+                if (currentRoom == null || waiting)
+                {
+                    currentRoom = ReadRoom(CurrentLobby);
+                    roomRetryAt = Time.unscaledTime + 1f;
+                }
+                return currentRoom;
+            }
+        }
+
+        RoomInfo currentRoom;
+        float roomRetryAt;
+        Callback<LobbyDataUpdate_t> lobbyDataUpdated;
+        Callback<LobbyChatUpdate_t> lobbyMembersChanged;
+
+        void ForgetRoom(ulong lobby)
+        {
+            if (lobby == CurrentLobby.m_SteamID) currentRoom = null;
+        }
 
         /// <summary>Who owns the room now: Steam hands it to another member when its owner leaves.</summary>
         public CSteamID Owner => InLobby && SteamBootstrap.IsReady ? SteamMatchmaking.GetLobbyOwner(CurrentLobby) : CSteamID.Nil;
@@ -346,6 +388,7 @@ namespace CarParty.Networking
             if (!InLobby || Owner != SteamBootstrap.LocalSteamId) return;
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyHost, SteamBootstrap.LocalName);
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyState, StateLobby);
+            currentRoom = null;
             SteamMatchmaking.SetLobbyJoinable(CurrentLobby, true);
             UpdatePresence(inGame: false);
         }

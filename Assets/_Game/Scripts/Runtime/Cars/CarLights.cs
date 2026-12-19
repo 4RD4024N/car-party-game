@@ -597,6 +597,8 @@ namespace CarParty.Cars
             enabled &= Working(renderer);
             // a smashed lamp stays drawn, dark and cracked, for as long as the car is in the world
             bool broken = brokenLamps.Contains(renderer) && car.IsInWorld && renderer.sharedMaterial == lampMaterial;
+            // dark and already off: its look is set when it next lights
+            if (!enabled && !broken && !renderer.enabled) return;
             block ??= new MaterialPropertyBlock();
             // lamp meshes have no UVs: the radial glow sprite would sample its transparent corner
             block.SetTexture(BaseMapId, Texture2D.whiteTexture);

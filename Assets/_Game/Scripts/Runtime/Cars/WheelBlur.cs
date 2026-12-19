@@ -149,26 +149,52 @@ namespace CarParty.Cars
         static readonly List<int> Indices = new();
         static readonly List<float> Depths = new();
 
+        // by wheel mesh, side and which of its submeshes are rubber; ids, so that the meshes themselves are not kept in memory
+        static readonly Dictionary<(EntityId mesh, Vector3 centre, bool right, int rubber), (bool found, float radius, float face)> Rims = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetRims() => Rims.Clear();
+
         internal static bool MeasureRim(Mesh mesh, Renderer renderer, Vector3 centre, float outward, out float radius, out float face)
         {
             radius = face = 0f;
             if (!mesh || !mesh.isReadable) return false;
-            mesh.GetVertices(Vertices);
             var materials = renderer ? renderer.sharedMaterials : null;
+            bool split = materials != null && materials.Length == mesh.subMeshCount && mesh.subMeshCount > 1;
+            int rubber = split ? 0 : -1;
+            for (int s = 0; split && s < materials.Length && s < 31; s++)
+                if (IsRubber(materials[s])) rubber |= 1 << s;
+            var key = (mesh.GetEntityId(), centre, outward > 0f, rubber);
+            if (Rims.TryGetValue(key, out var known))
+            {
+                (radius, face) = (known.radius, known.face);
+                return known.found;
+            }
+            bool found = MeasureRim(mesh, split ? materials : null, centre, outward, ref radius, ref face);
+            Rims[key] = (found, radius, face);
+            return found;
+        }
+
+        static bool IsRubber(Material m)
+        {
+            string n = m ? m.name.ToLowerInvariant() : "";
+            return n.Contains("tyre") || n.Contains("tire") || n.Contains("rubber");
+        }
+
+        static bool MeasureRim(Mesh mesh, Material[] materials, Vector3 centre, float outward, ref float radius, ref float face)
+        {
+            mesh.GetVertices(Vertices);
             float tyreRadius = 0f;
             foreach (var v in Vertices) tyreRadius = Mathf.Max(tyreRadius, Radial(v, centre));
             if (tyreRadius <= 0f) return false;
 
             // rim vertices: non-rubber submeshes, or with one material those well inside the tread
             var rim = new List<Vector3>();
-            bool split = materials != null && materials.Length == mesh.subMeshCount && mesh.subMeshCount > 1;
-            if (split)
+            if (materials != null)
             {
                 for (int s = 0; s < mesh.subMeshCount; s++)
                 {
-                    var m = materials[s];
-                    string n = m ? m.name.ToLowerInvariant() : "";
-                    if (n.Contains("tyre") || n.Contains("tire") || n.Contains("rubber")) continue;
+                    if (IsRubber(materials[s])) continue;
                     mesh.GetIndices(Indices, s);
                     foreach (int i in Indices) rim.Add(Vertices[i]);
                 }

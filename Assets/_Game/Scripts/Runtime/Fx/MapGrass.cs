@@ -52,8 +52,12 @@ namespace CarParty.Fx
             Draw(cam);
         }
 
+        static readonly Vector2Int Nowhere = new(int.MinValue, int.MinValue);
+        Vector2Int lookedFrom = Nowhere;
+
         void Forget()
         {
+            lookedFrom = Nowhere;
             cells.Clear();
             pending.Clear();
             queued.Clear();
@@ -91,7 +95,10 @@ namespace CarParty.Fx
         {
             var centre = Key(eye);
             int span = Mathf.CeilToInt(Radius / Cell);
-            for (int ring = 0; ring <= span; ring++)
+            // in the same cell everything within reach is known or queued already
+            bool moved = centre != lookedFrom;
+            lookedFrom = centre;
+            for (int ring = 0; moved && ring <= span; ring++)
             for (int dz = -ring; dz <= ring; dz++)
             for (int dx = -ring; dx <= ring; dx++)
             {

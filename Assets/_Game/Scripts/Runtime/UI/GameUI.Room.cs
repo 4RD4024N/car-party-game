@@ -228,8 +228,54 @@ namespace CarParty.UI
             }
         }
 
+        const float RoomCheckEvery = 0.25f;
+        int roomShownKey;
+        float roomCheckAt;
+
+        // everything the room screen shows that should show at once; the rest (names, Steam's room) waits for the next check
+        int RoomKey(SessionManager session, GameManager gm)
+        {
+            var key = new HashCode();
+            key.Add((int)session.Mode);
+            key.Add(session.IsHost);
+            key.Add(session.BotCount);
+            key.Add(session.CanAddBot);
+            key.Add(session.MaxPlayers);
+            key.Add((int)gm.State);
+            key.Add(gm.Rules.GetHashCode());
+            for (int i = 0; i < gm.Modes.Count; i++) key.Add(gm.IsModeEnabled(i) ? gm.MapPickMask(i) : -1);
+            foreach (var p in gm.Players)
+            {
+                if (!p) continue;
+                key.Add(p.NetworkObjectId);
+                key.Add(p.NameKey);
+                key.Add(p.IsReady);
+                key.Add(p.IsBot);
+                key.Add(p.Color);
+                key.Add(p.Ping / 20);
+            }
+            foreach (var p in NetworkPlayer.Spectators)
+                if (p) key.Add(p.NetworkObjectId);
+            key.Add(NetworkPlayer.Local ? NetworkPlayer.Local.NetworkObjectId + 1 : 0);
+            key.Add(NetworkPlayer.Local && NetworkPlayer.Local.IsSpectator);
+            key.Add((int)roomTab);
+            key.Add(roomDrawerOpen);
+            key.Add(roomModeFilter);
+            key.Add(rulesAdvanced);
+            key.Add(Loc.Language);
+            key.Add(Controls.PadInput.Active);
+            return key.ToHashCode();
+        }
+
         void RefreshRoom(SessionManager session, GameManager gm)
         {
+            // built again only when something in it changed: every frame it made the texts of the whole screen anew
+            int key = RoomKey(session, gm);
+            bool asked = playersSignature == null || modesSignature == null || rulesSignature == null;
+            if (key == roomShownKey && !asked && Time.unscaledTime < roomCheckAt) return;
+            roomShownKey = key;
+            roomCheckAt = Time.unscaledTime + RoomCheckEvery;
+
             ShowRoomPage();
             SetText(roomTitle, session.RoomName ?? Loc.T("ui.room.untitled"));
             SetText(roomCode, session.RoomCode);

@@ -361,14 +361,17 @@ namespace CarParty.UI
         {
             var offline = FindAnyObjectByType<OfflineOnly>();
             if (!offline || !offline.TryGetComponent(out CarVisuals visuals)) return;
-            visuals.SetModel(Progression.OpenModel(visuals.Library, PlayerProfile.CarModel));
             int color = Progression.OpenPaint(PlayerProfile.ColorIndex);
-            visuals.SetColor(color >= 0 && color < NetworkPlayer.PaintColors.Length ? NetworkPlayer.PaintColors[color] : NetworkPlayer.SlotColors[0]);
-            visuals.SetFinish((PaintFinish)Progression.OpenFinish(PlayerProfile.Finish));
-            visuals.SetRimColor(PlayerProfile.RimColor);
-            visuals.SetHat(PlayerProfile.Hat);
-            visuals.SetPearlTint(NetworkPlayer.PearlTint(PlayerProfile.PearlColor));
-            visuals.SetKit(PlayerProfile.Kit);
+            visuals.SetLook(new CarVisuals.Look
+            {
+                model = Progression.OpenModel(visuals.Library, PlayerProfile.CarModel),
+                color = color >= 0 && color < NetworkPlayer.PaintColors.Length ? NetworkPlayer.PaintColors[color] : NetworkPlayer.SlotColors[0],
+                finish = (PaintFinish)Progression.OpenFinish(PlayerProfile.Finish),
+                rimColor = PlayerProfile.RimColor,
+                hat = PlayerProfile.Hat,
+                pearlTint = NetworkPlayer.PearlTint(PlayerProfile.PearlColor),
+                kit = PlayerProfile.Kit,
+            });
         }
     }
 }

@@ -92,6 +92,7 @@ namespace CarParty.Cars
                 filter.sharedMesh = mesh;
                 stock = source.vertices;
                 bent = new Vector3[stock.Length];
+                Measure();
             }
         }
 
@@ -166,41 +167,77 @@ namespace CarParty.Cars
         static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
         static bool Finite(Vector2 v) => float.IsFinite(v.x) && float.IsFinite(v.y);
 
+        // a hat this little moved looks the same (m, share of height); beyond Far its wobble is not seen
+        const float StillSway = 0.0004f, StillSquash = 0.0008f, Far = 60f;
+        Vector2 shownSway, shownWhip;
+        float shownSquash = float.NaN;
+        // per vertex, the parts of the bend that never change
+        float[] heightShare, freedom, bendShare, bulgeShare;
+        float hold;
+        Renderer look;
+
+        void Measure()
+        {
+            look = GetComponent<Renderer>();
+            // lowest few cm (brim) stay put
+            hold = Mathf.Min(0.04f, height * 0.08f);
+            float from = profile.bendFrom * height, span = Mathf.Max(0.05f, height - from);
+            heightShare = new float[stock.Length];
+            freedom = new float[stock.Length];
+            bendShare = new float[stock.Length];
+            bulgeShare = new float[stock.Length];
+            for (int i = 0; i < stock.Length; i++)
+            {
+                float y = stock[i].y, h = Mathf.Clamp01(y / height), free = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(y / hold));
+                heightShare[i] = h;
+                freedom[i] = free;
+                bendShare[i] = Mathf.Clamp01((y - from) / span);
+                bulgeShare[i] = 0.5f * Mathf.Sin(h * Mathf.PI) * free;
+            }
+        }
+
+        bool Worth()
+        {
+            if (float.IsNaN(shownSquash)) return true;
+            if ((sway - shownSway).sqrMagnitude < StillSway * StillSway && (whip - shownWhip).sqrMagnitude < StillSway * StillSway
+                && Mathf.Abs(squash - shownSquash) < StillSquash) return false;
+            if (look && !look.isVisible) return false;
+            var cam = Camera.main;
+            return !cam || (cam.transform.position - transform.position).sqrMagnitude < Far * Far;
+        }
+
         void Apply()
         {
             // no whole-hat rotation (it dipped the brim into the roof); lean is a shear growing with height
             transform.localRotation = restRotation;
-            if (mesh == null) return;
+            if (mesh == null || !Worth()) return;
+            (shownSway, shownWhip, shownSquash) = (sway, whip, squash);
             Vector3 lean = new(sway.x, 0f, sway.y);
             Vector3 shear = lean * profile.tilt;
-            float from = profile.bendFrom * height, span = Mathf.Max(0.05f, height - from);
+            float span = Mathf.Max(0.05f, height - profile.bendFrom * height);
             Vector3 baseBend = lean * profile.flex;
             Vector3 topBend = new Vector3(whip.x - sway.x, 0f, whip.y - sway.y) * profile.flex;
             float stretch = squash;
-            // lowest few cm (brim) stay put
-            float hold = Mathf.Min(0.04f, height * 0.08f);
             for (int i = 0; i < stock.Length; i++)
             {
                 Vector3 s0 = stock[i];
                 Vector3 v = s0;
-                float h = Mathf.Clamp01(v.y / height);
-                float free = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(v.y / hold));
-                float t = Mathf.Clamp01((v.y - from) / span);
+                float h = heightShare[i], free = freedom[i], t = bendShare[i];
                 v.y *= 1f + stretch * h;
-                float bulge = 1f - stretch * 0.5f * Mathf.Sin(h * Mathf.PI) * free;
-                v.x *= bulge;
-                v.z *= bulge;
-                v.x += shear.x * h;
-                v.z += shear.z * h;
+                float bulge = 1f - stretch * bulgeShare[i];
+                v.x = v.x * bulge + shear.x * h;
+                v.z = v.z * bulge + shear.z * h;
                 if (t > 0f)
                 {
-                    float t2 = t * t;
-                    Vector3 d = baseBend * t2 + topBend * (t2 * t);
-                    v.x += d.x;
-                    v.z += d.z;
-                    v.y -= d.sqrMagnitude / (2f * span) * t;
+                    float t2 = t * t, t3 = t2 * t;
+                    float dx = baseBend.x * t2 + topBend.x * t3, dz = baseBend.z * t2 + topBend.z * t3;
+                    v.x += dx;
+                    v.z += dz;
+                    v.y -= (dx * dx + dz * dz) / (2f * span) * t;
                 }
-                v = Vector3.Lerp(s0, v, free);
+                v.x = s0.x + (v.x - s0.x) * free;
+                v.y = s0.y + (v.y - s0.y) * free;
+                v.z = s0.z + (v.z - s0.z) * free;
                 if (s0.y >= 0f && v.y < Mathf.Min(s0.y, hold)) v.y = Mathf.Min(s0.y, hold);
                 bent[i] = v;
             }

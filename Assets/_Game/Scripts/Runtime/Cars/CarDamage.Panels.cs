@@ -80,13 +80,11 @@ namespace CarParty.Cars
             {
                 if (!part.space || part.bodyWeight != null) continue;
                 var toCar = transform.worldToLocalMatrix * part.space.localToWorldMatrix;
-                foreach (var v in part.stock)
-                {
-                    var p = toCar.MultiplyPoint3x4(v);
-                    if (!any) box = new Bounds(p, Vector3.zero);
-                    else box.Encapsulate(p);
-                    any = true;
-                }
+                if (part.stock.Length == 0) continue;
+                var own = BoxOf(part.stock, toCar);
+                if (!any) box = own;
+                else box.Encapsulate(own);
+                any = true;
             }
             if (!any || box.size.z < 1.5f) return;
             bodyCentre = box.center;

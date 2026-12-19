@@ -75,6 +75,58 @@ namespace CarParty.Cars
             if (hatPaint) Destroy(hatPaint);
         }
 
+        /// <summary>Everything a player chooses about the car's looks.</summary>
+        public struct Look
+        {
+            public int model, rimColor, hat;
+            public Color color, pearlTint;
+            public PaintFinish finish;
+            public CarKit kit;
+        }
+
+        /// <summary>All of it at once: the body is built at most one time, where the separate setters build it for the model and
+        /// again for the kit's wheels.</summary>
+        public void SetLook(in Look look)
+        {
+            if (!library || library.Count == 0)
+            {
+                SetColor(look.color);
+                SetFinish(look.finish);
+                SetRimColor(look.rimColor);
+                SetHat(look.hat);
+                SetPearlTint(look.pearlTint);
+                SetKit(look.kit);
+                return;
+            }
+            int newModel = Mathf.Clamp(look.model, 0, library.Count - 1);
+            int newRim = look.rimColor < -1 || look.rimColor >= RimColors.Length ? -1 : look.rimColor;
+            int newHat = look.hat < -1 || look.hat >= HatIds.Length ? -1 : look.hat;
+            var newPearl = look.pearlTint.a < 0.5f ? Color.clear : look.pearlTint;
+            var oldKit = Kit;
+            bool kitChanged = look.kit.Packed != kit;
+            bool wheels = kitChanged && (oldKit.RimStyle != look.kit.RimStyle || oldKit.Tyre != look.kit.Tyre);
+            bool build = newModel != model || !body || wheels && Application.isPlaying;
+            bool colorChanged = look.color != color, finishChanged = look.finish != finish;
+            bool paint = build || colorChanged || finishChanged || newPearl != pearlTint || !material;
+            bool rims = build || newRim != rimColor, hats = build || newHat != hat;
+
+            model = newModel;
+            rimColor = newRim;
+            hat = newHat;
+            pearlTint = newPearl;
+            color = look.color;
+            finish = look.finish;
+            kit = look.kit.Packed;
+
+            if (build) Build();
+            if (paint) Paint();
+            if (rims) PaintRims();
+            if (hats) Dress();
+            else if (colorChanged) TintHat();
+            if (build || kitChanged) DressKit();
+            else if (colorChanged || finishChanged) TintKit();
+        }
+
         public void SetRimColor(int index)
         {
             if (index < -1 || index >= RimColors.Length) index = -1;
@@ -129,8 +181,12 @@ namespace CarParty.Cars
             Paint();
         }
 
+        static readonly Unity.Profiling.ProfilerMarker BuildMarker = new("Car build"), KitMarker = new("Car build: kit"),
+            OutlineMarker = new("Car build: outline"), ShapeMarker = new("Car build: shape"), WheelPlanMarker = new("Car build: wheel mesh");
+
         public void Build()
         {
+            using var _ = BuildMarker.Auto();
             // every old body: in the editor (no Awake) this may not know any
             var old = new List<GameObject>();
             foreach (Transform child in transform)
@@ -142,6 +198,9 @@ namespace CarParty.Cars
             }
             body = null;
             ClearTrim();
+            // painted copies of the old body's rims: its materials are gone, so nothing would find them again
+            rimStock.Clear();
+            ClearRimCopies();
             BodyVersion++;
             if (!library || library.Count == 0) return;
 
@@ -191,6 +250,7 @@ namespace CarParty.Cars
             var key = ((Object)entry.model, entry.scale, entry.localPosition);
             if (Outlines.TryGetValue(key, out var cached)) return cached;
 
+            using var _ = OutlineMarker.Auto();
             var wheelRoots = new List<Transform>();
             foreach (string node in entry.wheelNodes)
             {
@@ -229,10 +289,9 @@ namespace CarParty.Cars
             // reach by percentile, so thin protrusions (holding few points) drop out
             float Reach(System.Func<Vector3, float> along, float share)
             {
-                var values = new List<float>(points.Count);
-                foreach (var p in points) values.Add(along(p));
-                values.Sort();
-                return values[Mathf.Clamp(Mathf.RoundToInt(share * (values.Count - 1)), 0, values.Count - 1)];
+                var values = new float[points.Count];
+                for (int i = 0; i < values.Length; i++) values[i] = along(points[i]);
+                return OrderStat.At(values, Mathf.Clamp(Mathf.RoundToInt(share * (values.Length - 1)), 0, values.Length - 1));
             }
             float halfWidth = Reach(p => Mathf.Abs(p.x - middle.x), 0.985f) - OutlineInset;
             float front = Reach(p => p.z, 0.998f) - OutlineInset, back = Reach(p => p.z, 0.002f) + OutlineInset;
@@ -249,7 +308,8 @@ namespace CarParty.Cars
             const int Directions = 120;
             var picked = new HashSet<int>();
             float golden = Mathf.PI * (3f - Mathf.Sqrt(5f));
-            for (int d = 0; d < Directions; d++)
+            var furthest = new int[Directions];
+            System.Threading.Tasks.Parallel.For(0, Directions, d =>
             {
                 float y = 1f - 2f * (d + 0.5f) / Directions, r = Mathf.Sqrt(1f - y * y), a = golden * d;
                 var direction = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
@@ -257,15 +317,17 @@ namespace CarParty.Cars
                 float bestDot = float.MinValue;
                 for (int i = 0; i < trimmed.Length; i++)
                 {
-                    float dot = Vector3.Dot(trimmed[i], direction);
+                    ref readonly var p = ref trimmed[i];
+                    float dot = p.x * direction.x + p.y * direction.y + p.z * direction.z;
                     if (dot > bestDot)
                     {
                         bestDot = dot;
                         best = i;
                     }
                 }
-                picked.Add(best);
-            }
+                furthest[d] = best;
+            });
+            foreach (int i in furthest) picked.Add(i);
             var outline = new Vector3[picked.Count];
             int n = 0;
             foreach (int i in picked) outline[n++] = trimmed[i];

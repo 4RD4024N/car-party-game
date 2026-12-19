@@ -131,6 +131,8 @@ namespace CarParty.Players
 
         public CarController Car => car;
         public string DisplayName => displayName.Value.ToString();
+        /// <summary>Changes with the name, without making its string.</summary>
+        public int NameKey => displayName.Value.GetHashCode();
         public ulong SteamId => steamId.Value;
         public int Slot => slot.Value;
         public Color Color =>
@@ -275,8 +277,8 @@ namespace CarParty.Players
             pearlColor.OnValueChanged += OnLookChanged;
             kit.OnValueChanged += OnLookChanged;
             horn.OnValueChanged += OnHornChanged;
-            teamColor.OnValueChanged += OnLookChanged;
-            modelOverride.OnValueChanged += OnLookChanged;
+            teamColor.OnValueChanged += OnModeLookChanged;
+            modelOverride.OnValueChanged += OnModeLookChanged;
             handling.OnValueChanged += OnHandlingChanged;
             wear.OnValueChanged += OnWearChanged;
             burning.OnValueChanged += OnBurningChanged;
@@ -351,8 +353,8 @@ namespace CarParty.Players
             pearlColor.OnValueChanged -= OnLookChanged;
             kit.OnValueChanged -= OnLookChanged;
             horn.OnValueChanged -= OnHornChanged;
-            teamColor.OnValueChanged -= OnLookChanged;
-            modelOverride.OnValueChanged -= OnLookChanged;
+            teamColor.OnValueChanged -= OnModeLookChanged;
+            modelOverride.OnValueChanged -= OnModeLookChanged;
             handling.OnValueChanged -= OnHandlingChanged;
             wear.OnValueChanged -= OnWearChanged;
             burning.OnValueChanged -= OnBurningChanged;
@@ -372,6 +374,7 @@ namespace CarParty.Players
         void Update()
         {
             if (!IsSpawned) return;
+            if (lookDue) ApplyLook();
             UpdateRespawnGhost();
 
             if (IsServer && Time.unscaledTime >= pingRefreshAt)
@@ -880,7 +883,7 @@ namespace CarParty.Players
 
         void OnSlotChanged(int previous, int current)
         {
-            ApplyLook();
+            LookChanged();
             all.Sort((a, b) => a.Slot.CompareTo(b.Slot));
         }
 
@@ -927,7 +930,20 @@ namespace CarParty.Players
                 foreach (var prop in NetworkProp.All) prop.IgnoreRemoteCar(this);
         }
 
-        void OnLookChanged<T>(T previous, T current) => ApplyLook();
+        void OnLookChanged<T>(T previous, T current) => LookChanged();
+
+        // a mode's model or team colour: the mode goes on with the car as it now is
+        void OnModeLookChanged<T>(T previous, T current) => ApplyLook();
+
+        bool lookDue;
+
+        // the choices come one by one (model, paint, rims, hat, kit), each with its own change: the car is built once for all of
+        // them, in Update of the same frame
+        void LookChanged()
+        {
+            if (isActiveAndEnabled) lookDue = true;
+            else ApplyLook();
+        }
 
         void OnHornChanged(sbyte previous, sbyte current) => ShowHorn();
 
@@ -956,15 +972,14 @@ namespace CarParty.Players
 
         void ApplyLook()
         {
+            lookDue = false;
             car.SetColor(Color);
             if (!visuals) return;
-            visuals.SetModel(DrivenModel);
-            visuals.SetColor(Color);
-            visuals.SetFinish(Finish);
-            visuals.SetRimColor(RimColor);
-            visuals.SetHat(Hat);
-            visuals.SetPearlTint(PearlTint(PearlColor));
-            visuals.SetKit(Kit);
+            visuals.SetLook(new CarVisuals.Look
+            {
+                model = DrivenModel, color = Color, finish = Finish, rimColor = RimColor, hat = Hat,
+                pearlTint = PearlTint(PearlColor), kit = Kit,
+            });
         }
 
         /// <summary>No markup, invisible or control characters; at most 24 characters and 60 UTF-8 bytes (fits FixedString64Bytes).</summary>
