@@ -11,7 +11,7 @@ namespace CarParty.EditorTools
         static bool IsRealCar(string path) => path.Replace('\\', '/').Contains("/Art/RealCars/");
 
         // bump to reimport every real car
-        public override uint GetVersion() => 8;
+        public override uint GetVersion() => 9;
 
         // exported chrome is a mirror and flares white under the party sun; rims flash the same
         const float ChromeMetallic = 0.8f, ChromeSmoothness = 0.45f;
@@ -23,10 +23,21 @@ namespace CarParty.EditorTools
             LimitHighlights(material);
         }
 
+        // a grille's mesh: the holes are in its texture's alpha. Clipped, not blended: it sorts and casts like anything solid
+        static void CutHoles(Material material)
+        {
+            material.SetFloat("_AlphaClip", 1f);
+            material.SetFloat("_Cutoff", 0.5f);
+            material.EnableKeyword("_ALPHATEST_ON");
+            material.SetOverrideTag("RenderType", "TransparentCutout");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+        }
+
         const float PaintSmoothness = 0.62f;
 
         static void LimitHighlights(Material material)
         {
+            if (material.name.StartsWith("LampMesh")) CutHoles(material);
             if (material.name.StartsWith("CarPaint"))
             {
                 Shine(material);

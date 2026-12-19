@@ -8,6 +8,8 @@ Hepsi S13 yapılırken oyunda ya da karşılaştırmada çıktı.
 | Önizlemede ekose desen | Aynı UV, boya gölgelendiricisinde hasar maskesi sanılıyor | Aynı çözüm |
 | Fren / sinyal yanınca üçgen üçgen | Yanan kabuk camdan farklı bölünmüş, cam deliyor | Kabuğu camla aynı ağdan üret (`glow()` + aynı `NET`) |
 | Modelde var, yanmayan lamba | `LampRig`'de karşılığı yok | Kabuk ekle; yan sinyal `TurnSide_L/R`, ön sinyale katma |
+| Petek düz siyah leke gibi | Delikler boyalı, arkada derinlik yok | `LampMesh` ile del, arkasına koyu boşluk ve radyatör koy |
+| Delikli malzeme Unity'de dolu görünüyor | FBX, `RealCarPostprocessor` derlenmeden önce içe alınmış | FBX'i yeniden içe al (Reimport) |
 | Derz ve fitil kesik kesik | 4 mm derz, 10 mm fitil bir pikselden ince | 7 mm derz, 15 mm fitil. Uzakta kalan kırıklık MSAA kapalıysa her arabada olur |
 | Derzden gökyüzü görünüyor | İki açıklık yan yana, aralarında gövde yok (kapı camı / arka cam) | Arkasına koyu, kapalı oluk |
 | Lamba köşesinde, fitil boyunca delik | Yuvarlak köşeyi az şerit kesiyor; arkası boş | Köşeye fazladan şerit, arkaya `LampDark` taban |

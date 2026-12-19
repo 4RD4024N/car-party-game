@@ -49,14 +49,15 @@ Her biri ayrı birimdir ve gövdedeki yuvaya oturur: yuvarlatılmış açıklık
 - Stop gövdenin köşesini en çok 8-10 cm dönsün; fazlası yukarıdan bakınca yamuk görünür.
 
 ### 5. Hafifletme (game-ready)
-Hedef: araba başına **45-60 bin üçgen**, en çok 9 malzeme, 1 doku (1024). S13: 42.965 üçgen, 9 malzeme, 76 ayrı çizim.
+Hedef: araba başına **45-60 bin üçgen**, en çok 10 malzeme, 1 doku (1024). S13: 43.037 üçgen, 10 malzeme, 79 ayrı çizim.
 - Boyasız opak her şey tek malzemede toplanır: `Trim_Atlas` (`s13_atlas.py`). Düz renkler atlasta birer karedir.
 - Dokuya bırak: petek, fan, ızgara dilimi, lastik dişi, far içi oluk, stop bölmesi ve prizması, gösterge, delikli fren diski,
   intercooler. Silüeti değiştiren şey geometri kalır. Düz tek renkli duran her yüzeye "burası doku ister mi" diye bak.
 - Doku yalnız renktir (gölgelendirici normal haritası okumaz): ışık ve gölgeyi **boyayarak** ver. Deliğin içi koyu, telin alt kenarı
   açık, derin yer köşede daha koyu olsun.
-- Desen oyun mesafesinde okunacak irilikte olsun: petek gözü 3 cm, tel ile delik arasında belirgin fark. 2 cm'lik petek bulanık
-  lekeye döner. Atlasın `.png.meta` ayarı: aniso 8, mip bias -0.5, yüksek kaliteli sıkıştırma.
+- Arkası görünmesi gereken delikli yüzey (petek) boyanmaz, **gerçekten delinir**: `LampMesh` (modifiye.md). Göz 1,7 cm.
+- Atlasın `.png.meta` ayarı: aniso 8, mip bias -0.5, yüksek kaliteli sıkıştırma; alfa varsa `mipMapsPreserveCoverage` açık, yoksa petek
+  uzakta kaybolur.
 - Ayrı kalması gerekenler: `CarPaint` (oyun boyar), `Glass*` (çatlar), `Tire` / `Rim*` / `BrakeDisc` (garaj değiştirir),
   `LampDark` (derz ve teker yuvası; adındaki "Lamp" gökyüzü parlamasını engeller).
 - Boyalı yüzlerin UV'si **tek nokta** (0,0) olmalı. Blender'ın varsayılan UV'si her yüzü ayırır: köşe sayısı şişer ve araba darbe

@@ -43,6 +43,9 @@ Kök boş nesne → `body` (ve lambası varsa `LampRig`) → parçanın node'lar
 - Lambalı parça (far, stop) kendi `LampRig` kabuklarını getirir; adlar aynı, stok kabuklar çıkar.
 - Malzeme adları arabanınkiyle aynı: `CarPaint`, `Trim_Atlas`, `LampDark`. Oyun adı tutan malzemeyi arabanınkiyle değiştirir, parça
   ek malzeme ve doku getirmez. Adı tutmayan olduğu gibi çizilir ve uyarı verir.
+- **Petek / delikli ızgara** `LampMesh` malzemesidir: atlasın alfa kanalında delikleri olan karo, alfa kırpmayla çizilir (ayarını
+  `RealCarPostprocessor` bu adı görünce yapar). Teli 1,5-2 cm içeride, arkasını 6-11 cm derin ve dolu yap: koyu duvarlar, tabanda
+  `core` karosu (radyatör). `mouth(..., mesh=.016)` hepsini kurar; `ATLAS.mesh_uv` gözleri her yüzde gerçek boyda tutar.
 - Yatık siyah yüzeyler (dudak üstü, panjur içi) `LampDark` olsun; `Trim` gökyüzü parlamasıyla griye döner.
 
 ## Parça üretme
@@ -85,12 +88,16 @@ Stok derzde bitip aşağı dimdik inen tampon **yanlıştır**. Doğrusu:
 
 - **Üst yarı** stok derzde biter (farın ve stopun arkasında). **Alt yarı** çamurluğun üstünü örterek **teker yuvasının kenarına kadar** uzanır;
   önde ve arkada aynı. Uzantının üst kenarı yan şerit hizasındadır ve kendi derzi vardır.
-- Uzantı çamurluktan 8-10 mm dışarıda durur; arka kenarı teker yuvasının yayını izler.
-- Alt kenar teker yuvasından teker yuvasına **tek hizada** (z ≈ 0,17 m, yan etekle aynı), son 4 cm'de etek gibi 3-4 cm **dışa açılır**.
+- Uzantı çamurluktan 6-10 mm dışarıda durur; arka kenarı teker yuvasının yayını izler.
+- Alt kenar teker yuvasından teker yuvasına **tek, kesintisiz çizgidir** (z ≈ 0,17-0,18 m, yan etekle aynı; arkada ortaya doğru 3 cm yükselebilir),
+  en altta etek gibi **dışa açılır**: önde son 4 cm'de 3-4 cm, arkada son 2,5 cm'de 2 cm.
 - Arkada egzoz için sade, yuvarlak köşeli bir **pencere** olur. Alt kenarı kesip çentik açma, diş diş kanat koyma.
+- **Plaka** düz ve kendine ait bir yüzde durur; iki yüzün birleştiği hattın ya da keskin kıvrımın üstüne gelmez.
+- Dolgun mu ince mi, keskin mi yumuşak mı olacağı **tasarım tercihidir**, kural değildir; parçanın tarzına ve kullanıcının isteğine göre seç.
 - Yan siyah şerit tampona ve uzantıya devam etmez; gövde rengi kalır.
 
-Betikte hazırı var: `aero(derz, yuva, iç, orta kesit, yan kesit)` noktaları oynatır, `over_wing()` örtülen çamurluk hücrelerini verir, `foot()` alt
+Betikte hazırı var: (`foot_z` alt kenarın yüksekliği, `flare` eteğin boyu, `proud` çamurluktan payı; `Reshaped(move, creases=...)` yeni keskin hat)
+ `aero(derz, yuva, iç, orta kesit, yan kesit)` noktaları oynatır, `over_wing()` örtülen çamurluk hücrelerini verir, `foot()` alt
 kenarı ve yuva kenarını içe kapatır. Yan kesit, çamurluğun kendi kesitinin dışında kalmalı; yoksa çamurluk tamponu deler.
 
 ## Parçanın oturması

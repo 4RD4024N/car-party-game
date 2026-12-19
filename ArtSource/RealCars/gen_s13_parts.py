@@ -73,8 +73,9 @@ class Reshaped:
     move(row, column, point on the left side) -> the new point, or None to leave it. The ring's points only. The normals are worked
     out again for the whole shell, so the panel still shades on into its neighbours."""
 
-    def __init__(self, move):
-        self.move = move
+    def __init__(self, move, creases=()):
+        """creases: [(row, first column, last)...] lines to be sharp that are not on the stock car."""
+        self.move, self.creases = move, creases
 
     def __enter__(self):
         self.old = C.V, C.CN, C.FN
@@ -94,12 +95,19 @@ class Reshaped:
                 q = self.move(r + dr, c + dc, Vector((abs(p.x), p.y, p.z)))
                 if q is not None:
                     NV[v] = Vector((math.copysign(q.x, p.x) if abs(p.x) > 1e-6 else 0.0, q.y, q.z))
+        sharp = set(C.SHARP)
+        for vs, tag, r, c, sx in C.F:
+            if tag == "ring" and len(vs) == 4:
+                o = vs if sx > 0 else list(reversed(vs))
+                for row, c0, c1 in self.creases:
+                    if r == row and c0 <= c < c1:
+                        sharp.add((min(o[0], o[1]), max(o[0], o[1])))
         me = bpy.data.meshes.new("skin")
         me.from_pydata([tuple(p) for p in NV], [], [f[0] for f in C.F])
         for p in me.polygons:
             p.use_smooth = True
         for e in me.edges:
-            if (min(e.vertices), max(e.vertices)) in C.SHARP:
+            if (min(e.vertices), max(e.vertices)) in sharp:
                 e.use_edge_sharp = True
         me.update()
         cn = [Vector(c.vector) for c in me.corner_normals]
@@ -125,16 +133,21 @@ def punched(P, sel, holes, mat=None, **kw):
     C.shrink = keep
 
 
-def mouth(P, cells, radius, depth, flat, floor=None, lip=.010, strips=12, go=None, over=.014):
-    """A rounded opening over a run of cells: body-coloured edge, dark walls going 'depth' in, a floor (dark, or a tile)."""
+def mouth(P, cells, radius, depth, flat, mesh=None, lip=.010, strips=12, go=None, over=.014):
+    """A rounded opening over a run of cells: body-coloured edge, dark walls going 'depth' in, a dark floor. mesh: how far in a
+    honeycomb stands across it, with a radiator's core on the floor to be seen through the holes."""
     st = C.seat(cells, flat)
     L, tags = st.rounded(.002, radius)
     st.opening(P, L, tags, "CarPaint", depth=lip)
     back = go or (C.BACK if P_FRONT[0] else -C.BACK)
     st.wall(P, L, back, [(-.004, lip * .7), (.004, depth)], "LampDark")      # from behind the skin, so nothing shows between
-    uv = (lambda a, f: C.ATLAS.uv(floor, a, f)) if floor else None
+    uv = (lambda a, f: C.ATLAS.uv("core", .2 + .3 * a, f)) if mesh else None
     # (wider than the opening: few strips cut its round corners, and nothing may show through there)
     st.ladder(P, st.inset(L, -over), strips, 1, "LampDark", lambda q, e, x, f: depth - .0005, go=back, close=False, uv=uv)
+    if mesh:
+        high = L[:, 1].max() - L[:, 1].min() + 2 * over
+        st.ladder(P, st.inset(L, -min(over, .006)), strips, max(1, math.ceil(high / .09)), "LampMesh", lambda q, e, x, f: mesh, go=back, close=False,
+                  face_uv=C.ATLAS.mesh_uv)
     return st, L
 
 
@@ -153,10 +166,11 @@ def off_outline(c, p):
     return (p.x - x) * nx + (p.y - y) * ny, Vector((nx, ny, 0))
 
 
-def aero(seam, arch, inner, centre, side_prof):
+def aero(seam, arch, inner, centre, side_prof, foot_z=lambda c: LIP_Z, flare=CREASE_Z - LIP_Z, proud=.010):
     """move() for an aero bumper. seam: the column of the stock bumper's end; arch: the wheel arch's column; inner: the column
     (toward the car's middle) from where it is all bumper. centre, side_prof: [(z, out)...] its section before the car and over
-    the wing. The wing's own section must stay inside side_prof."""
+    the wing. The wing's own section must stay inside side_prof. z counts as if the foot were at LIP_Z.
+    foot_z(column): how low it really goes; flare: the height of the flared band; proud: how far the top stands off the wing."""
     def move(r, c, p):
         lo_, hi_ = min(inner, arch), max(inner, arch)
         ramp = sm((c - inner) / (seam - inner)) if inner != seam else 1.0
@@ -166,11 +180,12 @@ def aero(seam, arch, inner, centre, side_prof):
             if ramp <= 0:
                 return None
             _o, n = off_outline(c, p)
-            return p + n * (.010 * ramp)
+            return p + n * (proud * ramp)
         lo, li, ml = C.G[0][c].z, C.G[C.R_LI][c].z, C.G[C.R_ML][c].z
         top = C.G[C.R_MB][c].z
-        z = float(np.interp(p.z, [lo, li, ml, top], [LIP_Z, CREASE_Z, lerp(CREASE_Z, top, .84), top]))
-        f = lambda prof: float(np.interp(z, [a for a, _ in prof], [b for _, b in prof]))
+        z = float(np.interp(p.z, [lo, li, ml, top], [foot_z(c), foot_z(c) + flare, lerp(foot_z(c) + flare, top, .84), top]))
+        t = LIP_Z + (z - foot_z(c)) * (top - LIP_Z) / (top - foot_z(c))
+        f = lambda prof: float(np.interp(t, [a for a, _ in prof], [b for _, b in prof]))
         return side(c, z, lerp(f(centre), f(side_prof), ramp))
     return move
 
@@ -303,13 +318,13 @@ def bumper_front_street(h):
         P.geo(g)
         box_picture(P, "cooler", -(half - .100), half - .100, lo + .018, hi - .018, y, -1)
         Q = Part()
-        mouth(Q, C.left(duct), .016, .030, C.along_skin, "mesh_duct", strips=5, over=.008)
+        mouth(Q, C.left(duct), .016, .075, C.along_skin, mesh=.016, strips=5, over=.008)
         C.turn_signal(Q)
         fit.absorb(P, Q)
         fit.absorb(P, fit.mirror(Part, Q))
         back = Part()                                            # the openings from behind
         for fi in big | duct | turn:
-            d = .092 if fi in big else .036
+            d = .092 if fi in big else .080 if fi in duct else .036
             back.face([back.vert(C.V[v] + C.BACK * d) for v in reversed(F[fi][0])], "PanelCavity")
         fit.absorb(P, back.coarse(.15))
         P.build("body_panel_bumper_front", h)
@@ -417,18 +432,19 @@ def bumper_rear_street(h):
     the left and a meshed outlet in each corner."""
     ZR = list(C.ZONES["bumper_rear"]) + over_wing(CI["SR"], CI["B1"])
     move = aero(CI["SR"], CI["B1"], CI["RC"],
-                [(LIP_Z, .022), (CREASE_Z, .000), (.30, -.004), (.42, -.008), (.49, 0.0)],
-                [(LIP_Z, .044), (CREASE_Z, .018), (.30, .011), (.42, .004), (.47, 0.0)])
+                [(LIP_Z, .002), (.196, -.018), (.30, -.030), (.40, -.032), (.445, -.020), (.49, 0.0)],     # tucked in under the bar
+                [(LIP_Z, .024), (.196, .007), (.30, .003), (.42, .0005), (.47, 0.0)],
+                foot_z=lambda c: lerp(.182, .214, sm((c - CI["RC"]) / (CI["R1"] - CI["RC"]))), flare=.026, proud=.006)
     P_FRONT[0] = False
-    with Reshaped(move):
-        plate = {fi for fi in ZR if C.R_ML <= ring_cell(fi)[0] < C.RI["bt"] - 1 and ring_cell(fi)[1] >= CI["R1"]}
-        vent = {fi for fi in ZR if C.R_LI + 1 <= ring_cell(fi)[0] < C.R_ML and CI["RC"] - 1 <= ring_cell(fi)[1] < CI["RC"] + 1}
+    with Reshaped(move, creases=[(C.R_MB, CI["SR"], S.NC)]):
+        plate = {fi for fi in ZR if C.R_LI + 1 <= ring_cell(fi)[0] < C.R_ML and ring_cell(fi)[1] >= CI["R1"]}      # on the tucked-in face, under the bar
+        vent = {fi for fi in ZR if C.R_LI + 1 <= ring_cell(fi)[0] < C.R_LI + 2 and CI["RC"] - 1 <= ring_cell(fi)[1] < CI["RC"] + 1}
         pipe = {fi for fi in ZR if C.R_LI <= ring_cell(fi)[0] < C.R_LI + 2 and CI["R2"] - 1 <= ring_cell(fi)[1] < CI["R2"] + 1 and F[fi][4] > 0}
         P = Part()
         punched(P, ZR, plate | vent | pipe, mat="CarPaint")
         foot(P, range(CI["B1"], S.NC), CI["B1"])
         C.recess(P, list(plate), .026, "CarPaint", "CarPaint", -C.BACK)
-        y = C.tail(0)
+        y = max(C.V[v].y for fi in plate for v in F[fi][0])
         zs = [C.V[v].z for fi in plate for v in F[fi][0]]
         z0 = .5 * (min(zs) + max(zs)) - .048
         g = Geo()
@@ -436,16 +452,17 @@ def bumper_rear_street(h):
         P.geo(g)
         C.picture(P, "plate", [(.165, y - .016, z0), (-.165, y - .016, z0), (-.165, y - .016, z0 + .096), (.165, y - .016, z0 + .096)])
         Q = Part()
-        mouth(Q, C.left(vent), .016, .026, C.along_skin, "mesh_duct", strips=4, go=Vector((-.45, -.89, 0)), over=.006)
+        mouth(Q, C.left(vent), .016, .060, C.along_skin, mesh=.013, strips=4, go=Vector((-.45, -.89, 0)), over=.006)
         fit.absorb(P, Q)
         fit.absorb(P, fit.mirror(Part, Q))
         st = C.seat(list(pipe), C.along_skin)                    # the pipes' window: open, with a dark throat
-        L, tags = st.rounded(.002, .030)
+        L, tags = st.rounded(.004, .034)
+        L[:, 1] = L[:, 1].min() + (L[:, 1] - L[:, 1].min()) * .86            # no more height than the fattest pipe needs
         st.opening(P, L, tags, "CarPaint", depth=.012)
         st.wall(P, L, -C.BACK, [(-.004, .008), (-.010, .140)], "LampDark")
         back = Part()
         for fi in vent:
-            back.face([back.vert(C.V[v] - C.BACK * .032) for v in reversed(F[fi][0])], "PanelCavity")
+            back.face([back.vert(C.V[v] - C.BACK * .066) for v in reversed(F[fi][0])], "PanelCavity")
         fit.absorb(P, back)
         P.build("body_panel_bumper_rear", h)
 
@@ -460,12 +477,12 @@ def pipes(h, tips):
 
 @part("exhaust-twin")
 def exhaust_twin(h):
-    pipes(h, [(.385, 2.205, .262, .032, .215), (.475, 2.205, .262, .032, .215)])
+    pipes(h, [(.385, 2.215, .272, .032, .225), (.475, 2.215, .272, .032, .225)])
 
 
 @part("exhaust-cannon")
 def exhaust_cannon(h):
-    pipes(h, [(.430, 2.245, .268, .056, .255)])
+    pipes(h, [(.430, 2.240, .285, .050, .250)])
 
 
 # ---- build and export -------------------------------------------------------------------------------------------------------

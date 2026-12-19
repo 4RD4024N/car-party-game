@@ -246,7 +246,7 @@ class Seat:
                 ys.append(p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]))
         return (min(ys), max(ys)) if ys else None
 
-    def ladder(self, part, L, n, rows, mat, level, lean=0.0, stops=(), keep=None, go=None, smooth=True, close=True, uv=None):
+    def ladder(self, part, L, n, rows, mat, level, lean=0.0, stops=(), keep=None, go=None, smooth=True, close=True, uv=None, face_uv=None):
         """A lens over the outline L: n strips along it, each 'rows' (a count or fractions 0..1) from its lower to its
         upper edge. mat(a, f), level(q, to_edge, a, f): by place along (0..1 of the length, or the stop it is past) and
         fraction across. lean: the strips lean, da per db. stops: places along (flat a, at mid height) a strip must
@@ -266,10 +266,10 @@ class Seat:
         xs = [x for i, x in enumerate(xs) if i == 0 or x - xs[i - 1] > 6e-4]
         xs[0], xs[-1] = x0 + 2e-5, x1 - 2e-5
         fr = [i / rows for i in range(rows + 1)] if isinstance(rows, int) else list(rows)
-        grid = []
+        grid, flat = [], []
         for x in xs:
             s = self.span(S, x)
-            col = []
+            col, qs = [], []
             for f in fr:
                 b = s[0] + (s[1] - s[0]) * f
                 q = np.array([x + lean * (b - bm), b])
@@ -281,7 +281,9 @@ class Seat:
                     p, nn = self.lift(q)
                     p = p + go * lv
                 col.append(part.vert(p))
+                qs.append(q)
             grid.append(col)
+            flat.append(qs)
         for i in range(len(xs) - 1):
             xm = .5 * (xs[i] + xs[i + 1])
             for j in range(len(fr) - 1):
@@ -293,6 +295,8 @@ class Seat:
                 if uv:
                     a0, a1 = (xs[i] - x0) / (x1 - x0), (xs[i + 1] - x0) / (x1 - x0)
                     tx = [uv(a0, fr[j]), uv(a1, fr[j]), uv(a1, fr[j + 1]), uv(a0, fr[j + 1])]
+                if face_uv:                                             # face_uv(four flat corners) -> their places
+                    tx = face_uv([flat[i][j], flat[i + 1][j], flat[i + 1][j + 1], flat[i][j + 1]])
                 self.face(part, vs, mat(xm, fm) if callable(mat) else mat, None, smooth, tx)
 
 

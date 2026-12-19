@@ -16,7 +16,9 @@ TILES = {"tread": (0, 960, 1024, 64), "wall": (0, 896, 1024, 64),
          "tail": (0, 768, 512, 128), "turn": (512, 768, 256, 64), "slats": (512, 832, 512, 64), "amber": (768, 768, 256, 64),
          "lamp": (0, 640, 512, 128), "corner": (512, 640, 256, 128), "disc": (768, 640, 256, 64), "plate": (768, 704, 256, 64),
          "rad": (0, 384, 256, 256), "fan": (256, 384, 256, 256), "cover": (512, 384, 128, 256), "speedo": (640, 384, 128, 128), "tacho": (640, 512, 128, 128),
-         "carbon": (768, 384, 256, 256), "mesh": (0, 0, 512, 176), "cooler": (512, 0, 512, 176)}
+         "carbon": (768, 384, 256, 256), "mesh": (0, 0, 512, 176), "core": (0, 176, 512, 64), "cooler": (512, 0, 512, 176)}
+MESH_W, MESH_H = .40, .1375                                       # metres the mesh tile covers
+MESH_CELL = .017                                                # across a cell's flats
 CARBON = .50                                                    # metres the carbon tile covers
 CELL = 48
 
@@ -30,6 +32,7 @@ class Atlas:
     def __init__(self):
         self.px = np.zeros((N, N, 3))
         self.px[:] = (0.02, 0.02, 0.022)
+        self.alpha = np.ones((N, N))                             # 0 in the mesh's holes (material LampMesh cuts them out)
         self.cells = {}
         for name in TILES:
             x, y, w, h = TILES[name]
@@ -37,25 +40,37 @@ class Atlas:
             self.px[y:y + h, x:x + w] = getattr(self, "_" + name)(s, t)
 
     def uv(self, name, s, t, pad=2.0):
-        """A place in a tile, s and t 0..1; kept 'pad' pixels off the neighbours. mesh_duct: a small opening's share of the mesh."""
-        if name == "mesh_duct":
-            name, s, t = "mesh", .30 + .17 * s, .10 + .80 * t
+        """A place in a tile, s and t 0..1; kept 'pad' pixels off the neighbours."""
         x, y, w, h = TILES[name]
         return (x + pad + s * (w - 2 * pad)) / N, (y + pad + t * (h - 2 * pad)) / N
+
+    @staticmethod
+    def mesh_uv(qs):
+        """A face's places in the mesh tile from its corners laid flat (metres), true to size. The pattern repeats, so each face
+        starts over by whole cells and neighbours still meet: a face may be up to .38 x .105 m."""
+        px, py = MESH_CELL, MESH_CELL * math.sqrt(3)
+        bx = math.floor(min(q[0] for q in qs) / px + 1e-6) * px
+        by = math.floor(min(q[1] for q in qs) / py + 1e-6) * py
+        x, y, w, h = TILES["mesh"]
+        out = [((q[0] - bx) / MESH_W, (q[1] - by) / MESH_H) for q in qs]
+        assert all(-1e-4 <= a <= 1 and -1e-4 <= b <= 1 for a, b in out), ("a mesh face is too big", qs)
+        return [((x + a * w) / N, (y + b * h) / N) for a, b in out]
 
     def swatch(self, name, rgb):
         if name not in self.cells:
             i = len(self.cells)
             x, y = (i % (N // CELL)) * CELL, 384 - CELL * (i // (N // CELL) + 1)
-            assert y >= 176, "atlas full"
+            assert y >= 240, "atlas full"
             self.px[y:y + CELL, x:x + CELL] = rgb
             self.cells[name] = ((x + CELL / 2) / N, (y + CELL / 2) / N)
         return self.cells[name]
 
     def save(self, path):
-        im = bpy.data.images.new("s13-coupe", N, N, alpha=False)
+        im = bpy.data.images.new("s13-coupe", N, N, alpha=True)
+        im.alpha_mode = 'CHANNEL_PACKED'
         out = np.ones((N, N, 4), np.float32)
         out[:, :, :3] = srgb(self.px)
+        out[:, :, 3] = self.alpha
         im.pixels.foreach_set(out.ravel())
         im.filepath_raw = path
         im.file_format = 'PNG'
@@ -128,8 +143,8 @@ class Atlas:
         return self._mix(c, (.016, .016, .018), post * .8)
 
     def _mesh(self, s, t):
-        """Honeycomb before a dark duct: the condenser's fins just to be seen behind it. 1.0 x .14 m."""
-        x, y, a = s * 1.0, t * .14, .0290
+        """Honeycomb wire; the holes are cut by the alpha. The wire's colour runs on under the holes, so no edge darkens."""
+        x, y, a = s * MESH_W, t * MESH_H, MESH_CELL
         px, py = x / a, y / a
         rx, ry = 1.0, math.sqrt(3)
         ax, ay = px % rx - rx / 2, py % ry - ry / 2
@@ -137,13 +152,17 @@ class Atlas:
         near = ax ** 2 + ay ** 2 < bx ** 2 + by ** 2
         gx, gy = np.where(near, ax, bx), np.where(near, ay, by)
         d = .5 - np.maximum(np.abs(gx), np.abs(gx) * .5 + np.abs(gy) * .866)        # 0 on a wire's middle .. .5 in a cell's
-        c = np.full(s.shape + (3,), .0035)
-        fin = self._band((t * 11) % 1, .30, .62, .15) * (.6 + .4 * self._band((s * 170) % 1, .2, .7, .3))
-        c = self._mix(c, (.012, .0125, .013), fin * .6)
-        c *= (.35 + .65 * np.clip(d / .30, 0, 1))[..., None]                         # the wire's shade on what is behind
-        wire = 1 - self._step(d, .090, .045)
-        lit = np.where(gy > 0, .075, .165)                                           # a cell's lower wire catches the light
-        return self._mix(c, np.repeat(lit[..., None], 3, 2) * np.array((.97, 1.0, 1.04)), wire)
+        tx, ty, w, h = TILES["mesh"]
+        self.alpha[ty:ty + h, tx:tx + w] = 1 - self._step(d, .100, .07)
+        lit = np.where(gy > 0, .075, .170)                                           # a cell's lower wire catches the light
+        return np.repeat(lit[..., None], 3, 2) * np.array((.97, 1.0, 1.04))
+
+    def _core(self, s, t):
+        """A radiator in the dark behind a mesh: rows of fins, deeper in shade at the top."""
+        row = (t * 7) % 1
+        c = np.repeat((.010 + .016 * (.5 + .5 * np.sin(s * np.pi * 2 * 120)))[..., None], 3, 2)
+        c = self._mix(c, (.070, .073, .077), 1 - self._band(row, .20, .80, .08))
+        return c * (.95 - .65 * t)[..., None]
 
     def _cooler(self, s, t):
         """An intercooler's core: flat tubes with folded fins between them, a tank's weld at each end."""

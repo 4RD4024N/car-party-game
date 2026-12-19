@@ -39,9 +39,11 @@ hl.materials()
 cp.mat("Trim_Atlas", (1.0, 1.0, 1.0), 0.0, 0.62)
 # the body's dark insides (gaps, wheel wells): "Lamp" in its name keeps the game's Car Trim off it, whose sky rim whitens what is seen edge on
 cp.mat("LampDark", (.006, .006, .007), 0.0, 0.95)
+# the mesh in an opening: the atlas with its holes cut out (RealCarPostprocessor turns alpha clipping on by this name)
+cp.mat("LampMesh", (.10, .10, .10), 0.0, 0.60)
 root = cp.empty(NAME)
 ATLAS = Atlas()
-KEEP = {"CarPaint": "CarPaint", "Glass": "Glass", "GlassLamp": "GlassLamp", "Tire": "Tire", "Rim": "Rim", "RimShade": "RimShade", "RimDark": "RimShade", "BrakeDisc": "BrakeDisc", "LampDark": "LampDark"}
+KEEP = {"CarPaint": "CarPaint", "Glass": "Glass", "GlassLamp": "GlassLamp", "Tire": "Tire", "Rim": "Rim", "RimShade": "RimShade", "RimDark": "RimShade", "BrakeDisc": "BrakeDisc", "LampDark": "LampDark", "LampMesh": "LampMesh"}
 
 
 def swatch(m):
@@ -207,7 +209,7 @@ class Part:
     def build(self, name, parent, uv=None):
         me = bpy.data.meshes.new(name)
         me.from_pydata([tuple(p) for p in self.v], [], self.f)
-        final = ["Trim_Atlas" if t else KEEP.get(m, "Trim_Atlas") for m, t in zip(self.mat, self.tex)]
+        final = [m if m == "LampMesh" else "Trim_Atlas" if t else KEEP.get(m, "Trim_Atlas") for m, t in zip(self.mat, self.tex)]
         slots = list(dict.fromkeys(final))
         for m in slots:
             me.materials.append(cp.M[m])
@@ -895,10 +897,13 @@ turn_signal(Q)
 fit.absorb(P, Q)
 fit.absorb(P, fit.mirror(Part, Q))
 z0_, z1_ = min(V[v].z for fi in low for v in F[fi][0]), max(V[v].z for fi in low for v in F[fi][0])
-recess(P, low, 0.044, "GrilleDark", "LampDark", BACK, tile=lambda p: ATLAS.uv("mesh", .5 + p.x, (p.z - z0_) / (z1_ - z0_)))
+recess(P, low, 0.110, "GrilleDark", "LampDark", BACK, tile=lambda p: ATLAS.uv("core", .5 + p.x, (p.z - z0_) / (z1_ - z0_)))
+for fi in low:                                                   # the mesh across it, the dark and the radiator behind
+    vs = F[fi][0]
+    P.face([P.vert(V[v] + BACK * .020) for v in vs], "LampMesh", [CN[(fi, v)] for v in vs], True, ATLAS.mesh_uv([(V[v].x, V[v].z) for v in vs]))
 k = Part()                                                       # its openings from behind
 for fi in up_slat + low + up_turn:
-    k.face([k.vert(V[v] + BACK * (.050 if fi in low else .030)) for v in reversed(F[fi][0])], "PanelCavity")
+    k.face([k.vert(V[v] + BACK * (.116 if fi in low else .030)) for v in reversed(F[fi][0])], "PanelCavity")
 fit.absorb(P, k.coarse(.12))
 P.build("body_panel_bumper_front", body)
 
@@ -1230,7 +1235,7 @@ for o in [o for o in root.children_recursive if o.type == 'MESH' and o.data.uv_l
                 uv_[li].uv = (0.0, 0.0)
 PNG = os.path.join(os.path.dirname(os.path.abspath(OUT or __file__)), NAME + ".png")
 img = ATLAS.save(PNG)
-for n in ("Trim_Atlas", "Tire", "BrakeDisc"):
+for n in ("Trim_Atlas", "Tire", "BrakeDisc", "LampMesh"):
     m = cp.M[n]
     m.use_nodes = True
     t = m.node_tree.nodes.new("ShaderNodeTexImage")
@@ -1239,6 +1244,8 @@ for n in ("Trim_Atlas", "Tire", "BrakeDisc"):
     b.inputs["Base Color"].default_value = (1, 1, 1, 1)
     b.inputs["Metallic"].default_value = 0
     m.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    if n == "LampMesh":
+        m.node_tree.links.new(t.outputs["Alpha"], b.inputs["Alpha"])
 for m in bpy.data.materials:
     m.use_backface_culling = True
 inner = total = 0
