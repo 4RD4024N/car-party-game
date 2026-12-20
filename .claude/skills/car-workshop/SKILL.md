@@ -77,6 +77,8 @@ adımda üret ve çizimin üstüne koyup karşılaştır**:
 Kurallar:
 - Tek dörtgen ızgara, üç yama: çevre (eteğin altından bele), üst (kaput-cam-tavan-bagaj), yan camlar. Parça kenar döngüsünden ayrılır;
   sonradan boolean kesip yamama, topoloji ve yansıma bozulur.
+- **Büyük yüzün kesitini de oku**, yalnız dış çizgisini değil: tampon, kapı altı ve arka yüz çoğu arabada düz değildir (çıkıntı, oluk, keskin
+  hat). Silüet tutsa bile düz geçilen yüz kaba durur. Kesiti tam yan ve çapraz fotoğraftaki ışık bantlarından çıkar, gerekirse satır ekle.
 - Bombeyi **sayıyla** denetle: kaput, tavan, kapı ve bagajda ortanın iki kenarı birleştiren düz çizgiden ne kadar yükseldiğini yazdır, çizimdeki
   kesitle karşılaştır.
 - Üstten görünüşte panel eğrileri **tek yönde** dönmeli; gövde hattından içeri pay vererek kurulan paneli ayrıca sayıyla denetle. 5 mm'lik

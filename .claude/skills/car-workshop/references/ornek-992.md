@@ -5,7 +5,7 @@ Hattın ikinci arabası: motoru arkada, ızgarasız, yuvarlak farlı, tavanı te
 - Dosyalar: `porsche_992_shell.py`, `gen_porsche_992.py`
 - Gerçek ölçü: 4519 x 1852 x 1298 mm, dingil arası 2450, iz 1589 / 1557. Oyundaki teker dördünde de 0,345 m (gerçeği 0,335 / 0,357)
 - Parçası: `exhaust-quad` (`gen_porsche_992_parts.py`); stok ağızlar iki adet, dört uçlu parçada dört
-- Sonuç: 46.273 üçgen, 10 malzeme, tek 1024 doku, 90 ayrı çizim
+- Sonuç: 49.097 üçgen, 10 malzeme, tek 1024 doku, 90 ayrı çizim
 - Eski yöntemle yapılmış `porsche-911` (1990 kasası) ayrı bir arabadır, ona dokunulmadı
 
 ## S13'ten farklı kurulan yerler
@@ -20,4 +20,6 @@ Hattın ikinci arabası: motoru arkada, ızgarasız, yuvarlak farlı, tavanı te
 - **Izgaraya uymayan oval far**: hücreler önden görünüşte ovale göre seçilir (`in_lamp`), açıklık `Seat.opening`'e elle verilen bir elipstir
   (`oval`: noktalar sınır köşelerine açıyla eşlenir).
 - **Boydan boya açıklık**: iki yanı birden kapsayan `seat` için `whole` düzlemi (sağ yan eksi yay uzunluğu).
+- **Arka yüz** (`FACE`): stopun altında 1 cm şişkinlik, altında 2 cm oluk, siyah panelin üstünde keskin hat; tekere doğru sıfırlanır (`_wt`). İlk hâli
+  düz levhaydı ve kaba duruyordu. Siyah panelin dış kenarı eğiktir (`LG` sütunu), egzoz kalıplı oval yakada durur.
 - **Stop şeridi** (`strip`): çevrenin kendi ağı üzerinde, bandın alt ya da üst kenarından ölçülen şerit. Yanan kabuk aynı çağrının 3 mm dışarıdakidir.

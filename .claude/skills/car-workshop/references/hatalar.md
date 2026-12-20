@@ -22,6 +22,8 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Stop içe göçük | Panel eğrisi 5-8 mm çukur | Üstten görünüşte y(x)'i yazdır, tek yönde dönen eğri ver |
 | Stop köşede yamuk | Lamba köşeyi 17 cm dönüyor, yukarıdan kıvrık okunuyor | Dönüşü 8-10 cm'de bitir |
 | Kaput, kapı ya da tampon şişkin, oyuncak gibi | Yakından ya da geniş açıyla çekilmiş fotoğrafın perspektifi modele taşınmış | Ölçüyü ve bombeyi çizimden al, uzun mercekli fotoğrafla doğrula; `--flat` karesini çizimin üstüne koy |
+| Silüet doğru ama tampon ya da arka yüz kaba, levha gibi | Yüzün kesiti düz geçilmiş; çıkıntı, oluk ve keskin hat yok | Kesite pay ekle (porsche_992_shell.py `FACE`), hattı `sharpen` ile keskinleştir |
+| Egzoz ya da lamba kare bir deliğe sokulmuş gibi | Yuva düz kesilmiş kutu | Yüzeyden ağza inen kalıplı bir yaka kur (gen_porsche_992.py, `loops`) |
 | Tavan kubbe gibi | Gözle çizilmiş tavan kenarı | Çizimle üst üste koy, tavan kenarını yükselt, tavanı düzleştir |
 | Yansıma derzde kırılıyor | Panel kendi normalini kullanıyor | Normalleri bütün kabuktan al |
 | Topoloji karışık, yansıma dalgalı | Bitmiş modele sonradan derz / yama | Izgarayı baştan o çizgiyle kur |

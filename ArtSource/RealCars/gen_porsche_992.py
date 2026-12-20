@@ -71,8 +71,15 @@ class Mine(Atlas):
 
     def _corner(self, s, t):
         """The lamp's lower segments: clear, finely fluted."""
-        v = .30 + .14 * np.sin(s * 2 * np.pi * 40) * np.sin(t * 2 * np.pi * 6)
+        v = .130 + .060 * np.sin(s * 2 * np.pi * 40) * np.sin(t * 2 * np.pi * 6) + .10 * np.exp(-((t - .62) / .16) ** 2)
         return v[..., None] * np.array((.97, 1.0, 1.04))
+
+
+    def _plate(self, s, t):
+        """Blank, with a raised rim and the shade of the panel it lies in."""
+        c = np.full(s.shape + (3,), .40) * (.80 + .20 * np.clip(t * 1.6, 0, 1))[..., None]
+        edge = 1 - self._band(s, .018, .982, .008) * self._band(t, .07, .93, .03)
+        return self._mix(c, (.035, .035, .038), edge)
 
 
 cp.reset()
@@ -98,6 +105,7 @@ skin.sharpen([G[R_LI][c] for c in range(NC)])
 skin.sharpen([G[R_BT][c] for c in range(CI["F5"] + 1)])
 for r_ in (R_BT, R_LT):
     skin.sharpen([G[r_][c] for c in range(CI["LP"], NC)])
+skin.sharpen([G[R_MT + 1][c] for c in range(CI["LG"] + 1, NC)])          # the tail's ledge
 skin.sharpen([G[LAST][c] for c in range(CI["WB"], CI["BX"])])
 skin.sharpen([T[c - NX][NX] for c in range(CI["WB"], CI["BX"])])
 for c in ("HR", "WB"):
@@ -321,9 +329,9 @@ TL = ZONES["taillamp"]
 skin.recess(B, TL, .013, "LampDark", "LampDark", None)
 CT0, CTE = CI["LG"] - 1.2, NC - 1
 st_lo, st_hi = (lambda h: h - .030), (lambda h: h - .011)
-LOW = dict(c0=CI["LG"] - .6, c1=CI["R1"] - .7, lo=lambda h: .009, hi=lambda h: .021, taper=(3, 1))
+LOW = dict(c0=CI["LG"] - .6, c1=CI["R1"] - .7, lo=lambda h: .009, hi=lambda h: .0165, taper=(3, 1))
 SEG = [(CI["RC"] - .9, CI["RC"] + 1.0), (CI["RC"] + 1.25, CI["R2"] - .15), (CI["R2"] + .05, CI["R2"] + .9)]
-seg_lo, seg_hi = (lambda h: .034), (lambda h: .046)
+seg_lo, seg_hi = (lambda h: .031), (lambda h: .039)
 
 
 def lamps(Q):
@@ -610,27 +618,67 @@ with skin.holes(blk):
 st = seat(blk, whole)
 TU = lambda x: S.SMAX - S.s_tail(abs(x))
 U1 = st.P[:, 0].max()
-L, tags = st.rounded(.002, lambda q: .020 if q[1] > .36 else .045)
+L, tags = st.rounded(.002, lambda q: .016 if q[1] > .36 else .030)
 st.opening(P, L, tags, "CarPaint", depth=.014)
 st.ring(P, [(L, -.010), (st.inset(L, .002), -.012)], "LampDark")
-X_PIPE, Z_PIPE, PW, PH = .425, .338, .078, .050
-hole = lambda x, d=0.0: abs(x) > TU(X_PIPE - PW) - d and abs(x) < TU(X_PIPE + PW) + d
-us = [TU(X_PIPE - PW - .020), TU(X_PIPE + PW + .020)]
-st.ladder(P, st.inset(L, .002), 16, 3, "TrimGrey", lambda q, e, x, f: -.011, stops=[s * u for s in (1, -1) for u in us + [U1 - .030, U1 - .050]], keep=lambda x, f: not us[0] < abs(x) < us[1])
+X_PIPE, Z_PIPE, PW, PH = .425, .338, .086, .047                  # the oval tail pipe and the moulded collar it stands in
+DP = .128, .072                                                  # the collar's field in the panel: half width, half height
+us = [TU(X_PIPE - DP[0]), TU(X_PIPE + DP[0])]
+
+
+def uo(z, d=0.0):
+    """The opening's outer end at height z, d inside it (it leans: further round the corner at its foot)."""
+    best = 0.0
+    for p, q in zip(L, np.roll(L, -1, 0)):
+        if (p[1] - z) * (q[1] - z) <= 0 and abs(p[1] - q[1]) > 1e-9:
+            best = max(best, p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]))
+    return best - d
+
+
+def lean_bar(s, u0, z0, z1, d, lv, mat, n=8, rows=(0, 1)):
+    """A bar from u0 out to the opening's leaning end."""
+    q = np.array([(u0, z0), (uo(z0, d), z0), (uo(z1, d), z1), (u0, z1)]) * (s, 1)
+    st.ladder(P, q if s > 0 else q[[1, 0, 3, 2]], n, list(rows), mat, lambda q_, e, x, f: lv(f), close=False, exact=True)
+
+
+st.ladder(P, st.inset(L, .002), 16, 3, "TrimGrey", lambda q, e, x, f: -.011, stops=[s * u for s in (1, -1) for u in us + [U1 - .030, U1 - .050]], keep=lambda x, f: not us[0] < abs(x) < us[1], exact=True)
 for s in (1, -1):
     a0, a1 = us
-    for z0, z1 in ((.2665, Z_PIPE - PH - .012), (Z_PIPE + PH + .010, .4550)):
-        bar(st, P, rect(s * a0, s * a1, z0, z1), lambda f: -.011, "TrimGrey", 3, (0, 1))
-    bay = rect(s * a0, s * a1, Z_PIPE - PH - .012, Z_PIPE + PH + .010)
-    e = [(bay, -.011), (st.inset(bay, .004), -.055)]
-    st.ring(P, e, "LampDark", smooth=False)
-    bar(st, P, st.inset(bay, .004), lambda f: -.055, "LampDark", 2, (0, 1))
-    r0, r1 = TU(.575), U1 - .022                                 # reflector, and two slots under it
-    bar(st, P, rect(s * r0, s * r1, .408, .440), lambda f: -.0075, "DeepRed", 8)
-    bar(st, P, rect(s * r0, s * r1, .404, .408), lambda f: -.011 + .0035 * f, "LampDark", 8, (0, 1))
-    for z in (.362, .318):
-        bar(st, P, rect(s * TU(.600), s * (U1 - .034), z - .016, z + .012), lambda f: -.0085, "LampDark", 7, (0, 1))
-        bar(st, P, rect(s * TU(.600), s * (U1 - .034), z + .012, z + .022), lambda f: -.0075 + .004 * f, "Blade", 7, (0, 1))
+    um, hw = (a0 + a1) / 2, (a1 - a0) / 2
+    zb = lambda u: st.span(st.inset(L, .002), s * u)
+    n = 36
+    an = [2 * math.pi * (i + .5) / n for i in range(n)]
+    zmid = Z_PIPE
+
+    def oval_(w, h, p):
+        return [(um + w * math.copysign(abs(math.cos(a)) ** p, math.cos(a)), zmid + h * math.copysign(abs(math.sin(a)) ** p, math.sin(a))) for a in an]
+    field = []                                                   # its border: the gap left in the panel, foot and head as the opening runs
+    for a in an:
+        c_, s_ = math.cos(a), math.sin(a)
+        k = 1 / max(abs(c_), abs(s_))
+        u = um + hw * c_ * k
+        lo_, hi_ = zb(u)
+        field.append((u, zmid + (s_ * k) * ((hi_ - zmid) if s_ > 0 else (zmid - lo_))))
+    kx = hw / DP[0]                                              # (metres out from the middle to the flat's)
+    loops = [(field, -.011), (oval_((PW + .030) * kx, PH + .021, .80), -.0085), (oval_((PW + .019) * kx, PH + .013, .86), .0050), (oval_((PW + .011) * kx, PH + .008, .88), .0062),
+             (oval_((PW + .0065) * kx, PH + .005, .90), .0020), (oval_((PW + .006) * kx, PH + .0045, .90), -.060)]
+    rows_ = [[st.lift(np.array((s * u, z)), lv) for u, z in pts] for pts, lv in loops]
+    ids = [[P.vert(p) for p, _n in r] for r in rows_]
+    for r0, r1, m, smooth in zip(ids, ids[1:], ("TrimGrey", "TrimGrey", "TrimGrey", "TrimGrey", "LampDark"), (True, True, True, True, True)):
+        for i in range(n):
+            j = (i + 1) % n
+            q = [r0[i], r0[j], r1[j], r1[i]]
+            st.face(P, q if s > 0 else q[::-1], m, None, smooth)
+    mid_ = P.vert(st.lift(np.array((s * um, zmid)), -.060)[0])
+    for i in range(n):
+        q = [ids[-1][i], ids[-1][(i + 1) % n], mid_]
+        st.face(P, q if s > 0 else q[::-1], "LampDark", None, False)
+    r0 = us[1] + .016                                            # the reflector along the top, and the side slots under it
+    lean_bar(s, r0, .413, .441, .010, lambda f: -.0065, "DeepRed")
+    lean_bar(s, r0, .408, .413, .012, lambda f: -.0105 + .004 * f, "LampDark")
+    for z in (.376, .334, .292):
+        lean_bar(s, r0 + .020, z - .016, z + .014, .016, lambda f: -.0080, "LampDark")
+        lean_bar(s, r0 + .020, z + .014, z + .022, .016, lambda f: -.0070 + .006 * f, "Blade")
 k = Part()
 for fi in blk:
     k.face([k.vert(V[v] - skin.CN[(fi, v)] * .057) for v in F[fi][0]], "LampDark")
@@ -641,9 +689,10 @@ for fi in blk:
 fit.absorb(P, k.coarse(.15))
 yp = st.lift(np.array((0.0, .38)))[0].y - .011
 g = Geo()
-g.box((-.205, yp - .010, .318), (.205, yp + .005, .430), "LensWhite")
+g.box((-.212, yp - .010, .308), (.212, yp + .0015, .432), "LampDark")       # a dark bed, the plate in it
+g.box((-.200, yp - .004, .318), (.200, yp + .0040, .422), "LampDark")
 P.geo(g)
-picture(P, "plate", [(.200, yp + .0056, .322), (-.200, yp + .0056, .322), (-.200, yp + .0056, .426), (.200, yp + .0056, .426)])
+picture(P, "plate", [(.198, yp + .0046, .320), (-.198, yp + .0046, .320), (-.198, yp + .0046, .420), (.198, yp + .0046, .420)])
 P.build("body_panel_bumper_rear", body)
 
 # engine lid: the fins in front, the lid's skin behind them down to the lamp band
@@ -741,21 +790,21 @@ Part().geo(d).build("body_details", body)
 
 def pipe(part, s):
     """A tail pipe: a rounded oblong mouth, dark inside."""
-    n = 20
+    n = 28
     def ring_(w, h, y):
         o = []
         for i in range(n):
             a = 2 * math.pi * i / n
             ca, sa = math.cos(a), math.sin(a)
-            o.append(part.vert((s * X_PIPE + w * math.copysign(abs(ca) ** .55, ca), y, Z_PIPE + h * math.copysign(abs(sa) ** .55, sa))))
+            o.append(part.vert((s * X_PIPE + w * math.copysign(abs(ca) ** .90, ca), y, Z_PIPE + h * math.copysign(abs(sa) ** .90, sa))))
         return o
     y = st.lift(np.array((s * TU(X_PIPE), Z_PIPE)))[0].y
-    R_ = [ring_(PW - .004, PH - .004, y - .100), ring_(PW - .004, PH - .004, y + .002), ring_(PW - .007, PH - .007, y + .005), ring_(PW - .012, PH - .012, y + .002), ring_(PW - .014, PH - .014, y - .085)]
+    R_ = [ring_(PW, PH, y - .060), ring_(PW, PH, y + .0135), ring_(PW - .0015, PH - .0015, y + .0150), ring_(PW - .0050, PH - .0050, y + .0130), ring_(PW - .0070, PH - .0070, y - .055)]
     for a, b, m in zip(R_, R_[1:], ("ChromeDark", "Silver", "Silver", "GrilleDark")):
         for i in range(n):
             j = (i + 1) % n
             part.face([a[j], a[i], b[i], b[j]], m)
-    mid = part.vert((s * X_PIPE, y - .085, Z_PIPE))
+    mid = part.vert((s * X_PIPE, y - .055, Z_PIPE))
     for i in range(n):
         part.face([R_[-1][(i + 1) % n], R_[-1][i], mid], "LampDark", None, False)
 
@@ -765,7 +814,7 @@ for s in (1, -1):
     pipe(P, s)
 P.build("body_exhaust", body)
 for i_, s in enumerate((1, -1)):
-    cp.exhaust_mouth(i_ + 1, (s * X_PIPE, st.lift(np.array((s * TU(X_PIPE), Z_PIPE)))[0].y + .005, Z_PIPE), .055, body)
+    cp.exhaust_mouth(i_ + 1, (s * X_PIPE, st.lift(np.array((s * TU(X_PIPE), Z_PIPE)))[0].y + .015, Z_PIPE), .060, body)
 
 # ---- cabin ----------------------------------------------------------------------------------------------------------------
 it = Geo()
