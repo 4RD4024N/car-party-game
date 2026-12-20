@@ -1397,5 +1397,76 @@ MonoBehaviour:
     wheelRadius: 0.316
     hoodCamera: {x: 0, y: 1.02, z: 1.27}
     hullOutline: []
+  - displayName: Poyraz
+    model: {fileID: 919132149155446097, guid: 64870abde4ddf4ca4b02757b036266dd, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: -0.0000000028412428, y: -0.157, z: -0.03250003}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "D\xF6rt \xE7eker, turbo boks\xF6r d\xF6rtl\xFCl\xFC ralli sedan\u0131; kalk\u0131\u015Fta yap\u0131\u015F\u0131r, gev\u015Fek zeminde de \xE7eker, gazla virajdan \xE7\u0131kar."
+      massScale: 1.02
+      powerScale: 1.38
+      launchScale: 1
+      launchPull: 0.74
+      gripScale: 1.03
+      driveGrip: 1.43
+      steerScale: 1.06
+      suspensionScale: 1.1
+      centerOfMassOffset: -0.03
+      frontDriveShare: 0.42
+      topSpeedScale: 1.05
+      dragScale: 1.38
+      boostScale: 1.05
+      handbrakeScale: 1.15
+      downforceScale: 1.05
+      antiRollScale: 1.15
+      wheelspin: 1
+      turnHelp: 1
+      turnRate: 1.04
+      steerQuickness: 1.1
+      throttleSlide: 0.65
+      rearTyres: 1
+      throttleSoftness: 0.1
+      bodyRollPerG: 2
+      bodyPitchPerG: 1.1
+      freeBodyLean: 0
+      gearCount: 6
+      shiftTime: 0.3
+      zeroToHundred: 0
+      topSpeedKmh: 0
+      skidpadKmh: 0
+      engineSound: 1
+      idlePitch: 0.75
+      maxPitch: 2.2
+      engineVolume: 1.05
+      engineDepth: 1
+      engineRecording: standard
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 0
+    parts:
+    - id: spoiler-rally
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 951aff66c71ce492f82871a7275dacdb, type: 3}
+      without: 
+    ownChassis: 1
+    hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.029808044}
+    hullSize: {x: 1.797664, y: 0.7, z: 4.2096167}
+    wheelAnchors:
+    - {x: -0.7449999, y: 0.45, z: 1.2700001}
+    - {x: 0.7450001, y: 0.45, z: 1.2699999}
+    - {x: -0.7475001, y: 0.45, z: -1.2699999}
+    - {x: 0.7474999, y: 0.45, z: -1.2700001}
+    wheelRadius: 0.317
+    hoodCamera: {x: 0, y: 1.04, z: 1.15}
+    hullOutline: []
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

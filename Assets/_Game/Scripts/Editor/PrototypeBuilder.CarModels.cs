@@ -40,6 +40,7 @@ namespace CarParty.EditorTools
             ("s13-coupe", "S13"),
             ("porsche-992", "992"),
             ("golf-mk5", "Mk5"),
+            ("rally-sedan", "Poyraz"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -330,6 +331,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Standard, idlePitch = 0.85f, maxPitch = 2.4f, engineVolume = 1f,
                 engineRecording = "hatchback-sports",
                 wheelspin = 2.4f, turnHelp = 0.82f, turnRate = 1.07f, steerQuickness = 1.12f,
+            },
+            "rally-sedan" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Dört çeker, turbo boksör dörtlülü ralli sedanı; kalkışta yapışır, gevşek zeminde de çeker, gazla virajdan çıkar.",
+                launchPull = 0.74f, driveGrip = 1.43f, dragScale = 1.38f,
+                massScale = 1.02f, powerScale = 1.38f, gripScale = 1.03f, steerScale = 1.06f,
+                suspensionScale = 1.1f, centerOfMassOffset = -0.03f, frontDriveShare = 0.42f, topSpeedScale = 1.05f,
+                boostScale = 1.05f, handbrakeScale = 1.15f, downforceScale = 1.05f, gearCount = 6, shiftTime = 0.3f,
+                antiRollScale = 1.15f, bodyRollPerG = 2f, bodyPitchPerG = 1.1f,
+                engineSound = EngineSound.Sport, idlePitch = 0.75f, maxPitch = 2.2f, engineVolume = 1.05f,
+                engineRecording = "standard",
+                turnHelp = 1f, turnRate = 1.04f, steerQuickness = 1.1f, throttleSlide = 0.65f, throttleSoftness = 0.1f,
             },
             "van" => new CarTuning
             {

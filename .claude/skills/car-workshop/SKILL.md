@@ -20,7 +20,8 @@ Hat her araba için aynıdır: ortak kod ortak modüllerde durur, arabanın dosy
 Her durumda önce `ArtSource/RealCars/ARABA_MODELI_TEKNIK.md`: node adları, malzeme adları, lambalar, ölçüler. Ad tutmazsa oyun parçayı
 tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.md](references/ornek-s13.md); yuvarlak farlı, ızgarasız, arkadan motorlu bir gövde için
 [references/ornek-992.md](references/ornek-992.md), dört yan kapılı ve bagaj kapaklı bir hatchback için
-[references/ornek-golf-mk5.md](references/ornek-golf-mk5.md). Oradaki ölçüler **o arabanındır**;
+[references/ornek-golf-mk5.md](references/ornek-golf-mk5.md), dört kapılı sedan ve özgün tasarım için
+[references/ornek-rally-sedan.md](references/ornek-rally-sedan.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 
 **Dosyalar** (`ArtSource/RealCars/`)
