@@ -33,12 +33,27 @@ from s13_shell import CI, RI, NX, NR, NC, SK, JS, AXF, AXR, WR, ZC, RA
 Geo = cp.Geo
 NAME = "s13-coupe"
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else None
+
+
+class Mine(Atlas):
+    """The tail lamp's fields behind their clear pane: stronger colours and deeper prisms than a lens that is painted on."""
+
+    def _tail(self, s, t):
+        c = Atlas._tail(self, s, t)
+        rib = np.abs(((s * 39) % 1) - .5) + np.abs(((t * 10) % 1) - .5)                      # a light in each prism's middle
+        c = c * (1.45 + .55 * np.clip(1 - rib * 2.2, 0, 1) * (c.max(axis=2) > .05))[..., None]
+        grey = c.max(axis=2, keepdims=True) - c.min(axis=2, keepdims=True) < .08 * c.max(axis=2, keepdims=True) + .02
+        return np.where(grey, np.minimum(c, .62), np.minimum(c, (.92, .34, .62)))
+
+
 cp.reset()
-ATLAS = Atlas(NAME)
+ATLAS = Mine(NAME)
 cg.materials(ATLAS, TrimGrey=((0.045, 0.047, 0.050), 0.0, 0.65), BeamSteel=((0.50, 0.52, 0.55), 0.0, 0.50),
              LensAmberDeep=((0.66, 0.18, 0.010), 0.0, 0.20), LensSmoke=((0.40, 0.41, 0.43), 0.0, 0.20),
              Seat=((0.055, 0.055, 0.060), 0.0, 0.70))
 hl.materials()
+cp.mat("GlassTail", (.030, .032, .036), 0.0, .05, .10)             # the tail lamps' pane: clear, the colours lie behind it. Dark, for a pale one lies on
+                                                                 # them like mist; what shows of it is its shine. A pane of its own, so it cracks
 root = cp.empty(NAME)
 LAST = NR - 1
 
@@ -212,6 +227,8 @@ glass["body_glass_quarter_R"] = (fit.mirror(Part, P), lambda p: (p.y, p.z))
 
 # tail lamps: a black frame, broader at the outer end; below red, above amber and, inside, the reversing lamp
 RIGP = {}
+BED = .0085                                                       # how far behind its pane the tail lamp's coloured fields lie
+PANE = Part()
 
 
 LID = Part()
@@ -230,18 +247,29 @@ def tail_lamp(Q):
     N = st.inset(L, .012)
     n0, n1 = N[:, 0].min(), N[:, 0].max()
     N[:, 0] = n1 - (n1 - N[:, 0]) * (n1 - n0 - .016) / (n1 - n0)
-    st.ring(Q, [(st.inset(L, .0042), .0004), (N, .0012), (st.inset(N, .0012), -.0025)], "Trim")
+    st.ring(Q, [(st.inset(L, .0042), .0004), (N, .0012), (st.inset(N, .0012), -BED - .0006)], "Trim")
     x0, x1 = N[:, 0].min(), N[:, 0].max()
     cut = x0 + .655 * (x1 - x0)
 
-    def level(q, e, x, f, up=0.0):
-        return -.0016 + .0052 * sm(e / .012) + up
+    def level(q, e, x, f, up=0.0):                               # the coloured fields, set back in the frame
+        return -BED + up
+    # the pane is crowned from its foot to its head: a flat upright one only ever mirrors the road, the round of this one takes the sky
+    st.ladder(PANE, st.inset(N, .0004), 11, [0, .07, .18, .34, .5, .66, .82, .93, 1], "GlassTail",
+              lambda q, e, x, f: -.0016 + .0100 * (1 - abs(2 * f - 1) ** 2.3) * sm(min(x - x0, x1 - x) / .035), exact=True)
     NET = dict(L=st.inset(N, .0004), n=11, rows=[0, .10, .485, .525, .90, 1], stops=(x0 + .027, cut))
-    st.ladder(Q, L, 11, 2, "LampDark", lambda q, e, x, f: -.0105, stops=(x0 + .027, cut))      # behind it, so no slit shows the sky
+    st.ladder(Q, L, 11, 2, "LampDark", lambda q, e, x, f: -BED - .0060, stops=(x0 + .027, cut))      # behind it, so no slit shows the sky
+    # the black bars between the fields stand up from them, nearly to the pane
+    top = -.0028
+    st.ladder(Q, st.inset(N, .0006), 11, [.462, .482, .528, .548], "LampDark", lambda q, e, x, f: top if .47 < f < .54 else -BED - .0005, close=False)
+    sp = st.span(st.inset(N, .0006), cut)
+    net = [[Q.vert(st.lift(np.array((cut + dx, lerp(*sp, i / 3))), top if abs(dx) < .003 else -BED - .0005)[0]) for dx in (-.0045, -.0022, .0022, .0045)] for i in range(4)]
+    for a, b in zip(net, net[1:]):
+        for i in range(3):
+            st.face(Q, [a[i], a[i + 1], b[i + 1], b[i]], "LampDark", None, False)
     st.ladder(Q, mat="tail", level=level, uv=lambda a, f: ATLAS.uv("tail", a, f), **NET)
     for nm, want in (("Brake", lambda x, f: f < .5), ("TurnRear", lambda x, f: f > .5 and x < cut), ("Reverse", lambda x, f: f > .5 and x > cut)):
         P = Part()
-        st.ladder(P, mat="LampShell", level=glow(level), keep=lambda x, f, want=want: want(x, f) and not .485 < f < .525, **NET)
+        st.ladder(P, mat="LampShell", level=lambda q, e, x, f: -BED + .0026, keep=lambda x, f, want=want: want(x, f) and not .485 < f < .525, **NET)
         RIGP[nm] = P
 
 
@@ -421,6 +449,8 @@ INR.geo(bg)
 body = B.build("body", root)
 for nm, (P, uv) in glass.items():
     P.build(nm, body, uv)
+for s_, m_ in (("L", lambda p: p), ("R", lambda p: fit.mirror(Part, p))):
+    m_(PANE).build("body_glass_tail_" + s_, body, lambda p: (p.x + p.y, p.z))
 INF.build("body_inner_front", body)
 INR.build("body_inner_rear", body)
 

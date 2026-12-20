@@ -19,7 +19,8 @@ Hat her araba için aynıdır: ortak kod ortak modüllerde durur, arabanın dosy
 
 Her durumda önce `ArtSource/RealCars/ARABA_MODELI_TEKNIK.md`: node adları, malzeme adları, lambalar, ölçüler. Ad tutmazsa oyun parçayı
 tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.md](references/ornek-s13.md); yuvarlak farlı, ızgarasız, arkadan motorlu bir gövde için
-[references/ornek-992.md](references/ornek-992.md). Oradaki ölçüler **o arabanındır**;
+[references/ornek-992.md](references/ornek-992.md), dört yan kapılı ve bagaj kapaklı bir hatchback için
+[references/ornek-golf-mk5.md](references/ornek-golf-mk5.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 
 **Dosyalar** (`ArtSource/RealCars/`)
@@ -110,7 +111,8 @@ Hazırı: `skin.window` (cam), `skin.lamp_unit` (mercekli far), biçimi farklı 
 - Stop gövdenin köşesini en çok 8-10 cm dönsün; fazlası yukarıdan bakınca yamuk görünür.
 - Biçimi gerçek arabanın **sönük ve yanık** fotoğrafından al: kaç bölme, hangi renk nerede, birbirine oranları, çevresindeki çerçevenin
   kalınlığı. Uydurma bölme ekleme.
-- Farın içi boş kutu olmasın: ışık kaynağı, yansıtıcı ve koyu muhafaza camdan seçilsin. Stopun bölmeleri sönükken de ayırt edilsin.
+- Farın içi boş kutu olmasın: ışık kaynağı, yansıtıcı ve koyu muhafaza camdan seçilsin. Stopun bölmeleri sönükken de ayırt edilsin;
+  stop da far gibi kurulur: içeride renkli gövde, önünde saydam cam (`GlassTail`; tek renkli stopta kırmızı, bölmeli stopta renksiz).
 
 ### 5. Hafifletme (game-ready)
 Hedef: araba başına **45-60 bin üçgen**, en çok 10 malzeme, 1 doku (1024). Günlükteki `GAME total` satırı

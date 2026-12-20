@@ -39,6 +39,7 @@ namespace CarParty.EditorTools
             ("porsche-911", "911"),
             ("s13-coupe", "S13"),
             ("porsche-992", "992"),
+            ("golf-mk5", "Mk5"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -316,6 +317,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Sport, idlePitch = 0.8f, maxPitch = 2.1f, engineVolume = 1.05f,
                 engineRecording = "porsche-911",
                 wheelspin = 1.2f, turnHelp = 0.85f, turnRate = 1.03f, steerQuickness = 1.1f, throttleSlide = 0.45f, throttleSoftness = 0.14f,
+            },
+            "golf-mk5" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Turbo motorlu, önden çekişli beş kapılı; burnu virajın içine iner, çıkışta ön tekerler çeker.",
+                launchPull = 0.74f, driveGrip = 1.43f, dragScale = 1.32f,
+                massScale = 0.98f, powerScale = 1.30f, gripScale = 1.02f, steerScale = 1.1f,
+                suspensionScale = 1.12f, centerOfMassOffset = -0.01f, frontDriveShare = 1f, topSpeedScale = 1.06f,
+                boostScale = 0.92f, handbrakeScale = 1.2f, gearCount = 6, shiftTime = 0.26f,
+                antiRollScale = 1.15f, bodyRollPerG = 2.1f, bodyPitchPerG = 1.1f,
+                engineSound = EngineSound.Standard, idlePitch = 0.85f, maxPitch = 2.4f, engineVolume = 1f,
+                engineRecording = "hatchback-sports",
+                wheelspin = 2.4f, turnHelp = 0.82f, turnRate = 1.07f, steerQuickness = 1.12f,
             },
             "van" => new CarTuning
             {

@@ -17,6 +17,16 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | İki ince şerit birbirinin içinden çıkıyor | Farklı bölünmüş ağlar kavisli yüzeyde 1-2 mm ayrılır | Aralarına en az 3 mm seviye farkı ver |
 | Far camında ışıkların hayaleti | Dokuya çizilmiş halka, önündeki geometriyle açı değişince kayıyor | Işık kaynağını yalnız geometri yap, dokuda bırakma |
 | Derzden gökyüzü görünüyor | İki açıklık yan yana, aralarında gövde yok (kapı camı / arka cam) | Arkasına koyu, kapalı oluk |
+| Yan yana iki panelin (ön ve arka kapı, tampon ve bagaj kapağı, iki stop) arasından ışık sızıyor | Gövdenin flanşı yalnız gövdeye komşu derzde var; iki panel arasında arkası boş | Gövdeye, derzin 2-3 cm içinden geçen `LampDark` şerit (gen_golf_mk5.py: orta direk, `runs`) |
+| Lambanın yuvarlak köşesinden gövdeye doğru ince koyu çizgi | Açıklık sınıra çok yakın; kavisli yüzeyde aradaki ince üçgen ters dönüyor | O kenarda payı 4 mm'den 10 mm'ye çıkar (`rounded`'a fonksiyon ver) |
+| Lambanın köşesinde camsız siyah üçgen | `ladder` `exact` olmadan eğik kenarı kestiriyor | Lamba camında da `exact=True` |
+| Stop düz hedef tahtası gibi, yanınca pembe | Resim tek ton; lamba kabuğu ekleyerek parlar, üst üste binen kabuklar beyaza kayar | Sönük ve yakın fotoğraftan oku: derin cam, krom halka, renk geçişi, dilim. Kabuklar çakışmasın, aralarında koyu yaka kalsın (gen_golf_mk5.py `tail_lamp`) |
+| Far cam gibi, stop çıkartma gibi | Stop opak `Trim_Atlas` üstünde resim; yansıması da boyalı, kamerayla kaymıyor | Renkli gövdeyi 1,5 cm içeri al, önüne kendi saydam camını koy (`GlassTail`, ayrı nesne, adında Glass: çatlar), yanan kabuğu camın arkasına al. Farın mavimsi camı kırmızıyı sisli yapar |
+| Cam takıldı ama hiç parlamıyor | İçe aktarıcı boya dışındaki her malzemede parlamayı ve yansımayı kapatır (`RealCarPostprocessor`) | Stop camının adı `GlassTail` ile başlasın: yalnız o parlar. Dik ve düz cam yere bakar, gökyüzünü tutmaz: dikey bombe ver (gen_s13_coupe.py). `car_shots.py --sun-behind` ile bak, normal karede stop hep gölgededir |
+| Renksiz cam renkleri sis gibi solduruyor | Camın kendi rengi açık | Koyu renk, alfa 0,10: görünen yalnız parlaması olur |
+| Stop yamuk, kenarı dalgalı | Dış çizgi ızgaranın eğik sütunlarından geliyor; iki parçalı lambada kusur iki kat görünür | Dış çizgiyi ayrı çiz (çeyrek elips + düz kenar + yuvarlak köşe), yuvaya `Seat.opening` ile oturt; küçük arabada lambayı tek parça yap (gen_golf_mk5.py) |
+| Lambanın köşesinden dışarı ufak üçgen taşıyor | İki köşe yuvarlağı kenara sığmıyor, çizgi katlanıyor | İki yarıçapın kestiği boyların toplamı kenardan kısa olsun |
+| Lamba köşesinde derzle açıklık arasında kılcal kama | Derz payı panelin köşesini kaydırıyor, açıklık şeridi eski köşede | `follow(parça, skin_part'ın döndürdüğü yerler)` |
 | Lamba köşesinde, fitil boyunca delik | Yuvarlak köşeyi az şerit kesiyor; arkası boş | Köşeye fazladan şerit, arkaya `LampDark` taban |
 | Teker yuvası ya da derz açık gri | `Car Trim` gökyüzü parlaması (rim) yandan bakılan yüzeyi ağartıyor | `LampDark` malzemesi. Normalleri çevirmek çözmez, başka açıdan ağartır |
 | Stop içe göçük | Panel eğrisi 5-8 mm çukur | Üstten görünüşte y(x)'i yazdır, tek yönde dönen eğri ver |

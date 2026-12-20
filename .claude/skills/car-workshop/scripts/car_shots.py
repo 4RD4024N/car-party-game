@@ -2,13 +2,14 @@
 """Pictures of library cars in the game's own shaders, taken by the open Unity editor (MCP for Unity must be running).
 
   python3 car_shots.py <out folder> <model> [<model> ...] [--dent] [--port <n>] [--dark] [--close] [--flat] [--mouths]
-                         [--cam <angle>,<height>,<distance>[,<lens>]] [--batch <Unity executable>]
+                         [--cam <angle>,<height>,<distance>[,<lens>]] [--sun-behind] [--batch <Unity executable>]
 
 <model> is the FBX's name (s13-coupe, porsche-911), with parts as the garage fits them: s13-coupe+bonnet-vented+exhaust-twin. Every lamp is lit, the sky rim is on. Works in a preview scene: the open
 scene is not touched. --dent recomputes the normals the way a hit does. --dark leaves the lamps off.
 --flat: front, side, rear and top without any perspective, 1 m = 159 pixels, to lay over a measured drawing.
 --cam: one picture from where a photo was taken, to hold beside it: angle round the car in degrees (0 its nose, 90 its left side, 180 its tail,
 -90 its right), the camera's height and its distance from the car's middle in metres, the lens as on a 35 mm camera (default 50).
+--sun-behind: the sun stands behind the car instead of before it: without it a tail lamp's pane is always in the shade and never shines.
 --mouths: an orange rod out of every exhaust mouth the game knows, as wide and the way the flame goes.
 --close: details instead of the whole car (intake, face, lamp, stop, wheel, rear). --batch: with the project closed, starts Unity by
 itself, brings the car library up to date first and takes the pictures (about a minute).
@@ -115,6 +116,10 @@ def main():
     out = os.path.abspath(args[0]).replace("\\", "/")
     os.makedirs(out, exist_ok=True)
     code = open(os.path.join(HERE, "car_shots.cs"), encoding="utf-8").read()
+    if "--sun-behind" in sys.argv:
+        sun = "Quaternion.Euler(45, 120, 0)"
+        assert code.count(sun) == 1
+        code = code.replace(sun, "Quaternion.Euler(34, 28, 0)")
     code = (code.replace("@OUT@", out).replace("@CARS@", ",".join(args[1:]))
             .replace("@CAMS@", cams).replace("@DENT@", str(dent).lower()).replace("@DARK@", str(dark).lower()).replace("@CLOSE@", str(close).lower()).replace("@MOUTHS@", str(mouths).lower())
             .replace("@REF@", "" if unity else "ref "))                 # an 'in' parameter: the editor's own C# 6 wants ref, the project's C# 9 does not take it)

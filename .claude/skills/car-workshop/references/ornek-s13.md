@@ -4,8 +4,10 @@ Hattın baştan sona yürütüldüğü ilk araba. Buradaki sayılar **bu araban�
 
 - Dosyalar: `s13_shell.py`, `gen_s13_coupe.py`, `gen_s13_parts.py`
 - Gerçek ölçü: 4470 x 1690 x 1290 mm, dingil arası 2475, iz 1465 / 1460
-- Sonuç: 43.037 üçgen (2.177'si bir parça kopana kadar gizli), 10 malzeme, tek 1024 doku, 79 ayrı çizim
+- Sonuç: 45.393 üçgen (2.177'si bir parça kopana kadar gizli), 11 malzeme (fazlası stop camı), tek 1024 doku, 81 ayrı çizim
 - Far: üç mercekli ana birim + köşe lambası; stop: bagajda değil gövdede, üst köşesi bagaj kapağının; çamurlukta yan sinyal
+- Stopun renkli bölmeleri 8,5 mm içeride (`BED`), aralarında kabartma siyah çıtalar, önünde bombeli renksiz cam (`GlassTail`); kırmızı cam turuncu ve
+  beyazı bozardı
 - Izgara sütunları: burun ortası 0, far / köşe lambası `FC`, ön tampon sonu `SE`, ön yuva `A0`-`A1`, kapı `DF`-`DR`, arka yuva `B0`-`B1`, arka
   tampon başı `SR`, bagaj yan derzi `RC`
 

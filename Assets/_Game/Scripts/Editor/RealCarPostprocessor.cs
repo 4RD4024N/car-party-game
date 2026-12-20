@@ -43,6 +43,11 @@ namespace CarParty.EditorTools
                 Shine(material);
                 return;
             }
+            if (material.name.StartsWith("GlassTail"))
+            {
+                Glaze(material);
+                return;
+            }
             if (material.HasProperty("_SpecularHighlights")) material.SetFloat("_SpecularHighlights", 0f);
             if (material.HasProperty("_EnvironmentReflections")) material.SetFloat("_EnvironmentReflections", 0f);
             if (material.HasProperty("_GlossyReflections")) material.SetFloat("_GlossyReflections", 0f);
@@ -58,6 +63,23 @@ namespace CarParty.EditorTools
             if (material.HasFloat("_Smoothness")) material.SetFloat("_Smoothness", Mathf.Min(material.GetFloat("_Smoothness"), smoothness));
             if (material.HasFloat("_Glossiness")) material.SetFloat("_Glossiness", Mathf.Min(material.GetFloat("_Glossiness"), smoothness));
             if (material.HasFloat("_GlossMapScale")) material.SetFloat("_GlossMapScale", Mathf.Min(material.GetFloat("_GlossMapScale"), smoothness));
+        }
+
+        const float PaneSmoothness = 0.82f;
+
+        // a tail lamp's pane is there for its shine: it keeps sun and sky, at full strength however clear it is (premultiplied)
+        static void Glaze(Material material)
+        {
+            Shine(material);
+            if (material.HasFloat("_Smoothness")) material.SetFloat("_Smoothness", PaneSmoothness);
+            if (material.HasFloat("_Metallic")) material.SetFloat("_Metallic", 0f);
+            if (!material.HasFloat("_Surface") || material.GetFloat("_Surface") < 0.5f) return;
+            material.SetFloat("_BlendModePreserveSpecular", 1f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.EnableKeyword("_ALPHAPREMULTIPLY_ON");
         }
 
         // paint keeps its highlights, an all-matte car looks like clay

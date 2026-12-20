@@ -26,7 +26,7 @@ import carfit
 
 Geo = cp.Geo
 # what keeps a material of its own; everything else that is opaque goes into Trim_Atlas
-KEEP = {"CarPaint": "CarPaint", "Glass": "Glass", "GlassLamp": "GlassLamp", "Tire": "Tire", "Rim": "Rim", "RimShade": "RimShade", "RimDark": "RimShade", "BrakeDisc": "BrakeDisc", "LampDark": "LampDark", "LampMesh": "LampMesh"}
+KEEP = {"CarPaint": "CarPaint", "Glass": "Glass", "GlassLamp": "GlassLamp", "GlassTail": "GlassTail", "Tire": "Tire", "Rim": "Rim", "RimShade": "RimShade", "RimDark": "RimShade", "BrakeDisc": "BrakeDisc", "LampDark": "LampDark", "LampMesh": "LampMesh"}
 
 
 # ---- curves ---------------------------------------------------------------------------------------------------------------
@@ -740,10 +740,11 @@ def flat_paint(ob):
 BUDGET = 60000, 10
 
 
-def finish(root, rig, name, out, wheel, dial=None, interior=.55):
+def finish(root, rig, name, out, wheel, dial=None, interior=.55, panels=None):
     """Checks (cp.finish: CHECK OK / CHECK ERROR), the shared helpers' meshes over to the atlas, the skin's normals, the texture
-    beside 'out'. interior: what share of the cabin's triangles stays. Saving is save()'s."""
-    cp.finish(root, rig, name, None, panels=cp.PANELS)
+    beside 'out'. interior: what share of the cabin's triangles stays. panels: the crash panels it must have
+    (None: a two-door's, cp.PANELS; cp.PANELS4 for four). Saving is save()'s."""
+    cp.finish(root, rig, name, None, panels=panels or cp.PANELS)
     done = {ob.name for ob, _n in Part.made}
     for o in [o for o in root.children_recursive if o.type == 'MESH' and o.name not in done]:
         if o.name == "body_interior":

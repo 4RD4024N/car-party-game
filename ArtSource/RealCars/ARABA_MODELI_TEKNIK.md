@@ -149,7 +149,7 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
   yapar; saydam camda çatlak deseni UV ile çizildiği için cam mesh'lerinin **UV'si olmalıdır** (opak camda gerekmez).
   Saydam camın arkası görünür: gövdenin iç yüzü (tavan, direkler) ve bir iç mekân modellenmiş olmalıdır.
 - Boya dışındaki malzemelerde oyun parlamayı ve yansımayı kapatır (`RealCarPostprocessor`): krom, jant, lens ve cam
-  mat görünür. Bu yüzden ayrıntı malzeme parlaklığıyla değil, **geometri ve renk tonu farkıyla** verilir.
+  mat görünür. Tek istisna adı `GlassTail` ile başlayan stop camıdır; o güneşi ve gökyüzünü yansıtır. Bu yüzden ayrıntı malzeme parlaklığıyla değil, **geometri ve renk tonu farkıyla** verilir.
 
 ## 6. Lambalar (LampRig)
 

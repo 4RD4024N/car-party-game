@@ -1691,6 +1691,8 @@
   "car.s13.summary": "Hafif, arkadan itişli kupe. Kuyruğu kolay kopar ama kayarken dengesini bozmaz.",
   "car.992": "Kurbağa",
   "car.992.summary": "Geniş kalçalı, turbo boksör motoru arkada, arkadan itişli. Oturaklı, çekişi güçlü ve hızlı ama virajda gazı kesersen kuyruk yine öne geçer.",
+  "car.mk5": "Zıpkın",
+  "car.mk5.summary": "Turbo motorlu, önden çekişli beş kapılı. Virajın içine saplanır, el freniyle kuyruğu döner, çıkışta ön tekerler çeker.",
   "badge.flag": "BAYRAK",
   "badge.cut": "İZ YOK",
   "badge.derby": "%{a}",
