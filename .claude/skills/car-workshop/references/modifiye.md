@@ -25,7 +25,7 @@ Garaj iğnesi ve sekmesi tablodan çıkar.
 **Ad metni**: `part.<yuva>.<varyant>` (tr ve en). Yazılmazsa varyant adı olduğu gibi gösterilir.
 
 Her arabaya uyan, koddan üretilenler ayrı durur (`CarKit`): jant biçimi, lastik, neon, anten süsü. Eski koddan çizilen spoyler, ön ek
-ve yan etek kaldırıldı; onların yerine arabaya özel parça yapılır.
+ve yan etek kaldırıldı; onların yerine arabaya özel parça yapılır. Jantlar arabaya özel **değildir**, bkz. "Modellenmiş jantlar".
 
 ## Dosyanın içi
 Kök boş nesne → `body` (ve lambası varsa `LampRig`) → parçanın node'ları. Arabanın **kendi koordinatında**, yeri (0,0,0), dönüşsüz.
@@ -36,7 +36,7 @@ Kök boş nesne → `body` (ve lambası varsa `LampRig`) → parçanın node'lar
 | Bir panel adıyla **başlar** (`body_panel_bumper_front_lip`) | Eklenir, o panelle birlikte kopar |
 | Başka (`body_skirt_L`) | Eklenir, gövdede kalır |
 | Arabadakiyle aynı adlı **boş** nesne | Stok olanı çıkarır, yerine bir şey koymaz ("Spoylersiz") |
-| `ExhaustMouth1`, `2`... (boş) | Egzoz ağzı: alev ve duman buradan çıkar |
+| `ExhaustMouth1`, `2`... ve `ExhaustMouth1_aim`... (boş) | Egzoz ağızları: alev, duman ve patlama buradan çıkar (aşağıda "Egzoz") |
 | `Without_<yuva>` (boş), ör. `Without_lip` | Bu parça takılıyken o yuvaya yer yok: kendi dudağı olan tamponda ayrı dudak takılmaz ve garajda görünmez |
 
 - Değişebilsin istenen şey stok arabada **ayrı node** olmalı (`body_exhaust`, `body_panel_boot_spoiler`). Eski arabaların çoğunda egzoz ve
@@ -49,6 +49,27 @@ Kök boş nesne → `body` (ve lambası varsa `LampRig`) → parçanın node'lar
   `RealCarPostprocessor` bu adı görünce yapar). Teli 1,5-2 cm içeride, arkasını 6-11 cm derin ve dolu yap: koyu duvarlar, tabanda
   `core` karosu (radyatör). `mouth(..., mesh=.016)` hepsini kurar; `ATLAS.mesh_uv` gözleri her yüzde gerçek boyda tutar.
 - Yatık siyah yüzeyler (dudak üstü, panjur içi) `LampDark` olsun; `Trim` gökyüzü parlamasıyla griye döner.
+
+## Egzoz: ağız sayısı, yeri, çapı, yönü
+Efektler egzozu **modeldeki işaretlerden** okur; hiçbir yerde koda ya da ayara yazılmaz. Her ağız için iki boş nesne vardır:
+
+| Nesne | Ne söyler |
+|---|---|
+| `ExhaustMouth<n>` | Ağzın tam ortası (n: 1, 2, 3...) |
+| `ExhaustMouth<n>_aim` | Gazın gittiği yönde, ağızdan **borunun yarıçapı kadar** uzakta: yönü ve çapı birlikte verir |
+
+- Elle koyma: parçada `pipes(h, [(x, y, z, yarıçap, boy[, yön]), ...])` boruyu ve işaretleri birlikte kurar; stok arabada ya da kendi çizdiğin
+  boruda her ağız için `cp.exhaust_mouth(n, (x, y, z), yarıçap, body[, yön])`.
+- Kaç ağız varsa o kadar alev çıkar. Parça takılınca stok işaretlerin **hepsi** gider, parçanınkiler gelir: iki uçtan bire, birden dörde geçiş sorunsuzdur.
+- Alevin, dumanın boyu çapa göre ölçeklenir (3,6 cm yarıçap = 1; 0,7 ile 1,6 arası). Yandan ya da yukarı çıkan boruda `yön` ver: (1, 0, 0) sola.
+- Üçüncü ağızdan sonra parçacıklar paylaşılır, dört uç iki uçtan pahalı değildir. Yuvarlak olmayan ağızda yarıçap yerine yarı genişlikle
+  yarı yüksekliğin arası bir değer ver. Dört gerçek uçtan fazlasını işaretleme.
+- Sahte uç (tampondaki süs) işaretlenmez. Egzozsuz (elektrikli) arabada işaret de olmaz.
+- Kendi boruları olan arka tampon işaretlerini kendisi getirir ve `Without_exhaust` taşır.
+- Kim okuyor: `CarVisuals.ExhaustMouths` (tek okuyucu) → `CarFx` (nitro alevi, kıvılcım, rölanti dumanı) ve `CarFx.ExhaustAt` (Dyno'daki
+  patlama). **Yeni bir egzoz efekti yazarken `CarFx.ExhaustCount` / `ExhaustAt` kullan**, arabanın arkasına sabit uzaklık yazma.
+- Denetim: `exhaust-*` parçada işaret yoksa betik `PART ERROR`, editör `[CarParty]` hatası verir ve parçayı almaz; işaret borudan 6 cm'den uzaksa
+  ya da `_aim` yoksa da. `car_shots.py --mouths` ağızları gösterir, `CarPartsTests` takıp çıkarınca doğru ağızların kaldığını dener.
 
 ## Parça üretme
 Ortak takım `ArtSource/RealCars/cartuning.py`. Her parça `@part("<yuva>-<varyant>")` ile işaretli bir fonksiyondur, betik `export()` ile
@@ -162,12 +183,34 @@ Ucuz ama çok fark eden, aklına gelmeyebilecekler:
 Şimdilik uzak dur: açılan kapı/makas kapı, hidrolik süspansiyon, değişen gövde tipi, iç mekân modifiyesi. Maliyeti yüksek, oyun
 kamerasından görünmüyor.
 
+## Modellenmiş jantlar (karar verildi, HENÜZ YAPILMADI)
+Bugün garajdaki 7 jant ve 5 lastik koddan üretilir (`KitWheels.cs`) ve her arabanın ölçüsüne uyar. Modellenmiş jant da **genel geçer**
+olacak: bir jant bir kez modellenir, her arabaya takılır. Arabaya ayrı ayrı jant modelleme. Yaparken:
+
+| Parça | Nereden | Arabaya uyması |
+|---|---|---|
+| Ön yüz (kollar, göbek, bijon) | Tek FBX | Yalnız çap yönünde ölçeklenir, dış kenara yaslanır; kalınlık ve bijon ölçeklenmez |
+| Çanak ve kenar | Kod | Arabanın lastik genişliğine göre uzar |
+| Lastik | Araba ya da garaj seçimi | **Dış çap hiç değişmez**: jant büyüyünce yanak incelir, sürüş aynı kalır |
+
+1. **Önce kayıt:** `CarKit` seçimi 4 bitte sıra numarasıyla tutar, en çok 15 jant alır. İlk modellenmiş janttan önce seçim, parçalardaki gibi
+   **adla** kaydedilir; eski kayıtlar doğru janta çevrilir.
+2. Dosya klasöre atılınca her arabanın garajında görünür (yer önerisi: `Art/CarKit/rims/<ad>.fbx`). Boya ve kir için malzeme adları `Rim`, `RimShade`.
+3. Kaliper payı bugünkü ölçümden gelir (`CarVisuals.Kit.cs`, `MeasureCaliper`): kollar kaliperin önünde kalır.
+4. İlk jantı en uç üç arabada dene: Serçe (teker yarıçapı 25,5 cm), SUV (40,5 cm), 992 (geniş arka). Üçünde iyiyse gerisi yalnız çizimdir.
+
+Hiçbir jant bir arabaya yasaklanmaz. Jant boyu, ofset, kamber ve arabaya özel jant sonradan, yalnız görsel olarak eklenebilir.
+
+**Bugünden gereken:** yeni arabanın tekerinde lastik (`Tire`), jant (`Rim*`) ve disk (`BrakeDisc`) ayrı malzeme olsun, kaliper ayrı node olsun.
+Oyun jant çapını ve genişliği lastiğin kendi köşelerinden ölçer; ayrım yoksa tahmin eder.
+
 ## Parça teslim listesi
 - [ ] Gerçek parçanın fotoğrafıyla aynı açıdan yan yana bakıldı; başladığı ve bittiği yer, alt kenar, açıklıklar tutuyor
 - [ ] Tam yandan bakıldı: tampon, çamurluk ve yan etek tek hat
 - [ ] Node adı stokla aynı (ya da doğru panel adıyla başlıyor), koordinat (0,0,0)
 - [ ] Takılıyken derz her yanda eşit, arka plan görünmüyor; `--dent` karesi pürüzsüz
 - [ ] Koptuğunda arkası dolu; onarınca geri geliyor
+- [ ] Egzozsa: `--mouths` karesinde çubuk sayısı uç sayısı kadar, her biri borunun içinden çıkıyor
 - [ ] Teker tam kırık ve süspansiyon basıkken çarpmıyor
 - [ ] Bütçe tutuyor; yeni malzeme ya da doku yok
 - [ ] Garaj adı tr ve en dosyasında (`part.<yuva>.<varyant>`)

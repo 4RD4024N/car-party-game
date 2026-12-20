@@ -1,10 +1,13 @@
 // body of an editor method, run by car_shots.py through MCP for Unity (C# 6, no scripts added to the project)
-string outDir = "@OUT@"; bool dent = @DENT@, dark = @DARK@, close = @CLOSE@; System.IO.Directory.CreateDirectory(outDir);
+string outDir = "@OUT@"; bool dent = @DENT@, dark = @DARK@, close = @CLOSE@, mouths = @MOUTHS@; System.IO.Directory.CreateDirectory(outDir);
 var lib = AssetDatabase.LoadAssetAtPath<CarParty.Cars.CarModelLibrary>("Assets/_Game/Art/CarKit/CarModelLibrary.asset");
 var ps = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
 var junk = new System.Collections.Generic.List<UnityEngine.Object>();
 bool was = ShaderUtil.allowAsyncCompilation; ShaderUtil.allowAsyncCompilation = false; string log = "";
-float oldRim = Shader.GetGlobalFloat("_CarRim"); Vector4 oldCol = Shader.GetGlobalVector("_MapRimColour"); 
+float oldRim = Shader.GetGlobalFloat("_CarRim"); Vector4 oldCol = Shader.GetGlobalVector("_MapRimColour");
+// Car Lamp multiplies its light by URP's ComputeFogIntensity, which is 0 with fog off: a fog too far to see keeps the lamps lit, put back at the end
+bool oldFog = RenderSettings.fog; var oldMode = RenderSettings.fogMode; float oldFrom = RenderSettings.fogStartDistance, oldTo = RenderSettings.fogEndDistance;
+if (!oldFog) { RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 5000; RenderSettings.fogEndDistance = 10000; }
 try {
 var cube = new Cubemap(128, TextureFormat.RGBAHalf, true); junk.Add(cube);
 for (int f = 0; f < 6; f++) { var px = new Color[128*128]; for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
@@ -24,7 +27,7 @@ foreach (string asked in "@CARS@".Split(',')) { string[] worn = asked.Split('+')
   whole = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Cars/Car.prefab")); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(whole, ps); whole.transform.position = Vector3.zero; whole.transform.rotation = Quaternion.identity;
   var parts = new CarParty.Cars.CarParts(string.Join(",", worn, 1, worn.Length - 1));
   for (int w = 1; w < worn.Length; w++) if (!System.Array.Exists(e.parts, x => x.id == worn[w])) log += "NO PART " + worn[w] + "; ";
-  var look = new CarParty.Cars.CarVisuals.Look { model = index, color = Color.red, rimColor = -1, hat = -1, parts = parts }; whole.GetComponent<CarParty.Cars.CarVisuals>().SetLook(ref look); car = whole.transform.Find("Body").gameObject; }
+  var look = new CarParty.Cars.CarVisuals.Look { model = index, color = Color.red, rimColor = -1, hat = -1, parts = parts }; whole.GetComponent<CarParty.Cars.CarVisuals>().SetLook(look); car = whole.transform.Find("Body").gameObject; }
  foreach (var r in car.GetComponentsInChildren<Renderer>(true)) {
   var mf = r.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) continue; verts += mf.sharedMesh.vertexCount; tris += (int)(mf.sharedMesh.triangles.Length / 3);
   if (r.name.StartsWith("body_inner") || r.name.StartsWith("Reverse") || (dark && r.transform.parent && r.transform.parent.name == "LampRig")) { r.enabled = false; continue; }
@@ -37,6 +40,9 @@ foreach (string asked in "@CARS@".Split(',')) { string[] worn = asked.Split('+')
    else if (ms[i] && ms[i].name.StartsWith("CarPaint")) { var m = new Material(ms[i]); junk.Add(m); m.shader = paint; m.SetColor("_BaseColor", new Color(.8f, .06f, .05f)); m.SetFloat("_Smoothness", .62f); ms[i] = m; }
    else if (ms[i] && !isLamp && ms[i].name.StartsWith("Trim")) { var src = ms[i]; var m = new Material(trimS); junk.Add(m); m.SetTexture("_BaseMap", src.GetTexture("_BaseMap")); m.SetColor("_BaseColor", src.GetColor("_BaseColor")); m.SetFloat("_Metallic", src.GetFloat("_Metallic")); m.SetFloat("_Smoothness", src.GetFloat("_Smoothness")); ms[i] = m; } }
   r.sharedMaterials = ms; }
+ if (mouths) { var found = CarParty.Cars.CarVisuals.ExhaustMouths(car.transform); log += found.Count + " exhaust mouths; "; var glow = new Material(Shader.Find("Universal Render Pipeline/Unlit")); junk.Add(glow); glow.SetColor("_BaseColor", new Color(1, .55f, .05f));
+  foreach (var m in found) { var rod = GameObject.CreatePrimitive(PrimitiveType.Cylinder); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(rod, ps); rod.GetComponent<Renderer>().sharedMaterial = glow; Vector3 p = car.transform.TransformPoint(m.at), way = car.transform.TransformDirection(m.way);
+   rod.transform.position = p + way * .13f; rod.transform.rotation = Quaternion.FromToRotation(Vector3.up, way); rod.transform.localScale = new Vector3(m.radius * 1.2f, .12f, m.radius * 1.2f); rod.transform.SetParent(whole ? whole.transform : car.transform, true); } }
  string[] names = { "rear", "front", "above", "quarter", "side", "tail" };
  Vector3[] from = { new Vector3(0, 2.7f, -6.2f), new Vector3(-3.4f, 1f, 4.6f), new Vector3(-3.6f, 2.4f, 4.4f), new Vector3(-3.4f, 1f, -3.4f), new Vector3(-4.5f, 1.15f, .3f), new Vector3(-2.3f, 2.3f, -4.6f) };
  Vector3[] at = { new Vector3(0, .45f, 0), new Vector3(-.1f, .5f, .2f), new Vector3(-.2f, .5f, .1f), new Vector3(-.5f, .5f, -.9f), new Vector3(0, .6f, 0), new Vector3(-.1f, .6f, -2f) }; float[] fov = { 26, 28, 32, 26, 34, 22 };
@@ -50,5 +56,5 @@ foreach (string asked in "@CARS@".Split(',')) { string[] worn = asked.Split('+')
   var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); rt.antiAliasing = q == 0 ? 1 : 4; cam.targetTexture = rt; cam.fieldOfView = fov[k]; cam.transform.position = from[k]; cam.orthographic = ortho; cam.orthographicSize = 1.7f; cam.transform.LookAt(at[k], names[k] == "flat_top" ? Vector3.right : Vector3.up); cam.Render(); cam.Render();
   RenderTexture.active = rt; var t = new Texture2D(w, h, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply(); System.IO.File.WriteAllBytes(outDir + "/" + shown + (dent ? "-dent" : "") + "_" + names[k] + (q == 0 ? "_small" : "") + ".png", t.EncodeToPNG()); RenderTexture.active = null; cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(rt); UnityEngine.Object.DestroyImmediate(t); }
  UnityEngine.Object.DestroyImmediate(whole ? whole : car); log += shown + " verts " + verts + " tris " + tris + "; "; }
-} finally { Shader.SetGlobalFloat("_CarRim", oldRim); Shader.SetGlobalVector("_MapRimColour", oldCol);  ShaderUtil.allowAsyncCompilation = was; UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(ps); foreach (var o in junk) UnityEngine.Object.DestroyImmediate(o); }
+} finally { Shader.SetGlobalFloat("_CarRim", oldRim); Shader.SetGlobalVector("_MapRimColour", oldCol); RenderSettings.fog = oldFog; RenderSettings.fogMode = oldMode; RenderSettings.fogStartDistance = oldFrom; RenderSettings.fogEndDistance = oldTo; ShaderUtil.allowAsyncCompilation = was; UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(ps); foreach (var o in junk) UnityEngine.Object.DestroyImmediate(o); }
 return log;

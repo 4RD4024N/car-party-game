@@ -624,6 +624,7 @@ Part().geo(d).build("body_details", body)
 d = Geo()                                                        # the tail pipe by itself: the garage changes it
 cp.exhaust_tip(d, (.430, 2.190, .262), r=.036, length=.20, N=10)
 Part().geo(d).build("body_exhaust", body)
+cp.exhaust_mouth(1, (.430, 2.190, .262), .036, body)
 
 # ---- cabin ----------------------------------------------------------------------------------------------------------------
 it = Geo()

@@ -23,6 +23,8 @@ namespace CarParty.EditorTools
         static CarPart[] FindCarParts(GameObject car, string file)
         {
             var found = new List<CarPart>();
+            // a car whose pipes are a node of their own (so they can be changed) marks their mouths too
+            if (car.GetComponentsInChildren<Transform>(true).Any(t => t.name == "body_exhaust")) CheckExhaust(car, file);
             foreach (string path in CarPartFiles(file))
             {
                 string id = Path.GetFileNameWithoutExtension(path);
@@ -74,6 +76,7 @@ namespace CarParty.EditorTools
                 Debug.LogError($"[CarParty] {path}: nothing under body or LampRig");
                 return false;
             }
+            if (Path.GetFileName(path).StartsWith(CarPartSlots.NameOf(CarPartSlot.Exhaust) + "-") && !CheckExhaust(part, path)) return false;
             foreach (var filter in part.GetComponentsInChildren<MeshFilter>(true))
                 if (filter.sharedMesh) triangles += filter.sharedMesh.triangles.Length / 3;
             var own = part.GetComponentsInChildren<Renderer>(true).Where(r => r.transform.parent && r.transform.parent.name != "LampRig")
@@ -82,6 +85,29 @@ namespace CarParty.EditorTools
                 Debug.LogWarning($"[CarParty] {path}: materials the car does not have ({string.Join(", ", own)}): they are drawn as they are, with their own texture");
             Debug.Log($"[CarParty] Part {path.Substring(RealCarsPath.Length + 1)}: {triangles} triangles, {string.Join(", ", says)}");
             return true;
+        }
+
+        /// <summary>The exhaust mouths a model or an exhaust part marks: there, aimed, as wide as a pipe, and at its pipes' ends. The
+        /// flame, the smoke and the bangs come from these marks, so one without them would burn at the stock pipe.</summary>
+        static bool CheckExhaust(GameObject model, string path)
+        {
+            const float Reach = .06f;
+            var mouths = CarVisuals.ExhaustMouths(model.transform);
+            var pipe = model.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == "body_exhaust");
+            string wrong = mouths.Count == 0 ? "no ExhaustMouth1 (carparts.exhaust_mouth): the game does not know where its pipes end" : null;
+            foreach (var mouth in mouths)
+            {
+                if (mouth.radius < .012f || mouth.radius > .15f) wrong = $"a mouth at {mouth.at} with radius {mouth.radius:0.000}: its _aim is missing or wrong";
+                else if (pipe)
+                {
+                    var bounds = pipe.localBounds;
+                    bounds.Expand(Reach * 2f);
+                    if (!bounds.Contains(pipe.transform.InverseTransformPoint(model.transform.TransformPoint(mouth.at)))) wrong = $"a mouth at {mouth.at} away from body_exhaust (its node's {pipe.localBounds.min} to {pipe.localBounds.max})";
+                }
+            }
+            if (wrong == null) return true;
+            Debug.LogError($"[CarParty] {path}: {wrong}");
+            return false;
         }
 
         static bool CarPartsOutOfDate(CarModelLibrary library)

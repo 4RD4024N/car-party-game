@@ -38,10 +38,11 @@ namespace CarParty.EditorTools
             ("mitsubishi-l300", "L300"),
             ("porsche-911", "911"),
             ("s13-coupe", "S13"),
+            ("porsche-992", "992"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
-        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van" };
+        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992" };
 
         static List<(string file, string name)> AllCarModels()
         {
@@ -302,6 +303,19 @@ namespace CarParty.EditorTools
                 engineRecording = "hatchback-sports",
                 wheelspin = 2f, turnHelp = 0.9f, turnRate = 1.03f, steerQuickness = 1.12f,
                 throttleSlide = 1.5f, throttleSoftness = 0.15f, rearTyres = 1.05f,
+            },
+            "porsche-992" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Arkadan motorlu, turbo boksör altılı, arkadan itişli; geniş, oturaklı ve çekişi güçlü. Eski boksörden ağır ama daha sakin.",
+                launchPull = 0.78f, driveGrip = 1.46f, dragScale = 1.28f,
+                massScale = 1.04f, powerScale = 1.40f, gripScale = 1.05f, steerScale = 1.08f,
+                suspensionScale = 1.15f, centerOfMassOffset = -0.04f, frontDriveShare = 0f, topSpeedScale = 1.08f,
+                boostScale = 0.85f, handbrakeScale = 1.1f, downforceScale = 1.05f, gearCount = 6, shiftTime = 0.24f,
+                antiRollScale = 1.25f, bodyRollPerG = 1.5f, bodyPitchPerG = 1.1f,
+                engineSound = EngineSound.Sport, idlePitch = 0.8f, maxPitch = 2.1f, engineVolume = 1.05f,
+                engineRecording = "porsche-911",
+                wheelspin = 1.2f, turnHelp = 0.85f, turnRate = 1.03f, steerQuickness = 1.1f, throttleSlide = 0.45f, throttleSoftness = 0.14f,
             },
             "van" => new CarTuning
             {

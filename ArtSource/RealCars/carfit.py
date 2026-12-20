@@ -246,11 +246,12 @@ class Seat:
                 ys.append(p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]))
         return (min(ys), max(ys)) if ys else None
 
-    def ladder(self, part, L, n, rows, mat, level, lean=0.0, stops=(), keep=None, go=None, smooth=True, close=True, uv=None, face_uv=None):
+    def ladder(self, part, L, n, rows, mat, level, lean=0.0, stops=(), keep=None, go=None, smooth=True, close=True, uv=None, face_uv=None, exact=False):
         """A lens over the outline L: n strips along it, each 'rows' (a count or fractions 0..1) from its lower to its
         upper edge. mat(a, f), level(q, to_edge, a, f): by place along (0..1 of the length, or the stop it is past) and
         fraction across. lean: the strips lean, da per db. stops: places along (flat a, at mid height) a strip must
-        begin at. uv(share along, f): a texture's place. keep(a, f): only those cells. go: a direction that replaces the normal (a housing's floor)."""
+        begin at. uv(share along, f): a texture's place. keep(a, f): only those cells. exact: a strip ends at every corner of
+        the outline, so the pane fills it whatever its edges lean like (else the strips cut across a slanted end). go: a direction that replaces the normal (a housing's floor)."""
         bm = float(np.mean(L[:, 1]))
         S = np.stack([L[:, 0] - lean * (L[:, 1] - bm), L[:, 1]], 1)
         x0, x1 = float(S[:, 0].min()), float(S[:, 0].max())
@@ -262,8 +263,12 @@ class Seat:
         if close:                                                       # the rounded ends
             for e in (.003, .012):
                 xs |= {x0 + e, x1 - e}
+        near = 6e-4
+        if exact:
+            xs |= {float(x) for x in S[:, 0]}
+            near = 1.2e-3
         xs = sorted(xs)
-        xs = [x for i, x in enumerate(xs) if i == 0 or x - xs[i - 1] > 6e-4]
+        xs = [x for i, x in enumerate(xs) if i == 0 or x - xs[i - 1] > near]
         xs[0], xs[-1] = x0 + 2e-5, x1 - 2e-5
         fr = [i / rows for i in range(rows + 1)] if isinstance(rows, int) else list(rows)
         grid, flat = [], []

@@ -98,6 +98,52 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void TheExhaustMouthsAreThoseOfThePipesItWears()
+        {
+            var library = Library;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Cars/Car.prefab");
+            int tried = 0;
+            for (int i = 0; i < library.Count; i++)
+            {
+                var entry = library[i];
+                if (!entry.model.GetComponentsInChildren<Transform>(true).Any(t => t.name == "body_exhaust")) continue;
+                var go = Object.Instantiate(prefab);
+                try
+                {
+                    var car = go.GetComponent<CarVisuals>();
+                    var look = new CarVisuals.Look { model = i, color = Color.red, rimColor = -1, hat = -1 };
+                    car.SetLook(look);
+                    SameMouths(entry, CarVisuals.ExhaustMouths(entry.model.transform), CarVisuals.ExhaustMouths(Body(go)), entry.model.name);
+                    foreach (var part in entry.parts.Where(p => p.slot == CarPartSlot.Exhaust))
+                    {
+                        look.parts = new CarParts(part.id);
+                        car.SetLook(look);
+                        SameMouths(entry, CarVisuals.ExhaustMouths(part.model.transform), CarVisuals.ExhaustMouths(Body(go)), entry.model.name + " " + part.id);
+                        tried++;
+                    }
+                    look.parts = default;
+                    car.SetLook(look);
+                    SameMouths(entry, CarVisuals.ExhaustMouths(entry.model.transform), CarVisuals.ExhaustMouths(Body(go)), entry.model.name + " stock again");
+                }
+                finally { Object.DestroyImmediate(go); }
+            }
+            Assert.Greater(tried, 0);
+        }
+
+        static void SameMouths(CarModelLibrary.Entry entry, List<CarVisuals.ExhaustMouth> want, List<CarVisuals.ExhaustMouth> have, string what)
+        {
+            Assert.Greater(want.Count, 0, what + ": no exhaust mouth marked");
+            Assert.AreEqual(want.Count, have.Count, what + ": mouths");
+            foreach (var mouth in want)
+            {
+                Assert.Greater(mouth.radius, 0.01f, what + ": a mouth without its aim");
+                Assert.Less((entry.localRotation * mouth.way).z, 0.5f, what + ": a pipe blowing forward");
+                Assert.Less((entry.localPosition + entry.localRotation * mouth.at).z, -1f, what + ": a mouth that is not at the tail");
+                Assert.IsTrue(have.Any(h => (h.at - mouth.at).magnitude < 0.002f && (h.way - mouth.way).magnitude < 0.01f), what + ": a mouth moved");
+            }
+        }
+
+        [Test]
         public void ABumperWithItsOwnLipTakesNoOther()
         {
             var bumper = new CarPart { id = "bumper_front-a", slot = CarPartSlot.BumperFront, without = new[] { CarPartSlot.Lip } };

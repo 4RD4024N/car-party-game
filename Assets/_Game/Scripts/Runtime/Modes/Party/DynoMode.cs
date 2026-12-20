@@ -641,31 +641,31 @@ namespace CarParty.Modes
         {
             if (!b.glow) b.glow = CreateGlow(car);
             if (!b.glow) return;
-            Vector3 back = -car.transform.forward;
-            Vector3 rearBase = car.transform.position + back * 2.05f + car.transform.up * 0.42f;
-            int pipes = revs > 0.55f ? 2 : 1;
+            if (!car.TryGetComponent(out CarParty.Fx.CarFx pipesOf) || pipesOf.ExhaustCount == 0) return;
+            // out of the car's own pipes; at low revs one of them spits
+            int pipes = revs > 0.55f ? pipesOf.ExhaustCount : 1, first = pipes == 1 ? Random.Range(0, pipesOf.ExhaustCount) : 0;
+            float share = pipes > 2 ? 2f / pipes : 1f;
             for (int p = 0; p < pipes; p++)
             {
-                float side = pipes == 2 ? (p == 0 ? -0.45f : 0.45f) : 0.42f;
-                Vector3 pos = rearBase + car.transform.right * side;
+                pipesOf.ExhaustAt(first + p, out Vector3 pos, out Vector3 back, out float size);
                 var core = new ParticleSystem.EmitParams
                 {
                     position = pos,
                     velocity = back * Random.Range(7f, 12f) + Random.insideUnitSphere * 0.7f,
-                    startSize = Random.Range(0.24f, 0.42f),
+                    startSize = Random.Range(0.24f, 0.42f) * size,
                     startLifetime = Random.Range(0.08f, 0.15f),
                     startColor = new Color(0.35f, 0.82f, 1f, 0.95f),
                 };
-                b.glow.Emit(core, Random.Range(3, 6));
+                b.glow.Emit(core, Mathf.CeilToInt(Random.Range(3, 6) * share));
                 var flame = new ParticleSystem.EmitParams
                 {
                     position = pos + back * 0.15f,
                     velocity = back * Random.Range(5f, 10f) + Random.insideUnitSphere * 1.2f,
-                    startSize = Random.Range(0.38f, 0.68f) * (0.7f + revs * 0.5f),
+                    startSize = Random.Range(0.38f, 0.68f) * (0.7f + revs * 0.5f) * size,
                     startLifetime = Random.Range(0.14f, 0.26f),
                     startColor = new Color(1f, Random.Range(0.45f, 0.72f), 0.12f, 0.9f),
                 };
-                b.glow.Emit(flame, Random.Range(5, 10));
+                b.glow.Emit(flame, Mathf.CeilToInt(Random.Range(5, 10) * share));
             }
         }
 

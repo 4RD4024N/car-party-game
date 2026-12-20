@@ -283,11 +283,13 @@ def box_picture(P, tile, x0, x1, z0, z1, y, look):
 
 
 def pipes(h, tips):
-    """Exhaust tips [(x, y, z, radius, length)] as body_exhaust, each with its flame's place. The stock tip must be a node of that name."""
+    """Exhaust tips [(x, y, z, radius, length[, way out])] as body_exhaust, each with its mark for the flame and the smoke
+    (carparts.exhaust_mouth). The stock tip must be a node of that name."""
     g = Geo()
-    for i, (x, y, z, r, length) in enumerate(tips):
-        cp.exhaust_tip(g, (x, y, z), r=r, length=length, N=14)
-        empty("ExhaustMouth%d" % (i + 1), (x, y, z), h)
+    for i, (x, y, z, r, length, *out) in enumerate(tips):
+        out = out[0] if out else (0, 1, 0)
+        cp.exhaust_tip(g, (x, y, z), r=r, length=length, N=14, facing=out)
+        cp.exhaust_mouth(i + 1, (x, y, z), r, h, out)
     Part().geo(g).build("body_exhaust", h)
 
 
@@ -338,6 +340,11 @@ def export(car, out, only=(), ground=.08):
         for o in nodes:
             tris += sum(len(p.vertices) - 2 for p in o.data.polygons)
             cg.flat_paint(o)
+        mouths = [o.name for o in h.children if o.name.startswith("ExhaustMouth")]
+        if name.startswith("exhaust-") and not mouths:
+            error(name, "no ExhaustMouth1: the flame and the smoke would come from the stock pipe")
+        if any(m + "_aim" not in mouths for m in mouths if not m.endswith("_aim")):
+            error(name, "a mouth without its _aim (make them with carparts.exhaust_mouth)")
         lows = [min((o.matrix_world @ Vector(c)).z for c in o.bound_box) for o in nodes]
         if lows and min(lows) < ground:
             error(name, "%.3f m over the ground" % min(lows))
@@ -345,9 +352,14 @@ def export(car, out, only=(), ground=.08):
         for o in [root] + list(root.children_recursive):
             o.select_set(True)
         bpy.context.view_layer.objects.active = root
+        marks = [o for o in h.children if o.type == 'EMPTY']      # the export turns the axes of meshes, not of empties under them
+        for o in marks:
+            o.location = (o.location.x, o.location.z, -o.location.y)
         bpy.ops.export_scene.fbx(filepath=os.path.join(out, name + ".fbx"), use_selection=True, object_types={'EMPTY', 'MESH'}, apply_unit_scale=True,
             apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=True, use_mesh_modifiers=True,
             mesh_smooth_type='FACE', add_leaf_bones=False, bake_anim=False, path_mode='STRIP')
+        for o in marks:
+            o.location = (o.location.x, -o.location.z, o.location.y)
         print("PART %-18s %5d tris  %s" % (name, tris, ", ".join(("= " if o.name in car.names else "+ ") + o.name for o in h.children)))
         for o in [root] + list(root.children_recursive):         # their names are free for the next part
             o.name = "_done_" + o.name

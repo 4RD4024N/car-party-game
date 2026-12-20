@@ -1259,5 +1259,76 @@ MonoBehaviour:
     wheelRadius: 0.31
     hoodCamera: {x: 0, y: 0.97, z: 1.12}
     hullOutline: []
+  - displayName: 992
+    model: {fileID: 919132149155446097, guid: 261795d10be504f5ea28e812c015a502, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: -3.9340525e-10, y: -0.185, z: -0.0045000315}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Arkadan motorlu, turbo boks\xF6r alt\u0131l\u0131, arkadan iti\u015Fli; geni\u015F, oturakl\u0131 ve \xE7eki\u015Fi g\xFC\xE7l\xFC. Eski boks\xF6rden a\u011F\u0131r ama daha sakin."
+      massScale: 1.04
+      powerScale: 1.4
+      launchScale: 1
+      launchPull: 0.78
+      gripScale: 1.05
+      driveGrip: 1.46
+      steerScale: 1.08
+      suspensionScale: 1.15
+      centerOfMassOffset: -0.04
+      frontDriveShare: 0
+      topSpeedScale: 1.08
+      dragScale: 1.28
+      boostScale: 0.85
+      handbrakeScale: 1.1
+      downforceScale: 1.05
+      antiRollScale: 1.25
+      wheelspin: 1.2
+      turnHelp: 0.85
+      turnRate: 1.03
+      steerQuickness: 1.1
+      throttleSlide: 0.45
+      rearTyres: 1
+      throttleSoftness: 0.14
+      bodyRollPerG: 1.5
+      bodyPitchPerG: 1.1
+      freeBodyLean: 0
+      gearCount: 6
+      shiftTime: 0.24
+      zeroToHundred: 0
+      topSpeedKmh: 0
+      skidpadKmh: 0
+      engineSound: 1
+      idlePitch: 0.8
+      maxPitch: 2.1
+      engineVolume: 1.05
+      engineDepth: 1
+      engineRecording: porsche-911
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 1
+    parts:
+    - id: exhaust-quad
+      slot: 11
+      model: {fileID: 919132149155446097, guid: 2f48713ec12734ee2b481c9bd18dd55d, type: 3}
+      without: 
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: 0.0077500343}
+    hullSize: {x: 1.8296864, y: 0.7, z: 4.2875004}
+    wheelAnchors:
+    - {x: -0.7899999, y: 0.45, z: 1.2250001}
+    - {x: 0.79000014, y: 0.45, z: 1.2249999}
+    - {x: -0.7750001, y: 0.45, z: -1.2249999}
+    - {x: 0.77499986, y: 0.45, z: -1.2250001}
+    wheelRadius: 0.345
+    hoodCamera: {x: 0, y: 0.91, z: 1.13}
+    hullOutline: []
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

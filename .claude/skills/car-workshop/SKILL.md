@@ -18,7 +18,8 @@ Hat her araba için aynıdır: ortak kod ortak modüllerde durur, arabanın dosy
 | **Bir şey bozuk görünüyor** | [references/hatalar.md](references/hatalar.md): belirti → neden → çözüm |
 
 Her durumda önce `ArtSource/RealCars/ARABA_MODELI_TEKNIK.md`: node adları, malzeme adları, lambalar, ölçüler. Ad tutmazsa oyun parçayı
-tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.md](references/ornek-s13.md). Oradaki ölçüler **o arabanındır**;
+tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.md](references/ornek-s13.md); yuvarlak farlı, ızgarasız, arkadan motorlu bir gövde için
+[references/ornek-992.md](references/ornek-992.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 
 **Dosyalar** (`ArtSource/RealCars/`)
@@ -88,7 +89,7 @@ Kurallar:
   `skin.recess` gömük yüzeyi kurar.
 - Kopan parçalar `body_panel_*`, altlarındaki iç kısım `body_inner_front` / `body_inner_rear`. İç kısım parça kopana kadar çizilmez,
   o yüzden sade kalır: radyatör, fan, motor kapağı **doku**dur.
-- Sonradan değişebilsin istenen her şey (egzoz ucu, spoyler, ızgara) **ayrı node** olsun.
+- Sonradan değişebilsin istenen her şey (egzoz ucu, spoyler, ızgara) **ayrı node** olsun. Egzoz ucu `body_exhaust`'tur ve ağızları işaretlenir.
 - Derz 7 mm. 4 mm'lik derz oyunda kesik kesik noktalara dönüşür. Derzin arkası dolu olsun; açıksa gökyüzü görünür.
 - Panel, kendi normallerini değil **bütün kabuğun normallerini** taşır; yansıma derzin üstünden kesilmeden geçer.
 
@@ -96,6 +97,8 @@ Kurallar:
 Her biri ayrı birimdir ve gövdedeki yuvaya oturur: yuvarlatılmış açıklık → fitil → cam. Gövde yüzeyine boyanmış lamba olmaz.
 Hazırı: `skin.window` (cam), `skin.lamp_unit` (mercekli far), biçimi farklı olan için `skin.seat` ve `carfit.Seat` adımları.
 - Yanan kabuk (`LampRig`) **camın kendi ağından** üretilir, 3 mm dışarıda (`glow`). Farklı bölünürse cam üçgen üçgen deler.
+- **Cam köşeye kadar dolu olmalı.** `skin.window` bunu kendisi yapar (`ladder(..., exact=True)`: her köşe noktasında bir şerit biter). Camı elle
+  kuruyorsan aynısını iste; yoksa eğik direk kenarında camsız üçgen kalır. Her camın **bütün köşelerine** yakından bak.
 - Modeldeki **her** lamba camının yanan karşılığı vardır; çamurluktaki yan sinyal `TurnSide_L/R`.
 - Stop ve far grubunun arkasına koyu bir taban koy; fitil aralığından arkası görünmesin.
 - Stop gövdenin köşesini en çok 8-10 cm dönsün; fazlası yukarıdan bakınca yamuk görünür.
@@ -137,7 +140,8 @@ ister (Mac'in kendi bash'i 3.2'dir; `brew install bash` ya da yukarıdaki iki ko
 ### 7. Oyuna ekleme (yeni araba)
 1. `PrototypeBuilder.CarModels.cs`: `CarModels` listesinin **sonuna** ekle (araya koyma, oyuncuların kayıtlı seçimi kayar);
    `TuningFor`'a sürüş ayarı; LED farlıysa `LedModels`. Parçalar `parts/` klasöründen kendiliğinden gelir (modifiye.md).
-2. `CarFx.cs` `ExhaustLocations`: egzoz ağzının arabanın kutusundaki yeri (0 sol/alt/arka – 1 sağ/üst/ön), lambalar hariç ölçülür.
+2. Egzoz ağızları modelde işaretlidir (`cp.exhaust_mouth`, bkz. modifiye.md "Egzoz"); koda yer yazılmaz. `CarFx.ExhaustLocations` yalnız işareti
+   olmayan eski arabalar içindir, yeni araba eklenmez.
 3. `Progression.cs`: açılma seviyesi (isteğe bağlı). `tr.json` ve `en.json`: `car.<ad>` ve `car.<ad>.summary`.
 4. Editör açıkken kütüphane kendiliğinden kurulur. Kapalıyken:
    `Unity -batchmode -nographics -quit -projectPath . -executeMethod CarParty.EditorTools.PrototypeBuilder.RunCarUpkeepOnce -logFile <log>`
@@ -154,7 +158,7 @@ python3 .claude/skills/car-workshop/scripts/car_shots.py <çıktı klasörü> <a
 Açık sahneye dokunmadan, oyunun boya / trim / lamba gölgelendiricileriyle, gökyüzü parlaması ve bütün lambalar açıkken kare alır.
 `--dent` darbeden sonraki normal hesabını taklit eder, `--close` ayrıntıları çeker (ızgara, far, stop, teker),
 `--flat` perspektifsiz önden, yandan, arkadan ve üstten çeker (ölçülü çizimin üstüne koymak için), `--cam 35,1.5,6,50` fotoğrafın çekildiği
-yerden bakar (açı, yükseklik, uzaklık, mercek), `--batch <Unity>` proje
+yerden bakar (açı, yükseklik, uzaklık, mercek), `--mouths` egzoz ağızlarını gösterir, `--batch <Unity>` proje
 kapalıyken kendi açar. Yanına var olan bir arabayı da koy (ör. `porsche-911`), kıyasla.
 MCP yoksa: Unity'de `Car Party → Cars → Check Models` ve belgedeki `RenderCarLibrarySheet` komutu.
 
@@ -165,6 +169,8 @@ Bakılacaklar:
   - Oranlar: camın kapıya, tavanın gövdeye, tekerin çamurluğa, ön ve arka çıkıntının dingil arasına oranı
   - Far ve stop: boyu, yeri, eğimi, bölmeleri, çerçevesi; iç derinliği; köşeyi ne kadar döndüğü
   - Kaput, kapı, bagaj: yüzeyler fotoğraftakinden bombeli değil; fark varsa önce fotoğrafın perspektifinden şüphelen
+- [ ] Camların her köşesi dolu: kapı camının ve arka yan camın direk kenarı, arka camın dört köşesi (`--close` yetmezse Blender'da yakın plan)
+- [ ] Egzoz: `--mouths` ile her ağızdan bir turuncu çubuk çıkıyor, borunun içinden ve gazın gittiği yöne; stok ve her egzoz parçasıyla
 - [ ] Derzler kesintisiz ve koyu; hiçbir aralıktan arka plan görünmüyor; teker yuvası koyu
 - [ ] `--dent` karesinde gövde pürüzsüz
 - [ ] Panel eğrilerinde çukur yok; düz olması gereken çizgiler kamera yukarıdayken de düz okunuyor

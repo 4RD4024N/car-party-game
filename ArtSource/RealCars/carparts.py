@@ -1502,6 +1502,14 @@ def exhaust_tip(geo, c, r=0.032, length=0.12, mat_name="Chrome", N=12, facing=(0
     return fs
 
 
+def exhaust_mouth(n, at, r, parent, out=(0, 1, 0)):
+    """Marks the n-th (from 1) exhaust mouth for the game's flame, smoke and bangs: an empty in the mouth's middle and a second one
+    the mouth's radius further out along the gas' way, so the two give place, width and direction."""
+    at, A = Vector(at), Vector(out).normalized()
+    empty("ExhaustMouth%d" % n, parent).location = at
+    empty("ExhaustMouth%d_aim" % n, parent).location = at + A * r
+
+
 def antenna(geo, base, h=0.55, lean=(0.0, 0.25), r=0.004):
     b = Vector(base)
     tip = b + Vector((lean[0], lean[1], 1.0)).normalized() * h

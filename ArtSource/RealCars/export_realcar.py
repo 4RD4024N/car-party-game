@@ -224,6 +224,10 @@ keep = [root] + list(root.children_recursive)
 for o in keep:
     o.hide_set(False)
     o.select_set(True)
+# the export turns the axes of meshes, not of empties under them (ExhaustMouth...): theirs are turned here
+for o in keep:
+    if o.type == "EMPTY" and o.parent and o.parent.type == "MESH":
+        o.location = (o.location.x, o.location.z, -o.location.y)
 bpy.context.view_layer.objects.active = root
 bpy.ops.export_scene.fbx(filepath=out, use_selection=True, object_types={'EMPTY', 'MESH'}, apply_unit_scale=True,
     apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=True,

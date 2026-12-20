@@ -105,6 +105,9 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
   malzemeleriyle kapalıya yakın bir parçadır; arkasında gövdede koyu, içe çökük bir boşluk yüzeyi modellenir ki panel
   gidince delik görünmesin. Formula, fütüristik ya da yaratık modellerinde yalnız uyanlar olur (ör. ön kanat
   `body_panel_bumper_front`).
+- **Egzoz ağızları.** `body` altında her ağız için `ExhaustMouth<n>` (ağzın ortası) ve `ExhaustMouth<n>_aim` (gazın yönünde, borunun yarıçapı kadar
+  ötede) adlı boş nesneler. Alev, duman ve egzoz patlaması buradan çıkar; `carparts.exhaust_mouth` ikisini birden koyar. İşaretsiz eski
+  arabalarda yer `CarFx.ExhaustLocations` tablosundan gelir; yeni arabada tabloya satır eklenmez.
 - **İç kısım.** `body` altındaki `body_inner_front` (motor, radyatör, tampon demiri) ve `body_inner_rear` (bagaj, arka sac) önlerindeki
   bir panel kopana kadar çizilmez, onarınca yine gizlenir. Yalnız adlı panelleri olan modellerde geçerlidir. İsteğe bağlıdır.
 - Kamera, ışık ve animasyon dışa aktarılmaz, içe aktarıcı da almaz.

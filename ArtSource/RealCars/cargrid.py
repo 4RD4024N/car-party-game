@@ -529,7 +529,7 @@ class Skin:
         st.bead(frame, L, width, height)
         if band:
             st.ring(frame, [(st.inset(L, width - .002), -.0012), (st.inset(L, width + band), -.0010)], "Trim")
-        st.ladder(pane_, st.inset(L, width - .005 + band), n, rows, "Glass", lambda q, e, x, f: -.0016)
+        st.ladder(pane_, st.inset(L, width - .005 + band), n, rows, "Glass", lambda q, e, x, f: -.0016, exact=True)
         return st
 
     def lamp_unit(self, H, L_, cells, radii, go, depth, floor, flutes, lens, lean=0.0, split=None):

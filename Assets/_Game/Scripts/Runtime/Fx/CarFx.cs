@@ -37,6 +37,22 @@ namespace CarParty.Fx
             public bool nitro; // the drawn flame (CarParty/Fx Nitro)
             public Vector3 at; // in the body's space
             public Quaternion facing;
+            public float size; // against an ordinary pipe's flame
+        }
+
+        /// <summary>Radius of the pipe the flame and the smoke are drawn for (m).</summary>
+        const float OrdinaryPipe = .036f;
+
+        /// <summary>How many exhaust mouths this car has now, fitted parts counted; 0 before its body stands.</summary>
+        public int ExhaustCount => exhausts.Count;
+
+        /// <summary>The i-th exhaust mouth in the world: where, the way its gas leaves, its size against an ordinary pipe.</summary>
+        public void ExhaustAt(int i, out Vector3 mouth, out Vector3 way, out float size)
+        {
+            var fx = exhausts[i];
+            mouth = exhaustBody ? exhaustBody.TransformPoint(fx.at) : transform.position;
+            way = exhaustBody ? exhaustBody.rotation * fx.facing * Vector3.forward : -transform.forward;
+            size = fx.size;
         }
         readonly List<ExhaustFx> exhausts = new();
         Transform exhaustBody;
@@ -676,7 +692,7 @@ namespace CarParty.Fx
             if (lit) nitroKick = 1f;
             nitroKick = Mathf.MoveTowards(nitroKick, 0f, Time.deltaTime * 3.5f);
             nitroBurn = Mathf.MoveTowards(nitroBurn, boosting ? 1f : 0f, Time.deltaTime * (boosting ? 12f : 5f));
-            Vector3 mouths = Vector3.zero;
+            Vector3 mouths = Vector3.zero, ways = Vector3.zero;
             int mouthCount = 0;
             foreach (var fx in exhausts)
             {
@@ -695,20 +711,24 @@ namespace CarParty.Fx
                 if (fx.sparks) fx.sparks.transform.SetPositionAndRotation(mouth, aim);
                 if (fx.glow) fx.glow.transform.SetPositionAndRotation(mouth, aim);
                 fx.idle.transform.SetPositionAndRotation(mouth, aim);
-                if (lit && fx.sparks) fx.sparks.Emit(14);
+                if (lit && fx.sparks) fx.sparks.Emit(Mathf.CeilToInt(14 * Share(exhausts.Count)));
                 if (nitroBurn > 0.01f && fx.nitro) DrawNitro(fx, mouth, aim);
                 mouths += mouth;
+                ways += aim * Vector3.forward;
                 mouthCount++;
             }
-            NitroLight(mouthCount > 0 ? mouths / mouthCount : Vector3.zero, mouthCount > 0);
+            NitroLight(mouthCount > 0 ? mouths / mouthCount : Vector3.zero, ways, mouthCount > 0);
         }
+
+        // from the third pipe on they share what two would give off: four tips cost no more than two
+        static float Share(int pipes) => pipes > 2 ? 2f / pipes : 1f;
 
         static readonly Color NitroGas = new(0.55f, 0.72f, 1f), NitroLighting = new(1f, 0.62f, 0.32f);
         Light nitroLight;
         float nitroLightSeed;
 
         // the flame lights the ground and whatever is behind: a short, flickering, shadowless light, stronger the darker the map
-        void NitroLight(Vector3 mouth, bool any)
+        void NitroLight(Vector3 mouth, Vector3 way, bool any)
         {
             bool on = any && nitroBurn > 0.01f;
             if (!on)
@@ -729,7 +749,7 @@ namespace CarParty.Fx
             float dark = MapMood.Now.flame;
             float flicker = 0.82f + 0.18f * Mathf.PerlinNoise(Time.time * 17f, nitroLightSeed);
             nitroLight.enabled = true;
-            nitroLight.transform.position = mouth - transform.forward * 0.7f + transform.up * 0.25f;
+            nitroLight.transform.position = mouth + Vector3.ClampMagnitude(way, 1f) * 0.7f + transform.up * 0.25f;
             nitroLight.color = Color.Lerp(NitroGas, NitroLighting, nitroKick * 0.7f);
             nitroLight.intensity = nitroBurn * (1.6f + nitroKick * 2.4f) * flicker * dark;
             nitroLight.range = 5.5f + nitroKick * 2f;
@@ -824,12 +844,12 @@ namespace CarParty.Fx
             nitroBlock.SetFloat(NitroKickId, nitroKick * nitroKick);
             nitroBlock.SetVector(NitroBendId, bend);
             nitroBlock.SetFloat(NitroSeedId, fx.seed);
-            Graphics.DrawMesh(nitroMesh, Matrix4x4.TRS(mouth, aim, Vector3.one), nitroMaterial, gameObject.layer, null, 0, nitroBlock,
+            Graphics.DrawMesh(nitroMesh, Matrix4x4.TRS(mouth, aim, Vector3.one * fx.size), nitroMaterial, gameObject.layer, null, 0, nitroBlock,
                 UnityEngine.Rendering.ShadowCastingMode.Off, false);
         }
 
-        // the tail pipe mouths of ArtSource/RealCars/gen_*.py, as normalised positions in each fitted model's bounds
-        // (left/right, bottom/top, rear/front); several for twin pipes
+        // the tail pipe mouths of the models that do not mark their own (CarVisuals.ExhaustMouths; new cars do), as normalised
+        // positions in each fitted model's bounds (left/right, bottom/top, rear/front); several for twin pipes
         static readonly Dictionary<string, Vector3[]> ExhaustLocations = new()
         {
             ["sedan"] = new[] { new Vector3(.28f,.17f,0f) },
@@ -848,7 +868,6 @@ namespace CarParty.Fx
             ["lancia-delta-integrale"] = new[] { new Vector3(.83f,.17f,0f) },
             ["mitsubishi-l300"] = new[] { new Vector3(.765f,.16f,0f) },
             ["porsche-911"] = new[] { new Vector3(.75f,.21f,0f) },
-            ["s13-coupe"] = new[] { new Vector3(.286f,.203f,0f) },
         };
 
         void BuildExhausts(Transform body)
@@ -887,17 +906,20 @@ namespace CarParty.Fx
                 : Matrix4x4.TRS(body.localPosition, body.localRotation, body.localScale);
             Matrix4x4 toBody = rest.inverse;
             Quaternion turn = Quaternion.Inverse(rest.rotation);
-            var spots = new List<Vector3>();
-            // a fitted exhaust part says where its pipes end
-            foreach (var t in body.GetComponentsInChildren<Transform>(true))
-                if (t.name.StartsWith(CarVisuals.ExhaustMouthName)) spots.Add(rest.MultiplyPoint3x4(body.InverseTransformPoint(t.position)) + Vector3.back * .03f);
+            var spots = new List<(Vector3 at, Vector3 way, float size)>();
+            // the model, or the exhaust part on it, says where its pipes end
+            foreach (var mouth in CarVisuals.ExhaustMouths(body))
+            {
+                Vector3 way = mouth.radius > 0f ? (rest.rotation * mouth.way).normalized : Vector3.back;
+                spots.Add((rest.MultiplyPoint3x4(mouth.at) + way * .03f, way, mouth.radius > 0f ? Mathf.Clamp(mouth.radius / OrdinaryPipe, .7f, 1.6f) : 1f));
+            }
             if (spots.Count == 0)
                 foreach (var location in locations)
-                    spots.Add(found ? new Vector3(Mathf.Lerp(min.x, max.x, location.x), Mathf.Lerp(min.y, max.y, location.y),
-                        Mathf.Lerp(min.z, max.z, location.z) - (location.z == 0f ? .03f : 0f)) : new Vector3(0f, .6f, -1.85f));
-            foreach (var p in spots)
+                    spots.Add((found ? new Vector3(Mathf.Lerp(min.x, max.x, location.x), Mathf.Lerp(min.y, max.y, location.y),
+                        Mathf.Lerp(min.z, max.z, location.z) - (location.z == 0f ? .03f : 0f)) : new Vector3(0f, .6f, -1.85f), Vector3.back, 1f));
+            foreach (var (p, way, pipeSize) in spots)
             {
-                var fx = new ExhaustFx();
+                var fx = new ExhaustFx { size = pipeSize };
                 fx.flame = CreateSystem("BoostFlame", glowMaterial, transform, p);
                 ConfigureFlame(fx.flame);
                 if (FxLibrary.Dress(fx.flame, FxKind.Fire, .25f) && NitroReady())
@@ -938,7 +960,16 @@ namespace CarParty.Fx
                 fx.idle = CreateSystem("IdleExhaust", smokeMaterial, transform, p);
                 ConfigureIdleExhaust(fx.idle);
                 fx.at = toBody.MultiplyPoint3x4(p);
-                fx.facing = turn * fx.flame.transform.localRotation;
+                fx.facing = turn * Quaternion.LookRotation(way, Mathf.Abs(way.y) > .9f ? Vector3.forward : Vector3.up);
+                foreach (var system in new[] { fx.flame, fx.core, fx.idle, fx.sparks, fx.glow })
+                {
+                    if (!system) continue;
+                    var main = system.main;
+                    main.scalingMode = ParticleSystemScalingMode.Local;
+                    system.transform.localScale = Vector3.one * pipeSize;
+                    var emission = system.emission;
+                    emission.rateOverTimeMultiplier *= Share(spots.Count);
+                }
                 exhausts.Add(fx);
             }
         }

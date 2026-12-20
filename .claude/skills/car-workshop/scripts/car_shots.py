@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pictures of library cars in the game's own shaders, taken by the open Unity editor (MCP for Unity must be running).
 
-  python3 car_shots.py <out folder> <model> [<model> ...] [--dent] [--port <n>] [--dark] [--close] [--flat]
+  python3 car_shots.py <out folder> <model> [<model> ...] [--dent] [--port <n>] [--dark] [--close] [--flat] [--mouths]
                          [--cam <angle>,<height>,<distance>[,<lens>]] [--batch <Unity executable>]
 
 <model> is the FBX's name (s13-coupe, porsche-911), with parts as the garage fits them: s13-coupe+bonnet-vented+exhaust-twin. Every lamp is lit, the sky rim is on. Works in a preview scene: the open
@@ -9,6 +9,7 @@ scene is not touched. --dent recomputes the normals the way a hit does. --dark l
 --flat: front, side, rear and top without any perspective, 1 m = 159 pixels, to lay over a measured drawing.
 --cam: one picture from where a photo was taken, to hold beside it: angle round the car in degrees (0 its nose, 90 its left side, 180 its tail,
 -90 its right), the camera's height and its distance from the car's middle in metres, the lens as on a 35 mm camera (default 50).
+--mouths: an orange rod out of every exhaust mouth the game knows, as wide and the way the flame goes.
 --close: details instead of the whole car (intake, face, lamp, stop, wheel, rear). --batch: with the project closed, starts Unity by
 itself, brings the car library up to date first and takes the pictures (about a minute).
 Writes <model>_<view>.png (960x540, MSAA 4x) and <model>_<view>_small.png (480x270, no anti-aliasing, as a far car looks).
@@ -107,7 +108,7 @@ def main():
         fov = math.degrees(2 * math.atan(36.0 * 9 / 16 / 2 / lens))            # the picture is 16:9, as wide as the film
         cams = ('ortho = false; names = new[] { "cam%d" }; from = new[] { new Vector3(%.4ff, %.4ff, %.4ff) }; at = new[] { new Vector3(0, .6f, 0) }; '
                 "fov = new[] { %.4ff };" % (round(angle), -math.sin(a) * distance, height, math.cos(a) * distance, fov))
-    dent, dark, close = "--dent" in args, "--dark" in args, "--close" in args
+    dent, dark, close, mouths = ("--" + w in args for w in ("dent", "dark", "close", "mouths"))
     args = [a for a in args if not a.startswith("--")]
     if len(args) < 2:
         sys.exit(__doc__)
@@ -115,7 +116,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     code = open(os.path.join(HERE, "car_shots.cs"), encoding="utf-8").read()
     code = (code.replace("@OUT@", out).replace("@CARS@", ",".join(args[1:]))
-            .replace("@CAMS@", cams).replace("@DENT@", str(dent).lower()).replace("@DARK@", str(dark).lower()).replace("@CLOSE@", str(close).lower()))
+            .replace("@CAMS@", cams).replace("@DENT@", str(dent).lower()).replace("@DARK@", str(dark).lower()).replace("@CLOSE@", str(close).lower()).replace("@MOUTHS@", str(mouths).lower()))
     if unity:
         batch(code, unity)
         print("pictures in", out)

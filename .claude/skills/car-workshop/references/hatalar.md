@@ -8,9 +8,14 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Önizlemede ekose desen | Aynı UV, boya gölgelendiricisinde hasar maskesi sanılıyor | Aynı çözüm |
 | Fren / sinyal yanınca üçgen üçgen | Yanan kabuk camdan farklı bölünmüş, cam deliyor | Kabuğu camla aynı ağdan üret (`glow()` + aynı `NET`) |
 | Modelde var, yanmayan lamba | `LampRig`'de karşılığı yok | Kabuk ekle; yan sinyal `TurnSide_L/R`, ön sinyale katma |
+| Cam köşesi eksik, direk kenarında camsız üçgen | Cam sabit aralıklı dik şeritlerle bölünmüş; şerit eğik kenarı kestirmeden geçiyor | `ladder(..., exact=True)`: dış çizginin her noktasında şerit biter (`skin.window` açık gelir) |
+| Alev ya da duman borunun yanından, eski yerden çıkıyor | Parçada `ExhaustMouth` işareti yok ya da eksik | `cp.exhaust_mouth` / `pipes()`; `--mouths` ile bak |
 | Petek düz siyah leke gibi | Delikler boyalı, arkada derinlik yok | `LampMesh` ile del, arkasına koyu boşluk ve radyatör koy |
 | Delikli malzeme Unity'de dolu görünüyor | FBX, `RealCarPostprocessor` derlenmeden önce içe alınmış | FBX'i yeniden içe al (Reimport) |
 | Derz ve fitil kesik kesik | 4 mm derz, 10 mm fitil bir pikselden ince | 7 mm derz, 15 mm fitil. Uzakta kalan kırıklık MSAA kapalıysa her arabada olur |
+| Yansıma tekerlerin üstünde dalgalanıyor | Yuvanın üstündeki satırlar ayrı bir eğriyle kurulmuş | Yuvanın kenarından başlayıp komşu kesitin eğrisinden örnekle (porsche_992_shell.py `ring`) |
+| İki ince şerit birbirinin içinden çıkıyor | Farklı bölünmüş ağlar kavisli yüzeyde 1-2 mm ayrılır | Aralarına en az 3 mm seviye farkı ver |
+| Far camında ışıkların hayaleti | Dokuya çizilmiş halka, önündeki geometriyle açı değişince kayıyor | Işık kaynağını yalnız geometri yap, dokuda bırakma |
 | Derzden gökyüzü görünüyor | İki açıklık yan yana, aralarında gövde yok (kapı camı / arka cam) | Arkasına koyu, kapalı oluk |
 | Lamba köşesinde, fitil boyunca delik | Yuvarlak köşeyi az şerit kesiyor; arkası boş | Köşeye fazladan şerit, arkaya `LampDark` taban |
 | Teker yuvası ya da derz açık gri | `Car Trim` gökyüzü parlaması (rim) yandan bakılan yüzeyi ağartıyor | `LampDark` malzemesi. Normalleri çevirmek çözmez, başka açıdan ağartır |
@@ -26,6 +31,8 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Kaput küçük görünüyor | Far üstündeki bant gövdede kalmış | Kaput ızgara ve farın üstüne kadar iner, yan derz farın üst kenarına tek çizgide gider |
 
 ## Betik tuzakları
+- FBX dışa aktarma mesh'in eksenini çevirir, altındaki **boş nesneninkini çevirmez**: işaret Unity'de bambaşka yere düşer. `export_realcar.py` ve
+  `cartuning.export` bunu telafi eder; FBX'i başka yoldan çıkarıyorsan sen de et. Yeni bir işaret türünün yerini Unity'de mutlaka ölç.
 - Bir dosyayı betikle düzeltirken her değişikliğin gerçekten uygulandığını denetle (`assert count == 1`); komut zincirini hata olunca **durdur**.
   Yoksa eski modelin karesine bakıp yanlış sonuca varırsın.
 - `cp.finish()` mesh'leri yeniden kurar; özel normaller **en son** verilir (`cargrid.finish` sırayı tutar).

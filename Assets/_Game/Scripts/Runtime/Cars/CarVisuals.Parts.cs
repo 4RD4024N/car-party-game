@@ -11,8 +11,40 @@ namespace CarParty.Cars
         [SerializeField] string parts = "";
 
         const string PartBodyNode = "body";
-        /// <summary>Name start of a part's empty at an exhaust mouth: the flame and smoke go there.</summary>
+        /// <summary>Name start of the empties at a model's or a part's exhaust mouths, ExhaustMouth1, 2...: flame, smoke and bangs go
+        /// there. ExhaustMouth1_aim stands the pipe's radius further out the way its gas leaves.</summary>
         public const string ExhaustMouthName = "ExhaustMouth";
+        public const string ExhaustAimSuffix = "_aim";
+
+        /// <summary>One exhaust mouth in the space it was asked for in: its middle, the way the gas leaves, its radius (both zero without
+        /// an _aim).</summary>
+        public struct ExhaustMouth
+        {
+            public Vector3 at, way;
+            public float radius;
+        }
+
+        /// <summary>The exhaust mouths marked under root (a fitted body, a model, a part), in root's space; none on an unmarked car.</summary>
+        public static List<ExhaustMouth> ExhaustMouths(Transform root)
+        {
+            var mouths = new List<ExhaustMouth>();
+            var marks = root.GetComponentsInChildren<Transform>(true);
+            foreach (var mark in marks)
+            {
+                if (!mark.name.StartsWith(ExhaustMouthName) || mark.name.EndsWith(ExhaustAimSuffix)) continue;
+                var mouth = new ExhaustMouth { at = root.InverseTransformPoint(mark.position) };
+                foreach (var aim in marks)
+                {
+                    if (aim.name != mark.name + ExhaustAimSuffix) continue;
+                    Vector3 reach = root.InverseTransformPoint(aim.position) - mouth.at;
+                    if (reach.sqrMagnitude < 1e-6f) continue;
+                    mouth.radius = reach.magnitude;
+                    mouth.way = reach / mouth.radius;
+                }
+                mouths.Add(mouth);
+            }
+            return mouths;
+        }
 
         public CarParts Parts => new(parts);
 
@@ -65,6 +97,10 @@ namespace CarParty.Cars
                     if (materials[i] && own.TryGetValue(NameOf(materials[i]), out var car)) materials[i] = car;
                 r.sharedMaterials = materials;
             }
+            // its pipes end where it says: every mouth of the pipes it takes the place of goes, however many there were
+            if (ExhaustMouths(made).Count > 0)
+                foreach (var t in body.GetComponentsInChildren<Transform>(true))
+                    if (t.name.StartsWith(ExhaustMouthName) && !t.IsChildOf(made)) Discard(t);
             var holders = new List<Transform>();
             foreach (Transform holder in made) holders.Add(holder);
             foreach (var holder in holders)
