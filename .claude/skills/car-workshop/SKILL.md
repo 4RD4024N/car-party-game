@@ -81,6 +81,10 @@ Kurallar:
   hat). Silüet tutsa bile düz geçilen yüz kaba durur. Kesiti tam yan ve çapraz fotoğraftaki ışık bantlarından çıkar, gerekirse satır ekle.
 - Bombeyi **sayıyla** denetle: kaput, tavan, kapı ve bagajda ortanın iki kenarı birleştiren düz çizgiden ne kadar yükseldiğini yazdır, çizimdeki
   kesitle karşılaştır.
+- **Zebra ile bak**, gölgeli kare bombeyi saklar: `blender -b <araba>.blend --python .claude/skills/car-workshop/scripts/zebra.py -- <çıktı>`.
+  Çizgi düzgün akmalı; şişen, ada olan ya da derzde sıçrayan çizgi bombe, çukur ya da kırıktır. Kaput, tavan, yan ve arka, hepsi.
+- Bir yüzeyin kesiti boyunca kubbeden çanağa dönmesin: kenar yüksekliği ve eğimi tek kuraldan gelsin, kalan dalgayı `cargrid.fair` alsın
+  (`axes=(2,)` yalnız yüksekliği oynatır, derzler yerinde kalır).
 - Üstten görünüşte panel eğrileri **tek yönde** dönmeli; gövde hattından içeri pay vererek kurulan paneli ayrıca sayıyla denetle. 5 mm'lik
   bir çukur bile parlak boyada göçük gibi okunur.
 - Cam, far ve derzler tablolardan izler; ama iç parçalar (motor bölmesi, radyatör, bagaj kutusu, koltuk, ayna, egzoz) `gen_<ad>.py`'de
@@ -164,7 +168,22 @@ yerden bakar (açı, yükseklik, uzaklık, mercek), `--mouths` egzoz ağızları
 kapalıyken kendi açar. Yanına var olan bir arabayı da koy (ör. `porsche-911`), kıyasla.
 MCP yoksa: Unity'de `Car Party → Cars → Check Models` ve belgedeki `RenderCarLibrarySheet` komutu.
 
+**Önce: aslına benziyor mu?** (atlanmaz; yeni arabada, tamponda, büyük düzeltmede). Teknik liste temizken de araba kaba ya da yabancı durabilir.
+1. Gerçek arabadan **beş bölgenin** yakın fotoğrafını aç: burun ve tampon, far çevresi, yan ve çamurluklar, arka, tavan ve camlar. Uzun mercekli olsun.
+2. Modelden **aynı açı, yükseklik ve uzaklıktan** kare al (`--cam`; hızlı bakış için Blender). Fotoğraftakine yakın renkte, tercihen gümüş:
+   yansıma bandı yüzeyin kesitini gösterir.
+3. Her bölge için farkı **yaz**: nerede düz, nerede yuvarlak, omuz nerede, kenar eğik mi dik mi, yansıma bandı nereden geçiyor, neyin boyu ya da
+   kalınlığı farklı. "Benziyor" bir cevap değildir; fark yoksa neye bakıp öyle dediğini yaz.
+4. En çok göze batandan başla, düzelt, aynı kareyi yeniden al. Büyük fark kalmayınca dur; kalanı kullanıcıya söyle.
+5. Kullanıcıya fotoğrafla değil **öncesi ve sonrasıyla** göster, neyi bilerek farklı bıraktığını ekle (oyun bütçesi, marka, eşit teker).
+
+En çok kaçanlar: köşenin de orta gibi yuvarlanması (gerçekte çoğu zaman dikleşir), düz yüzün balon olması, yüzdeki omuz ve oluğun atlanması,
+dikdörtgen bırakılan eğik ağızlar.
+
+**Sonra zebra:** benzeyen yüzey pürüzsüz de olmalı (`scripts/zebra.py`, 2. bölüm).
+
 Bakılacaklar:
+- [ ] Beş bölge fotoğrafla yan yana kondu, farklar yazıldı, büyük olanlar giderildi
 - [ ] Arkadan yüksek, önden çapraz, yandan, arkadan çapraz: lambalarda delik, üçgen, taşma yok; yan sinyal dahil hepsi yanıyor
 - [ ] **Fotoğrafın yanında** (`--cam`, çekildiği açı, yükseklik ve uzaklıkla; `--dark` ile sönük hâli de):
   - Tavan: tam yandan ve önden bombesi gerçeği kadar; kubbe gibi değil, çökük de değil. En yüksek yeri aynı noktada
@@ -173,6 +192,7 @@ Bakılacaklar:
   - Kaput, kapı, bagaj: yüzeyler fotoğraftakinden bombeli değil; fark varsa önce fotoğrafın perspektifinden şüphelen
 - [ ] Camların her köşesi dolu: kapı camının ve arka yan camın direk kenarı, arka camın dört köşesi (`--close` yetmezse Blender'da yakın plan)
 - [ ] Egzoz: `--mouths` ile her ağızdan bir turuncu çubuk çıkıyor, borunun içinden ve gazın gittiği yöne; stok ve her egzoz parçasıyla
+- [ ] Zebra karelerinde kaput, çamurluk, tavan, kapı ve arkada ada, şişme, sıçrama yok
 - [ ] Derzler kesintisiz ve koyu; hiçbir aralıktan arka plan görünmüyor; teker yuvası koyu
 - [ ] `--dent` karesinde gövde pürüzsüz
 - [ ] Panel eğrilerinde çukur yok; düz olması gereken çizgiler kamera yukarıdayken de düz okunuyor

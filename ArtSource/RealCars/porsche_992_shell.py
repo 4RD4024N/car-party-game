@@ -13,7 +13,7 @@ Every height on the car's middle line comes from one curve, SIL (the side view's
 """
 import math
 from mathutils import Vector
-from cargrid import Mono, Outline, Spline, lerp, sm
+from cargrid import Mono, Outline, Spline, fair, lerp, sm
 
 AXF, AXR = -1.2295, 1.2205
 WR = 0.345                      # tyre radius (the real car's 335 / 357: the game wants four alike)
@@ -98,8 +98,8 @@ ROWA = {
     "li": [-.012, -.012, -.010, -.004, .010, .022, .026, .028, .028, .028, .032, .030, .028, .026, .028, .030, .036, .042, .045, .046],
     "ml": [.020, .020, .020, .020, .022, .022, .023, .024, .024, .024, .028, .025, .023, .021, .022, .026, .038, .044, .046, .046],
     "mt": [.003, .003, .003, .003, .003, .005, .009, .011, .012, .012, .012, .010, .009, .008, .008, .010, .020, .026, .028, .028],
-    "bt": [.078, .078, .080, .082, .076, .050, .012, .004, .003, .003, .002, .002, .001, .001, .003, .010, .020, .030, .040, .043],
-    "lt": [.078, .078, .080, .125, .110, .074, .004, .000, .000, .000, .000, .000, .000, .000, .010, .036, .068, .078, .092, .098],
+    "bt": [.078, .078, .080, .080, .064, .034, .008, .004, .003, .003, .002, .002, .001, .001, .003, .010, .020, .030, .040, .043],
+    "lt": [.078, .078, .080, .122, .096, .056, .003, .000, .000, .000, .000, .000, .000, .000, .010, .036, .068, .078, .092, .098],
 }
 ROWK = ["lo", "li", "ml", "mt", "bt", "lt"]
 SUB = [1, 1, 4, 7, 3]
@@ -184,7 +184,7 @@ _ez = Mono([(-2.100, .556), (-1.996, .600), (-1.893, .655), (-1.790, .704), (-1.
             (-1.053, .852), (-.944, .858), (-.835, .861), (-.722, .862), (-.655, .863), (-.540, .864), (-.300, .874), (0, .886), (.300, .896), (.600, .907), (.860, .921), (1.05, .941),
             (1.250, .988), (1.430, .955), (1.590, .922), (1.740, .886), (1.885, .836)])
 # its slope where it arrives, height over the way out of the car (the wing swells outside the bonnet, the pillar falls to the hip)
-_em = Mono([(-2.100, -.40), (-1.975, -.30), (-1.800, -.10), (-1.640, .26), (-1.470, .34), (-1.230, .16), (-.980, .03), (-.722, -.12), (-.655, -.25), (-.300, -.42), (.300, -.42), (.860, -.40),
+_em = Mono([(-2.100, -.20), (-1.975, -.16), (-1.800, -.02), (-1.640, .13), (-1.470, .16), (-1.230, .09), (-.980, .00), (-.722, -.14), (-.655, -.25), (-.300, -.42), (.300, -.42), (.860, -.40),
             (1.05, -.46), (1.250, -.78), (1.430, -.52), (1.590, -.40), (1.885, -.36)])
 # the roof's edge over the side windows: x, z
 _rx = Mono([(-.655, .735), (-.508, .722), (-.400, .692), (-.292, .664), (-.183, .640), (-.074, .619), (.037, .605), (.149, .596), (.261, .590), (.373, .587), (.600, .586), (.820, .592),
@@ -252,8 +252,31 @@ def lip(x, y, z):
 # how steeply the skin leaves the row "lt" (degrees from level), and the handles of the curve up to the last row
 RISE = Mono([(_colpos[CI[k]], v) for k, v in (("F3", 36), ("F4", 36), ("F5", 39), ("F6", 49), ("A0", 76), ("AX", 90), ("DF", 90), ("B0", 90), ("BX", 88), ("B1", 86), ("LP", 78), ("LG", 66), ("RC", 45))])
 HAND = {k: Mono([(_colpos[CI[c]], v) for c, v in t]) for k, t in (
-    ("p", (("F3", .33), ("F6", .36), ("A0", .34), ("AX", .32), ("A1", .34), ("DF", .40), ("DR", .40), ("B0", .36), ("BX", .30), ("B1", .30), ("LP", .25), ("LG", .30), ("RC", .33))),
+    ("p", (("F3", .33), ("F6", .50), ("A0", .46), ("AX", .34), ("A1", .34), ("DF", .40), ("DR", .40), ("B0", .36), ("BX", .30), ("B1", .30), ("LP", .25), ("LG", .30), ("RC", .33))),
     ("e", (("F3", .33), ("F6", .36), ("A0", .42), ("AX", .42), ("A1", .42), ("DF", .40), ("DR", .42), ("B0", .48), ("BX", .40), ("B1", .50), ("LP", .50), ("LG", .40), ("RC", .33))))}
+
+
+def fair_nose(G):
+    """The bumper's face over the side openings and round the corner under the lamps, without the ridge two roundings leave where they meet.
+    The openings' edge and the wheel's side stay."""
+    r0, r1, rb, c1 = RI["mt"], RI["lt"], RI["bt"], CI["A0"]
+    up = lambda c: rb if c <= NX else r1
+    across = [[G[r][c] for r in range(r0 - 2, up(c) + 1)] for c in range(c1 + 1)]
+    along = [[G[r][c] for c in range(0 if r <= rb else NX + 1, c1 + 1)] for r in range(r0, r1 + 1)]
+    stay = [G[r][c] for c in range(c1 + 1) for r in (r0 - 2, r0 - 1, r0)] + [G[r][c] for r in range(r0, r1 + 1) for c in (c1 - 1, c1)]
+    far = fair(across + along, stay, .010)
+    for r in range(r0, rb + 1):
+        G[r][0].x = 0.0
+    # over the openings the face is a narrow shoulder and then nearly a plane up to the gap, not one round: drawn toward the straight way
+    for c in range(CI["F6"]):
+        w = .55 * (1 - sm((c - CI["F4"]) / (CI["F6"] - CI["F4"])))
+        a, b = G[r0][c].copy(), G[rb][c].copy()
+        way = [0.0]
+        for r in range(r0, rb):
+            way.append(way[-1] + (G[r + 1][c] - G[r][c]).length)
+        for k in range(1, rb - r0):
+            G[r0 + k][c] = G[r0 + k][c].lerp(a.lerp(b, way[k] / way[-1]), w)
+    return far
 
 
 def ring():
@@ -275,9 +298,11 @@ def ring():
             x, y, nx, ny = outline(s)
             o = lip(x, y, z) - a
             G[r][c] = Vector((x + nx * o, y + ny * o, z))
-        if c <= NX:                                              # the nose: the bonnet stands on the bumper
-            for r in range(rb + 1, NR):
-                G[r][c] = G[rb][c].copy()
+    soft = fair_nose(G)
+    print("FAIR front bumper moved up to %.1f mm" % (soft * 1000))
+    for c in range(NX + 1):                                      # the nose: the bonnet stands on the bumper
+        for r in range(rb + 1, NR):
+            G[r][c] = G[rb][c].copy()
     for c in range(NC):
         P = G[rl][c]
         if c <= NX:
@@ -305,7 +330,10 @@ def ring():
         w = out_.length
         u = out_ / w if w > 1e-6 else Vector((1, 0, 0))
         a = math.radians(RISE(_colpos[c]))
-        P1 = P + (-u * math.cos(a) + Vector((0, 0, math.sin(a)))) * (L * HAND["p"](_colpos[c]))
+        way = -u * math.cos(a) + Vector((0, 0, math.sin(a)))
+        if c < CI["A0"]:                                         # before the wheel: on the way the bumper's face comes up
+            way = way.lerp((P - G[rl - 1][c]).normalized(), .6).normalized()
+        P1 = P + way * (L * HAND["p"](_colpos[c]))
         E1 = E + (u + Vector((0, 0, m))) * (w * HAND["e"](_colpos[c]))
         for j in range(1, NUP + 1):
             t = j / NUP
@@ -369,6 +397,45 @@ SWEEP = 5.0                                                     # how late the l
 CROWN = Mono([(-.655, 2.3), (-.30, 2.5), (.02, 3.5), (.60, 4.0), (.90, 3.7), (1.25, 3.2), (1.43, 2.8), (1.60, 2.4), (1.885, 2.3)])      # how flat a row is across the middle
 
 
+def bonnet(x, y, N0):
+    """The bonnet's height: one field over the plan, so every place is drawn the same way however the rows are bowed. Across the car a
+    curve from the side view's outline to the bonnet's edge at the same y, arriving there with the wing's slope."""
+    if y < N0.y:                                                 # ahead of the front corners the edge is the bumper's
+        e, m, zx = N0.x, _em(N0.y), N0.z - .010 * (N0.y - y) / .06
+    else:
+        e, m, zx = _ex(y), _em(y), _ez(y) + (N0.z - _ez(N0.y)) * (1 - sm((y - N0.y) / .10))
+    t = min(1.0, x / e)
+    zc = _HOOD(y) if y < -1.028 else _HOOD(-1.028) + (y + 1.028) * .150
+    d = zx - zc
+    B = (m * e - 2 * d) / 2
+    return zc + (d - B) * t * t + B * t ** 4
+
+
+def crease(T):
+    """The bonnet's two soft creases, put on the faired surface: the middle stands a little proud between them."""
+    for c in JS[1:CI["HR"] - NX + 1]:
+        k = (c - NX) / (CI["HR"] - NX)
+        h = .0050 * sm((k - .12) / .45)
+        for i in range(NX + 1):
+            T[c - NX][i].z += h * (1 - .30 * (i / CREASE) ** 2 if i <= CREASE else .70 * max(0.0, 1 - (i - CREASE) / 4) ** 2)
+
+
+def faired(G, T):
+    """The bonnet and the front wings as one surface without ripples (G is changed too). Ends, the wing's foot and the bumper's edge stay."""
+    last, lo = NR - 1, RI["lt"]
+    cs = list(range(NX + 1, CI["HR"] + 1))
+    for c in cs:
+        T[c - NX][NX] = G[last][c]                               # one point for both patches
+    across = [[T[c - NX][i] for i in range(NX + 1)] + [G[r][c] for r in range(last - 1, lo - 1, -1)] for c in cs]
+    along = [[T[0][i]] + [T[c - NX][i] for c in cs] for i in range(NX + 1)]
+    along += [[G[r][c] for c in cs + list(range(CI["HR"] + 1, CI["GS"] + 1))] for r in range(lo, last)]
+    stay = list(T[0]) + list(T[CI["HR"] - NX]) + [G[r][c] for c in cs for r in (lo, lo + 1)] + [G[r][c] for r in range(lo, last) for c in range(CI["HR"], CI["GS"] + 1)]
+    return fair(across + along, stay, FAIR, (2,))
+
+
+FAIR = .005
+
+
 def top(G):
     """TOP[j][i]: j over JS (the ring's side columns), i from the middle out."""
     last = NR - 1
@@ -388,13 +455,7 @@ def top(G):
                 t = col_t(i, E.y)
                 yf = G[last][0].y + (N0.y - G[last][0].y) * t ** 2.2
                 y = lerp(yf, -1.028 + .306 * t ** 2.4, k)
-                zc = SIL(lerp(G[last][0].y, -1.028, k))
-                d, s = zc - E.z, -_em(E.y) * E.x * sm(k * 5)
-                B = (s - 2 * d) / 2
-                z = zc - (d - B) * t * t - B * t ** 4
-                h = .007 * sm(k * 2.2)                                                       # the raised middle between the creases
-                z += h * ((i / CREASE) ** 2 * .75 - .5) if i <= CREASE else -h * .2 * max(0, 1 - (i - CREASE) / 3)
-                p = Vector((E.x * t, y, z))
+                p = Vector((E.x * t, y, bonnet(E.x * t, y, N0)))
             elif c <= c_lg:                                                                 # windscreen, roof, rear window, engine grille
                 ye = E.y if c >= c_bx or c == c_wb else top_edge_y(c)
                 X = E if c >= c_bx or c == c_wb else Vector((_rx(ye), ye, _rz(ye)))
@@ -420,6 +481,10 @@ def top(G):
         if c <= c_wb or c >= c_bx:
             row[NX] = E.copy()
         T.append(row)
+    print("FAIR bonnet and wings moved up to %.1f mm" % (faired(G, T) * 1000))
+    for c in range(NX, c_hr + 1):
+        T[c - NX][NX] = G[last][c].copy()
+    crease(T)
     return T
 
 

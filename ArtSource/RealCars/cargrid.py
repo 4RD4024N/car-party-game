@@ -86,6 +86,51 @@ class Mono:
         return ((1 + 2 * s) * (1 - s) ** 2 * y[i] + s * (1 - s) ** 2 * h * m[i] + s * s * (3 - 2 * s) * y[i + 1] + s * s * (s - 1) * h * m[i + 1])
 
 
+def fair(lines, fixed=(), keep=.02, axes=(0, 1, 2)):
+    """Takes the ripples out of a surface given as a net: lines = [[Vector, ...]] run along and across it and share their points (the same
+    objects); the points are moved in place. What is made small is how the curvature changes along the lines (so domes and hollows stay,
+    bumps go), against 'keep' times the way each point is moved; 'fixed': points that stay; axes=(2,) moves heights only,
+    so part lines keep their place in plan. Returns the longest way moved.
+    A line that begins at x 0 is taken to run on mirrored across the car."""
+    ix, P = {}, []
+    for ln in lines:
+        for p in ln:
+            if id(p) not in ix:
+                ix[id(p)] = len(P)
+                P.append(p)
+    n = len(P)
+    stay = {ix[id(p)] for p in fixed if id(p) in ix}
+    A = [np.zeros((n, n)), np.zeros((n, n))]                     # x turns over at the middle, y and z do not
+    for ln in lines:
+        q = [(ix[id(p)], 1, p) for p in ln]
+        if abs(ln[0].x) < 1e-6 and len(ln) > 3 and abs(ln[1].x) > 1e-4:
+            q = [(ix[id(p)], -1, Vector((-p.x, p.y, p.z))) for p in (ln[2], ln[1])] + q
+        s = [0.0]
+        for a, b in zip(q, q[1:]):
+            s.append(s[-1] + (b[2] - a[2]).length)
+        for k in range(len(q) - 3):
+            t = s[k:k + 4]
+            if min(b - a for a, b in zip(t, t[1:])) < 1e-4:
+                continue
+            h = (t[3] - t[0]) / 3
+            c = [6 * h ** 3 / math.prod(t[i] - t[j] for j in range(4) if j != i) for i in range(4)]
+            for m, flip in ((A[0], True), (A[1], False)):
+                for i in range(4):
+                    for j in range(4):
+                        m[q[k + i][0], q[k + j][0]] += c[i] * c[j] * (q[k + i][1] * q[k + j][1] if flip else 1)
+    X = np.array([tuple(p) for p in P])
+    free = [i for i in range(n) if i not in stay]
+    new = X.copy()
+    for d in axes:
+        m = A[0 if d == 0 else 1]
+        r = -m[np.ix_(free, range(n))] @ X[:, d]
+        new[free, d] += np.linalg.solve(m[np.ix_(free, free)] + keep * np.eye(len(free)), r)
+    far = float(np.linalg.norm(new - X, axis=1).max())
+    for p, v in zip(P, new):
+        p.x, p.y, p.z = v
+    return far
+
+
 class Outline:
     """The car seen from above as one curve from the nose's middle round the left side to the tail's: pts (x, y)."""
 

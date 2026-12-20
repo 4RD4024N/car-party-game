@@ -1320,8 +1320,8 @@ MonoBehaviour:
       model: {fileID: 919132149155446097, guid: 2f48713ec12734ee2b481c9bd18dd55d, type: 3}
       without: 
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.007169962}
-    hullSize: {x: 1.8296864, y: 0.7, z: 4.288661}
+    hullCenter: {x: 0, y: 0.65, z: 0.0071697235}
+    hullSize: {x: 1.8296864, y: 0.7, z: 4.2886605}
     wheelAnchors:
     - {x: -0.7899999, y: 0.45, z: 1.2250001}
     - {x: 0.79000014, y: 0.45, z: 1.2249999}

@@ -110,7 +110,7 @@ skin.sharpen([G[LAST][c] for c in range(CI["WB"], CI["BX"])])
 skin.sharpen([T[c - NX][NX] for c in range(CI["WB"], CI["BX"])])
 for c in ("HR", "WB"):
     skin.sharpen(T[CI[c] - NX])
-skin.sharpen([T[j][S.CREASE] for j in range(3, CI["HR"] - NX + 1)])
+skin.sharpen([T[j][S.CREASE] for j in range(7, CI["HR"] - NX + 1)])
 
 
 def in_lamp(f, k):
@@ -285,8 +285,10 @@ def strip(part, r0, c0, c1, lo, hi, lev, mat, n=None, rows=3, tile=None, crown=0
     net = []
     for i in range(n + 1):
         c = lerp(c0, c1, i / n)
-        A, Z_ = pt(r0, c), pt(r0 + 3, c)
-        h = (Z_ - A).length
+        at_ = [0.0]                                              # how far up the skin each of the three rows lies
+        for j in range(3):
+            at_.append(at_[-1] + (pt(r0 + j + 1, c) - pt(r0 + j, c)).length)
+        h = at_[-1]
         a, b = lo(h), hi(h)
         k = 1.0
         if taper[0]:
@@ -299,7 +301,7 @@ def strip(part, r0, c0, c1, lo, hi, lev, mat, n=None, rows=3, tile=None, crown=0
         t_ = (pt(r0, min(c + .5, math.ceil(c1) - .001)) - pt(r0, max(c - .5, 0)))
         row = []
         for j in range(rows + 1):
-            v = max(0.0, min(2.9999, 3 * lerp(a, b, j / rows) / h))
+            v = float(np.interp(lerp(a, b, j / rows), at_, [0, 1, 2, 2.9999]))
             p = pt(r0 + int(v), c, v - int(v))
             up = pt(r0 + int(v) + 1, c) - pt(r0 + int(v), c)
             nn = t_.cross(up).normalized()
@@ -747,12 +749,12 @@ def marker(part, lev, mat, lo, hi, c0, c1, crown=0.0):
 mk = (CI["F6"] - .2, CI["A0"] - .10)
 Q = Part()
 marker(Q, .0012, "LampDark", .005, .046, *mk)
-marker(Q, .0045, "AmberDim", .017, .031, mk[0] + .55, mk[1] - .2, .0015)
+marker(Q, .0070, "AmberDim", .017, .031, mk[0] + .55, mk[1] - .2, .0015)
 Part_ = Part()
 fit.absorb(Part_, Q)
 fit.absorb(Part_, fit.mirror(Part, Q))
 RIGP["TurnSide"] = Part()
-marker(RIGP["TurnSide"], .0075, "LampShell", .017, .031, mk[0] + .55, mk[1] - .2, .0015)
+marker(RIGP["TurnSide"], .0100, "LampShell", .017, .031, mk[0] + .55, mk[1] - .2, .0015)
 Part_.build("body_panel_bumper_front_marker", body)
 
 rig = cp.empty("LampRig", root)

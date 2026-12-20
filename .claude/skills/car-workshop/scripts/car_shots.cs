@@ -27,7 +27,7 @@ foreach (string asked in "@CARS@".Split(',')) { string[] worn = asked.Split('+')
   whole = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Cars/Car.prefab")); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(whole, ps); whole.transform.position = Vector3.zero; whole.transform.rotation = Quaternion.identity;
   var parts = new CarParty.Cars.CarParts(string.Join(",", worn, 1, worn.Length - 1));
   for (int w = 1; w < worn.Length; w++) if (!System.Array.Exists(e.parts, x => x.id == worn[w])) log += "NO PART " + worn[w] + "; ";
-  var look = new CarParty.Cars.CarVisuals.Look { model = index, color = Color.red, rimColor = -1, hat = -1, parts = parts }; whole.GetComponent<CarParty.Cars.CarVisuals>().SetLook(look); car = whole.transform.Find("Body").gameObject; }
+  var look = new CarParty.Cars.CarVisuals.Look { model = index, color = Color.red, rimColor = -1, hat = -1, parts = parts }; whole.GetComponent<CarParty.Cars.CarVisuals>().SetLook(@REF@look); car = whole.transform.Find("Body").gameObject; }
  foreach (var r in car.GetComponentsInChildren<Renderer>(true)) {
   var mf = r.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) continue; verts += mf.sharedMesh.vertexCount; tris += (int)(mf.sharedMesh.triangles.Length / 3);
   if (r.name.StartsWith("body_inner") || r.name.StartsWith("Reverse") || (dark && r.transform.parent && r.transform.parent.name == "LampRig")) { r.enabled = false; continue; }

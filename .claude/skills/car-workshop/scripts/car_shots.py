@@ -116,7 +116,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     code = open(os.path.join(HERE, "car_shots.cs"), encoding="utf-8").read()
     code = (code.replace("@OUT@", out).replace("@CARS@", ",".join(args[1:]))
-            .replace("@CAMS@", cams).replace("@DENT@", str(dent).lower()).replace("@DARK@", str(dark).lower()).replace("@CLOSE@", str(close).lower()).replace("@MOUTHS@", str(mouths).lower()))
+            .replace("@CAMS@", cams).replace("@DENT@", str(dent).lower()).replace("@DARK@", str(dark).lower()).replace("@CLOSE@", str(close).lower()).replace("@MOUTHS@", str(mouths).lower())
+            .replace("@REF@", "" if unity else "ref "))                 # an 'in' parameter: the editor's own C# 6 wants ref, the project's C# 9 does not take it)
     if unity:
         batch(code, unity)
         print("pictures in", out)
