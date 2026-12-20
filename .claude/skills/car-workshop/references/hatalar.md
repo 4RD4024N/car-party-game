@@ -16,11 +16,12 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Teker yuvası ya da derz açık gri | `Car Trim` gökyüzü parlaması (rim) yandan bakılan yüzeyi ağartıyor | `LampDark` malzemesi. Normalleri çevirmek çözmez, başka açıdan ağartır |
 | Stop içe göçük | Panel eğrisi 5-8 mm çukur | Üstten görünüşte y(x)'i yazdır, tek yönde dönen eğri ver |
 | Stop köşede yamuk | Lamba köşeyi 17 cm dönüyor, yukarıdan kıvrık okunuyor | Dönüşü 8-10 cm'de bitir |
+| Kaput, kapı ya da tampon şişkin, oyuncak gibi | Yakından ya da geniş açıyla çekilmiş fotoğrafın perspektifi modele taşınmış | Ölçüyü ve bombeyi çizimden al, uzun mercekli fotoğrafla doğrula; `--flat` karesini çizimin üstüne koy |
 | Tavan kubbe gibi | Gözle çizilmiş tavan kenarı | Çizimle üst üste koy, tavan kenarını yükselt, tavanı düzleştir |
 | Yansıma derzde kırılıyor | Panel kendi normalini kullanıyor | Normalleri bütün kabuktan al |
 | Topoloji karışık, yansıma dalgalı | Bitmiş modele sonradan derz / yama | Izgarayı baştan o çizgiyle kur |
-| Aero tampon dimdik, kutu gibi duruyor | Stok derz sınır kabul edilmiş; alt kısım çamurluğu örtüp teker yuvasına uzanmıyor, alt kenar dışa açılmıyor | modifiye.md "Tamponlar": `aero()` + `over_wing()` |
-| Arka tamponun altı diş diş | Egzoz için alt kenardan çentik kesilmiş | Alt kenarı düz bırak, egzoza yuvarlak köşeli pencere aç |
+| Tampon gerçeğine benzemiyor, kutu gibi duruyor | Resim okunmadan stok derz sınır kabul edilmiş; parçanın nerede bittiğine ve kesitine bakılmamış | modifiye.md "resmi oku" listesini yaz; gerçeği tekere uzanıyorsa `aero()` + `over_wing()` |
+| Arka tamponun altı diş diş | Resimde olmadığı hâlde egzoz için alt kenardan çentik kesilmiş | Resimdeki gibi yap; alt kenar düzse egzoza yuvarlak köşeli pencere aç |
 | Kopunca iç parçalar havada | Demir ve radyatör gövdeye bağlı değil | Şasi ucu, braket, travers ekle |
 | Kaput küçük görünüyor | Far üstündeki bant gövdede kalmış | Kaput ızgara ve farın üstüne kadar iner, yan derz farın üst kenarına tek çizgide gider |
 

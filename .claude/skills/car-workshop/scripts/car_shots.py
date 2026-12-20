@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Pictures of library cars in the game's own shaders, taken by the open Unity editor (MCP for Unity must be running).
 
-  python3 car_shots.py <out folder> <model> [<model> ...] [--dent] [--port <n>] [--dark] [--close] [--batch <Unity executable>]
+  python3 car_shots.py <out folder> <model> [<model> ...] [--dent] [--port <n>] [--dark] [--close] [--flat]
+                         [--cam <angle>,<height>,<distance>[,<lens>]] [--batch <Unity executable>]
 
 <model> is the FBX's name (s13-coupe, porsche-911), with parts as the garage fits them: s13-coupe+bonnet-vented+exhaust-twin. Every lamp is lit, the sky rim is on. Works in a preview scene: the open
 scene is not touched. --dent recomputes the normals the way a hit does. --dark leaves the lamps off.
+--flat: front, side, rear and top without any perspective, 1 m = 159 pixels, to lay over a measured drawing.
+--cam: one picture from where a photo was taken, to hold beside it: angle round the car in degrees (0 its nose, 90 its left side, 180 its tail,
+-90 its right), the camera's height and its distance from the car's middle in metres, the lens as on a 35 mm camera (default 50).
 --close: details instead of the whole car (intake, face, lamp, stop, wheel, rear). --batch: with the project closed, starts Unity by
 itself, brings the car library up to date first and takes the pictures (about a minute).
 Writes <model>_<view>.png (960x540, MSAA 4x) and <model>_<view>_small.png (480x270, no anti-aliasing, as a far car looks).
 """
-import glob, json, os, socket, struct, subprocess, sys
+import glob, json, math, os, socket, struct, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -85,6 +89,24 @@ def main():
         i = args.index("--batch")
         unity = args[i + 1]
         del args[i:i + 2]
+    cams = ""
+    if "--flat" in args:
+        cams = ("ortho = true; names = new[] { \"flat_front\", \"flat_side\", \"flat_rear\", \"flat_top\" }; "
+                "from = new[] { new Vector3(0, .7f, 10), new Vector3(-10, .7f, 0), new Vector3(0, .7f, -10), new Vector3(0, 10, 0) }; "
+                "at = new[] { new Vector3(0, .7f, 0), new Vector3(0, .7f, 0), new Vector3(0, .7f, 0), Vector3.zero }; fov = new[] { 30f, 30f, 30f, 30f };")
+    if "--cam" in args:
+        i = args.index("--cam")
+        try:
+            n = [float(v) for v in args[i + 1].split(",")]
+            angle, height, distance = n[:3]
+        except (IndexError, ValueError):
+            sys.exit("--cam <angle>,<height>,<distance>[,<lens>]   e.g. --cam 35,1.5,6,50")
+        del args[i:i + 2]
+        lens = n[3] if len(n) > 3 else 50.0
+        a = math.radians(angle)
+        fov = math.degrees(2 * math.atan(36.0 * 9 / 16 / 2 / lens))            # the picture is 16:9, as wide as the film
+        cams = ('ortho = false; names = new[] { "cam%d" }; from = new[] { new Vector3(%.4ff, %.4ff, %.4ff) }; at = new[] { new Vector3(0, .6f, 0) }; '
+                "fov = new[] { %.4ff };" % (round(angle), -math.sin(a) * distance, height, math.cos(a) * distance, fov))
     dent, dark, close = "--dent" in args, "--dark" in args, "--close" in args
     args = [a for a in args if not a.startswith("--")]
     if len(args) < 2:
@@ -93,7 +115,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     code = open(os.path.join(HERE, "car_shots.cs"), encoding="utf-8").read()
     code = (code.replace("@OUT@", out).replace("@CARS@", ",".join(args[1:]))
-            .replace("@DENT@", str(dent).lower()).replace("@DARK@", str(dark).lower()).replace("@CLOSE@", str(close).lower()))
+            .replace("@CAMS@", cams).replace("@DENT@", str(dent).lower()).replace("@DARK@", str(dark).lower()).replace("@CLOSE@", str(close).lower()))
     if unity:
         batch(code, unity)
         print("pictures in", out)

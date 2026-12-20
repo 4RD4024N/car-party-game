@@ -50,6 +50,15 @@ Dört görünüşlü ölçülü çizim bul, fabrika ölçülerini yaz (uzunluk, 
 fotoğrafla derz yerlerini doğrula. Emin olmadığın bir ayrıntıyı uydurma, fotoğrafta bak. Yaz: kaç kapı, kaç yan cam, farlar ve stoplar
 kaç birim, hangi derz nerede başlayıp bitiyor, o arabayı uzaktan tanıtan üç şey ne.
 
+**Fotoğraf perspektifi yanıltır.** Yakından ya da geniş açıyla (telefon) çekilmiş fotoğrafta düz çizgi kavisli, düz yüzey bombeli, burun
+büyük, uzaktaki teker ve tavan küçük çıkar. Modele bu bombe taşınmasın:
+- **Ölçü ve eğrilik yalnız ölçülü çizimden** alınır. Fotoğraf neyin nerede olduğunu, derzleri ve ayrıntıyı gösterir; oranı ve bombeyi değil.
+- Fotoğrafa önce şunu sor: yakından mı çekilmiş? Ön teker arkadakinden belirgin büyükse, kenardaki direk ya da ufuk eğriyse evet. Öyleyse
+  uzaktan, uzun mercekle (70 mm ve üstü) çekilmiş başka bir fotoğraf bul.
+- Bir yüzey bombeli görünüyorsa **en az iki farklı açıdan** doğrula ve çizimde kesitine bak. Parlak boyadaki yansıma ve gölge de düz yüzeyi
+  kavisli gösterir. Kanıt yoksa az bombeli yap: gerçek araba panelleri neredeyse düzdür, fazlası oyuncak gibi durur.
+- Çizim de perspektifli ya da kaymış olabilir: dört görünüşte uzunluk, yükseklik ve teker yerleri birbirini ve fabrika ölçüsünü tutmalı.
+
 ### 2. Başlat ve ölçüleri gir (`<ad>_shell.py`)
 ```
 python3 ArtSource/RealCars/new_car.py <ad>
@@ -61,11 +70,14 @@ adımda üret ve çizimin üstüne koyup karşılaştır**:
 3. Sütunlar (`COLS`): **arabanın kendi parça çizgileri**. Dört kapılıda ikinci kapının sütunları eklenir, az parçalı burunda far sütunu
    çıkar; `CI` adları `gen_<ad>.py`'de bölgeleri belirler
 4. Satırlar (`ROWZ` yükseklik, `ROWA` içeri pay): etek, tampon, şerit, far altı, far üstü
-5. Kaput, tavan, bagaj yükseklikleri ve tavan kenarı. Tavan ve cam eğrisi gözle tutmaz, çizimle üst üste koy
+5. Kaput, tavan, bagaj yükseklikleri ve tavan kenarı. Tavan ve cam eğrisi gözle tutmaz, çizimle üst üste koy. Çizime karşı `--flat`
+   kareleri (perspektifsiz) kullan; perspektifli kareyi çizimle karşılaştırma
 
 Kurallar:
 - Tek dörtgen ızgara, üç yama: çevre (eteğin altından bele), üst (kaput-cam-tavan-bagaj), yan camlar. Parça kenar döngüsünden ayrılır;
   sonradan boolean kesip yamama, topoloji ve yansıma bozulur.
+- Bombeyi **sayıyla** denetle: kaput, tavan, kapı ve bagajda ortanın iki kenarı birleştiren düz çizgiden ne kadar yükseldiğini yazdır, çizimdeki
+  kesitle karşılaştır.
 - Üstten görünüşte panel eğrileri **tek yönde** dönmeli; gövde hattından içeri pay vererek kurulan paneli ayrıca sayıyla denetle. 5 mm'lik
   bir çukur bile parlak boyada göçük gibi okunur.
 - Cam, far ve derzler tablolardan izler; ama iç parçalar (motor bölmesi, radyatör, bagaj kutusu, koltuk, ayna, egzoz) `gen_<ad>.py`'de
@@ -87,6 +99,9 @@ Hazırı: `skin.window` (cam), `skin.lamp_unit` (mercekli far), biçimi farklı 
 - Modeldeki **her** lamba camının yanan karşılığı vardır; çamurluktaki yan sinyal `TurnSide_L/R`.
 - Stop ve far grubunun arkasına koyu bir taban koy; fitil aralığından arkası görünmesin.
 - Stop gövdenin köşesini en çok 8-10 cm dönsün; fazlası yukarıdan bakınca yamuk görünür.
+- Biçimi gerçek arabanın **sönük ve yanık** fotoğrafından al: kaç bölme, hangi renk nerede, birbirine oranları, çevresindeki çerçevenin
+  kalınlığı. Uydurma bölme ekleme.
+- Farın içi boş kutu olmasın: ışık kaynağı, yansıtıcı ve koyu muhafaza camdan seçilsin. Stopun bölmeleri sönükken de ayırt edilsin.
 
 ### 5. Hafifletme (game-ready)
 Hedef: araba başına **45-60 bin üçgen**, en çok 10 malzeme, 1 doku (1024). Günlükteki `GAME total` satırı
@@ -95,6 +110,10 @@ sayar, aşınca `BUDGET OVER` yazar.
 - Far içi, stop, ızgara karosu her arabada başkadır: `Atlas`'tan türet, yalnız o karonun çizimini (`_tail`, `_lamp`...) değiştir.
 - Dokuya bırak: petek, fan, ızgara dilimi, lastik dişi, far içi oluk, stop bölmesi ve prizması, gösterge, delikli fren diski,
   intercooler. Silüeti değiştiren şey geometri kalır. Düz tek renkli duran her yüzeye "burası doku ister mi" diye bak.
+- Neyin nasıl doku olacağını da **resimden** çıkar: yüzeyi büyüt, desen mi (petek, dilim, örgü), delik mi, düz renk mi bak; gözün boyunu yanındaki
+  bilinen bir şeyle (teker; plaka: Avrupa 52 x 11, Japon 33 x 16,5 cm) ölç. Petek her ızgaraya yakışmaz: dilimli, baklava, dikey çubuklu ya da boş olabilir.
+- Yeni karo: `caratlas.py`'de `TILES`'a yer (boş alan: 512, 176, 512 x 64) ve aynı adla `_ad(s, t)` çizimi ekle; kullanılmayan bir karo varsa
+  arabanın alt sınıfında onu yeniden çiz. Delikliyse `_mesh` gibi `self.alpha`'ya da yaz. Sonra kareyi hem yakından hem küçük (`_small`) gör.
 - Doku yalnız renktir (gölgelendirici normal haritası okumaz): ışık ve gölgeyi **boyayarak** ver. Deliğin içi koyu, telin alt kenarı
   açık, derin yer köşede daha koyu olsun.
 - Arkası görünmesi gereken delikli yüzey (petek) boyanmaz, **gerçekten delinir**: `LampMesh` (modifiye.md). Göz 1,7 cm iyi okunuyor.
@@ -133,12 +152,19 @@ Unity editörü açık ve MCP for Unity bağlıyken:
 python3 .claude/skills/car-workshop/scripts/car_shots.py <çıktı klasörü> <ad> [başka-ad ...] [--dent]
 ```
 Açık sahneye dokunmadan, oyunun boya / trim / lamba gölgelendiricileriyle, gökyüzü parlaması ve bütün lambalar açıkken kare alır.
-`--dent` darbeden sonraki normal hesabını taklit eder, `--close` ayrıntıları çeker (ızgara, far, stop, teker), `--batch <Unity>` proje
+`--dent` darbeden sonraki normal hesabını taklit eder, `--close` ayrıntıları çeker (ızgara, far, stop, teker),
+`--flat` perspektifsiz önden, yandan, arkadan ve üstten çeker (ölçülü çizimin üstüne koymak için), `--cam 35,1.5,6,50` fotoğrafın çekildiği
+yerden bakar (açı, yükseklik, uzaklık, mercek), `--batch <Unity>` proje
 kapalıyken kendi açar. Yanına var olan bir arabayı da koy (ör. `porsche-911`), kıyasla.
 MCP yoksa: Unity'de `Car Party → Cars → Check Models` ve belgedeki `RenderCarLibrarySheet` komutu.
 
 Bakılacaklar:
 - [ ] Arkadan yüksek, önden çapraz, yandan, arkadan çapraz: lambalarda delik, üçgen, taşma yok; yan sinyal dahil hepsi yanıyor
+- [ ] **Fotoğrafın yanında** (`--cam`, çekildiği açı, yükseklik ve uzaklıkla; `--dark` ile sönük hâli de):
+  - Tavan: tam yandan ve önden bombesi gerçeği kadar; kubbe gibi değil, çökük de değil. En yüksek yeri aynı noktada
+  - Oranlar: camın kapıya, tavanın gövdeye, tekerin çamurluğa, ön ve arka çıkıntının dingil arasına oranı
+  - Far ve stop: boyu, yeri, eğimi, bölmeleri, çerçevesi; iç derinliği; köşeyi ne kadar döndüğü
+  - Kaput, kapı, bagaj: yüzeyler fotoğraftakinden bombeli değil; fark varsa önce fotoğrafın perspektifinden şüphelen
 - [ ] Derzler kesintisiz ve koyu; hiçbir aralıktan arka plan görünmüyor; teker yuvası koyu
 - [ ] `--dent` karesinde gövde pürüzsüz
 - [ ] Panel eğrilerinde çukur yok; düz olması gereken çizgiler kamera yukarıdayken de düz okunuyor
@@ -151,7 +177,8 @@ Bakılacaklar:
 görün. Kare ve ara çıktıları commit'leme. Bu projede push doğrudan `origin/main`'edir, yalnız kullanıcı isteyince.
 
 ## Parça eklerken
-Önce gerçek parçanın fotoğraflarını bul, tam yandan görünüşüne bak, nerede başlayıp bittiğini yaz. Adımlar: modifiye.md, "Önce gerçek parçayı bul".
+Biçimi kuraldan değil **o arabanın, o parçanın resimlerinden** çıkar: sınırını, kesitini, açıklıklarını yaz, sonra modelle. Adımlar:
+modifiye.md, "Önce gerçek parçayı bul ve resmi oku".
 
 ## Revizyon yaparken
 Kullanıcının oyundan attığı fotoğrafı büyüt, **önce aynı hatayı kendi karelerinde üret**, sonra düzelt. Üretemiyorsan sebebini

@@ -44,8 +44,10 @@ foreach (string asked in "@CARS@".Split(',')) { string[] worn = asked.Split('+')
   names = new[] { "intake", "face", "lamp", "stop", "wheel", "back" };
   from = new[] { new Vector3(-.5f, .5f, 3.6f), new Vector3(-1.2f, .85f, 4.3f), new Vector3(-1.5f, .8f, 3.4f), new Vector3(-1.3f, .95f, -3.7f), new Vector3(-2.6f, .5f, 1.5f), new Vector3(-1f, .75f, -4.4f) };
   at = new[] { new Vector3(0, .36f, 2.1f), new Vector3(0, .5f, 2f), new Vector3(-.55f, .58f, 2f), new Vector3(-.45f, .66f, -2f), new Vector3(-.75f, .31f, 1.24f), new Vector3(0, .5f, -2f) }; fov = new[] { 26f, 30f, 18f, 24f, 22f, 32f }; }
- for (int q = 0; q < 2; q++) for (int k = 0; k < 6; k++) { int w = q == 0 ? 480 : 960, h = q == 0 ? 270 : 540;
-  var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); rt.antiAliasing = q == 0 ? 1 : 4; cam.targetTexture = rt; cam.fieldOfView = fov[k]; cam.transform.position = from[k]; cam.transform.LookAt(at[k]); cam.Render(); cam.Render();
+ bool ortho = false;
+ @CAMS@
+ for (int q = 0; q < 2; q++) for (int k = 0; k < names.Length; k++) { int w = q == 0 ? 480 : 960, h = q == 0 ? 270 : 540;
+  var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); rt.antiAliasing = q == 0 ? 1 : 4; cam.targetTexture = rt; cam.fieldOfView = fov[k]; cam.transform.position = from[k]; cam.orthographic = ortho; cam.orthographicSize = 1.7f; cam.transform.LookAt(at[k], names[k] == "flat_top" ? Vector3.right : Vector3.up); cam.Render(); cam.Render();
   RenderTexture.active = rt; var t = new Texture2D(w, h, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, w, h), 0, 0); t.Apply(); System.IO.File.WriteAllBytes(outDir + "/" + shown + (dent ? "-dent" : "") + "_" + names[k] + (q == 0 ? "_small" : "") + ".png", t.EncodeToPNG()); RenderTexture.active = null; cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(rt); UnityEngine.Object.DestroyImmediate(t); }
  UnityEngine.Object.DestroyImmediate(whole ? whole : car); log += shown + " verts " + verts + " tris " + tris + "; "; }
 } finally { Shader.SetGlobalFloat("_CarRim", oldRim); Shader.SetGlobalVector("_MapRimColour", oldCol);  ShaderUtil.allowAsyncCompilation = was; UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(ps); foreach (var o in junk) UnityEngine.Object.DestroyImmediate(o); }

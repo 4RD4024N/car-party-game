@@ -79,37 +79,46 @@ yuvarlatılmış ağzı, koyu duvarını ve tabanını koyar. Ağız genişse ar
 aralık kalıyor. Egzoz penceresine kalın ve çift egzoz da sığmalı. FBX Blender'a geri alınınca yatık durur; bakmak için
 `PARTS_BLEND=<dosya>` ile `.blend` olarak kaydettir.
 
-## Önce gerçek parçayı bul
-Parçayı kafadan çizme. Her yeni parçada, betiğe dokunmadan önce:
+## Önce gerçek parçayı bul ve resmi oku
+Her arabanın, her takımın parçası farklıdır. **Biçimi bu dosyadan değil resimden çıkar**; buradaki örnekler ne aranacağını gösterir, ne
+yapılacağını değil. Betiğe dokunmadan önce:
 
-1. **O arabaya özel** gerçek parçayı ara: araba kodu + parça + "aero / drift / body kit" (ör. "E30 rear bumper drift"). Parça satan sitelerin takılı
-   araba fotoğrafları en iyisi; arama özetine değil **fotoğrafın kendisine** bak.
-2. En az üç açı topla: önden ya da arkadan çapraz, **tam yan**, alçaktan. Yan görünüş olmadan başlama; en büyük hata oradan çıkıyor.
-   Kullanıcı fotoğraf attıysa ölçüt odur.
-3. Fotoğrafa bakıp şunları **yaz**, sonra modelle:
-   - Parça **nerede başlıyor, nerede bitiyor**? Hangi stok derzi aşıyor, hangi komşu panelin **üstünü örtüyor**?
-   - Alt kenarı ne kadar alçak, düz mü, dışa açılıyor mu? Yan etekle aynı hizada mı?
-   - Açıklıkların sayısı, biçimi, birbirine göre boyu; içinde ne görünüyor (intercooler, petek, boşluk)?
-   - Stoktan ne kaldırılmış (çıta, şerit, sis farı)?
-4. Bitince **aynı açıdan** kare alıp fotoğrafın yanına koy ve bu listeyi tek tek karşılaştır.
+1. **O arabaya özel** gerçek parçayı ara: araba kodu + parça + istenen tarz (ör. "E30 rear bumper drift"). Parça satan sitelerin takılı
+   araba fotoğrafları en iyisi; arama özetine değil **fotoğrafın kendisine** bak, büyüt.
+2. **Aynı parçanın** en az üç açısını topla: önden ya da arkadan çapraz, **tam yan**, alçaktan. Farklı takımların resimlerini karıştırma.
+   Bir de **stok** hâlinin resmini yanına koy: fark, parçanın kendisidir. Kullanıcı fotoğraf attıysa ölçüt odur.
+3. Resme bakıp şunları **yaz**, sonra modelle. Görmediğine "görünmüyor" de ve başka resim ara; tahminle doldurma:
+   - **Sınır:** parça nerede başlıyor, nerede bitiyor? Stok derzde mi kalıyor, komşu panelin **üstüne mi çıkıyor**, tekere kadar mı gidiyor?
+     Derz çizgisini kenarından kenarına gözünle izle; gölge, kıvrım ya da renk değişimi derz değildir.
+   - **Kesit:** yandan bakınca yüzey nerede dışarı, nerede içeri dönüyor? Alt kenar dik mi, dışa mı açılıyor, içe mi toplanıyor?
+   - **Alt kenar:** yerden ne kadar yukarıda (teker yarıçapıyla kıyasla), düz mü, kademeli mi; yan etekle aynı hizada mı?
+   - **Açıklıklar:** kaç tane, biçimleri, birbirine ve tampona göre boyları; içlerinde ne görünüyor (intercooler, petek, boşluk)?
+   - **Üstündekiler:** plaka hangi yüzde, sinyal, sis farı, egzoz yeri, kanatçık, vida, çıta? Stoktan ne kaldırılmış?
+   - **Malzeme:** neresi gövde rengi, neresi siyah plastik, neresi delikli?
+4. Fotoğrafın **perspektifine** dikkat et (SKILL.md, "Referans"): yakından çekilmiş tampon ve kaput olduğundan bombeli ve büyük görünür.
+   Bombeyi ve ölçüyü arabanın kendi yüzeyine ve ikinci bir açıya göre ver.
+5. Önce **kaba hâlini** yap (sınır, kesit, alt kenar), fotoğrafla karşılaştır; açıklık ve ayrıntıya ondan sonra geç.
+6. Bitince **aynı açıdan ve uzaklıktan** kare alıp (`car_shots.py --cam`) fotoğrafın yanına koy ve listeyi tek tek karşılaştır.
 
-Stok parçanın sınırını yeni parçanın sınırı sanma. Marka, logo, çıkartma kopyalanmaz; biçim dili alınır.
+Marka, logo, çıkartma kopyalanmaz; biçim dili alınır. Resimler birbirini tutmuyorsa ya da kullanıcının istediği tarz belli değilse iki
+resim gösterip sor.
 
-### Tamponlar (aero / drift)
-Stok derzde bitip aşağı dimdik inen tampon **yanlıştır**. Doğrusu:
-
-- **Üst yarı** stok derzde biter (farın ve stopun arkasında). **Alt yarı** çamurluğun üstünü örterek **teker yuvasının kenarına kadar** uzanır;
-  önde ve arkada aynı. Uzantının üst kenarı yan şerit hizasındadır ve kendi derzi vardır.
-- Uzantı çamurluktan 6-10 mm dışarıda durur; arka kenarı teker yuvasının yayını izler.
-- Alt kenar teker yuvasından teker yuvasına **tek, kesintisiz çizgidir**, yan etekle aynı hizada; arkada ortaya doğru biraz yükselebilir. En
-  altta etek gibi **dışa açılır**. Alçak arabada alt kenar yaklaşık 17-18 cm, açılma birkaç cm'dir; ölçüyü fotoğraftan al.
-- Arkada egzoz için sade, yuvarlak köşeli bir **pencere** olur. Alt kenarı kesip çentik açma, diş diş kanat koyma.
+### Tampon: her arabada geçerli olanlar
+- Stok parçanın sınırını yeni parçanın sınırı **sayma**: kimi tampon stok derzde biter, kimi çamurluğu örtüp tekere kadar gider. Resim söyler.
+- Komşusunun üstüne çıkan yer ondan birkaç mm dışarıda durur ve kendi kenarı vardır; altta kalan panel delip çıkmaz.
+- Nerede biterse bitsin kenarı kapalıdır: boş tamponun içi görünmez.
 - **Plaka** düz ve kendine ait bir yüzde durur; iki yüzün birleştiği hattın ya da keskin kıvrımın üstüne gelmez.
-- Dolgun mu ince mi, keskin mi yumuşak mı olacağı **tasarım tercihidir**, kural değildir; parçanın tarzına ve kullanıcının isteğine göre seç.
-- Yan siyah şerit tampona ve uzantıya devam etmez; gövde rengi kalır.
+- Dolgun mu ince mi, keskin mi yumuşak mı olacağı **tasarım tercihidir**, kural değildir; resme ve kullanıcının isteğine göre seç.
 
-Izgaralı arabada hazırı var: `aero(skin, derz, yuva, iç, orta kesit, yan kesit)` noktaları oynatır, `over_wing()` örtülen çamurluk
-hücrelerini verir, `foot()` alt kenarı ve yuva kenarını içe kapatır. `foot_z` alt kenarın yüksekliği, `flare` eteğin boyu, `proud`
+### Örnek: S13 drift takımının resimlerinden okunan
+İlk denemede resim yanlış okunmuş, tampon stok derzde kesilip kutu gibi kalmıştı. Doğru okuma şuydu (**yalnız o takım için**):
+- Üst yarı stok derzde bitiyor; alt yarı çamurluğu örtüp teker yuvasının kenarına uzanıyor, üst kenarı yan şerit hizasında.
+- Alt kenar yuvadan yuvaya tek çizgi, yan etekle aynı hizada, en altta etek gibi dışa açılıyor.
+- Arkada egzoz için yuvarlak köşeli pencere var, alt kenar kesilmemiş. Yan siyah şerit tampona devam etmiyor.
+
+Bu biçimin ızgaralı arabada hazırı var: `aero(skin, derz, yuva, iç, orta kesit, yan kesit)` noktaları oynatır, `over_wing()` örtülen çamurluk
+hücrelerini verir, `foot()` alt kenarı ve yuva kenarını içe kapatır. Başka biçimli tamponda `Reshaped`'e kendi `move`'unu yaz.
+`foot_z` alt kenarın yüksekliği, `flare` eteğin boyu, `proud`
 çamurluktan payı; `Reshaped(..., creases=...)` yeni keskin hat ekler. Yan kesit, çamurluğun kendi kesitinin dışında kalmalı; yoksa
 çamurluk tamponu deler.
 
