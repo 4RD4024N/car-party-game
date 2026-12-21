@@ -319,12 +319,6 @@ Shader "CarParty/Race Asphalt"
                 albedo = lerp(albedo, _PatchColor.rgb * 0.55, max(seam, crack));
                 smoothness = lerp(smoothness, 0.55, max(seam, crack));
 
-                // wet: the binder darkens and the top turns to a near mirror, so the lamps lie in the road as long streaks;
-                // the water fills the grain, less so where dust and marbles stay rough
-                float wet = _MapWet * (0.8 + 0.2 * mottle);
-                albedo *= 1.0 - 0.32 * wet;
-                smoothness = lerp(smoothness, 0.74 - 0.2 * dusty, wet);
-
                 // stones stand proud of the binder a little
                 float3 tu, tv;
                 RaceTangents(n, tu, tv);
@@ -332,28 +326,26 @@ Shader "CarParty/Race Asphalt"
                 float h0 = AggregateHeight(w, fine);
                 float hu = AggregateHeight(w + tu.xz * stride, fine);
                 float hv = AggregateHeight(w + tv.xz * stride, fine);
-                n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.02 * _Grain * fine * (1.0 - 0.75 * wet) * (1.0 - 0.8 * _Stones) * (1.0 - texW));
+                n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.02 * _Grain * fine * (1.0 - 0.8 * _Stones) * (1.0 - texW));
                 if (chipKeep > 0.0)
                 {
-                    // each chip's own crown: the edge of every stone catches the light, water fills the gaps when wet
+                    // each chip's own crown: the edge of every stone catches the light
                     const float chipStride = 0.002;
                     float c0 = stones.x;
                     float cu = StoneField(w + tu.xz * chipStride, keepSmall, keepBig).x;
                     float cv = StoneField(w + tv.xz * chipStride, keepSmall, keepBig).x;
-                    n = RaceBend(n, tu, tv, c0, cu, cv, chipStride, 0.0012 * chipKeep * max(keepSmall, keepBig) * (1.0 - 0.7 * wet));
+                    n = RaceBend(n, tu, tv, c0, cu, cv, chipStride, 0.0012 * chipKeep * max(keepSmall, keepBig));
                 }
 
                 if (texW > 0.0)
                 {
-                    // the texture's u is world x, v world z (tv and tu on level ground); water fills the gaps when wet
+                    // the texture's u is world x, v world z (tv and tu on level ground)
                     RaceTangents(n, tu, tv);
-                    n = normalize(n + (tv * texN.x + tu * texN.y) * (texW * (1.0 - 0.6 * wet) / max(texN.z, 0.2)));
+                    n = normalize(n + (tv * texN.x + tu * texN.y) * (texW / max(texN.z, 0.2)));
                 }
 
                 if (_CrackAmount > 0.0)
                 {
-                    // water lies in the cracks on a wet night
-                    smoothness += crackMap.a * wet * 0.4 * _CrackAmount;
                     // the crack's shoulders bend the normal: the map's height read along the road's own across and along
                     // directions in the world (from the UV's screen derivatives, flat over each triangle, so no blocks)
                     float2 uvM = float2(across, along);

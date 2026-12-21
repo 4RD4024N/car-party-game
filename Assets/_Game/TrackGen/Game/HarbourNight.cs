@@ -10,8 +10,7 @@ namespace CarParty.TrackGen.Game
     [DisallowMultipleComponent]
     public class HarbourNight : MonoBehaviour
     {
-        static readonly int ZenithId = Shader.PropertyToID("_SkyZenith"), FoamId = Shader.PropertyToID("_FoamColor"),
-            WetId = Shader.PropertyToID("_MapWet");
+        static readonly int ZenithId = Shader.PropertyToID("_SkyZenith"), FoamId = Shader.PropertyToID("_FoamColor");
 
         [SerializeField] DriftAtmosphere day, night;
         [Tooltip("Lamp faces and lamps: there only at night.")]
@@ -39,8 +38,6 @@ namespace CarParty.TrackGen.Game
             Show(PortDaylight.Night);
         }
 
-        void OnDisable() => Shader.SetGlobalFloat(WetId, 0f);
-
         void Update()
         {
             Show(PortDaylight.Night);
@@ -57,8 +54,6 @@ namespace CarParty.TrackGen.Game
             if (on) on.enabled = true;
             foreach (var thing in nightOnly)
                 if (thing) thing.SetActive(dark);
-            // the port's night is after rain: the floodlights mirror in the road (Race Asphalt)
-            Shader.SetGlobalFloat(WetId, dark ? 1f : 0f);
             var block = new MaterialPropertyBlock();
             foreach (var water in sea)
             {
