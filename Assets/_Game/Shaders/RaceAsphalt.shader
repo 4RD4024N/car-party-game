@@ -31,6 +31,7 @@ Shader "CarParty/Race Asphalt"
         [NoScaleOffset] [Normal] _AsphaltNrm ("Normal", 2D) = "bump" {}
         _AsphaltTile ("Tile size (m)", Float) = 2
         _AsphaltFar ("Five-times-larger read from (m)", Float) = 28
+        _AsphaltKeep ("Contrast given back far off", Range(0, 2)) = 0.8
         _AsphaltMean ("Texture's mean albedo (linear, from the bake)", Float) = 0.128
         _AsphaltSmooth ("Texture's mean smoothness (from the bake)", Float) = 0.25
         [NoScaleOffset] _CrackMap ("Cracks map (R tone, G height, B gloss, A crack; linear)", 2D) = "grey" {}
@@ -50,7 +51,7 @@ Shader "CarParty/Race Asphalt"
         CBUFFER_START(UnityPerMaterial)
             half4 _Color, _ColorAged, _DustColor, _PatchColor, _PaintColor;
             float _Aged, _Grain, _Rubber, _Streaks, _Dust, _Patches, _Cracks, _Smoothness, _Paint, _Chips, _DetailFar, _Drift, _Stones, _Gloss;
-            float _AsphaltMix, _AsphaltTile, _AsphaltFar, _AsphaltMean, _AsphaltSmooth;
+            float _AsphaltMix, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean, _AsphaltSmooth;
             float _CrackAmount, _CrackSize, _CrackDepth;
         CBUFFER_END
         TEXTURE2D(_CrackMap); SAMPLER(sampler_CrackMap);
@@ -183,7 +184,8 @@ Shader "CarParty/Race Asphalt"
                     float ab = smoothstep(0.35, 0.65, MapNoise(w * 0.21 + 1.7));
                     // far down the road the 2 m tile's millimetre stones fall into its mips and the road goes flat grey: there the
                     // same asphalt is read five times larger (turned once more), so the far road keeps a grain the eye can see
-                    float farW = smoothstep(_AsphaltFar * 0.35, _AsphaltFar, distance(_WorldSpaceCameraPos, p));
+                    float camDist = distance(_WorldSpaceCameraPos, p);
+                    float farW = smoothstep(_AsphaltFar * 0.35, _AsphaltFar, camDist);
                     if (farW < 1.0)
                     {
                         tex = lerp(SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvA), SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvB), ab);
@@ -201,8 +203,13 @@ Shader "CarParty/Race Asphalt"
                         tex = lerp(tex, texF, farW);
                         texN = lerp(texN, nF, farW);
                     }
+                    // the mips average stone and binder together and the far road loses its contrast: given back with distance
+                    // (the tone stays, only the difference from it grows), and the bumps the mips flattened stand up again
+                    float keep = 1.0 + _AsphaltKeep * smoothstep(6.0, 60.0, camDist);
+                    float3 ratio = max(1.0 + (tex.rgb / max(_AsphaltMean, 1e-3) - 1.0) * keep, 0.0);
+                    texN.xy *= 1.0 + (keep - 1.0) * 0.6;
                     texN = normalize(texN);
-                    albedo *= lerp(1.0, tex.rgb / max(_AsphaltMean, 1e-3), texW);
+                    albedo *= lerp(1.0, ratio, texW);
                 }
                 float blobs = _Grain * (1.0 - 0.75 * _Stones) * (1.0 - texW);
                 albedo *= (0.9 + 0.2 * mottle) * (1.0 + (stone - 0.5) * 0.4 * blobs);
