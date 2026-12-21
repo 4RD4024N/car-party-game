@@ -24,6 +24,9 @@ namespace CarParty.Fx
         bool mapWasReady;
         Vector3 lastEye, eyeVelocity;
         float groundY;
+        // the lowest snow line of the map's ground shaders (RaceTerrain: snow only above it); none: snow everywhere
+        float snowLine = float.NegativeInfinity;
+        float snowShown = 1f;
         readonly RaycastHit[] hits = new RaycastHit[8];
 
         void LateUpdate()
@@ -53,6 +56,8 @@ namespace CarParty.Fx
             root = null;
             air = null;
             kind = Air.None;
+            snowLine = float.NegativeInfinity;
+            snowShown = 1f;
             builtFor = null;
         }
 
@@ -71,7 +76,10 @@ namespace CarParty.Fx
             switch (kind)
             {
                 case Air.Snow:
-                    air = ArenaWeather.Snow(root, root.position + Vector3.up * 16f, new Vector3(80f, 1f, 80f), 120f * rate);
+                    snowLine = SnowLine();
+                    snowRate = 120f * rate;
+                    snowShown = float.IsNegativeInfinity(snowLine) ? 1f : Mathf.InverseLerp(snowLine - 14f, snowLine - 4f, groundY);
+                    air = ArenaWeather.Snow(root, root.position + Vector3.up * 16f, new Vector3(80f, 1f, 80f), snowRate * snowShown);
                     ArenaWeather.Wind(air, WindDirection * (1.5f * wind));
                     break;
                 case Air.Embers:
@@ -137,6 +145,34 @@ namespace CarParty.Fx
             groundY = Mathf.Lerp(groundY, Ground(eye), 1f - Mathf.Exp(-dt / 0.6f));
             Vector3 ahead = Vector3.ClampMagnitude(new Vector3(eyeVelocity.x, 0f, eyeVelocity.z) * Lead, MostLead);
             root.position = new Vector3(eye.x + ahead.x, groundY, eye.z + ahead.z);
+            if (kind == Air.Snow && !float.IsNegativeInfinity(snowLine)) SnowOnlyUpHigh(dt);
+        }
+
+        // a map green below its snow line (the summit track climbs out of a valley) has snow falling only where its ground is white
+        void SnowOnlyUpHigh(float dt)
+        {
+            float wanted = Mathf.InverseLerp(snowLine - 14f, snowLine - 4f, groundY);
+            snowShown = Mathf.MoveTowards(snowShown, wanted, dt * 0.5f);
+            if (!air.TryGetComponent(out ParticleSystem ps)) return;
+            var emission = ps.emission;
+            emission.rateOverTimeMultiplier = snowRate * snowShown;
+        }
+
+        float snowRate;
+
+        static readonly int SnowId = Shader.PropertyToID("_Snow"), SnowLineId = Shader.PropertyToID("_SnowLine");
+
+        static float SnowLine()
+        {
+            float line = float.PositiveInfinity;
+            void Read(Material m)
+            {
+                if (m && m.HasProperty(SnowLineId) && m.HasProperty(SnowId) && m.GetFloat(SnowId) > 0.01f) line = Mathf.Min(line, m.GetFloat(SnowLineId));
+            }
+            foreach (var terrain in FindObjectsByType<Terrain>(FindObjectsSortMode.None)) Read(terrain.materialTemplate);
+            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                foreach (var m in r.sharedMaterials) Read(m);
+            return float.IsPositiveInfinity(line) ? float.NegativeInfinity : line;
         }
 
         float Ground(Vector3 eye)

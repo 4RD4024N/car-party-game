@@ -21,10 +21,10 @@ Shader "CarParty/Fx Tyre Smoke"
         _Leak ("Light through the dark side", Range(0, 1)) = 0.25
         _Shade ("Dark in the folds", Range(0, 1)) = 0.32
         _Scatter ("Back light glow", Range(0, 3)) = 1
-        _LightInfluence ("Light influence", Range(0, 1)) = 0.85
+        _LightInfluence ("Light influence", Range(0, 1)) = 1
         _Brightness ("Brightness", Range(0, 2)) = 1.12
         _SoftDistance ("Soft particle distance", Float) = 0.9
-        _CameraFade ("Camera fade (near, far)", Vector) = (0.8, 4, 0, 0)
+        _CameraFade ("Camera fade (near, far)", Vector) = (1.2, 5, 0, 0)
     }
     SubShader
     {
@@ -76,7 +76,37 @@ Shader "CarParty/Fx Tyre Smoke"
                 half4 sun : TEXCOORD3;          // rgb: sunlight reaching the puff, a: what full daylight is scaled by
                 half3 skyAbove : TEXCOORD4;
                 half3 skyBelow : TEXCOORD5;
+                half3 lamps : TEXCOORD6;        // street lamps and headlights on this corner, already scaled like the sun
             };
+
+            // the lamps are soft on smoke: summed at the card's four corners and blended across, not looped for every pixel
+            // (the night port's many lamps times a screen of overlapping cards was most of a dense drift's cost)
+            half3 CornerLamps(float3 centreWS, float3 cornerWS)
+            {
+                half3 lamps = half3(0.0, 0.0, 0.0);
+                #if defined(_ADDITIONAL_LIGHTS)
+                    float3 at = lerp(centreWS, cornerWS, 0.6);
+                    float4 atCS = TransformWorldToHClip(at);
+                    if (atCS.w <= 0.01) return lamps;
+                    // where the rasterizer would put this point, so the cluster lookup lands in the same tile as a pixel would
+                    float2 ndc = atCS.xy / atCS.w;
+                    #if UNITY_UV_STARTS_AT_TOP
+                        ndc.y = -ndc.y;
+                    #endif
+                    float2 pixel = clamp(ndc * 0.5 + 0.5, 0.0, 0.999) * GetScaledScreenParams().xy;
+                    float3 out3 = cornerWS - centreWS;
+                    half3 n = normalize(GetWorldSpaceNormalizeViewDir(at) + out3 * (_Ball * 1.4 * rsqrt(max(dot(out3, out3), 1e-6))));
+                    InputData inputData = (InputData)0;
+                    inputData.positionWS = at;
+                    inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(pixel);
+                    uint lightCount = GetAdditionalLightsCount();
+                    LIGHT_LOOP_BEGIN(lightCount)
+                        Light lamp = GetAdditionalLight(lightIndex, at);
+                        lamps += lamp.color * (lamp.distanceAttenuation * saturate((dot(n, lamp.direction) + _Wrap) / (1.0 + _Wrap)));
+                    LIGHT_LOOP_END
+                #endif
+                return lamps;
+            }
 
             Varyings Vert(Attributes input)
             {
@@ -89,6 +119,10 @@ Shader "CarParty/Fx Tyre Smoke"
 
                 float3 centreOS = input.centre;
                 float3 centreWS = dot(centreOS, centreOS) > 1e-10 ? TransformObjectToWorld(centreOS) : p.positionWS;
+                // a puff closer than the near fade is drawn fully clear: send its card off screen instead of shading every
+                // pixel of a screen-filling quad for nothing (the orbit camera inside a cloud was most of the cost)
+                bool hidden = distance(centreWS, _WorldSpaceCameraPos) < _CameraFade.x;
+                if (hidden) o.positionCS = float4(2.0, 2.0, 2.0, 1.0);
                 half shadow = 1.0;
                 #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
                     // shadow taken halfway to each corner so its edge slides across the puff
@@ -107,6 +141,7 @@ Shader "CarParty/Fx Tyre Smoke"
                 o.sun = half4(_MainLightColor.rgb * shadow * scale, scale);
                 o.skyAbove = above * scale;
                 o.skyBelow = below * scale;
+                o.lamps = hidden ? half3(0.0, 0.0, 0.0) : CornerLamps(centreWS, p.positionWS) * scale;
                 return o;
             }
 
@@ -174,6 +209,21 @@ Shader "CarParty/Fx Tyre Smoke"
                 float2 uv = i.uvAgeSeed.xy;
                 float age = saturate(i.uvAgeSeed.z);
                 float seed = i.uvAgeSeed.w;
+                float2 c = uv * 2.0 - 1.0;
+                float disc = saturate(1.0 - dot(c, c));
+
+                // what can show at most, from the cheap parts: the card's corners, puffs behind a wall or at the lens are
+                // thrown away before any noise (a block of pixels all thrown away is skipped by the GPU)
+                float2 screenUV = GetNormalizedScreenSpaceUV(i.positionCS);
+                float rawDepth = SampleSceneDepth(screenUV);
+                float sceneZ = unity_OrthoParams.w == 0.0 ? LinearEyeDepth(rawDepth, _ZBufferParams) : LinearDepthToEyeDepth(rawDepth);
+                float thisZ = LinearEyeDepth(positionWS, GetWorldToViewMatrix());
+                float soft = saturate((sceneZ - thisZ) / max(_SoftDistance, 0.001));
+                soft = soft * soft * (3.0 - 2.0 * soft);
+                float near = saturate((thisZ - _CameraFade.x) / max(_CameraFade.y - _CameraFade.x, 0.001));
+                near = near * near * (3.0 - 2.0 * near);
+                float most = i.color.a * soft * near;
+                clip((disc > 0.0 ? most : 0.0) - 0.004);
 
                 // world card axes from how it lies on screen
                 float2 uvDx = ddx(uv), uvDy = ddy(uv);
@@ -186,9 +236,6 @@ Shader "CarParty/Fx Tyre Smoke"
                 float3 bitangent = bitangentRaw * rsqrt(max(dot(bitangentRaw, bitangentRaw), 1e-30));
                 float3 view = GetWorldSpaceNormalizeViewDir(positionWS);
 
-                float2 c = uv * 2.0 - 1.0;
-                float disc = saturate(1.0 - dot(c, c));
-
                 // per-puff noise patch, finer as it spreads; swirl turns it in place
                 float t = _Time.y * _Churn + seed * 9.0;
                 float2 p = c * (_NoiseScale * (1.0 + _Grow * age)) + float2(seed * 61.7, seed * 113.3);
@@ -197,20 +244,20 @@ Shader "CarParty/Fx Tyre Smoke"
 
                 // finer billows only where pixels can show them
                 float cells = (abs(uvDx.x) + abs(uvDx.y) + abs(uvDy.x) + abs(uvDy.y)) * _NoiseScale;
-                float fine1 = saturate(1.5 - cells * 8.0), fine2 = saturate(1.5 - cells * 16.0);
+                // a third octave was here: under the shared billows (_Shared) it was 3% of the shape and a quarter of the cost
+                float fine1 = saturate(1.5 - cells * 8.0);
 
                 float3 n0 = SmokeNoiseD(p);
-                float2 p1 = Finer(p) + float2(t * 0.6, 7.1);
-                float3 n1 = SmokeNoiseD(p1);
-                float2 p2 = Finer(p1) + float2(-3.3, t * 0.9);
-                float3 n2 = SmokeNoiseD(p2);
+                float3 n1 = float3(0.5, 0.0, 0.0);
+                UNITY_BRANCH
+                if (fine1 > 0.0) n1 = SmokeNoiseD(Finer(p) + float2(t * 0.6, 7.1));
 
                 float puff = _Puff * (1.0 - age);
                 float fold = n0.x < 0.5 ? -1.0 : 1.0;
                 float h0 = lerp(n0.x, abs(2.0 * n0.x - 1.0), puff);
                 float2 g0 = n0.yz * lerp(1.0, 2.0 * fold, puff);
-                float h = (h0 + 0.5 * lerp(0.5, n1.x, fine1) + 0.25 * lerp(0.5, n2.x, fine2)) / 1.75;
-                float2 slope = g0 + Coarser(n1.yz) * (0.3 * fine1) + Coarser(Coarser(n2.yz)) * (0.075 * fine2);
+                float h = (h0 + 0.5 * lerp(0.5, n1.x, fine1)) / 1.5;
+                float2 slope = g0 + Coarser(n1.yz) * (0.3 * fine1);
 
                 // shared billows stand in the air and rise slowly
                 float3 q = positionWS * _WorldScale;
@@ -240,19 +287,8 @@ Shader "CarParty/Fx Tyre Smoke"
                 half3 light = lerp(i.skyBelow, i.skyAbove, n.y * 0.5 + 0.5)
                     + i.sun.rgb * (lerp(_Leak, half(1.0), wrap) + into * (0.2 + thin * _Scatter));
 
-                float2 screenUV = GetNormalizedScreenSpaceUV(i.positionCS);
-                #if defined(_ADDITIONAL_LIGHTS)
-                    half3 lamps = half3(0.0, 0.0, 0.0);
-                    InputData inputData = (InputData)0;
-                    inputData.positionWS = positionWS;
-                    inputData.normalizedScreenSpaceUV = screenUV;
-                    uint lightCount = GetAdditionalLightsCount();
-                    LIGHT_LOOP_BEGIN(lightCount)
-                        Light lamp = GetAdditionalLight(lightIndex, positionWS);
-                        lamps += lamp.color * (lamp.distanceAttenuation * saturate((dot(n, lamp.direction) + _Wrap) / (1.0 + _Wrap)));
-                    LIGHT_LOOP_END
-                    light += lamps * i.sun.a;
-                #endif
+                // the folds still darken the lamplight below (hollow), so it isn't flat
+                light += i.lamps;
 
                 half hollow = 1.0 - _Shade * saturate(1.2 - 2.0 * h);
                 half3 shade = lerp(half3(1.0, 1.0, 1.0), min(light * (hollow * _Brightness), 2.5), _LightInfluence);
@@ -261,15 +297,7 @@ Shader "CarParty/Fx Tyre Smoke"
                 half peak = max(rgb.r, max(rgb.g, rgb.b));
                 rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);
 
-                float rawDepth = SampleSceneDepth(screenUV);
-                float sceneZ = unity_OrthoParams.w == 0.0 ? LinearEyeDepth(rawDepth, _ZBufferParams) : LinearDepthToEyeDepth(rawDepth);
-                float thisZ = LinearEyeDepth(positionWS, GetWorldToViewMatrix());
-                float soft = saturate((sceneZ - thisZ) / max(_SoftDistance, 0.001));
-                soft = soft * soft * (3.0 - 2.0 * soft);
-                float near = saturate((thisZ - _CameraFade.x) / max(_CameraFade.y - _CameraFade.x, 0.001));
-                near = near * near * (3.0 - 2.0 * near);
-
-                half alpha = saturate(dens * i.color.a * soft * near);
+                half alpha = saturate(dens * most);
                 rgb = MixFog(rgb, i.positionWS.w);
                 return half4(rgb * alpha, alpha);
             }

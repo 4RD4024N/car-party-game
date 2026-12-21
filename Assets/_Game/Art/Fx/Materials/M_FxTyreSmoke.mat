@@ -31,7 +31,7 @@ Material:
     - _Churn: 0.22
     - _Grow: 0.7
     - _Leak: 0.25
-    - _LightInfluence: 0.85
+    - _LightInfluence: 1
     - _NoiseScale: 1.7
     - _Puff: 0.5
     - _Scatter: 1
@@ -41,7 +41,7 @@ Material:
     - _Wrap: 0.55
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _CameraFade: {r: 0.8, g: 4, b: 0, a: 0}
+    - _CameraFade: {r: 1.2, g: 5, b: 0, a: 0}
     - _Erosion: {r: 0.22, g: 0.95, b: 0, a: 0}
     - _Softness: {r: 0.22, g: 0.6, b: 0, a: 0}
     - _Tear: {r: 1, g: 1.7, b: 0, a: 0}

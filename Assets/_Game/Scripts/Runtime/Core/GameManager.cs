@@ -573,7 +573,19 @@ namespace CarParty.Core
             Audio.SoundBank.Play2D(Audio.SoundBank.Celebrate, 0.8f);
             var local = NetworkPlayer.Local;
             if (local && Vector3.Distance(local.transform.position, position) < 40f) Cameras.CameraShake.Add(0.4f);
+            // a burst of confetti over the spot: a win was only heard before, now it is seen too
+            for (int i = 0; i < CelebrationScraps; i++)
+            {
+                var up = Vector3.up * UnityEngine.Random.Range(7f, 11f) + UnityEngine.Random.insideUnitSphere * 4f;
+                if (!Fx.FxBursts.Confetti(position + Vector3.up * 1.5f, up, 0.8f, CelebrationColours[i % CelebrationColours.Length])) break;
+            }
         }
+
+        const int CelebrationScraps = 70;
+        static readonly Color[] CelebrationColours =
+        {
+            new(1f, 0.82f, 0.1f), new(0.95f, 0.2f, 0.25f), new(0.2f, 0.6f, 1f), new(0.3f, 0.85f, 0.35f), Color.white,
+        };
 
         public Pose GetSpawnPose(int slot)
         {

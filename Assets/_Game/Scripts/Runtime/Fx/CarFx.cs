@@ -503,9 +503,10 @@ namespace CarParty.Fx
         void EmitSmoke(Vector3 position, float slide, float intensity, DriveSurface ground)
         {
             float rub = Mathf.Clamp01(slide / 15f);
-            // rich: at least a puff every 0.7 m of road, so the puffs lie in each other and the trail is one cloud at any speed
+            // rich: a puff every metre of road, bigger ones, so they still lie in each other and the trail is one cloud:
+            // fewer layers of see-through cards over the screen (dense drift smoke at the night port fell to ~41 fps)
             float rate = smokeIsRich
-                ? Mathf.Min(Mathf.Max(Mathf.Lerp(14f, 30f, rub), car.Velocity.magnitude * 1.4f), 46f) * Mathf.Lerp(0.5f, 1f, tyreHeat)
+                ? Mathf.Min(Mathf.Max(Mathf.Lerp(10f, 21f, rub), car.Velocity.magnitude), 30f) * Mathf.Lerp(0.5f, 1f, tyreHeat)
                 : Mathf.Lerp(10f, 35f, rub);
             smokeAccumulator += Time.deltaTime * rate * intensity;
             int count = Mathf.FloorToInt(smokeAccumulator);
@@ -520,12 +521,14 @@ namespace CarParty.Fx
                 return;
             }
             count = Mathf.Min(count, 4); // a hitch must not pour a second's smoke into one frame
+            // loose ground (sand, gravel, dirt) throws dust, not tyre smoke: low, wide and soon down again
+            bool loose = ground.drivingDust > 0.2f;
             for (int i = 0; i < count; i++)
             {
                 // most puffs are gone in a second and a few hang for three: thick at the tyres, thinning down the trail
                 float hang = Random.value;
-                emit.startLifetime = Mathf.Lerp(1.2f, 3f, hang * hang);
-                emit.startSize = Random.Range(1.25f, 1.5f) * Mathf.Lerp(0.85f, 1.1f, rub);
+                emit.startLifetime = Mathf.Lerp(1.2f, 3f, hang * hang) * (loose ? 0.7f : 1f);
+                emit.startSize = Random.Range(1.45f, 1.75f) * Mathf.Lerp(0.85f, 1.1f, rub) * (loose ? 1.2f : 1f);
                 var tint = tinted ? ground.smokeColor : Color.Lerp(SmokeWhite, SmokeGrey, Random.value);
                 tint.a *= Mathf.Lerp(0.6f, 1f, tyreHeat);
                 emit.startColor = tint;
@@ -535,7 +538,8 @@ namespace CarParty.Fx
                 // all much the same way: puffs thrown apart would show as puffs
                 Vector2 spread = Random.insideUnitCircle * 0.5f;
                 emit.velocity = car.Velocity * Random.Range(0.14f, 0.22f) - transform.forward * Random.Range(0.8f, 1.8f)
-                                + new Vector3(spread.x, 0f, spread.y) + Vector3.up * Random.Range(0.7f, 1.3f);
+                                + new Vector3(spread.x, 0f, spread.y) * (loose ? 1.8f : 1f)
+                                + Vector3.up * (Random.Range(0.7f, 1.3f) * (loose ? 0.35f : 1f));
                 smoke.Emit(emit, 1);
             }
         }
@@ -543,7 +547,8 @@ namespace CarParty.Fx
         bool smokeIsRich;
         /// <summary>0 (cold) .. 1 (a held slide): how hard the tyres smoke.</summary>
         float tyreHeat;
-        static readonly Color SmokeWhite = new(0.97f, 0.97f, 0.98f, 0.5f), SmokeGrey = new(0.9f, 0.9f, 0.92f, 0.56f);
+        // thinner than a solid wall: the car must still show through its own cloud
+        static readonly Color SmokeWhite = new(0.97f, 0.97f, 0.98f, 0.42f), SmokeGrey = new(0.9f, 0.9f, 0.92f, 0.48f);
 
         Vector3 WheelContact(CarController.Wheel wheel) =>
             wheel.anchor.position - transform.up * (wheel.suspensionLength + car.WheelRadius) + Vector3.up * 0.03f;
@@ -1187,8 +1192,8 @@ namespace CarParty.Fx
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             main.startColor = new ParticleSystem.MinMaxGradient(SmokeWhite, SmokeGrey);
             main.gravityModifier = -0.03f;
-            // about 80 alive off two tyres in a full drift; four tyres on sand twice that
-            main.maxParticles = 520;
+            // about 55 alive off two tyres in a full drift; four tyres on sand twice that
+            main.maxParticles = 380;
             var size = system.sizeOverLifetime;
             size.enabled = true;
             size.separateAxes = false;

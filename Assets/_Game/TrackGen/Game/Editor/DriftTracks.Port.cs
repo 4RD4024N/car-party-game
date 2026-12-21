@@ -168,9 +168,10 @@ namespace CarParty.TrackGen.Game.EditorTools
             static void NightAir(DriftAtmosphere air)
             {
                 // the floodlights light the track: moon and sky stay low and blue, or their pools and shadows drown
-                air.Configure(new Vector3(42f, -60f, 0f), new Color(0.55f, 0.68f, 1f), 0.32f,
-                    new Color(0.12f, 0.145f, 0.27f), 0.0011f, new Color(0.04f, 0.07f, 0.17f), new Color(0.19f, 0.25f, 0.43f),
-                    new Color(0.18f, 0.21f, 0.33f), new Color(0.1f, 0.11f, 0.16f), 1f);
+                // (moon 0.32 and the brighter sky read as an even daylight over the whole yard: the pools did not show)
+                air.Configure(new Vector3(42f, -60f, 0f), new Color(0.55f, 0.68f, 1f), 0.2f,
+                    new Color(0.12f, 0.145f, 0.27f), 0.0011f, new Color(0.04f, 0.07f, 0.17f), new Color(0.12f, 0.16f, 0.28f),
+                    new Color(0.12f, 0.14f, 0.22f), new Color(0.065f, 0.07f, 0.1f), 1f);
                 air.ClearToSky().Sky(SkyStyle.Night).Within(900f).Glow(1f);
             }
 

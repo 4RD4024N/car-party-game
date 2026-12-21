@@ -234,11 +234,11 @@ namespace CarParty.EditorTools
             material.SetFloat("_Leak", 0.25f);
             material.SetFloat("_Shade", 0.32f);
             material.SetFloat("_Scatter", 1f);
-            material.SetFloat("_LightInfluence", 0.85f);
+            material.SetFloat("_LightInfluence", 1f); // all of it from the scene: grey at night, not glowing white
             material.SetFloat("_Brightness", 1.12f);
             material.SetFloat("_SoftDistance", 0.9f);
             // gone well before the lens: the chase camera drives through its own car's trail
-            material.SetVector("_CameraFade", new Vector4(0.8f, 4f, 0f, 0f));
+            material.SetVector("_CameraFade", new Vector4(1.2f, 5f, 0f, 0f));
             return material;
         }
 
