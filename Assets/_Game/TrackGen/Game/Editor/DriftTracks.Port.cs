@@ -22,6 +22,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             const string GulfPath = "Assets/_Game/TrackGen/Biomes/Biome_GulfNight.asset";
             const string MeadowPath = "Assets/_Game/TrackGen/Biomes/Biome_Meadow.asset";
             const string PortArt = "Assets/_Game/Art/Drift/PortGenerated/";
+            const string PortTextures = "Assets/_Game/Art/Drift/Textures/";
             const string Buildings = "Assets/_Game/TrackGen/Biomes/GulfNight/Models/";
             const string Arenas = "Assets/_Game/Art/Arenas/", Party = "Assets/_Game/Art/Resources/Party/";
             const string CopingPath = "Assets/_Game/Art/Drift/Materials/Quay___concrete_coping_33538863.mat";
@@ -188,8 +189,15 @@ namespace CarParty.TrackGen.Game.EditorTools
                     m.SetFloat("_Dust", 0.1f);
                     // the yard is slid across, not lapped: sweeping tyre marks and polished rubber instead of a racing line
                     m.SetFloat("_Drift", 1f);
-                    // sharp chips of stone up close, and the fine detail kept further out
-                    m.SetFloat("_Stones", 1f);
+                    // real asphalt baked in Blender (ArtSource/Textures/_build/asphalt_bake.py) instead of the drawn stones;
+                    // mean and smoothness are what the bake printed
+                    m.SetFloat("_Stones", 0f);
+                    m.SetFloat("_AsphaltMix", 1f);
+                    m.SetTexture("_AsphaltTex", AssetDatabase.LoadAssetAtPath<Texture2D>(PortTextures + "Port_Asphalt_Albedo.png"));
+                    m.SetTexture("_AsphaltNrm", AssetDatabase.LoadAssetAtPath<Texture2D>(PortTextures + "Port_Asphalt_Normal.png"));
+                    m.SetFloat("_AsphaltTile", 2f);
+                    m.SetFloat("_AsphaltMean", 0.1285f);
+                    m.SetFloat("_AsphaltSmooth", 0.2517f);
                     m.SetFloat("_DetailFar", 40f);
                     // the yard shone too much: a quarter of the gloss, wet nights included
                     m.SetFloat("_Gloss", 0.25f);

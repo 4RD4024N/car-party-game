@@ -25,6 +25,13 @@ Shader "CarParty/Race Asphalt"
         _Drift ("Drift yard (slide marks, polish)", Range(0, 1)) = 0
         _Stones ("Sharp stones (close-up aggregate)", Range(0, 1)) = 0
         _Gloss ("Gloss (scales all of the smoothness)", Range(0, 1)) = 1
+        [Header(Real asphalt texture (ArtSource Textures _build asphalt_bake.py))]
+        _AsphaltMix ("Real asphalt texture", Range(0, 1)) = 0
+        [NoScaleOffset] _AsphaltTex ("Albedo, smoothness in A", 2D) = "white" {}
+        [NoScaleOffset] [Normal] _AsphaltNrm ("Normal", 2D) = "bump" {}
+        _AsphaltTile ("Tile size (m)", Float) = 2
+        _AsphaltMean ("Texture's mean albedo (linear, from the bake)", Float) = 0.128
+        _AsphaltSmooth ("Texture's mean smoothness (from the bake)", Float) = 0.25
     }
 
     SubShader
@@ -38,6 +45,7 @@ Shader "CarParty/Race Asphalt"
         CBUFFER_START(UnityPerMaterial)
             half4 _Color, _ColorAged, _DustColor, _PatchColor, _PaintColor;
             float _Aged, _Grain, _Rubber, _Streaks, _Dust, _Patches, _Cracks, _Smoothness, _Paint, _Chips, _DetailFar, _Drift, _Stones, _Gloss;
+            float _AsphaltMix, _AsphaltTile, _AsphaltMean, _AsphaltSmooth;
         CBUFFER_END
         #define CARPARTY_RACE_DEPTH_PASSES
         #include "RaceShared.hlsl"
@@ -62,6 +70,9 @@ Shader "CarParty/Race Asphalt"
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
+
+            TEXTURE2D(_AsphaltTex); SAMPLER(sampler_AsphaltTex);
+            TEXTURE2D(_AsphaltNrm); SAMPLER(sampler_AsphaltNrm);
 
             float AggregateHeight(float2 w, float fine)
             {
@@ -153,7 +164,24 @@ Shader "CarParty/Race Asphalt"
                 float mottle = lerp(0.5, MapNoise(w * 0.9 + 2.3), mid);
                 float stone = lerp(0.5, MapNoise(w * 15.0), fine);
                 float pale = smoothstep(0.7, 0.85, MapNoise(w * 15.0 + 31.0)) * fine;
-                float blobs = _Grain * (1.0 - 0.75 * _Stones);
+                // the real asphalt (baked in Blender): its stones, binder and pores carry the road's tone, which the drifts,
+                // marks and wet still shade; a second sample turned and scaled, laid in by big patches, hides the 2 m repeat
+                float texW = _AsphaltMix;
+                float4 tex = float4(1, 1, 1, 1);
+                float3 texN = float3(0, 0, 1);
+                if (texW > 0.0)
+                {
+                    float2 uvA = w / _AsphaltTile;
+                    float2 uvB = float2(w.x * 0.8 - w.y * 0.6, w.x * 0.6 + w.y * 0.8) / (_AsphaltTile * 1.37) + 0.31;
+                    float ab = smoothstep(0.35, 0.65, MapNoise(w * 0.21 + 1.7));
+                    tex = lerp(SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvA), SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvB), ab);
+                    float3 na = UnpackNormal(SAMPLE_TEXTURE2D(_AsphaltNrm, sampler_AsphaltNrm, uvA));
+                    float3 nb = UnpackNormal(SAMPLE_TEXTURE2D(_AsphaltNrm, sampler_AsphaltNrm, uvB));
+                    nb.xy = float2(nb.x * 0.8 + nb.y * 0.6, -nb.x * 0.6 + nb.y * 0.8); // back from the turned sample's frame
+                    texN = normalize(lerp(na, nb, ab));
+                    albedo *= lerp(1.0, tex.rgb / max(_AsphaltMean, 1e-3), texW);
+                }
+                float blobs = _Grain * (1.0 - 0.75 * _Stones) * (1.0 - texW);
                 albedo *= (0.9 + 0.2 * mottle) * (1.0 + (stone - 0.5) * 0.4 * blobs);
                 albedo = lerp(albedo, _ColorAged.rgb * 1.5, pale * 0.35 * blobs);
 
@@ -197,7 +225,7 @@ Shader "CarParty/Race Asphalt"
                 // grit this fine is only a few pixels across even close by: it is kept down to about one pixel a chip (a real
                 // asphalt photo is that speckle too), fading to its average below that
                 float keepSmall = saturate((0.007 / max(fp, 1e-5) - 1.0) * 0.5), keepBig = saturate((0.016 / max(fp, 1e-5) - 1.0) * 0.5);
-                float chipKeep = saturate(RaceKeep(fp, 0.03) * 1.5) * near * _Stones;
+                float chipKeep = saturate(RaceKeep(fp, 0.03) * 1.5) * near * _Stones * (1.0 - texW);
                 float3 stones = float3(0.5, 0.0, 0.5);
                 if (chipKeep > 0.0)
                 {
@@ -213,6 +241,8 @@ Shader "CarParty/Race Asphalt"
                 albedo *= 1.0 - 0.5 * marble;
 
                 float smoothness = _Smoothness * (0.85 + 0.3 * mottle) + 0.1 * rubber - 0.12 * dusty;
+                // stone crowns smoother than the binder and its pores
+                smoothness *= lerp(1.0, tex.a / max(_AsphaltSmooth, 1e-3), texW * 0.8);
 
                 if (_Drift > 0.0)
                 {
@@ -260,7 +290,7 @@ Shader "CarParty/Race Asphalt"
                 float h0 = AggregateHeight(w, fine);
                 float hu = AggregateHeight(w + tu.xz * stride, fine);
                 float hv = AggregateHeight(w + tv.xz * stride, fine);
-                n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.02 * _Grain * fine * (1.0 - 0.75 * wet) * (1.0 - 0.8 * _Stones));
+                n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.02 * _Grain * fine * (1.0 - 0.75 * wet) * (1.0 - 0.8 * _Stones) * (1.0 - texW));
                 if (chipKeep > 0.0)
                 {
                     // each chip's own crown: the edge of every stone catches the light, water fills the gaps when wet
@@ -269,6 +299,13 @@ Shader "CarParty/Race Asphalt"
                     float cu = StoneField(w + tu.xz * chipStride, keepSmall, keepBig).x;
                     float cv = StoneField(w + tv.xz * chipStride, keepSmall, keepBig).x;
                     n = RaceBend(n, tu, tv, c0, cu, cv, chipStride, 0.0012 * chipKeep * max(keepSmall, keepBig) * (1.0 - 0.7 * wet));
+                }
+
+                if (texW > 0.0)
+                {
+                    // the texture's u is world x, v world z (tv and tu on level ground); water fills the gaps when wet
+                    RaceTangents(n, tu, tv);
+                    n = normalize(n + (tv * texN.x + tu * texN.y) * (texW * (1.0 - 0.6 * wet) / max(texN.z, 0.2)));
                 }
 
                 half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, 0, (half)saturate(smoothness * _Gloss), 1);

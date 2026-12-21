@@ -22,7 +22,15 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _AsphaltNrm:
+        m_Texture: {fileID: 2800000, guid: 2d49e34e411141a68a301929af615bf4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _AsphaltTex:
+        m_Texture: {fileID: 2800000, guid: 814d951e13f14ed2ae516789f7bc5a3e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Aged: 0.3
@@ -30,7 +38,11 @@ Material:
     - _Cracks: 0.1
     - _DetailFar: 40
     - _Drift: 1
-    - _Stones: 1
+    - _Stones: 0
+    - _AsphaltMix: 1
+    - _AsphaltTile: 2
+    - _AsphaltMean: 0.1285
+    - _AsphaltSmooth: 0.2517
     - _Gloss: 0.25
     - _Dust: 0.1
     - _Grain: 0.55

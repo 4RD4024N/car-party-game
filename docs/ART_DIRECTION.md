@@ -100,7 +100,8 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
   on santim). Gövde ve dal materyalleri yerinde durur. Dönüşümü yine `MapPaintUpkeep` yapar.
 - Yarış ve savaş yarışı yollarındaki lastik izi, yama, çatlak ve yıpranmış kerb boyası bilerek vardır; temizlenmez. Yarış olmayan
   haritaya taşınmaz. Liman drift sahasının asfaltında da yarış çizgisi yerine süpürülmüş kayma izleri ve lastikle cilalanmış
-  taşlar vardır (`Race Asphalt` `_Drift`, sahibinin isteği, 2026-12-21).
+  taşlar vardır (`Race Asphalt` `_Drift`, sahibinin isteği, 2026-12-21). Zemini Blender'da pişirilmiş gerçek asfalt
+  dokusudur (`_AsphaltMix`, `ArtSource/Textures/_build/asphalt_bake.py`, sahibinin isteği, 2026-12-21); başka haritaya kendiliğinden taşınmaz.
 
 ### Işık
 | Zaman | Güneş | Kural |
