@@ -292,7 +292,9 @@ Shader "CarParty/Fx Tyre Smoke"
 
                 half hollow = 1.0 - _Shade * saturate(1.2 - 2.0 * h);
                 half3 shade = lerp(half3(1.0, 1.0, 1.0), min(light * (hollow * _Brightness), 2.5), _LightInfluence);
-                half3 rgb = i.color.rgb * shade;
+                // straight off the hot tread it is a touch darker and warmer (burnt rubber), whitening within the first second
+                half3 soot = lerp(half3(0.84, 0.82, 0.8), half3(1.0, 1.0, 1.0), saturate(age * 3.5));
+                half3 rgb = i.color.rgb * shade * soot;
                 // capped so close lamps don't flare the smoke white
                 half peak = max(rgb.r, max(rgb.g, rgb.b));
                 rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);

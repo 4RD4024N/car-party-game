@@ -71,6 +71,8 @@ Shader "CarParty/Fx Smoke"
                 half4 color : TEXCOORD2;
                 half4 params : TEXCOORD3;       // x: frame blend, y: age, z: random, w: sun shadow
                 half3 skyLight : TEXCOORD4;
+                half3 lamps : TEXCOORD5;        // street lamps and headlights on this corner
+                half3 lampGlow : TEXCOORD6;     // the same seen through the puff (back light)
             };
 
             Varyings Vert(Attributes input)
@@ -96,6 +98,38 @@ Shader "CarParty/Fx Smoke"
                 #endif
                 o.params = half4(input.blendCentre.x, input.ageRandom.x, input.ageRandom.y, shadow);
                 o.skyLight = max(SampleSH(half3(0.0, 1.0, 0.0)), 0.0);
+
+                // lamps are soft on smoke: summed at the card's corners and blended across instead of looped for every pixel
+                // of every overlapping card (the same as the tyre smoke)
+                half3 lamps = half3(0.0, 0.0, 0.0), lampGlow = half3(0.0, 0.0, 0.0);
+                #if defined(_ADDITIONAL_LIGHTS)
+                    float3 at = lerp(centreWS, p.positionWS, 0.6);
+                    float4 atCS = TransformWorldToHClip(at);
+                    if (atCS.w > 0.01)
+                    {
+                        float2 ndc = atCS.xy / atCS.w;
+                        #if UNITY_UV_STARTS_AT_TOP
+                            ndc.y = -ndc.y;
+                        #endif
+                        float2 pixel = clamp(ndc * 0.5 + 0.5, 0.0, 0.999) * GetScaledScreenParams().xy;
+                        float3 viewV = GetWorldSpaceNormalizeViewDir(at);
+                        float3 out3 = p.positionWS - centreWS;
+                        half3 nv = normalize(viewV + out3 * rsqrt(max(dot(out3, out3), 1e-6)));
+                        InputData inputData = (InputData)0;
+                        inputData.positionWS = at;
+                        inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(pixel);
+                        uint lightCount = GetAdditionalLightsCount();
+                        LIGHT_LOOP_BEGIN(lightCount)
+                            Light lamp = GetAdditionalLight(lightIndex, at);
+                            half3 lampColor = lamp.color * lamp.distanceAttenuation;
+                            half lampInto = saturate(dot(-viewV, lamp.direction));
+                            lamps += lampColor * saturate((dot(nv, lamp.direction) + _Wrap) / (1.0 + _Wrap));
+                            lampGlow += lampColor * lampInto * lampInto;
+                        LIGHT_LOOP_END
+                    }
+                #endif
+                o.lamps = lamps;
+                o.lampGlow = lampGlow;
                 return o;
             }
 
@@ -125,6 +159,18 @@ Shader "CarParty/Fx Smoke"
             {
                 float3 positionWS = i.positionWS.xyz;
                 half blend = i.params.x, age = saturate(i.params.y), shadow = i.params.w;
+
+                // what can show at most, from the cheap parts first: puffs behind a wall, at the lens or faded out are thrown
+                // away before the picture and the noise
+                float2 screenUV = GetNormalizedScreenSpaceUV(i.positionCS);
+                float rawDepth = SampleSceneDepth(screenUV);
+                float sceneZ = unity_OrthoParams.w == 0.0 ? LinearEyeDepth(rawDepth, _ZBufferParams) : LinearDepthToEyeDepth(rawDepth);
+                float thisZ = LinearEyeDepth(positionWS, GetWorldToViewMatrix());
+                float soft = saturate((sceneZ - thisZ) / max(_SoftDistance, 0.001));
+                soft = soft * soft * (3.0 - 2.0 * soft);
+                float near = saturate((thisZ - _CameraFade.x) / max(_CameraFade.y - _CameraFade.x, 0.001));
+                float most = i.color.a * soft * near;
+                clip(most - 0.004);
 
                 float2 tiles = max(_Tiles.xy, 1.0);
                 float2 uvDx = ddx(i.uv.xy), uvDy = ddy(i.uv.xy);
@@ -163,26 +209,19 @@ Shader "CarParty/Fx Smoke"
                 float3 n = normalize(tangent * c.x + bitangent * c.y + view * dome - relief);
 
                 Light sun = GetMainLight();
-                half3 tint = i.color.rgb;
+                // no two puffs quite the same shade, and old smoke thins and pales as it spreads
+                half3 tint = i.color.rgb * (0.92 + 0.16 * frac(i.params.z * 13.7)) * (1.0 + 0.1 * age);
                 half into = saturate(dot(-view, sun.direction));
                 into = into * into * into;
                 half thin = (1.0 - density) * (1.0 - density);
                 half3 light = max(SampleSH(n), 0.0) + sun.color * shadow * (WrapLight(n, sun.direction) + into * 0.25);
                 half3 glow = sun.color * shadow * into * thin * _Scatter;
 
-                #if defined(_ADDITIONAL_LIGHTS)
-                    InputData inputData = (InputData)0;
-                    inputData.positionWS = positionWS;
-                    inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
-                    uint lightCount = GetAdditionalLightsCount();
-                    LIGHT_LOOP_BEGIN(lightCount)
-                        Light lamp = GetAdditionalLight(lightIndex, positionWS);
-                        half3 lampColor = lamp.color * lamp.distanceAttenuation;
-                        half lampInto = saturate(dot(-view, lamp.direction));
-                        light += lampColor * WrapLight(n, lamp.direction);
-                        glow += lampColor * lampInto * lampInto * thin * _Scatter * 0.5;
-                    LIGHT_LOOP_END
-                #endif
+                light += i.lamps;
+                glow += i.lampGlow * thin * _Scatter * 0.5;
+
+                // a puff is thicker in the middle: the sun gets less far in there, unless it shines through from behind
+                light *= 1.0 - 0.22 * density * density * (1.0 - into);
 
                 // full-sun puff keeps its colour; shade and night only darken
                 half3 full = sun.color + i.skyLight;
@@ -197,15 +236,7 @@ Shader "CarParty/Fx Smoke"
                 half hot = saturate((tex.r - tex.b) * 3.0) * saturate(_Heat * 100.0);
                 rgb = lerp(rgb, tex.rgb * tint * (1.0 + _Heat), hot);
 
-                float2 screenUV = GetNormalizedScreenSpaceUV(i.positionCS);
-                float rawDepth = SampleSceneDepth(screenUV);
-                float sceneZ = unity_OrthoParams.w == 0.0 ? LinearEyeDepth(rawDepth, _ZBufferParams) : LinearDepthToEyeDepth(rawDepth);
-                float thisZ = LinearEyeDepth(positionWS, GetWorldToViewMatrix());
-                float soft = saturate((sceneZ - thisZ) / max(_SoftDistance, 0.001));
-                soft = soft * soft * (3.0 - 2.0 * soft);
-                float near = saturate((thisZ - _CameraFade.x) / max(_CameraFade.y - _CameraFade.x, 0.001));
-
-                half alpha = saturate(density * i.color.a * soft * near);
+                half alpha = saturate(density * most);
                 rgb = MixFog(rgb, i.positionWS.w);
                 return half4(rgb, alpha);
             }
