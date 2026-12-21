@@ -65,7 +65,8 @@ namespace CarParty.Fx
         /// <summary>The skid marks' material (also the scuffs a scrape leaves on a wall, Impact.CarScrape).</summary>
         public Material SkidMaterial => skidMaterial;
         readonly Dictionary<CarController.Wheel, SkidMark> skidMarks = new();
-        float smokeAccumulator;
+        // each tyre counts its own puffs: one shared count handed them out unevenly, so one tyre's trail came out in beads
+        readonly Dictionary<CarController.Wheel, float> smokeAccumulators = new();
 
         /// <summary>True for offline cars: reacts to its own hits (Impacted). Networked cars turn it off; NetworkPlayer replays hits.</summary>
         public bool HandlesOwnBumps { get; set; } = true;
@@ -224,12 +225,14 @@ namespace CarParty.Fx
                 UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, strength);
                 UpdateSpray(wheel, onGround, speed);
                 if (onGround) vibration += ground.vibration * Mathf.InverseLerp(3f, 22f, speed);
+                if (!marking) smokeAccumulators[wheel] = 0f;
                 if (marking)
                 {
                     float rub = physical ? wheel.slipSpeed : slide;
                     float intensity = !physical ? 1f : hard ? TyreHeat.Smoke(wheel.heat, wheel.rub) : Mathf.InverseLerp(.12f, 1f, wheel.slide);
                     if (intensity > 0.02f) smokingWheels++;
-                    if (intensity > 0.02f) EmitSmoke(WheelContact(wheel), rub, intensity * ground.smokeAmount, ground);
+                    if (intensity > 0.02f) EmitSmoke(wheel, WheelContact(wheel), rub, intensity * ground.smokeAmount, ground);
+                    else smokeAccumulators[wheel] = 0f;
                     if (smokeIsRich && ground.debrisAmount > 0f)
                         Kick(wheel, WheelContact(wheel), (25f + rub * 2.5f) * intensity * ground.debrisAmount, rub, ground);
                 }
@@ -240,7 +243,6 @@ namespace CarParty.Fx
                         Kick(wheel, WheelContact(wheel), Mathf.Lerp(6f, 22f, Mathf.InverseLerp(4f, 25f, speed)) * ground.debrisAmount, 0f, ground);
                 }
             }
-            if (smokingWheels == 0) smokeAccumulator = 0f;
             // tyres take a moment to get hot: a twitch only wisps, a held slide pours
             tyreHeat = Mathf.MoveTowards(tyreHeat, smokingWheels > 0 ? 1f : 0f, Time.deltaTime * (smokingWheels > 0 ? 1.8f : 0.7f));
             UpdateVibration(wheelCount > 0 ? vibration / wheelCount : 0f);
@@ -570,7 +572,7 @@ namespace CarParty.Fx
             if (FxBursts.DustRing(position + Vector3.up * 0.05f, Mathf.Lerp(1.6f, 3.6f, strength), tint)) CleanLandingRings++;
         }
 
-        void EmitSmoke(Vector3 position, float slide, float intensity, DriveSurface ground)
+        void EmitSmoke(CarController.Wheel wheel, Vector3 position, float slide, float intensity, DriveSurface ground)
         {
             float rub = Mathf.Clamp01(slide / 15f);
             // rich: a puff every metre of road, bigger ones, so they still lie in each other and the trail is one cloud:
@@ -578,10 +580,11 @@ namespace CarParty.Fx
             float rate = smokeIsRich
                 ? Mathf.Min(Mathf.Max(Mathf.Lerp(10f, 21f, rub), car.Velocity.magnitude), 30f) * Mathf.Lerp(0.5f, 1f, tyreHeat)
                 : Mathf.Lerp(10f, 35f, rub);
-            smokeAccumulator += Time.deltaTime * rate * intensity;
-            int count = Mathf.FloorToInt(smokeAccumulator);
+            smokeAccumulators.TryGetValue(wheel, out float due);
+            due += Time.deltaTime * rate * intensity;
+            int count = Mathf.FloorToInt(due);
+            smokeAccumulators[wheel] = due - Mathf.Max(count, 0);
             if (count <= 0) return;
-            smokeAccumulator -= count;
             var emit = new ParticleSystem.EmitParams { position = position + Vector3.up * 0.6f, applyShapeToPosition = true };
             bool tinted = ground.smokeColor != DriveSurfaces.Default.smokeColor;
             if (tinted) emit.startColor = ground.smokeColor;
@@ -1267,8 +1270,9 @@ namespace CarParty.Fx
             var size = system.sizeOverLifetime;
             size.enabled = true;
             size.separateAxes = false;
-            // bursts out to full size in the first tenth of its life, then keeps spreading
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f, 0f, 6f), new Keyframe(0.12f, 1f, 2.6f, 2.6f),
+            // bursts out to full size in the first tenth of its life, then keeps spreading; born big enough to touch the
+            // puff before it, so the trail leaves the tyre whole rather than in beads
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.72f, 0f, 3.5f), new Keyframe(0.12f, 1f, 2.6f, 2.6f),
                 new Keyframe(0.45f, 1.7f, 1.6f, 1.6f), new Keyframe(1f, 2.5f, 1.3f, 0f)));
             var spin = system.rotationOverLifetime;
             spin.enabled = true;
@@ -1295,7 +1299,7 @@ namespace CarParty.Fx
             colour.enabled = true;
             var fade = new Gradient();
             fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(0.8f, 0.5f),
+                new[] { new GradientAlphaKey(0.25f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(0.8f, 0.5f),
                     new GradientAlphaKey(0.4f, 0.85f), new GradientAlphaKey(0f, 1f) });
             colour.color = fade;
         }

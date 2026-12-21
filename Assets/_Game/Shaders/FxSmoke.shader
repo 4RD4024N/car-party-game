@@ -103,8 +103,8 @@ Shader "CarParty/Fx Smoke"
                 // of every overlapping card (the same as the tyre smoke)
                 half3 lamps = half3(0.0, 0.0, 0.0), lampGlow = half3(0.0, 0.0, 0.0);
                 #if defined(_ADDITIONAL_LIGHTS)
-                    float3 at = lerp(centreWS, p.positionWS, 0.6);
-                    float4 atCS = TransformWorldToHClip(at);
+                    float3 lampAt = lerp(centreWS, p.positionWS, 0.6);
+                    float4 atCS = TransformWorldToHClip(lampAt);
                     if (atCS.w > 0.01)
                     {
                         float2 ndc = atCS.xy / atCS.w;
@@ -112,15 +112,15 @@ Shader "CarParty/Fx Smoke"
                             ndc.y = -ndc.y;
                         #endif
                         float2 pixel = clamp(ndc * 0.5 + 0.5, 0.0, 0.999) * GetScaledScreenParams().xy;
-                        float3 viewV = GetWorldSpaceNormalizeViewDir(at);
+                        float3 viewV = GetWorldSpaceNormalizeViewDir(lampAt);
                         float3 out3 = p.positionWS - centreWS;
                         half3 nv = normalize(viewV + out3 * rsqrt(max(dot(out3, out3), 1e-6)));
                         InputData inputData = (InputData)0;
-                        inputData.positionWS = at;
+                        inputData.positionWS = lampAt;
                         inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(pixel);
                         uint lightCount = GetAdditionalLightsCount();
                         LIGHT_LOOP_BEGIN(lightCount)
-                            Light lamp = GetAdditionalLight(lightIndex, at);
+                            Light lamp = GetAdditionalLight(lightIndex, lampAt);
                             half3 lampColor = lamp.color * lamp.distanceAttenuation;
                             half lampInto = saturate(dot(-viewV, lamp.direction));
                             lamps += lampColor * saturate((dot(nv, lamp.direction) + _Wrap) / (1.0 + _Wrap));

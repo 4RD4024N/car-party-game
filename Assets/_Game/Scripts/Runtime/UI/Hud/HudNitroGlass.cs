@@ -4,10 +4,10 @@ using UnityEngine.UIElements;
 namespace CarParty.UI.Hud
 {
     /// <summary>
-    /// The nitro as a drink in a tall glass beside the speedometer. When the tank refills a stream pours in from the top
-    /// and the level climbs smoothly under it; the surface tips and rocks as the car turns, bobs as it speeds up and
-    /// brakes; bubbles rise through it, and while the nitro burns it boils and drains. Grey while the tank waits to refill,
-    /// a white flash when it is full.
+    /// The nitro as a drink in a tall glass beside the speedometer. When the tank refills the level climbs as if poured
+    /// into (no stream from above: the middle of the surface churns, drops jump off it and bubbles are pushed down); the
+    /// surface tips and rocks as the car turns, bobs as it speeds up and brakes; bubbles rise through it, and while the
+    /// nitro burns it boils and drains. Grey while the tank waits to refill, a white flash when it is full.
     /// </summary>
     public sealed class HudNitroGlass : VisualElement
     {
@@ -26,7 +26,7 @@ namespace CarParty.UI.Hud
 
         float tank, level, flashAt = -10f;
         bool burning, waiting;
-        // the pour: how strong the stream is now (eases in and out with the refill)
+        // the pour: how hard it is being filled now (eases in and out with the refill)
         float pour;
         // the surface: tip across the glass (a spring the turns drive), bob of the level (speeding up and braking), the
         // ripple left by the pour and the boil
@@ -53,7 +53,7 @@ namespace CarParty.UI.Hud
             this.tank = Mathf.Clamp01(tank);
             this.burning = burning;
             this.waiting = waiting;
-            // the level chases the tank: the poured water reaching the surface a moment after it leaves the stream
+            // the level chases the tank a moment behind, as a poured drink settles
             level = Mathf.Lerp(level, this.tank, 1f - Mathf.Exp(-dt * (this.tank > level ? 6f : 14f)));
             bool filling = this.tank > before + 1e-5f && this.tank < 0.999f && !burning;
             pour = Mathf.MoveTowards(pour, filling ? 1f : 0f, dt * (filling ? 6f : 2.5f));
@@ -144,27 +144,25 @@ namespace CarParty.UI.Hud
                 }
             }
 
-            // the pour: a stream from above the lip down to the surface, wavering, thinning as it stops
-            if (pour > 0.01f)
+            // being poured into, with nothing drawn above: bubbles driven down from the middle of the surface, and drops
+            // jumping off it
+            if (pour > 0.01f && level > 0.003f)
             {
-                float mid = (inL + inR) * 0.5f + Mathf.Sin(now * 11f) * 0.8f;
-                float surfaceY = level > 0.003f ? SurfaceAt(mid, inL, inR, inBottom - inner * level + bob * 3f, tip * (inR - inL) * 0.35f, 1f, now) : inBottom;
-                float width = 1.2f + 2.2f * pour;
-                var stream = Color.Lerp(Nitro, White, 0.25f);
-                stream.a = 0.9f * pour;
-                painter.fillColor = stream;
-                painter.BeginPath();
-                painter.MoveTo(new Vector2(mid - width * 0.6f, r.yMin));
-                painter.LineTo(new Vector2(mid + width * 0.6f, r.yMin));
-                painter.LineTo(new Vector2(mid + width * 0.5f + Mathf.Sin(now * 17f) * 0.5f, surfaceY));
-                painter.LineTo(new Vector2(mid - width * 0.5f + Mathf.Sin(now * 17f) * 0.5f, surfaceY));
-                painter.ClosePath();
-                painter.Fill();
-                // splash where it lands
+                float mid = (inL + inR) * 0.5f;
+                float surfaceY = SurfaceAt(mid, inL, inR, inBottom - inner * level + bob * 3f, tip * (inR - inL) * 0.35f * Mathf.Clamp01(level * 6f), 1f, now);
+                float depth = Mathf.Min(inBottom - 3f - surfaceY, inner * 0.45f);
+                for (int k = 0; k < 6; k++)
+                {
+                    float t = Mathf.Repeat(now * (1.7f + 0.23f * k) + k * 0.37f, 1f);
+                    float down = 1f - (1f - t) * (1f - t);
+                    float side = (k % 2 == 0 ? -1f : 1f) * (0.5f + 0.35f * k / 6f);
+                    var at = new Vector2(mid + side * (1f + 5f * t), surfaceY + 2f + depth * down);
+                    Dot(painter, at, 0.8f + 0.5f * (1f - t), new Color(1f, 1f, 1f, 0.55f * pour * (1f - t)));
+                }
                 for (int k = 0; k < 3; k++)
                 {
                     float t = Mathf.Repeat(now * 2.6f + k / 3f, 1f);
-                    Dot(painter, new Vector2(mid + (k - 1) * (2f + 4f * t), surfaceY - 3f * Mathf.Sin(t * Mathf.PI)), 1f, new Color(1f, 1f, 1f, 0.6f * pour * (1f - t)));
+                    Dot(painter, new Vector2(mid + (k - 1) * (2f + 4f * t), surfaceY - 3.5f * Mathf.Sin(t * Mathf.PI)), 1f, new Color(1f, 1f, 1f, 0.6f * pour * (1f - t)));
                 }
             }
 
@@ -209,14 +207,17 @@ namespace CarParty.UI.Hud
         static float WallAt(float y, float x, float taper, float inTop, float inBottom) =>
             x + taper * Mathf.InverseLerp(inTop, inBottom, y);
 
-        static float SurfaceAt(float x, float inL, float inR, float surface, float tipPx, float ripple, float now)
+        float SurfaceAt(float x, float inL, float inR, float surface, float tipPx, float ripple, float now)
         {
             float u = Mathf.InverseLerp(inL, inR, x);
-            return surface + tipPx * (u - 0.5f) * 2f + ripple * Mathf.Sin(u * 9f + now * 7f) * 0.6f + ripple * Mathf.Sin(u * 17f - now * 11f) * 0.4f;
+            // where it is poured in, the middle is pushed down and rings run out to the walls
+            float c = (u - 0.5f) * 2f;
+            float churn = pour * (1.6f * Mathf.Exp(-c * c * 9f) + 0.9f * Mathf.Sin(Mathf.Abs(c) * 14f - now * 16f) * Mathf.Exp(-c * c * 2.5f));
+            return surface + tipPx * (u - 0.5f) * 2f + ripple * Mathf.Sin(u * 9f + now * 7f) * 0.6f + ripple * Mathf.Sin(u * 17f - now * 11f) * 0.4f + churn;
         }
 
         // the liquid from the bottom up to its surface, between two x (from 0 at inL; fromShare to start part way in)
-        static void Surface(Painter2D painter, float x0, float x1, float inBottom, float surface, float tipPx, float ripple, float now,
+        void Surface(Painter2D painter, float x0, float x1, float inBottom, float surface, float tipPx, float ripple, float now,
             float taper, float inTop, float bottomEdge, float fromShare = 0f)
         {
             const int Steps = 14;
@@ -239,7 +240,7 @@ namespace CarParty.UI.Hud
             painter.ClosePath();
         }
 
-        static void FoamBand(Painter2D painter, float inL, float inR, float surface, float tipPx, float ripple, float now, float head,
+        void FoamBand(Painter2D painter, float inL, float inR, float surface, float tipPx, float ripple, float now, float head,
             float taper, float inTop, float inBottom)
         {
             const int Steps = 14;
