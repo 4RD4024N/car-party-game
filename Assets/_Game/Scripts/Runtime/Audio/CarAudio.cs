@@ -297,7 +297,6 @@ namespace CarParty.Audio
                 if (!showing)
                 {
                     engine.Drive(0f, 0f, 0f);
-                    engine.Boosting = false;
                     engine.Reverse = 0f;
                 }
                 tires.Silence();
@@ -318,7 +317,6 @@ namespace CarParty.Audio
             {
                 load = Mathf.MoveTowards(load, heldLoad, dt * 6f);
                 engine.Limiter = false;
-                engine.Boosting = false;
                 engine.Reverse = 0f;
                 engine.Drive(heldRevs, load, engineVolume * engineLoudness * EngineLevel * volumeScale * mix);
                 return;
@@ -380,7 +378,6 @@ namespace CarParty.Audio
             load = Mathf.MoveTowards(load, pull * drive, dt * 6f);
             // opt-in limiter stutter
             engine.Limiter = !electric && car.EngineLimiting && GameSettings.Limiter == LimiterSound.Limiter;
-            engine.Boosting = car.IsBoosting;
 
             // night hunt's Alt shuts the exhaust
             float muffle = car.IsMuffled ? MuffledEngine : 1f;
@@ -429,7 +426,6 @@ namespace CarParty.Audio
             float mix = EngineMix(dt);
             load = Mathf.MoveTowards(load, pull, dt * 10f);
             engine.Limiter = false;
-            engine.Boosting = false;
             engine.Reverse = 0f;
             engine.Drive(revs, load, engineVolume * engineLoudness * EngineLevel * volumeScale * mix * level);
             return true;
