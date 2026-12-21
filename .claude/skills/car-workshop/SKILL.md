@@ -21,7 +21,8 @@ Her durumda önce `ArtSource/RealCars/ARABA_MODELI_TEKNIK.md`: node adları, mal
 tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.md](references/ornek-s13.md); yuvarlak farlı, ızgarasız, arkadan motorlu bir gövde için
 [references/ornek-992.md](references/ornek-992.md), dört yan kapılı ve bagaj kapaklı bir hatchback için
 [references/ornek-golf-mk5.md](references/ornek-golf-mk5.md), dört kapılı sedan ve özgün tasarım için
-[references/ornek-rally-sedan.md](references/ornek-rally-sedan.md). Oradaki ölçüler **o arabanındır**;
+[references/ornek-rally-sedan.md](references/ornek-rally-sedan.md), gövdesine kutu çamurluk ve hava girişi eklenmiş araba için
+[references/ornek-s1-quattro.md](references/ornek-s1-quattro.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 
 **Dosyalar** (`ArtSource/RealCars/`)

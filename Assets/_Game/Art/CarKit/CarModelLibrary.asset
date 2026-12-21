@@ -61,6 +61,7 @@ MonoBehaviour:
       skidpadKmh: 91.3
       engineSound: 0
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.75
       maxPitch: 2.3
       engineVolume: 1
@@ -129,6 +130,7 @@ MonoBehaviour:
       skidpadKmh: 91.8
       engineSound: 1
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.85
       maxPitch: 2.6
       engineVolume: 1.05
@@ -197,6 +199,7 @@ MonoBehaviour:
       skidpadKmh: 92.1
       engineSound: 2
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.95
       maxPitch: 2.7
       engineVolume: 0.95
@@ -265,6 +268,7 @@ MonoBehaviour:
       skidpadKmh: 96.7
       engineSound: 3
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.9
       maxPitch: 3
       engineVolume: 1.05
@@ -333,6 +337,7 @@ MonoBehaviour:
       skidpadKmh: 96.6
       engineSound: 4
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.6
       maxPitch: 2.4
       engineVolume: 0.9
@@ -401,6 +406,7 @@ MonoBehaviour:
       skidpadKmh: 85.8
       engineSound: 5
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.65
       maxPitch: 1.9
       engineVolume: 1.15
@@ -469,6 +475,7 @@ MonoBehaviour:
       skidpadKmh: 85.6
       engineSound: 6
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.7
       maxPitch: 1.8
       engineVolume: 0.95
@@ -537,6 +544,7 @@ MonoBehaviour:
       skidpadKmh: 86.4
       engineSound: 6
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.65
       maxPitch: 1.7
       engineVolume: 0.95
@@ -605,6 +613,7 @@ MonoBehaviour:
       skidpadKmh: 97.4
       engineSound: 2
       turbo: 0
+      turboVoice: 0
       idlePitch: 1.1
       maxPitch: 2.4
       engineVolume: 0.9
@@ -673,6 +682,7 @@ MonoBehaviour:
       skidpadKmh: 0
       engineSound: 5
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.55
       maxPitch: 1.7
       engineVolume: 1.2
@@ -741,6 +751,7 @@ MonoBehaviour:
       skidpadKmh: 82.7
       engineSound: 5
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.5
       maxPitch: 1.8
       engineVolume: 1.25
@@ -809,6 +820,7 @@ MonoBehaviour:
       skidpadKmh: 91.2
       engineSound: 1
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.7
       maxPitch: 2.1
       engineVolume: 1
@@ -877,6 +889,7 @@ MonoBehaviour:
       skidpadKmh: 87.7
       engineSound: 0
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.7
       maxPitch: 2
       engineVolume: 1
@@ -945,6 +958,7 @@ MonoBehaviour:
       skidpadKmh: 89.5
       engineSound: 3
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.8
       maxPitch: 2.7
       engineVolume: 1.1
@@ -1082,6 +1096,7 @@ MonoBehaviour:
       skidpadKmh: 84
       engineSound: 6
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.7
       maxPitch: 1.8
       engineVolume: 1
@@ -1150,6 +1165,7 @@ MonoBehaviour:
       skidpadKmh: 93.5
       engineSound: 1
       turbo: 0
+      turboVoice: 0
       idlePitch: 0.8
       maxPitch: 2.2
       engineVolume: 1.05
@@ -1493,6 +1509,75 @@ MonoBehaviour:
     - {x: 0.7474999, y: 0.45, z: -1.2700001}
     wheelRadius: 0.317
     hoodCamera: {x: 0, y: 1.04, z: 1.15}
+    hullOutline: []
+  - displayName: Karayel
+    model: {fileID: 919132149155446097, guid: 5b8c41308f692134e8673fe6ee7514b2, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: 0.0000000054202154, y: -0.14500001, z: 0.062000036}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "K\u0131sa dingilli, d\xF6rt \xE7eker ralli canavar\u0131; turbo ge\xE7 dolar, sonra kopar\u0131r. Kanatlar\u0131 h\u0131zland\u0131k\xE7a yere bast\u0131r\u0131r."
+      massScale: 0.92
+      powerScale: 1.4
+      launchScale: 1
+      launchPull: 0.78
+      gripScale: 1.02
+      driveGrip: 1.46
+      steerScale: 1.1
+      suspensionScale: 1.08
+      centerOfMassOffset: -0.02
+      frontDriveShare: 0.5
+      topSpeedScale: 1.04
+      dragScale: 1.42
+      boostScale: 1.05
+      handbrakeScale: 1.2
+      downforceScale: 1.25
+      antiRollScale: 1.1
+      wheelspin: 1
+      turnHelp: 1
+      turnRate: 1.08
+      steerQuickness: 1.15
+      throttleSlide: 0.7
+      rearTyres: 1
+      throttleSoftness: 0.1
+      bodyRollPerG: 2.3
+      bodyPitchPerG: 1.4
+      freeBodyLean: 0
+      gearCount: 6
+      shiftTime: 0.28
+      zeroToHundred: 0
+      topSpeedKmh: 0
+      skidpadKmh: 0
+      engineSound: 1
+      turbo: 1
+      turboVoice: 1
+      idlePitch: 0.8
+      maxPitch: 2.4
+      engineVolume: 1.05
+      engineDepth: 1
+      engineRecording: sport
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 0
+    parts: []
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: 0.059999943}
+    hullSize: {x: 1.6540004, y: 0.7, z: 4.016}
+    wheelAnchors:
+    - {x: -0.7654999, y: 0.45, z: 1.1120001}
+    - {x: 0.7655001, y: 0.45, z: 1.1119999}
+    - {x: -0.7755001, y: 0.45, z: -1.1119999}
+    - {x: 0.7754999, y: 0.45, z: -1.1120001}
+    wheelRadius: 0.305
+    hoodCamera: {x: 0, y: 0.99, z: 1.05}
     hullOutline: []
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

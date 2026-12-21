@@ -1701,6 +1701,8 @@
   "car.mk5.summary": "Turbo motorlu, önden çekişli beş kapılı. Virajın içine saplanır, el freniyle kuyruğu döner, çıkışta ön tekerler çeker.",
   "car.poyraz": "Poyraz",
   "car.poyraz.summary": "Dört çeker, turbo boksör motorlu ralli sedanı. Kalkışta yere yapışır, toprakta da çeker, gaza bastıkça virajdan fırlar.",
+  "car.karayel": "Karayel",
+  "car.karayel.summary": "Kısa dingilli, dört çeker ralli canavarı. Turbosu geç dolar, sonra koparır; kanatları hızlandıkça yere bastırır.",
   "badge.flag": "BAYRAK",
   "badge.cut": "İZ YOK",
   "badge.derby": "%{a}",
