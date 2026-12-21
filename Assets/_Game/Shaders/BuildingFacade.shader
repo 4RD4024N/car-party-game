@@ -19,6 +19,7 @@ Shader "CarParty/Building Facade"
         _DetailTile ("Wall detail tile (m)", Float) = 2.5
         _DetailStrength ("Wall detail strength", Range(0, 1)) = 0
         _DetailFar ("Wall detail gone by (m)", Float) = 70
+        _DetailBump ("Wall joint depth (m)", Float) = 0.015
 
         [Header(Windows)]
         _Cell ("Bay width, storey height (m)", Vector) = (3.2, 3.4, 0, 0)
@@ -57,7 +58,7 @@ Shader "CarParty/Building Facade"
             float4 _Cell, _Opening;
             float _BandHeight, _Smoothness, _Ribs, _Stain, _Raise, _Reveal, _FrameWidth, _Panes, _PaneRows, _Mirror;
             float _RoomBays, _RoomDepth, _Office, _Blinds, _LitDay, _LitNight, _Glow;
-            float _DetailTile, _DetailStrength, _DetailFar;
+            float _DetailTile, _DetailStrength, _DetailFar, _DetailBump;
         CBUFFER_END
         TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
         float _MapPaintDetailOff;
@@ -144,7 +145,14 @@ Shader "CarParty/Building Facade"
                 half cavity = saturate(d.g * 1.5);
                 wall *= (1.0 + (d.r - 0.5) * 1.6 * strength) * lerp(1.0, cavity, strength * 0.6);
                 half wallSmooth = saturate(_Smoothness + (d.b - 0.5) * 0.6 * strength);
-                if (!windowed) return half4(RaceLit(p, input.positionCS, input.fog, n, wall, 0, wallSmooth, 1), 1);
+                // G is a height: joints and seams bend the wall's light, from its screen-space slope, gone once a pixel covers one
+                float3 dpdx = ddx(p), dpdy = ddy(p);
+                float h = (d.g - 1.0) * strength * _DetailBump * saturate(1.0 - length(dpdx + dpdy) / 0.03);
+                float3 r1 = cross(dpdy, n), r2 = cross(n, dpdx);
+                float det = dot(dpdx, r1);
+                float3 bent = abs(det) * n - (det < 0 ? -1.0 : 1.0) * (ddx(h) * r1 + ddy(h) * r2);
+                float3 wallN = dot(bent, bent) > 1e-30 ? bent * rsqrt(dot(bent, bent)) : n;
+                if (!windowed) return half4(RaceLit(p, input.positionCS, input.fog, wallN, wall, 0, wallSmooth, 1), 1);
 
                 // ---- the opening; across and up in metres from the window's middle
                 float2 id = floor(cell);
@@ -152,7 +160,7 @@ Shader "CarParty/Building Facade"
                 float2 open = _Opening.xy * size * 0.5;
                 float edge = max(footprint, 0.01);
                 float inside = RaceBox(at.x, -open.x, open.x, edge) * RaceBox(at.y, -open.y, open.y, edge);
-                if (inside <= 0.002) return half4(RaceLit(p, input.positionCS, input.fog, n, wall, 0, wallSmooth, 1), 1);
+                if (inside <= 0.002) return half4(RaceLit(p, input.positionCS, input.fog, wallN, wall, 0, wallSmooth, 1), 1);
 
                 float3 t = normalize(input.tangentWS - n * dot(input.tangentWS, n));
                 float3 look = normalize(p - _WorldSpaceCameraPos);
@@ -162,7 +170,7 @@ Shader "CarParty/Building Facade"
                 float glassy = RaceBox(pane.x, -open.x, open.x, edge) * RaceBox(pane.y, -open.y, open.y, edge);
                 // the wall's light only where wall is seen: half of a glass tower has none
                 half3 colour = 0;
-                if (inside < 0.998 || glassy < 0.998) colour = RaceLit(p, input.positionCS, input.fog, n, wall, 0, wallSmooth, 1);
+                if (inside < 0.998 || glassy < 0.998) colour = RaceLit(p, input.positionCS, input.fog, wallN, wall, 0, wallSmooth, 1);
                 half3 revealLit = colour * (pane.y > open.y ? 0.45 : pane.y < -open.y ? 1.05 : 0.68);
 
                 // ---- the room behind

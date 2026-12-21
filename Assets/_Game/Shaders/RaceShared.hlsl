@@ -186,6 +186,7 @@ float _MapGroundOn;
 float4 _MapGroundRect;          // xy: the height grid's corner (world xz), zw: 1 / its size
 float4 _MapDustColour;          // rgb: tint of a wall's foot, a: strength
 float _MapNight;                // 0 day, 0.5 dusk, 1 night: level ground glosses less in the dark
+float _MapSunTone;              // 0 off .. 1: warm light, cool shade (RaceSunTone)
 TEXTURE2D(_MapGroundHeight); SAMPLER(sampler_MapGroundHeight);
 
 // a wall's or a rock's foot takes the ground's dust: darker and warmer in a ragged band over the floor below it
@@ -200,6 +201,21 @@ half3 RaceGroundDust(float3 positionWS, float3 n, half3 albedo)
     float reach = 0.45 + 0.5 * MapNoise(positionWS.xz * 0.9 + positionWS.y * 0.3);
     float band = (1.0 - smoothstep(0.0, reach, above)) * step(-0.4, above) * side;
     return lerp(albedo, albedo * _MapDustColour.rgb, saturate(band) * _MapDustColour.a);
+}
+
+// a painter's light: what the sun reaches leans to the sun's hue and its tops are a touch bleached, what it does not reach
+// leans to the sky's. Hue only, within a few per cent of the lit colour, so a map's colours stay its own
+half3 RaceSunTone(half3 colour, float3 positionWS, float3 n, float4 shadowCoord)
+{
+    if (_MapSunTone <= 0.0) return colour;
+    Light sun = GetMainLight(shadowCoord, positionWS, half4(1, 1, 1, 1));
+    half lit = saturate(dot(n, sun.direction)) * sun.shadowAttenuation * sun.distanceAttenuation;
+    half3 warm = sun.color / max(max(sun.color.r, max(sun.color.g, sun.color.b)), 1e-3);
+    half3 sky = max(SampleSH(half3(0, 1, 0)), 1e-3);
+    sky /= max(sky.r, max(sky.g, sky.b));
+    half3 shade = lerp(1.0, sky, 0.12);
+    half3 sunny = lerp(1.0, warm, 0.1) * (1.0 + 0.05 * saturate(n.y));
+    return colour * lerp(1.0, lerp(shade, sunny, lit), _MapSunTone);
 }
 
 // rim only on what stands up: level ground at a glancing angle would whiten the whole distance
@@ -237,6 +253,7 @@ half3 RaceLit(float3 positionWS, float4 positionCS, float fog, float3 n, half3 a
     surface.alpha = 1;
     surface.emission = 0;
     half4 colour = UniversalFragmentPBR(inputData, surface);
+    colour.rgb = RaceSunTone(colour.rgb, positionWS, n, inputData.shadowCoord);
     colour.rgb += RaceRim(n, inputData.viewDirectionWS);
     colour.rgb = MixFog(colour.rgb, fog);
     return colour.rgb;

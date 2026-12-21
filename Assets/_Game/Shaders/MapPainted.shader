@@ -212,7 +212,8 @@ Shader "CarParty/Map Painted"
                 surface.occlusion = occlusion;
                 surface.alpha = 1;
                 surface.emission = _EmissionColor.rgb;
-                half3 colour = UniversalFragmentPBR(inputData, surface).rgb + RaceRim(n, inputData.viewDirectionWS);
+                half3 colour = RaceSunTone(UniversalFragmentPBR(inputData, surface).rgb, p, lit, inputData.shadowCoord)
+                    + RaceRim(n, inputData.viewDirectionWS);
                 colour = MixFog(colour, input.fog);
                 return half4(colour, 1);
             }

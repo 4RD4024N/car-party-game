@@ -27,7 +27,7 @@ namespace CarParty.Fx
         static readonly int RimId = Shader.PropertyToID("_MapRim"), CarRimId = Shader.PropertyToID("_CarRim"),
             RimColourId = Shader.PropertyToID("_MapRimColour"), GroundOnId = Shader.PropertyToID("_MapGroundOn"), NightId = Shader.PropertyToID("_MapNight"),
             GroundRectId = Shader.PropertyToID("_MapGroundRect"), GroundHeightId = Shader.PropertyToID("_MapGroundHeight"),
-            DustColourId = Shader.PropertyToID("_MapDustColour");
+            DustColourId = Shader.PropertyToID("_MapDustColour"), SunToneId = Shader.PropertyToID("_MapSunTone");
 
         static readonly int SkyZenithId = Shader.PropertyToID("_SkyZenith"), WindId = Shader.PropertyToID("_MapWind");
 
@@ -193,6 +193,8 @@ namespace CarParty.Fx
             Shader.SetGlobalColor(RimColourId, rim);
             Shader.SetGlobalFloat(RimId, mood.rim);
             Shader.SetGlobalFloat(CarRimId, mood.rim * 1.4f);
+            // warm light, cool shade (RaceSunTone): full by day, a little under a low sun, faint under the moon
+            Shader.SetGlobalFloat(SunToneId, !sun ? 0f : Style == SkyStyle.Night ? 0.3f : Style == SkyStyle.Dusk ? 0.8f : 1f);
             Shader.SetGlobalColor(DustColourId, mood.dust);
             // leaves (Map Foliage) move under an open sky, a touch more in the dark and grey ones
             Shader.SetGlobalFloat(WindId, mood.wind);
