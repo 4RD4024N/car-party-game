@@ -372,13 +372,16 @@ for ax, c0, cm, c1, row in S.ARCH:
                 LIP_F.face([LIP_F.vert(m[v]) for v in q], "CarPaint", None, False)
             else:
                 B.face(q, "CarPaint", None, False)
-            B.face(q2, "LampDark")
+            if ax < 0 and i < r1:                                # below the opening's corner it hangs behind the chin only
+                LIP_F.face([LIP_F.vert(m[v]) for v in q2], "LampDark")
+            else:
+                B.face(q2, "LampDark")
             I_ = INF if ax < 0 else INR
             I_.face([I_.vert(m[i_]) for i_ in reversed(q2)], "CarPaint" if ax < 0 else "Underbody")      # the liner's other side
         inner = [B.v[i] for i in e2]
-        for a, b in zip(inner, inner[1:]):
+        for i, (a, b) in enumerate(zip(inner, inner[1:])):
             for flip, mt in ((False, "Underbody"), (True, "CarPaint" if ax < 0 else "Underbody")):
-                I_ = B if not flip else INF if ax < 0 else INR
+                I_ = (LIP_F if ax < 0 and i < r1 else B) if not flip else INF if ax < 0 else INR
                 tri = [I_.vert(a), I_.vert(b), I_.vert((sx * .520, ax, ZC - .06))]
                 n = (I_.v[tri[1]] - I_.v[tri[0]]).cross(I_.v[tri[2]] - I_.v[tri[0]])
                 if (n.x * sx < 0) != flip:
@@ -515,6 +518,18 @@ P.face([P.vert(p) for p in ps], "LampMesh", None, False, ATLAS.mesh_uv([(p.x, p.
 P.build("body_panel_bonnet", body)
 cp.PROTECT.append("body_panel_bonnet")
 
+
+def tray(g, row, ax0, ax1):
+    """The flat underside between a run of the ring's lowest points."""
+    pts = sorted([p for p in row if p is not None and p.x > .10 and ax0 - .03 <= p.y <= ax1 + .02], key=lambda p: p.y)
+    keep_ = [pts[0]]
+    for p in pts[1:]:
+        if p.y - keep_[-1].y > .004:
+            keep_.append(p)
+    if len(keep_) > 1:
+        g.grid([[(-p.x + .004, p.y, p.z + .010) for p in keep_], [(p.x - .004, p.y, p.z + .010) for p in keep_]], "Underbody", (0, 0, -1), smooth=False)
+
+
 # front bumper: the band with its mesh openings and the indicators round its corners, the chin and the fences
 ZF = ZONES["bumper_front"]
 mid_row = R_BB + 1
@@ -555,6 +570,9 @@ k = Part()                                                       # its openings 
 for fi in up_mesh + up_turn:
     k.face([k.vert(V[v] + BACK * (.066 if fi in up_mesh else .030)) for v in reversed(F[fi][0])], "PanelCavity")
 fit.absorb(P, k)
+g = Geo()                                                        # the chin's underside goes with it: a shorter bumper brings its own
+tray(g, G[0], -2.11, AXF - RA)
+P.geo(g)
 P.build("body_panel_bumper_front", body)
 
 # rear bumper: the mesh strip across it
@@ -795,15 +813,8 @@ it.to_object("body_interior", body)
 # ---- underside ------------------------------------------------------------------------------------------------------------
 u_ = Geo()
 zu = .200
-half = [p for p in G[0] if p is not None and p.x > .10]
-for ax0, ax1 in ((-2.11, AXF - RA), (AXF + RA, AXR - RA), (AXR + RA, 2.0)):
-    pts = sorted([p for p in half if ax0 - .03 <= p.y <= ax1 + .02], key=lambda p: p.y)
-    keep_ = [pts[0]]
-    for p in pts[1:]:
-        if p.y - keep_[-1].y > .004:
-            keep_.append(p)
-    if len(keep_) > 1:
-        u_.grid([[(-p.x + .004, p.y, p.z + .010) for p in keep_], [(p.x - .004, p.y, p.z + .010) for p in keep_]], "Underbody", (0, 0, -1), smooth=False)
+for ax0, ax1 in ((AXF + RA, AXR - RA), (AXR + RA, 2.0)):
+    tray(u_, G[0], ax0, ax1)
 for ax in (AXF, AXR):
     u_.poly([(-.52, ax - RA, zu), (.52, ax - RA, zu), (.52, ax + RA, zu), (-.52, ax + RA, zu)], "Underbody", (0, 0, -1))
 u_.rbox((-.15, -1.40, .130), (.15, -.95, .195), "Chassis", .03)

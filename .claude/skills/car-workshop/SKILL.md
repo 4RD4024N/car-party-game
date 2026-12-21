@@ -23,7 +23,8 @@ tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.
 [references/ornek-golf-mk5.md](references/ornek-golf-mk5.md), dört kapılı sedan ve özgün tasarım için
 [references/ornek-rally-sedan.md](references/ornek-rally-sedan.md), dik krom ızgaralı, köşeli farlı seksenler sedanı için
 [references/ornek-saloon-80s.md](references/ornek-saloon-80s.md), gövdesine kutu çamurluk ve hava girişi eklenmiş araba için
-[references/ornek-s1-quattro.md](references/ornek-s1-quattro.md). Oradaki ölçüler **o arabanındır**;
+[references/ornek-s1-quattro.md](references/ornek-s1-quattro.md), kısa burunlu küçük beş kapılı için
+[references/ornek-yaris.md](references/ornek-yaris.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 
 **Dosyalar** (`ArtSource/RealCars/`)

@@ -28,3 +28,14 @@ Gövdesine kutu çamurluk, çit gibi yükselen ön etek ve hava girişi eklenmi�
 ## Bilerek farklı
 Yazı, halka, plaka ve sponsor yok. Altı ek yuvarlak far, perçinler ve çamurluk paspasları yok. Kanat plakaları çizimdeki gibi düzdür
 (bazı fotoğraflarda dışa kıvrılır). Dört teker eşit.
+
+## Modifiye parçaları (`gen_s1_quattro_parts.py`)
+Gerçek arabanın üç hâlinden üç takım: tırmanış (`hill`: ön kanat, gövde genişliğinde arka kanat, yan raf, eteğin altından çıkan egzoz, tavan
+girişi), ralli (`rally`: altı ek far, paçalık) ve sokak (çitsiz kısa tampon, sade kaput, siyah spoyler).
+- Kabukta `Outline` yok: `Kit`'in `blade`, `skirts`, `lowered` araçları burada çalışmaz. Kenarı izleyen parça halkanın en alt satırından
+  (`G[0]`, `way_out`) kurulur; `intake`, `cavity`, `both` ve `Reshaped` çalışır.
+- `bumper_front-short` çeneyi bandın altına çeker; teker yuvasında stok noktaya döner, derz ve siyah bant kesilmeden sürer.
+- Çenenin altındaki tabla ve yuva sacının çene arkasında kalan ucu **tampona** aittir: gövdede kalınca kısa tamponun altından sarkıyordu.
+- Ek farlar `body_panel_headlamp_*_rally` adıyla farla birlikte kopar; yanan kabukları stok `Headlight_*` kabuğuna eklenip yerine geçer.
+- Bir panelin son sütunu yana doğru ilerlerse kalınlığı arkaya taşar, köşede uç çıkar: noktalar kenara kadar geriye gitmeli.
+- Ön kanat ek farlarla aynı yerdedir (`Without_headlamps`).

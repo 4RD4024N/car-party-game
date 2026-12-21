@@ -43,6 +43,7 @@ namespace CarParty.EditorTools
             ("rally-sedan", "Poyraz"),
             ("saloon-80s", "Beyzade"),
             ("s1-quattro", "Karayel"),
+            ("yaris", "Misket"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -372,6 +373,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Sport, turbo = true, turboVoice = TurboVoice.BigSingle, idlePitch = 0.8f, maxPitch = 2.4f, engineVolume = 1.05f,
                 engineRecording = "sport",
                 turnHelp = 1f, turnRate = 1.08f, steerQuickness = 1.15f, throttleSlide = 0.7f, throttleSoftness = 0.1f,
+            },
+            "yaris" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Önden çekişli küçük şehir arabası; motoru mütevazı, kendisi tüy gibi. Dar virajda herkesten önce döner.",
+                launchPull = 0.72f, driveGrip = 1.40f, dragScale = 1.36f,
+                massScale = 0.86f, powerScale = 1.20f, gripScale = 1.02f, steerScale = 1.14f,
+                suspensionScale = 1f, centerOfMassOffset = 0f, frontDriveShare = 1f, topSpeedScale = 1f,
+                boostScale = 1.05f, handbrakeScale = 1.25f, gearCount = 5, shiftTime = 0.3f,
+                antiRollScale = 1f, bodyRollPerG = 2.6f, bodyPitchPerG = 1.3f,
+                engineSound = EngineSound.Standard, idlePitch = 0.95f, maxPitch = 2.5f, engineVolume = 0.95f,
+                engineRecording = "hatchback-sports",
+                wheelspin = 1.9f, turnHelp = 0.85f, turnRate = 1.1f, steerQuickness = 1.15f,
             },
             "van" => new CarTuning
             {

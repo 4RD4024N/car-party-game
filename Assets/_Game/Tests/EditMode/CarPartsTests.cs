@@ -138,7 +138,9 @@ namespace CarParty.Tests
             {
                 Assert.Greater(mouth.radius, 0.01f, what + ": a mouth without its aim");
                 Assert.Less((entry.localRotation * mouth.way).z, 0.5f, what + ": a pipe blowing forward");
-                Assert.Less((entry.localPosition + entry.localRotation * mouth.at).z, -1f, what + ": a mouth that is not at the tail");
+                // a pipe out of the sill blows sideways and ends before the rear wheel; every other one ends at the tail
+                bool sideways = Mathf.Abs((entry.localRotation * mouth.way).x) > 0.7f;
+                Assert.Less((entry.localPosition + entry.localRotation * mouth.at).z, sideways ? 0f : -1f, what + ": a mouth too far forward");
                 Assert.IsTrue(have.Any(h => (h.at - mouth.at).magnitude < 0.002f && (h.way - mouth.way).magnitude < 0.01f), what + ": a mouth moved");
             }
         }
