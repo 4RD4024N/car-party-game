@@ -88,7 +88,7 @@ namespace CarParty.Cameras.Studio
         readonly ConcurrentBag<byte[]> spare = new();
         RenderTexture screen, scaled;
         int width, height, frameBytes, framesSent;
-        float startedAt;
+        float startedAt, momentsFrom;
         bool autoStarted;
         string file;
         readonly List<HighlightFeed.Moment> moments = new();
@@ -228,6 +228,7 @@ namespace CarParty.Cameras.Studio
             scaled = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32);
             framesSent = 0;
             startedAt = Time.unscaledTime;
+            momentsFrom = FilmClock.Now;
             sound = new FilmSound(Path.ChangeExtension(file, ".wav"), AudioSettings.outputSampleRate);
             Listen();
             moments.Clear();
@@ -340,7 +341,7 @@ namespace CarParty.Cameras.Studio
                 for (int i = 0; i < moments.Count; i++)
                 {
                     var m = moments[i];
-                    float t = m.At - startedAt;
+                    float t = m.At - momentsFrom;
                     json.Append("    {\"t\": ").Append(t.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))
                         .Append(", \"kind\": \"").Append(m.Kind.ToString().ToLowerInvariant())
                         .Append("\", \"weight\": ").Append(m.Weight.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))

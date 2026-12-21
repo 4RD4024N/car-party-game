@@ -427,7 +427,7 @@ namespace CarParty.Cameras
                 looking = false;
                 bool turns = Application.isFocused && !UI.GameUI.KeyboardTaken && !Studio.StageDirector.HasMouse && Mouse.current != null;
                 if (Mode == CarCameraMode.Hood) mouseLook.Reset();
-                else mouseLook.Step(turns ? Mouse.current.delta.ReadValue() : Vector2.zero, Time.unscaledDeltaTime);
+                else mouseLook.Step(turns ? Mouse.current.delta.ReadValue() : Vector2.zero, FilmClock.Delta);
                 return;
             }
             if (InputBlocked || CarInput.Blocked || !Application.isFocused || ResultsUp)
@@ -460,14 +460,14 @@ namespace CarParty.Cameras
             // d-pad up held: the right stick picks an emote instead
             Vector2 stick = pad != null && !pad.dpad.up.isPressed ? pad.rightStick.ReadValue() : Vector2.zero;
             bool stickLook = target && stick != Vector2.zero && Mode != CarCameraMode.Hood && !ModeOverride;
-            if (stickLook) mouseLook.StepStick(stick, Time.unscaledDeltaTime);
+            if (stickLook) mouseLook.StepStick(stick, FilmClock.Delta);
             var mouse = Mouse.current;
             // the stage's panel has the pointer: the right button held still looks around
             bool pointer = FreeMouse || Studio.StageDirector.HasMouse;
             if (!target || mouse == null || pointer && !mouse.rightButton.isPressed)
             {
                 ReleaseMouse();
-                if (!stickLook) mouseLook.Step(Vector2.zero, Time.unscaledDeltaTime);
+                if (!stickLook) mouseLook.Step(Vector2.zero, FilmClock.Delta);
                 return;
             }
             if (!looking)
@@ -481,7 +481,7 @@ namespace CarParty.Cameras
             }
             // hood view follows the car, not the mouse (nor a mode's fixed camera)
             if (Mode == CarCameraMode.Hood || ModeOverride) mouseLook.Reset();
-            else if (!stickLook) mouseLook.Step(mouse.delta.ReadValue(), Time.unscaledDeltaTime);
+            else if (!stickLook) mouseLook.Step(mouse.delta.ReadValue(), FilmClock.Delta);
         }
 
         // results are up: free the mouse for their buttons without Esc; the next look takes it back

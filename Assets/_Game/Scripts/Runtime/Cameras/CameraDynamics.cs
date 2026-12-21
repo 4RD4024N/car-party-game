@@ -99,14 +99,14 @@ namespace CarParty.Cameras
             if (degrees < PulseFov) return;
             pulseDegrees = degrees;
             pulseLength = seconds;
-            pulseStart = Time.unscaledTime;
+            pulseStart = FilmClock.Now;
         }
 
         public static float PulseFov
         {
             get
             {
-                float t = (Time.unscaledTime - pulseStart) / pulseLength;
+                float t = (FilmClock.Now - pulseStart) / pulseLength;
                 if (t < 0f || t >= 1f) return 0f;
                 return pulseDegrees * (1f - t) * (1f - t);
             }
@@ -122,7 +122,7 @@ namespace CarParty.Cameras
             float depth = Mathf.Lerp(0.05f, 0.34f, Mathf.Clamp01(hard));
             if (depth < LandDip) return;
             landDepth = depth;
-            landStart = Time.unscaledTime;
+            landStart = FilmClock.Now;
         }
 
         /// <summary>How far (m) the landing dip has the camera sunk now: + down, a little - on the way back up.</summary>
@@ -130,7 +130,7 @@ namespace CarParty.Cameras
         {
             get
             {
-                float x = Time.unscaledTime - landStart;
+                float x = FilmClock.Now - landStart;
                 if (x < 0f || x >= LandDropTime + LandSettleTime) return 0f;
                 if (x < LandDropTime) return landDepth * Mathf.SmoothStep(0f, 1f, x / LandDropTime);
                 float u = (x - LandDropTime) / LandSettleTime;

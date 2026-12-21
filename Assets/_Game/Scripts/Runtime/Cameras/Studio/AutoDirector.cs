@@ -44,7 +44,7 @@ namespace CarParty.Cameras.Studio
         /// <summary>Every frame: cuts when the shot has run its time, or for a moment once the shot has been up a little while.</summary>
         public void Tick(StudioCam cam)
         {
-            float now = Time.unscaledTime;
+            float now = FilmClock.Now;
             if (pending is { } moment && now - cutAt > 1.2f)
             {
                 pending = null;
@@ -77,7 +77,7 @@ namespace CarParty.Cameras.Studio
             }
             Reason = HighlightFeed.KindName(moment.Kind);
             Apply(cam, target, shot, moment.Position, 0f);
-            holdUntil = Time.unscaledTime + Random.Range(3.5f, 5.5f);
+            holdUntil = FilmClock.Now + Random.Range(3.5f, 5.5f);
         }
 
         void Cut(StudioCam cam, NetworkPlayer target, float now)
@@ -105,7 +105,7 @@ namespace CarParty.Cameras.Studio
 
         void Apply(StudioCam cam, NetworkPlayer target, StudioShot shot, Vector3 near, float blend)
         {
-            cutAt = Time.unscaledTime;
+            cutAt = FilmClock.Now;
             lastShot = shot;
             recent.Enqueue(shot);
             while (recent.Count > 3) recent.Dequeue();
@@ -144,7 +144,7 @@ namespace CarParty.Cameras.Studio
         {
             var cars = StageDirector.Cars().Where(p => p.Car).ToList();
             if (cars.Count == 0) return null;
-            float now = Time.unscaledTime;
+            float now = FilmClock.Now;
             var score = new Dictionary<NetworkPlayer, float>();
             foreach (var p in cars) score[p] = 0.5f + p.Car.Velocity.magnitude / 25f + (p == cam.Target ? -0.4f : 0f);
             foreach (var m in HighlightFeed.Recent)

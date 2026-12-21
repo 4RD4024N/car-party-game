@@ -75,7 +75,7 @@ namespace CarParty.Cameras.Studio
 
             // props and air, felt on the lens; more when fast or hitting the ground's wash
             shake = Mathf.Lerp(shake, Mathf.Clamp01(velocity.magnitude / 30f) * 0.35f + 0.05f, 1f - Mathf.Exp(-dt * 3f));
-            float t = Time.unscaledTime;
+            float t = FilmClock.Now;
             var jitter = Quaternion.Euler(
                 (Mathf.PerlinNoise(t * 9f, 0.1f) - 0.5f) * shake,
                 (Mathf.PerlinNoise(0.3f, t * 9f) - 0.5f) * shake,
@@ -97,7 +97,7 @@ namespace CarParty.Cameras.Studio
             if (forward.sqrMagnitude < 0.5f) forward = Vector3.forward;
             if (side == 0f) side = Random.value < 0.5f ? -1f : 1f;
             var right = Vector3.Cross(Vector3.up, forward);
-            float sway = Mathf.Sin(Time.unscaledTime * 0.35f) * 2.5f;
+            float sway = Mathf.Sin(FilmClock.Now * 0.35f) * 2.5f;
             var want = t.position - forward * 7f + right * (side * 2f + sway) + Vector3.up * 2.6f + carVelocity * 0.25f;
             // a spring to the spot, capped like a real quad's push
             var accel = (want - Position) * 3.2f + (carVelocity - velocity) * 2.4f;

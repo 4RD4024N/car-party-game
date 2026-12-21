@@ -31,7 +31,7 @@ namespace CarParty.Cameras.Studio
                 Player = player;
                 Position = position;
                 Weight = weight;
-                At = Time.unscaledTime;
+                At = FilmClock.Now;
             }
         }
 
@@ -75,7 +75,7 @@ namespace CarParty.Cameras.Studio
 
         void Update()
         {
-            float now = Time.unscaledTime;
+            float now = FilmClock.Now;
             recent.RemoveAll(m => now - m.At > 60f);
             var gm = GameManager.Instance;
             bool playing = gm && gm.IsSpawned && gm.State is GameState.Playing or GameState.Countdown or GameState.Lobby;
@@ -180,7 +180,7 @@ namespace CarParty.Cameras.Studio
             bool mine = moment.Player && moment.Player == local;
             bool watching = local && local.IsSpectator;
             if (!mine && !watching && moment.Weight < 3f && moment.Kind != Kind.Marked) return;
-            float now = Time.unscaledTime;
+            float now = FilmClock.Now;
             if (now - lastSteamMark < SteamGap && moment.Weight < 3f) return;
             lastSteamMark = now;
             string who = moment.Player ? moment.Player.DisplayName : string.Empty;

@@ -190,7 +190,7 @@ namespace CarParty.Cameras.Studio
             entered = true;
             blendFrom = pose;
             blendFov = fov;
-            blendAt = Time.unscaledTime;
+            blendAt = FilmClock.Now;
             blendTime = blend;
             // the drone flies itself for the director, by hand otherwise
             drone.Autopilot = Shot == StudioShot.Auto;
@@ -407,7 +407,7 @@ namespace CarParty.Cameras.Studio
                 posed = true;
                 return;
             }
-            float dt = Time.unscaledDeltaTime;
+            float dt = FilmClock.Delta;
             rig.Tick(dt, ReadSticks(), Target);
             bool cut = entered && blendTime <= 0f || !lensKnown;
             // a glide whose straight way goes through a wall or a car is a cut instead
@@ -416,7 +416,7 @@ namespace CarParty.Cameras.Studio
             var position = rig.Position;
             var rotation = rig.Rotation;
             float lens = rig.FieldOfView;
-            float k = blendTime > 0f ? Mathf.Clamp01((Time.unscaledTime - blendAt) / blendTime) : 1f;
+            float k = blendTime > 0f ? Mathf.Clamp01((FilmClock.Now - blendAt) / blendTime) : 1f;
             if (k < 1f)
             {
                 k = k * k * (3f - 2f * k);
@@ -483,7 +483,7 @@ namespace CarParty.Cameras.Studio
                 else
                 {
                     input.Move += left;
-                    input.Look += new Vector2(right.x, right.y) * 120f * Time.unscaledDeltaTime;
+                    input.Look += new Vector2(right.x, right.y) * 120f * FilmClock.Delta;
                     input.Lift += pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();
                 }
                 input.Fast |= pad.leftStickButton.isPressed;
