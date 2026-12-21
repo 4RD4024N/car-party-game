@@ -32,6 +32,10 @@ Shader "CarParty/Race Asphalt"
         _AsphaltTile ("Tile size (m)", Float) = 2
         _AsphaltMean ("Texture's mean albedo (linear, from the bake)", Float) = 0.128
         _AsphaltSmooth ("Texture's mean smoothness (from the bake)", Float) = 0.25
+        [NoScaleOffset] _CrackMap ("Cracks map (R tone, G height, B gloss, A crack; linear)", 2D) = "grey" {}
+        _CrackAmount ("Cracks map strength", Range(0, 1)) = 0
+        _CrackSize ("Cracks map tile (m)", Float) = 8
+        _CrackDepth ("Crack depth (m)", Range(0, 0.05)) = 0.015
     }
 
     SubShader
@@ -46,7 +50,9 @@ Shader "CarParty/Race Asphalt"
             half4 _Color, _ColorAged, _DustColor, _PatchColor, _PaintColor;
             float _Aged, _Grain, _Rubber, _Streaks, _Dust, _Patches, _Cracks, _Smoothness, _Paint, _Chips, _DetailFar, _Drift, _Stones, _Gloss;
             float _AsphaltMix, _AsphaltTile, _AsphaltMean, _AsphaltSmooth;
+            float _CrackAmount, _CrackSize, _CrackDepth;
         CBUFFER_END
+        TEXTURE2D(_CrackMap); SAMPLER(sampler_CrackMap);
         #define CARPARTY_RACE_DEPTH_PASSES
         #include "RaceShared.hlsl"
         ENDHLSL
@@ -244,6 +250,18 @@ Shader "CarParty/Race Asphalt"
                 // stone crowns smoother than the binder and its pores
                 smoothness *= lerp(1.0, tex.a / max(_AsphaltSmooth, 1e-3), texW * 0.8);
 
+                // cracks from a map laid on the track's own metres, so the long fissures follow the road (_CrackMap, made by
+                // ArtSource/RoadCracks/make_road_cracks.py): darker and rougher in the crack, tar sealant dark and a little glossy.
+                // The map's mips average it out with distance
+                float2 crackUv = float2(across, along) / max(_CrackSize, 0.1);
+                float4 crackMap = float4(0.5, 1.0, 0.5, 0.0);
+                if (_CrackAmount > 0.0)
+                {
+                    crackMap = SAMPLE_TEXTURE2D(_CrackMap, sampler_CrackMap, crackUv);
+                    albedo *= lerp(1.0, crackMap.r * 2.0, _CrackAmount);
+                    smoothness += (crackMap.b - 0.5) * 0.6 * _CrackAmount;
+                }
+
                 if (_Drift > 0.0)
                 {
                     float haze;
@@ -306,6 +324,29 @@ Shader "CarParty/Race Asphalt"
                     // the texture's u is world x, v world z (tv and tu on level ground); water fills the gaps when wet
                     RaceTangents(n, tu, tv);
                     n = normalize(n + (tv * texN.x + tu * texN.y) * (texW * (1.0 - 0.6 * wet) / max(texN.z, 0.2)));
+                }
+
+                if (_CrackAmount > 0.0)
+                {
+                    // water lies in the cracks on a wet night
+                    smoothness += crackMap.a * wet * 0.4 * _CrackAmount;
+                    // the crack's shoulders bend the normal: the map's height read along the road's own across and along
+                    // directions in the world (from the UV's screen derivatives, flat over each triangle, so no blocks)
+                    float2 uvM = float2(across, along);
+                    float2 uvX = ddx(uvM), uvY = ddy(uvM);
+                    float3 pX = ddx(p), pY = ddy(p);
+                    float det = uvX.x * uvY.y - uvX.y * uvY.x;
+                    if (abs(det) > 1e-10)
+                    {
+                        float3 dU = (pX * uvY.y - pY * uvX.y) / det;
+                        float3 dV = (pY * uvX.x - pX * uvY.x) / det;
+                        float3 cu = normalize(dU - n * dot(dU, n) + 1e-6);
+                        float3 cv = normalize(dV - n * dot(dV, n) + 1e-6);
+                        float crackStep = _CrackSize / 1024.0;
+                        float hu = SAMPLE_TEXTURE2D(_CrackMap, sampler_CrackMap, crackUv + float2(1.0 / 1024.0, 0.0)).g;
+                        float hv = SAMPLE_TEXTURE2D(_CrackMap, sampler_CrackMap, crackUv + float2(0.0, 1.0 / 1024.0)).g;
+                        n = RaceBend(n, cu, cv, crackMap.g, hu, hv, crackStep, _CrackDepth * _CrackAmount);
+                    }
                 }
 
                 half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, 0, (half)saturate(smoothness * _Gloss), 1);

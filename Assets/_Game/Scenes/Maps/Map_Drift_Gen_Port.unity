@@ -52481,7 +52481,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackGenerator
   definition: {fileID: 11400000, guid: 07804f31142de41dbbd9affb8f2ab7c3, type: 2}
-  roadMaterial: {fileID: 2100000, guid: 577f2d9ade396447c901cb2fe7fbe083, type: 2}
+  roadMaterial: {fileID: 2100000, guid: 2bf9a9a5bf5504c00b2e875bcc4da3d1, type: 2}
   edgeLineMaterial: {fileID: 2100000, guid: caf21bb66af6c4577b220612dbdc12fe, type: 2}
   kerbMaterial: {fileID: 2100000, guid: b03d344cdaced419090b33293927661d, type: 2}
   grassMaterial: {fileID: 2100000, guid: 287248fd3c470433db6d0fbc95a1a839, type: 2}

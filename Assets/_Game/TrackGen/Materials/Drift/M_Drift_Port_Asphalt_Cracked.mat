@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Drift_Port_Asphalt_Cracked
+  m_Shader: {fileID: 4800000, guid: 1f649c8aad40c2e458a1ee262d49255f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _AsphaltNrm:
+        m_Texture: {fileID: 2800000, guid: 2d49e34e411141a68a301929af615bf4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _AsphaltTex:
+        m_Texture: {fileID: 2800000, guid: 814d951e13f14ed2ae516789f7bc5a3e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CrackMap:
+        m_Texture: {fileID: 2800000, guid: 36020466c4ceb41ba8e5222e842d9e67, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Aged: 0.3
+    - _AsphaltMean: 0.1285
+    - _AsphaltMix: 1
+    - _AsphaltSmooth: 0.2517
+    - _AsphaltTile: 2
+    - _Chips: 0.3
+    - _CrackAmount: 1
+    - _CrackDepth: 0.015
+    - _CrackSize: 12
+    - _Cracks: 0.1
+    - _DetailFar: 40
+    - _Drift: 1
+    - _Dust: 0.1
+    - _Gloss: 0.25
+    - _Grain: 0.55
+    - _Paint: 0
+    - _Patches: 0.2
+    - _Rubber: 0.75
+    - _Smoothness: 0.24
+    - _Stones: 0
+    - _Streaks: 0.5
+    m_Colors:
+    - _Color: {r: 0.22745098, g: 0.24705882, b: 0.28627452, a: 1}
+    - _ColorAged: {r: 0.3137255, g: 0.3372549, b: 0.3764706, a: 1}
+    - _DustColor: {r: 0.58, g: 0.52, b: 0.42, a: 1}
+    - _PaintColor: {r: 0.86, g: 0.86, b: 0.8399999, a: 1}
+    - _PatchColor: {r: 0.18, g: 0.18, b: 0.19, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
