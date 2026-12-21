@@ -77,35 +77,6 @@ namespace CarParty.Audio
             };
         }
 
-        /// <summary>A starter turning the engine over until it catches (~0.6 s): solenoid clack, then a whirring motor
-        /// that labours on every compression stroke. Resources/Sfx/EngineStarter_N wins.</summary>
-        public static AudioClip EngineStarter => Take("EngineStarter", 0.94f, 1.06f, 2, i => Synth("EngineStarter", 0.7f, StarterSample(i)));
-
-        static Func<float, float> StarterSample(int take)
-        {
-            var random = new System.Random(5100 + take);
-            float strokes = 6.5f + take * 0.8f, phase = 0f, low = 0f, band = 0f, grind = 0f;
-            return t =>
-            {
-                // labours on each compression: pitch and level sag, then the crank swings through
-                float stroke = Mathf.Repeat(t * strokes, 1f);
-                float labour = Mathf.Pow(Mathf.Sin(stroke * Mathf.PI), 3f);
-                float spinUp = 1f - Mathf.Exp(-t / 0.06f);
-                float hz = (115f + 45f * spinUp) * (1f - 0.18f * labour);
-                phase += hz / Rate;
-                if (phase >= 1f) phase -= 1f;
-                // a gear-cut buzz, not a sine: saw softened through a one-pole
-                float saw = 2f * phase - 1f;
-                low += (saw - low) * 0.18f;
-                band += (Noise(random) - band) * 0.12f;
-                grind += (band - grind) * 0.05f;
-                float motor = (low * 0.8f + (band - grind) * 0.5f) * (0.55f + 0.45f * (1f - labour)) * spinUp;
-                // the solenoid at the turn of the key
-                float clack = Noise(random) * Mathf.Exp(-t * 400f) * 0.9f + Mathf.Sin(2f * Mathf.PI * 2100f * t) * Mathf.Exp(-t * 180f) * 0.25f;
-                return SoftClip((motor * 0.9f + clack) * 1.2f) * 0.75f * Attack(t, 0.001f) * Release(t, 0.7f, 0.12f);
-            };
-        }
-
         static Func<float, float> UiSwooshSample()
         {
             float low = 0f, band = 0f;
