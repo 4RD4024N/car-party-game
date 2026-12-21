@@ -57,6 +57,7 @@ namespace CarParty.EditorTools
             AssetDatabase.Refresh();
             var manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(Source + "/manifest.json"));
             var materials = ImportMaterials(manifest.materials);
+            WorkshopPaint.Apply(true);
             foreach (var module in manifest.modules) ImportModule(module, materials);
             for (int i = 1; i <= 4; i++) BuildStation(i);
             BackupMap();

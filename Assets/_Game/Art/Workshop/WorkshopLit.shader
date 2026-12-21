@@ -12,6 +12,12 @@ Shader "CarParty/Workshop Lit"
         _RoughMin("Texture roughness minimum", Float) = .5
         _RoughMax("Texture roughness maximum", Float) = .9
         _BumpDistance("Surface relief in metres", Float) = 0
+        [NoScaleOffset] _DetailMap("Detail (R tone, G cavity, B smoothness)", 2D) = "grey" {}
+        _DetailTile("Detail tile (m)", Float) = 2
+        _DetailStrength("Detail strength", Range(0,1)) = 0
+        _FloorStrength("Detail strength on upward faces", Range(0,1)) = 1
+        _DetailFar("Detail gone by (m)", Float) = 40
+        _DetailBump("Joint depth (m)", Float) = .012
         [HDR] _EmissionColor("Emission", Color) = (0,0,0,0)
         _VertexAlpha("Use wear opacity", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend("Source blend", Float) = 1
@@ -26,16 +32,23 @@ Shader "CarParty/Workshop Lit"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseColor, _EmissionColor, _TextureOrigin;
             float _UseTexture, _TileSize, _Metallic, _Smoothness, _VertexAlpha;
             float _RoughMin, _RoughMax, _BumpDistance;
+            float _DetailTile, _DetailStrength, _FloorStrength, _DetailFar, _DetailBump;
         CBUFFER_END
-        float2 WorkshopUV(float3 positionWS, float3 normalWS)
+        float _MapPaintDetailOff;
+        float2 WorkshopPlane(float3 positionWS, float3 normalWS)
         {
             float3 p = positionWS - _TextureOrigin.xyz;
             float3 an = abs(normalWS);
-            return (an.y >= max(an.x,an.z) ? p.xz : an.z >= an.x ? p.xy : p.zy) / max(_TileSize,.001);
+            return an.y >= max(an.x,an.z) ? p.xz : an.z >= an.x ? p.xy : p.zy;
+        }
+        float2 WorkshopUV(float3 positionWS, float3 normalWS)
+        {
+            return WorkshopPlane(positionWS,normalWS) / max(_TileSize,.001);
         }
         ENDHLSL
         Pass
@@ -91,12 +104,23 @@ Shader "CarParty/Workshop Lit"
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv);
                 half3 albedo = lerp(_BaseColor.rgb,tex.rgb,_UseTexture);
                 float luminance = dot(tex.rgb,float3(.2126,.7152,.0722));
-                // albedo-derived relief, as in the source material
+                // the flat colours get the maps' stylized detail (Art/MapPaint), as Map Painted draws it: tone, cavity, sheen
+                float strength = _DetailStrength*(1-_MapPaintDetailOff)*saturate(1.6-distance(_WorldSpaceCameraPos,v.positionWS)/max(_DetailFar,1));
+                strength *= lerp(1,_FloorStrength,smoothstep(.6,.85,n.y));
+                float2 duv = WorkshopPlane(v.positionWS,n)/max(_DetailTile,.001);
+                float2 duvx = ddx(duv), duvy = ddy(duv);
+                half3 d = half3(.5,1,.5);
+                [branch] if (strength > .01) d = SAMPLE_TEXTURE2D_GRAD(_DetailMap,sampler_DetailMap,duv,duvx,duvy).rgb;
+                half cavity = saturate(d.g*1.5);
+                albedo *= (1+(d.r-.5)*1.6*strength)*lerp(1,cavity,strength*.6);
+                // albedo-derived relief, as in the source material, and the detail's joints, gone once a pixel covers one
                 float3 dpdx = ddx(v.positionWS), dpdy = ddy(v.positionWS);
+                float height = _BumpDistance*.24*_UseTexture*luminance
+                    + (d.g-1)*strength*_DetailBump*saturate(1-length(dpdx+dpdy)/.03);
                 float3 r1 = cross(dpdy,n), r2 = cross(n,dpdx);
                 float det = dot(dpdx,r1);
-                float3 grad = sign(det)*(ddx(luminance)*r1+ddy(luminance)*r2);
-                n = normalize(abs(det)*n - _BumpDistance*.24*_UseTexture*grad + 1e-10*n);
+                float3 grad = sign(det)*(ddx(height)*r1+ddy(height)*r2);
+                n = normalize(abs(det)*n - grad + 1e-10*n);
                 InputData inputData = (InputData)0;
                 inputData.positionWS = v.positionWS;
                 inputData.normalWS = n;
@@ -109,9 +133,9 @@ Shader "CarParty/Workshop Lit"
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = albedo;
                 surface.metallic = _Metallic;
-                surface.smoothness = lerp(_Smoothness,1-lerp(_RoughMin,_RoughMax,luminance),_UseTexture);
+                surface.smoothness = saturate(lerp(_Smoothness,1-lerp(_RoughMin,_RoughMax,luminance),_UseTexture)+(d.b-.5)*.6*strength);
                 surface.normalTS = half3(0,0,1);
-                surface.occlusion = 1;
+                surface.occlusion = lerp(1,cavity,strength);
                 surface.emission = _EmissionColor.rgb;
                 surface.alpha = _BaseColor.a * lerp(1,v.color.a,_VertexAlpha);
                 #if defined(_DBUFFER)
