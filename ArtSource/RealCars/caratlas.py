@@ -25,6 +25,8 @@ MESH_W, MESH_H = .40, .1375                                       # metres the m
 MESH_CELL = .017                                                # across a cell's flats
 CARBON = .50                                                    # metres the carbon tile covers
 CELL = 48
+# polished metal: how much of a colour square is chrome, kept in the alpha (1 - chrome); Car Trim draws the reflection. As CarVisuals.SetChrome
+CHROME = {"Chrome": 1.0, "ChromeDark": .6, "Exhaust": .4, "Silver": .8, "Bright": 1.0}
 
 
 def srgb(c):
@@ -37,7 +39,7 @@ class Atlas:
         self.name = name
         self.px = np.zeros((N, N, 3))
         self.px[:] = (0.02, 0.02, 0.022)
-        self.alpha = np.ones((N, N))                             # 0 in the mesh's holes (material LampMesh cuts them out)
+        self.alpha = np.ones((N, N))                             # 0 in the mesh's holes (material LampMesh cuts them out) and on chrome
         self.cells = {}
         for name in TILES:
             x, y, w, h = TILES[name]
@@ -67,6 +69,7 @@ class Atlas:
             x, y = (i % (N // CELL)) * CELL, 384 - CELL * (i // (N // CELL) + 1)
             assert y >= 240, "atlas full"
             self.px[y:y + CELL, x:x + CELL] = rgb
+            self.alpha[y:y + CELL, x:x + CELL] = 1 - CHROME.get(name, 0.0)
             self.cells[name] = ((x + CELL / 2) / N, (y + CELL / 2) / N)
         return self.cells[name]
 

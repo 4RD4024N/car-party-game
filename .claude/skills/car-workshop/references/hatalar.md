@@ -7,6 +7,7 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Çarpışmadan sonra gövde kare kare | Boyalı yüzlerde yüz başına ayrı UV; köşeler paylaşılmıyor, `RecalculateNormals` düz gölge veriyor | Boya UV'si tek nokta (0,0). `car_shots.py --dent` ile dene |
 | Önizlemede ekose desen | Aynı UV, boya gölgelendiricisinde hasar maskesi sanılıyor | Aynı çözüm |
 | Fren / sinyal yanınca üçgen üçgen | Yanan kabuk camdan farklı bölünmüş, cam deliyor | Kabuğu camla aynı ağdan üret (`glow()` + aynı `NET`) |
+| Kabuk camla aynı ağdan ama yalnız Unity'de yırtık yırtık (Blender'da temiz) | Basamaklı ya da kıvrık lambanın dörtgenleri düz değil; içe aktarıcı kabuğu ve altındaki yüzeyi farklı köşegenden bölüyor | İkisini de üreticide üçgene böl (gen_saloon_80s.py `cut_quads`), payı 4,5 mm yap |
 | Modelde var, yanmayan lamba | `LampRig`'de karşılığı yok | Kabuk ekle; yan sinyal `TurnSide_L/R`, ön sinyale katma |
 | Cam köşesi eksik, direk kenarında camsız üçgen | Cam sabit aralıklı dik şeritlerle bölünmüş; şerit eğik kenarı kestirmeden geçiyor | `ladder(..., exact=True)`: dış çizginin her noktasında şerit biter (`skin.window` açık gelir) |
 | Alev ya da duman borunun yanından, eski yerden çıkıyor | Parçada `ExhaustMouth` işareti yok ya da eksik | `cp.exhaust_mouth` / `pipes()`; `--mouths` ile bak |

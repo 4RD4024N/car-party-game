@@ -21,7 +21,8 @@ Her durumda önce `ArtSource/RealCars/ARABA_MODELI_TEKNIK.md`: node adları, mal
 tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.md](references/ornek-s13.md); yuvarlak farlı, ızgarasız, arkadan motorlu bir gövde için
 [references/ornek-992.md](references/ornek-992.md), dört yan kapılı ve bagaj kapaklı bir hatchback için
 [references/ornek-golf-mk5.md](references/ornek-golf-mk5.md), dört kapılı sedan ve özgün tasarım için
-[references/ornek-rally-sedan.md](references/ornek-rally-sedan.md). Oradaki ölçüler **o arabanındır**;
+[references/ornek-rally-sedan.md](references/ornek-rally-sedan.md), dik krom ızgaralı, köşeli farlı seksenler sedanı için
+[references/ornek-saloon-80s.md](references/ornek-saloon-80s.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 
 **Dosyalar** (`ArtSource/RealCars/`)
@@ -124,6 +125,8 @@ sayar, aşınca `BUDGET OVER` yazar.
   intercooler. Silüeti değiştiren şey geometri kalır. Düz tek renkli duran her yüzeye "burası doku ister mi" diye bak.
 - Neyin nasıl doku olacağını da **resimden** çıkar: yüzeyi büyüt, desen mi (petek, dilim, örgü), delik mi, düz renk mi bak; gözün boyunu yanındaki
   bilinen bir şeyle (teker; plaka: Avrupa 52 x 11, Japon 33 x 16,5 cm) ölç. Petek her ızgaraya yakışmaz: dilimli, baklava, dikey çubuklu ya da boş olabilir.
+- Krom (egzoz ucu, ızgara çerçevesi, çıta) ayrı malzeme istemez: rengin adı `caratlas.py` `CHROME` tablosundaysa alfa kanalına yazılır, oyun yansımayı
+  çizer. Düz gri kalan krom, tabloda olmayan bir ad demektir.
 - Yeni karo: `caratlas.py`'de `TILES`'a yer (boş alan: 512, 176, 512 x 64) ve aynı adla `_ad(s, t)` çizimi ekle; kullanılmayan bir karo varsa
   arabanın alt sınıfında onu yeniden çiz. Delikliyse `_mesh` gibi `self.alpha`'ya da yaz. Sonra kareyi hem yakından hem küçük (`_small`) gör.
 - Doku yalnız renktir (gölgelendirici normal haritası okumaz): ışık ve gölgeyi **boyayarak** ver. Deliğin içi koyu, telin alt kenarı

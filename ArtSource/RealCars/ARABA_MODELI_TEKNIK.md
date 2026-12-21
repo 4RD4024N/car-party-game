@@ -149,7 +149,12 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
   yapar; saydam camda çatlak deseni UV ile çizildiği için cam mesh'lerinin **UV'si olmalıdır** (opak camda gerekmez).
   Saydam camın arkası görünür: gövdenin iç yüzü (tavan, direkler) ve bir iç mekân modellenmiş olmalıdır.
 - Boya dışındaki malzemelerde oyun parlamayı ve yansımayı kapatır (`RealCarPostprocessor`): krom, jant, lens ve cam
-  mat görünür. Tek istisna adı `GlassTail` ile başlayan stop camıdır; o güneşi ve gökyüzünü yansıtır. Bu yüzden ayrıntı malzeme parlaklığıyla değil, **geometri ve renk tonu farkıyla** verilir.
+  mat görünür. İki istisna vardır: adı `GlassTail` ile başlayan stop camı güneşi ve gökyüzünü yansıtır; **krom** aşağıdaki gibi çizilir. Kalan
+  her yerde ayrıntı malzeme parlaklığıyla değil, **geometri ve renk tonu farkıyla** verilir.
+- **Krom:** `CarParty/Car Trim` parlak metale çizilmiş bir yansıma verir (gökyüzü, koyu ufuk, yol), haritanın ortam ışığıyla açılır kapanır;
+  kir onu örter. Ayrı malzemeli arabada malzemenin adı söyler: `Chrome` 1, `ChromeDark` 0,6, `Exhaust` 0,4 (`CarVisuals.SetChrome`). Tek dokulu
+  arabada (`Trim_Atlas`) dokunun alfası söyler (1 - krom): `caratlas.py` içindeki `CHROME` tablosundaki renk adlarını kullan (`Chrome`, `Bright`,
+  `Silver`...). Yeni bir parlak metal adı gerekiyorsa o tabloya ekle.
 
 ## 6. Lambalar (LampRig)
 

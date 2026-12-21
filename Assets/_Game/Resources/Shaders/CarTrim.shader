@@ -1,6 +1,8 @@
 // rest of a car's body (CarVisuals.DressTrim): chrome, bumpers, grilles, mirrors, any non-paint material
 // model's own metal or plastic plus road grime (_Dirt, _DirtColor, _DirtFrame from CarDirt)
 // highlights held down: mirror chrome flares white under the party sun
+// chrome (CarVisuals.SetChrome): a drawn reflection of sky, horizon and road in the map's own ambient light, not a mirror, so it
+// reads as chrome on every map and never flares; _Chrome for a whole material, the texture's alpha (1 - chrome) for a car with one atlas
 Shader "CarParty/Car Trim"
 {
     Properties
@@ -9,6 +11,8 @@ Shader "CarParty/Car Trim"
         _BaseMap("Albedo", 2D) = "white" {}
         _Metallic("Metallic", Range(0,1)) = 0
         _Smoothness("Smoothness", Range(0,1)) = 0.4
+        _Chrome("Chrome", Range(0,1)) = 0
+        _ChromeMap("Chrome from the texture's alpha", Range(0,1)) = 0
         _Dirt("Dirt", Range(0,1)) = 0
         _DirtColor("Dirt colour", Color) = (0.34,0.28,0.21,1)
         [HideInInspector] _Cutoff("Alpha cutoff", Float) = 0.5
@@ -24,7 +28,7 @@ Shader "CarParty/Car Trim"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _BaseColor, _DirtColor;
             float4x4 _DirtFrame;
-            float _Metallic, _Smoothness, _Cutoff, _Cull, _Dirt;
+            float _Metallic, _Smoothness, _Cutoff, _Cull, _Dirt, _Chrome, _ChromeMap;
         CBUFFER_END
         // globals from Fx.MapLook (0 when it has not run)
         float _CarRim;
@@ -70,13 +74,31 @@ Shader "CarParty/Car Trim"
                 o.sh = SampleSHVertex(o.normalWS);
                 return o;
             }
+            // what polished metal shows: a bright band over the horizon, a deeper sky above it, a hard dark line at the horizon, the road under it.
+            // The surroundings stand a few metres off, so the picture slides over a flat part too; nearly neutral, a blue sky makes no blue chrome
+            half3 ChromeReflection(float3 r, float3 carP)
+            {
+                r = normalize(r * 1.6 + (carP - float3(0.0, 0.55, 0.0)) * float3(0.35, 1.0, 0.12));
+                half3 sky = SampleSH(half3(0, 1, 0)) + _MainLightColor.rgb * 0.10h, ground = SampleSH(half3(0, -1, 0));
+                sky = lerp(Luminance(sky).xxx, sky, 0.30h);
+                ground = lerp(Luminance(ground).xxx, ground, 0.45h);
+                half y = (half)r.y;
+                half3 above = sky * lerp(lerp(2.1h, 0.95h, smoothstep(0.04h, 0.30h, y)), 0.50h, smoothstep(0.30h, 0.90h, y));
+                half3 below = (ground * 0.5h + sky * 0.25h) * lerp(0.16h, 1.05h, smoothstep(0.02h, 0.65h, -y));
+                half blocks = 1.0h + 0.14h * (half)sin(atan2(r.x, r.z) * 5.0);     // buildings, trees: something uneven round the car
+                return lerp(below, above, smoothstep(-0.03h, 0.04h, y)) * blocks;
+            }
             half4 Frag(V v) : SV_Target
             {
                 float3 n = normalize(v.normalWS);
                 float3 view = GetWorldSpaceNormalizeViewDir(v.positionWS);
-                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, v.uv).rgb * _BaseColor.rgb;
-                half metallic = _Metallic;
-                half smoothness = _Smoothness;
+                half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, v.uv);
+                half3 albedo = base.rgb * _BaseColor.rgb;
+                // (the small step keeps far mips, whose alpha is rescaled, from turning everything faintly metal)
+                half chrome = max(_Chrome, _ChromeMap * saturate((1.0h - base.a) * 1.25h - 0.25h));
+                half3 polish = saturate(albedo * 1.35h);
+                half metallic = lerp(_Metallic, 1.0h, chrome);
+                half smoothness = lerp(_Smoothness, 0.78h, chrome);
                 float height = 0.0;
                 half clean = 1.0h;
                 float3 carP, carN;
@@ -90,6 +112,7 @@ Shader "CarParty/Car Trim"
                     smoothness = lerp(smoothness, lerp(0.07, 0.42, g.wet), g.cover);
                     height = g.height;
                     clean = (half)(1.0 - g.cover);
+                    chrome *= clean;
                 }
                 n = Bump(n, v.positionWS, height * saturate(1.3 - px * 40.0));
 
@@ -111,6 +134,11 @@ Shader "CarParty/Car Trim"
                 surface.occlusion = ContactShade(_DirtFrame, carP, carN);
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
+                if (chrome > 0.001h)                                // the lit metal (sun, lamps, the map's probe) under the drawn reflection
+                {
+                    half3 shown = ChromeReflection(reflect(-view, n), carP) * polish * surface.occlusion;
+                    color.rgb = lerp(color.rgb, min(color.rgb * 0.4h, 0.55h) + shown, chrome);
+                }
                 // same sky rim as the paint (Fx.MapLook) so bumpers and mirrors keep the body's outline; dimmer under grime
                 half rim = pow(1.0 - saturate(dot(n, view)), 4.0) * _CarRim;
                 color.rgb += rim * _MapRimColour.rgb * (0.5 + 0.5 * saturate(n.y + 0.6)) * (0.6h + 0.4h * clean);
