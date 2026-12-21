@@ -52,7 +52,7 @@ anı görür ve ağdan veri gitmez.
 
 Oyuncu en çok yere bakar; en çok emek oraya gider.
 
-- Yüzey temiz ve sakin: geniş ton geçişi, net derz, az leke. Parlaklık ölçülü.
+- Yüzey okunur ve sakin: geniş ton geçişi, net derz, malzemeye ait ve yerinde duran detay (`ART_DIRECTION.md`, "Yüzey detayı"). Parlaklık ölçülü.
 - Zeminler arasındaki sınır kerb, bordür ya da çizgiyle kapanır; beton çimene bıçak gibi kesilmez.
 - Boya bir şey anlatır: ok gidiş yönünü, numara yeri, damalı girişi gösterir. Lastik izi gerçekten kayılan yerdedir.
 - Lobi ve meydan gibi döşeli alanlar `CarParty/Lobby Ground`, bunların boyası `FloorPaint` ile yapılır. Yeni harita için yeni zemin

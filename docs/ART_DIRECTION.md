@@ -19,11 +19,11 @@ harita ışığını. 4. bölüm yalnızca marka, menü ve tanıtım görselleri
 3. Kuralın nedenine bak: neden o duruma uymuyorsa kural da uymaz. Emin değilsen sor.
 4. Kalıcı bir karar değişirse bu dosya da güncellenir.
 
-**Tek cümle:** kalın formlu, temiz yüzeyli, doygun renkli bir arcade yarış dünyası. Oyun içindeki ölçüt, TrackGen ile
+**Tek cümle:** kalın formlu, okunur yüzeyli, doygun renkli bir arcade yarış dünyası. Oyun içindeki ölçüt, TrackGen ile
 üretilen pistlerdir (`Map_Race_Meadow`, `Map_Race_Valley`, `Map_Race_Summit`): yeni bir harita o pistlerden birinin
 yanına konduğunda aynı oyundan çıkmış gibi durmalı.
 
-Ortak olan **biçim dilidir** (kalın form, temiz yüzey, net renk), tema değil. Mars, korsan, volkan, uzay ya da neon haritası kendi
+Ortak olan **biçim dilidir** (kalın form, okunur yüzey, net renk), tema değil. Mars, korsan, volkan, uzay ya da neon haritası kendi
 renklerini, zeminini, gökyüzünü ve ışığını korur; çam, kerb ve yeşil çim yalnızca temaya uyuyorsa konur.
 
 ![Referans: TrackGen pistleri](art/01_referans_pist.jpg)
@@ -71,7 +71,7 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 - Önce siluet: uzaktan ne olduğu anlaşılmalı. Her haritada bir iki büyük simge yapı olur.
 - Arabanın ulaştığı harita parçası incecik olmaz: uzaktan seçilmez, çarpınca haksız gelir. Direk en az 14 cm, aydınlatma direği 35-40 cm, kaldırım en az 12 cm yüksek.
 - Keskin yüzler korunur (flat shading). Küçük detay yerine büyük ve az parça.
-- "Oyuncak" iyi anlamda: kalın, net, canlı. İnce, lekeli ve boş bir maket değil.
+- "Oyuncak" iyi anlamda: kalın, net, canlı. İnce, gelişigüzel lekeli ve boş bir maket değil.
 
 ### Yüzey ve materyal
 - Yeni haritanın paletli ortam mesh'leri `CarParty/Map Track Palette` kullanır (`Art/Arenas/Palette_Track.mat`).
@@ -102,6 +102,30 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
   haritaya taşınmaz. Liman drift sahasının asfaltında da yarış çizgisi yerine süpürülmüş kayma izleri ve lastikle cilalanmış
   taşlar vardır (`Race Asphalt` `_Drift`, sahibinin isteği, 2026-12-21). Zemini Blender'da pişirilmiş gerçek asfalt
   dokusudur (`_AsphaltMix`, `ArtSource/Textures/_build/asphalt_bake.py`, sahibinin isteği, 2026-12-21); başka haritaya kendiliğinden taşınmaz.
+
+### Yüzey detayı: nasıl eklenir
+Oyun stilizedir ama yüzeyleri çıplak değildir (sahibinin kararı, 2026-12-21). Asfaltta agrega, yama, lastik izi ve bilye; betonda derz;
+ahşapta damar; yolun kenarında toz bulunur ve bulunmalıdır. Sorun lekenin kendisi değil, malzemeye ve oyunun bütününe uymayan
+lekedir. Bir detay eklerken ya da var olanı değerlendirirken şunlara bakılır:
+
+1. **Malzemeden gelir.** Detay o malzemenin gerçek bir özelliğini stilize anlatır: asfaltın taşı, betonun derzi, sacın oluğu. Malzemeye
+   ait olmayan, "doku olsun" diye serpilen kir ve leke eklenmez.
+2. **Nedeni olduğu yerde durur.** Lastik izi yarış çizgisinde ve virajda, bilye çizginin hemen dışında, toz yolun kenarında ve duvar dibinde,
+   akıntı pencerenin altında. Yüzeyin her yerine eşit serpilmez; boş ve sakin alanlar da kalır.
+3. **Oyunun biçim dilinde çizilir.** Az, iri ve net şekil; fotoğraf dokusu değil, shader ya da `ArtSource/MapPaint/make_textures.py`
+   ile üretilmiş stilize desen. Gerçek boyutuna yakın ölçekte durur: santimlik taş kamuflaj desenine, metrelik yama küçük beneğe dönmez.
+4. **Malzemenin tonunda kalır.** Detay rengin içinde hafif bir oynamadır (yaklaşık ±%20 parlaklık); yüzeyin ana rengini değiştirmez.
+   Yol, çizgi, kerb ve hedef ilk bakışta seçilir. Bir detay bunları karıştırıyorsa kontrastı düşürülür, kaldırılmaz.
+5. **Her mesafede aynı malzeme gibi görünür.** Yakında açılan detay, uzakta kendi ortalamasına iner ve geçiş fark edilmez. Kenarlar
+   piksele göre yumuşatılır (`fwidth`, `RaceKeep` / `RaceFootprint`): sert `step` kenarı yakında kesik leke, uzakta karıncalanma yapar.
+   Oyuncu kamerası (8 m), yakın kamera (2-4 m) ve uzak kare aynı yolu göstermeli.
+6. **Işıkla da uyar.** Kabartma ve parlaklık da detaydır: parlak ya da ıslak yüzeyde kabartma ışığın yansımasını kare kare kırmaz,
+   gece lambanın altında tek tek parlayan benek çıkarmaz.
+7. **Ortak yerde yapılır.** Detay ortak shader'a eklenir (`RaceShared.hlsl`, `Race Asphalt`, `Map Painted`, `Map Track Palette`) ve
+   materyalde bir ayarla açılıp kısılır. Tek haritaya özel kopya shader yazılmaz.
+
+Bakarken: aynı noktadan yakın, oyuncu kamerası ve uzak kare; gündüz ve gece (`MapStill`). Detay yakında rahatsız ediyorsa önce kontrastı,
+ölçeği ve kenar yumuşaklığı düzeltilir; tamamen kaldırmak son çaredir ve sahibine sorulur.
 
 ### Işık
 | Zaman | Güneş | Kural |
@@ -147,7 +171,7 @@ Yalnızca harita ortamı içindir (0. bölüm). Arabaya, efekte ve oynanışa uy
 
 | Kaçın | Neden | Buna girmez |
 |---|---|---|
-| Gerçekçi doku seti; zemine ve duvara serpilen kir, pas, yağ, akıntı, çatlak lekesi, dekor su birikintisi | Yol karışık görünür, oyuncu yolu ve hedefi seçemez | Araba kiri ve hasarı, yağ silahı, yarış yollarının yıpranması, toprak yolun teker izi, temanın kendi öğesi (lav çatlağı, tapınak taşı) |
+| Fotoğraf doku seti; malzemeye ait olmayan, gelişigüzel serpilmiş kir, pas, yağ, akıntı lekesi, dekor su birikintisi | Yol karışık görünür, oyuncu yolu ve hedefi seçemez | "Yüzey detayı" kurallarına uyan stilize detay (agrega, yama, derz, kenar tozu), araba kiri ve hasarı, yağ silahı, yarış yollarının yıpranması, toprak yolun teker izi, temanın kendi öğesi (lav çatlağı, tapınak taşı) |
 | Sokak lambasına ve projektöre modellenmiş ışık konisi ya da hale | Havada duran katı bir cisim gibi görünür | Gerçek ışıklar, araba farı, polis çakarı, gece avının feneri, oynanışa ait ışın ve işaretler |
 | Çok sayıda ince ve birbirinin aynısı parça | Uzaktan titreşir, kalabalık yapar | Çit ve tel gibi ince olması gereken az sayıda parça |
 | Sıradan zemin (asfalt, çim, toprak) için haritaya özel shader | Haritalar birbirinden kopar; ortak shader'a özellik eklenir | Ortak shader'ın çizemeyeceği temalı zemin (lav, neon, buz) ve var olan shader'lar |
@@ -183,9 +207,10 @@ Kareler editörde, oyunu başlatmadan alınır. Yalnızca yapılan harita için 
 2. Oyuncu kamerasından bak (arabanın 8 m arkası, 3,4 m yukarısı). Zemin, yol ve hedef ilk bakışta ayrılıyor mu?
 3. Temaya uyan ağaç, kerb, kaya ve bariyer pistlerden mi geliyor?
 4. Bu haritanın paletli ortam mesh'lerinde `Palette_Track*` var mı, `CityPalette` kalmış mı?
-5. Ortamda ince direk, kırmızı yanan boş park lambası, modellenmiş ışık konisi, yolu karıştıran leke dokusu kalmış mı?
-6. Gece ve akşam haritasında araba ve zemin seçiliyor mu?
-7. Zeminler `SURFACES.md`'ye göre tanımlı mı? Sürüş hissini kullanıcı dener.
+5. Ortamda ince direk, kırmızı yanan boş park lambası, modellenmiş ışık konisi, yolu karıştıran leke kalmış mı?
+6. Zemine 2-4 m'den de bak: yüzey detayı yakında kamuflaj desenine, kesik lekeye ya da kare kare yansımaya dönüşüyor mu?
+7. Gece ve akşam haritasında araba ve zemin seçiliyor mu?
+8. Zeminler `SURFACES.md`'ye göre tanımlı mı? Sürüş hissini kullanıcı dener.
 
 ## 6. Uygulandığı yerler
 

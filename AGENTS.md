@@ -25,8 +25,10 @@ Harita ortamına (zemin, yol, bina, dekor, bitki, harita ışığı), menüye ya
 - Ölçüt TrackGen pistleridir (`Map_Race_Meadow`, `Map_Race_Valley`, `Map_Race_Summit`). Ortak olan biçim dilidir; temalı harita kendi
   rengini ve zeminini korur. Temaya uyan kerb, ağaç, kaya, çim ve asfalt oradan gelir.
 - Yeni haritanın paletli mesh'lerinde `CarParty/Map Track Palette` (`Art/Arenas/Palette_Track*.mat`) kullanılır, `CityPalette` değil.
-- Kalın form, temiz yüzey, doygun renk. Yol ve hedef ilk bakışta seçilmeli: zemine gerçekçi doku ve leke serpilmez, lambaya ışık konisi
-  modellenmez, ince direk konmaz.
+- Kalın form, okunur yüzey, doygun renk. Yol ve hedef ilk bakışta seçilmeli: lambaya ışık konisi modellenmez, ince direk konmaz.
+- Yüzey detayı (agrega, yama, lastik izi, derz, kenar tozu) vardır ve olmalıdır; fotoğraf dokusu ve malzemeye ait olmayan gelişigüzel
+  leke yoktur. Detay malzemeden gelir, nedeninin olduğu yerde durur, tonun içinde kalır ve yakında da uzakta da aynı malzeme gibi
+  görünür. Yöntemi: dosyadaki "Yüzey detayı: nasıl eklenir" bölümü. Yakında kötü duran detay önce düzeltilir, kaldırmak için sorulur.
 - Boş park yeri ve hedef lambası kırmızı yanmaz: yeşil hedef, kırmızı dolu ya da tehlike.
 - Bitince dosyadaki kontrol listesini oyuncu kamerasından, editörde alınmış karelerle geç.
 
