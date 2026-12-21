@@ -24,7 +24,7 @@ ACCENTS = {
     'TrafficHuntMode': '4F6D8A', 'SpleefMode': '9ADCFF', 'TronMode': '00E5FF', 'PaintMode': '00A896',
     'FootballMode': '3DBE5A', 'RedLightMode': 'A4DE3A', 'MineRaceMode': 'B9A44C', 'LabyrinthMode': 'C9A27E',
     'NumberFloorMode': 'FFB4A2', 'DynoMode': 'C3CBD3', 'CaptureTheFlagMode': 'F6F1E3', 'ParkingMode': '1E9BD7',
-    'ValetMode': '2B3A67', 'CurlingMode': 'C8102E',
+    'ValetMode': '2B3A67', 'CurlingMode': 'C8102E', 'BowlingMode': 'E0218A', 'LavaMode': 'FF5A00',
 }
 DARK_PLATE = {'NightHuntMode', 'TronMode'}
 
@@ -441,20 +441,51 @@ def curling():
     save(img, 'CurlingMode')
 
 
+def pin(d, cx, top, h, body, stripe):
+    w = h * 0.36
+    d.ellipse(P(cx - w * 0.5, top + h * 0.38, cx + w * 0.5, top + h), fill=body)
+    d.rounded_rectangle(P(cx - w * 0.22, top + h * 0.18, cx + w * 0.22, top + h * 0.5), radius=u(w * 0.1), fill=body)
+    d.ellipse(P(cx - w * 0.3, top, cx + w * 0.3, top + h * 0.26), fill=body)
+    d.rectangle(P(cx - w * 0.23, top + h * 0.3, cx + w * 0.23, top + h * 0.35), fill=stripe)
+
+
+def bowling():
+    img, d = tile()
+    # three giant pins at the back, a car rolling in at them
+    for cx, top in ((32, 12), (68, 12), (50, 16)):
+        pin(d, cx, top, 42, PAPER, RED)
+    car(d, 50, 76, 0, 28, YELLOW)
+    save(img, 'BowlingMode')
+
+
+def lava():
+    img, d = tile()
+    # a stepped mound, lava rising up it, a car on top
+    stone = (92, 78, 70, 255)
+    lip = (236, 222, 200, 255)
+    for half, top in ((40, 66), (28, 52), (16, 38)):
+        d.rectangle(P(50 - half, top, 50 + half, 92), fill=stone)
+        d.rectangle(P(50 - half, top, 50 + half, top + 2), fill=lip)
+    d.polygon(P(4, 74, 20, 70, 36, 75, 52, 70, 68, 75, 84, 70, 98, 73, 98, 96, 2, 96), fill=YELLOW)
+    d.polygon(P(4, 80, 22, 76, 40, 81, 58, 76, 76, 81, 98, 77, 98, 96, 2, 96), fill=(200, 40, 16, 255))
+    car(d, 50, 28, 90, 22, WHITE)
+    save(img, 'LavaMode')
+
+
 NAMES = {
     'race': 'RaceMode', 'combat_race': 'CombatRaceMode', 'sumo': 'SumoMode', 'bomb': 'BombMode', 'king': 'KingOfTheHillMode',
     'football': 'FootballMode', 'cops': 'CopsAndRobbersMode', 'flags': 'CaptureTheFlagMode', 'dyno': 'DynoMode',
     'labyrinth': 'LabyrinthMode', 'number_floor': 'NumberFloorMode', 'spleef': 'SpleefMode', 'stunt': 'StuntRaceMode',
     'night_hunt': 'NightHuntMode', 'paint': 'PaintMode', 'red_light': 'RedLightMode', 'drift': 'DriftMode', 'tron': 'TronMode',
     'traffic_hunt': 'TrafficHuntMode', 'parking': 'ParkingMode', 'derby': 'DerbyMode', 'king_car': 'KingCarMode',
-    'mine_race': 'MineRaceMode', 'valet': 'ValetMode', 'curling': 'CurlingMode',
+    'mine_race': 'MineRaceMode', 'valet': 'ValetMode', 'curling': 'CurlingMode', 'bowling': 'BowlingMode', 'lava': 'LavaMode',
 }
 
 
 def draw_all():
     global ACC, WHITE, INK
     for draw in (race, combat_race, sumo, bomb, king, football, cops, flags, dyno, labyrinth, number_floor, spleef, stunt, night_hunt,
-                 paint, red_light, drift, tron, traffic_hunt, parking, derby, king_car, mine_race, valet, curling):
+                 paint, red_light, drift, tron, traffic_hunt, parking, derby, king_car, mine_race, valet, curling, bowling, lava):
         name = NAMES[draw.__name__]
         accent = rgb(ACCENTS[name])
         ACC = tuple(int(v * 0.22) for v in accent[:3]) + (255,) if name in DARK_PLATE else accent

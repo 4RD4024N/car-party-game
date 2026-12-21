@@ -1145,6 +1145,8 @@ GameObject:
   - component: {fileID: 614448348}
   - component: {fileID: 614448367}
   - component: {fileID: 614448366}
+  - component: {fileID: 614448369}
+  - component: {fileID: 614448368}
   m_Layer: 0
   m_Name: GameSystems
   m_TagString: Untagged
@@ -1191,6 +1193,8 @@ MonoBehaviour:
   - {fileID: 614448348}
   - {fileID: 614448367}
   - {fileID: 614448366}
+  - {fileID: 614448369}
+  - {fileID: 614448368}
   lobbySpawnPoints: []
   lobbyScene: Map_Lobby
   targetPoints: 12
@@ -2051,6 +2055,46 @@ MonoBehaviour:
   resultTime: 3.5
   holdTime: 1
   beepCooldown: 2.5
+--- !u!114 &614448368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614448248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93a48db1bf10e624ba215b17a57f6302, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.LavaMode
+  roundTimeLimit: 200
+  spawnPoints: []
+  mapScene: 
+  mapScenes: []
+  center: {x: 5000, y: 300, z: -1200}
+  burnAbove: 0.25
+--- !u!114 &614448369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614448248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c980ea8117ea15341b637174c8be8ce3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.BowlingMode
+  roundTimeLimit: 240
+  spawnPoints: []
+  mapScene: 
+  mapScenes: []
+  center: {x: 5000, y: 300, z: 2600}
+  runUpTime: 9
+  rollTime: 8
+  sweepTime: 3
+  readyTime: 2
+  laneFriction: 1.1
 --- !u!1 &627440543
 GameObject:
   m_ObjectHideFlags: 0
@@ -2427,6 +2471,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ed9150f2afba76b4586718239acbcd81, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Cars.CarVisuals
+  kit: 0
+  parts: 
   library: {fileID: 11400000, guid: fc991fc1b9bcda745bd9d02a1abc7b60, type: 2}
   model: 0
   color: {r: 0.95, g: 0.26, b: 0.21, a: 1}

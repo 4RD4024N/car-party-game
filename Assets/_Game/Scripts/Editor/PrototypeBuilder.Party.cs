@@ -31,6 +31,8 @@ namespace CarParty.EditorTools
             (typeof(TronMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
             (typeof(ValetMode), new (string, object)[] { ("roundTimeLimit", 240f) }),
             (typeof(CurlingMode), new (string, object)[] { ("roundTimeLimit", 240f) }),
+            (typeof(BowlingMode), new (string, object)[] { ("roundTimeLimit", 240f) }),
+            (typeof(LavaMode), new (string, object)[] { ("roundTimeLimit", 200f) }),
         };
 
         static System.Type[] PartyModeTypes => PartyModes.Select(m => m.type).ToArray();

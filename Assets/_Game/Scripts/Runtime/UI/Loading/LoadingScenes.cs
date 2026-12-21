@@ -81,6 +81,8 @@ namespace CarParty.UI.Loading
             "CaptureTheFlagMode" => new FlagScene(),
             "ParkingMode" => new ParkingScene(false),
             "ValetMode" => new ParkingScene(true),
+            "BowlingMode" => new BowlingScene(),
+            "LavaMode" => new LavaScene(),
             _ => new RoadScene(RoadScene.Kind.Race),
         };
     }
@@ -1135,6 +1137,154 @@ namespace CarParty.UI.Loading
                 Line(p, new Vector2(bay.x - w * 0.5f, bay.y - h * 0.5f), new Vector2(bay.x - w * 0.5f, bay.y + h * 0.5f), 3f, color, LineCap.Butt);
                 Line(p, new Vector2(bay.x + w * 0.5f, bay.y - h * 0.5f), new Vector2(bay.x + w * 0.5f, bay.y + h * 0.5f), 3f, color, LineCap.Butt);
                 Line(p, new Vector2(bay.x - w * 0.5f, yEnd), new Vector2(bay.x + w * 0.5f, yEnd), 3f, color, LineCap.Butt);
+            }
+        }
+    }
+
+    // ---------- car bowling: down the lanes into the pins ----------
+
+    sealed class BowlingScene : LoadingScene
+    {
+        static readonly Color Wood = new(0.86f, 0.62f, 0.36f), WoodDark = new(0.62f, 0.4f, 0.2f), Pin = new(0.97f, 0.96f, 0.92f), PinRed = new(0.86f, 0.12f, 0.16f);
+
+        static float LaneY(int index, int count) => Lane(index, count, 0.2f, 0.84f);
+
+        public override void Place(Rect box, float now, int index, int count, Token t)
+        {
+            // roll down the lane, the last stretch with the throttle cut (a touch slower)
+            float k = Ease(t.shown);
+            float y = LaneY(index, count);
+            t.at = Vector2.Lerp(At(box, 0.08f, y), At(box, 0.74f, y), k);
+            t.angle = 0f;
+            t.size = 0.9f;
+            t.lift = 0f;
+            t.hidden = false;
+        }
+
+        public override void DrawBack(Painter2D p, Rect box, float now, IReadOnlyList<Token> tokens, int count)
+        {
+            Sky(p, box, new Color(0.16f, 0.1f, 0.3f), new Color(0.08f, 0.05f, 0.16f));
+            int n = Mathf.Max(1, count);
+            float band = Mathf.Min(box.height * 0.11f, box.height * 0.7f / n);
+            for (int i = 0; i < n; i++)
+            {
+                float y = LaneY(i, n);
+                var middle = At(box, 0.5f, y);
+                Rect(p, new Rect(box.x + box.width * 0.04f, middle.y - band * 0.42f, box.width * 0.9f, band * 0.84f), Wood, 4f);
+                // the arrows a third of the way down
+                for (int j = -1; j <= 1; j++)
+                    Disc(p, At(box, 0.4f + Mathf.Abs(j) * 0.015f, y) + new Vector2(0f, j * band * 0.18f), 2.2f, WoodDark);
+                // the pins: standing till that lane's car gets there, then flung about
+                var token = i < tokens.Count ? tokens[i] : null;
+                bool hit = token != null && token.shown >= 0.97f;
+                var head = At(box, 0.8f, y);
+                float step = band * 0.16f;
+                int pin = 0;
+                for (int row = 0; row < 4; row++)
+                    for (int k = 0; k <= row; k++, pin++)
+                    {
+                        var at = head + new Vector2(row * step * 1.3f, (k - row * 0.5f) * step * 1.4f);
+                        if (hit)
+                        {
+                            float a = (pin * 2.39f + i) % (Mathf.PI * 2f);
+                            at += new Vector2(Mathf.Abs(Mathf.Cos(a)) * step * 2.2f, Mathf.Sin(a) * step * 1.6f);
+                        }
+                        Disc(p, at, step * 0.48f, hit ? Alpha(Pin, 0.75f) : Pin);
+                        Disc(p, at, step * 0.2f, hit ? Alpha(PinRed, 0.6f) : PinRed);
+                    }
+            }
+            Line(p, At(box, 0.3f, 0.08f), At(box, 0.3f, 0.95f), 3f, new Color(1f, 0.8f, 0.1f, 0.7f), LineCap.Butt);
+        }
+    }
+
+    // ---------- rising lava: up the steps ahead of the slowest loader's lava ----------
+
+    sealed class LavaScene : LoadingScene
+    {
+        static readonly Color Stone = new(0.55f, 0.46f, 0.4f), StoneTop = new(0.86f, 0.8f, 0.7f), Basalt = new(0.18f, 0.15f, 0.17f);
+        static readonly Color Hot = new(1f, 0.5f, 0.1f), Crust = new(0.55f, 0.12f, 0.04f);
+
+        // the mound's top at a distance from the middle (box share), the steps joined by short ramps
+        static float Surface(float d)
+        {
+            float[] edge = { 0.07f, 0.17f, 0.28f };
+            float[] top = { 0.44f, 0.58f, 0.72f, 0.86f };
+            const float ramp = 0.035f;
+            for (int i = 0; i < edge.Length; i++)
+            {
+                if (d < edge[i] - ramp) return top[i];
+                if (d < edge[i] + ramp) return Mathf.Lerp(top[i], top[i + 1], Mathf.InverseLerp(edge[i] - ramp, edge[i] + ramp, d));
+            }
+            return top[^1];
+        }
+
+        static float PathD(int index, int count, float k)
+        {
+            float start = 0.44f - (index / 2 % 3) * 0.02f;
+            float end = 0.012f + (index / 2) % 4 * 0.012f;
+            return Mathf.Lerp(start, end, k);
+        }
+
+        public override void Place(Rect box, float now, int index, int count, Token t)
+        {
+            float side = index % 2 == 0 ? -1f : 1f;
+            float k = Ease(t.shown);
+            float d = PathD(index, count, k);
+            float carHalf = CarLength(box) * 0.22f / box.height;
+            t.at = At(box, 0.5f + side * d, Surface(d) - carHalf);
+            float ahead = Mathf.Max(0f, d - 0.01f);
+            float rise = (Surface(d) - Surface(ahead)) * box.height;
+            float run = (d - ahead) * box.width;
+            float slope = Mathf.Atan2(rise, Mathf.Max(0.01f, run)) * Mathf.Rad2Deg;
+            t.angle = side < 0f ? -slope : 180f + slope;
+            t.size = 0.85f;
+            t.lift = 0f;
+            t.hidden = false;
+        }
+
+        public override void DrawBack(Painter2D p, Rect box, float now, IReadOnlyList<Token> tokens, int count)
+        {
+            Sky(p, box, new Color(0.24f, 0.07f, 0.06f), new Color(0.5f, 0.15f, 0.06f));
+            // the crater's far wall
+            Poly(p, Basalt, At(box, 0f, 0.5f), At(box, 0.2f, 0.36f), At(box, 0.8f, 0.36f), At(box, 1f, 0.5f), At(box, 1f, 1f), At(box, 0f, 1f));
+            // the mound, step by step
+            float[] edge = { 0.07f, 0.17f, 0.28f, 0.47f };
+            float[] top = { 0.44f, 0.58f, 0.72f, 0.86f };
+            for (int i = edge.Length - 1; i >= 0; i--)
+            {
+                var r = new Rect(box.x + box.width * (0.5f - edge[i]), box.y + box.height * top[i], box.width * edge[i] * 2f, box.height * (1f - top[i]));
+                Rect(p, r, Shade(Stone, -0.08f * i));
+                Rect(p, new Rect(r.x, r.y, r.width, 3f), StoneTop);
+            }
+            // the ramps between them
+            for (int i = 0; i < 3; i++)
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    float a = edge[i] - 0.035f, b = edge[i] + 0.035f;
+                    Poly(p, Shade(Stone, 0.1f), At(box, 0.5f + side * a, top[i]), At(box, 0.5f + side * b, top[i + 1]),
+                        At(box, 0.5f + side * b, 1f), At(box, 0.5f + side * a, 1f));
+                }
+            // the flag on top
+            var foot = At(box, 0.5f, 0.44f);
+            Line(p, foot, foot - new Vector2(0f, box.height * 0.12f), 3f, StoneTop, LineCap.Butt);
+            Poly(p, ReadyGreen, foot - new Vector2(0f, box.height * 0.12f), foot - new Vector2(-box.height * 0.07f, box.height * 0.095f), foot - new Vector2(0f, box.height * 0.07f));
+        }
+
+        public override void DrawFront(Painter2D p, Rect box, float now, IReadOnlyList<Token> tokens, int count)
+        {
+            // the lava follows the slowest loader up, never quite over it
+            float slowest = Slowest(tokens, count);
+            float level = Mathf.Lerp(0.95f, 0.5f, slowest * slowest);
+            float wave = Mathf.Sin(now * 1.7f) * 0.004f;
+            var r = new Rect(box.x, box.y + box.height * (level + wave), box.width, box.height * (1f - level - wave));
+            Rect(p, r, Crust);
+            Rect(p, new Rect(r.x, r.y, r.width, Mathf.Min(r.height, box.height * 0.025f)), Hot);
+            for (int i = 0; i < 9; i++)
+            {
+                float u = (i * 0.137f + now * 0.02f * (i % 2 == 0 ? 1f : -1f)) % 1f;
+                if (u < 0f) u += 1f;
+                float pop = Mathf.Repeat(now * 0.6f + i * 0.31f, 1f);
+                Glow(p, new Vector2(box.x + box.width * u, r.y + box.height * 0.035f), box.height * 0.012f * (0.6f + pop), Alpha(Hot, 0.5f * (1f - pop)), 3);
             }
         }
     }

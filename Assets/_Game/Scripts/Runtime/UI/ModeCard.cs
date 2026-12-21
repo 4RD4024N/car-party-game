@@ -200,6 +200,8 @@ namespace CarParty.UI
             "ParkingMode" => Hex(0x1E9BD7),
             "ValetMode" => Hex(0x2B3A67),
             "CurlingMode" => Hex(0xC8102E),
+            "BowlingMode" => Hex(0xE0218A),
+            "LavaMode" => Hex(0xFF5A00),
             _ => Hex(0xFFC72C),
         };
 
