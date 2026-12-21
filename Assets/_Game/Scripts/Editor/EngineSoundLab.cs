@@ -10,7 +10,7 @@ namespace CarParty.EditorTools
     {
         EngineSound sound = EngineSound.Standard;
         float revs = 0.3f, load = 0.5f, revRange = 0.97f, volume = 0.5f;
-        bool limiter, boost, pull;
+        bool limiter, boost, pull, turbo = true;
         int gears = 5;
         float shiftTime = 0.25f, topSpeed = 50f, acceleration = 9f;
 
@@ -102,6 +102,7 @@ namespace CarParty.EditorTools
                                                (gearbox.Limiting ? "   KESİCİ" : gearbox.Shifting ? "   vites" : ""));
                 }
                 boost = EditorGUILayout.ToggleLeft("Boost", boost);
+                turbo = EditorGUILayout.ToggleLeft("Turbo", turbo);
             }
             else
             {
@@ -109,6 +110,7 @@ namespace CarParty.EditorTools
                 load = EditorGUILayout.Slider("Yük (gaz)", load, 0f, 1f);
                 limiter = EditorGUILayout.ToggleLeft("Kesici", limiter);
                 boost = EditorGUILayout.ToggleLeft("Boost", boost);
+                turbo = EditorGUILayout.ToggleLeft("Turbo", turbo);
             }
 
             EditorGUILayout.Space();
@@ -149,6 +151,7 @@ namespace CarParty.EditorTools
                 gearbox.Step(pullSpeed, 1f, dt);
                 synth.Limiter = gearbox.Limiting;
                 synth.Boosting = boost;
+                synth.Turbocharged = turbo;
                 synth.Drive(Mathf.InverseLerp(0.12f, 1f, gearbox.Rpm), gearbox.DriveFactor, volume);
                 Repaint();
             }
@@ -156,6 +159,7 @@ namespace CarParty.EditorTools
             {
                 synth.Limiter = limiter;
                 synth.Boosting = boost;
+                synth.Turbocharged = turbo;
                 synth.Drive(revs, load, volume);
             }
         }

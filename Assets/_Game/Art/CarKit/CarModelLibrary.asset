@@ -60,6 +60,7 @@ MonoBehaviour:
       topSpeedKmh: 164
       skidpadKmh: 91.3
       engineSound: 0
+      turbo: 0
       idlePitch: 0.75
       maxPitch: 2.3
       engineVolume: 1
@@ -127,6 +128,7 @@ MonoBehaviour:
       topSpeedKmh: 167
       skidpadKmh: 91.8
       engineSound: 1
+      turbo: 0
       idlePitch: 0.85
       maxPitch: 2.6
       engineVolume: 1.05
@@ -194,6 +196,7 @@ MonoBehaviour:
       topSpeedKmh: 166
       skidpadKmh: 92.1
       engineSound: 2
+      turbo: 0
       idlePitch: 0.95
       maxPitch: 2.7
       engineVolume: 0.95
@@ -261,6 +264,7 @@ MonoBehaviour:
       topSpeedKmh: 173
       skidpadKmh: 96.7
       engineSound: 3
+      turbo: 0
       idlePitch: 0.9
       maxPitch: 3
       engineVolume: 1.05
@@ -328,6 +332,7 @@ MonoBehaviour:
       topSpeedKmh: 163
       skidpadKmh: 96.6
       engineSound: 4
+      turbo: 0
       idlePitch: 0.6
       maxPitch: 2.4
       engineVolume: 0.9
@@ -395,6 +400,7 @@ MonoBehaviour:
       topSpeedKmh: 159
       skidpadKmh: 85.8
       engineSound: 5
+      turbo: 0
       idlePitch: 0.65
       maxPitch: 1.9
       engineVolume: 1.15
@@ -462,6 +468,7 @@ MonoBehaviour:
       topSpeedKmh: 155
       skidpadKmh: 85.6
       engineSound: 6
+      turbo: 0
       idlePitch: 0.7
       maxPitch: 1.8
       engineVolume: 0.95
@@ -529,6 +536,7 @@ MonoBehaviour:
       topSpeedKmh: 151
       skidpadKmh: 86.4
       engineSound: 6
+      turbo: 0
       idlePitch: 0.65
       maxPitch: 1.7
       engineVolume: 0.95
@@ -596,6 +604,7 @@ MonoBehaviour:
       topSpeedKmh: 162
       skidpadKmh: 97.4
       engineSound: 2
+      turbo: 0
       idlePitch: 1.1
       maxPitch: 2.4
       engineVolume: 0.9
@@ -663,6 +672,7 @@ MonoBehaviour:
       topSpeedKmh: 0
       skidpadKmh: 0
       engineSound: 5
+      turbo: 0
       idlePitch: 0.55
       maxPitch: 1.7
       engineVolume: 1.2
@@ -730,6 +740,7 @@ MonoBehaviour:
       topSpeedKmh: 170
       skidpadKmh: 82.7
       engineSound: 5
+      turbo: 0
       idlePitch: 0.5
       maxPitch: 1.8
       engineVolume: 1.25
@@ -797,6 +808,7 @@ MonoBehaviour:
       topSpeedKmh: 162
       skidpadKmh: 91.2
       engineSound: 1
+      turbo: 0
       idlePitch: 0.7
       maxPitch: 2.1
       engineVolume: 1
@@ -864,6 +876,7 @@ MonoBehaviour:
       topSpeedKmh: 158
       skidpadKmh: 87.7
       engineSound: 0
+      turbo: 0
       idlePitch: 0.7
       maxPitch: 2
       engineVolume: 1
@@ -931,6 +944,7 @@ MonoBehaviour:
       topSpeedKmh: 170
       skidpadKmh: 89.5
       engineSound: 3
+      turbo: 0
       idlePitch: 0.8
       maxPitch: 2.7
       engineVolume: 1.1
@@ -998,6 +1012,7 @@ MonoBehaviour:
       topSpeedKmh: 163
       skidpadKmh: 96.4
       engineSound: 0
+      turbo: 1
       idlePitch: 0.75
       maxPitch: 2.3
       engineVolume: 1
@@ -1065,6 +1080,7 @@ MonoBehaviour:
       topSpeedKmh: 150
       skidpadKmh: 84
       engineSound: 6
+      turbo: 0
       idlePitch: 0.7
       maxPitch: 1.8
       engineVolume: 1
@@ -1132,6 +1148,7 @@ MonoBehaviour:
       topSpeedKmh: 166
       skidpadKmh: 93.5
       engineSound: 1
+      turbo: 0
       idlePitch: 0.8
       maxPitch: 2.2
       engineVolume: 1.05
@@ -1199,6 +1216,7 @@ MonoBehaviour:
       topSpeedKmh: 0
       skidpadKmh: 0
       engineSound: 1
+      turbo: 1
       idlePitch: 0.85
       maxPitch: 2.4
       engineVolume: 1
@@ -1306,6 +1324,7 @@ MonoBehaviour:
       topSpeedKmh: 0
       skidpadKmh: 0
       engineSound: 1
+      turbo: 1
       idlePitch: 0.8
       maxPitch: 2.1
       engineVolume: 1.05
@@ -1377,6 +1396,7 @@ MonoBehaviour:
       topSpeedKmh: 0
       skidpadKmh: 0
       engineSound: 0
+      turbo: 1
       idlePitch: 0.85
       maxPitch: 2.4
       engineVolume: 1
@@ -1444,6 +1464,7 @@ MonoBehaviour:
       topSpeedKmh: 0
       skidpadKmh: 0
       engineSound: 1
+      turbo: 1
       idlePitch: 0.75
       maxPitch: 2.2
       engineVolume: 1.05

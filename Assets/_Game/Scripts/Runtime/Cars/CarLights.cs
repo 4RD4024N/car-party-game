@@ -98,6 +98,18 @@ namespace CarParty.Cars
         Renderer[] rearBrake, rearSignal, reverseLights;
         CarBeams beams;
         readonly Vector3[] lampPoints = new Vector3[4];
+        readonly bool[] lampKnown = new bool[4];
+
+        /// <summary>Lamp i (0, 1 the headlights left and right; 2, 3 the tail lamps) in the world; false where the car has none
+        /// or it is broken.</summary>
+        public bool LampAt(int i, out Vector3 world)
+        {
+            world = default;
+            if (i < 0 || i > 3 || !lampKnown[i] || headlights == null || rearBrake == null) return false;
+            if (!Working(i < 2 ? headlights[i] : rearBrake[i - 2])) return false;
+            world = transform.TransformPoint(lampPoints[i]);
+            return true;
+        }
 
         /// <summary>Its lamps are on: it wants a share of the real lights (<see cref="CarLightBudget"/>).</summary>
         internal bool WantsLight => isActiveAndEnabled && car && car.IsInWorld && (HeadlightsOn || state.Burnout || ServiceBraking);
@@ -306,6 +318,7 @@ namespace CarParty.Cars
 
         void PointAt(Renderer lamp, int index)
         {
+            lampKnown[index] = lamp;
             if (!lamp) return;
             var filter = lamp.GetComponent<MeshFilter>();
             lampPoints[index] = transform.InverseTransformPoint(filter && filter.sharedMesh

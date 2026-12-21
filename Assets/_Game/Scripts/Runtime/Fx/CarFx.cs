@@ -95,6 +95,7 @@ namespace CarParty.Fx
             if (sparks) Destroy(sparks.gameObject, 1f);
             if (spray) Destroy(spray.gameObject, 1f);
             if (glowMaterial) Destroy(glowMaterial, 1f); // this car's own copy (Brighter), with the sparks still using it
+            boostTrails.Dispose();
             foreach (var mark in skidMarks.Values)
                 if (mark.strip) mark.strip.Finish();
         }
@@ -718,7 +719,12 @@ namespace CarParty.Fx
                 mouthCount++;
             }
             NitroLight(mouthCount > 0 ? mouths / mouthCount : Vector3.zero, ways, mouthCount > 0);
+            if (!lamps) TryGetComponent(out lamps);
+            boostTrails.Step(car, lamps, boosting, Time.deltaTime);
         }
+
+        readonly BoostTrails boostTrails = new();
+        CarLights lamps;
 
         // from the third pipe on they share what two would give off: four tips cost no more than two
         static float Share(int pipes) => pipes > 2 ? 2f / pipes : 1f;
@@ -770,7 +776,11 @@ namespace CarParty.Fx
         static Mesh nitroMesh;
         static bool nitroMissing;
         static readonly int NitroStrengthId = Shader.PropertyToID("_Strength"), NitroKickId = Shader.PropertyToID("_Kick"),
-            NitroBendId = Shader.PropertyToID("_Bend"), NitroSeedId = Shader.PropertyToID("_Seed");
+            NitroBendId = Shader.PropertyToID("_Bend"), NitroSeedId = Shader.PropertyToID("_Seed"),
+            NitroLengthId = Shader.PropertyToID("_Length"), NitroWidthId = Shader.PropertyToID("_Width"),
+            NitroBrightnessId = Shader.PropertyToID("_Brightness");
+        // the shader's own are 1.5 m, 0.115 m and 0.34; jets elsewhere (FxEmitters.Jet) keep those
+        const float NitroLength = 2.6f, NitroWidth = 0.15f, NitroBrightness = 0.5f;
         /// <summary>The gas leaves the pipe about this fast (m/s): how far a slide's side wind whips the flame.</summary>
         const float NitroGasSpeed = 16f;
 
@@ -830,7 +840,7 @@ namespace CarParty.Fx
             var mesh = new Mesh { name = "FxNitro", vertices = vertices, triangles = triangles };
             mesh.SetUVs(0, uvs);
             // the shader moves every vertex: room for the longest flame, whipped right over
-            mesh.bounds = new Bounds(new Vector3(0f, 0f, 1.2f), new Vector3(2.4f, 2.4f, 3f));
+            mesh.bounds = new Bounds(new Vector3(0f, 0f, 2.2f), new Vector3(3f, 3f, 5f));
             return mesh;
         }
 
@@ -844,6 +854,10 @@ namespace CarParty.Fx
             nitroBlock.SetFloat(NitroKickId, nitroKick * nitroKick);
             nitroBlock.SetVector(NitroBendId, bend);
             nitroBlock.SetFloat(NitroSeedId, fx.seed);
+            // a long blue jet out of the pipe, not the anti-lag lick it was: the boost has to be seen from the chase camera
+            nitroBlock.SetFloat(NitroLengthId, NitroLength);
+            nitroBlock.SetFloat(NitroWidthId, NitroWidth);
+            nitroBlock.SetFloat(NitroBrightnessId, NitroBrightness);
             Graphics.DrawMesh(nitroMesh, Matrix4x4.TRS(mouth, aim, Vector3.one * fx.size), nitroMaterial, gameObject.layer, null, 0, nitroBlock,
                 UnityEngine.Rendering.ShadowCastingMode.Off, false);
         }

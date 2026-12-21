@@ -94,6 +94,8 @@ namespace CarParty.Cars
 
         [Header("Sound")]
         public EngineSound engineSound = EngineSound.Standard;
+        [Tooltip("The engine has a turbo: the boost spools it up with a whistle and lets it go with a blow-off.")]
+        public bool turbo;
         [Tooltip("Engine pitch range; maxPitch against the engine type's usual one scales how high it revs (CarAudio).")]
         public float idlePitch = 0.75f;
         public float maxPitch = 2.3f;

@@ -119,6 +119,8 @@ namespace CarParty.Audio
         public EngineSound Sound { get; private set; } = EngineSound.Standard;
         public bool Limiter { get; set; }
         public bool Boosting { get; set; }
+        /// <summary>A turbo engine: the boost whistles and blows off. Without one it only rushes.</summary>
+        public bool Turbocharged { get; set; }
 
         /// <summary>Air rushing past the car you drive (0 still .. 1 flat out); CarAudio sets it for the followed car only.</summary>
         public float Wind { get; set; }
@@ -268,7 +270,7 @@ namespace CarParty.Audio
             float synthMix = rec != null ? SynthMix : 1f;
             bool limiter = Limiter;
             bool boosting = Boosting;
-            if (wasBoosting && !boosting && spool > 0.35f) blowOff = spool;
+            if (wasBoosting && !boosting && spool > 0.35f && Turbocharged) blowOff = spool;
             wasBoosting = boosting;
             // glide across the buffer, no zipper noise
             float revsStep = (targetRevs - revs) / frames;
@@ -521,7 +523,7 @@ namespace CarParty.Audio
                 float hz = ((v.electric ? 2400f : 1600f) + 2000f * spool + 700f * revs) * (1f + 0.5f * whistleDrift) * doppler;
                 turboPhase += hz * dt;
                 if (turboPhase >= 1.0) turboPhase -= 1.0;
-                float whistle = Mathf.Sin((float)(turboPhase * 2.0 * Mathf.PI)) * 0.075f * spool * spool * (1f + 8f * whistleDrift);
+                float whistle = Turbocharged ? Mathf.Sin((float)(turboPhase * 2.0 * Mathf.PI)) * 0.075f * spool * spool * (1f + 8f * whistleDrift) : 0f;
                 float a = 1f - Mathf.Exp(-2f * Mathf.PI * (700f + 1400f * spool) / sampleRate);
                 whooshLow += (n - whooshLow) * a;
                 whooshBand += (whooshLow - whooshBand) * 0.02f;
