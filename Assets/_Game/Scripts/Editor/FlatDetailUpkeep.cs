@@ -4,13 +4,15 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>The flat Workshop Lit colours of the workshop and the parking mall get the maps' stylized detail (Art/MapPaint) in the
-    /// colour's own tone. Workshop bricks, concrete and red enamel keep their albedo textures; glass, lamps, screens, rubber, signs,
-    /// asphalt, plants and the wear decals stay flat. Runs when the editor loads and on every workshop import.</summary>
+    /// <summary>Flat colours drawn by shaders other than Map Painted get the maps' stylized detail (Art/MapPaint) in their own tone:
+    /// the workshop's and the parking mall's Workshop Lit materials and the GulfNight kit's building walls (Building Facade).
+    /// Workshop bricks, concrete and red enamel keep their albedo textures; glass, lamps, screens, rubber, signs, asphalt, plants
+    /// and the wear decals stay flat. Runs when the editor loads and on every workshop import.</summary>
     [InitializeOnLoad]
-    static class WorkshopPaint
+    static class FlatDetailUpkeep
     {
         const string Workshop = "Assets/_Game/Materials/Workshop/", Parking = "Assets/_Game/Art/Parking/Materials/";
+        const string Gulf = "Assets/_Game/TrackGen/Biomes/GulfNight/Materials/";
 
         // material, detail, tile (m), strength, strength on upward faces
         static readonly (string path, MapPaint.Kind kind, float tile, float strength, float floor)[] Looks =
@@ -47,9 +49,19 @@ namespace CarParty.EditorTools
             (Parking + "Zone_B___signature", MapPaint.Kind.Paint, 2f, .35f, .35f),
             (Parking + "Zone_C___signature", MapPaint.Kind.Paint, 2f, .35f, .35f),
             (Parking + "Zone_D___signature", MapPaint.Kind.Paint, 2f, .35f, .35f),
+            // the kit's building walls (the band, the windows and the rooms behind them keep their look); upward faces do not apply
+            (Gulf + "GV_FacadeBrick", MapPaint.Kind.Brick, 2f, .75f, 1f),
+            (Gulf + "GV_Render", MapPaint.Kind.Plaster, 3f, .5f, 1f),
+            (Gulf + "GV_FacadeHotel", MapPaint.Kind.Plaster, 3f, .45f, 1f),
+            (Gulf + "GV_FacadeTerminal", MapPaint.Kind.Concrete, 3f, .4f, 1f),
+            (Gulf + "GV_Facade", MapPaint.Kind.Concrete, 3f, .4f, 1f),
+            (Gulf + "GV_FacadeGlass", MapPaint.Kind.Concrete, 3f, .35f, 1f),
+            (Gulf + "GV_FacadeMetal", MapPaint.Kind.Metal, 2f, .45f, 1f),
+            (Gulf + "GV_Shopfront", MapPaint.Kind.Paint, 2f, .4f, 1f),
+            (Gulf + "GV_Suite", MapPaint.Kind.Paint, 2f, .35f, 1f),
         };
 
-        static WorkshopPaint()
+        static FlatDetailUpkeep()
         {
             if (Application.isBatchMode) return;
             EditorApplication.delayCall += () => Apply(false);
@@ -63,13 +75,14 @@ namespace CarParty.EditorTools
             foreach (var look in Looks)
             {
                 var material = AssetDatabase.LoadAssetAtPath<Material>(look.path + ".mat");
-                if (!material || !material.HasProperty("_DetailMap") || !material.HasProperty("_TextureOrigin")) continue;
+                if (!material || !material.HasProperty("_DetailMap") || !material.HasProperty("_DetailStrength")
+                    || material.shader.name == MapPaint.ShaderName) continue;
                 var detail = MapPaint.Detail(look.kind);
                 if (!detail || (!force && material.GetTexture("_DetailMap") == detail && material.GetFloat("_DetailStrength") > 0)) continue;
                 material.SetTexture("_DetailMap", detail);
                 material.SetFloat("_DetailTile", look.tile);
                 material.SetFloat("_DetailStrength", look.strength);
-                material.SetFloat("_FloorStrength", look.floor);
+                if (material.HasProperty("_FloorStrength")) material.SetFloat("_FloorStrength", look.floor);
                 EditorUtility.SetDirty(material);
                 changed = true;
             }

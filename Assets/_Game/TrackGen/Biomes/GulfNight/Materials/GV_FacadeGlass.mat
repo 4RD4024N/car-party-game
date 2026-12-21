@@ -22,11 +22,18 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _DetailMap:
+        m_Texture: {fileID: 2800000, guid: 691f641728120114c955995e975eec68, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BandHeight: 0.16
     - _Blinds: 0.35
+    - _DetailFar: 70
+    - _DetailStrength: 0.35
+    - _DetailTile: 3
     - _FrameWidth: 0.05
     - _Glow: 1.4
     - _LitDay: 0.18

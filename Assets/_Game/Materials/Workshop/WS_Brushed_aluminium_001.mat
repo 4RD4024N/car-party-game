@@ -29,11 +29,20 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _DetailMap:
+        m_Texture: {fileID: 2800000, guid: a8c75486c449a614494d990b8726972d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BumpDistance: 0.008
     - _Cull: 2
+    - _DetailBump: 0.012
+    - _DetailFar: 40
+    - _DetailStrength: 0.45
+    - _DetailTile: 1.2
     - _DstBlend: 0
+    - _FloorStrength: 0.45
     - _Metallic: 0
     - _RoughMax: 0.98
     - _RoughMin: 0.72
