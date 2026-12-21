@@ -8,26 +8,9 @@ using UnityEngine.UIElements;
 
 namespace CarParty.Tests
 {
-    /// <summary>The shared HUD pieces (H-03): eight cars apart on the progress strip, slots, one event at a time.</summary>
+    /// <summary>The shared HUD pieces (H-03): slots, one event at a time.</summary>
     public class HudPiecesTests
     {
-        [Test]
-        public void ProgressStrip_EightBunchedCarsStayApart()
-        {
-            var strip = new HudProgressStrip();
-            var dots = new List<HudProgressStrip.Dot>();
-            HudDemo.FillProgress(dots);
-            strip.Refresh(dots);
-            var shown = strip.Query(className: "progress-dot").ToList();
-            Assert.AreEqual(8, shown.Count);
-
-            var placed = shown.Select(d => (left: d.style.left.value.value, top: d.style.top.value.value)).OrderBy(d => d.left).ToList();
-            for (int i = 1; i < placed.Count; i++)
-                if (placed[i].left - placed[i - 1].left < 2f) // percent of the line, about a dot
-                    Assert.AreNotEqual(placed[i - 1].top, placed[i].top, $"dots {i - 1} and {i} on top of each other");
-            Assert.AreEqual(1, shown.Count(d => d.ClassListContains("progress-dot--local")), "the local car marked");
-        }
-
         [Test]
         public void Slots_NoneMeansNoPlate()
         {

@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>On boost the car's lamps smear backwards into streaks of light: white off the headlights, red off the tail
-    /// lamps, longer the faster it goes. They fade out behind once the boost ends. Owned by <see cref="CarFx"/>; looks only.</summary>
+    /// <summary>On boost the tail lamps smear backwards into red streaks of light (the headlights draw none), longer the
+    /// faster it goes. They fade out behind once the boost ends. Owned by <see cref="CarFx"/>; looks only.</summary>
     sealed class BoostTrails
     {
         // seconds of travel a streak keeps at full speed, and the speed (m/s) it is that long at
@@ -25,7 +25,8 @@ namespace CarParty.Fx
             float speed = car ? Mathf.Max(0f, car.ForwardSpeed) : 0f;
             share = Mathf.MoveTowards(share, boosting ? 1f : 0f, dt * (boosting ? 8f : 3f));
             float time = MostTime * Mathf.Clamp01(speed / FullSpeed) * share;
-            for (int i = 0; i < 4; i++)
+            // lamps 0 and 1 are the headlights: only the tail lamps streak
+            for (int i = 2; i < 4; i++)
             {
                 Vector3 point = default;
                 bool lamp = lights && car && car.IsInWorld && lights.LampAt(i, out point);

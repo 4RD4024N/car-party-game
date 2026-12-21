@@ -112,8 +112,6 @@ namespace CarParty.UI
             // hudStatus is only for modes not moved to HUD data yet
             header = new HudHeader();
             hudTop.Add(header);
-            progressStrip = new HudProgressStrip();
-            hudTop.Add(progressStrip);
             hudTop.Add(raceHud.Lamp);
             pointsHud = new PointsHud();
             hudTop.Add(pointsHud.Strip);
@@ -676,7 +674,7 @@ namespace CarParty.UI
             return kept.Count == parts.Length ? status : string.Join(StatusSeparator[0], kept);
         }
 
-        // slots, arrows and progress, or the F9 demo's
+        // slots and arrows, or the F9 demo's
         void RefreshSharedPieces(GameManager gm, bool playing, bool demo)
         {
             var local = NetworkPlayer.Local;
@@ -684,13 +682,11 @@ namespace CarParty.UI
 
             slotData.Clear();
             arrowTargets.Clear();
-            progressDots.Clear();
             if (demo)
             {
                 HudDemo.FillSlots(slotData);
                 var car = local ? local.Car : offlineCar;
                 if (car) HudDemo.FillArrows(car.transform.position, arrowTargets);
-                HudDemo.FillProgress(progressDots);
             }
             else if (playing && gm && gm.Mode)
             {
@@ -699,19 +695,8 @@ namespace CarParty.UI
                     gm.Mode.FillHudSlots(local, slotData);
                     gm.Mode.FillHudArrows(local, arrowTargets);
                 }
-                foreach (var e in tower.Entries)
-                    if (e.Player && e.Progress >= 0f)
-                        progressDots.Add(new HudProgressStrip.Dot
-                        {
-                            Id = e.Player.NetworkObjectId,
-                            Color = e.Player.Color,
-                            Progress = e.Progress,
-                            Local = e.Player == local,
-                            Finished = e.State == Modes.Hud.HudRankState.Finished,
-                        });
             }
             slots.Refresh(slotData);
-            progressStrip.Refresh(progressDots);
         }
 
         void OnHudEvent(Modes.Hud.HudEvent e)

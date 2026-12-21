@@ -88,14 +88,12 @@ namespace CarParty.UI
         HudMatchStrip matchStrip;
         HudPersonalPlate personalPlate;
         HudScoreTable scoreTable;
-        // shared pieces: F slots, edge arrows, progress strip, E events one at a time
+        // shared pieces: F slots, edge arrows, E events one at a time
         HudSlots slots;
         HudArrows arrows;
-        HudProgressStrip progressStrip;
         HudCenter centerEvents;
         readonly List<Modes.Hud.HudSlot> slotData = new();
         readonly List<Modes.Hud.HudArrow> arrowTargets = new();
-        readonly List<HudProgressStrip.Dot> progressDots = new();
         Label loadingTitle, loadingMode;
         LoadingTrack loadingTrack;
         LoadingRace loadingRace;
@@ -277,6 +275,8 @@ namespace CarParty.UI
                 menuOpen = OpensByDefault(view);
                 if (pauseSettingsOpen) ShowPauseSettings(false);
                 roomGarageOpen = roomSettingsOpen = false;
+                // the room opens with no drawer out: its two columns and the car between them
+                if (view == View.Room) CloseRoomDrawer();
                 chatDirty = true;
                 if (view == View.Main) ShowPage(Page.Title);
             }

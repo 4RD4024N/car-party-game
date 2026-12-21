@@ -13,8 +13,8 @@ namespace CarParty.Audio
         const float Rest = 10f, Boosting = 560f, Resonance = 1.6f;
         // the kick at the start: how loud, and how long after one before another may play
         const float KickLevel = 0.5f, KickAgain = 0.6f;
-        // seconds to come in and to go
-        const float In = 0.15f, Out = 0.45f;
+        // seconds to come in and to go: eased both ways, so it swells and settles rather than switching
+        const float In = 0.5f, Out = 0.9f;
 
         static BoostHearing instance;
         static float wanted;

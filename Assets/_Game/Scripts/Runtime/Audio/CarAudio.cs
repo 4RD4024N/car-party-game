@@ -228,10 +228,12 @@ namespace CarParty.Audio
             // equal steps of pitch, not Hz
             distanceFilter.cutoffFrequency = 22000f * Mathf.Pow(FarCutoff / 22000f, far);
             // your own nitro: the air roars louder round the car and the engine is pushed a little higher
-            boostFeel = Mathf.MoveTowards(boostFeel, focused && car.IsBoosting && car.IsInWorld ? 1f : 0f, dt * (car.IsBoosting ? 5f : 2f));
+            // faded in and out (eased), not switched
+            boostFeel = Mathf.MoveTowards(boostFeel, focused && car.IsBoosting && car.IsInWorld ? 1f : 0f, dt * (car.IsBoosting ? 2f : 1.1f));
+            float boostEased = boostFeel * boostFeel * (3f - 2f * boostFeel);
             float wind = focused ? Mathf.InverseLerp(WindFrom, WindFull, car.Velocity.magnitude) : 0f;
-            engine.Wind = Mathf.Min(1f, wind + BoostWind * boostFeel);
-            engine.Doppler = (focused || !listener ? 1f : DopplerOf(listener.position)) * (1f + BoostPitch * boostFeel);
+            engine.Wind = Mathf.Min(1f, wind + BoostWind * boostEased);
+            engine.Doppler = (focused || !listener ? 1f : DopplerOf(listener.position)) * (1f + BoostPitch * boostEased);
             return mixLevel;
         }
 

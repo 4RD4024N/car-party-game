@@ -53,20 +53,6 @@ namespace CarParty.UI.Hud
             }
         }
 
-        public static void FillProgress(List<HudProgressStrip.Dot> into)
-        {
-            float t = Time.unscaledTime * 0.02f;
-            float[] at = { 0.12f, 0.13f, 0.14f, 0.40f, 0.41f, 0.66f, 0.90f, 0.905f };
-            for (int i = 0; i < at.Length; i++)
-                into.Add(new HudProgressStrip.Dot
-                {
-                    Id = (ulong)(9000 + i),
-                    Color = SlotColours[i],
-                    Progress = Mathf.Repeat(at[i] + t, 1f),
-                    Local = i == 4,
-                });
-        }
-
         public static void FillObjective(HudObjective into)
         {
             into.Counters.Add(new HudCounter { Icon = HudIcon.Lap, Key = "hud.race.lap", Value = 2, Max = 3, Team = -1 });
