@@ -189,15 +189,16 @@ namespace CarParty.TrackGen.Game.EditorTools
                     m.SetFloat("_Dust", 0.1f);
                     // the yard is slid across, not lapped: sweeping tyre marks and polished rubber instead of a racing line
                     m.SetFloat("_Drift", 1f);
-                    // real asphalt baked in Blender (ArtSource/Textures/_build/asphalt_bake.py) instead of the drawn stones;
-                    // mean and smoothness are what the bake printed
+                    // real track asphalt instead of the drawn stones: Poly Haven's Asphalt Track (CC0, 2 m square, 2K; the
+                    // Blender bake Port_Asphalt_* from ArtSource/Textures/_build/asphalt_bake.py is the other one to try);
+                    // mean and smoothness measured off the texture
                     m.SetFloat("_Stones", 0f);
                     m.SetFloat("_AsphaltMix", 1f);
-                    m.SetTexture("_AsphaltTex", AssetDatabase.LoadAssetAtPath<Texture2D>(PortTextures + "Port_Asphalt_Albedo.png"));
-                    m.SetTexture("_AsphaltNrm", AssetDatabase.LoadAssetAtPath<Texture2D>(PortTextures + "Port_Asphalt_Normal.png"));
+                    m.SetTexture("_AsphaltTex", AssetDatabase.LoadAssetAtPath<Texture2D>(PortTextures + "Port_Asphalt_Track_Albedo.png"));
+                    m.SetTexture("_AsphaltNrm", AssetDatabase.LoadAssetAtPath<Texture2D>(PortTextures + "Port_Asphalt_Track_Normal.png"));
                     m.SetFloat("_AsphaltTile", 2f);
-                    m.SetFloat("_AsphaltMean", 0.1285f);
-                    m.SetFloat("_AsphaltSmooth", 0.2517f);
+                    m.SetFloat("_AsphaltMean", 0.0147f);
+                    m.SetFloat("_AsphaltSmooth", 0.1687f);
                     m.SetFloat("_DetailFar", 40f);
                     // the yard shone too much: a quarter of the gloss, wet nights included
                     m.SetFloat("_Gloss", 0.25f);
