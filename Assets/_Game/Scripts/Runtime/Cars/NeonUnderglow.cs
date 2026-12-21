@@ -21,15 +21,15 @@ namespace CarParty.Cars
         }
 
         // tube brightness (HDR, for the bloom)
-        const float TubeGlow = 3f;
+        const float TubeGlow = 2.4f;
         // pool: how far the light falls off past the tubes (m), how strongly it lights the ground and adds on top,
         // and the heights (m, underside over the ground) it fades between
-        const float PoolReach = 0.45f, PoolLight = 1.6f, PoolGlow = 0.25f, FadeFrom = 0.3f, FadeTo = 1.3f;
+        const float PoolReach = 0.45f, PoolLight = 0.9f, PoolGlow = 0.12f, FadeFrom = 0.3f, FadeTo = 1.3f;
         const float RayUp = 0.4f, RayLength = 3f;
         // the real lights: how many at once by the Detail setting, how far they reach, how bright, and past what distance from
         // the camera none is lit (the pool still shows)
         static readonly int[] LightsByDetail = { 0, 2, 4, 6 };
-        const float LightRange = 3.2f, LightIntensity = 1.1f, LightFar = 45f;
+        const float LightRange = 3.2f, LightIntensity = 0.7f, LightFar = 45f;
         // tubes: a neon tube's middle burns near white, the colour is in its halo (the bloom draws that)
         const float TubeWhite = 0.35f;
 

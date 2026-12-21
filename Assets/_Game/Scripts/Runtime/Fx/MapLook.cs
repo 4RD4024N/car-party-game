@@ -71,6 +71,10 @@ namespace CarParty.Fx
         static Material hazeMaterial;
         static HazePass pass;
         ReflectionProbe probe;
+        // the probes' own strength before the night turned them down (the map's own probes as well as this one)
+        readonly System.Collections.Generic.Dictionary<ReflectionProbe, float> probeStrength = new();
+        // at night the probe's floodlights and lit sky spread over every roof and bonnet as a pale sheen: reflections held down
+        const float NightReflections = 0.5f, DuskReflections = 0.75f;
         float nextStyleCheck;
         float groundY;
         readonly RaycastHit[] hits = new RaycastHit[16];
@@ -158,6 +162,18 @@ namespace CarParty.Fx
             foreach (var water in waters)
                 if (water) water.SetColor(SkyZenithId, RenderSettings.ambientSkyColor);
             if (changed && probe) RenderProbe();
+            if (changed) DimProbes();
+        }
+
+        void DimProbes()
+        {
+            float scale = Style == SkyStyle.Night ? NightReflections : Style == SkyStyle.Dusk ? DuskReflections : 1f;
+            foreach (var each in FindObjectsByType<ReflectionProbe>())
+            {
+                if (!probeStrength.TryGetValue(each, out float strength))
+                    probeStrength[each] = strength = each.intensity;
+                each.intensity = strength * scale;
+            }
         }
 
         void PushGlobals()
@@ -196,6 +212,9 @@ namespace CarParty.Fx
             waters.Clear();
             WaterPlanes.Clear();
             probe = null;
+            foreach (var pair in probeStrength)
+                if (pair.Key) pair.Key.intensity = pair.Value;
+            probeStrength.Clear();
             Shader.SetGlobalFloat(GroundOnId, 0f);
             Shader.SetGlobalFloat(NightId, 0f);
         }
@@ -212,6 +231,8 @@ namespace CarParty.Fx
             // the far mountain rings stand round the lobby only (owner, 2026-12-16)
             if (MapMood.Now.open && key == "Map_Lobby") Horizon(SceneBounds(renderers, key, bounds));
             Probe(bounds);
+            // the map may bring its own probe (then Probe made none): it is held down at night just the same
+            DimProbes();
             if (MapMood.Now.lampsLight) made.AddRange(Lamps(renderers, bounds.center));
             Water(renderers);
             Ready = true;

@@ -1,5 +1,4 @@
-// underglow pool on the ground (Cars.NeonUnderglow). The light comes from the tube rectangle: brightest in a band right under the
-// tubes, still lit under the car, falling off like a lamp's (inverse square, soft) outside it. One pass lights the ground (multiplies
+// underglow pool on the ground (Cars.NeonUnderglow): a soft oval halo round the car, brightest under it, fading out evenly. One pass lights the ground (multiplies
 // what is there, so asphalt takes the colour like a lamp would, instead of a flat sticker), a weaker additive pass keeps it visible on
 // dark ground. On a wet road (_MapWet) the glow runs out towards the camera as a reflection does.
 Shader "Hidden/CarParty/Neon Glow"
@@ -49,30 +48,22 @@ Shader "Hidden/CarParty/Neon Glow"
             return o;
         }
 
-        // how much light reaches this point of the ground, 0..~1.5
+        // how much light reaches this point of the ground, 0..1
         float Intensity(float2 uv, float2 toCamera)
         {
             float2 p = (uv - 0.5) * _Size.xy;
-            float2 edge = _Size.xy * 0.5 - abs(p);
+            // dies out round, well inside the quad's border (taken before the wet stretch, which never reaches the border)
+            float border = smoothstep(1.0, 0.8, length(p / (_Size.xy * 0.5)));
             // wet: what lies towards the camera is drawn nearer the tubes, so the light runs out to the viewer as a streak
             float2 view = toCamera * _Size.xy;
             view *= rsqrt(max(dot(view, view), 1e-4));
             float towards = max(dot(p, view), 0.0);
             p -= view * towards * (0.65 * saturate(_MapWet));
-            float2 q = abs(p) - _Rect.xy;
-            // signed distance to the tube rectangle, negative under the car
-            float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
-            float reach = max(_Reach, 0.05);
-            // a lamp's falloff, softened at the tube: bright close by, a long faint tail
-            float r = max(d, 0.0) / reach;
-            float outside = 1.0 / (1.0 + 0.6 * r * r) * exp(-r * 0.35);
-            float inside = lerp(0.6, 1.0, exp(min(d, 0.0) / 0.35));
-            float i = d > 0.0 ? outside : inside;
-            // hot band right under the tubes
-            i += 0.6 * exp(-abs(d) / 0.1);
-            // reaches nothing at the quad's border
-            i *= smoothstep(0.0, reach, min(edge.x, edge.y));
-            return i * saturate(_Fade);
+            // a round halo, not the tubes' rectangle: an oval around the car, soft from the middle out (gaussian), no hard band
+            float2 radii = _Rect.xy + max(_Reach, 0.05);
+            float e = length(p / radii);
+            float i = exp(-e * e * 1.3);
+            return i * border * saturate(_Fade);
         }
         ENDHLSL
 
