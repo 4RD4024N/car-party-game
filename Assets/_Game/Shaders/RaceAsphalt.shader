@@ -30,6 +30,7 @@ Shader "CarParty/Race Asphalt"
         [NoScaleOffset] _AsphaltTex ("Albedo, smoothness in A", 2D) = "white" {}
         [NoScaleOffset] [Normal] _AsphaltNrm ("Normal", 2D) = "bump" {}
         _AsphaltTile ("Tile size (m)", Float) = 2
+        _AsphaltFar ("Five-times-larger read from (m)", Float) = 28
         _AsphaltMean ("Texture's mean albedo (linear, from the bake)", Float) = 0.128
         _AsphaltSmooth ("Texture's mean smoothness (from the bake)", Float) = 0.25
         [NoScaleOffset] _CrackMap ("Cracks map (R tone, G height, B gloss, A crack; linear)", 2D) = "grey" {}
@@ -49,7 +50,7 @@ Shader "CarParty/Race Asphalt"
         CBUFFER_START(UnityPerMaterial)
             half4 _Color, _ColorAged, _DustColor, _PatchColor, _PaintColor;
             float _Aged, _Grain, _Rubber, _Streaks, _Dust, _Patches, _Cracks, _Smoothness, _Paint, _Chips, _DetailFar, _Drift, _Stones, _Gloss;
-            float _AsphaltMix, _AsphaltTile, _AsphaltMean, _AsphaltSmooth;
+            float _AsphaltMix, _AsphaltTile, _AsphaltFar, _AsphaltMean, _AsphaltSmooth;
             float _CrackAmount, _CrackSize, _CrackDepth;
         CBUFFER_END
         TEXTURE2D(_CrackMap); SAMPLER(sampler_CrackMap);
@@ -180,11 +181,27 @@ Shader "CarParty/Race Asphalt"
                     float2 uvA = w / _AsphaltTile;
                     float2 uvB = float2(w.x * 0.8 - w.y * 0.6, w.x * 0.6 + w.y * 0.8) / (_AsphaltTile * 1.37) + 0.31;
                     float ab = smoothstep(0.35, 0.65, MapNoise(w * 0.21 + 1.7));
-                    tex = lerp(SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvA), SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvB), ab);
-                    float3 na = UnpackNormal(SAMPLE_TEXTURE2D(_AsphaltNrm, sampler_AsphaltNrm, uvA));
-                    float3 nb = UnpackNormal(SAMPLE_TEXTURE2D(_AsphaltNrm, sampler_AsphaltNrm, uvB));
-                    nb.xy = float2(nb.x * 0.8 + nb.y * 0.6, -nb.x * 0.6 + nb.y * 0.8); // back from the turned sample's frame
-                    texN = normalize(lerp(na, nb, ab));
+                    // far down the road the 2 m tile's millimetre stones fall into its mips and the road goes flat grey: there the
+                    // same asphalt is read five times larger (turned once more), so the far road keeps a grain the eye can see
+                    float farW = smoothstep(_AsphaltFar * 0.35, _AsphaltFar, distance(_WorldSpaceCameraPos, p));
+                    if (farW < 1.0)
+                    {
+                        tex = lerp(SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvA), SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvB), ab);
+                        float3 na = UnpackNormal(SAMPLE_TEXTURE2D(_AsphaltNrm, sampler_AsphaltNrm, uvA));
+                        float3 nb = UnpackNormal(SAMPLE_TEXTURE2D(_AsphaltNrm, sampler_AsphaltNrm, uvB));
+                        nb.xy = float2(nb.x * 0.8 + nb.y * 0.6, -nb.x * 0.6 + nb.y * 0.8); // back from the turned sample's frame
+                        texN = lerp(na, nb, ab);
+                    }
+                    if (farW > 0.0)
+                    {
+                        float2 uvF = float2(w.x * 0.6 + w.y * 0.8, -w.x * 0.8 + w.y * 0.6) / (_AsphaltTile * 5.0) + 0.57;
+                        float4 texF = SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvF);
+                        float3 nF = UnpackNormal(SAMPLE_TEXTURE2D(_AsphaltNrm, sampler_AsphaltNrm, uvF));
+                        nF.xy = float2(nF.x * 0.6 - nF.y * 0.8, nF.x * 0.8 + nF.y * 0.6);
+                        tex = lerp(tex, texF, farW);
+                        texN = lerp(texN, nF, farW);
+                    }
+                    texN = normalize(texN);
                     albedo *= lerp(1.0, tex.rgb / max(_AsphaltMean, 1e-3), texW);
                 }
                 float blobs = _Grain * (1.0 - 0.75 * _Stones) * (1.0 - texW);
