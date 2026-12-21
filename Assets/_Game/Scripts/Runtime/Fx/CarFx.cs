@@ -247,6 +247,7 @@ namespace CarParty.Fx
             UpdateWake(speed);
             UpdateDriveRumble();
             UpdateLanding();
+            UpdateRoadside(speed);
         }
 
         float dustAccumulator, airTime, fallSpeed, vibrationPulseAt;
@@ -472,12 +473,81 @@ namespace CarParty.Fx
                     FxBursts.Clods(position, Vector3.zero, Mathf.RoundToInt(Mathf.Lerp(10f, 35f, hard) * ground.debrisAmount), ground);
                 else if (hard > 0.5f) FxBursts.Impact(position + Vector3.up * 0.15f, hard * 0.6f);
             }
+            // a big drop onto hard ground puts the floor pan on the road: sparks dragged out behind it
+            bool inWater = MapLook.WaterAt(position, out float water) && position.y < water + 0.1f;
+            if (hard > BottomFrom && ground.debrisAmount <= 0f && !inWater)
+                FxBursts.Bottom(position + Vector3.up * 0.08f, car.Velocity, Mathf.InverseLerp(BottomFrom, 1f, hard));
 
             if (!Watched(out bool driver)) return;
             float scale = driver ? 1f : 0.5f;
             DrivingCameraMotion.Land(hard * scale);
             if (hard > 0.25f) CameraShake.Hit(Mathf.Lerp(0.04f, 0.3f, hard) * scale);
             if (driver) Rumble.Add(0.2f + 0.6f * hard, 0.1f + 0.3f * hard, 0.1f + 0.15f * hard);
+        }
+
+        /// <summary>How hard (0..1, as Landed) a landing must be before the underbody strikes the road.</summary>
+        const float BottomFrom = 0.45f;
+
+        // fast past the verge: grass, dry leaves, scraps of paper and dust beside the car pulled up into its wake.
+        // Only near the camera; one ray per bit, a handful a second.
+        const float RoadsideFrom = 14f, RoadsideFull = 42f, RoadsideRange = 45f;
+        float roadsideDue, roadsideLookAt;
+        bool roadsideNear;
+
+        static readonly Color[] LitterColors =
+        {
+            new(0.56f, 0.42f, 0.17f), new(0.72f, 0.52f, 0.2f), new(0.44f, 0.5f, 0.2f), new(0.62f, 0.3f, 0.12f),
+            new(0.92f, 0.9f, 0.84f), new(0.86f, 0.84f, 0.78f),
+        };
+
+        void UpdateRoadside(float speed)
+        {
+            if (!smokeIsRich || !car.IsInWorld || car.GroundedWheelCount == 0 || speed < RoadsideFrom)
+            {
+                roadsideDue = 0f;
+                return;
+            }
+            if (Time.unscaledTime >= roadsideLookAt)
+            {
+                roadsideLookAt = Time.unscaledTime + 0.5f;
+                var view = Camera.main;
+                roadsideNear = view && (view.transform.position - transform.position).sqrMagnitude < RoadsideRange * RoadsideRange;
+            }
+            if (!roadsideNear) return;
+            float k = Mathf.InverseLerp(RoadsideFrom, RoadsideFull, speed);
+            roadsideDue += Time.deltaTime * Mathf.Lerp(5f, 20f, k);
+            int count = Mathf.FloorToInt(roadsideDue);
+            roadsideDue -= count;
+            count = Mathf.Min(count, 3);
+            var side = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
+            var flat = Vector3.ProjectOnPlane(car.Velocity, Vector3.up);
+            var back = -flat.normalized;
+            for (int i = 0; i < count; i++)
+            {
+                float s = Random.value < 0.5f ? -1f : 1f;
+                var at = transform.position + side * (s * Random.Range(1.8f, 3.4f)) + back * Random.Range(0.5f, 3.5f);
+                if (!Physics.Raycast(at + Vector3.up * 1.5f, Vector3.down, out var hit, 3.5f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                if (hit.collider.attachedRigidbody) continue;
+                if (MapLook.WaterAt(hit.point, out float level) && hit.point.y < level) continue;
+                var ground = DriveSurfaces.Of(hit);
+                // the wake drags it after the car, in toward its track and up
+                var pull = flat * Random.Range(0.3f, 0.55f) - side * (s * Random.Range(0.8f, 2.5f)) + Vector3.up * Random.Range(1.2f, 2.8f + 1.5f * k);
+                if (ground.debrisAmount > 0f)
+                {
+                    if (Random.value < 0.6f * Mathf.Min(1f, ground.debrisAmount)) FxBursts.Clods(hit.point + Vector3.up * 0.1f, pull * 0.6f, 1, ground);
+                }
+                else if (Random.value < 0.35f)
+                {
+                    var color = LitterColors[Random.Range(0, LitterColors.Length)];
+                    FxBursts.Litter(hit.point + Vector3.up * 0.1f, pull, color, false);
+                }
+                else if (ground.drivingDust > 0f || Random.value < 0.25f)
+                {
+                    var tint = ground.smokeColor;
+                    tint.a = 0.14f;
+                    FxBursts.Litter(hit.point, pull * 0.5f, tint, true);
+                }
+            }
         }
 
         public int CleanLandingRings { get; private set; }

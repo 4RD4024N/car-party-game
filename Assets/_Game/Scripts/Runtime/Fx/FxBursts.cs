@@ -344,6 +344,52 @@ namespace CarParty.Fx
             return true;
         }
 
+        /// <summary>The underbody slamming the road on a hard landing (hard 0..1): a flat fan of sparks dragged out behind the
+        /// car, keeping much of its speed, and a flash under it.</summary>
+        public static bool Bottom(Vector3 point, Vector3 carVelocity, float hard)
+        {
+            if (!Ready()) return false;
+            float h = Mathf.Clamp01(hard);
+            float budget = Core.GraphicsOptions.Effects.Value > 0f ? 1f : 0.5f;
+            var flat = Vector3.ProjectOnPlane(carVelocity, Vector3.up);
+            bool moving = flat.sqrMagnitude > 1f;
+            var back = moving ? -flat.normalized : Vector3.zero;
+            var right = moving ? Vector3.Cross(Vector3.up, flat.normalized) : Vector3.right;
+            int count = Mathf.RoundToInt(Mathf.Lerp(24f, 80f, h) * budget);
+            for (int i = 0; i < count; i++)
+            {
+                float side = Random.Range(-1f, 1f);
+                var at = point + right * side * 0.75f + back * Random.Range(-0.8f, 0.8f);
+                var v = flat * Random.Range(0.35f, 0.85f) + back * Random.Range(0.5f, 4f) + right * side * Random.Range(1f, 4.5f)
+                        + Vector3.up * Random.Range(0.3f, 1.8f + 2.2f * h);
+                var hot = Color.Lerp(new Color(1f, 0.58f, 0.2f, 1f), Color.white, Random.Range(0.15f, 0.85f));
+                Emit(sparks, at, v, Random.Range(0.06f, 0.13f), Random.Range(0.35f, 0.85f), hot);
+            }
+            Emit(flash, point + Vector3.up * 0.05f, Vector3.zero, Mathf.Lerp(1.4f, 2.8f, h), 0.09f, new Color(1f, 0.75f, 0.45f, 1f));
+            lights.Flash(point + Vector3.up * 0.25f, new Color(1f, 0.7f, 0.4f), Mathf.Lerp(1.5f, 4f, h), Mathf.Lerp(3f, 5.5f, h), 0.12f);
+            return true;
+        }
+
+        /// <summary>Something loose by the road pulled up into a passing car's wake: a dry leaf or a scrap of paper fluttering
+        /// after it, or (wisp) a faint swirl of road dust.</summary>
+        public static bool Litter(Vector3 point, Vector3 velocity, Color color, bool wisp)
+        {
+            if (!Ready()) return false;
+            if (wisp)
+            {
+                Emit(smoke, point + Vector3.up * 0.15f, velocity * 0.6f, Random.Range(0.5f, 0.9f), Random.Range(0.7f, 1.2f), color);
+                return true;
+            }
+            if (groundBits == null)
+            {
+                Emit(blobs, point, velocity, Random.Range(0.04f, 0.07f), Random.Range(0.9f, 1.5f), color, true);
+                return true;
+            }
+            // light and flat: slower than the grass a tyre throws, and it hangs in the air a moment longer
+            Emit(groundBits[(int)Surfaces.DebrisShape.Blade], point, velocity, Random.Range(0.16f, 0.28f), Random.Range(1.4f, 2.2f), color);
+            return true;
+        }
+
         static int Take(ref float debt, float add)
         {
             debt += add;
@@ -1043,7 +1089,36 @@ namespace CarParty.Fx
                     new GradientColorKey(new Color(0.9f, 0.18f, 0.05f), 1f) },
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
             colour.color = g;
+            SplitOnBounce(system);
             return system;
+        }
+
+        // a hot spark hitting the ground breaks: some burst into two or three tiny ones that skitter on and die fast
+        static void SplitOnBounce(ParticleSystem system)
+        {
+            var child = Create(system.name + "Splits", FxKind.Spark, 400);
+            child.transform.SetParent(system.transform, false);
+            var main = child.main;
+            main.loop = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.1f, 0.28f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 4.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.05f);
+            main.gravityModifier = 1.6f;
+            var emission = child.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 2, 3) });
+            var shape = child.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere;
+            shape.radius = 0.01f;
+            SizeCurve(child, new Keyframe(0f, 1f), new Keyframe(1f, 0.1f));
+            var colour = child.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 1f), (0.5f, 0.9f), (1f, 0f));
+            var subs = system.subEmitters;
+            subs.enabled = true;
+            subs.AddSubEmitter(child, ParticleSystemSubEmitterType.Collision, ParticleSystemSubEmitterProperties.InheritColor, 0.4f);
         }
 
         static ParticleSystem Embers()

@@ -56,6 +56,15 @@ Shader "CarParty/Fx Spark"
                 float seed = input.uvAgeSeed.w;
                 half flick = 1.0 - _Flicker * (0.5 + 0.5 * sin(_Time.y * (23.0 + seed * 31.0) + seed * 97.0)) * saturate(input.uvAgeSeed.z * 4.0);
                 o.color.rgb *= flick;
+                // warm sparks are not all one heat: some burn whiter, some a deeper orange (coloured ones keep their colour)
+                half warm = saturate((input.color.r - input.color.b) * 2.0) * step(1e-4, seed);
+                half heat = frac(seed * 7.13);
+                o.color.rgb *= lerp(half3(1.0, 1.0, 1.0), lerp(half3(1.0, 0.82, 0.62), half3(1.0, 1.06, 1.18), heat), warm);
+                // one in four flares once before it goes out
+                half age = saturate(input.uvAgeSeed.z);
+                half when = 0.5 + 0.3 * frac(seed * 11.3);
+                half pop = step(0.75, frac(seed * 3.7)) * exp(-(age - when) * (age - when) * 300.0);
+                o.color.rgb *= 1.0 + 1.8 * pop;
                 o.fog = saturate(ComputeFogIntensity(ComputeFogFactor(o.positionCS.z)));
                 return o;
             }

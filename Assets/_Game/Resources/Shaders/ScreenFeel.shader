@@ -79,7 +79,8 @@ Shader "Hidden/CarParty/Screen Feel"
                 float edge = smoothstep(0.22, 0.95, radius);
                 // the car sits in the middle and stays sharp; the road under it and the sides run, most at the corners
                 float blurEdge = smoothstep(0.4, 1.1, radius);
-                float streak = _Speed * blurEdge * 0.032;
+                // boost adds a little run of its own, so the press is felt even below top speed
+                float streak = (_Speed + _Boost * 0.3) * blurEdge * 0.032;
 
                 half3 colour;
                 if (streak > 0.0005)
