@@ -137,6 +137,10 @@ resim gösterip sor.
 - Alt kenar yuvadan yuvaya tek çizgi, yan etekle aynı hizada, en altta etek gibi dışa açılıyor.
 - Arkada egzoz için yuvarlak köşeli pencere var, alt kenar kesilmemiş. Yan siyah şerit tampona devam etmiyor.
 
+**Hazır takım:** `K = ct.Kit(C, car)` ızgaralı her arabada çalışır: `intake` (ağız, petek ya da çubuk), `blade` (splitter), `skirts`, `flares` (çamurluk bandı),
+`vented_bonnet`, `lid_lip`, `repaint` (stok panelin bir rengini boyaya ya da başka renge çevirir), `lowered` (yuvadan yuvaya giden stok tamponu alçaltır). Önce
+buraya bak, arabanın dosyasında yalnız ölçüler kalsın. Örnekler: gen_golf_mk5_parts.py, gen_porsche_992_parts.py, gen_saloon_80s_parts.py.
+
 Bu biçimin ızgaralı arabada hazırı var: `aero(skin, derz, yuva, iç, orta kesit, yan kesit)` noktaları oynatır, `over_wing()` örtülen çamurluk
 hücrelerini verir, `foot()` alt kenarı ve yuva kenarını içe kapatır. Başka biçimli tamponda `Reshaped`'e kendi `move`'unu yaz.
 `foot_z` alt kenarın yüksekliği, `flare` eteğin boyu, `proud`

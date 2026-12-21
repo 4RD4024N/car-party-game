@@ -10,10 +10,10 @@ Only the car's materials, and the colours its atlas already has: a part brings n
 
 Two ways to the car:
   from_blend(path)       any car, from its .blend: its panels can be bent or added to (Car.panel, Car.side, Car.height ...)
-  borrow(generator)      a car built on a cargrid.Skin: also whole new panels, cut from its grid (Reshaped, aero, mouth ...)
+  borrow(generator)      a car built on a cargrid.Skin: also whole new panels, cut from its grid (Reshaped, aero, mouth, Kit ...)
 gen_parts_template.py is the first, gen_s13_parts.py the second.
 """
-import bpy, math, os, sys
+import bmesh, bpy, math, os, sys
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -291,6 +291,219 @@ def pipes(h, tips):
         cp.exhaust_tip(g, (x, y, z), r=r, length=length, N=14, facing=out)
         cp.exhaust_mouth(i + 1, (x, y, z), r, h, out)
     Part().geo(g).build("body_exhaust", h)
+
+
+BACK = Vector((0, 1, 0))
+
+
+# ---- what more than one car's kit is made of --------------------------------------------------------------------------------
+class Kit:
+    """Shapes for the parts of a car built on a grid (borrow): K = Kit(C, car)."""
+
+    def __init__(self, C, car):
+        self.C, self.car, self.skin, self.S, self.CI, self.T = C, car, C.skin, C.skin.shell, C.skin.shell.CI, C.T
+
+    def side(self, c, z, out=0.0, sx=1):
+        return on_outline(self.skin, c, z, out, sx)
+
+    def flat_x(self, v, fi):
+        return self.skin.V[v].x, self.skin.V[v].z
+
+    def both(self, P, make):
+        Q = Part()
+        make(Q)
+        carfit.absorb(P, Q)
+        carfit.absorb(P, carfit.mirror(Part, Q))
+
+    def intake(self, P, cells, radius, depth, flat, bars=(), thick=.10, core=True, strips=12, go=BACK, mesh=None, mesh_uv=None):
+        """A rounded opening, its dark walls, at its end a radiator, across it 'bars' (their places from foot to head, 0..1).
+        mesh: how far in a honeycomb stands (cars with LampMesh), mesh_uv: its places if not the atlas' own."""
+        st = self.skin.seat(cells, flat)
+        L, tags = st.rounded(.002, radius)
+        st.opening(P, L, tags, "CarPaint", depth=.014)
+        st.wall(P, L, go, [(-.004, .009), (.004, depth)], "LampDark")
+        st.ladder(P, st.inset(L, -.012), strips, 1, "LampDark", lambda q, e, x, f: depth - .0005, go=go, close=False,
+                  uv=(lambda a, f: Part.atlas.uv("core", a, .1 + .8 * f)) if core else None)
+        x0, z0, x1, z1 = L[:, 0].min() + .001, L[:, 1].min(), L[:, 0].max() - .001, L[:, 1].max()
+        box = np.array([(x0, z0), (x1, z0), (x1, z1), (x0, z1)])     # square, so the bars stay level to their ends in the walls
+        for b in bars:
+            h = thick * .5
+            st.ladder(P, box, strips, [b - h * 1.3, b - h, b + h, b + h * 1.3], "Trim", lambda q, e, x, f, b=b: .013 if abs(f - b) < h * 1.1 else .030, go=go, close=False)
+        if mesh:
+            high = L[:, 1].max() - L[:, 1].min()
+            st.ladder(P, st.inset(L, -.004), strips, max(1, math.ceil(high / .09)), "LampMesh", lambda q, e, x, f: mesh, go=go, close=False, face_uv=mesh_uv or Part.atlas.mesh_uv)
+        return st, L
+
+    def cavity(self, P, cells, d, way):
+        back = Part()                                                # the openings from behind
+        for fi in cells:
+            back.face([back.vert(self.skin.V[v] + way * d) for v in reversed(self.skin.F[fi][0])], "PanelCavity")
+        carfit.absorb(P, back.coarse(.2) if len(cells) > 8 else back)
+
+    def blade(self, P, cols, reach, z0, z1, root):
+        """A black splitter: a flat blade under the bumper; reach(column): how far it stands out of the car's outline, root(column): where it begins."""
+        row = [(c, -1) for c in cols[:0:-1]] + [(c, 1) for c in cols]
+        g = Geo()
+
+        def at(c, sx, out, z):
+            p = self.side(c, .44, out, sx)
+            return Vector((p.x, p.y, z))
+        rows = [[at(c, s, root(c), z1 + .002) for c, s in row], [at(c, s, reach(c) - .004, z1) for c, s in row], [at(c, s, reach(c), .5 * (z0 + z1)) for c, s in row],
+                [at(c, s, reach(c) - .003, z0) for c, s in row], [at(c, s, root(c), z0) for c, s in row]]
+        g.grid(rows[:2], "LampDark", (0, 0, 1), smooth=False)
+        g.grid(rows[1:4], "Trim", lambda c: Vector((c.x * .6, -1, 0)), smooth=False)
+        g.grid(rows[3:], "LampDark", (0, 0, -1), smooth=False)
+        for e, d in ((0, -1), (-1, 1)):
+            g.poly([r[e] for r in rows], "Trim", (d, 1, 0))
+        P.geo(g)
+
+    def repaint(self, name, old="TrimGrey", new=None, keep=lambda c: False):
+        """A stock panel with one of its atlas colours in another (None: in the car's paint). keep(face's middle): what stays."""
+        P = self.car.panel(name)
+        was = Part.swatch(old)
+        for i, uv in enumerate(P.keep_uv):
+            c = sum((P.v[k] for k in P.f[i]), Vector()) / len(P.f[i])
+            if P.mat[i] == "Trim_Atlas" and uv and all(abs(a - b) < 1e-4 for q in uv for a, b in zip(q, was)) and not keep(c):
+                if new:
+                    P.keep_uv[i] = [Part.swatch(new)] * len(uv)
+                else:
+                    P.mat[i], P.keep_uv[i] = "CarPaint", None
+        return P
+
+    def vented_bonnet(self, h, R0, R1, I0, I1, blades):
+        """The stock bonnet with a louvred opening each side: the top patch's rows R0..R1 and columns I0..I1."""
+        cells = self.skin.zones["bonnet"]
+        vent = {fi for fi in cells if self.skin.F[fi][1] == "top" and R0 <= self.skin.F[fi][2] < R1 and I0 <= self.skin.F[fi][3] < I1}
+        P = Part()
+        with self.skin.holes(vent):
+            self.skin.skin_part(P, [fi for fi in cells if fi not in vent], self.C.paint, back="PanelCavity")
+        for sx in (1, -1):
+            self.skin.recess(P, [fi for fi in vent if self.skin.F[fi][4] == sx], .030, "LampDark", "LampDark", Vector((0, 0, -1)))
+        g = Geo()
+        for sx in (1, -1):
+            for k in range(blades):
+                path = []
+                for i in range(I0, I1 + 1):
+                    y = lerp(self.T[R0][i].y, self.T[R1][i].y, (k + .50) / blades)
+                    a = next(r for r in range(R0, R1) if y <= self.T[r + 1][i].y)
+                    path.append(self.T[a][i].lerp(self.T[a + 1][i], (y - self.T[a][i].y) / (self.T[a + 1][i].y - self.T[a][i].y)))
+                path = [Vector((sx * p.x, p.y, p.z)) for p in path][::sx]
+                g.sweep(path, [(.017, -.0130), (.017, -.0165), (-.017, .0020), (-.017, .0065)], "Trim", up=(0, 0, 1))
+        g.shade(40)
+        P.geo(g)
+        P.build("body_panel_bonnet", h)
+
+    def skirts(self, h, prof, black, swell):
+        """prof: [(z, out)...] of the painted skirt from the door's foot down, black: of the blade under it; swell: how much more toward the rear wheel."""
+        c0, c1 = self.CI["A1"], self.CI["B0"]
+        cols = list(range(c0, c1 + 1))
+
+        def line(z, out):
+            r = []
+            for c in cols:
+                t = (c - c0) / (c1 - c0)
+                r.append(self.side(c, z, out if out < 0 else out * (.55 + .45 * sm(t / .10)) + swell * sm(t) * sm((.298 - z) / .06)))
+            return r
+        A, K = [line(*q) for q in prof], [line(*q) for q in black]
+        g = Geo()
+        g.grid(A, "CarPaint", lambda c: Vector((1, 0, .2)))
+        K = [A[-1]] + K
+        g.grid(K[:-1], "Trim", (1, 0, 0), smooth=False)
+        g.grid(K[-2:], "LampDark", (0, 0, -1), smooth=False)
+        for e, d in ((0, -1), (-1, 1)):
+            g.poly([r[e] for r in A] + [K[-1][e]], "CarPaint", (0, d, 0))
+            g.poly([r[e] for r in K], "Trim", (0, d, 0))
+        g.shade(35)
+        P = Part().geo(g)
+        P.build("body_skirt_L", h)
+        carfit.mirror(Part, P).build("body_skirt_R", h)
+
+    def flares(self, h, arches, outs=(.0235, .0260, .0250, .0180, .0015)):
+        """Flared arches: a flat band round the opening, a crease, a slope running out on the wing.
+        arches: [(name, axle y, first angle, last angle from the nose over the top to the tail, wide(angle))]; it runs out at the bumper's end:
+        the front one's first angle, the rear one's last. outs: how far the band stands off, from the opening outward."""
+        for name, ax, t0, t1, wide in arches:
+            # the angle runs from the car's nose over the top to its tail
+            front = ax < 0
+            n = 26
+            ts = [0, .10, .42, .55, 1.0]
+            net = []
+            for i in range(n + 1):
+                a = lerp(t0, t1, i / n)
+                ca, sa = -math.cos(math.radians(a)), math.sin(math.radians(a))
+                w = wide(a)
+                ends = .12 + .88 * sm(((a - t0) if front else (t1 - a)) / 16)                     # it runs out at the bumper
+                row = []
+                for t, o in zip(ts, outs):
+                    r = self.S.RA - .008 + w * t
+                    y, z = ax + r * ca, max(.172, self.S.ZC + r * sa)
+                    p = None
+                    for dr in (0, .006, .012, .02):                  # at the opening's very edge the ray may slip past the skin
+                        q = self.car.side(ax + (r + dr) * ca, max(.190, self.S.ZC + (r + dr) * sa))
+                        if q and q.x > .6:
+                            p = Vector((q.x + o * ends, y, z))
+                            break
+                    row.append(p)
+                net.append(row)
+            for i, row in enumerate(net):                            # a point that found nothing takes its neighbour's width
+                for k, p in enumerate(row):
+                    if p is None:
+                        near = next(q for q in row[k:] + row[:k][::-1] if q)
+                        row[k] = Vector((near.x, near.y, near.z))
+            inner = [Vector((row[0].x - .050, row[0].y, row[0].z)) for row in net]
+            g = Geo()
+            mid = Vector((0, ax, self.S.ZC))
+            for i in range(n):
+                for k in range(len(ts) - 1):
+                    q = [[net[i][k], net[i][k + 1]], [net[i + 1][k], net[i + 1][k + 1]]]
+                    g.grid(q, "CarPaint", (1, 0, .1))
+                g.grid([[inner[i], net[i][0]], [inner[i + 1], net[i + 1][0]]], "LampDark", lambda c, m=mid: Vector((0, m.y - c.y, m.z - c.z)), smooth=False)
+            for i, d in ((0, 1), (n, 1)):                            # its ends
+                row = net[i]
+                e = net[i][1] - net[1 if i == 0 else n - 1][1]
+                g.poly([row[k] for k in range(len(ts))] + [Vector((row[-1].x - .02, row[-1].y, row[-1].z)), Vector((row[0].x - .05, row[0].y, row[0].z))], "CarPaint", e)
+            bmesh.ops.remove_doubles(g.bm, verts=g.bm.verts, dist=1e-5)
+            g.shade(24)
+            P = Part().geo(g)
+            for sd, m in (("L", P), ("R", carfit.mirror(Part, P))):
+                m.build("body_fender_%s_%s" % (name, sd), h)
+
+    def lid_lip(self, g, edge, rise, half=.585, depth=.170, mat="CarPaint"):
+        """A lip along the boot lid's edge, running out at its ends. edge(x) -> (y, z): the lid's."""
+        rows = []
+        for x in stations(half, 17):
+            up = 1 - (abs(x) / half) ** 8
+            yt = edge(x)[0]
+            line = []
+            for k in (0, .30, .60, .85, 1):
+                y = yt - depth * (1 - k)
+                line.append(Vector((x, y + .010 * k * up, self.car.height(x, min(y, yt - .006)) - .003 + (rise * k ** 2.2 + .004) * up)))
+            line.append(line[-1] + Vector((0, .005 * up, -.007 * up)))
+            line.append(Vector((x, yt + .010 * up, edge(x)[1] - .022)))
+            rows.append(line)
+        g.grid([r[:5] for r in rows], mat, (0, -.2, 1))
+        g.grid([r[4:6] for r in rows], mat, (0, 1, .6), smooth=False)
+        g.grid([r[5:] for r in rows], mat, (0, 1, 0))
+
+    def lowered(self, seam, inner, top, centre, sides, foot_z, flare):
+        """move() for a bumper that already runs from arch to arch: its foot at foot_z with a flared band 'flare' high, its lower rows further
+        out. top: the row above which nothing moves; centre, sides: [(share of the way from the foot to that row, metres further out)...]
+        before the car and at column 'seam' (the wheel arch), changing over from column 'inner' on; both must end on 0."""
+        G, RI = self.skin.ring, self.S.RI
+
+        def move(r, c, p):
+            if r >= top or (c - seam) * (seam - inner) > 0:
+                return None
+            ramp = sm((c - inner) / (seam - inner))
+            if ramp <= 0 and (c - inner) * (seam - inner) < 0:
+                ramp = 0.0
+            z0, z1, z2 = G[0][c].z, G[RI["li"]][c].z, G[top][c].z
+            z = float(np.interp(p.z, [z0, z1, z2], [foot_z, foot_z + flare, z2]))
+            t = (z - foot_z) / (z2 - foot_z)
+            f = lambda prof: float(np.interp(t, [a for a, _ in prof], [b for _, b in prof]))
+            out, _n = off_outline(self.skin, c, p)
+            return on_outline(self.skin, c, z, out + lerp(f(centre), f(sides), ramp))
+        return move
 
 
 # ---- build and export -------------------------------------------------------------------------------------------------------

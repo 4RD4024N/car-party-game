@@ -1353,6 +1353,42 @@ MonoBehaviour:
     paintMaterial: CarPaint
     ledLamps: 1
     parts:
+    - id: bumper_front-circuit
+      slot: 0
+      model: {fileID: 919132149155446097, guid: 2caf976968f7b4eddae30e25ea4387e2, type: 3}
+      without: 01000000i
+    - id: lip-sport
+      slot: 1
+      model: {fileID: 919132149155446097, guid: 0e3d1355a86ea45b5928f0e9bdd0066a, type: 3}
+      without: 
+    - id: bonnet-vented
+      slot: 2
+      model: {fileID: 919132149155446097, guid: a2c92f8d115c1401d8f3ece0b981617a, type: 3}
+      without: 
+    - id: skirts-circuit
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 61cff79ac7cd84c84aebe3bd5ef491aa, type: 3}
+      without: 
+    - id: skirts-sport
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 5fa209d3109a84b099f1bcddee0073cc, type: 3}
+      without: 
+    - id: fenders-circuit
+      slot: 6
+      model: {fileID: 919132149155446097, guid: 20dc70ddfee534178939ce22c43fdc3d, type: 3}
+      without: 
+    - id: spoiler-circuit
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 1a991702b6553432f9eeab7310601163, type: 3}
+      without: 
+    - id: spoiler-ducktail
+      slot: 8
+      model: {fileID: 919132149155446097, guid: d5b03dbfc7df04358a179c468b0bce05, type: 3}
+      without: 
+    - id: bumper_rear-circuit
+      slot: 9
+      model: {fileID: 919132149155446097, guid: 501016ca0337541d7819239a57306fdf, type: 3}
+      without: 0b000000i
     - id: exhaust-quad
       slot: 11
       model: {fileID: 919132149155446097, guid: 2f48713ec12734ee2b481c9bd18dd55d, type: 3}
@@ -1425,7 +1461,59 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: bumper_front-circuit
+      slot: 0
+      model: {fileID: 919132149155446097, guid: a44d10fd4c83a44ffa367f8532f73c9c, type: 3}
+      without: 0300000001000000i
+    - id: bumper_front-painted
+      slot: 0
+      model: {fileID: 919132149155446097, guid: ef778b3fce31f4499a46a0071721a3cf, type: 3}
+      without: 
+    - id: lip-sport
+      slot: 1
+      model: {fileID: 919132149155446097, guid: 86f9edf69ef3d42c583e967d4d183d51, type: 3}
+      without: 
+    - id: bonnet-vented
+      slot: 2
+      model: {fileID: 919132149155446097, guid: 540f1253ae115423c98996c67b3b8a30, type: 3}
+      without: 
+    - id: grille-dark
+      slot: 3
+      model: {fileID: 919132149155446097, guid: c5b516ab50bb64f5dbdb5f6dd74dcf57, type: 3}
+      without: 
+    - id: skirts-circuit
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 6189376e8136548b8bf384788bedc3f0, type: 3}
+      without: 
+    - id: skirts-sport
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 1011a58103f3f43808e83c48d884c3f5, type: 3}
+      without: 
+    - id: fenders-circuit
+      slot: 6
+      model: {fileID: 919132149155446097, guid: 77e91390039ce435f9c1034addbec7a3, type: 3}
+      without: 
+    - id: spoiler-circuit
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 484d63198c9e14dd3ab49b5ba26b2023, type: 3}
+      without: 
+    - id: spoiler-none
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 2ac004a1d7a4b4074b8243ccd308e2ae, type: 3}
+      without: 
+    - id: bumper_rear-circuit
+      slot: 9
+      model: {fileID: 919132149155446097, guid: e5197f1e2c35c4feaac8c8a13d9f898f, type: 3}
+      without: 0b000000i
+    - id: bumper_rear-painted
+      slot: 9
+      model: {fileID: 919132149155446097, guid: c08f5c2f97e794a34b08383e10c73f5f, type: 3}
+      without: 
+    - id: exhaust-cannon
+      slot: 11
+      model: {fileID: 919132149155446097, guid: e8bcb0a41751c42e0a71991c4143943c, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: 0.036495924}
     hullSize: {x: 1.804858, y: 0.7, z: 4.0021915}

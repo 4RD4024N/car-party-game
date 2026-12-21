@@ -42,6 +42,7 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Topoloji karışık, yansıma dalgalı | Bitmiş modele sonradan derz / yama | Izgarayı baştan o çizgiyle kur |
 | Tampon gerçeğine benzemiyor, kutu gibi duruyor | Resim okunmadan stok derz sınır kabul edilmiş; parçanın nerede bittiğine ve kesitine bakılmamış | modifiye.md "resmi oku" listesini yaz; gerçeği tekere uzanıyorsa `aero()` + `over_wing()` |
 | Arka tamponun altı diş diş | Resimde olmadığı hâlde egzoz için alt kenardan çentik kesilmiş | Resimdeki gibi yap; alt kenar düzse egzoza yuvarlak köşeli pencere aç |
+| Ağzın çerçevesi görünmüyor, ucundan arka plan ya da boya sızıyor | `Seat.ring` halkaları ters sırada: yüzler arkaya bakıyor | Halkalar dıştan içe, önden derine sıralanır: dış kenarın arkası, dış kenar, iç kenar, dip (gen_porsche_992_parts.py) |
 | Kopunca iç parçalar havada | Demir ve radyatör gövdeye bağlı değil | Şasi ucu, braket, travers ekle |
 | Kaput küçük görünüyor | Far üstündeki bant gövdede kalmış | Kaput ızgara ve farın üstüne kadar iner, yan derz farın üst kenarına tek çizgide gider |
 
