@@ -43,7 +43,7 @@ namespace CarParty.EditorTools
             var smokeShader = Shader.Find("CarParty/Fx Smoke");
             bool litSmoke = Compiles(smokeShader);
             // found by name at run time (Resources/Shaders): compiled here only so their errors show in this log
-            foreach (string found in new[] { "Oil Slick", "Fx Heat", "Fx Ghost", "Fx Scorch", "Fx Marker", "Fx Pickup", "Fx Tether", "Fx Energy Ring", "Fx Jet", "Fx Beacon", "Fx Orb", "Fx Light Column", "Fx Streak", "Fx Fireball", "Fx Nitro" })
+            foreach (string found in new[] { "Oil Slick", "Fx Heat", "Fx Ghost", "Fx Scorch", "Fx Marker", "Fx Pickup", "Fx Tether", "Fx Energy Ring", "Fx Jet", "Fx Beacon", "Fx Orb", "Fx Light Column", "Fx Streak", "Fx Fireball", "Fx Nitro", "Fx Lamp Streak" })
                 Compiles(Shader.Find("CarParty/" + found));
             Compiles(Shader.Find("Hidden/CarParty/Screen Feel"));
             var smoke = litSmoke
