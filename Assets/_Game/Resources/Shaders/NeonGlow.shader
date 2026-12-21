@@ -31,7 +31,7 @@ Shader "Hidden/CarParty/Neon Glow"
         CBUFFER_END
 
         struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
-        struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float fog : TEXCOORD1; float2 toCamera : TEXCOORD2; };
+        struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float fog : TEXCOORD1; float3 toCamera : TEXCOORD2; };
 
         // 0 dry .. 1 wet road (HarbourNight)
         float _MapWet;
@@ -44,21 +44,25 @@ Shader "Hidden/CarParty/Neon Glow"
             o.fog = ComputeFogFactor(o.positionCS.z);
             // the camera's side of the quad, in its own plane (quad space, scaled to metres by _Size in the fragment)
             float3 eye = mul(GetWorldToObjectMatrix(), float4(_WorldSpaceCameraPos, 1.0)).xyz;
-            o.toCamera = eye.xz - input.positionOS.xz;
+            o.toCamera = eye - input.positionOS.xyz;
             return o;
         }
 
         // how much light reaches this point of the ground, 0..1
-        float Intensity(float2 uv, float2 toCamera)
+        float Intensity(float2 uv, float3 toCamera)
         {
             float2 p = (uv - 0.5) * _Size.xy;
             // dies out round, well inside the quad's border (taken before the wet stretch, which never reaches the border)
             float border = smoothstep(1.0, 0.8, length(p / (_Size.xy * 0.5)));
             // wet: what lies towards the camera is drawn nearer the tubes, so the light runs out to the viewer as a streak
-            float2 view = toCamera * _Size.xy;
-            view *= rsqrt(max(dot(view, view), 1e-4));
+            // only seen low across the road: looking down from above a wet road shows no streak (and right under the camera
+            // the direction to it turns round, which drew a spike there)
+            float2 view = toCamera.xz * _Size.xy;
+            float across = length(view);
+            float grazing = smoothstep(0.35, 0.8, across * rsqrt(across * across + toCamera.y * toCamera.y));
+            view /= max(across, 1e-4);
             float towards = max(dot(p, view), 0.0);
-            p -= view * towards * (0.65 * saturate(_MapWet));
+            p -= view * towards * (0.65 * saturate(_MapWet) * grazing);
             // a round halo, not the tubes' rectangle: an oval around the car, soft from the middle out (gaussian), no hard band
             float2 radii = _Rect.xy + max(_Reach, 0.05);
             float e = length(p / radii);
