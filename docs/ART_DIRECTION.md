@@ -125,7 +125,7 @@ alçakta duran sis ve ufuk pusu (`Map Haze`), yalnızca lobide çevrede yakın, 
 kapsayan tek yansıma probu, duvar ve kaya dibinde toz bandı, dik yüzeylerde ve arabada kenar ışığı, gece küçük lambaların altında
 gölgesiz nokta ışığı (koni yok) ve düz boyalı suya `Map Water` (kalın kıyı köpüğü ve kıyıya yürüyen ince köpük çizgileri,
 `_ShoreLines`; gökyüzü yansıması saatle değişir). Çim zemine kameranın çevresinde kısa çim öbekleri `Fx.MapGrass`
-ile çizilir; TrackGen arazisi kendi çimini kullanır. Saatin rengi `ModeGrading`'in split toning'indedir. Kapalı mekân, uzay ve su
+ile çizilir; TrackGen arazisi kendi çimini kullanır. Havada kameranın çevresinde temaya göre seyrek parçacık durur (`Fx.MapAir`): gündüz polen ve ışık zerresi, gün batımında sıcak zerre, gece ateş böceği, karlı haritada kar, kurak haritada yerden kayan ince kum, lavlı haritada kor, kapalı mekânda toz. Kendi havasını kuran harita (futbol buz ve volkan gibi) ikinci bir katman almaz. Saatin rengi `ModeGrading`'in split toning'indedir. Kapalı mekân, uzay ve su
 altı haritaları sis ve puslu ufuk almaz.
 
 Yeni haritada gökyüzü oyunun kendi gökyüzüdür (`DriftAtmosphere` + `SkyStyle`), modelden kubbe yapılmaz. Temaya özel gökyüzü

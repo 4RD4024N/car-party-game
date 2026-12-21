@@ -95,6 +95,7 @@ namespace CarParty.Fx
             DontDestroyOnLoad(go);
             instance = go.AddComponent<MapLook>();
             go.AddComponent<MapGrass>();
+            go.AddComponent<MapAir>();
         }
 
         static readonly string[] Made = { "MapLook", "MapHorizon", "MapReflections", "MapLampLight" };
