@@ -581,6 +581,8 @@ namespace CarParty.Players
 
         void OnImpacted(in ImpactEvent e)
         {
+            // a hard crash of the player's own car rings in the ears
+            if (this == Local) Audio.CrashDeafen.Crash(e.equivalent);
             var by = e.otherCar ? e.otherCar.GetComponent<NetworkPlayer>() : null;
             e.ToNetwork(out ushort normal, out byte slide, out byte speed, out byte surface, out byte kind);
             HitFxRpc(e.point, e.equivalent, by ? by.NetworkObjectId : ulong.MaxValue,
