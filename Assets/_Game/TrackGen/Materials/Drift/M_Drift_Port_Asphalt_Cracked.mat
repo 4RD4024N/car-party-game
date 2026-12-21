@@ -24,11 +24,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _AsphaltNrm:
-        m_Texture: {fileID: 2800000, guid: 2d49e34e411141a68a301929af615bf4, type: 3}
+        m_Texture: {fileID: 2800000, guid: f0758a863980441bb3c37f83d3813bf4, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _AsphaltTex:
-        m_Texture: {fileID: 2800000, guid: 814d951e13f14ed2ae516789f7bc5a3e, type: 3}
+        m_Texture: {fileID: 2800000, guid: 905841c9ae344f32afde17119b3a239d, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _CrackMap:
@@ -38,9 +38,9 @@ Material:
     m_Ints: []
     m_Floats:
     - _Aged: 0.3
-    - _AsphaltMean: 0.1285
+    - _AsphaltMean: 0.0147
     - _AsphaltMix: 1
-    - _AsphaltSmooth: 0.2517
+    - _AsphaltSmooth: 0.1687
     - _AsphaltTile: 2
     - _Chips: 0.3
     - _CrackAmount: 1
