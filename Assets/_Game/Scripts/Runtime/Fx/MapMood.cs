@@ -65,7 +65,7 @@ namespace CarParty.Fx
                 // peach over blue, lamps coming up
                 case SkyStyle.Dusk:
                     m.shade = new Color(0.44f, 0.45f, 0.6f); m.light = new Color(0.59f, 0.5f, 0.45f);
-                    m.bloomThreshold = 1.05f; m.bloomIntensity = 0.5f; m.bloomScatter = 0.63f;
+                    m.bloomThreshold = 0.9f; m.bloomIntensity = 0.85f; m.bloomScatter = 0.68f;
                     m.hazeDensity = 0.0009f; m.hazeSky = 0.26f; m.hazeSun = 0.7f;
                     m.rim = 0.45f; m.rimSun = 0.45f;
                     m.lamps = 0.75f; m.glare = 0.6f; m.flame = 1.1f; m.headlightsDue = true;
@@ -74,7 +74,7 @@ namespace CarParty.Fx
                 case SkyStyle.Night:
                     m.shade = new Color(0.43f, 0.47f, 0.6f); m.light = new Color(0.52f, 0.5f, 0.48f);
                     m.contrast = 4f; m.saturation = 4f; m.vignette = 0.04f; m.exposure = 0.12f; // the contrast must not cost the road
-                    m.bloomThreshold = 1.05f; m.bloomIntensity = 0.58f; m.bloomScatter = 0.66f;
+                    m.bloomThreshold = 0.9f; m.bloomIntensity = 0.95f; m.bloomScatter = 0.7f;
                     m.hazeDensity = 0.0007f; m.hazeSky = 0.2f; m.hazeSun = 0.15f;
                     m.rim = 0.55f; m.dust = new Color(0.7f, 0.68f, 0.66f, 0.35f); m.wind = 1.2f;
                     m.lamps = 1f; m.glare = 1f; m.flame = 1.4f; m.lampsLight = m.headlightsDue = true; m.horizon = 0.6f;

@@ -31,11 +31,11 @@ namespace CarParty.Fx
         static readonly int CloudEdgeId = Shader.PropertyToID("_CloudEdge");
         static readonly int StarsId = Shader.PropertyToID("_Stars");
 
-        public const float BloomThreshold = 1.1f, BloomIntensity = 0.4f, BloomScatter = 0.6f, BloomClamp = 8f;
+        public const float BloomThreshold = 0.95f, BloomIntensity = 0.75f, BloomScatter = 0.65f, BloomClamp = 8f;
         public static readonly Vector4 BaseShadows = new(0.98f, 1.0f, 1.06f, 0.06f);
         /// <summary>Bloom of a floodlit night (<see cref="DriftAtmosphere.Glow"/> 1): the lamps stand out of the dark.</summary>
-        public const float NightBloomThreshold = 1f, NightBloomIntensity = 0.8f, NightBloomScatter = 0.7f;
-        public const float BaseExposure = 0.05f, BaseContrast = 5f, BaseSaturation = 15f, BaseVignette = 0.1f;
+        public const float NightBloomThreshold = 0.85f, NightBloomIntensity = 1.1f, NightBloomScatter = 0.72f;
+        public const float BaseExposure = 0.05f, BaseContrast = 14f, BaseSaturation = 15f, BaseVignette = 0.1f;
 
         static SkyLook mapLook = MapSky.Build(MapSky.Lobby), shownLook = mapLook, refreshedLook = mapLook;
         static object skyHolder;
