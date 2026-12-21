@@ -472,7 +472,8 @@ namespace CarParty.Fx
             probe.size = new Vector3(Mathf.Min(bounds.size.x, 3000f) + 40f, Mathf.Min(bounds.size.y, 600f) + 60f, Mathf.Min(bounds.size.z, 3000f) + 40f);
             probe.center = new Vector3(0f, bounds.center.y - go.transform.position.y, 0f);
             probe.boxProjection = false;
-            probe.resolution = 128;
+            // the cars mirror this on every panel the whole round: at 128 the world in them was a smear; drawn once a map, so cheap
+            probe.resolution = 256;
             probe.hdr = true;
             probe.clearFlags = ReflectionProbeClearFlags.Skybox;
             probe.nearClipPlane = 0.5f;

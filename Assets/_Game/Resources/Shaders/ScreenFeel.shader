@@ -20,7 +20,7 @@ Shader "Hidden/CarParty/Screen Feel"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
             #define WAVES 4
-            #define TAPS 8
+            #define TAPS 10
             float4 _Waves[WAVES];
             float _Speed, _Boost, _Smoke, _Jam;
             float4 _Oil;
@@ -77,8 +77,9 @@ Shader "Hidden/CarParty/Screen Feel"
                 float2 out2 = uv - 0.5;
                 float radius = length(out2 * 2.0);
                 float edge = smoothstep(0.22, 0.95, radius);
-                float blurEdge = smoothstep(0.55, 1.15, radius);
-                float streak = _Speed * blurEdge * 0.015;
+                // the car sits in the middle and stays sharp; the road under it and the sides run, most at the corners
+                float blurEdge = smoothstep(0.4, 1.1, radius);
+                float streak = _Speed * blurEdge * 0.032;
 
                 half3 colour;
                 if (streak > 0.0005)
@@ -99,7 +100,7 @@ Shader "Hidden/CarParty/Screen Feel"
                     half blue = Picture(uv + out2 * apart).b;
                     colour.rb = lerp(colour.rb, half2(red, blue), 0.75);
                 }
-                colour *= 1.0 - _Speed * blurEdge * 0.06;
+                colour *= 1.0 - _Speed * blurEdge * 0.05;
 
                 if (_Smoke > 0.001)
                 {

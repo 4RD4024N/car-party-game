@@ -787,9 +787,11 @@ namespace CarParty.UI
             float boosting = car && car.IsBoosting && car.IsInWorld && !(menuOpen && view is View.Main or View.Match)
                 ? Mathf.InverseLerp(8f, 40f, Mathf.Abs(car.ForwardSpeed)) : 0f;
             speedLines.Tick(boosting);
-            // the screen streaks at high speed, whether boosting or not
+            // the screen streaks at speed, whether boosting or not: from under half the car's own top speed, full at the top
+            // (a fixed 122..245 km/h was more than most cars ever reach, so it hardly showed)
             bool driving = car && car.IsInWorld && !(menuOpen && view is View.Main or View.Match);
-            CarParty.Fx.ScreenFeel.Drive(driving ? Mathf.InverseLerp(34f, 68f, Mathf.Abs(car.ForwardSpeed)) : 0f, boosting);
+            float top = driving ? car.TopSpeed * (car.Sim != null ? 1.48f : 1f) : 0f;
+            CarParty.Fx.ScreenFeel.Drive(top > 1f ? Mathf.InverseLerp(top * 0.45f, top, Mathf.Abs(car.ForwardSpeed)) : 0f, boosting);
         }
 
         // shoves and nudges (sumo, derby) show nothing
