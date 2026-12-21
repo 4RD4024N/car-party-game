@@ -215,7 +215,7 @@ namespace CarParty.Fx
                     look.cloudLit = look.cloudShade = horizon;
                     break;
                 default:
-                    look.clouds = 0.42f; look.sunGlow = 0.5f; look.sunDisc = 2.2f; look.haze = 0.45f;
+                    look.clouds = 0.42f; look.sunGlow = 0.65f; look.sunDisc = 2.6f; look.haze = 0.45f;
                     look.cloudLit = white;
                     look.cloudShade = Color.Lerp(Color.Lerp(horizon, zenith, 0.5f), new Color(0.6f, 0.64f, 0.7f), 0.5f);
                     break;

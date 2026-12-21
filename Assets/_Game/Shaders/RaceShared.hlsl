@@ -185,6 +185,8 @@ float4 _MapRimColour;
 float _MapGroundOn;
 float4 _MapGroundRect;          // xy: the height grid's corner (world xz), zw: 1 / its size
 float4 _MapDustColour;          // rgb: tint of a wall's foot, a: strength
+float _MapNight;                // 0 day, 0.5 dusk, 1 night: level ground glosses less in the dark
+float _MapWet;                  // 0 dry .. 1 wet, for the whole map (HarbourNight sets it on a night at the port)
 TEXTURE2D(_MapGroundHeight); SAMPLER(sampler_MapGroundHeight);
 
 // a wall's or a rock's foot takes the ground's dust: darker and warmer in a ragged band over the floor below it
@@ -228,7 +230,9 @@ half3 RaceLit(float3 positionWS, float4 positionCS, float fog, float3 n, half3 a
     surface.albedo = albedo;
     surface.metallic = metallic;
     surface.specular = 0;
-    surface.smoothness = smoothness;
+    // at night every lamp lay in the floor as a bright smear: level ground is held matt, a wet road keeps its sheen
+    half level = smoothstep(0.6, 0.9, n.y);
+    surface.smoothness = smoothness * (1.0 - 0.5 * _MapNight * level * (1.0 - _MapWet));
     surface.normalTS = half3(0, 0, 1);
     surface.occlusion = occlusion;
     surface.alpha = 1;

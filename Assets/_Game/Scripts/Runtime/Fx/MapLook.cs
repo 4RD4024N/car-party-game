@@ -25,7 +25,7 @@ namespace CarParty.Fx
             HazeColourId = Shader.PropertyToID("_HazeColour"), HazeSunColourId = Shader.PropertyToID("_HazeSunColour"),
             HazeSunDirId = Shader.PropertyToID("_HazeSunDir");
         static readonly int RimId = Shader.PropertyToID("_MapRim"), CarRimId = Shader.PropertyToID("_CarRim"),
-            RimColourId = Shader.PropertyToID("_MapRimColour"), GroundOnId = Shader.PropertyToID("_MapGroundOn"),
+            RimColourId = Shader.PropertyToID("_MapRimColour"), GroundOnId = Shader.PropertyToID("_MapGroundOn"), NightId = Shader.PropertyToID("_MapNight"),
             GroundRectId = Shader.PropertyToID("_MapGroundRect"), GroundHeightId = Shader.PropertyToID("_MapGroundHeight"),
             DustColourId = Shader.PropertyToID("_MapDustColour");
 
@@ -96,6 +96,7 @@ namespace CarParty.Fx
             instance = go.AddComponent<MapLook>();
             go.AddComponent<MapGrass>();
             go.AddComponent<MapAir>();
+            go.AddComponent<MapSun>();
         }
 
         static readonly string[] Made = { "MapLook", "MapHorizon", "MapReflections", "MapLampLight" };
@@ -151,6 +152,7 @@ namespace CarParty.Fx
                 RenderSettings.fogColor, RenderSettings.fogDensity / MapSky.FogScale, RenderSettings.ambientSkyColor);
             bool changed = style != Style;
             Style = style;
+            Shader.SetGlobalFloat(NightId, style == SkyStyle.Night ? 1f : style == SkyStyle.Dusk ? 0.5f : 0f);
             PushGlobals();
             // the water mirrors the sky it is under now (a night round dims the same map)
             foreach (var water in waters)
@@ -195,6 +197,7 @@ namespace CarParty.Fx
             WaterPlanes.Clear();
             probe = null;
             Shader.SetGlobalFloat(GroundOnId, 0f);
+            Shader.SetGlobalFloat(NightId, 0f);
         }
 
         IEnumerator Build()

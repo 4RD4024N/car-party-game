@@ -36,9 +36,6 @@ Shader "CarParty/Race Asphalt"
             half4 _Color, _ColorAged, _DustColor, _PatchColor, _PaintColor;
             float _Aged, _Grain, _Rubber, _Streaks, _Dust, _Patches, _Cracks, _Smoothness, _Paint, _Chips, _DetailFar;
         CBUFFER_END
-        // 0 dry .. 1 wet, for the whole map (HarbourNight sets it on a night at the port)
-        float _MapWet;
-
         #define CARPARTY_RACE_DEPTH_PASSES
         #include "RaceShared.hlsl"
         ENDHLSL
@@ -152,8 +149,8 @@ Shader "CarParty/Race Asphalt"
                 // wet: the binder darkens and the top turns to a near mirror, so the lamps lie in the road as long streaks;
                 // the water fills the grain, less so where dust and marbles stay rough
                 float wet = _MapWet * (0.8 + 0.2 * mottle);
-                albedo *= 1.0 - 0.38 * wet;
-                smoothness = lerp(smoothness, 0.88 - 0.2 * dusty, wet);
+                albedo *= 1.0 - 0.32 * wet;
+                smoothness = lerp(smoothness, 0.74 - 0.2 * dusty, wet);
 
                 // stones stand proud of the binder a little
                 float3 tu, tv;
