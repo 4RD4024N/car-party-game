@@ -1,10 +1,13 @@
+using System.Collections.Generic;
+using CarParty.Core;
 using UnityEngine;
 
 namespace CarParty.Cars
 {
     /// <summary>
     /// Underglow (CarKit.Neon): glowing tubes under the sills and across the ends, and a pool of the same colour on the
-    /// ground under the car (one ray a frame), fading as the car leaves the ground.
+    /// ground under the car (one ray a frame), fading as the car leaves the ground. The few cars nearest the camera also give a
+    /// real light under them (no shadows), so sills, wheels and a polished or wet road catch it; the rest keep the pool alone.
     /// </summary>
     [DisallowMultipleComponent]
     public class NeonUnderglow : MonoBehaviour
@@ -18,12 +21,21 @@ namespace CarParty.Cars
         }
 
         // tube brightness (HDR, for the bloom)
-        const float TubeGlow = 4f;
+        const float TubeGlow = 3f;
         // pool: how far the light falls off past the tubes (m), how strongly it lights the ground and adds on top,
         // and the heights (m, underside over the ground) it fades between
-        const float PoolReach = 0.45f, PoolLight = 2.2f, PoolGlow = 0.35f, FadeFrom = 0.3f, FadeTo = 1.3f;
+        const float PoolReach = 0.45f, PoolLight = 1.6f, PoolGlow = 0.25f, FadeFrom = 0.3f, FadeTo = 1.3f;
         const float RayUp = 0.4f, RayLength = 3f;
+        // the real lights: how many at once by the Detail setting, how far they reach, how bright, and past what distance from
+        // the camera none is lit (the pool still shows)
+        static readonly int[] LightsByDetail = { 0, 2, 4, 6 };
+        const float LightRange = 3.2f, LightIntensity = 1.1f, LightFar = 45f;
+        // tubes: a neon tube's middle burns near white, the colour is in its halo (the bloom draws that)
+        const float TubeWhite = 0.35f;
 
+        static readonly List<NeonUnderglow> All = new();
+        static readonly List<NeonUnderglow> Nearest = new();
+        static int rankedFrame = -1;
         static readonly int ColorId = Shader.PropertyToID("_Color"), FadeId = Shader.PropertyToID("_Fade"),
             SizeId = Shader.PropertyToID("_Size"), RectId = Shader.PropertyToID("_Rect"), ReachId = Shader.PropertyToID("_Reach"),
             LightId = Shader.PropertyToID("_Light"), GlowId = Shader.PropertyToID("_Glow");
@@ -36,8 +48,19 @@ namespace CarParty.Cars
         Material tubeMaterial, poolMaterial;
         Mesh tubeMesh;
         float fade;
+        Light lamp;
+        bool lampWanted;
+        Color colour;
 
         void Awake() => car = GetComponent<CarController>();
+
+        void OnEnable() => All.Add(this);
+
+        void OnDisable()
+        {
+            All.Remove(this);
+            if (lamp) lamp.enabled = false;
+        }
 
         void OnDestroy() => Clear();
 
@@ -45,6 +68,8 @@ namespace CarParty.Cars
         {
             if (tubes) Destroy(tubes);
             if (pool) Destroy(pool);
+            if (lamp) Destroy(lamp.gameObject);
+            lamp = null;
             if (tubeMaterial) Destroy(tubeMaterial);
             if (poolMaterial) Destroy(poolMaterial);
             if (tubeMesh) Destroy(tubeMesh);
@@ -61,6 +86,7 @@ namespace CarParty.Cars
             if (!enabled) return;
             layout = shape;
             Color c = CarKit.NeonColors[Mathf.Clamp(index, 0, CarKit.NeonColors.Length - 1)];
+            colour = c;
 
             // tubes, car space: along both sills between the wheels, across both ends between them
             var g = new KitMesh(1);
@@ -80,7 +106,7 @@ namespace CarParty.Cars
             tubes.transform.SetParent(body, false);
             tubes.GetComponent<MeshFilter>().sharedMesh = tubeMesh;
             tubeMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "NeonTube" };
-            tubeMaterial.SetColor("_BaseColor", c * TubeGlow);
+            tubeMaterial.SetColor("_BaseColor", Color.Lerp(c, Color.white, TubeWhite) * TubeGlow);
             var tr = tubes.GetComponent<MeshRenderer>();
             tr.sharedMaterial = tubeMaterial;
             tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -108,6 +134,36 @@ namespace CarParty.Cars
             pr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             pr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             pool.SetActive(false);
+
+            // the real light, under the car's middle a little below the sills; lit only while ranked near the camera
+            var light = new GameObject("NeonLight");
+            light.transform.SetParent(transform, false);
+            light.transform.localPosition = new Vector3(shape.midX, shape.sill - 0.05f, (shape.back + shape.front) * 0.5f);
+            lamp = light.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.color = c;
+            lamp.range = Mathf.Max(LightRange, (shape.front - shape.back) * 0.75f);
+            lamp.intensity = 0f;
+            lamp.shadows = LightShadows.None;
+            lamp.renderMode = LightRenderMode.ForcePixel;
+            lamp.enabled = false;
+        }
+
+        // once a frame for all: the cars nearest the camera with their glow on the ground get the lights
+        static void Rank()
+        {
+            if (rankedFrame == Time.frameCount) return;
+            rankedFrame = Time.frameCount;
+            foreach (var n in All) n.lampWanted = false;
+            var cam = Camera.main;
+            int budget = GraphicsOptions.Effects.Value > 0f ? LightsByDetail[Mathf.Clamp(GraphicsOptions.Detail.Index, 0, LightsByDetail.Length - 1)] : 0;
+            if (!cam || budget == 0) return;
+            Vector3 eye = cam.transform.position;
+            Nearest.Clear();
+            foreach (var n in All)
+                if (n.lamp && n.fade > 0.01f && (n.transform.position - eye).sqrMagnitude < LightFar * LightFar) Nearest.Add(n);
+            Nearest.Sort((a, b) => (a.transform.position - eye).sqrMagnitude.CompareTo((b.transform.position - eye).sqrMagnitude));
+            for (int i = 0; i < Nearest.Count && i < budget; i++) Nearest[i].lampWanted = true;
         }
 
         void LateUpdate()
@@ -142,6 +198,16 @@ namespace CarParty.Cars
             bool show = fade > 0.01f;
             if (pool.activeSelf != show) pool.SetActive(show);
             if (show) poolMaterial.SetFloat(FadeId, fade);
+
+            Rank();
+            if (lamp)
+            {
+                // eases in and out, so a car passing the budget's edge does not blink
+                float want = lampWanted ? fade * LightIntensity : 0f;
+                lamp.intensity = Mathf.MoveTowards(lamp.intensity, want, Time.deltaTime * LightIntensity * 4f);
+                bool on = lamp.intensity > 0.01f;
+                if (lamp.enabled != on) lamp.enabled = on;
+            }
         }
 
         // a unit quad in the XZ plane facing up

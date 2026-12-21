@@ -28,7 +28,10 @@ Material:
     - _Aged: 0.3
     - _Chips: 0.3
     - _Cracks: 0.1
-    - _DetailFar: 26
+    - _DetailFar: 40
+    - _Drift: 1
+    - _Stones: 1
+    - _Gloss: 0.25
     - _Dust: 0.1
     - _Grain: 0.55
     - _Paint: 0

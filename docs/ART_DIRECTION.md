@@ -99,7 +99,8 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
   `CarParty/Map Foliage`'a geçer: renk aynı kalır, açık gökyüzü altında rüzgârla hafifçe salınır (ağacın tepesinde birkaç
   on santim). Gövde ve dal materyalleri yerinde durur. Dönüşümü yine `MapPaintUpkeep` yapar.
 - Yarış ve savaş yarışı yollarındaki lastik izi, yama, çatlak ve yıpranmış kerb boyası bilerek vardır; temizlenmez. Yarış olmayan
-  haritaya taşınmaz.
+  haritaya taşınmaz. Liman drift sahasının asfaltında da yarış çizgisi yerine süpürülmüş kayma izleri ve lastikle cilalanmış
+  taşlar vardır (`Race Asphalt` `_Drift`, sahibinin isteği, 2026-12-21).
 
 ### Işık
 | Zaman | Güneş | Kural |

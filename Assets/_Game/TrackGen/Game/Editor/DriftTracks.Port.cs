@@ -186,6 +186,13 @@ namespace CarParty.TrackGen.Game.EditorTools
                     m.SetFloat("_Cracks", 0.1f);
                     m.SetFloat("_Patches", 0.2f);
                     m.SetFloat("_Dust", 0.1f);
+                    // the yard is slid across, not lapped: sweeping tyre marks and polished rubber instead of a racing line
+                    m.SetFloat("_Drift", 1f);
+                    // sharp chips of stone up close, and the fine detail kept further out
+                    m.SetFloat("_Stones", 1f);
+                    m.SetFloat("_DetailFar", 40f);
+                    // the yard shone too much: a quarter of the gloss, wet nights included
+                    m.SetFloat("_Gloss", 0.25f);
                 }));
                 generator.SetBandMaterial(BandType.EdgeLine, From("M_Drift_Port_EdgeLine", RaceMaterials + "M_Race_Meadow_EdgeLine.mat", m => m.SetFloat("_Chips", 0.1f)));
                 generator.SetBandMaterial(BandType.Runoff, From("M_Drift_Port_Runoff", RaceMaterials + "M_Race_Meadow_Runoff.mat", m =>

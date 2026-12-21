@@ -22,6 +22,9 @@ Shader "CarParty/Race Asphalt"
         _PaintColor ("Paint", Color) = (0.86, 0.86, 0.84, 1)
         _Chips ("Paint chipped", Range(0, 1)) = 0.3
         _DetailFar ("Fine detail gone by (m)", Float) = 26
+        _Drift ("Drift yard (slide marks, polish)", Range(0, 1)) = 0
+        _Stones ("Sharp stones (close-up aggregate)", Range(0, 1)) = 0
+        _Gloss ("Gloss (scales all of the smoothness)", Range(0, 1)) = 1
     }
 
     SubShader
@@ -34,7 +37,7 @@ Shader "CarParty/Race Asphalt"
 
         CBUFFER_START(UnityPerMaterial)
             half4 _Color, _ColorAged, _DustColor, _PatchColor, _PaintColor;
-            float _Aged, _Grain, _Rubber, _Streaks, _Dust, _Patches, _Cracks, _Smoothness, _Paint, _Chips, _DetailFar;
+            float _Aged, _Grain, _Rubber, _Streaks, _Dust, _Patches, _Cracks, _Smoothness, _Paint, _Chips, _DetailFar, _Drift, _Stones, _Gloss;
         CBUFFER_END
         #define CARPARTY_RACE_DEPTH_PASSES
         #include "RaceShared.hlsl"
@@ -65,6 +68,71 @@ Shader "CarParty/Race Asphalt"
                 return lerp(0.5, MapNoise(w * 15.0), fine) * 0.7 + MapNoise(w * 3.1 + 7.7) * 0.3;
             }
 
+            // the aggregate as real chips: each cell of a jittered grid one stone, cut off from its neighbours by a line of
+            // binder. x: 0 in the binder .. 1 on the stone's crown, y: that stone's own shade 0..1
+            float2 Chips(float2 p)
+            {
+                float2 i = floor(p), f = frac(p);
+                float best = 8.0, second = 8.0, shade = 0.5;
+                [unroll] for (int y = -1; y <= 1; y++)
+                [unroll] for (int x = -1; x <= 1; x++)
+                {
+                    float2 cell = float2(x, y);
+                    float2 to = cell + 0.12 + 0.76 * MapHash22(i + cell) - f;
+                    float d = dot(to, to);
+                    if (d < best) { second = best; best = d; shade = MapHash21(i + cell + 7.3); }
+                    else if (d < second) second = d;
+                }
+                // how far inside its own cell, as the gap to the next stone's distance
+                float inside = sqrt(second) - sqrt(best);
+                return float2(smoothstep(0.03, 0.3, inside), shade);
+            }
+
+            // real asphalt's aggregate: a dense grit of 7 mm chips with a sparse few of 16 mm among them; each size shows only
+            // where a pixel can hold it (keepSmall, keepBig), else its average. x: height for the bump, y: the visible chip, z: shade
+            float3 StoneField(float2 w, float keepSmall, float keepBig)
+            {
+                float2 small = Chips(w * 140.0);
+                float2 big = Chips(w * 62.0 + 5.3);
+                float bigHere = step(0.72, big.y) * keepBig;
+                small = lerp(float2(0.55, 0.5), small, keepSmall);
+                float top = lerp(small.x, big.x, bigHere);
+                float shade = lerp(small.y, big.y, bigHere);
+                return float3(top * lerp(0.7, 1.0, bigHere), top, shade);
+            }
+
+            // one tyre's mark across x (m from its middle): 24 cm of rubber, a little lighter in the tread's grooves up close
+            float Tyre(float x, float w, float small)
+            {
+                float band = RaceBox(x, -0.12, 0.12, w);
+                float grooves = 0.78 + 0.22 * RaceStripe(x * 22.0, w * 22.0);
+                return band * lerp(0.88, grooves, small);
+            }
+
+            // a drift yard is driven sideways, not round one line: long sweeping arcs of four tyre marks (the rear pair stepped
+            // out by the slide), laid over each other where most cars slid; zone: the rubber haze round them
+            float DriftMarks(float across, float along, float w, float small, out float zone)
+            {
+                float marks = 0.0;
+                zone = 0.0;
+                [unroll] for (int k = 0; k < 3; k++)
+                {
+                    float seed = 3.1 + k * 17.3;
+                    float centre = (MapNoise(float2(along * 0.018 + seed, seed)) - 0.5) * 9.0
+                        + (MapNoise(float2(along * 0.07 + seed, seed + 3.0)) - 0.5) * 1.2;
+                    float here = smoothstep(0.4, 0.62, MapNoise(float2(along * 0.011 + seed * 0.37, seed + 5.0)));
+                    float slip = 0.25 + 0.4 * MapNoise(float2(along * 0.025 + seed, seed + 9.0));
+                    // grip comes and goes: the mark thickens and thins along the slide
+                    float grip = 0.5 + 0.5 * MapNoise(float2(along * 0.35 + seed, seed + 2.0));
+                    float x = across - centre;
+                    float tyres = max(max(Tyre(x - 0.8, w, small), Tyre(x + 0.8, w, small)),
+                        max(Tyre(x - 0.8 - slip, w, small), Tyre(x + 0.8 - slip, w, small)) * 0.85);
+                    marks = max(marks, tyres * here * grip);
+                    zone = max(zone, here * (1.0 - smoothstep(1.2, 3.5, abs(x - slip * 0.5))));
+                }
+                return marks;
+            }
+
             half4 Frag(RaceVaryings input) : SV_Target
             {
                 float3 p = input.positionWS;
@@ -85,8 +153,9 @@ Shader "CarParty/Race Asphalt"
                 float mottle = lerp(0.5, MapNoise(w * 0.9 + 2.3), mid);
                 float stone = lerp(0.5, MapNoise(w * 15.0), fine);
                 float pale = smoothstep(0.7, 0.85, MapNoise(w * 15.0 + 31.0)) * fine;
-                albedo *= (0.9 + 0.2 * mottle) * (1.0 + (stone - 0.5) * 0.4 * _Grain);
-                albedo = lerp(albedo, _ColorAged.rgb * 1.5, pale * 0.35 * _Grain);
+                float blobs = _Grain * (1.0 - 0.75 * _Stones);
+                albedo *= (0.9 + 0.2 * mottle) * (1.0 + (stone - 0.5) * 0.4 * blobs);
+                albedo = lerp(albedo, _ColorAged.rgb * 1.5, pale * 0.35 * blobs);
 
                 // repair patches: one chance in every 16 m, a box across part of the road
                 float cellLen = 16.0;
@@ -113,7 +182,7 @@ Shader "CarParty/Race Asphalt"
                 float wk = (abs(d) - 0.085) * 26.0;
                 float wheels = exp(-wk * wk);
                 float brake = 0.6 + 0.8 * MapFbm(float2(along * 0.02, 8.0));
-                float rubber = saturate((onLine * 0.55 + wheels * 0.45) * brake) * _Rubber;
+                float rubber = saturate((onLine * 0.55 + wheels * 0.45) * brake) * _Rubber * (1.0 - 0.7 * _Drift);
                 float streak = MapNoise(float2(across * 7.0, along * 0.05)) * MapNoise(float2(across * 2.3 + 4.0, along * 0.11));
                 streak = lerp(0.22, smoothstep(0.25, 0.6, streak), small) * _Streaks * (0.4 + 0.6 * onLine);
                 albedo *= 1.0 - 0.45 * rubber - 0.25 * streak;
@@ -124,10 +193,40 @@ Shader "CarParty/Race Asphalt"
                 albedo = lerp(albedo, _DustColor.rgb, dusty * 0.6);
                 float mk = (abs(d) - 0.2) * 9.0;
                 float marbleZone = exp(-mk * mk) * (1.0 - _Paint);
+                // up close: real chips of stone in the binder, grey and brown each its own shade, worn flat on top
+                // grit this fine is only a few pixels across even close by: it is kept down to about one pixel a chip (a real
+                // asphalt photo is that speckle too), fading to its average below that
+                float keepSmall = saturate((0.007 / max(fp, 1e-5) - 1.0) * 0.5), keepBig = saturate((0.016 / max(fp, 1e-5) - 1.0) * 0.5);
+                float chipKeep = saturate(RaceKeep(fp, 0.03) * 1.5) * near * _Stones;
+                float3 stones = float3(0.5, 0.0, 0.5);
+                if (chipKeep > 0.0)
+                {
+                    stones = StoneField(w, keepSmall, keepBig);
+                    float3 stoneColour = _ColorAged.rgb * lerp(0.8, 1.35, stones.z) * lerp(float3(1.0, 1.0, 1.0), float3(1.06, 1.0, 0.92), step(0.85, stones.z));
+                    float3 binder = albedo * 0.7;
+                    // where a pixel cannot hold a chip, the average of binder and stone, so the road keeps its tone at a distance
+                    float3 grit = lerp(binder, stoneColour, stones.y * 0.8);
+                    albedo = lerp(albedo, grit, chipKeep);
+                }
+
                 float marble = lerp(0.12, step(0.8, MapNoise(w * 22.0)), fine) * marbleZone * _Rubber;
                 albedo *= 1.0 - 0.5 * marble;
 
                 float smoothness = _Smoothness * (0.85 + 0.3 * mottle) + 0.1 * rubber - 0.12 * dusty;
+
+                if (_Drift > 0.0)
+                {
+                    float haze;
+                    float acrossW = max(fwidth(across), 1e-4);
+                    float slid = DriftMarks(across, along, acrossW, small, haze) * RaceBox(side, 0.02, 0.98, sideW) * _Drift;
+                    haze *= _Drift;
+                    // laid rubber is near black and polished smooth, the haze round it a shade darker and a little glossy
+                    albedo *= (1.0 - 0.62 * slid) * (1.0 - 0.14 * haze);
+                    smoothness += 0.16 * slid + 0.05 * haze;
+                    // tyres polish the binder's top stones: they catch the light, the binder between stays dull
+                    float proud = lerp(smoothstep(0.55, 0.75, stone) * fine, stones.y, chipKeep);
+                    smoothness += 0.1 * proud * _Drift - 0.04 * (1.0 - proud) * fine * _Drift;
+                }
 
                 if (_Paint > 0.5)
                 {
@@ -143,6 +242,8 @@ Shader "CarParty/Race Asphalt"
                     crack *= 0.5;
                 }
 
+                // a stone's crown is smoother than the binder round it
+                smoothness += (stones.y - 0.5) * 0.12 * chipKeep;
                 albedo = lerp(albedo, _PatchColor.rgb * 0.55, max(seam, crack));
                 smoothness = lerp(smoothness, 0.55, max(seam, crack));
 
@@ -159,9 +260,18 @@ Shader "CarParty/Race Asphalt"
                 float h0 = AggregateHeight(w, fine);
                 float hu = AggregateHeight(w + tu.xz * stride, fine);
                 float hv = AggregateHeight(w + tv.xz * stride, fine);
-                n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.02 * _Grain * fine * (1.0 - 0.75 * wet));
+                n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.02 * _Grain * fine * (1.0 - 0.75 * wet) * (1.0 - 0.8 * _Stones));
+                if (chipKeep > 0.0)
+                {
+                    // each chip's own crown: the edge of every stone catches the light, water fills the gaps when wet
+                    const float chipStride = 0.002;
+                    float c0 = stones.x;
+                    float cu = StoneField(w + tu.xz * chipStride, keepSmall, keepBig).x;
+                    float cv = StoneField(w + tv.xz * chipStride, keepSmall, keepBig).x;
+                    n = RaceBend(n, tu, tv, c0, cu, cv, chipStride, 0.0012 * chipKeep * max(keepSmall, keepBig) * (1.0 - 0.7 * wet));
+                }
 
-                half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, 0, (half)saturate(smoothness), 1);
+                half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, 0, (half)saturate(smoothness * _Gloss), 1);
                 return half4(colour, 1);
             }
             ENDHLSL
