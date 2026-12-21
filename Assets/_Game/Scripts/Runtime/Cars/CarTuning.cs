@@ -15,6 +15,17 @@ namespace CarParty.Cars
         Diesel,
     }
 
+    /// <summary>Which turbo the engine carries, after the real car's (EngineSynth.Turbo): lag, whistle and blow-off differ.</summary>
+    public enum TurboVoice
+    {
+        Generic,
+        BigSingle,    // one large old-school turbo: late, loud whistle, sharp dump (Delta Integrale, Garrett T3)
+        SmallSingle,  // small quick turbo with a loud aftermarket valve (S13, SR20DET's T25)
+        TwinModern,   // two variable-geometry turbos, valve vents back inside: barely any lag, quiet (992)
+        SmallModern,  // small modern turbo, recirculating diverter: early, faint, soft flutter on lift (Golf Mk5, K03)
+        Rally,        // big rally turbo on a boxer four: deep loud whistle, big long dump (Poyraz)
+    }
+
     /// <summary>Per-model scales and offsets on the base <see cref="SimCarProfile"/>, plus engine sound.</summary>
     [Serializable]
     public class CarTuning
@@ -96,6 +107,8 @@ namespace CarParty.Cars
         public EngineSound engineSound = EngineSound.Standard;
         [Tooltip("The engine has a turbo: the boost spools it up with a whistle and lets it go with a blow-off.")]
         public bool turbo;
+        [Tooltip("Which kind of turbo it is, after the real engine's (lag, whistle, blow-off).")]
+        public TurboVoice turboVoice;
         [Tooltip("Engine pitch range; maxPitch against the engine type's usual one scales how high it revs (CarAudio).")]
         public float idlePitch = 0.75f;
         public float maxPitch = 2.3f;

@@ -1013,6 +1013,7 @@ MonoBehaviour:
       skidpadKmh: 96.4
       engineSound: 0
       turbo: 1
+      turboVoice: 1
       idlePitch: 0.75
       maxPitch: 2.3
       engineVolume: 1
@@ -1217,6 +1218,7 @@ MonoBehaviour:
       skidpadKmh: 0
       engineSound: 1
       turbo: 1
+      turboVoice: 2
       idlePitch: 0.85
       maxPitch: 2.4
       engineVolume: 1
@@ -1325,6 +1327,7 @@ MonoBehaviour:
       skidpadKmh: 0
       engineSound: 1
       turbo: 1
+      turboVoice: 3
       idlePitch: 0.8
       maxPitch: 2.1
       engineVolume: 1.05
@@ -1397,6 +1400,7 @@ MonoBehaviour:
       skidpadKmh: 0
       engineSound: 0
       turbo: 1
+      turboVoice: 4
       idlePitch: 0.85
       maxPitch: 2.4
       engineVolume: 1
@@ -1465,6 +1469,7 @@ MonoBehaviour:
       skidpadKmh: 0
       engineSound: 1
       turbo: 1
+      turboVoice: 5
       idlePitch: 0.75
       maxPitch: 2.2
       engineVolume: 1.05

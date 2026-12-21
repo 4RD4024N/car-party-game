@@ -255,6 +255,7 @@ namespace CarParty.Audio
             engineLoudness = tuning.engineVolume;
             engine.SetVoice(tuning.engineSound, tuning.maxPitch / TypicalMaxPitch(tuning.engineSound), tuning.engineDepth, tuning.engineRecording);
             engine.Turbocharged = tuning.turbo && tuning.engineSound != EngineSound.Electric;
+            engine.SetTurbo(tuning.turboVoice);
             engine.SetCharacter(tuning.summary, tuning.idlePitch / TypicalIdlePitch(tuning.engineSound));
         }
 

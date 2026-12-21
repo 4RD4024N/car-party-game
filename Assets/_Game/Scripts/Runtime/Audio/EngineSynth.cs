@@ -86,6 +86,49 @@ namespace CarParty.Audio
         // turbo: boost pressure, the turbine's own spin (runs on after the pressure is dumped), the blow-off's hiss
         float spool, turbine, whooshLow, whooshBand, blowOff, blowLow, blowBand;
         bool dumped;
+        double twinPhase;
+        float flutterPhase;
+        TurboShape turboShape = TurboShape.Generic;
+
+        // one turbo's character: where boost comes in, how slow it builds, how the wheel whistles and how the valve dumps
+        struct TurboShape
+        {
+            public float onLo, onHi;       // revs where pressure starts and is full
+            public float lagLow, lagHigh;  // seconds to build at low and high revs
+            public float hzBase, hzRange;  // whistle pitch idle wheel .. full speed
+            public float whistle, twin;    // whistle level; twin > 0 a second wheel this much higher
+            public float whoosh;           // intake rush under boost
+            public float bov, bovHz, bovTau; // valve level, band (low: vented back inside, muffled), length
+            public float flutter;          // compressor flutter on lift (a soft valve lets some through)
+
+            public static readonly TurboShape Generic = new TurboShape
+            { onLo = 0.18f, onHi = 0.62f, lagLow = 1.1f, lagHigh = 0.35f, hzBase = 1500f, hzRange = 4200f, whistle = 0.05f,
+              whoosh = 0.3f, bov = 0.45f, bovHz = 2200f, bovTau = 0.22f };
+
+            public static TurboShape For(TurboVoice voice)
+            {
+                var t = Generic;
+                switch (voice)
+                {
+                    case TurboVoice.BigSingle: // Garrett T3 on a 2.0 16v: nothing low, then it hits; deep loud wheel, sharp dump
+                        t.onLo = 0.3f; t.onHi = 0.72f; t.lagLow = 1.6f; t.lagHigh = 0.5f; t.hzBase = 1150f; t.hzRange = 3500f;
+                        t.whistle = 0.065f; t.whoosh = 0.34f; t.bov = 0.5f; t.bovHz = 1900f; t.bovTau = 0.27f; break;
+                    case TurboVoice.SmallSingle: // SR20DET's T25: quick and high-pitched, loud open valve "pssh"
+                        t.onLo = 0.22f; t.onHi = 0.6f; t.lagLow = 0.95f; t.lagHigh = 0.3f; t.hzBase = 1750f; t.hzRange = 4600f;
+                        t.whistle = 0.055f; t.whoosh = 0.27f; t.bov = 0.62f; t.bovHz = 2700f; t.bovTau = 0.19f; break;
+                    case TurboVoice.TwinModern: // twin VTG on a flat six: almost no lag, faint twin whine, valve vents inside
+                        t.onLo = 0.08f; t.onHi = 0.4f; t.lagLow = 0.45f; t.lagHigh = 0.2f; t.hzBase = 2100f; t.hzRange = 3800f;
+                        t.whistle = 0.022f; t.twin = 0.07f; t.whoosh = 0.2f; t.bov = 0.14f; t.bovHz = 850f; t.bovTau = 0.15f; break;
+                    case TurboVoice.SmallModern: // K03 on a 2.0 TFSI: early boost, thin quiet whistle, soft diverter with a flutter
+                        t.onLo = 0.12f; t.onHi = 0.45f; t.lagLow = 0.55f; t.lagHigh = 0.22f; t.hzBase = 2400f; t.hzRange = 4400f;
+                        t.whistle = 0.022f; t.whoosh = 0.18f; t.bov = 0.12f; t.bovHz = 1000f; t.bovTau = 0.13f; t.flutter = 0.45f; break;
+                    case TurboVoice.Rally: // big rally turbo on a boxer four: late and heavy, loud low whistle, long dump
+                        t.onLo = 0.25f; t.onHi = 0.66f; t.lagLow = 1.25f; t.lagHigh = 0.4f; t.hzBase = 1300f; t.hzRange = 3800f;
+                        t.whistle = 0.07f; t.whoosh = 0.38f; t.bov = 0.55f; t.bovHz = 1800f; t.bovTau = 0.32f; break;
+                }
+                return t;
+            }
+        }
         uint rng = 0x9E3779B9u;
         const int MaxCylinders = 12;
         readonly float[] cylinderAmp = new float[MaxCylinders], cylinderTiming = new float[MaxCylinders];
@@ -122,6 +165,9 @@ namespace CarParty.Audio
         /// <summary>A turbo engine: boost builds with throttle and revs, whistles, and blows off when the throttle is let go
         /// (shifts included). Nothing to do with the boost button.</summary>
         public bool Turbocharged { get; set; }
+
+        /// <summary>Which turbo, after the real engine's: lag, whistle and blow-off (TurboVoice).</summary>
+        public void SetTurbo(TurboVoice voice) => turboShape = TurboShape.For(voice);
 
         /// <summary>Air rushing past the car you drive (0 still .. 1 flat out); CarAudio sets it for the followed car only.</summary>
         public float Wind { get; set; }
@@ -556,8 +602,9 @@ namespace CarParty.Audio
         // blow-off valve hisses the pressure out while the turbine winds down on its own
         float Turbo(float dt)
         {
-            float wanted = load * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.18f, 0.62f, revs));
-            float up = Mathf.Lerp(1.1f, 0.35f, revs);
+            var t = turboShape;
+            float wanted = load * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(t.onLo, t.onHi, revs));
+            float up = Mathf.Lerp(t.lagLow, t.lagHigh, revs);
             float down = blowOff > 0.05f ? 0.07f : 0.45f;
             spool += (wanted - spool) * dt / (wanted > spool ? up : down);
             // the wheel itself lags the pressure both ways and coasts a while after a dump
@@ -568,30 +615,45 @@ namespace CarParty.Audio
                 float n = Noise();
                 // whistle wavers, a held pure tone sounds like a test signal
                 whistleDrift += (n - whistleDrift) * 0.0015f;
-                float hz = (1500f + 4200f * turbine + 500f * revs) * (1f + 0.4f * whistleDrift) * doppler;
+                float hz = (t.hzBase + t.hzRange * turbine + 500f * revs) * (1f + 0.4f * whistleDrift) * doppler;
                 turboPhase += hz * dt;
                 if (turboPhase >= 1.0) turboPhase -= 1.0;
                 float phase = (float)(turboPhase * 2.0 * Mathf.PI);
                 // a little of the blade-pass partial above it, so it reads as a spinning wheel and not a sine
                 float tone = Mathf.Sin(phase) + 0.25f * Mathf.Sin(2f * phase + 0.6f);
+                if (t.twin > 0f)
+                {
+                    // the second turbo never spins quite with the first: a slow beat between the two wheels
+                    twinPhase += hz * (1f + t.twin) * dt;
+                    if (twinPhase >= 1.0) twinPhase -= 1.0;
+                    tone = 0.6f * tone + 0.6f * Mathf.Sin((float)(twinPhase * 2.0 * Mathf.PI));
+                }
                 float push = 0.35f + 0.65f * spool;
-                float whistle = tone * 0.05f * turbine * turbine * push * (1f + 6f * whistleDrift);
+                float whistle = tone * t.whistle * turbine * turbine * push * (1f + 6f * whistleDrift);
                 // intake air under boost: a breathy band that opens with the pressure
                 float a = 1f - Mathf.Exp(-2f * Mathf.PI * (900f + 1600f * spool) / sampleRate);
                 whooshLow += (n - whooshLow) * a;
                 whooshBand += (whooshLow - whooshBand) * 0.02f;
-                float whoosh = (whooshLow - whooshBand) * 0.3f * spool * spool;
+                float whoosh = (whooshLow - whooshBand) * t.whoosh * spool * spool;
                 sound = whistle + whoosh;
             }
             if (blowOff > 0.002f)
             {
                 // the valve: bright hiss, fast attack, a quarter second out, its band sliding down as the pressure falls
                 float n = Noise();
-                float a = 1f - Mathf.Exp(-2f * Mathf.PI * (2200f + 2600f * blowOff) / sampleRate);
+                float a = 1f - Mathf.Exp(-2f * Mathf.PI * (t.bovHz * (1f + 1.2f * blowOff)) / sampleRate);
                 blowLow += (n - blowLow) * a;
                 blowBand += (blowLow - blowBand) * 0.06f;
-                sound += (blowLow - blowBand) * blowOff * 0.45f;
-                blowOff *= Mathf.Exp(-dt / 0.22f);
+                float chop = 1f;
+                if (t.flutter > 0f)
+                {
+                    // the compressor stalls against the closed throttle a few times a beat, quicker as pressure is high
+                    flutterPhase += (11f + 14f * blowOff) * dt;
+                    if (flutterPhase >= 1f) flutterPhase -= 1f;
+                    chop = 1f - t.flutter * (0.5f + 0.5f * Mathf.Sin(flutterPhase * 2f * Mathf.PI));
+                }
+                sound += (blowLow - blowBand) * blowOff * t.bov * chop;
+                blowOff *= Mathf.Exp(-dt / t.bovTau);
             }
             return sound;
         }
