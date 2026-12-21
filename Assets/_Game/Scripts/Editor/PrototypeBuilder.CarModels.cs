@@ -44,10 +44,11 @@ namespace CarParty.EditorTools
             ("saloon-80s", "Beyzade"),
             ("s1-quattro", "Karayel"),
             ("yaris", "Misket"),
+            ("coupe-g22", "Kunduz"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
-        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992" };
+        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992", "coupe-g22" };
 
         static List<(string file, string name)> AllCarModels()
         {
@@ -386,6 +387,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Standard, idlePitch = 0.95f, maxPitch = 2.5f, engineVolume = 0.95f,
                 engineRecording = "hatchback-sports",
                 wheelspin = 1.9f, turnHelp = 0.85f, turnRate = 1.1f, steerQuickness = 1.15f,
+            },
+            "coupe-g22" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Önden motorlu, arkadan itişli modern kupe; oturaklı ve dengeli, gazı abartınca kuyruğunu gösterir.",
+                launchPull = 0.73f, driveGrip = 1.33f, dragScale = 1.36f,
+                massScale = 1.06f, powerScale = 1.34f, gripScale = 1.0f, steerScale = 1.07f,
+                suspensionScale = 1.18f, centerOfMassOffset = -0.03f, frontDriveShare = 0f, topSpeedScale = 1.06f,
+                boostScale = 0.85f, handbrakeScale = 1.1f, downforceScale = 1.2f, gearCount = 6, shiftTime = 0.26f,
+                antiRollScale = 1.3f, bodyRollPerG = 1.7f, bodyPitchPerG = 0.9f,
+                engineSound = EngineSound.Sport, turbo = true, turboVoice = TurboVoice.SmallSingle, idlePitch = 0.8f, maxPitch = 2.3f, engineVolume = 1f,
+                engineRecording = "sport",
+                wheelspin = 1.9f, turnHelp = 0.95f, turnRate = 1.03f, steerQuickness = 1.08f, throttleSlide = 1.4f, throttleSoftness = 0.15f, rearTyres = 1.07f,
             },
             "van" => new CarTuning
             {

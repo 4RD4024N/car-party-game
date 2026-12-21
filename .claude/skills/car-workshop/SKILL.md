@@ -24,7 +24,8 @@ tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.
 [references/ornek-rally-sedan.md](references/ornek-rally-sedan.md), dik krom ızgaralı, köşeli farlı seksenler sedanı için
 [references/ornek-saloon-80s.md](references/ornek-saloon-80s.md), gövdesine kutu çamurluk ve hava girişi eklenmiş araba için
 [references/ornek-s1-quattro.md](references/ornek-s1-quattro.md), kısa burunlu küçük beş kapılı için
-[references/ornek-yaris.md](references/ornek-yaris.md). Oradaki ölçüler **o arabanındır**;
+[references/ornek-yaris.md](references/ornek-yaris.md), geniş altıgen ızgaralı, baştan başa stoplu modern kupe ve resimden tasarım için
+[references/ornek-g22.md](references/ornek-g22.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 
 **Dosyalar** (`ArtSource/RealCars/`)
@@ -111,12 +112,24 @@ Hazırı: `skin.window` (cam), `skin.lamp_unit` (mercekli far), biçimi farklı 
 - **Cam köşeye kadar dolu olmalı.** `skin.window` bunu kendisi yapar (`ladder(..., exact=True)`: her köşe noktasında bir şerit biter). Camı elle
   kuruyorsan aynısını iste; yoksa eğik direk kenarında camsız üçgen kalır. Her camın **bütün köşelerine** yakından bak.
 - Modeldeki **her** lamba camının yanan karşılığı vardır; çamurluktaki yan sinyal `TurnSide_L/R`.
+- **Cam gövdeyi izler, içindeki optik yolu görür.** Cam köşeye döner; mercek, projektör, ışık bloğu dönmez: farda dümdüz öne (−Y), stopta dümdüz
+  arkaya (+Y) bakar. Camın normaline göre konan parça yana ve yukarı bakar, hemen yapay durur. Projektörü kendi tüpüne koy; köşedeki stop bloğunu
+  yüzü arkaya, yanı dışa bakan dolu parça yap. Yuva buna yetecek kadar derin olsun (kupede 7 cm). Tam önden, arkadan ve çaprazdan bak.
+- **Çizgisel ayrıntıyı eğriyle çiz:** ışık çizgisi, stop şeridi, kıvrım, lamba kenarı. Birkaç noktadan `Spline` / `Mono` geçir ve eğriyi **uzayda** hesapla;
+  noktaları düz parçayla birleştirme. Doku ile yanan kabuk aynı eğriyi okusun. Gerçekte düz ve keskin olan (altıgen çerçeve, çubuk) düz kalır.
 - Stop ve far grubunun arkasına koyu bir taban koy; fitil aralığından arkası görünmesin.
 - Stop gövdenin köşesini en çok 8-10 cm dönsün; fazlası yukarıdan bakınca yamuk görünür.
 - Biçimi gerçek arabanın **sönük ve yanık** fotoğrafından al: kaç bölme, hangi renk nerede, birbirine oranları, çevresindeki çerçevenin
   kalınlığı. Uydurma bölme ekleme.
 - Farın içi boş kutu olmasın: ışık kaynağı, yansıtıcı ve koyu muhafaza camdan seçilsin. Stopun bölmeleri sönükken de ayırt edilsin;
   stop da far gibi kurulur: içeride renkli gövde, önünde saydam cam (`GlassTail`; tek renkli stopta kırmızı, bölmeli stopta renksiz).
+
+**Tampon tek yüzeydir.** Yapay duran tamponun nedeni çoğu zaman üstüne konmuş parçadır (bıçak, çubuk, kama, dilim).
+- Az sayıda büyük biçim kur. Ağızları gövdenin kabuğundan kes; ağızların arasındaki boyalı bant ayrı parça değil, kabuğun kendisi olsun.
+- Boya ağza yumuşak bir eğimle insin (`gen_coupe_g22.py`, `press()`): dış kenarda kırık yok, içte keskin dönüş var. Üstü geniş, altı dar olabilir.
+  Hava çıkışı da böyledir: bir yanı keskin kenar, öteki yanı uzun yumuşak iniş.
+- Kalın koyu çerçeve, onun içinde derinde petek. Difüzör, reflektör ve egzoz çerçevesi alttaki siyah parçanın içinden çıksın, üstüne yapışmasın.
+- Resim verilmişse aynı kamerayla kare al, **yan yana koy**, farkları yaz, düzelt; en az iki tur.
 
 ### 5. Hafifletme (game-ready)
 Hedef: araba başına **45-60 bin üçgen**, en çok 10 malzeme, 1 doku (1024). Günlükteki `GAME total` satırı
@@ -192,6 +205,8 @@ dikdörtgen bırakılan eğik ağızlar.
 
 Bakılacaklar:
 - [ ] Beş bölge fotoğrafla yan yana kondu, farklar yazıldı, büyük olanlar giderildi
+- [ ] Far ve stopun içi yola bakıyor: mercekler tam önden, stop blokları tam arkadan dümdüz görünüyor; çizgilerde köşe yok
+- [ ] Tamponda sonradan konmuş gibi duran parça yok; boyalı bantlar kabuğun kendisi
 - [ ] Arkadan yüksek, önden çapraz, yandan, arkadan çapraz: lambalarda delik, üçgen, taşma yok; yan sinyal dahil hepsi yanıyor
 - [ ] **Fotoğrafın yanında** (`--cam`, çekildiği açı, yükseklik ve uzaklıkla; `--dark` ile sönük hâli de):
   - Tavan: tam yandan ve önden bombesi gerçeği kadar; kubbe gibi değil, çökük de değil. En yüksek yeri aynı noktada

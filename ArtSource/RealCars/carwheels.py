@@ -195,7 +195,7 @@ def _spokes(g, el):
             ac = lerp(a0, a1, s ** curve)
             w, th = lerp(w0, w1, s), lerp(th0, th1, s)
             ring = [(-w / 2, -th), (-w / 2, -0.30 * th), (-0.32 * w, 0.0), (0.32 * w, 0.0), (w / 2, -0.30 * th), (w / 2, -th)]
-            rings.append([(ac + da, r, off + tau) for tau, da in ring])
+            rings.append([(ac + da, r, off + tau + el.get("sweep", 0.0) * s) for tau, da in ring])      # sweep: how far its outer end is carried round
         vr = [[part.bm.verts.new((a, tau, r)) for a, r, tau in ring] for ring in rings]
         fs = []
         names = [side, m, m, m, side, el.get("back_mat", side)]

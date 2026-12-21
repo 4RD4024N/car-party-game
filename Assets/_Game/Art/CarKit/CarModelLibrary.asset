@@ -2001,5 +2001,126 @@ MonoBehaviour:
     wheelRadius: 0.3015
     hoodCamera: {x: 0, y: 1.13, z: 1.23}
     hullOutline: []
+  - displayName: Kunduz
+    model: {fileID: 919132149155446097, guid: f0e21270a6ba0482ebae9b12b5e2c3b0, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: -0.000000004414848, y: -0.169, z: -0.050499976}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "\xD6nden motorlu, arkadan iti\u015Fli modern kupe; oturakl\u0131 ve dengeli, gaz\u0131 abart\u0131nca kuyru\u011Funu g\xF6sterir."
+      massScale: 1.06
+      powerScale: 1.34
+      launchScale: 1
+      launchPull: 0.73
+      gripScale: 1
+      driveGrip: 1.33
+      steerScale: 1.07
+      suspensionScale: 1.18
+      centerOfMassOffset: -0.03
+      frontDriveShare: 0
+      topSpeedScale: 1.06
+      dragScale: 1.36
+      boostScale: 0.85
+      handbrakeScale: 1.1
+      downforceScale: 1.2
+      antiRollScale: 1.3
+      wheelspin: 1.9
+      turnHelp: 0.95
+      turnRate: 1.03
+      steerQuickness: 1.08
+      throttleSlide: 1.4
+      rearTyres: 1.07
+      throttleSoftness: 0.15
+      bodyRollPerG: 1.7
+      bodyPitchPerG: 0.9
+      freeBodyLean: 0
+      gearCount: 6
+      shiftTime: 0.26
+      zeroToHundred: 0
+      topSpeedKmh: 0
+      skidpadKmh: 0
+      engineSound: 1
+      turbo: 1
+      turboVoice: 2
+      idlePitch: 0.8
+      maxPitch: 2.3
+      engineVolume: 1
+      engineDepth: 1
+      engineRecording: sport
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 1
+    parts:
+    - id: bumper_front-circuit
+      slot: 0
+      model: {fileID: 919132149155446097, guid: fab0ee54cd4f34744b203f587838fbf4, type: 3}
+      without: 01000000i
+    - id: lip-sport
+      slot: 1
+      model: {fileID: 919132149155446097, guid: 3d313c197abcc411a88beda89c8c778e, type: 3}
+      without: 
+    - id: bonnet-vented
+      slot: 2
+      model: {fileID: 919132149155446097, guid: 3bc50ae988ea84f388261a96a7405326, type: 3}
+      without: 
+    - id: grille-dark
+      slot: 3
+      model: {fileID: 919132149155446097, guid: c8b35c89f554043b49a8292c156ebc8f, type: 3}
+      without: 
+    - id: skirts-circuit
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 10927bee19f3a41b2af41f7f588b5141, type: 3}
+      without: 
+    - id: skirts-sport
+      slot: 5
+      model: {fileID: 919132149155446097, guid: d504fc6f15937490c950b8c545e1f83d, type: 3}
+      without: 
+    - id: fenders-circuit
+      slot: 6
+      model: {fileID: 919132149155446097, guid: 27873f4d4b9394308aaf636b244babdc, type: 3}
+      without: 
+    - id: mirrors-dark
+      slot: 7
+      model: {fileID: 919132149155446097, guid: 9511d8e2ed6aa4b1b8b0a6d58ffb1566, type: 3}
+      without: 
+    - id: spoiler-circuit
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 99ecbd7421a704a109512405bb754613, type: 3}
+      without: 
+    - id: spoiler-lip
+      slot: 8
+      model: {fileID: 919132149155446097, guid: c2ea2268e7f15498d866676b202b599a, type: 3}
+      without: 
+    - id: bumper_rear-circuit
+      slot: 9
+      model: {fileID: 919132149155446097, guid: ddecfd80dcaff493ba7acd0f090ce59a, type: 3}
+      without: 0b000000i
+    - id: exhaust-cannon
+      slot: 11
+      model: {fileID: 919132149155446097, guid: 958ce0220bb9a4f03a2baca63edd0b23, type: 3}
+      without: 
+    - id: exhaust-quad
+      slot: 11
+      model: {fileID: 919132149155446097, guid: 1ec41cd3c28d04127bcc9d1cd9c409ee, type: 3}
+      without: 
+    ownChassis: 1
+    hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.054955244}
+    hullSize: {x: 1.9306271, y: 0.7, z: 4.581711}
+    wheelAnchors:
+    - {x: -0.78649986, y: 0.45, z: 1.4255002}
+    - {x: 0.7865001, y: 0.45, z: 1.4254999}
+    - {x: -0.8060001, y: 0.45, z: -1.4254999}
+    - {x: 0.8059999, y: 0.45, z: -1.4255002}
+    wheelRadius: 0.329
+    hoodCamera: {x: 0, y: 1.03, z: 1.26}
+    hullOutline: []
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

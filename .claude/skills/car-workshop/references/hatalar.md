@@ -8,6 +8,8 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Önizlemede ekose desen | Aynı UV, boya gölgelendiricisinde hasar maskesi sanılıyor | Aynı çözüm |
 | Fren / sinyal yanınca üçgen üçgen | Yanan kabuk camdan farklı bölünmüş, cam deliyor | Kabuğu camla aynı ağdan üret (`glow()` + aynı `NET`) |
 | Kabuk camla aynı ağdan ama yalnız Unity'de yırtık yırtık (Blender'da temiz) | Basamaklı ya da kıvrık lambanın dörtgenleri düz değil; içe aktarıcı kabuğu ve altındaki yüzeyi farklı köşegenden bölüyor | İkisini de üreticide üçgene böl (gen_saloon_80s.py `cut_quads`), payı 4,5 mm yap |
+| Derzin bir bölümü oyun karesinde açık gri, Blender'da koyu | Derzin arkasını yalnız `body_inner_*` kapatıyor; o, parça kopana kadar çizilmez | Panellerden birine dudak ver (`skin_part(..., flange=.014, wall_mat="LampDark")`) |
+| Geri vites lambası `car_shots.py` karesinde hiç yanmıyor | Betik `Reverse_*` düğümlerini bilerek gizler | Modelde hata arama; denetlemek için `car_shots.cs` içindeki o koşulu geçici kaldır, kareden sonra geri koy |
 | Modelde var, yanmayan lamba | `LampRig`'de karşılığı yok | Kabuk ekle; yan sinyal `TurnSide_L/R`, ön sinyale katma |
 | Cam köşesi eksik, direk kenarında camsız üçgen | Cam sabit aralıklı dik şeritlerle bölünmüş; şerit eğik kenarı kestirmeden geçiyor | `ladder(..., exact=True)`: dış çizginin her noktasında şerit biter (`skin.window` açık gelir) |
 | Alev ya da duman borunun yanından, eski yerden çıkıyor | Parçada `ExhaustMouth` işareti yok ya da eksik | `cp.exhaust_mouth` / `pipes()`; `--mouths` ile bak |
@@ -38,6 +40,11 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Kaputta (ya da başka yüzde) iki yanda simetrik kabarıklık | Enine kesit önde kubbe, arkada çanak; dönüş yerinde tepe kalıyor. Eğri satırlarda orta ile kenar farklı y'de karşılaştırılmış | Yüksekliği plan üstünde tek alan olarak kur (`bonnet(x, y)`), sonra `cargrid.fair`; `zebra.py` ile bak |
 | Tampon köşesi balon gibi, farın altından aşağı sırt iniyor | Üst kenarın içeri payı köşede de ortadaki kadar; iki yuvarlaklık köşede üst üste biniyor | Payı köşeye doğru azalt (yüz dikleşsin), bölgeyi `cargrid.fair` ile erit; ağzın üstünü dar omuz + düz yüz yap (porsche_992_shell.py `fair_nose`) |
 | Tavan kubbe gibi | Gözle çizilmiş tavan kenarı | Çizimle üst üste koy, tavan kenarını yükselt, tavanı düzleştir |
+| Tampon yapay, parçalar yapıştırılmış gibi | Ağzın içine bıçak, çubuk, kama konmuş; boyalı bant ayrı parça | Ağızları kabuktan kes, bant kabuk olsun, boyayı ağza `press()` ile yumuşak indir (gen_coupe_g22.py) |
+| Mercek ya da stop bloğu yana, yukarı bakıyor | Yönü camın normalinden alınmış | Yönü sabitle: farda −Y, stopta +Y; gerekirse yuvayı derinleştir |
+| Köşedeki stop ince dikmelere bölünmüş, arasından siyah görünüyor | Arkaya bakan yüz basamaklara bölünmüş | Tek dolu blok yap, dış yanı da aynı renkte olsun |
+| Lambanın bazı yüzleri yok ya da benek benek | Yüzlerin köşe sırası ters, arka yüz çizilmiyor; ya da dar yerde kenar yumuşatması çizgiyi kesiyor | Sırayı çevir; dar orta bölümde yumuşatmayı kapat (`flowing(..., straight)`) |
+| Yalnız `--dent` karesinde ağzın çevresinde köşeli gölge, kenarda beyaz noktalar | Ağzın çevresi panelle köşe paylaşmıyor: panel derz payı kadar içeri çekilmiş, ağız çekilmemiş; ya da ince üçgen katlanmış | Ağzın sınırını panelin `shrink` konumundan al, `one_sheet()` ile birleştir, eşlemede `tagged(..., flat=True)` (gen_coupe_g22.py) |
 | Yansıma derzde kırılıyor | Panel kendi normalini kullanıyor | Normalleri bütün kabuktan al |
 | Topoloji karışık, yansıma dalgalı | Bitmiş modele sonradan derz / yama | Izgarayı baştan o çizgiyle kur |
 | Tampon gerçeğine benzemiyor, kutu gibi duruyor | Resim okunmadan stok derz sınır kabul edilmiş; parçanın nerede bittiğine ve kesitine bakılmamış | modifiye.md "resmi oku" listesini yaz; gerçeği tekere uzanıyorsa `aero()` + `over_wing()` |
