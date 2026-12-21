@@ -149,12 +149,15 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
   yapar; saydam camda çatlak deseni UV ile çizildiği için cam mesh'lerinin **UV'si olmalıdır** (opak camda gerekmez).
   Saydam camın arkası görünür: gövdenin iç yüzü (tavan, direkler) ve bir iç mekân modellenmiş olmalıdır.
 - Boya dışındaki malzemelerde oyun parlamayı ve yansımayı kapatır (`RealCarPostprocessor`): krom, jant, lens ve cam
-  mat görünür. İki istisna vardır: adı `GlassTail` ile başlayan stop camı güneşi ve gökyüzünü yansıtır; **krom** aşağıdaki gibi çizilir. Kalan
+  mat görünür. Üç istisna vardır: adı `GlassTail` ile başlayan stop camı güneşi ve gökyüzünü yansıtır; **krom** ve **plastikler** aşağıdaki gibi çizilir. Kalan
   her yerde ayrıntı malzeme parlaklığıyla değil, **geometri ve renk tonu farkıyla** verilir.
 - **Krom:** `CarParty/Car Trim` parlak metale çizilmiş bir yansıma verir (gökyüzü, koyu ufuk, yol), haritanın ortam ışığıyla açılır kapanır;
-  kir onu örter. Ayrı malzemeli arabada malzemenin adı söyler: `Chrome` 1, `ChromeDark` 0,6, `Exhaust` 0,4 (`CarVisuals.SetChrome`). Tek dokulu
+  kir onu örter. Ayrı malzemeli arabada malzemenin adı söyler: `Chrome` 1, `ChromeDark` 0,6, `Exhaust` 0,4 (`CarVisuals.SetSurface`). Tek dokulu
   arabada (`Trim_Atlas`) dokunun alfası söyler (1 - krom): `caratlas.py` içindeki `CHROME` tablosundaki renk adlarını kullan (`Chrome`, `Bright`,
   `Silver`...). Yeni bir parlak metal adı gerekiyorsa o tabloya ekle.
+- **Plastik ve lastik:** aynı gölgelendirici üç yüzey daha tanır. Pütürlü plastik (`Trim`, `TrimGrey`, `Cladding`, `Bumper`, `Dash`): mat, yakında
+  pütürlü, uzakta düz. Parlak siyah (`Gloss`, `Blade`): bakış yatıkken çevreyi yansıtır. Lastik (`Rubber`, `Hose`, `BedMat`): parlamaz. Tek dokulu
+  arabada `caratlas.py` içindeki `KIND` tablosu, ayrı malzemelide `SetSurface` söyler; iki liste aynı kalmalı. Pütür kodla çizilir, dokuya pütür boyama.
 
 ## 6. Lambalar (LampRig)
 

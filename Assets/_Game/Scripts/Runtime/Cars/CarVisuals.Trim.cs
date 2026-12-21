@@ -18,7 +18,7 @@ namespace CarParty.Cars
         static bool IsPlainTrim(Material m, string name) =>
             !name.Contains("Lens") && !name.Contains("Lamp") && !m.IsKeywordEnabled("_EMISSION") && !m.IsKeywordEnabled("_NORMALMAP")
             && !m.IsKeywordEnabled("_METALLICSPECGLOSSMAP");
-        static readonly int ChromeId = Shader.PropertyToID("_Chrome"), ChromeMapId = Shader.PropertyToID("_ChromeMap");
+        static readonly int ChromeId = Shader.PropertyToID("_Chrome"), KindId = Shader.PropertyToID("_Kind"), SurfaceMapId = Shader.PropertyToID("_SurfaceMap");
         static readonly int AxleId = Shader.PropertyToID("_Axle"), HubId = Shader.PropertyToID("_Hub"), DiscId = Shader.PropertyToID("_Disc");
 
         /// <summary>A per-car wheel material (tyre, rim or disc; a painted rim's copy too) that CarDirt may write to.</summary>
@@ -114,7 +114,7 @@ namespace CarParty.Cars
                             trim = TrimCopy(m, trimShader);
                             if (m.HasProperty(MetallicId)) trim.SetFloat(MetallicId, m.GetFloat(MetallicId));
                             if (m.HasProperty(SmoothnessId)) trim.SetFloat(SmoothnessId, m.GetFloat(SmoothnessId));
-                            SetChrome(trim, n);
+                            SetSurface(trim, n);
                             glassCopies[m] = trim;
                             GrimedMaterials.Add(trim);
                         }
@@ -126,12 +126,17 @@ namespace CarParty.Cars
             }
         }
 
-        /// <summary>How much of a Car Trim material is polished metal, by the model's material name. A car with one atlas says it in the
-        /// texture's alpha (ArtSource/RealCars/caratlas.py, CHROME).</summary>
-        public static void SetChrome(Material trim, string name)
+        /// <summary>What a Car Trim material is made of, by the model's material name: polished metal, grained plastic, gloss black or rubber.
+        /// A car with one atlas says it in the texture's alpha (ArtSource/RealCars/caratlas.py, CHROME and KIND: keep the names alike).</summary>
+        public static void SetSurface(Material trim, string name)
         {
+            bool atlas = name.StartsWith("Trim_Atlas");
+            trim.SetFloat(SurfaceMapId, atlas ? 1f : 0f);
             trim.SetFloat(ChromeId, name.StartsWith("ChromeDark") ? 0.6f : name.StartsWith("Chrome") ? 1f : name.StartsWith("Exhaust") ? 0.4f : 0f);
-            trim.SetFloat(ChromeMapId, name.StartsWith("Trim_Atlas") ? 1f : 0f);
+            trim.SetFloat(KindId, atlas ? 0f
+                : name.StartsWith("Trim") || name.StartsWith("Cladding") || name.StartsWith("Dash") || name.StartsWith("Bumper") && !name.StartsWith("BumperSteel") ? 1f
+                : name.StartsWith("Gloss") || name.StartsWith("Blade") ? 2f
+                : name.StartsWith("Rubber") || name.StartsWith("Hose") || name.StartsWith("BedMat") ? 3f : 0f);
         }
 
         static Material TrimCopy(Material source, Shader shader)

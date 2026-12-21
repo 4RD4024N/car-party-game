@@ -126,7 +126,7 @@ sayar, aşınca `BUDGET OVER` yazar.
 - Neyin nasıl doku olacağını da **resimden** çıkar: yüzeyi büyüt, desen mi (petek, dilim, örgü), delik mi, düz renk mi bak; gözün boyunu yanındaki
   bilinen bir şeyle (teker; plaka: Avrupa 52 x 11, Japon 33 x 16,5 cm) ölç. Petek her ızgaraya yakışmaz: dilimli, baklava, dikey çubuklu ya da boş olabilir.
 - Krom (egzoz ucu, ızgara çerçevesi, çıta) ayrı malzeme istemez: rengin adı `caratlas.py` `CHROME` tablosundaysa alfa kanalına yazılır, oyun yansımayı
-  çizer. Düz gri kalan krom, tabloda olmayan bir ad demektir.
+  çizer. Düz gri kalan krom, tabloda olmayan bir ad demektir. Plastik ve lastik de böyledir (`KIND`): tampon `TrimGrey`, parlak siyah `Gloss`, fitil `Rubber`.
 - Yeni karo: `caratlas.py`'de `TILES`'a yer (boş alan: 512, 176, 512 x 64) ve aynı adla `_ad(s, t)` çizimi ekle; kullanılmayan bir karo varsa
   arabanın alt sınıfında onu yeniden çiz. Delikliyse `_mesh` gibi `self.alpha`'ya da yaz. Sonra kareyi hem yakından hem küçük (`_small`) gör.
 - Doku yalnız renktir (gölgelendirici normal haritası okumaz): ışık ve gölgeyi **boyayarak** ver. Deliğin içi koyu, telin alt kenarı

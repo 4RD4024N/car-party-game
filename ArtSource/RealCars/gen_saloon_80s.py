@@ -36,6 +36,10 @@ FIELDS = (.415, .695, .845)                                      # its fields al
 
 
 class Mine(Atlas):
+    def save(self, path):
+        Part.swatch("Gloss")                                     # only a tuning part wears it; last, so no other colour's square moves
+        return Atlas.save(self, path)
+
     def _tail(self, s, t):
         """The tail lamp's fields: amber, red, the white blocks of the reversing lamp (every other step shifted), red."""
         rib = self._prisms(s * 5.2, t, 10)
@@ -79,7 +83,7 @@ class Mine(Atlas):
 
 cp.reset()
 ATLAS = Mine(NAME)
-cg.materials(ATLAS, TrimGrey=((0.040, 0.044, 0.050), 0.0, 0.65), Bright=((0.62, 0.64, 0.67), 0.0, 0.25), BeamSteel=((0.50, 0.52, 0.55), 0.0, 0.50),
+cg.materials(ATLAS, TrimGrey=((0.040, 0.044, 0.050), 0.0, 0.65), Bright=((0.62, 0.64, 0.67), 0.0, 0.25), Gloss=((.0065, .0065, .0075), 0.0, .2), BeamSteel=((0.50, 0.52, 0.55), 0.0, 0.50),
              LensAmberDeep=((0.66, 0.18, 0.010), 0.0, 0.20), LensSmoke=((0.40, 0.41, 0.43), 0.0, 0.20),
              Seat=((0.055, 0.055, 0.060), 0.0, 0.70))
 hl.materials()

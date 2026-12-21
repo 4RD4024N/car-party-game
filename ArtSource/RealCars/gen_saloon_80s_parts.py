@@ -168,7 +168,7 @@ def lip_sport(h):
 def grille_dark(h):
     """The stock grille with its chrome blacked out."""
     P = car.panel("body_panel_grille")
-    a, b = Part.swatch("Bright"), Part.swatch("Trim")
+    a, b = Part.swatch("Bright"), Part.swatch("Gloss")
     for i, uv in enumerate(P.keep_uv):
         if uv and all(abs(q[0] - a[0]) + abs(q[1] - a[1]) < 1e-4 for q in uv):
             P.keep_uv[i] = [b] * len(uv)

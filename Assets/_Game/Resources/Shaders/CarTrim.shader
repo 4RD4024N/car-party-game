@@ -1,8 +1,9 @@
 // rest of a car's body (CarVisuals.DressTrim): chrome, bumpers, grilles, mirrors, any non-paint material
 // model's own metal or plastic plus road grime (_Dirt, _DirtColor, _DirtFrame from CarDirt)
 // highlights held down: mirror chrome flares white under the party sun
-// chrome (CarVisuals.SetChrome): a drawn reflection of sky, horizon and road in the map's own ambient light, not a mirror, so it
-// reads as chrome on every map and never flares; _Chrome for a whole material, the texture's alpha (1 - chrome) for a car with one atlas
+// chrome (CarVisuals.SetSurface): a drawn reflection of sky, horizon and road in the map's own ambient light, not a mirror, so it
+// reads as chrome on every map and never flares; _Chrome for a whole material, the texture's alpha for a car with one atlas
+// plastics: 1 grained (bumpers, sills, strips), 2 gloss black, 3 rubber; _Kind for a whole material, the alpha again for an atlas
 Shader "CarParty/Car Trim"
 {
     Properties
@@ -12,7 +13,8 @@ Shader "CarParty/Car Trim"
         _Metallic("Metallic", Range(0,1)) = 0
         _Smoothness("Smoothness", Range(0,1)) = 0.4
         _Chrome("Chrome", Range(0,1)) = 0
-        _ChromeMap("Chrome from the texture's alpha", Range(0,1)) = 0
+        _Kind("0 plain, 1 grained plastic, 2 gloss black, 3 rubber", Float) = 0
+        _SurfaceMap("Chrome and kind from the texture's alpha", Range(0,1)) = 0
         _Dirt("Dirt", Range(0,1)) = 0
         _DirtColor("Dirt colour", Color) = (0.34,0.28,0.21,1)
         [HideInInspector] _Cutoff("Alpha cutoff", Float) = 0.5
@@ -28,7 +30,7 @@ Shader "CarParty/Car Trim"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _BaseColor, _DirtColor;
             float4x4 _DirtFrame;
-            float _Metallic, _Smoothness, _Cutoff, _Cull, _Dirt, _Chrome, _ChromeMap;
+            float _Metallic, _Smoothness, _Cutoff, _Cull, _Dirt, _Chrome, _Kind, _SurfaceMap;
         CBUFFER_END
         // globals from Fx.MapLook (0 when it has not run)
         float _CarRim;
@@ -92,25 +94,39 @@ Shader "CarParty/Car Trim"
             {
                 float3 n = normalize(v.normalWS);
                 float3 view = GetWorldSpaceNormalizeViewDir(v.positionWS);
-                half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, v.uv);
-                half3 albedo = base.rgb * _BaseColor.rgb;
-                // (the small step keeps far mips, whose alpha is rescaled, from turning everything faintly metal)
-                half chrome = max(_Chrome, _ChromeMap * saturate((1.0h - base.a) * 1.25h - 0.25h));
+                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, v.uv).rgb * _BaseColor.rgb;
+                half chrome = _Chrome, kind = _Kind;
+                if (_SurfaceMap > 0.5)
+                {
+                    // the sharpest mip: the squares are flat, and the others' alpha is rescaled for the grille mesh's holes. Levels: caratlas.py
+                    half code = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, v.uv, 0).a;
+                    chrome = code < 0.65h ? 1.0h - code : 0.0h;
+                    kind = code < 0.65h || code > 0.95h ? 0.0h : code > 0.85h ? 1.0h : code > 0.75h ? 2.0h : 3.0h;
+                }
+                half grained = kind > 0.5h && kind < 1.5h, gloss = kind > 1.5h && kind < 2.5h, rubber = kind > 2.5h;
                 half3 polish = saturate(albedo * 1.35h);
                 half metallic = lerp(_Metallic, 1.0h, chrome);
                 half smoothness = lerp(_Smoothness, 0.78h, chrome);
+                smoothness = grained > 0.5h ? 0.30h : gloss > 0.5h ? 0.86h : rubber > 0.5h ? 0.08h : smoothness;
                 float height = 0.0;
                 half clean = 1.0h;
                 float3 carP, carN;
                 CarSpace(_DirtFrame, v.positionWS, v.positionOS, n, carP, carN);
                 float px = length(fwidth(v.positionWS));
+                float grain = grained * saturate(1.6 - px * 300.0);      // seen from close by only: gone before it could shimmer
+                if (grain > 0.01)
+                {
+                    float bumps = Noise3(carP * 190.0) * 0.65 + Noise3(carP * 430.0 + 7.0) * 0.35;
+                    albedo *= 1.0 + (bumps - 0.5) * 0.55 * grain;
+                    height = bumps * 0.00060 * grain;
+                }
                 if (_Dirt > 0.001)
                 {
                     GrimeLayers g = Grimed(carP, carN, _Dirt, px);
                     albedo = lerp(albedo, GrimeColour(g, _DirtColor.rgb), g.cover * 0.95);
                     metallic = lerp(metallic, 0.0, g.cover);
                     smoothness = lerp(smoothness, lerp(0.07, 0.42, g.wet), g.cover);
-                    height = g.height;
+                    height = lerp(height, g.height, g.cover);
                     clean = (half)(1.0 - g.cover);
                     chrome *= clean;
                 }
@@ -140,7 +156,12 @@ Shader "CarParty/Car Trim"
                     color.rgb = lerp(color.rgb, min(color.rgb * 0.4h, 0.55h) + shown, chrome);
                 }
                 // same sky rim as the paint (Fx.MapLook) so bumpers and mirrors keep the body's outline; dimmer under grime
-                half rim = pow(1.0 - saturate(dot(n, view)), 4.0) * _CarRim;
+                half facing = saturate(dot(n, view));
+                half rim = pow(1.0 - facing, 4.0) * _CarRim * (grained > 0.5h ? 0.55h : rubber > 0.5h ? 0.12h : 1.0h);
+                if (gloss > 0.5h)                                   // lacquer: the surroundings, faint head on and strong at a glance
+                    color.rgb = min(color.rgb, 0.5h) + ChromeReflection(reflect(-view, n), carP) * lerp(0.07h, 0.55h, pow(1.0h - facing, 4.0h)) * clean * surface.occlusion;
+                if (grained > 0.5h)                                 // a broad soft sheen toward the sky, as moulded plastic has
+                    color.rgb += Luminance(SampleSH(half3(0, 1, 0))) * 0.035h * saturate(n.y * 0.7h + 0.3h) * clean;
                 color.rgb += rim * _MapRimColour.rgb * (0.5 + 0.5 * saturate(n.y + 0.6)) * (0.6h + 0.4h * clean);
 
                 float peak = max(color.r, max(color.g, color.b));
