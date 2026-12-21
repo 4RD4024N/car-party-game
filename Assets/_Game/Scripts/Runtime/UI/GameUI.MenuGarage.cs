@@ -119,7 +119,7 @@ namespace CarParty.UI
             BuildGarageEditor();
 
             garageHints = With(new VisualElement(), "garage-hints");
-            garageHints.Add(Loc.Bind(Btn("", () => GarageBackStep(), "btn-small"), "ui.back"));
+            garageHints.Add(Loc.Bind(Btn("", () => GarageBackStep(), "btn-small", "sound-back"), "ui.back"));
             garageHintText = Text("", "garage-hints-text");
             garageHintText.pickingMode = PickingMode.Ignore;
             garageHints.Add(garageHintText);
@@ -131,7 +131,7 @@ namespace CarParty.UI
             quitPlate.Add(Loc.Bind(Text("", "garage-quit-title"), "ui.title.quit.ask"));
             var buttons = With(new VisualElement(), "row");
             buttons.Add(Loc.Bind(Btn("", ConfirmQuit, "btn-primary", "grow"), "ui.title.quit.yes"));
-            buttons.Add(Loc.Bind(Btn("", CancelQuit, "grow"), "ui.back"));
+            buttons.Add(Loc.Bind(Btn("", CancelQuit, "grow", "sound-back"), "ui.back"));
             quitPlate.Add(buttons);
             quitPlate.style.display = DisplayStyle.None;
             root.Add(quitPlate);
@@ -738,6 +738,7 @@ namespace CarParty.UI
             if (IntroPlaying || GarageBusy) return;
             bool overUi = mouse != null && PointerOverOverlay(mouse.position.ReadValue());
             bool back = pad != null && pad.buttonEast.wasPressedThisFrame;
+            if (back && page != Page.Title) PlayBackSound();
 
             if (page != Page.Title)
             {

@@ -329,12 +329,28 @@ namespace CarParty.UI
 
         static bool OpensByDefault(View v) => v is View.Main or View.Room;
 
+        // a back button, Esc and the pad's B can all land on the same step in one frame: heard once
+        float lastBackSound = -1f;
+
+        void PlayBackSound()
+        {
+            if (Time.unscaledTime - lastBackSound < 0.12f) return;
+            lastBackSound = Time.unscaledTime;
+            SoundBank.PlayUi(SoundBank.UiBack, 0.6f);
+        }
+
         void OnEscape()
         {
-            if (GarageBack() || editorInRoom && EditorBack()) return;
+            bool busy = garageActive && GarageBusy;
+            if (GarageBack() || editorInRoom && EditorBack())
+            {
+                if (!busy) PlayBackSound();
+                return;
+            }
             switch (view)
             {
                 case View.Main when menuOpen && page != Page.Title:
+                    PlayBackSound();
                     ShowPage(Page.Title);
                     break;
                 case View.Main:
@@ -342,9 +358,11 @@ namespace CarParty.UI
                     break;
                 // the stage's panel goes first, the menu on the next press
                 case View.Room or View.Match when !menuOpen && Cameras.Studio.StageDirector.HasMouse:
+                    PlayBackSound();
                     Cameras.Studio.StageDirector.Instance.ClosePanel();
                     break;
                 case View.Room or View.Match:
+                    if (menuOpen) PlayBackSound();
                     menuOpen = !menuOpen;
                     break;
             }
@@ -492,7 +510,10 @@ namespace CarParty.UI
             });
             on.RegisterCallback<ClickEvent>(e =>
             {
-                if (PressableAt(e.target as VisualElement) != null) SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
+                var pressed = PressableAt(e.target as VisualElement);
+                if (pressed == null) return;
+                if (pressed.ClassListContains("sound-back")) PlayBackSound();
+                else SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
             });
             on.RegisterCallback<ChangeEvent<float>>(e =>
             {

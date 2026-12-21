@@ -22,6 +22,8 @@ namespace CarParty.Surfaces
         Ice,
         /// <summary>Concrete slabs: a short knock as each axle crosses a joint (pitched with speed)</summary>
         Concrete,
+        /// <summary>Asphalt: the low roar of tread on aggregate that grows with speed, no seams</summary>
+        Road,
     }
 
     /// <summary>A row of the debris atlas (Art/Surfaces/Debris).</summary>

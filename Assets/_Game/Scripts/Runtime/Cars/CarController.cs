@@ -34,6 +34,8 @@ namespace CarParty.Cars
             [NonSerialized] public bool lost;                     // torn off in a crash (CarDamage): the hub drags on the road
             [NonSerialized] public float suspensionLength;
             [NonSerialized] public float spin;
+            /// <summary>How fast the wheel is seen to turn (rad/s, signed), as the model is spun: a locked wheel is 0 at any car speed</summary>
+            [NonSerialized] public float spinRate;
             [NonSerialized] public float rollingSpeed;
             [NonSerialized] public float slide;
             [NonSerialized] public float combinedSlip;            // slip over the tyre's peak, 1 = the peak
@@ -1800,7 +1802,8 @@ namespace CarParty.Cars
                 if (!wheel.visual) continue;
                 float rolling = (HasTireFeedback ? wheel.rollingSpeed : speed) + StandInTreadSpeed;
                 float radius = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
-                wheel.spin = Mathf.Repeat(wheel.spin + rolling / radius * Mathf.Rad2Deg * dt * (UsesDriftHandling || !HasTireFeedback ? wheelSpinScale : 1f), 360f);
+                wheel.spinRate = rolling / radius * (UsesDriftHandling || !HasTireFeedback ? wheelSpinScale : 1f);
+                wheel.spin = Mathf.Repeat(wheel.spin + wheel.spinRate * Mathf.Rad2Deg * dt, 360f);
                 wheel.visual.position = transform.TransformPoint(
                     wheel.visualRestPosition + Vector3.up * WheelRise(wheel));
                 wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)

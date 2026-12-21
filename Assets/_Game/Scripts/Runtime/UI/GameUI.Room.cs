@@ -266,6 +266,8 @@ namespace CarParty.UI
         const float RoomCheckEvery = 0.25f;
         int roomShownKey;
         float roomCheckAt;
+        ulong hornsFor;
+        float hornsFrom;
 
         // everything the room screen shows that should show at once; the rest (names, Steam's room) waits for the next check
         int RoomKey(SessionManager session, GameManager gm)
@@ -344,11 +346,26 @@ namespace CarParty.UI
                 bool crowded = gm.Players.Count > 5;
                 roomPit.EnableInClassList("room-pit--crowded", crowded);
                 int joined = 0;
+                NetworkPlayer honker = null;
+                // the room you walk into is not news: horns only for those who come after you, a moment in
+                var me = NetworkPlayer.Local;
+                ulong meId = me ? me.NetworkObjectId + 1 : 0;
+                if (meId != hornsFor)
+                {
+                    hornsFor = meId;
+                    hornsFrom = Time.unscaledTime + 2f;
+                }
+                bool hornsOn = known && meId != 0 && Time.unscaledTime >= hornsFrom;
                 foreach (var player in gm.Players)
                 {
                     var board = PitBoard(session, player);
                     // a player new to the wall rises in, the rest stay put when the wall is rebuilt
-                    if (roomRowsShown.Add(player.NetworkObjectId)) BroadcastMotion.SlideIn(board, joined++, -40f);
+                    if (roomRowsShown.Add(player.NetworkObjectId))
+                    {
+                        BroadcastMotion.SlideIn(board, joined++, -40f);
+                        // someone walking in says hello with their own horn; not you, not a bot, not the whole room on arrival
+                        if (hornsOn && !honker && player != me && !player.IsBot) honker = player;
+                    }
                     if (player.IsReady && known && !readyShown.Contains(player.NetworkObjectId))
                     {
                         Flash(board, "pit-board--flash", 260);
@@ -361,6 +378,11 @@ namespace CarParty.UI
                 foreach (var player in gm.Players)
                     if (player.IsReady) readyShown.Add(player.NetworkObjectId);
                 if (newlyReady) SoundBank.PlayUi(SoundBank.UiReady, 0.55f);
+                if (honker)
+                {
+                    var car = honker.Car;
+                    SoundBank.PlayUi(SoundBank.HornOf(honker.Horn, car ? car.BodyBounds.size.z : 4.5f), 0.45f);
+                }
                 int free = session.MaxPlayers - gm.Players.Count - NetworkPlayer.Spectators.Count;
                 if (free > 0) roomPlayers.Add(FreeBoard(session, free));
                 // spectators: in the room, never in a round

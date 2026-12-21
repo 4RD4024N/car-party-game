@@ -37,16 +37,12 @@ namespace CarParty.Cars
         CarController car;
         CarVisuals visuals;
         int rimVersion = -1;
-        Vector3 lastPosition;
-        float speed;
 
         void Awake()
         {
             car = GetComponent<CarController>();
             visuals = GetComponent<CarVisuals>();
         }
-
-        void OnEnable() => lastPosition = transform.position;
 
         void OnDestroy() => Clear();
 
@@ -63,14 +59,6 @@ namespace CarParty.Cars
         void LateUpdate()
         {
             if (!car) return;
-            float dt = Time.deltaTime;
-            Vector3 position = transform.position;
-            if (dt > 0f)
-            {
-                float raw = Vector3.Distance(position, lastPosition) / dt;
-                speed = raw > 120f ? speed : Mathf.Lerp(speed, raw, 1f - Mathf.Exp(-dt / 0.08f));
-            }
-            lastPosition = position;
             if (!Bound()) Bind();
             if (visuals && visuals.RimVersion != rimVersion)
             {
@@ -81,8 +69,8 @@ namespace CarParty.Cars
             foreach (var d in discs)
             {
                 if (!d.gameObject) continue;
-                float tread = Mathf.Max(Mathf.Abs(d.wheel.rollingSpeed), d.wheel.grounded ? speed : 0f);
-                float spin = car.IsInWorld ? tread / d.radius : 0f;
+                // the wheel's own turn, as it is drawn: a handbraked or locked wheel loses its blur though the car flies on
+                float spin = car.IsInWorld ? Mathf.Abs(d.wheel.spinRate) : 0f;
                 float alpha = MaxAlpha * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(StartSpin, FullSpin, spin));
                 bool show = alpha > 0.01f;
                 if (d.gameObject.activeSelf != show) d.gameObject.SetActive(show);

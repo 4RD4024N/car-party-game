@@ -324,7 +324,7 @@ namespace CarParty.UI
             {
                 if (garageActive) GarageBackStep();
                 else ShowPage(Page.Title);
-            }, "btn-small"), "ui.back"));
+            }, "btn-small", "sound-back"), "ui.back"));
             pageTitle = Text("", "page-title");
             header.Add(pageTitle);
             mainMenu.Add(header);
@@ -507,7 +507,7 @@ namespace CarParty.UI
             var scroll = With(new ScrollView(ScrollViewMode.Vertical), "pause-settings");
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             settings.Add(scroll);
-            settings.Add(Loc.Bind(Btn("", () => ShowPauseSettings(false), "btn-small"), "ui.back"));
+            settings.Add(Loc.Bind(Btn("", () => ShowPauseSettings(false), "btn-small", "sound-back"), "ui.back"));
             pausePanel.Add(settings);
             pauseSettings = settings;
             pauseSettingsScroll = scroll;

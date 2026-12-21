@@ -228,7 +228,12 @@ namespace CarParty.Surfaces
                 s.rollSound = SurfaceRollSound.Concrete;
                 s.rollVolume = 0.3f;
             });
-            var asphalt = Make("Asphalt", s => s.keywords = new[] { "asphalt", "tarmac" });
+            var asphalt = Make("Asphalt", s =>
+            {
+                s.keywords = new[] { "asphalt", "tarmac" };
+                s.rollSound = SurfaceRollSound.Road;
+                s.rollVolume = 0.35f;
+            });
 
             // the hard grounds below drive as asphalt (grip 1, no drag, no bumps): they change only sound, marks and dust
             var wood = Make("Wood", s =>

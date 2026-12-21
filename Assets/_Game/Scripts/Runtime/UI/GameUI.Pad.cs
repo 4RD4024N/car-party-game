@@ -265,6 +265,9 @@ namespace CarParty.UI
 
         void PadBack()
         {
+            if (padScope == pausePanel || padScope == roomPanel || padScope == quitPlate
+                || padScope == mainMenu && !(garageActive && GarageBusy) && (garageActive || page != Page.Title))
+                PlayBackSound();
             if (padScope == pausePanel)
             {
                 if (pauseSettingsOpen) ShowPauseSettings(false);

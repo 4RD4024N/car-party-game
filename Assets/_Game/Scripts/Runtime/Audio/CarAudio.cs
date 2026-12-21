@@ -26,6 +26,9 @@ namespace CarParty.Audio
         bool pretending;
         float pretendRevs, pretendShift;
         const float PretendDrop = 0.62f, PretendTop = 0.96f, PretendClimb = 0.075f, PretendShiftTime = 0.3f;
+        int lastGear = 1;
+        // reverse whine is full at this speed backwards (m/s), about the cars' top reverse speed
+        const float ReverseWhineFull = 10f;
         float volumeScale = 1f, volumeCheck, settingsScale = 1f;
         NetworkPlayer player;
 
@@ -84,6 +87,7 @@ namespace CarParty.Audio
             tires = new TireSoundMixer(transform);
             roll = new SurfaceRollMixer(transform);
             lastYaw = transform.eulerAngles.y;
+            awakeAt = Time.unscaledTime;
             car.TuningChanged += ApplyTuning;
             ApplyTuning();
         }
@@ -239,6 +243,15 @@ namespace CarParty.Audio
         {
             var tuning = car.Tuning;
             if (tuning == null) return;
+            // a new model on the lift or in the room's garage starts up and revs once; not the first look a car is built with
+            if (tuning != shownTuning)
+            {
+                // only where a car is picked: the menu's garage and the room; a mode handing out cars at a round's start stays quiet
+                var gm = GameManager.Instance;
+                bool picking = EnginesOff || gm && gm.State == GameState.Lobby;
+                if (shownTuning != null && picking && Time.unscaledTime - awakeAt > 1.5f && isActiveAndEnabled) StartShow(tuning);
+                shownTuning = tuning;
+            }
             engineLoudness = tuning.engineVolume;
             engine.SetVoice(tuning.engineSound, tuning.maxPitch / TypicalMaxPitch(tuning.engineSound), tuning.engineDepth, tuning.engineRecording);
             engine.Turbocharged = tuning.turbo && tuning.engineSound != EngineSound.Electric;
@@ -278,16 +291,21 @@ namespace CarParty.Audio
                 settingsScale = GameSettings.CarVolume * GameSettings.PlayerCarVolume(player ? player.SettingsKey : null);
             }
             volumeScale = settingsScale * DuckFactor;
+            bool showing = car.IsInWorld && UpdateShow(dt);
             if (!car.IsInWorld || EnginesOff)
             {
-                engine.Drive(0f, 0f, 0f);
-                engine.Boosting = false;
+                if (!showing)
+                {
+                    engine.Drive(0f, 0f, 0f);
+                    engine.Boosting = false;
+                    engine.Reverse = 0f;
+                }
                 tires.Silence();
                 roll.Silence();
                 return;
             }
 
-            UpdateEngine(dt);
+            if (!showing) UpdateEngine(dt);
 
             UpdateTires(dt);
         }
@@ -301,6 +319,7 @@ namespace CarParty.Audio
                 load = Mathf.MoveTowards(load, heldLoad, dt * 6f);
                 engine.Limiter = false;
                 engine.Boosting = false;
+                engine.Reverse = 0f;
                 engine.Drive(heldRevs, load, engineVolume * engineLoudness * EngineLevel * volumeScale * mix);
                 return;
             }
@@ -325,6 +344,7 @@ namespace CarParty.Audio
                     pretending = true;
                     pretendRevs = revs;
                     pretendShift = PretendShiftTime;
+                    engine.Shift(0.8f);
                 }
                 if (pretendShift > 0f)
                 {
@@ -336,7 +356,11 @@ namespace CarParty.Audio
                 {
                     pretendRevs += dt * PretendClimb;
                     drive = 1f;
-                    if (pretendRevs >= PretendTop) pretendShift = PretendShiftTime;
+                    if (pretendRevs >= PretendTop)
+                    {
+                        pretendShift = PretendShiftTime;
+                        engine.Shift(0.8f);
+                    }
                 }
                 revs = pretendRevs;
             }
@@ -347,6 +371,12 @@ namespace CarParty.Audio
                 if (Mathf.Abs(pretendRevs - Mathf.InverseLerp(SimEngine.Idle, 1f, car.EngineRpm)) < 0.01f) pretending = false;
             }
 
+            // an upshift on the gas knocks through the body; a lift, a downshift or a kick out of reverse doesn't
+            int gear = gearbox.Gear;
+            if (!electric && gear > lastGear && lastGear >= 1 && pull > 0.3f) engine.Shift(0.5f + 0.5f * pull);
+            lastGear = gear;
+            engine.Reverse = !electric && gear == -1 ? Mathf.Clamp01(-speed / ReverseWhineFull) : 0f;
+
             load = Mathf.MoveTowards(load, pull * drive, dt * 6f);
             // opt-in limiter stutter
             engine.Limiter = !electric && car.EngineLimiting && GameSettings.Limiter == LimiterSound.Limiter;
@@ -355,6 +385,54 @@ namespace CarParty.Audio
             // night hunt's Alt shuts the exhaust
             float muffle = car.IsMuffled ? MuffledEngine : 1f;
             engine.Drive(revs, load, engineVolume * engineLoudness * EngineLevel * volumeScale * muffle * mix);
+        }
+
+        // ---- start-up on a new model: starter, catch, settle, one blip; in the menu's garage the key goes off again ----
+        CarTuning shownTuning;
+        float awakeAt, showStart = -100f;
+        bool showFromCold;
+        // seconds into the show: the starter turns it over, it catches and flares, settles, one blip, idles, dies
+        const float ShowCatch = 0.55f, ShowSettle = 0.95f, ShowBlip = 1.35f, ShowBlipTop = 1.6f, ShowIdle = 2.25f, ShowOff = 3.1f, ShowEnd = 3.5f;
+
+        void StartShow(CarTuning tuning)
+        {
+            bool electric = tuning.engineSound == EngineSound.Electric;
+            showFromCold = EnginesOff;
+            // a running engine (the room) or an electric one has nothing to crank: straight to the blip
+            showStart = Time.unscaledTime - (showFromCold && !electric ? 0f : ShowSettle);
+            if (showFromCold && !electric) SoundBank.PlayAt(SoundBank.EngineStarter, transform.position, 0.55f * volumeScale);
+        }
+
+        bool UpdateShow(float dt)
+        {
+            float t = Time.unscaledTime - showStart;
+            float end = showFromCold ? ShowEnd : ShowIdle;
+            if (t < 0f || t >= end) return false;
+            float revs = 0f, pull = 0f, level = 1f;
+            if (t < ShowCatch) level = 0f;
+            else if (t < ShowSettle)
+            {
+                // catches with a flare, a little over the idle
+                float u = (t - ShowCatch) / (ShowSettle - ShowCatch);
+                revs = 0.32f * Mathf.Sin(Mathf.Min(1f, u * 1.6f) * Mathf.PI * 0.5f) * (1f - Mathf.SmoothStep(0f, 1f, (u - 0.5f) * 2f));
+                pull = 0.5f * (1f - u);
+                level = Mathf.Clamp01((t - ShowCatch) / 0.05f);
+            }
+            else if (t < ShowBlip) revs = 0.02f;
+            else if (t < ShowBlipTop)
+            {
+                revs = 0.62f * Mathf.SmoothStep(0f, 1f, (t - ShowBlip) / (ShowBlipTop - ShowBlip));
+                pull = 1f;
+            }
+            else if (t < ShowIdle) revs = 0.62f * Mathf.Exp(-(t - ShowBlipTop) / 0.18f);
+            else if (t >= ShowOff) level = 1f - Mathf.Clamp01((t - ShowOff) / (ShowEnd - ShowOff));
+            float mix = EngineMix(dt);
+            load = Mathf.MoveTowards(load, pull, dt * 10f);
+            engine.Limiter = false;
+            engine.Boosting = false;
+            engine.Reverse = 0f;
+            engine.Drive(revs, load, engineVolume * engineLoudness * EngineLevel * volumeScale * mix * level);
+            return true;
         }
 
         void UpdateTires(float dt)

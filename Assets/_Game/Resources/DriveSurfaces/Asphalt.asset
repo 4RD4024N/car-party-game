@@ -32,9 +32,9 @@ MonoBehaviour:
   skidWidth: 1
   rollingMarks: 0
   tireSqueal: 1
-  rollSound: 0
+  rollSound: 12
   rollClip: {fileID: 0}
-  rollVolume: 0
+  rollVolume: 0.35
   slideVolume: 0
   landingSound: 3
   vibration: 0

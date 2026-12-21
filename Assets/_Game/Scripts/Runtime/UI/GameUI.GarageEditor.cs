@@ -182,7 +182,7 @@ namespace CarParty.UI
             editorCustomTab = Loc.Bind(Btn("", ShowEditorPins, "tab", "editor-custom-tab"), "editor.customization");
             editorCustomTab.RegisterCallback<PointerEnterEvent>(_ => FocusEditorWhole(1));
             editorTabs.Add(editorCustomTab);
-            editorBackTab = Btn("◀", () => EditorBack(), "tab", "editor-back-tab");
+            editorBackTab = Btn("◀", () => EditorBack(), "tab", "editor-back-tab", "sound-back");
             editorTabs.Add(editorBackTab);
             // in each pin's own order (RIM STYLE ahead of RIM COLOUR); kept by part for RefreshEditor
             var partTabs = new Button[EditorParts.Length];

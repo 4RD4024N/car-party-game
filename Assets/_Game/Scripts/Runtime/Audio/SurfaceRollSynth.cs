@@ -49,6 +49,7 @@ namespace CarParty.Audio
                 case SurfaceRollSound.Sand: Sand(raw, Noise); break;
                 case SurfaceRollSound.Snow: Snow(raw, Noise, random); break;
                 case SurfaceRollSound.Ice: Ice(raw, Noise, random); break;
+                case SurfaceRollSound.Road: Road(raw, Noise, random); break;
                 case SurfaceRollSound.Rumble:
                 case SurfaceRollSound.Wood:
                 case SurfaceRollSound.Metal:
@@ -279,6 +280,25 @@ namespace CarParty.Audio
                 s[i] = lp * 0.5f * swell[i];
             }
             Resonant(s, noise, 1900f, 0.01f, 0.03f, swell);
+        }
+
+        // asphalt: a dark roar (mostly 90-600 Hz) that breathes as the load moves, a faint tread hum in it and fine grit on top;
+        // nothing above ~1.5 kHz, or it reads as wind or rain
+        static void Road(float[] s, System.Func<float> noise, System.Random random)
+        {
+            var swell = Wander(s.Length, random, 0.12f, 0.12f);
+            float lp1 = 0f, lp2 = 0f, hp = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                lp1 += (noise() - lp1) * 0.13f;
+                lp2 += (lp1 - lp2) * 0.13f;
+                // off the rumble under ~80 Hz: the engine owns the bottom
+                hp += (lp2 - hp) * 0.023f;
+                s[i] = (lp2 - hp) * 2.2f * swell[i];
+            }
+            Resonant(s, noise, 520f, 0.06f, 0.035f, swell);
+            Resonant(s, noise, 1040f, 0.08f, 0.012f, swell);
+            Grains(s, noise, random, 140, 0.001f, 0.003f, 0.03f, 0.09f, 0.35f);
         }
 
         // band of noise ringing at a frequency (two-pole resonator), added at an rms level

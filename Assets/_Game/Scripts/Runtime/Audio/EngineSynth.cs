@@ -129,6 +129,24 @@ namespace CarParty.Audio
         public float Doppler { get; set; } = 1f;
         float wind, doppler = 1f, windLow, windBand, gust, gustTarget, gustTimer;
 
+        /// <summary>Backing up: 0 still .. 1 at top reverse speed. Reverse is straight-cut, its gears whine with the speed.</summary>
+        public float Reverse { get; set; }
+        float reverse, reverseDrift;
+        double reversePhase;
+
+        // a shift: the main thread raises the count, the audio thread plays one thunk per new count
+        volatile int shiftCount;
+        int shiftsHeard;
+        float shiftStrength, shiftAmp, shiftAge = 1f, shiftLow;
+        double shiftPhase;
+
+        /// <summary>A gear goes in (0..1, how hard): a short low thunk through the body, no crack or pop</summary>
+        public void Shift(float strength)
+        {
+            shiftStrength = Mathf.Clamp01(Finite(strength, 0f));
+            shiftCount++;
+        }
+
         void Awake()
         {
             sampleRate = AudioSettings.outputSampleRate;
@@ -171,6 +189,9 @@ namespace CarParty.Audio
             wander = flutter = mechLow = mechBand = whirrLow = whirrSlow = 0f;
             boxLow = boxBand = honkLow = honkBand = 0f;
             presenceLow = bodyLowRec = bodyBandRec = roomLow = windLow = windBand = gust = 0f;
+            reverse = reverseDrift = shiftAmp = shiftLow = 0f;
+            shiftAge = 1f;
+            reversePhase = shiftPhase = 0.0;
             firePhase = crankPhase = motorPhase = inverterPhase = limiterPhase = turboPhase = cyclePhase = 0.0;
             System.Array.Clear(pipe, 0, pipe.Length);
             System.Array.Clear(room, 0, room.Length);
@@ -278,6 +299,18 @@ namespace CarParty.Audio
             float gainStep = (targetGain - gain) / frames;
             float windStep = (Mathf.Clamp01(Finite(Wind, 0f)) - wind) / frames;
             float dopplerStep = (Mathf.Clamp(Finite(Doppler, 1f), 0.7f, 1.4f) - doppler) / frames;
+            float reverseStep = (Mathf.Clamp01(Finite(Reverse, 0f)) - reverse) / frames;
+            int shifts = shiftCount;
+            if (shifts != shiftsHeard)
+            {
+                shiftsHeard = shifts;
+                if (!v.electric)
+                {
+                    shiftAmp = shiftStrength;
+                    shiftAge = 0f;
+                    shiftPhase = 0.0;
+                }
+            }
             float dt = 1f / sampleRate;
             // off the road under the car, then off whatever is near: three quiet, duller copies a few milliseconds late
             roomTap1 = Mathf.Clamp((int)(0.0061f * sampleRate), 1, room.Length - 1);
@@ -296,8 +329,10 @@ namespace CarParty.Audio
                 gain += gainStep;
                 wind += windStep;
                 doppler += dopplerStep;
+                reverse += reverseStep;
                 float s = (v.electric ? Motor(v, dt) : Combustion(v, rec, limiter, dt)) * synthMix;
                 if (rec != null) s += Recorded(rec) * RecordingMix;
+                if (!v.electric) s += Gears(dt);
                 s += Turbo(v, boosting, dt);
                 s += Rush(dt);
                 roomLow += (s - roomLow) * roomA;
@@ -536,6 +571,37 @@ namespace CarParty.Audio
                 blowLow += (n - blowLow) * 0.25f;
                 sound += (n - blowLow) * blowOff * 0.3f;
                 blowOff *= Mathf.Exp(-dt / 0.12f);
+            }
+            return sound;
+        }
+
+        // the gearbox: reverse's whine, and a thunk when a gear goes in
+        float Gears(float dt)
+        {
+            float sound = 0f;
+            if (reverse > 0.002f)
+            {
+                // the whine wavers a little and leans on the load, a steady pure tone sounds like a test signal
+                reverseDrift += (Noise() - reverseDrift) * 0.002f;
+                float hz = (260f + 820f * reverse) * (1f + 0.25f * reverseDrift) * doppler;
+                reversePhase += hz * dt;
+                if (reversePhase >= 1.0) reversePhase -= 1.0;
+                float w = (float)(reversePhase * 2.0 * Mathf.PI);
+                float whine = Mathf.Sin(w) + 0.3f * Mathf.Sin(2f * w + 0.6f) + 0.08f * Mathf.Sin(3f * w + 1.7f);
+                float rising = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.25f, reverse));
+                sound += whine * 0.055f * rising * (0.45f + 0.55f * load);
+            }
+            if (shiftAmp > 0.001f)
+            {
+                // a low body knock that falls in pitch, and a dull click of the dogs meeting on top
+                shiftAge += dt;
+                shiftPhase += (62f + 40f * Mathf.Exp(-shiftAge / 0.015f)) * dt;
+                float knock = Mathf.Sin((float)(shiftPhase * 2.0 * Mathf.PI)) * Mathf.Exp(-shiftAge / 0.035f)
+                              * (1f - Mathf.Exp(-shiftAge / 0.002f));
+                shiftLow += (Noise() - shiftLow) * 0.08f;
+                float click = shiftLow * Mathf.Exp(-shiftAge / 0.006f);
+                sound += (knock * 0.22f + click * 0.5f) * shiftAmp;
+                if (shiftAge > 0.25f) shiftAmp = 0f;
             }
             return sound;
         }
