@@ -7,6 +7,7 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Çarpışmadan sonra gövde kare kare | Boyalı yüzlerde yüz başına ayrı UV; köşeler paylaşılmıyor, `RecalculateNormals` düz gölge veriyor | Boya UV'si tek nokta (0,0). `car_shots.py --dent` ile dene |
 | Önizlemede ekose desen | Aynı UV, boya gölgelendiricisinde hasar maskesi sanılıyor | Aynı çözüm |
 | Fren / sinyal yanınca üçgen üçgen | Yanan kabuk camdan farklı bölünmüş, cam deliyor | Kabuğu camla aynı ağdan üret (`glow()` + aynı `NET`) |
+| Kabuk camla aynı ağdan ama yalnız Unity'de yırtık yırtık (Blender'da temiz) | Basamaklı ya da kıvrık lambanın dörtgenleri düz değil; içe aktarıcı kabuğu ve altındaki yüzeyi farklı köşegenden bölüyor | İkisini de üreticide üçgene böl (gen_saloon_80s.py `cut_quads`), payı 4,5 mm yap |
 | Modelde var, yanmayan lamba | `LampRig`'de karşılığı yok | Kabuk ekle; yan sinyal `TurnSide_L/R`, ön sinyale katma |
 | Cam köşesi eksik, direk kenarında camsız üçgen | Cam sabit aralıklı dik şeritlerle bölünmüş; şerit eğik kenarı kestirmeden geçiyor | `ladder(..., exact=True)`: dış çizginin her noktasında şerit biter (`skin.window` açık gelir) |
 | Alev ya da duman borunun yanından, eski yerden çıkıyor | Parçada `ExhaustMouth` işareti yok ya da eksik | `cp.exhaust_mouth` / `pipes()`; `--mouths` ile bak |
@@ -41,6 +42,7 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Topoloji karışık, yansıma dalgalı | Bitmiş modele sonradan derz / yama | Izgarayı baştan o çizgiyle kur |
 | Tampon gerçeğine benzemiyor, kutu gibi duruyor | Resim okunmadan stok derz sınır kabul edilmiş; parçanın nerede bittiğine ve kesitine bakılmamış | modifiye.md "resmi oku" listesini yaz; gerçeği tekere uzanıyorsa `aero()` + `over_wing()` |
 | Arka tamponun altı diş diş | Resimde olmadığı hâlde egzoz için alt kenardan çentik kesilmiş | Resimdeki gibi yap; alt kenar düzse egzoza yuvarlak köşeli pencere aç |
+| Ağzın çerçevesi görünmüyor, ucundan arka plan ya da boya sızıyor | `Seat.ring` halkaları ters sırada: yüzler arkaya bakıyor | Halkalar dıştan içe, önden derine sıralanır: dış kenarın arkası, dış kenar, iç kenar, dip (gen_porsche_992_parts.py) |
 | Kopunca iç parçalar havada | Demir ve radyatör gövdeye bağlı değil | Şasi ucu, braket, travers ekle |
 | Kaput küçük görünüyor | Far üstündeki bant gövdede kalmış | Kaput ızgara ve farın üstüne kadar iner, yan derz farın üst kenarına tek çizgide gider |
 

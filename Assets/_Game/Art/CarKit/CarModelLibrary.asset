@@ -1353,6 +1353,42 @@ MonoBehaviour:
     paintMaterial: CarPaint
     ledLamps: 1
     parts:
+    - id: bumper_front-circuit
+      slot: 0
+      model: {fileID: 919132149155446097, guid: 2caf976968f7b4eddae30e25ea4387e2, type: 3}
+      without: 01000000i
+    - id: lip-sport
+      slot: 1
+      model: {fileID: 919132149155446097, guid: 0e3d1355a86ea45b5928f0e9bdd0066a, type: 3}
+      without: 
+    - id: bonnet-vented
+      slot: 2
+      model: {fileID: 919132149155446097, guid: a2c92f8d115c1401d8f3ece0b981617a, type: 3}
+      without: 
+    - id: skirts-circuit
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 61cff79ac7cd84c84aebe3bd5ef491aa, type: 3}
+      without: 
+    - id: skirts-sport
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 5fa209d3109a84b099f1bcddee0073cc, type: 3}
+      without: 
+    - id: fenders-circuit
+      slot: 6
+      model: {fileID: 919132149155446097, guid: 20dc70ddfee534178939ce22c43fdc3d, type: 3}
+      without: 
+    - id: spoiler-circuit
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 1a991702b6553432f9eeab7310601163, type: 3}
+      without: 
+    - id: spoiler-ducktail
+      slot: 8
+      model: {fileID: 919132149155446097, guid: d5b03dbfc7df04358a179c468b0bce05, type: 3}
+      without: 
+    - id: bumper_rear-circuit
+      slot: 9
+      model: {fileID: 919132149155446097, guid: 501016ca0337541d7819239a57306fdf, type: 3}
+      without: 0b000000i
     - id: exhaust-quad
       slot: 11
       model: {fileID: 919132149155446097, guid: 2f48713ec12734ee2b481c9bd18dd55d, type: 3}
@@ -1425,7 +1461,59 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: bumper_front-circuit
+      slot: 0
+      model: {fileID: 919132149155446097, guid: a44d10fd4c83a44ffa367f8532f73c9c, type: 3}
+      without: 0300000001000000i
+    - id: bumper_front-painted
+      slot: 0
+      model: {fileID: 919132149155446097, guid: ef778b3fce31f4499a46a0071721a3cf, type: 3}
+      without: 
+    - id: lip-sport
+      slot: 1
+      model: {fileID: 919132149155446097, guid: 86f9edf69ef3d42c583e967d4d183d51, type: 3}
+      without: 
+    - id: bonnet-vented
+      slot: 2
+      model: {fileID: 919132149155446097, guid: 540f1253ae115423c98996c67b3b8a30, type: 3}
+      without: 
+    - id: grille-dark
+      slot: 3
+      model: {fileID: 919132149155446097, guid: c5b516ab50bb64f5dbdb5f6dd74dcf57, type: 3}
+      without: 
+    - id: skirts-circuit
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 6189376e8136548b8bf384788bedc3f0, type: 3}
+      without: 
+    - id: skirts-sport
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 1011a58103f3f43808e83c48d884c3f5, type: 3}
+      without: 
+    - id: fenders-circuit
+      slot: 6
+      model: {fileID: 919132149155446097, guid: 77e91390039ce435f9c1034addbec7a3, type: 3}
+      without: 
+    - id: spoiler-circuit
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 484d63198c9e14dd3ab49b5ba26b2023, type: 3}
+      without: 
+    - id: spoiler-none
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 2ac004a1d7a4b4074b8243ccd308e2ae, type: 3}
+      without: 
+    - id: bumper_rear-circuit
+      slot: 9
+      model: {fileID: 919132149155446097, guid: e5197f1e2c35c4feaac8c8a13d9f898f, type: 3}
+      without: 0b000000i
+    - id: bumper_rear-painted
+      slot: 9
+      model: {fileID: 919132149155446097, guid: c08f5c2f97e794a34b08383e10c73f5f, type: 3}
+      without: 
+    - id: exhaust-cannon
+      slot: 11
+      model: {fileID: 919132149155446097, guid: e8bcb0a41751c42e0a71991c4143943c, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: 0.036495924}
     hullSize: {x: 1.804858, y: 0.7, z: 4.0021915}
@@ -1509,6 +1597,143 @@ MonoBehaviour:
     - {x: 0.7474999, y: 0.45, z: -1.2700001}
     wheelRadius: 0.317
     hoodCamera: {x: 0, y: 1.04, z: 1.15}
+    hullOutline: []
+  - displayName: Beyzade
+    model: {fileID: 919132149155446097, guid: d8a4ae69ee2b34b23b6147cce7adbe7b, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: -0.000000010578155, y: -0.151, z: -0.12099999}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Arkadan iti\u015Fli, dengeli seksenler sedan\u0131; b\xFCy\xFCk karde\u015Finden hafif ve \xE7evik, gazla kuyru\u011Fu usulca a\xE7ar."
+      massScale: 1
+      powerScale: 1.33
+      launchScale: 1
+      launchPull: 0.7
+      gripScale: 1.01
+      driveGrip: 1.17
+      steerScale: 1.04
+      suspensionScale: 1
+      centerOfMassOffset: -0.01
+      frontDriveShare: 0
+      topSpeedScale: 1.04
+      dragScale: 1.45
+      boostScale: 0.85
+      handbrakeScale: 1.15
+      downforceScale: 0.95
+      antiRollScale: 1
+      wheelspin: 1.9
+      turnHelp: 0.95
+      turnRate: 1.03
+      steerQuickness: 1
+      throttleSlide: 1.6
+      rearTyres: 1.05
+      throttleSoftness: 0.2
+      bodyRollPerG: 2.7
+      bodyPitchPerG: 1.4
+      freeBodyLean: 0
+      gearCount: 5
+      shiftTime: 0.34
+      zeroToHundred: 0
+      topSpeedKmh: 0
+      skidpadKmh: 0
+      engineSound: 1
+      turbo: 0
+      turboVoice: 0
+      idlePitch: 0.75
+      maxPitch: 2.2
+      engineVolume: 1
+      engineDepth: 1
+      engineRecording: mercedes-w124
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 0
+    parts:
+    - id: bumper_front-circuit
+      slot: 0
+      model: {fileID: 919132149155446097, guid: a5e26a5aeef474ef78192b05e7ccdee4, type: 3}
+      without: 01000000i
+    - id: bumper_front-painted
+      slot: 0
+      model: {fileID: 919132149155446097, guid: 45aaee7182381498aa6714ce9172b1d6, type: 3}
+      without: 
+    - id: bumper_front-sport
+      slot: 0
+      model: {fileID: 919132149155446097, guid: 1afe8ad527e624a3eb7113019ac06e4e, type: 3}
+      without: 01000000i
+    - id: lip-sport
+      slot: 1
+      model: {fileID: 919132149155446097, guid: bfe6337cc0c4e484a8efef61ec4d4af4, type: 3}
+      without: 
+    - id: bonnet-vented
+      slot: 2
+      model: {fileID: 919132149155446097, guid: 9ff19183a392f40dc8b05f0a677ca723, type: 3}
+      without: 
+    - id: grille-dark
+      slot: 3
+      model: {fileID: 919132149155446097, guid: ca15a963065b541e7ab571ef3c700368, type: 3}
+      without: 
+    - id: skirts-circuit
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 723dc83dccc4e4cb8a9a71a7d14e94b1, type: 3}
+      without: 
+    - id: skirts-sport
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 673709c7a047e4aed94654849c6a47c9, type: 3}
+      without: 
+    - id: fenders-circuit
+      slot: 6
+      model: {fileID: 919132149155446097, guid: 5a52ad417f4884d62aac109964c4a24a, type: 3}
+      without: 
+    - id: spoiler-circuit
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 80de8f616da0a45be99e9a626c0b7ed0, type: 3}
+      without: 
+    - id: spoiler-lip
+      slot: 8
+      model: {fileID: 919132149155446097, guid: d7d72b60d637a42a38395d5786554fdb, type: 3}
+      without: 
+    - id: bumper_rear-circuit
+      slot: 9
+      model: {fileID: 919132149155446097, guid: 5dbc6e035b9b84b109e1ec2980e51b8b, type: 3}
+      without: 
+    - id: bumper_rear-painted
+      slot: 9
+      model: {fileID: 919132149155446097, guid: 5ce77b7cb3b944a089efe43a06bf15a8, type: 3}
+      without: 
+    - id: bumper_rear-sport
+      slot: 9
+      model: {fileID: 919132149155446097, guid: 1e22e890b71bf406ebc504e2a2f33109, type: 3}
+      without: 
+    - id: exhaust-cannon
+      slot: 11
+      model: {fileID: 919132149155446097, guid: 3dc228107110040c2beeda9d428673f3, type: 3}
+      without: 
+    - id: exhaust-twin
+      slot: 11
+      model: {fileID: 919132149155446097, guid: 915ddd33db69b491fa5a38c2cf130d7e, type: 3}
+      without: 
+    - id: roof-visor
+      slot: 12
+      model: {fileID: 919132149155446097, guid: 3d3361a08121b4b599a401fbab7046e3, type: 3}
+      without: 
+    ownChassis: 1
+    hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.1170001}
+    hullSize: {x: 1.7154456, y: 0.7, z: 4.2280006}
+    wheelAnchors:
+    - {x: -0.71399987, y: 0.45, z: 1.3325002}
+    - {x: 0.7140001, y: 0.45, z: 1.3325}
+    - {x: -0.7075001, y: 0.45, z: -1.3325}
+    - {x: 0.70749986, y: 0.45, z: -1.3325002}
+    wheelRadius: 0.311
+    hoodCamera: {x: 0, y: 1, z: 1.13}
     hullOutline: []
   - displayName: Karayel
     model: {fileID: 919132149155446097, guid: 5b8c41308f692134e8673fe6ee7514b2, type: 3}

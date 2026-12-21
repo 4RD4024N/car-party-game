@@ -4,7 +4,9 @@ Hattın ikinci arabası: motoru arkada, ızgarasız, yuvarlak farlı, tavanı te
 
 - Dosyalar: `porsche_992_shell.py`, `gen_porsche_992.py`
 - Gerçek ölçü: 4519 x 1852 x 1298 mm, dingil arası 2450, iz 1589 / 1557. Oyundaki teker dördünde de 0,345 m (gerçeği 0,335 / 0,357)
-- Parçası: `exhaust-quad` (`gen_porsche_992_parts.py`); stok ağızlar iki adet, dört uçlu parçada dört
+- Parçaları: `gen_porsche_992_parts.py`; stok ağızlar iki adet, dört uçlu parçada dört. Pist ön tamponu yalnız ağzın içini (`body_panel_grille`) değiştirir ve
+  splitter ekler: sinyal çubuğu (`BARL`) yerinde kalmalı, yanan kabuğu stok arabadadır. Pist arka tamponu ortadan çift borusunu getirir. Kalçadaki hava girişi
+  kesik değil, gövdenin üstüne konmuş çerçevedir (gövde parçayla değişmez)
 - Sonuç: 49.120 üçgen, 10 malzeme, tek 1024 doku, 90 ayrı çizim
 - Eski yöntemle yapılmış `porsche-911` (1990 kasası) ayrı bir arabadır, ona dokunulmadı
 

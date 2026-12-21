@@ -41,6 +41,7 @@ namespace CarParty.EditorTools
             ("porsche-992", "992"),
             ("golf-mk5", "Mk5"),
             ("rally-sedan", "Poyraz"),
+            ("saloon-80s", "Beyzade"),
             ("s1-quattro", "Karayel"),
         };
 
@@ -345,6 +346,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Sport, turbo = true, turboVoice = TurboVoice.Rally, idlePitch = 0.75f, maxPitch = 2.2f, engineVolume = 1.05f,
                 engineRecording = "standard",
                 turnHelp = 1f, turnRate = 1.04f, steerQuickness = 1.1f, throttleSlide = 0.65f, throttleSoftness = 0.1f,
+            },
+            "saloon-80s" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Arkadan itişli, dengeli seksenler sedanı; büyük kardeşinden hafif ve çevik, gazla kuyruğu usulca açar.",
+                launchPull = 0.7f, driveGrip = 1.17f, dragScale = 1.45f,
+                massScale = 1f, powerScale = 1.33f, gripScale = 1.01f, steerScale = 1.04f,
+                suspensionScale = 1f, centerOfMassOffset = -0.01f, frontDriveShare = 0f, topSpeedScale = 1.04f,
+                boostScale = 0.85f, handbrakeScale = 1.15f, downforceScale = 0.95f, gearCount = 5, shiftTime = 0.34f,
+                antiRollScale = 1f, bodyRollPerG = 2.7f, bodyPitchPerG = 1.4f,
+                engineSound = EngineSound.Sport, idlePitch = 0.75f, maxPitch = 2.2f, engineVolume = 1f,
+                engineRecording = "mercedes-w124",
+                wheelspin = 1.9f, turnHelp = 0.95f, turnRate = 1.03f, steerQuickness = 1f, throttleSlide = 1.6f, throttleSoftness = 0.2f, rearTyres = 1.05f,
             },
             "s1-quattro" => new CarTuning
             {

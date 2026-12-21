@@ -26,3 +26,9 @@ Hattın ilk dört yan kapılı ve bagaj kapaklı arabası. Buradaki sayılar **b
 ## Bilerek farklı bırakılanlar
 Marka ve yazı yok; sis farı yerine kör kapak (tamponla birlikte kopan lamba kabuğu havada kalırdı); üçüncü fren lambası yok (spoyler garajda
 değişir); yan yüzdeki ince omuz çizgisi yok.
+
+## Modifiye parçaları (`gen_golf_mk5_parts.py`)
+- Pist takımı (`circuit`) markanın kendi geniş gösteri arabasından okundu: kalkan ızgara kalkar, yerine ince ızgara, boyalı bant ve tek geniş ağız gelir.
+  Tampon bu yüzden `body_panel_grille`'i de getirir ve `Without_grille` taşır.
+- Stok tamponlar zaten yuvadan yuvaya gider: `aero()` değil `Kit.lowered()`. Arka çamurluk bandı 121 derecede biter, sonrası tampondur.
+- Arka pist tamponu dört borusunu kendi getirir (`Without_exhaust`). Tam pist takımı 61.600 üçgen: hedefin 1.600 üstünde, bilerek.
