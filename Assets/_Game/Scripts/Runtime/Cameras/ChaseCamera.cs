@@ -40,6 +40,7 @@ namespace CarParty.Cameras
         float launchSpin, launchSpinVelocity;
         float launchPullback, launchPullbackVelocity, launchTugPhase, lastRawKick;
         bool launchActive;
+        float speedWiden, speedWidenVelocity, boostWiden, boostWidenVelocity;
         bool lookingBack;
         CursorLockMode savedLock;
         bool savedVisible;
@@ -48,6 +49,8 @@ namespace CarParty.Cameras
         Vector3 transitionFromOffset;
         Quaternion transitionFromRotation = Quaternion.identity;
         float transitionFromFov = 60f;
+        // the lens opens with the car's own speed (a slow car near its top feels as fast as a quick one) and kicks wider on boost
+        const float SpeedWidenDegrees = 10f, BoostWidenDegrees = 5f, MostWiden = 14f, WidestFov = 110f;
         float transitionProgress = 1f;
         CarCameraMode transitionFromMode = CarCameraMode.Follow;
         float savedNear = -1f;
@@ -119,7 +122,9 @@ namespace CarParty.Cameras
             {
                 float cameraTopSpeed = targetCar.TopSpeed * (targetCar.Sim != null ? 1.48f : 1f);
                 motion.Step(targetCar.Velocity, Quaternion.LookRotation(forward, cameraUp), targetCar.Throttle, targetCar.Handbrake, dt, cameraTopSpeed);
+                StepWiden(cameraTopSpeed, dt);
             }
+            else StepWiden(0f, dt);
             if (Mode == CarCameraMode.Overview)
             {
                 lens.fieldOfView = overviewFov;
@@ -156,8 +161,11 @@ namespace CarParty.Cameras
             launchPullback = Mathf.SmoothDamp(launchPullback, targetPullback, ref launchPullbackVelocity,
                 targetPullback > launchPullback ? .16f : .40f, Mathf.Infinity, dt);
             lastRawKick = rawLaunch.kick;
-            lens.fieldOfView = Mathf.Lerp(motion.RestFov, motion.Fov, 0.55f) + Mathf.Max(0f, launchPullback) * 1.2f
-                               + DrivingCameraMotion.PulseFov;
+            // inside the car the lens opens less: the dash fills the edges anyway; half as much with camera shake off
+            float widenScale = (Inside(Mode) ? 0.6f : 1f) * (0.5f + 0.5f * GraphicsOptions.Shake.Value);
+            float widen = Mathf.Min(MostWiden, speedWiden + boostWiden) * widenScale;
+            lens.fieldOfView = Mathf.Min(WidestFov, motion.RestFov + widen + Mathf.Max(0f, launchPullback) * 1.2f
+                               + DrivingCameraMotion.PulseFov);
 
             float feedbackScale = Mode == CarCameraMode.Cockpit ? .25f : Mode == CarCameraMode.Hood ? .35f : 1f;
             float shakeSetting = GraphicsOptions.Shake.Value;
@@ -526,6 +534,20 @@ namespace CarParty.Cameras
                 transform.LookAt(LastFocus, cameraUp);
             }
             if (TryGetComponent(out SharedCamera shared)) shared.Snap();
+        }
+
+        void StepWiden(float topSpeed, float dt)
+        {
+            float speedTarget = 0f, boostTarget = 0f;
+            if (targetCar && topSpeed > 1f && targetCar.IsInWorld)
+            {
+                float ratio = Mathf.InverseLerp(topSpeed * 0.15f, topSpeed * 0.95f, targetCar.ForwardSpeed);
+                speedTarget = Mathf.SmoothStep(0f, 1f, ratio) * SpeedWidenDegrees;
+                if (targetCar.IsBoosting && targetCar.ForwardSpeed > 3f) boostTarget = BoostWidenDegrees;
+            }
+            speedWiden = Mathf.SmoothDamp(speedWiden, speedTarget, ref speedWidenVelocity, 0.5f, Mathf.Infinity, dt);
+            // boost: opens in a snap, closes slowly
+            boostWiden = Mathf.SmoothDamp(boostWiden, boostTarget, ref boostWidenVelocity, boostTarget > boostWiden ? 0.12f : 0.6f, Mathf.Infinity, dt);
         }
 
         void StepCameraUp(float dt)
