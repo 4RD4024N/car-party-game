@@ -144,6 +144,9 @@ namespace CarParty.Audio
         // engines' default loudness, raised ~4 dB with the recordings
         const float EngineLevel = 0.95f;
         float mixTarget = 1f, mixLevel = 1f;
+        // eased 0..1 while your own car's nitro burns, and what it adds to the wind and to the engine's pitch
+        float boostFeel;
+        const float BoostWind = 0.45f, BoostPitch = 0.05f;
         bool focused;
         // the studio films it from afar: the loudest, but still passing by and fading as a car out there does
         bool filmed;
@@ -224,8 +227,11 @@ namespace CarParty.Audio
             float far = focused ? 0f : Mathf.InverseLerp(NearFilter, FarFilter, distance);
             // equal steps of pitch, not Hz
             distanceFilter.cutoffFrequency = 22000f * Mathf.Pow(FarCutoff / 22000f, far);
-            engine.Wind = focused ? Mathf.InverseLerp(WindFrom, WindFull, car.Velocity.magnitude) : 0f;
-            engine.Doppler = focused || !listener ? 1f : DopplerOf(listener.position);
+            // your own nitro: the air roars louder round the car and the engine is pushed a little higher
+            boostFeel = Mathf.MoveTowards(boostFeel, focused && car.IsBoosting && car.IsInWorld ? 1f : 0f, dt * (car.IsBoosting ? 5f : 2f));
+            float wind = focused ? Mathf.InverseLerp(WindFrom, WindFull, car.Velocity.magnitude) : 0f;
+            engine.Wind = Mathf.Min(1f, wind + BoostWind * boostFeel);
+            engine.Doppler = (focused || !listener ? 1f : DopplerOf(listener.position)) * (1f + BoostPitch * boostFeel);
             return mixLevel;
         }
 

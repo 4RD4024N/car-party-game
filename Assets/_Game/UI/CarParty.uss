@@ -1320,10 +1320,19 @@
     align-items: center;
 }
 
-/* the car from above, left of the speedometer, drawn by HudCarDamage */
+/* the nitro as a drink in a glass, just left of the dial, drawn by HudNitroGlass */
+.nitro-glass {
+    position: absolute;
+    left: -46px;
+    bottom: 6px;
+    width: 38px;
+    height: 150px;
+}
+
+/* the car from above, left of the nitro glass, drawn by HudCarDamage */
 .car-damage {
     position: absolute;
-    right: 250px;
+    right: 300px;
     bottom: 40px;
     width: 58px;
     height: 104px;
@@ -2401,6 +2410,87 @@
 .loading-cancel {
     margin-top: 20px;
     min-width: 180px;
+}
+
+/* the match load's scene (LoadingStage): fills what the text below leaves */
+.loading-stage {
+    flex-grow: 1;
+    align-self: stretch;
+    min-height: 260px;
+    margin-left: 4%;
+    margin-right: 4%;
+    margin-bottom: 14px;
+    border-radius: 18px;
+    overflow: hidden;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.loading-stage-canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* placed by translate from the stage's top-left; 180 wide, centred on its car */
+.loading-stage-name {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 180px;
+    font-size: var(--fs-small);
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 1.5px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.loading-stage-name--ready {
+    color: rgb(120, 235, 140);
+}
+
+.loading-stage-name--me {
+    font-size: var(--fs-body);
+}
+
+.loading-howto {
+    margin-top: 6px;
+    max-width: 1100px;
+    align-items: center;
+}
+
+.loading-howto Label {
+    font-size: var(--fs-body);
+    color: var(--text);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.loading-howto .glyph-row {
+    justify-content: center;
+}
+
+.loading-ready {
+    margin-top: 14px;
+    padding: 10px 28px;
+    border-radius: 26px;
+    background-color: rgba(255, 199, 44, 0.95);
+    color: rgb(20, 22, 40);
+    font-size: var(--fs-body);
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    -unity-text-align: middle-center;
+}
+
+.loading-ready--done {
+    background-color: rgba(70, 190, 100, 0.9);
+    color: rgb(255, 255, 255);
 }
 
 .muffle-row {

@@ -1,0 +1,112 @@
+using System.Collections.Generic;
+using System.Linq;
+using CarParty.Cars;
+using CarParty.Core;
+using CarParty.Localization;
+using CarParty.Players;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace CarParty.UI
+{
+    // the match loading screen: the mode's own little scene (cars move as their machines load), the full rules and keys,
+    // and ENTER to say "ready"; the round starts when everyone has, or ReadyWait after the last one loaded
+    public partial class GameUI
+    {
+        Loading.LoadingStage loadingStage;
+        GlyphText loadingHowTo, loadingModeKeys;
+        Label loadingReady;
+        readonly List<Loading.LoadingStage.Player> stagePlayers = new();
+        string howToShown, stageReadyShown;
+
+        void BuildLoadingStage(VisualElement panel, VisualElement after)
+        {
+            loadingStage = new Loading.LoadingStage();
+            panel.Insert(panel.IndexOf(after) + 1, loadingStage);
+            loadingHowTo = new GlyphText();
+            loadingHowTo.AddToClassList("loading-howto");
+            loadingModeKeys = new GlyphText();
+            loadingModeKeys.AddToClassList("loading-keys");
+            loadingReady = Text("", "loading-ready");
+            Show(loadingStage, false);
+            Show(loadingHowTo, false);
+            Show(loadingModeKeys, false);
+            Show(loadingReady, false);
+        }
+
+        // after loadingRule / loadingKeys / loadingTitle are in the panel
+        void PlaceLoadingStageText(VisualElement panel)
+        {
+            panel.Insert(panel.IndexOf(loadingRule) + 1, loadingHowTo);
+            panel.Insert(panel.IndexOf(loadingKeys) + 1, loadingModeKeys);
+            panel.Insert(panel.IndexOf(loadingTitle) + 1, loadingReady);
+        }
+
+        void RefreshLoadingStage(GameManager gm, bool shown)
+        {
+            Show(loadingStage, shown);
+            Show(loadingHowTo, shown);
+            Show(loadingReady, shown);
+            if (!shown)
+            {
+                Show(loadingModeKeys, false);
+                return;
+            }
+            var mode = gm.Mode;
+            int token = gm.MapToken;
+            string modeName = mode ? mode.GetType().Name : string.Empty;
+            var accent = mode ? ModeCard.LookOf(mode).color : new Color(1f, 0.78f, 0.17f);
+
+            stagePlayers.Clear();
+            var local = NetworkPlayer.Local;
+            foreach (var p in NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot))
+                stagePlayers.Add(new Loading.LoadingStage.Player
+                {
+                    name = p.DisplayName, color = p.Color, progress = p.LoadProgress(token),
+                    ready = gm.IsReadyToPlay(p), local = p == local,
+                });
+            loadingStage.Refresh(modeName, accent, token, stagePlayers);
+
+            // the whole rules, not just the goal: there is time to read them here
+            string howTo = mode ? mode.Instructions : string.Empty;
+            if (howToShown != howTo)
+            {
+                howToShown = howTo;
+                loadingHowTo.Template = howTo;
+            }
+            loadingModeKeys.Key = ModeIntro.KeysKey(mode);
+            Show(loadingModeKeys, !loadingModeKeys.IsEmpty);
+
+            bool meReady = local && gm.IsReadyToPlay(local);
+            if (!meReady && local && PressedReady()) gm.PressReadyToPlay();
+
+            int waiting = 0;
+            foreach (var p in stagePlayers) if (!p.ready) waiting++;
+            float left = gm.ReadyWaitRemaining;
+            string text;
+            if (!meReady) text = Loc.T("ui.loading.ready.press");
+            else if (waiting > 0) text = Loc.T("ui.loading.ready.waiting", ("a", waiting));
+            else text = Loc.T("ui.loading.ready.go");
+            if (left >= 0f && waiting > 0) text += "   ·   " + Loc.T("ui.loading.ready.auto", ("a", Mathf.CeilToInt(left)));
+            if (stageReadyShown != text)
+            {
+                stageReadyShown = text;
+                SetText(loadingReady, text);
+            }
+            loadingReady.EnableInClassList("loading-ready--done", meReady);
+            // a slow pulse while it waits for this player's key
+            loadingReady.style.scale = meReady ? new Scale(Vector2.one)
+                : new Scale(Vector2.one * (1f + 0.035f * Mathf.Sin(Time.unscaledTime * 4f)));
+        }
+
+        bool PressedReady()
+        {
+            if (!Application.isFocused || CarInput.Blocked || menuOpen) return false;
+            var keys = Keyboard.current;
+            if (keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame)) return true;
+            var pad = Gamepad.current;
+            return pad != null && pad.buttonSouth.wasPressedThisFrame;
+        }
+    }
+}

@@ -386,18 +386,25 @@ namespace CarParty.Core
             {
                 case GameState.Loading:
                     if (sceneSwap != null) break;
-                    if (Time.time - loadingSince > mapLoadTimeout) BeginRound(currentMode.Value);
-                    else if (EveryoneHasTheMap)
+                    if (EveryoneHasTheMap)
                     {
                         if (everyoneLoadedAt < 0f)
                         {
                             everyoneLoadedAt = Time.time;
                             // spawn and place every car behind the loading screen so everyone is already on the grid when 3-2-1 starts
                             StageRound(currentMode.Value);
+                            playReadyDeadline.Value = ServerNow + ReadyWait;
                         }
-                        if (Time.time - everyoneLoadedAt >= ShowLoadedFor) BeginRound(currentMode.Value);
+                        // then wait for everyone's ENTER (the rules read), or start without the last ones after a while
+                        float waited = Time.time - everyoneLoadedAt;
+                        if (waited >= ShowLoadedFor && (EveryoneReadyToPlay || waited >= ReadyWait)) BeginRound(currentMode.Value);
                     }
-                    else everyoneLoadedAt = -1f;
+                    else
+                    {
+                        if (everyoneLoadedAt >= 0f) playReadyDeadline.Value = -1.0;
+                        everyoneLoadedAt = -1f;
+                        if (Time.time - loadingSince > mapLoadTimeout) BeginRound(currentMode.Value);
+                    }
                     break;
 
                 case GameState.Lobby:
@@ -1029,6 +1036,7 @@ namespace CarParty.Core
                 p.SetInWorld(false);
             }
             mapReady.Clear();
+            ResetPlayReady();
             loadingSince = Time.time;
             everyoneLoadedAt = -1f;
             roundStaged = false;

@@ -189,6 +189,8 @@ namespace CarParty.UI
             var dial = With(new VisualElement(), "speedo-dial");
             gauge = new Hud.HudGauge();
             dial.Add(gauge);
+            nitroGlass = new Hud.HudNitroGlass();
+            speedo.Add(nitroGlass);
             dial.Add(speed);
             dial.Add(Loc.Bind(Text("", "hud-text", "speed-unit"), "unit.kmh.short"));
             speedo.Add(dial);
@@ -233,6 +235,8 @@ namespace CarParty.UI
             // map change: every car on a road, by load progress
             loadingRace = With(new LoadingRace(), "loading-race");
             loadingPanel.Add(loadingRace);
+            // match load: the mode's own scene in its place
+            BuildLoadingStage(loadingPanel, loadingRace);
             loadingPanel.Add(loadingMode);
             // for whoever misses the mode card
             loadingRule = Text("", "loading-rule");
@@ -241,6 +245,7 @@ namespace CarParty.UI
             loadingPanel.Add(loadingKeys);
             loadingPanel.Add(loadingTitle);
             loadingPanel.Add(loadingCancel);
+            PlaceLoadingStageText(loadingPanel);
             Show(loadingPanel, false);
             root.Add(loadingPanel);
         }
@@ -299,17 +304,22 @@ namespace CarParty.UI
                     shownSpeed = kmh;
                     SetText(speed, kmh.ToString());
                 }
-                float boost = NetworkPlayer.Local ? NetworkPlayer.Local.BoostNormalized : myCar.BoostNormalized;
+                // the car's own tank where this machine drives it (the network's copy comes in twenty steps, and the glass
+                // would fill in jumps)
+                float boost = myCar.SimulatedHere || !NetworkPlayer.Local ? myCar.BoostNormalized : NetworkPlayer.Local.BoostNormalized;
                 float wait = myCar.BoostEmptyFor;
                 // the dial runs a third past the car's own top speed: the nitro takes it into the red
-                gauge.Drive(Mathf.Abs(myCar.ForwardSpeed) / Mathf.Max(1f, myCar.TopSpeed * 1.3f), boost,
-                    myCar.IsBoosting && myCar.IsInWorld, wait > 0f && boost <= 0.001f);
-                speedo.EnableInClassList("speedo--boosting", myCar.IsBoosting && myCar.IsInWorld);
+                gauge.Drive(Mathf.Abs(myCar.ForwardSpeed) / Mathf.Max(1f, myCar.TopSpeed * 1.3f));
+                bool burning = myCar.IsBoosting && myCar.IsInWorld;
+                nitroGlass.Drive(boost, burning, wait > 0f && boost <= 0.001f);
+                speedo.EnableInClassList("speedo--boosting", burning);
+                var localVelocity = myCar.transform.InverseTransformDirection(myCar.Velocity);
+                nitroGlass.Feel(new Vector2(localVelocity.x, localVelocity.z));
                 if (boost < 0.95f) boostFlashArmed = true;
                 else if (boost >= 0.999f && boostFlashArmed)
                 {
                     boostFlashArmed = false;
-                    gauge.Flash();
+                    nitroGlass.Flash();
                     SoundBank.Play2D(SoundBank.UiBoostReady, 0.45f);
                 }
                 bool muffle = myCar.MuffleAllowed;
@@ -344,7 +354,9 @@ namespace CarParty.UI
                 loadingLogo.style.backgroundImage = icon ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
                 SetText(loadingMode, mode ? mode.DisplayName : string.Empty);
                 SetText(loadingRule, mode ? ModeIntro.Goal(mode) : string.Empty);
-                SetText(loadingTitle, Loc.T("ui.loading.map") + Dots[dot]);
+                var me = NetworkPlayer.Local;
+                bool mine = me && me.LoadProgress(gm.MapToken) >= 1f;
+                SetText(loadingTitle, mine ? string.Empty : Loc.T("ui.loading.map") + Dots[dot]);
             }
             else if (joining)
             {
@@ -362,13 +374,16 @@ namespace CarParty.UI
                 SetText(loadingTitle, Loc.T("ui.loading.room") + Dots[dot]);
             }
             Show(loadingMode, loading);
-            Show(loadingRule, loading && !string.IsNullOrEmpty(loadingRule.text));
+            // the match load shows the whole rules instead of the goal line
+            Show(loadingRule, false);
             Show(loadingKeys, loading);
+            Show(loadingTitle, !string.IsNullOrEmpty(loadingTitle.text));
             Show(loadingCancel, joining);
-            bool race = (loading || park) && gm;
+            bool race = park && gm;
             Show(loadingRace, race);
-            Show(loadingTrack, !race);
+            Show(loadingTrack, !race && !loading);
             if (race) RefreshLoadingRace(gm);
+            RefreshLoadingStage(gm, loading);
 
             bool zones = inMatch && !loading && state != GameState.MatchEnd;
             // the room's circuit: laps and the board, out of the way of the open panel
@@ -792,6 +807,9 @@ namespace CarParty.UI
             bool driving = car && car.IsInWorld && !(menuOpen && view is View.Main or View.Match);
             float top = driving ? car.TopSpeed * (car.Sim != null ? 1.48f : 1f) : 0f;
             CarParty.Fx.ScreenFeel.Drive(top > 1f ? Mathf.InverseLerp(top * 0.45f, top, Mathf.Abs(car.ForwardSpeed)) : 0f, boosting);
+            // and the sound thins a little while the nitro burns
+            // (felt from the press, not only once the car is fast)
+            CarParty.Audio.BoostHearing.Drive(driving && car.IsBoosting ? Mathf.Max(boosting, 0.6f) : 0f);
         }
 
         // shoves and nudges (sumo, derby) show nothing

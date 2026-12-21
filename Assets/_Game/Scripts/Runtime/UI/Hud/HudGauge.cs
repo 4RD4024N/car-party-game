@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>Speedometer dial drawn in code: speed arc, nitro tank arc outside it, white while burning.</summary>
+    /// <summary>Speedometer dial drawn in code: the speed arc, red past the line (the nitro is HudNitroGlass beside it).</summary>
     public sealed class HudGauge : VisualElement
     {
         // degrees, clockwise from the right: the dial opens downward
@@ -14,12 +14,8 @@ namespace CarParty.UI.Hud
         static readonly Color Track = new(1f, 1f, 1f, 0.13f);
         static readonly Color Reading = new(1f, 0.78f, 0.17f, 1f);
         static readonly Color Hot = new(1f, 0.33f, 0.27f, 1f);
-        static readonly Color Nitro = new(0.3f, 0.72f, 1f, 1f);
-        static readonly Color NitroOut = new(0.43f, 0.45f, 0.5f, 1f);
-        static readonly Color White = new(1f, 1f, 1f, 1f);
 
-        float speed, boost, shownSpeed, flashAt = -10f;
-        bool boosting, empty;
+        float speed, shownSpeed;
 
         public HudGauge()
         {
@@ -28,18 +24,13 @@ namespace CarParty.UI.Hud
             generateVisualContent += Draw;
         }
 
-        /// <summary>Per frame: speed 0..1, nitro tank 0..1, burning, ran dry.</summary>
-        public void Drive(float speed, float boost, bool boosting, bool empty)
+        /// <summary>Per frame: speed 0..1.</summary>
+        public void Drive(float speed)
         {
             this.speed = Mathf.Clamp01(speed);
-            this.boost = Mathf.Clamp01(boost);
-            this.boosting = boosting;
-            this.empty = empty;
             shownSpeed = Mathf.Lerp(shownSpeed, this.speed, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 14f));
             MarkDirtyRepaint();
         }
-
-        public void Flash() => flashAt = Time.unscaledTime;
 
         void Draw(MeshGenerationContext context)
         {
@@ -55,12 +46,6 @@ namespace CarParty.UI.Hud
             painter.Arc(middle, radius + 14f, new Angle(From - 8f, AngleUnit.Degree), new Angle(From + Sweep + 8f, AngleUnit.Degree));
             painter.ClosePath();
             painter.Fill();
-
-            float flash = Mathf.Clamp01(1f - (Time.unscaledTime - flashAt) / 0.35f);
-            float flicker = boosting ? 0.55f + 0.45f * Mathf.PerlinNoise(Time.unscaledTime * 22f, 0.3f) : 0f;
-            Color tank = Color.Lerp(empty ? NitroOut : Nitro, White, Mathf.Max(flash, flicker * 0.75f));
-            Arc(painter, middle, radius + 6f, 0f, 1f, 4f, Track);
-            if (boost > 0.004f) Arc(painter, middle, radius + 6f, 0f, boost, 4f + 3f * flash + (boosting ? 2f * flicker : 0f), tank);
 
             float shown = shownSpeed;
             Arc(painter, middle, radius - 6f, 0f, 1f, 10f, Track);

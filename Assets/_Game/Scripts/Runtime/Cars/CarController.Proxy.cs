@@ -26,6 +26,8 @@ namespace CarParty.Cars
         public bool Loose => loose;
         // its body moves by forces here: driven here, or a loose proxy
         bool Physical => simulate || loose;
+        /// <summary>This machine drives the car itself (its own tank, timers and body are the real ones, not a mirror).</summary>
+        public bool SimulatedHere => simulate;
 
         /// <summary>A proxy that is only placed (the stage's cars): it never turns into a real body.</summary>
         public bool OnRails { get; set; }
