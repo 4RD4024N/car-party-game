@@ -51,7 +51,11 @@ namespace CarParty.Dev
             if (keyboard.f5Key.wasPressedThisFrame) NetSim.Set(NetSim.LagMs, Next(LossSteps, NetSim.LossPercent));
             if (keyboard.f6Key.wasPressedThisFrame) CopyLinkReport();
             if (keyboard.f7Key.wasPressedThisFrame) CrashStats.Reset();
-            if (keyboard.f8Key.wasPressedThisFrame) NextLeadMode();
+            if (keyboard.f8Key.wasPressedThisFrame)
+            {
+                if (keyboard.shiftKey.isPressed) ProxyLead.OwnerTripEnabled = !ProxyLead.OwnerTripEnabled;
+                else NextLeadMode();
+            }
             if (keyboard.f10Key.wasPressedThisFrame)
             {
                 CarController.LooseProxies = !CarController.LooseProxies;
@@ -160,7 +164,7 @@ namespace CarParty.Dev
             }
 
             // other cars as shown here: how far their newest state is behind (view) and how long a shove sent from here takes to show (reply)
-            text.Append("\nCARS (shown here)\n");
+            text.Append("\nCARS (shown here)   trip: ").Append(ProxyLead.OwnerTripEnabled ? "both links" : "own link twice (old)").Append("   [Shift+F8 switch]\n");
             bool anyCar = false;
             foreach (var p in NetworkPlayer.All)
             {
@@ -169,7 +173,7 @@ namespace CarParty.Dev
                 if (!nt || !nt.IsSpawned) continue;
                 anyCar = true;
                 text.Append(Pad(p.IsBot ? p.DisplayName + " (bot)" : p.DisplayName, 16));
-                text.Append($"view {nt.ViewLag * 1000f,4:0} ms  reply {nt.ReplyLag * 1000f,4:0} ms\n");
+                text.Append($"ping {p.Ping,4}  trip {nt.OneWay * 1000f,4:0} ms  view {nt.ViewLag * 1000f,4:0} ms  reply {nt.ReplyLag * 1000f,4:0} ms\n");
             }
             if (!anyCar) text.Append("  none\n");
 

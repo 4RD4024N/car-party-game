@@ -12,14 +12,42 @@ namespace CarParty.UI.Hud
     {
         sealed class Slot
         {
-            public VisualElement Root, Box, Glow, Icon, Info, Use, Edge;
-            public Label Name, Count, Aim;
-            public HudArrowShape Arrow;
-            public GlyphText Key;
+            public VisualElement Root, Box, Glow, Icon, Info, Edge;
+            public Label Tag, Name, Count;
+            public UseRow Use, Back;
             public HudRing Ring;
             public HudIcon ShownIcon = (HudIcon)(-1);
             public Color ShownTint = new(-1f, 0f, 0f, 0f);
             public bool Used;
+        }
+
+        // a key and which way it fires
+        sealed class UseRow
+        {
+            public readonly VisualElement Root = Make(new VisualElement(), "hud-slot-use");
+            readonly GlyphText key = Make(new GlyphText(), "hud-text", "hud-slot-key");
+            readonly HudArrowShape arrow = Make(new HudArrowShape(), "hud-slot-arrow");
+            readonly Label word = NewLabel("hud-text", "hud-slot-aim");
+
+            public UseRow()
+            {
+                Root.Add(key);
+                Root.Add(arrow);
+                Root.Add(word);
+            }
+
+            public void Set(string action, int aim, bool lit)
+            {
+                bool keyed = !string.IsNullOrEmpty(action);
+                key.Template = keyed ? "{" + action + "}" : null;
+                Show(key, keyed);
+                Show(arrow, aim != 0);
+                Show(word, aim != 0);
+                if (aim != 0) HudFormat.Set(word, Loc.T(aim > 0 ? "hud.aim.forward" : "hud.aim.back"));
+                Root.EnableInClassList("hud-slot-use--back", aim < 0);
+                Root.EnableInClassList("hud-slot-use--lit", lit);
+                Show(Root, keyed || aim != 0);
+            }
         }
 
         static readonly Color Plain = new(1f, 0.78f, 0.17f, 1f);
@@ -37,6 +65,8 @@ namespace CarParty.UI.Hud
             int count = data?.Count ?? 0;
             Show(this, count > 0);
             while (slots.Count < count) slots.Add(Build());
+            // a swap changes two cards; only the one now in hand jumps
+            bool selectedPopped = false;
             for (int i = 0; i < slots.Count; i++)
             {
                 var slot = slots[i];
@@ -48,13 +78,14 @@ namespace CarParty.UI.Hud
                     continue;
                 }
                 var d = data[i];
-                var icon = d.Icon > HudIcon.None ? d.Icon : HudIcon.PowerUp;
+                var icon = d.Vacant ? HudIcon.None : d.Icon > HudIcon.None ? d.Icon : HudIcon.PowerUp;
                 if (slot.ShownIcon != icon || !slot.Used)
                 {
                     if (slot.ShownIcon > HudIcon.None) slot.Icon.RemoveFromClassList(IconClass(slot.ShownIcon));
                     slot.ShownIcon = icon;
-                    slot.Icon.AddToClassList(IconClass(icon));
-                    Pop(slot.Root);
+                    if (icon > HudIcon.None) slot.Icon.AddToClassList(IconClass(icon));
+                    if (!d.Vacant && !(selectedPopped && d.Kind == HudSlotKind.Spare)) Pop(slot.Root);
+                    selectedPopped |= d.Kind == HudSlotKind.Selected;
                 }
                 slot.Used = true;
                 var tint = d.Tint.a > 0f ? d.Tint : Plain;
@@ -70,23 +101,28 @@ namespace CarParty.UI.Hud
                 bool named = !string.IsNullOrEmpty(d.NameKey);
                 Set(slot.Name, named ? Loc.T(d.NameKey) : string.Empty);
                 Show(slot.Name, named);
-                bool keyed = !string.IsNullOrEmpty(d.Action);
-                slot.Key.Template = keyed ? "{" + d.Action + "}" : null;
-                Show(slot.Key, keyed);
-                bool aimed = d.Aim != 0;
-                Show(slot.Arrow, aimed);
-                Show(slot.Aim, aimed);
-                slot.Root.EnableInClassList("hud-slot--back", d.Aim < 0);
-                if (aimed) Set(slot.Aim, Loc.T(d.Aim > 0 ? "hud.aim.forward" : "hud.aim.back"));
-                Show(slot.Use, keyed || aimed);
-                Show(slot.Info, named || keyed);
+                slot.Use.Set(d.Action, d.Aim, d.Lit);
+                slot.Back.Set(d.BackAction, string.IsNullOrEmpty(d.BackAction) ? 0 : -1, d.BackLit);
+                string tag = d.Kind switch
+                {
+                    HudSlotKind.Selected => "hud.slot.selected",
+                    HudSlotKind.Spare => "hud.slot.spare",
+                    HudSlotKind.Effect => "hud.slot.effect",
+                    _ => null,
+                };
+                Show(slot.Tag, tag != null);
+                if (tag != null) Set(slot.Tag, Loc.T(tag));
+                Show(slot.Info, named || !string.IsNullOrEmpty(d.Action));
                 Set(slot.Count, d.Count >= 0 ? "×" + d.Count : string.Empty);
                 Show(slot.Count, d.Count >= 0);
                 slot.Ring.Value = d.Cooldown;
                 slot.Root.EnableInClassList("hud-slot--cooling", d.Cooldown > 0f);
                 slot.Root.EnableInClassList("hud-slot--lit", d.Lit && d.Cooldown <= 0f);
                 slot.Root.EnableInClassList("hud-slot--empty", d.Count == 0);
-                slot.Root.EnableInClassList("hud-slot--spare", d.Spare);
+                slot.Root.EnableInClassList("hud-slot--selected", d.Kind == HudSlotKind.Selected);
+                slot.Root.EnableInClassList("hud-slot--spare", d.Kind == HudSlotKind.Spare);
+                slot.Root.EnableInClassList("hud-slot--effect", d.Kind == HudSlotKind.Effect);
+                slot.Root.EnableInClassList("hud-slot--vacant", d.Vacant);
             }
         }
 
@@ -108,26 +144,24 @@ namespace CarParty.UI.Hud
                 Glow = Make(new VisualElement(), "hud-slot-glow"),
                 Icon = Make(new VisualElement(), "hud-slot-icon"),
                 Info = Make(new VisualElement(), "hud-slot-info"),
-                Use = Make(new VisualElement(), "hud-slot-use"),
+                Use = new UseRow(),
+                Back = new UseRow(),
                 Edge = Make(new VisualElement(), "hud-slot-edge"),
+                Tag = NewLabel("hud-slot-tag"),
                 Name = NewLabel("hud-text", "hud-slot-name"),
                 Count = NewLabel("hud-text", "hud-slot-count"),
-                Aim = NewLabel("hud-text", "hud-slot-aim"),
-                Arrow = Make(new HudArrowShape(), "hud-slot-arrow"),
-                Key = Make(new GlyphText(), "hud-text", "hud-slot-key"),
                 Ring = new HudRing(),
             };
-            Show(slot.Arrow, false);
-            Show(slot.Aim, false);
             slot.Box.Add(slot.Glow);
             slot.Box.Add(slot.Icon);
             slot.Box.Add(slot.Ring);
             slot.Box.Add(slot.Count);
-            slot.Use.Add(slot.Key);
-            slot.Use.Add(slot.Arrow);
-            slot.Use.Add(slot.Aim);
+            var uses = Make(new VisualElement(), "hud-slot-uses");
+            uses.Add(slot.Use.Root);
+            uses.Add(slot.Back.Root);
+            slot.Info.Add(slot.Tag);
             slot.Info.Add(slot.Name);
-            slot.Info.Add(slot.Use);
+            slot.Info.Add(uses);
             slot.Root.Add(slot.Box);
             slot.Root.Add(slot.Info);
             slot.Root.Add(slot.Edge);

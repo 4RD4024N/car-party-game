@@ -2860,6 +2860,50 @@
     -unity-text-outline-color: var(--navy);
 }
 
+/* this machine's link to the host is bad: first in the feed, on a plate so it reads over any map */
+.link-warning {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 12px;
+    margin-bottom: 8px;
+    border-radius: var(--radius);
+    background-color: var(--hud-plate);
+}
+
+.link-bars {
+    flex-direction: row;
+    align-items: flex-end;
+    height: 18px;
+    flex-shrink: 0;
+    margin-right: 10px;
+}
+
+.link-bar {
+    width: 5px;
+    margin-right: 2px;
+    background-color: var(--text);
+}
+
+.link-bar--1 { height: 6px; }
+.link-bar--2 { height: 12px; }
+.link-bar--3 { height: 18px; }
+
+.link-warning--bad .link-bar--1 { background-color: var(--red-text); }
+.link-warning--bad .link-bar--2,
+.link-warning--bad .link-bar--3 { background-color: var(--fill-strong); }
+
+.link-text {
+    flex-shrink: 1;
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+    color: var(--text);
+}
+
+.link-warning--bad .link-text {
+    color: var(--red-text);
+}
+
 .feed-line--in {
     translate: 80px 0;
     opacity: 0;
@@ -4780,7 +4824,7 @@
     color: var(--accent);
 }
 
-.hud-slot--back .hud-slot-arrow {
+.hud-slot-use--back .hud-slot-arrow {
     rotate: 180deg;
     color: var(--white-soft);
 }
@@ -4816,10 +4860,117 @@
     opacity: 0.45;
 }
 
-/* the one held in reserve */
-.hud-slot--spare {
-    scale: 0.84 0.84;
-    opacity: 0.85;
+/* a word over the name: which card the fire key uses, which one waits, which one is working */
+.hud-slot-tag {
+    font-size: var(--fs-caption);
+    letter-spacing: 1px;
+    margin: 0 0 2px 0;
+    padding: 0 8px;
+    border-radius: var(--radius);
+    white-space: nowrap;
+    color: var(--text-soft);
+    background-color: var(--fill);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+/* in hand: the only card with a full yellow frame; its size stays, so the spare beside it stands still */
+.hud-slot--selected,
+.hud-slot--selected.hud-slot--lit {
+    border-width: 3px;
+    border-color: var(--accent);
+    background-color: var(--plate);
+    scale: 1 1;
+}
+
+.hud-slot--selected.hud-slot--pop,
+.hud-slot--selected.hud-slot--lit.hud-slot--pop {
+    scale: 1.18 1.18;
+}
+
+.hud-slot--selected .hud-slot-info {
+    width: 200px;
+    height: 124px;
+}
+
+.hud-slot--selected .hud-slot-tag {
+    color: var(--ink);
+    background-color: var(--accent);
+}
+
+.hud-slot--selected .hud-slot-name {
+    color: rgb(255, 255, 255);
+}
+
+/* a car to hit that way: its own arrow and word light, not the card */
+.hud-slot--selected .hud-slot-arrow {
+    color: var(--muted);
+}
+
+.hud-slot--selected .hud-slot-use--lit .hud-slot-arrow {
+    color: var(--accent);
+}
+
+.hud-slot--selected .hud-slot-aim {
+    color: var(--muted);
+}
+
+.hud-slot--selected .hud-slot-use--lit .hud-slot-aim {
+    color: var(--accent-lit);
+}
+
+/* the one kept for later, and what works on the car now: small */
+.hud-slot--spare,
+.hud-slot--effect {
+    padding: 6px 6px 8px 6px;
+}
+
+.hud-slot--spare .hud-slot-box,
+.hud-slot--effect .hud-slot-box {
+    width: 52px;
+    height: 52px;
+}
+
+.hud-slot--spare .hud-slot-icon,
+.hud-slot--effect .hud-slot-icon {
+    left: 5px;
+    top: 5px;
+    right: 5px;
+    bottom: 5px;
+}
+
+.hud-slot--spare .hud-slot-info,
+.hud-slot--effect .hud-slot-info {
+    margin: 0 8px 0 10px;
+    min-width: 0;
+}
+
+.hud-slot--spare .hud-slot-info {
+    width: 134px;
+}
+
+.hud-slot--spare .hud-slot-name,
+.hud-slot--effect .hud-slot-name {
+    font-size: var(--fs-small);
+    color: var(--text-soft);
+}
+
+.hud-slot--spare .hud-slot-key .glyph {
+    width: 24px;
+    height: 24px;
+}
+
+.hud-slot--effect.hud-slot--cooling .hud-slot-icon {
+    opacity: 1;
+}
+
+.hud-slot--vacant {
+    opacity: 0.55;
+}
+
+.hud-slot--vacant .hud-slot-glow,
+.hud-slot--vacant .hud-slot-edge {
+    visibility: hidden;
 }
 
 .hud-popups {

@@ -1,5 +1,14 @@
 namespace CarParty.Modes.Hud
 {
+    /// <summary>What a card is beside others: the one the fire key uses, the one kept for later, or something working on the car now.</summary>
+    public enum HudSlotKind
+    {
+        Plain,
+        Selected,
+        Spare,
+        Effect,
+    }
+
     /// <summary>An item or ability: icon, the input action that uses it (an action id), how many are left and its cooldown</summary>
     public struct HudSlot
     {
@@ -16,8 +25,12 @@ namespace CarParty.Modes.Hud
         public int Aim;
         /// <summary>The item's own colour on its card; clear (the default): the HUD's yellow.</summary>
         public UnityEngine.Color Tint;
-        /// <summary>Held in reserve, not the one in hand: drawn smaller.</summary>
-        public bool Spare;
+        public HudSlotKind Kind;
+        /// <summary>A second key on the same card (fire backwards); null: none.</summary>
+        public string BackAction;
+        public bool BackLit;
+        /// <summary>A free place: outline and word, no icon.</summary>
+        public bool Vacant;
 
         public static HudSlot Make(HudIcon icon, string action, string nameKey = null) =>
             new() { Icon = icon, Action = action, NameKey = nameKey, Count = -1 };

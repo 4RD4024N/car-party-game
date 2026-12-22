@@ -713,6 +713,7 @@ namespace CarParty.UI
             roundShow.Refresh(gm, inMatch);
             votePanel.Refresh(gm, inMatch);
             feed.Tick();
+            feed.Link.Refresh(!loadingScreen && (view == View.Room || inMatch));
             centerEvents.Tick();
             if (HudDemo.Active) HudDemo.Tick(centerEvents, feed);
             popups.Tick();

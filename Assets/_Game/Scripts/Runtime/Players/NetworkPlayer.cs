@@ -1464,7 +1464,8 @@ namespace CarParty.Players
         {
             var network = NetworkManager;
             if (IsBot || !network || OwnerClientId == NetworkManager.ServerClientId || network.NetworkConfig?.NetworkTransport == null) return 0f;
-            try { return network.NetworkConfig.NetworkTransport.GetCurrentRtt(OwnerClientId); }
+            // under a millisecond (same house) is still a trip: 0 means there is none to know
+            try { return Mathf.Max(1f, network.NetworkConfig.NetworkTransport.GetCurrentRtt(OwnerClientId)); }
             catch (Exception) { return 0f; }
         }
 

@@ -33,6 +33,7 @@ namespace CarParty.Networking
             // crashes with a proxy use its owner's speed, not the shown movement (which also catches up on errors)
             if (car) car.ProxyPathVelocity = () => lead.LeadVelocity;
             if (car) car.ProxyYawRate = () => lead.LeadYawRate;
+            if (player) lead.OwnerRoundTrip = () => player.Ping / 1000f;
         }
 
         public float ViewLag => lead.ViewLag(this);

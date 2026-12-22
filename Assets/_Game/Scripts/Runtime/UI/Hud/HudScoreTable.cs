@@ -3,6 +3,7 @@ using System.Linq;
 using CarParty.Core;
 using CarParty.Localization;
 using CarParty.Modes.Hud;
+using CarParty.Networking;
 using CarParty.Players;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -96,13 +97,13 @@ namespace CarParty.UI.Hud
                 row.Add(Text(roundPlace > 0 ? roundPlace + "." : "—", "score-table-cell"));
                 int ping = PingOf(p);
                 var pingCell = Text(ping > 0 ? ping + " ms" : "—", "score-table-cell", "score-table-ping");
-                pingCell.EnableInClassList("score-table-ping--bad", ping > BadPing);
+                pingCell.EnableInClassList("score-table-ping--bad", ping > LinkHealth.BadPing);
                 row.Add(pingCell);
                 rows.Add(row);
             }
         }
 
-        const int PingStep = 10, BadPing = 150;
+        const int PingStep = 10;
 
         // the host and bots have no trip to the host: no number
         static int PingOf(NetworkPlayer p) => p.IsBot || p.IsHostPlayer ? 0 : p.Ping;

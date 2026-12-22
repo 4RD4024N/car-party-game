@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CarParty.Modes.Hud;
+using CarParty.UI.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -13,10 +14,14 @@ namespace CarParty.UI
 
         readonly List<(VisualElement line, float until)> lines = new();
 
+        /// <summary>Stays on top of the lines; they move down for it.</summary>
+        public readonly HudLinkWarning Link = new();
+
         public MatchFeed()
         {
             AddToClassList("match-feed");
             pickingMode = PickingMode.Ignore;
+            Add(Link);
         }
 
         public void Push(string lead, string rest, Color color)
@@ -35,7 +40,7 @@ namespace CarParty.UI
             var what = new Label(rest) { pickingMode = PickingMode.Ignore };
             what.AddToClassList("feed-text");
             line.Add(what);
-            Insert(0, line);
+            Insert(1, line);
             lines.Insert(0, (line, Time.unscaledTime + Seconds));
             line.schedule.Execute(() => line.RemoveFromClassList("feed-line--in")).ExecuteLater(30);
             while (lines.Count > MaxLines)
@@ -67,7 +72,7 @@ namespace CarParty.UI
                 line.Add(what);
             }
             if (e.To) line.Add(Name(e.To.DisplayName, e.To.Color));
-            Insert(0, line);
+            Insert(1, line);
             lines.Insert(0, (line, Time.unscaledTime + Seconds));
             line.schedule.Execute(() => line.RemoveFromClassList("feed-line--in")).ExecuteLater(30);
             while (lines.Count > MaxLines)

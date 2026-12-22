@@ -171,8 +171,14 @@ namespace CarParty.Modes
         /// <summary>How long a power-up just taken shows as a "?" in its slot before it turns over.</summary>
         const float RevealSeconds = 0.45f;
 
+        static readonly Color HudVacantTint = new(0.7f, 0.74f, 0.8f);
+
         WeaponType hudHeld, hudSpare;
         float hudHeldAt = -1f;
+        // taken into the hand, its name not shown yet (it turns over first)
+        bool hudHandNews;
+
+        static void ShowTaken(WeaponType type) => HudEvents.Raise(HudEvent.Popup(new HudText(Weapons.NameKey(type)), HudTone.Gain));
 
         // tower: the race's row plus a small icon on a car holding something
         public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
@@ -205,18 +211,23 @@ namespace CarParty.Modes
         /// <summary>The catch-up chip shows from this much help and goes below the second.</summary>
         const float HudHelpOn = 0.35f, HudHelpOff = 0.2f;
 
-        // zone F: power-up in hand, forward ({Fire}) and back ({FireBack}) for car-aimed ones, lit while a car is there to hit
+        // zone F: always the power-up in hand first (one card, both keys on it when it fires both ways, lit while a car is there
+        // to hit), then the spare place, then what protects the car now
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             base.FillHudSlots(local, into);
             if (!local || !local.IsInWorld) return;
             var type = Weapons.FromName(local.Badge);
             var second = Weapons.SpareFromName(local.Badge);
+            // a swap puts the old hand in the spare place: nothing was taken
+            bool swapped = type == hudSpare && second == hudHeld;
+            if (second != WeaponType.None && second != hudSpare && !swapped) ShowTaken(second);
             if (type != hudHeld)
             {
                 // only a power-up just taken turns over; one swapped in (Q) or from the spare is known
                 bool known = type == hudSpare && type != WeaponType.None;
-                if (type != WeaponType.None && !known) hudHeldAt = Time.time;
+                hudHandNews = type != WeaponType.None && !known;
+                if (hudHandNews) hudHeldAt = Time.time;
                 hudHeld = type;
             }
             hudSpare = second;
@@ -226,32 +237,37 @@ namespace CarParty.Modes
                 var icon = revealing ? HudIcon.PowerUp : Weapons.Icon(type);
                 string name = revealing ? "item.mystery" : Weapons.NameKey(type);
                 var tint = revealing ? default : Weapons.HudTint(type);
+                if (hudHandNews && !revealing)
+                {
+                    hudHandNews = false;
+                    ShowTaken(type);
+                }
                 var forward = HudSlot.Make(icon, "Fire", name);
+                forward.Kind = HudSlotKind.Selected;
                 forward.Tint = tint;
                 forward.Lit = !revealing && HasTarget(local, type, false);
-                bool bothWays = !revealing && Weapons.AimsBothWays(type);
-                if (bothWays) forward.Aim = 1;
-                into.Add(forward);
-                if (Weapons.AimsBothWays(type))
+                if (!revealing && Weapons.AimsBothWays(type))
                 {
-                    var back = HudSlot.Make(icon, "FireBack", name);
-                    back.Tint = tint;
-                    back.Lit = !revealing && HasTarget(local, type, true);
-                    if (bothWays) back.Aim = -1;
-                    into.Add(back);
+                    forward.Aim = 1;
+                    forward.BackAction = "FireBack";
+                    forward.BackLit = HasTarget(local, type, true);
                 }
-            }
-            if (second != WeaponType.None)
-            {
-                var swap = HudSlot.Make(Weapons.Icon(second), "SwapItem", Weapons.NameKey(second));
-                swap.Tint = Weapons.HudTint(second);
-                swap.Spare = true;
+                into.Add(forward);
+
+                // the place stays when empty: the card in hand does not move, and one more can be taken
+                bool vacant = second == WeaponType.None;
+                var swap = vacant ? HudSlot.Make(HudIcon.None, null, "hud.slot.vacant")
+                    : HudSlot.Make(Weapons.Icon(second), "SwapItem", Weapons.NameKey(second));
+                swap.Kind = HudSlotKind.Spare;
+                swap.Vacant = vacant;
+                swap.Tint = vacant ? HudVacantTint : Weapons.HudTint(second);
                 into.Add(swap);
             }
             if (!net) return;
             var guard = net.Protection(local.NetworkObjectId, out float left);
             if (guard == WeaponType.None) return;
             var ring = HudSlot.Make(Weapons.Icon(guard), null, Weapons.NameKey(guard));
+            ring.Kind = HudSlotKind.Effect;
             ring.Tint = Weapons.HudTint(guard);
             ring.Cooldown = left;
             into.Add(ring);

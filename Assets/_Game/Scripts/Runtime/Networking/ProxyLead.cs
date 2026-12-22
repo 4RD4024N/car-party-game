@@ -81,9 +81,14 @@ namespace CarParty.Networking
         public static bool CurveEnabled = true;
         /// <summary>Off: the owner's steering and brakes are not used to carry the proxy on (the network overlay's A/B switch).</summary>
         public static bool DriveEnabled = true;
+        /// <summary>Off: another client's link to the host is taken as like this one's, as before (the network overlay's A/B switch).</summary>
+        public static bool OwnerTripEnabled = true;
+
+        /// <summary>The owner's own round trip to the host in seconds, 0 or less when not known.</summary>
+        public Func<float> OwnerRoundTrip;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetSwitches() => CurveEnabled = DriveEnabled = true;
+        static void ResetSwitches() => CurveEnabled = DriveEnabled = OwnerTripEnabled = true;
 
         // the owner's controls as applied to its car (SetDrive): the yaw rate they ask for at the state's speed, and braking
         const float DriveEase = 0.12f;       // s for the yaw rate to reach the steering's
@@ -475,12 +480,17 @@ namespace CarParty.Networking
             return roundTrip;
         }
 
-        /// <summary>The trip between this machine and the owner's: half a round trip to or from the host; another client's object goes through the host (its link taken as like this one's, plus a tick waiting there).</summary>
+        /// <summary>The trip between this machine and the owner's: half a round trip to or from the host; another client's object goes through the host (half of each one's round trip, plus a tick waiting there).</summary>
         public float OneWayFromOwner(NetworkBehaviour owner)
         {
             float rtt = RoundTrip(owner);
-            return owner.IsServer || owner.IsOwnedByServer ? rtt * 0.5f : rtt + tickDelta;
+            if (owner.IsServer || owner.IsOwnedByServer) return rtt * 0.5f;
+            return ThroughHost(rtt, OwnerTripEnabled && OwnerRoundTrip != null ? OwnerRoundTrip() : 0f, tickDelta);
         }
+
+        /// <summary>Client to host to client. <paramref name="owners"/> not known (0 or less): taken as like <paramref name="mine"/>.</summary>
+        public static float ThroughHost(float mine, float owners, float tick) =>
+            (mine + (owners > 0f ? Mathf.Min(owners, 1f) : mine)) * 0.5f + tick;
 
         /// <summary>Seconds between the owner's newest state and now as extrapolated here (before any state: a guess from the trip and NGO's buffer).</summary>
         public float ViewLag(NetworkTransform transform)

@@ -139,10 +139,12 @@ namespace CarParty.Tests
             yield return new WaitForSeconds(0.6f);
             slots.Clear();
             mode.FillHudSlots(player, slots);
-            Assert.AreEqual(2, slots.Count, "forward and back");
+            Assert.AreEqual(2, slots.Count, "the one in hand and the free spare place");
+            Assert.AreEqual(HudSlotKind.Selected, slots[0].Kind);
+            Assert.IsTrue(slots[1].Vacant);
             Assert.AreEqual(HudIcon.Rocket, slots[0].Icon);
             Assert.AreEqual("Fire", slots[0].Action);
-            Assert.AreEqual("FireBack", slots[1].Action);
+            Assert.AreEqual("FireBack", slots[0].BackAction, "both ways on one card");
             Assert.IsTrue(Loc.Has(slots[0].NameKey), slots[0].NameKey);
 
             player.SetBadge(Weapons.Name(WeaponType.Mine));
@@ -152,8 +154,17 @@ namespace CarParty.Tests
             yield return new WaitForSeconds(0.6f);
             slots.Clear();
             mode.FillHudSlots(player, slots);
-            Assert.AreEqual(1, slots.Count, "a mine is dropped behind either way: one slot");
+            Assert.IsNull(slots[0].BackAction, "a mine is dropped behind either way: one key");
             Assert.AreEqual(HudIcon.Mine, slots[0].Icon);
+
+            player.SetBadge(Weapons.Badge(WeaponType.Mine, WeaponType.Shield));
+            yield return null;
+            slots.Clear();
+            mode.FillHudSlots(player, slots);
+            Assert.AreEqual(HudIcon.Mine, slots[0].Icon, "still the one in hand");
+            Assert.AreEqual(HudSlotKind.Spare, slots[1].Kind);
+            Assert.AreEqual(HudIcon.Shield, slots[1].Icon);
+            Assert.AreEqual("SwapItem", slots[1].Action);
 
             var ranks = new List<HudRankEntry>();
             mode.HudRanks(gm.Players, ranks);
