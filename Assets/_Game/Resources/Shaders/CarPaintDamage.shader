@@ -321,6 +321,11 @@ Shader "CarParty/Car Paint Damage"
                 hue = (hue + 0.03h) / (max(hue.r, max(hue.g, hue.b)) + 0.03h);
                 half3 rimColour = _MapRimColour.rgb * lerp(half3(1, 1, 1), hue, 0.5h * paint) * (0.6h + 0.4h * paint);
                 color.rgb += rim * rimColour * (0.5 + 0.5 * saturate(n.y + 0.6));
+                // seen flat along a panel the sky's sheen lies over the paint (a red bonnet went pink, a yellow roof white): it keeps
+                // its brightness and shape and takes the paint's hue; the sun's own glint stays white, so do white and grey paint
+                half veil = (half)smoothstep(0.35, 0.9, 1.0 - saturate(dot(n, view))) * paint * (1.0h - 0.6h * (half)_Pearl);
+                veil *= 1.0h - (half)smoothstep(1.0, 2.2, Luminance(color.rgb));
+                color.rgb *= lerp(half3(1, 1, 1), hue, 0.6h * veil);
                 color.rgb = MixFog(color.rgb, v.fog);
                 return half4(color.rgb, 1);
             }

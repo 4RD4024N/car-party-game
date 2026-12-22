@@ -1,9 +1,10 @@
 using CarParty.Cars;
+using CarParty.Core;
 using UnityEngine;
 
 namespace CarParty.Cameras
 {
-    /// <summary>Faint streaks of air rushing past the camera while the followed car is in another's tow (<see cref="CarController.Draft"/>). Added by ChaseCamera.</summary>
+    /// <summary>Faint streaks of air rushing past the camera while the followed car is in another's tow (<see cref="CarController.Draft"/>), burns nitro or nears its top speed. Added by ChaseCamera.</summary>
     [RequireComponent(typeof(ChaseCamera))]
     public class SlipstreamStreaks : MonoBehaviour
     {
@@ -12,12 +13,16 @@ namespace CarParty.Cameras
         const float MinSpeed = 38f, MaxSpeed = 55f; // m/s toward the camera
         const float MaxRate = 70f;                  // streaks a second, deep in the tow
         const float MaxAlpha = 0.22f;
+        // of the car's own top speed: where they begin and are full; at most this much of a deep tow, nitro a little more
+        const float FastFrom = 0.72f, FastFull = 0.98f, FastShare = 0.5f, NitroShare = 0.8f;
+        // m/s: nitro shows nothing on a car that hardly moves
+        const float NitroFrom = 12f, NitroFull = 35f;
 
         ChaseCamera chase;
         Transform followed;
         CarController car;
         ParticleSystem streaks;
-        float owed;
+        float owed, rush;
 
         void Awake()
         {
@@ -33,7 +38,8 @@ namespace CarParty.Cameras
                 car = followed ? followed.GetComponent<CarController>() : null;
             }
             float draft = car && car.IsInWorld ? car.Draft : 0f;
-            float strength = Mathf.InverseLerp(0.15f, 0.8f, draft);
+            rush = Mathf.MoveTowards(rush, Rush(), Time.deltaTime * 1.5f);
+            float strength = Mathf.Max(Mathf.InverseLerp(0.15f, 0.8f, draft), rush);
             if (strength <= 0f)
             {
                 owed = 0f;
@@ -55,6 +61,20 @@ namespace CarParty.Cameras
                 emit.startColor = new Color(1f, 1f, 1f, MaxAlpha * Random.Range(0.5f, 1f) * (0.4f + 0.6f * strength));
                 streaks.Emit(emit, 1);
             }
+        }
+
+        // speed and nitro of the followed car, 0..1; only while the camera looks where it goes (not back, not from the side)
+        float Rush()
+        {
+            if (!car || !car.IsInWorld || GraphicsOptions.Effects.Value < 0.5f) return 0f;
+            float speed = car.ForwardSpeed;
+            if (speed < NitroFrom) return 0f;
+            float ahead = Mathf.InverseLerp(0.75f, 0.95f, Vector3.Dot(transform.forward, car.Velocity.normalized));
+            if (ahead <= 0f) return 0f;
+            float top = car.TopSpeed * (car.Sim != null ? 1.48f : 1f);
+            float fast = top > 1f ? Mathf.InverseLerp(top * FastFrom, top * FastFull, speed) * FastShare : 0f;
+            float nitro = car.IsBoosting ? Mathf.InverseLerp(NitroFrom, NitroFull, speed) * NitroShare : 0f;
+            return Mathf.Max(fast, nitro) * ahead;
         }
 
         static ParticleSystem Build(Transform camera)

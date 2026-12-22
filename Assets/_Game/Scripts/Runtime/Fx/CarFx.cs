@@ -209,6 +209,7 @@ namespace CarParty.Fx
 
             // each tyre on its own ground: one wheel on grass throws grass while the others smoke on asphalt
             int smokingWheels = 0, wheelCount = 0;
+            DriveSurface mudUnder = null;
             float vibration = 0f;
             foreach (var wheel in car.Wheels)
             {
@@ -224,6 +225,7 @@ namespace CarParty.Fx
                 float strength = physical ? hard ? TyreHeat.Mark(wheel.rub) : Mathf.InverseLerp(.12f, 1f, wheel.slide) : Mathf.InverseLerp(SlideThreshold, 14f, slide);
                 UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, strength);
                 UpdateSpray(wheel, onGround, speed);
+                if (onGround && ground.debrisShapeA == DebrisShape.Clod && ground.debrisAmount > 0f) mudUnder = ground;
                 if (onGround) vibration += ground.vibration * Mathf.InverseLerp(3f, 22f, speed);
                 if (!marking) smokeAccumulators[wheel] = 0f;
                 if (marking)
@@ -247,6 +249,7 @@ namespace CarParty.Fx
             tyreHeat = Mathf.MoveTowards(tyreHeat, smokingWheels > 0 ? 1f : 0f, Time.deltaTime * (smokingWheels > 0 ? 1.8f : 0.7f));
             UpdateVibration(wheelCount > 0 ? vibration / wheelCount : 0f);
             UpdateWake(speed);
+            UpdateGlass(mudUnder, speed);
             UpdateDriveRumble();
             UpdateLanding();
             UpdateRoadside(speed);
@@ -374,6 +377,25 @@ namespace CarParty.Fx
             Vector3 behind = flat.sqrMagnitude > 0.25f ? -flat.normalized * 1.4f : Vector3.zero;
             WaterWakes.Stir(at + behind, speed > 0.5f ? Mathf.Lerp(0.35f, 1.1f, pace) : 0.2f);
             nextStirAt = Time.time + (speed > 0.5f ? Mathf.Lerp(0.6f, 0.13f, pace) : 1.3f);
+        }
+
+        // going into water or soft earth fast throws some of it on the watched car's glass; once on the way in, then only
+        // now and then, so a flooded street does not keep the picture wet
+        const float SplashFrom = 11f, SplashFull = 32f, SplashAgain = 6f, DryFor = 0.7f;
+        float nextSplashAt, soakedAt = -10f;
+
+        void UpdateGlass(DriveSurface mud, float speed)
+        {
+            bool water = wetWheels.Count > 0;
+            if (!car.IsInWorld || (!water && !mud)) return;
+            bool goingIn = Time.time - soakedAt > DryFor;
+            soakedAt = Time.time;
+            if (speed < SplashFrom || (!goingIn && Time.time < nextSplashAt) || !Watched(out _)) return;
+            // earth has to be entered faster, and a track that weaves over it does not throw some every time
+            if (!water && (!goingIn || Time.time < nextSplashAt || speed < SplashFrom * 1.4f)) return;
+            nextSplashAt = Time.time + SplashAgain * Random.Range(0.8f, 1.4f);
+            ScreenFeel.Splash(Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(SplashFrom, SplashFull, speed)) * (goingIn ? 1f : 0.6f),
+                !water, water ? Color.white : mud.debrisColorB);
         }
 
         // camera and pad on rough ground (only the car being watched)

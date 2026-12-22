@@ -84,6 +84,7 @@ namespace CarParty.Audio
             // after the synth, so far engines lose their top and sit behind yours
             distanceFilter = engineObject.AddComponent<AudioLowPassFilter>();
             distanceFilter.cutoffFrequency = 22000f;
+            echo = RoomEcho.AddTo(engineObject);
             tires = new TireSoundMixer(transform);
             roll = new SurfaceRollMixer(transform);
             lastYaw = transform.eulerAngles.y;
@@ -140,6 +141,7 @@ namespace CarParty.Audio
 
         AudioSource engineSource;
         AudioLowPassFilter distanceFilter;
+        AudioReverbFilter echo;
         // engines' default loudness, raised ~4 dB with the recordings
         const float EngineLevel = 0.95f;
         float mixTarget = 1f, mixLevel = 1f;
@@ -186,6 +188,7 @@ namespace CarParty.Audio
             if (chase && !chase.isActiveAndEnabled) chase = null;
             Transform followed = chase ? chase.Target : null;
             if (!followed && NetworkPlayer.Local) followed = NetworkPlayer.Local.transform;
+            RoomEcho.Listen(followed);
             Vector3 ear = listener ? listener.position : Vector3.zero;
             float now = Time.time;
             if (lastEarTime >= 0f && now > lastEarTime)
@@ -226,6 +229,7 @@ namespace CarParty.Audio
             float far = focused ? 0f : Mathf.InverseLerp(NearFilter, FarFilter, distance);
             // equal steps of pitch, not Hz
             distanceFilter.cutoffFrequency = 22000f * Mathf.Pow(FarCutoff / 22000f, far);
+            RoomEcho.Apply(echo, mixLevel > 0f);
             // your own nitro: the air roars louder round the car and the engine is pushed a little higher
             // faded in and out (eased), not switched
             boostFeel = Mathf.MoveTowards(boostFeel, focused && car.IsBoosting && car.IsInWorld ? 1f : 0f, dt * (car.IsBoosting ? 2f : 1.1f));

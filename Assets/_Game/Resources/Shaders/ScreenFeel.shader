@@ -1,4 +1,5 @@
 // whole-screen feel, drawn by Fx.ScreenFeel before post: speed streaks at the edges (_Speed), colours pull apart while boosting (_Boost)
+// light motion blur of the world past a moving camera (_Blur: x how much, y longest smear in screen heights); cars stay sharp
 // crash ring bends what it passes (_Waves)
 // smoke bomb cloud (_Smoke 0..1): grey smoke rolls over the whole picture
 // oil on the glass (_Oil: x left 1 -> 0, y which splash): dark blots running down
@@ -17,6 +18,7 @@ Shader "Hidden/CarParty/Screen Feel"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
             #define WAVES 4
@@ -24,6 +26,12 @@ Shader "Hidden/CarParty/Screen Feel"
             float4 _Waves[WAVES];
             float _Speed, _Boost, _Smoke, _Jam;
             float4 _Oil;
+            #define CARS 8
+            #define BLUR_TAPS 7
+            float4 _Blur;
+            // about the camera, not the world's origin
+            float4x4 _FromScreen, _ToLastScreen, _SharpCars[CARS];
+            int _SharpCarCount;
 
             float Hash(float2 p)
             {
@@ -42,6 +50,26 @@ Shader "Hidden/CarParty/Screen Feel"
             }
 
             half3 Picture(float2 uv) { return SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0).rgb; }
+
+            // how far this point ran over the screen while the shutter was open
+            float2 Smear(float2 uv, float raw)
+            {
+                float4 p = mul(_FromScreen, float4(uv * 2.0 - 1.0, raw, 1.0));
+                // the far plane's w runs out: a point a long way down the same line does
+                p.xyz /= max(abs(p.w), 1e-6) * (p.w < 0.0 ? -1.0 : 1.0);
+                float sharp = 0.0;
+                for (int i = 0; i < _SharpCarCount; i++)
+                {
+                    float3 q = abs(mul(_SharpCars[i], float4(p.xyz, 1.0)).xyz);
+                    sharp = max(sharp, 1.0 - smoothstep(1.0, 1.12, max(q.x, max(q.y, q.z))));
+                }
+                float4 before = mul(_ToLastScreen, float4(p.xyz, 1.0));
+                if (before.w <= 0.05) return 0.0;
+                float2 run = (uv - (before.xy / before.w * 0.5 + 0.5)) * (_Blur.x * (1.0 - sharp));
+                float aspect = _ScreenParams.x / _ScreenParams.y;
+                float far = length(run * float2(aspect, 1.0));
+                return run * min(1.0, _Blur.y / max(far, 1e-5));
+            }
 
             half4 Frag(Varyings input) : SV_Target
             {
@@ -93,6 +121,29 @@ Shader "Hidden/CarParty/Screen Feel"
                     colour /= TAPS;
                 }
                 else colour = Picture(uv);
+
+                if (_Blur.x > 0.01 && _Jam <= 0.001)
+                {
+                    float raw = SampleSceneDepth(uv);
+                    float2 run = Smear(uv, raw);
+                    if (length(run * _ScreenParams.xy) > 0.7)
+                    {
+                        float own = LinearEyeDepth(raw, _ZBufferParams);
+                        float shift = InterleavedGradientNoise(input.positionCS.xy, 1) - 0.5;
+                        half3 sum = colour;
+                        half weight = 1.0;
+                        for (int s = 0; s < BLUR_TAPS; s++)
+                        {
+                            float2 at = uv + run * ((s + 0.5 + shift) / BLUR_TAPS - 0.5);
+                            // what stands nearer (a car, a post) does not bleed into the ground behind it
+                            half on = LinearEyeDepth(SampleSceneDepth(at), _ZBufferParams) > own * 0.85 - 0.3 ? 1.0 : 0.0;
+                            sum += Picture(at) * on;
+                            weight += on;
+                        }
+                        // the edge streak has already run the corners: there the two mix
+                        colour = lerp(sum / weight, colour, saturate(streak * 60.0) * 0.5);
+                    }
+                }
 
                 float apart = _Boost * edge * 0.006 + split * 0.25;
                 if (apart > 0.0002)

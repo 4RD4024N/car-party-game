@@ -101,11 +101,15 @@ namespace CarParty.Core
         public static readonly Setting Grass = new("gfx.grass", "grass", 2,
             new Option("gfx.off", 0f), new Option("gfx.low", 0.5f), new Option("gfx.high", 1f));
 
+        /// <summary>The world running past a fast camera (Fx.ScreenFeel): light, and gone with Effects off.</summary>
+        public static readonly Setting MotionBlur = new("gfx.motionblur", "motionBlur", 1,
+            new Option("gfx.off", 0f), new Option("gfx.light", 1f));
+
         /// <summary>Mip levels every texture skips: each one quarters texture memory, for machines short of it.</summary>
         public static readonly Setting Textures = new("gfx.textures", "textures", 0,
             new Option("gfx.full", 0f), new Option("gfx.half", 1f), new Option("gfx.quarter", 2f));
 
-        public static readonly Setting[] All = { FrameCap, VSync, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, Ambient, Grass };
+        public static readonly Setting[] All = { FrameCap, VSync, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, MotionBlur, Ambient, Grass };
 
         public static readonly string[] PresetNames = { "gfx.low", "gfx.medium", "gfx.high", "gfx.ultra" };
 
@@ -180,6 +184,8 @@ namespace CarParty.Core
             bool vsync = VSync.Value > 0f;
             QualitySettings.vSyncCount = vsync ? 1 : 0;
             Application.targetFrameRate = vsync || FrameCap.Value <= 0f ? -1 : (int)FrameCap.Value;
+            // no second frame waiting for a busy graphics card: steering is on the screen a frame sooner
+            QualitySettings.maxQueuedFrames = 1;
             QualitySettings.lodBias = Detail.Value;
             QualitySettings.globalTextureMipmapLimit = (int)Textures.Value;
             // low detail drops the map surfaces' detail maps (CarParty/Map Painted)
@@ -238,7 +244,7 @@ namespace CarParty.Core
         static UniversalRenderPipelineAsset remembered;
         static float originalScale, originalShadows, originalLodBias;
         static UpscalingFilterSelection originalUpscaling;
-        static int originalMsaa, originalVSync, originalMipLimit;
+        static int originalMsaa, originalVSync, originalQueue, originalMipLimit;
         static readonly System.Collections.Generic.List<(ScriptableRendererFeature feature, bool active, bool? half)> originalFeatures = new();
 
         static void Remember(UniversalRenderPipelineAsset pipeline)
@@ -247,6 +253,7 @@ namespace CarParty.Core
             Restore();
             remembering = true;
             originalVSync = QualitySettings.vSyncCount;
+            originalQueue = QualitySettings.maxQueuedFrames;
             originalLodBias = QualitySettings.lodBias;
             originalMipLimit = QualitySettings.globalTextureMipmapLimit;
             remembered = pipeline;
@@ -267,6 +274,7 @@ namespace CarParty.Core
             if (!remembering) return;
             remembering = false;
             QualitySettings.vSyncCount = originalVSync;
+            QualitySettings.maxQueuedFrames = originalQueue;
             QualitySettings.lodBias = originalLodBias;
             QualitySettings.globalTextureMipmapLimit = originalMipLimit;
             if (remembered)
