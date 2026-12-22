@@ -55,22 +55,37 @@ namespace CarParty.UI
 
         int chatOpenedFrame = -10;
 
-        /// <summary>Enter shows the chat and puts the cursor in it; it is hidden again as soon as it loses the cursor.</summary>
+        // a line from anyone shows the chat this long (s), fading over its last part
+        const float ChatPeekSeconds = 7f, ChatPeekFade = 0.4f;
+        bool chatPeeking;
+
+        /// <summary>Enter shows the chat and puts the cursor in it; once it loses the cursor it goes, after the last line's own time.</summary>
         void OpenChat()
         {
             chatOpenedFrame = Time.frameCount;
             Show(chatPanel, true);
+            Show(chatInput, true);
             chatInput.schedule.Execute(() => chatInput.Focus());
         }
 
         void RefreshChat()
         {
             bool open = view == View.Room && (ChatFocused || Time.frameCount - chatOpenedFrame < 5);
-            Show(chatPanel, open);
-            chatPanel.style.opacity = GameSettings.ChatOpacity;
+            float left = RoomChat.SaidAt + ChatPeekSeconds - Time.unscaledTime;
+            bool peek = view == View.Room && !open && left > 0f;
+            Show(chatPanel, open || peek);
+            // only to read: no box to type in
+            Show(chatInput, !peek);
+            chatPanel.style.opacity = GameSettings.ChatOpacity * (peek ? Mathf.Clamp01(left / ChatPeekFade) : 1f);
+            bool turned = peek != chatPeeking;
+            chatPeeking = peek;
             // above the room's bottom bar while the room menu is open
             chatPanel.EnableInClassList("chat-panel--raised", menuOpen);
-            if (!chatDirty || view != View.Room) return;
+            if (!chatDirty || view != View.Room)
+            {
+                if (turned) PickChat(!peek);
+                return;
+            }
             chatDirty = false;
             chatList.Clear();
             foreach (var line in RoomChat.Lines)
@@ -89,7 +104,11 @@ namespace CarParty.UI
                 said.enableRichText = false; // players' text must not be markup
                 chatList.Add(With(Row(name, said), "chat-line"));
             }
+            PickChat(!peek);
             chatList.schedule.Execute(() => chatList.scrollOffset = new Vector2(0f, float.MaxValue));
         }
+
+        // while it only shows a line, clicks go through it to whatever is under it
+        void PickChat(bool on) => chatPanel.Query<VisualElement>().ForEach(e => e.pickingMode = on ? PickingMode.Position : PickingMode.Ignore);
     }
 }

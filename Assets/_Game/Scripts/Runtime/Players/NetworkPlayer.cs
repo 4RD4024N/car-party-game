@@ -1223,7 +1223,7 @@ namespace CarParty.Players
             if (text.Length == 0) return;
             if (text.Length > RoomChat.MaxLength)
             {
-                RoomChat.AddNotice(RoomChat.Explain(RoomChat.Refusal.TooLong, 0f));
+                RoomChat.AddRefusal(RoomChat.Refusal.TooLong, 0f);
                 return;
             }
             ChatToServerRpc(new FixedString512Bytes(text));
@@ -1246,7 +1246,7 @@ namespace CarParty.Players
         }
 
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
-        void ChatRefusedRpc(byte refusal, float seconds) => RoomChat.AddNotice(RoomChat.Explain((RoomChat.Refusal)refusal, seconds));
+        void ChatRefusedRpc(byte refusal, float seconds) => RoomChat.AddRefusal((RoomChat.Refusal)refusal, seconds);
 
         // relayed by the host after its Guard; cleaned again on arrival
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

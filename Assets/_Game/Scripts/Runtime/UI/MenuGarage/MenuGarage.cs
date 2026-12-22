@@ -111,6 +111,27 @@ namespace CarParty.UI
             return transform.TransformPoint(p);
         }
 
+        /// <summary>A camera going round the car on the lift: pulled in along its line to the car where the room ends, and over the lift's column.</summary>
+        public Vector3 RoundTheCar(Vector3 world)
+        {
+            const float margin = 0.7f;
+            Vector3 from = transform.InverseTransformPoint(CarFocus), d = transform.InverseTransformPoint(world) - from;
+            float k = 1f;
+            for (int i = 0; i < 3; i++)
+            {
+                if (d[i] > 1e-4f) k = Mathf.Min(k, (roomLocal.max[i] - margin - from[i]) / d[i]);
+                // the floor is no wall: the low shots stand nearer to it than the margin
+                else if (d[i] < -1e-4f && i != 1) k = Mathf.Min(k, (roomLocal.min[i] + margin - from[i]) / d[i]);
+            }
+            Vector3 p = from + d * Mathf.Clamp01(k);
+            if (FromArt)
+            {
+                float near = 1f - Mathf.Clamp01((Vector2.Distance(new Vector2(p.x, p.z), ColumnLocal) - 0.4f) / 0.8f);
+                p.y = Mathf.Max(p.y, Mathf.Lerp(p.y, ColumnTop + 0.25f, Mathf.SmoothStep(0f, 1f, near)));
+            }
+            return transform.TransformPoint(p);
+        }
+
         static Vector3 Abs(Vector3 v) => new(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
 
         static Vector3 Flat(Vector3 v, Vector3 fallback)

@@ -552,6 +552,8 @@ namespace CarParty.UI
             Vector3 camAt = rig.Position;
             Quaternion camTurn = rig.Rotation;
             LookAround(ref camAt, ref camTurn, Time.unscaledDeltaTime);
+            if (!outside) TurnGarageCar(ref camAt, ref camTurn, Time.unscaledDeltaTime);
+            else carTurn.Clear();
             garageCam.transform.SetPositionAndRotation(outside ? camAt : garage.KeepInside(camAt, 0.3f), camTurn);
             garageCam.fieldOfView = rig.Fov;
             // in the room: sharp on what the camera looks at, the room behind soft (not out on the drive)
@@ -563,7 +565,46 @@ namespace CarParty.UI
             GarageInput();
         }
 
-        // the car on the lift and the trophy shelf: the right button held on an empty spot swings the camera round what
+        // the car on the lift turned by hand (the right button held), all the way round
+        readonly CarTurn carTurn = new();
+
+        /// <summary>The right button held on an empty spot (or a pin on the car): how far to turn this frame, in degrees.</summary>
+        bool ReadCarDrag(bool allowed, out Vector2 turn)
+        {
+            turn = default;
+            var mouse = Mouse.current;
+            if (!allowed || mouse == null || !mouse.rightButton.isPressed)
+            {
+                carTurn.Dragging = false;
+                return false;
+            }
+            if (mouse.rightButton.wasPressedThisFrame) carTurn.Dragging = CarDragFrom(mouse.position.ReadValue());
+            if (!carTurn.Dragging) return false;
+            float vertical = Core.GraphicsOptions.InvertLook.Value > 0f ? -1f : 1f;
+            Vector2 d = mouse.delta.ReadValue() * Core.GraphicsOptions.LookSensitivity.Value;
+            turn = new Vector2(d.x * 0.25f, -d.y * 0.15f * vertical);
+            return true;
+        }
+
+        bool CarDragFrom(Vector2 screen)
+        {
+            if (root.panel == null) return false;
+            var over = root.panel.Pick(RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screen.x, Screen.height - screen.y)));
+            return over == null || editorHotspots != null && editorHotspots.Contains(over);
+        }
+
+        void TurnGarageCar(ref Vector3 position, ref Quaternion rotation, float dt)
+        {
+            bool allowed = page == Page.Garage && !GarageBusy && !IntroPlaying && quitStage == 0;
+            if (ReadCarDrag(allowed, out var turn)) carTurn.Add(turn, position, garage.CarFocus);
+            else if (!allowed) carTurn.Return();
+            carTurn.Ease(dt);
+            if (!carTurn.Turned) return;
+            carTurn.Apply(garage.CarFocus, ref position, ref rotation);
+            position = garage.RoundTheCar(position);
+        }
+
+        // the trophy shelf: the right button held on an empty spot swings the camera round what
         // it looks at, within a few degrees; leaving the page brings it back
         const float LookYawLimit = 35f, LookPitchDown = 10f, LookPitchUp = 15f;
         float lookYaw, lookPitch;
@@ -572,7 +613,7 @@ namespace CarParty.UI
         void LookAround(ref Vector3 position, ref Quaternion rotation, float dt)
         {
             var mouse = Mouse.current;
-            bool allowed = (page == Page.Garage || page == Page.Stats) && !GarageBusy && !IntroPlaying && quitStage == 0;
+            bool allowed = page == Page.Stats && !GarageBusy && !IntroPlaying && quitStage == 0;
             if (allowed && mouse != null)
             {
                 if (mouse.rightButton.wasPressedThisFrame && !PointerOverOverlay(mouse.position.ReadValue())) lookDragging = true;
@@ -594,8 +635,7 @@ namespace CarParty.UI
             }
             if (Mathf.Abs(lookYaw) < 0.01f && Mathf.Abs(lookPitch) < 0.01f) return;
             Vector3 forward = rotation * Vector3.forward;
-            float reach = page == Page.Garage ? Vector3.Distance(position, garage.CarFocus)
-                : Physics.Raycast(position, forward, out RaycastHit hit, 10f, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : 3f;
+            float reach = Physics.Raycast(position, forward, out RaycastHit hit, 10f, ~0, QueryTriggerInteraction.Ignore) ? hit.distance : 3f;
             Vector3 pivot = position + forward * Mathf.Clamp(reach, 1f, 8f);
             Quaternion turn = Quaternion.AngleAxis(lookYaw, Vector3.up) * Quaternion.AngleAxis(lookPitch, rotation * Vector3.right);
             position = pivot + turn * (position - pivot);

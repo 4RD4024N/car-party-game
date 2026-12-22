@@ -34,17 +34,29 @@ namespace CarParty.Players
 
         public static event Action Changed;
 
+        /// <summary>When (unscaled time) a player last said something, or the host last turned down a line of ours.</summary>
+        public static float SaidAt { get; private set; } = float.NegativeInfinity;
+
         public static void Add(string name, Color color, string text)
         {
             lines.Add(new Line(name, color, text));
+            if (!string.IsNullOrEmpty(name)) SaidAt = Time.unscaledTime;
             if (lines.Count > Kept) lines.RemoveAt(0);
             Changed?.Invoke();
         }
 
         public static void AddNotice(string text) => Add(null, new Color(0.75f, 0.77f, 0.84f), text);
 
+        /// <summary>Why our own line was not sent; shown like one that was.</summary>
+        public static void AddRefusal(Refusal refusal, float seconds)
+        {
+            SaidAt = Time.unscaledTime;
+            AddNotice(Explain(refusal, seconds));
+        }
+
         public static void Clear()
         {
+            SaidAt = float.NegativeInfinity;
             if (lines.Count == 0) return;
             lines.Clear();
             Changed?.Invoke();
@@ -127,6 +139,7 @@ namespace CarParty.Players
         static void ResetStatics()
         {
             lines.Clear();
+            SaidAt = float.NegativeInfinity;
             Changed = null;
         }
     }

@@ -6374,6 +6374,11 @@
     flex-direction: column;
 }
 
+.editor-turn-hint {
+    margin-top: 8px;
+    font-size: var(--fs-caption);
+}
+
 .garage-editor-tabs.editor-docked {
     position: relative;
     left: auto;
@@ -6567,7 +6572,9 @@
     border-radius: 0;
     background-color: rgba(0, 0, 0, 0);
     transform-origin: 50% 97%;
-    transition-property: scale;
+    /* half see-through over the car; the pointed one solid */
+    opacity: 0.5;
+    transition-property: scale, opacity;
     transition-duration: 0.16s;
     transition-timing-function: ease-out-cubic;
 }
@@ -6635,6 +6642,7 @@
 .editor-hot:hover,
 .editor-hot--focus {
     scale: 1.2 1.2;
+    opacity: 1;
 }
 
 .editor-hot:hover > .editor-hot-head,

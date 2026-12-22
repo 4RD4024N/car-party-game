@@ -93,6 +93,8 @@ namespace CarParty.UI
         // the editor docked in the room's Garage drawer (its strips and plate in the drawer, the pins on your own car)
         bool editorInRoom;
         readonly List<(int group, Vector2 at)> hotPlaced = new();
+        // how far each pin leans aside from its neighbour now (eased; NaN while it is not out)
+        readonly float[] hotLean = System.Array.ConvertAll(EditorGroups, _ => float.NaN);
         Label editorPartName, editorItem, editorLock, editorCount, editorSummary;
         readonly List<Button> editorTabButtons = new();
         readonly List<VisualElement[]> editorPips = new();
@@ -269,6 +271,7 @@ namespace CarParty.UI
             editorGroup = group;
             if (group > 0) editorFocus = group;
             editorPins = group > 0;
+            carTurn.Return();
             editorPart = System.Array.Find(EditorGroups[group].parts, EditorPartShown);
             RefreshEditor();
             EditorMove();
@@ -279,6 +282,7 @@ namespace CarParty.UI
             if (editorGroup < 0) return;
             SoundBank.PlayUi(SoundBank.UiTick, 0.5f);
             editorGroup = -1;
+            carTurn.Return();
             RefreshEditor();
             EditorMove();
         }
@@ -333,6 +337,7 @@ namespace CarParty.UI
         {
             var dock = With(new VisualElement(), "editor-dock");
             dock.Add(LevelBlock());
+            dock.Add(Loc.Bind(Text("", "muted", "editor-turn-hint"), "ui.editor.turn"));
             editorPlate.style.left = StyleKeyword.Null;
             editorPlate.style.top = StyleKeyword.Null;
             editorPlate.AddToClassList("editor-docked");
@@ -415,8 +420,11 @@ namespace CarParty.UI
             if (garageEditor == null || garageEditor.style.display == DisplayStyle.None || !garageCam || editorInRoom) return;
             PlaceHotspots();
             if (editorGroup < 0) return;
-            var at = garageCam.WorldToScreenPoint(EditorAnchor());
-            if (at.z <= 0f) at = new Vector3(garageCam.pixelWidth * 0.6f, garageCam.pixelHeight * 0.5f, 1f);
+            // seen from the shot itself: turning the car by hand leaves the plate where it is
+            Vector3 at = Quaternion.Inverse(rig.Rotation) * (EditorAnchor() - rig.Position);
+            float lens = garageCam.pixelHeight * 0.5f / Mathf.Tan(rig.Fov * 0.5f * Mathf.Deg2Rad);
+            if (at.z > 0.01f) at = new Vector3(garageCam.pixelWidth * 0.5f + at.x / at.z * lens, garageCam.pixelHeight * 0.5f + at.y / at.z * lens, at.z);
+            else at = new Vector3(garageCam.pixelWidth * 0.6f, garageCam.pixelHeight * 0.5f, 1f);
             PlaceNear(editorPlate, at, 70f * root.layout.height / Mathf.Max(1f, garageCam.pixelHeight));
             // the presets' plate (top right, in CAR): the part's plate keeps to its left
             if (presetPanel.resolvedStyle.display != DisplayStyle.Flex) return;
@@ -433,7 +441,7 @@ namespace CarParty.UI
             var cam = EditorCamera;
             bool settled = editorInRoom || !rig.Moving(now) || rig.Progress(now) >= 0.8f;
             bool up = editorGroup < 0 && editorPins && settled && root.panel != null && cam
-                      && CarPins.Points(EditorCar, cam.transform.position, editorPoints);
+                      && CarPins.Points(EditorCar, editorPoints);
             hotPlaced.Clear();
             for (int g = 0; g < EditorGroups.Length; g++)
             {
@@ -447,7 +455,11 @@ namespace CarParty.UI
                     visible = at.z > 0.1f;
                 }
                 hot.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-                if (!visible) continue;
+                if (!visible)
+                {
+                    hotLean[g] = float.NaN;
+                    continue;
+                }
                 var panelPoint = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(at.x, cam.pixelHeight - at.y));
                 hotPlaced.Add((g, editorHotspots.WorldToLocal(panelPoint)));
             }
@@ -458,16 +470,19 @@ namespace CarParty.UI
             for (int i = hotPlaced.Count - 1; i >= 0; i--)
             {
                 var (g, at) = hotPlaced[i];
+                float lean = 0f;
                 for (int j = 0; j < i; j++)
                 {
                     var other = hotPlaced[j].at;
                     if (Mathf.Abs(at.y - other.y) < PinHeight * 0.5f && at.x - other.x < PinGap * 0.5f)
                     {
-                        at.x = other.x + PinGap * 0.5f;
+                        lean = other.x + PinGap * 0.5f - at.x;
                         break;
                     }
                 }
-                hotPlaced[i] = (g, at);
+                // eased: two pins passing each other as the car turns swap places without a jump
+                hotLean[g] = float.IsNaN(hotLean[g]) ? lean : Mathf.Lerp(hotLean[g], lean, 1f - Mathf.Exp(-Time.unscaledDeltaTime / 0.12f));
+                at.x += hotLean[g];
                 var hot = editorHotButtons[g];
                 hot.style.left = Mathf.Clamp(at.x - PinWidth * 0.5f, 24f, Mathf.Max(24f, size.x - PinWidth - 24f));
                 hot.style.top = Mathf.Clamp(at.y - PinTip, 24f, Mathf.Max(24f, size.y - PinHeight - 160f));

@@ -33,7 +33,7 @@ namespace CarParty.UI
         readonly ScrollView[] roomDrawerPages = new ScrollView[5];
         Label roomRulesHeader;
         ScrollView roomCarColumn;
-        VisualElement roomDrawer;
+        VisualElement roomDrawer, roomLeft, roomRoster;
         bool roomPanelShown;
         readonly List<Button> modeFilterChips = new();
         VisualElement roomTabs, roomTabPlayers, roomTabModes, roomTabRules, roomMaps;
@@ -91,6 +91,7 @@ namespace CarParty.UI
             left.pickingMode = PickingMode.Ignore;
             left.Add(titlePlate);
             roomPanel.Add(left);
+            roomLeft = left;
 
             // invite, leave and hide sit under the room's name
             inviteButton = Loc.Bind(Btn(string.Empty, () => SessionManager.Instance.InviteFriends(), "btn-small"), "ui.room.invite");
@@ -110,6 +111,7 @@ namespace CarParty.UI
             roomSpectators = Text("", "muted", "roster-spectators");
             roster.Add(roomSpectators);
             left.Add(roster);
+            roomRoster = roster;
 
             // what will be played, while no drawer is out: the picked modes and the rules in short, each opening its drawer
             roomSummary = With(new VisualElement(), "room-plate", "room-drawer", "room-summary", "anim-in", "slide-right");
@@ -267,6 +269,8 @@ namespace CarParty.UI
         {
             Show(roomDrawer, roomDrawerOpen);
             Show(roomSummary, !roomDrawerOpen);
+            // your car is being changed: nothing down the left side over it
+            Show(roomRoster, !roomGarageOpen);
             for (int i = 0; i < roomTabButtons.Length; i++)
             {
                 Show(roomDrawerPages[i], (int)roomTab == i);

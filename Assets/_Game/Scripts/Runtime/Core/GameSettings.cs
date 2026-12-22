@@ -53,7 +53,7 @@ namespace CarParty.Core
             set => Set(MusicKey, value);
         }
 
-        /// <summary>How solid the room chat is while it is open (it is hidden until Enter).</summary>
+        /// <summary>How solid the room chat is while it is open (with Enter, or for a few seconds when someone writes).</summary>
         public static float ChatOpacity
         {
             get => Mathf.Clamp(PlayerPrefs.GetFloat(ChatOpacityKey, 0.7f), 0.2f, 1f);
