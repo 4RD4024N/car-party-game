@@ -28,13 +28,15 @@ namespace CarParty.Tests
     /// Run alone with a GPU: -testFilter CarParty.Tests.TrailerCapture. Env: TRAILER_FFMPEG, TRAILER_SEGMENTS (comma list).
     /// </summary>
     [Explicit, Category("Trailer")]
-    public class TrailerCapture
+    public partial class TrailerCapture
     {
         const int Fps = 60;
         // TRAILER_VERTICAL=1 films 9:16 for reels
         static readonly bool Vertical = Environment.GetEnvironmentVariable("TRAILER_VERTICAL") == "1";
         public static bool VerticalFrame => Vertical;
-        static readonly int RenderWidth = Vertical ? 1440 : 2560, RenderHeight = Vertical ? 2560 : 1440;
+        // TRAILER_DRAFT=1: small frames, to look a take over quickly
+        static readonly int Shrink = Environment.GetEnvironmentVariable("TRAILER_DRAFT") == "1" ? 4 : 1;
+        static readonly int RenderWidth = (Vertical ? 1440 : 2560) / Shrink, RenderHeight = (Vertical ? 2560 : 1440) / Shrink;
         static readonly int OutWidth = Vertical ? 1080 : 1920, OutHeight = Vertical ? 1920 : 1080;
 
         static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("TRAILER_OUT") is { Length: > 0 } o ? o : "Recordings/Trailer/raw");
@@ -64,8 +66,9 @@ namespace CarParty.Tests
             yield return SceneManager.LoadSceneAsync("Playground");
             yield return null;
             ShowTheGamesLook();
-            SessionManager.Instance.StartSolo(7);
-            yield return Wait(() => NetworkPlayer.All.Count == 8 && GameManager.Instance && GameManager.Instance.IsSpawned, 20f);
+            int cars = wanted.Count == 1 && (wanted.Contains("talk") || wanted.Contains("hunt")) ? 3 : 8;
+            SessionManager.Instance.StartSolo(cars - 1);
+            yield return Wait(() => NetworkPlayer.All.Count == cars && GameManager.Instance && GameManager.Instance.IsSpawned, 20f);
             gm = GameManager.Instance;
             MakeLocalABot();
             var rules = gm.Rules;
@@ -88,7 +91,8 @@ namespace CarParty.Tests
             {
                 foreach (var seg in Segments())
                 {
-                    if (!Want(seg.name)) continue;
+                    // a sketch of its own, not trailer footage: only when asked for
+                    if (!Want(seg.name) || seg.name is "talk" or "hunt" && wanted.Count == 0) continue;
                     segment = seg.name;
                     shotIndex = 0;
                     Debug.Log($"[Trailer] segment {seg.name}");
@@ -122,6 +126,8 @@ namespace CarParty.Tests
         IEnumerable<(string name, Func<IEnumerator> film)> Segments()
         {
             yield return ("showroom", Showroom_);
+            yield return ("talk", Talk);
+            yield return ("hunt", Hunt);
             yield return ("race", () => Race(2));
             yield return ("drift", Drift);
             yield return ("sumo", () => Mode<SumoMode>(2f,
@@ -353,12 +359,28 @@ namespace CarParty.Tests
             }
         }
 
+        // horizon, grass, air, sun and reflections of the map (MapLook.Bootstrap, which batch mode skips)
+        static void ShowTheMapsLook()
+        {
+            var type = typeof(MapLook);
+            var instance = type.GetField("instance", Statics);
+            if (instance == null || instance.GetValue(null) as Component) return;
+            var go = new GameObject("MapLook");
+            Object.DontDestroyOnLoad(go);
+            instance.SetValue(null, go.AddComponent(type));
+            foreach (string part in new[] { "MapGrass", "MapAir", "MapSun" })
+                if (type.Assembly.GetType("CarParty.Fx." + part) is { } add) go.AddComponent(add);
+        }
+
         static void ApplyLookOnLoad(Scene scene, LoadSceneMode mode) => ApplyLook();
 
         static void ApplyLook()
         {
-            foreach (string step in new[] { "ApplySkyboxAndLighting", "ApplyPipelineShadowSettings", "EnsurePostProcessingVolume", "PolishSceneVisuals" })
+            foreach (string step in new[] { "EnsureSkyMaterial", "ApplyPipelineShadowSettings", "EnsurePostProcessingVolume", "PolishSceneVisuals" })
                 typeof(PartyAtmosphere).GetMethod(step, Statics)?.Invoke(null, null);
+            if (PartyAtmosphere.SkyMaterial) RenderSettings.skybox = PartyAtmosphere.SkyMaterial;
+            PartyAtmosphere.Relight();
+            if (Camera.main) Camera.main.clearFlags = CameraClearFlags.Skybox;
             if (Camera.main) typeof(PartyAtmosphere).GetMethod("EnableCameraPostProcessing", Statics)?.Invoke(null, new object[] { Camera.main });
         }
 
@@ -494,7 +516,7 @@ namespace CarParty.Tests
             return cars.OrderByDescending(Score).First();
         }
 
-        public enum Style { Chase, Lead, Orbit, Crane, FlyBy, Wheel, Top, Grid, Dolly, Game, Side, Rear, Tripod, Wide }
+        public enum Style { Chase, Lead, Orbit, Crane, FlyBy, Wheel, Top, Grid, Dolly, Game, Side, Rear, Tripod, Wide, Placed }
 
         public class Shot
         {
@@ -504,6 +526,8 @@ namespace CarParty.Tests
             public NetworkPlayer hero;
             public Func<GameManager, Vector3?> focus;
             public List<Transform> row;
+            /// <summary>Style.Placed: the lens, what it looks at and its vertical fov, by the shot's seconds.</summary>
+            public Func<float, (Vector3 pos, Vector3 look, float fov)> place;
         }
     }
 
@@ -551,6 +575,16 @@ namespace CarParty.Tests
         void Pose()
         {
             if (shot == null || shot.style == TrailerCapture.Style.Game) return;
+            if (shot.style == TrailerCapture.Style.Placed)
+            {
+                var (at, target, tall) = shot.place(t);
+                transform.SetPositionAndRotation(at, Quaternion.LookRotation(target - at));
+                lens.fieldOfView = tall;
+                lens.nearClipPlane = 0.15f;
+                CameraDirector.Set(at, transform.rotation, tall);
+                t += Time.deltaTime;
+                return;
+            }
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
             if (!hero || !hero.IsInWorld)
             {
