@@ -45,10 +45,11 @@ namespace CarParty.EditorTools
             ("s1-quattro", "Karayel"),
             ("yaris", "Misket"),
             ("coupe-g22", "Kunduz"),
+            ("muscle-s197", "Doru"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
-        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992", "coupe-g22" };
+        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992", "coupe-g22", "muscle-s197" };
 
         static List<(string file, string name)> AllCarModels()
         {
@@ -400,6 +401,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Sport, turbo = true, turboVoice = TurboVoice.SmallSingle, idlePitch = 0.8f, maxPitch = 2.3f, engineVolume = 1f,
                 engineRecording = "sport",
                 wheelspin = 1.9f, turnHelp = 0.95f, turnRate = 1.03f, steerQuickness = 1.08f, throttleSlide = 1.4f, throttleSoftness = 0.15f, rearTyres = 1.07f,
+            },
+            "muscle-s197" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Uzun burunlu, V8'li Amerikan kupesi; arkadan itişli. Düz yolda basar gider, virajda gaza erken basanı savurur.",
+                launchPull = 0.84f, driveGrip = 1.28f, dragScale = 1.48f,
+                massScale = 1.12f, powerScale = 1.50f, gripScale = 0.96f, steerScale = 0.98f,
+                suspensionScale = 1.05f, centerOfMassOffset = 0f, frontDriveShare = 0f, topSpeedScale = 1.08f,
+                boostScale = 0.68f, handbrakeScale = 1.2f, downforceScale = 0.9f, gearCount = 6, shiftTime = 0.32f,
+                antiRollScale = 1.05f, bodyRollPerG = 2.6f, bodyPitchPerG = 1.5f,
+                engineSound = EngineSound.V8, idlePitch = 0.6f, maxPitch = 2.0f, engineVolume = 1.15f,
+                engineRecording = "dodge-charger-1969",
+                wheelspin = 2.7f, turnHelp = 0.85f, turnRate = 1.0f, steerQuickness = 0.98f, throttleSlide = 2.1f, throttleSoftness = 0.18f, rearTyres = 1.08f,
             },
             "van" => new CarTuning
             {

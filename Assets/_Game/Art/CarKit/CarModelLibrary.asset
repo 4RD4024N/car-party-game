@@ -2122,5 +2122,74 @@ MonoBehaviour:
     wheelRadius: 0.329
     hoodCamera: {x: 0, y: 1.03, z: 1.26}
     hullOutline: []
+  - displayName: Doru
+    model: {fileID: 919132149155446097, guid: a3cd592d44b5a15449bdcd8eff8671f0, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: -0.0000000055950586, y: -0.183, z: -0.06400001}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Uzun burunlu, V8'li Amerikan kupesi; arkadan iti\u015Fli. D\xFCz yolda basar gider, virajda gaza erken basan\u0131 savurur."
+      massScale: 1.12
+      powerScale: 1.5
+      launchScale: 1
+      launchPull: 0.84
+      gripScale: 0.96
+      driveGrip: 1.28
+      steerScale: 0.98
+      suspensionScale: 1.05
+      centerOfMassOffset: 0
+      frontDriveShare: 0
+      topSpeedScale: 1.08
+      dragScale: 1.48
+      boostScale: 0.68
+      handbrakeScale: 1.2
+      downforceScale: 0.9
+      antiRollScale: 1.05
+      wheelspin: 2.7
+      turnHelp: 0.85
+      turnRate: 1
+      steerQuickness: 0.98
+      throttleSlide: 2.1
+      rearTyres: 1.08
+      throttleSoftness: 0.18
+      bodyRollPerG: 2.6
+      bodyPitchPerG: 1.5
+      freeBodyLean: 0
+      gearCount: 6
+      shiftTime: 0.32
+      zeroToHundred: 0
+      topSpeedKmh: 0
+      skidpadKmh: 0
+      engineSound: 5
+      turbo: 0
+      turboVoice: 0
+      idlePitch: 0.6
+      maxPitch: 2
+      engineVolume: 1.15
+      engineDepth: 1
+      engineRecording: dodge-charger-1969
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 1
+    parts: []
+    ownChassis: 1
+    hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.06507158}
+    hullSize: {x: 1.8231852, y: 0.7, z: 4.5821443}
+    wheelAnchors:
+    - {x: -0.7874999, y: 0.45, z: 1.3600001}
+    - {x: 0.78750014, y: 0.45, z: 1.3599999}
+    - {x: -0.79500014, y: 0.45, z: -1.3599999}
+    - {x: 0.7949999, y: 0.45, z: -1.3600001}
+    wheelRadius: 0.343
+    hoodCamera: {x: 0, y: 1.09, z: 1.15}
+    hullOutline: []
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

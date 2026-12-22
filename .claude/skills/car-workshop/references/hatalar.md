@@ -31,6 +31,8 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Lambanın köşesinden dışarı ufak üçgen taşıyor | İki köşe yuvarlağı kenara sığmıyor, çizgi katlanıyor | İki yarıçapın kestiği boyların toplamı kenardan kısa olsun |
 | Lamba köşesinde derzle açıklık arasında kılcal kama | Derz payı panelin köşesini kaydırıyor, açıklık şeridi eski köşede | `follow(parça, skin_part'ın döndürdüğü yerler)` |
 | Lamba köşesinde, fitil boyunca delik | Yuvarlak köşeyi az şerit kesiyor; arkası boş | Köşeye fazladan şerit, arkaya `LampDark` taban |
+| Derzin arkası eğik açıdan oyunda görünüyor, Blender'da koyu | Blender yüzün iki yanını da çizer, oyun yalnız önünü | Karede malzemelere `use_backface_culling`, fona macenta ver; derzin arkasına boydan boya `LampDark` şerit (gen_muscle_s197.py, `_rows`) |
+| Izgaradaki yuvarlak lambanın camında siyah çentik | Petek kabuğu izleyip dönüyor, lamba dümdüz duruyor; iç yanda petek öne geçiyor | Lambanın önünü altındaki kabuğun **en öndeki** yerine göre koy (gen_muscle_s197.py, `_ys`) |
 | Teker yuvası ya da derz açık gri | `Car Trim` gökyüzü parlaması (rim) yandan bakılan yüzeyi ağartıyor | `LampDark` malzemesi. Normalleri çevirmek çözmez, başka açıdan ağartır |
 | Stop içe göçük | Panel eğrisi 5-8 mm çukur | Üstten görünüşte y(x)'i yazdır, tek yönde dönen eğri ver |
 | Stop köşede yamuk | Lamba köşeyi 17 cm dönüyor, yukarıdan kıvrık okunuyor | Dönüşü 8-10 cm'de bitir |
