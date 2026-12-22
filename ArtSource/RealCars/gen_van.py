@@ -379,8 +379,8 @@ PANELS = [
     sk.Panel("grille", tags=("grille",), cavity=0.05),
     sk.Panel("bumper_front", side=bumper_outline(True)),
     sk.Panel("bumper_rear", side=bumper_outline(False)),
-    sk.Panel("door", side=SV(door_outline()), per_side=True, cavity=0.03),
-    sk.Panel("rdoor", side=SV(slide_path()), per_side=True, sides="R", cavity=0.03),     # the sliding door: right side only
+    sk.Panel("door", side=SV(door_outline()), per_side=True, cavity=sk.Doorway(sill=0.08, rise=0.600)),
+    sk.Panel("rdoor", side=SV(slide_path()), per_side=True, sides="R", cavity=sk.Doorway(sill=0.08, rise=0.600)),     # the sliding door: right side only
     sk.Panel("bonnet", top=hood_outline(), cavity=sk.Tub(Z_BAY, 0.44, Y_BAY0, Y_BAY1, wall="EngineBay")),
     sk.Panel("boot", side=[(p.x, p.y) for p in _rd], cavity=None),
 ]
@@ -540,6 +540,7 @@ cp.gear_lever(it, 0.08, Y_COWL + 0.505, 1.090, h=0.12)
 for x, w, bench in ((0.44, 0.50, False), (-0.36, 0.92, True)):
     it.rbox((x - w / 2 + 0.03, -0.760, ZFL - 0.02), (x + w / 2 - 0.03, -0.380, 0.960), "Interior", 0.03)
     cp.seat(it, x, -0.800, 1.060, w=w, cushion=0.46, back_h=0.62, recline=10.0, bench=bench)
+sk.open_sides(it)
 it.to_object("body_interior", body)
 
 def well(uc, yc, n=41):

@@ -1,7 +1,8 @@
 """The night hunt's creature ("Yaratık"): a hearse that something has grown into.
 
-Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin surfaces: mouth, eyes, swellings, gashes and seams are drawn into
-the skin; teeth, bones, chains and veins are parts; wheels from carwheels.py. The two flanks are not alike.
+Built for Unity (ARABA_MODELI_TEKNIK.md) from carskin surfaces: the flayed face, mouth, eyes, torn flanks, gashes and seams are
+drawn into the skin; teeth, bones, fingers, chains and veins are parts; wheels from carwheels.py. The two flanks are not alike.
+Flesh, bone, teeth and rust are drawn in one texture (creature_atlas.py), written beside the .blend.
 
   blender -b --python gen_creature.py -- <out .blend>
 
@@ -15,6 +16,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carparts as cp
 import carwheels as cw
 import carskin as sk
+import cargrid as cg
+from creature_atlas import CreatureAtlas
+from mathutils.kdtree import KDTree
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -23,22 +27,24 @@ NAME = "creature"
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else None
 
 cp.reset()
-cp.materials(CarPaint=((0.42, 0.43, 0.45), 0.55, 0.52),                 # the night hunt tints it almost black
-             Glass=((0.030, 0.040, 0.050), 0.0, 0.10, 1.0),
-             Flesh=((0.36, 0.085, 0.095), 0.0, 0.45),
-             FleshDark=((0.15, 0.038, 0.048), 0.0, 0.50),
-             Throat=((0.040, 0.008, 0.012), 0.0, 0.60),
-             Vein=((0.30, 0.035, 0.10), 0.0, 0.35),
-             Bone=((0.60, 0.55, 0.42), 0.0, 0.70),
-             Teeth=((0.70, 0.64, 0.45), 0.0, 0.40),
-             Chain=((0.20, 0.20, 0.23), 0.5, 0.50),
-             Rust=((0.28, 0.14, 0.075), 0.3, 0.80),
+ATLAS = CreatureAtlas(NAME)
+cg.materials(ATLAS,
+             Glass=((0.012, 0.013, 0.016), 0.0, 0.10, 1.0),
+             Flesh=((0.17, 0.024, 0.022), 0.0, 0.45),
+             FleshDark=((0.060, 0.010, 0.012), 0.0, 0.50),
+             Throat=((0.016, 0.003, 0.004), 0.0, 0.60),
+             Vein=((0.055, 0.006, 0.022), 0.0, 0.35),
+             Bone=((0.40, 0.33, 0.21), 0.0, 0.70),
+             Teeth=((0.46, 0.35, 0.15), 0.0, 0.40),
+             Claw=((0.020, 0.015, 0.013), 0.0, 0.40),
+             Chain=((0.070, 0.066, 0.066), 0.5, 0.50),
+             Rust=((0.10, 0.040, 0.018), 0.3, 0.80),
              Tire=((0.065, 0.065, 0.065), 0.0, 0.95),
-             Rim=((0.27, 0.15, 0.085), 0.4, 0.70),
-             RimShade=((0.13, 0.075, 0.045), 0.3, 0.80),
-             RimDark=((0.030, 0.020, 0.016), 0.0, 0.80),
-             Pupil=((0.012, 0.008, 0.006), 0.0, 0.40),
-             EyeLens=((0.5, 0.45, 0.1), 0.0, 0.20, 1.0, (1.0, 0.85, 0.2, 1.5)),
+             Rim=((0.115, 0.060, 0.034), 0.4, 0.70),
+             RimShade=((0.045, 0.024, 0.015), 0.3, 0.80),
+             RimDark=((0.012, 0.009, 0.008), 0.0, 0.80),
+             Pupil=((0.006, 0.004, 0.003), 0.0, 0.40),
+             EyeLens=((0.5, 0.33, 0.04), 0.0, 0.20, 1.0, (1.0, 0.62, 0.08, 1.6)),
              TailLens=((0.45, 0.04, 0.03), 0.0, 0.20, 1.0, (0.9, 0.05, 0.02, 0.8)),
              TurnLens=((0.5, 0.27, 0.04), 0.0, 0.20, 1.0, (1.0, 0.5, 0.05, 0.8)))
 
@@ -83,6 +89,30 @@ def skin(surf, view, a, b, sx=1):
     return h[0].copy(), n
 
 
+GRAIN = []            # (point, turn round the horn 0..1, way along it 0..1)
+
+
+def tagged_sweep(g, path, r, mat, N, scale, up=None, t0=0.0, t1=1.0):
+    """A round sweep whose points go into GRAIN; t0..t1: the stretch of the texture's length it takes."""
+    n0 = len(g.bm.verts)
+    fs = g.sweep(path, cp.circle(r, N), mat, up=up, scale=scale)
+    new = list(g.bm.verts)[n0:]
+    rings = len(new) // N
+    for i, v in enumerate(new):
+        GRAIN.append((v.co.copy(), (i % N) / N, lerp(t0, t1, (i // N) / max(1, rings - 1))))
+    return fs
+
+
+def bone(g, pts, r, mat="Bone", N=7, steps=3, joints=(), swell=0.45, ends=(0.8, 0.5), up=None, flat=1.0, t=(0.25, 0.75), fade=(0.10, 0.10)):
+    """A long bone or a finger through the points: thick at its joints (0..1 along it), its ends 'ends' of r; fade: how much of
+    each end thins away into the flesh."""
+    def sc(i, s):
+        k = lerp(ends[0], ends[1], s) * (1.0 + sum(swell * math.exp(-((s - j) / 0.045) ** 2) for j in joints))
+        k *= max(0.22, min(1.0, s / fade[0], (1.0 - s) / fade[1]) ** 0.6)
+        return (k * flat, k)
+    return tagged_sweep(g, crv(pts, steps), r, mat, N, sc, up, *t)
+
+
 def horn(g, pts, r, mat="Bone", N=7, steps=3, power=0.85, tip=0.07, up=None, flat=1.0, knob=0.0):
     """A horn through the points (smoothed), round at its root (radius r; 'flat' squeezes it across 'up'), tapering
     to its tip; knob swells the root."""
@@ -91,13 +121,7 @@ def horn(g, pts, r, mat="Bone", N=7, steps=3, power=0.85, tip=0.07, up=None, fla
         if knob:
             s *= 1.0 + knob * math.exp(-(t / 0.10) ** 2)
         return (s * flat, s)
-    return g.sweep(crv(pts, steps), cp.circle(r, N), mat, up=up, scale=sc)
-
-
-def knuckle(g, c, axis, length, r, mat="Bone", N=8):
-    prof = [(-length / 2, 0.0), (-0.36 * length, 0.72 * r), (-0.12 * length, r), (0.12 * length, 0.92 * r), (0.36 * length, 0.72 * r),
-            (length / 2, 0.0)]
-    return g.lathe(prof, mat, c, axis, N)
+    return tagged_sweep(g, crv(pts, steps), r, mat, N, sc, up)
 
 
 VEIN_TO = {"where": None, "geos": {}}      # where(point) -> a crash panel's name or None, and the Geos the parts on panels go to
@@ -145,7 +169,7 @@ def along(P, s):
         acc += l
 
 
-def chain(g, pts, pitch=0.072, w=0.042, r=0.0068, mat="Chain", ref=(1, 0, 0), steps=4):
+def chain(g, pts, pitch=0.086, w=0.048, r=0.0068, mat="Chain", ref=(1, 0, 0), steps=4):
     """Links along the points (smoothed), every other one turned a quarter. Returns the last link's far end."""
     P = crv(pts, steps)
     total = sum((b - a).length for a, b in zip(P, P[1:]))
@@ -306,8 +330,8 @@ side = Dented(G, [(0.0, NOSE), (UN, NOSE)] + [(uy(y), section(y, k)) for y, k in
 SETBACK = Pchip([0.0, UN, uy(-2.05), uy(-1.15), uy(Y_C), uy(-0.40), uy(1.45), uy(2.05), U - UT, U],
                 [0.025, 0.028, 0.035, 0.035, 0.022, 0.030, 0.035, 0.040, 0.035, 0.035])
 ZROWS = [0.44, 0.50, 0.56, 0.62, 0.76, 0.83, 0.90, 1.04, 1.24, 1.30, 1.36, 1.42, 1.54, 1.60, 1.66, 1.82]
-sh = sk.Shell(side, t_low, t_can, sk.stations(G, 0.075, 0.035, at=[UN, uy(Y_W), uy(Y_C), U - UT]), SETBACK, k=3, zrows=ZROWS,
-              top_step=0.08, top_w=1.0)
+sh = sk.Shell(side, t_low, t_can, sk.stations(G, 0.092, 0.040, at=[UN, uy(Y_W), uy(Y_C), U - UT]), SETBACK, k=3, zrows=ZROWS,
+              top_step=0.105, top_w=1.0)
 Y_COWL = sh.feet[0]
 uAF, uAR = uy(YA_F), uy(YA_R)
 ZT_TAIL = sh.z_top(U)
@@ -334,25 +358,25 @@ def same(pts):
     return [(p[0], p[1]) for p in pts]
 
 
-def patch(R, conv, c, r, mat, h, seed, aspect=1.0, rot=0.0, bud=0.0):
-    """A swelling of flesh drawn into the skin: an uneven outline, its middle h proud, a darker rim; bud: a boil
-    standing that much higher in its middle."""
-    rim = "FleshDark" if mat == "Flesh" else "Vein"
-    R.append(Region(conv(blobpoly(c, r, seed, aspect, rot)), level=h, ramp=0.30 * r, mat=mat, ramp_mat=rim, sharp=(False, False), step=0.05))
-    if bud > 0:
-        R.append(Region(conv(blobpoly(c, 0.46 * r, seed + 7, aspect, rot, N=12)), level=h + bud, ramp=0.20 * r, mat=mat, sharp=(False, False),
-                        step=0.04))
-
-
-def gash(R, conv, a, b, w, seed=0):
-    lf = leaf(a, b, w, 9, belly=0.25 * math.sin(seed * 1.7))
+def gash(R, conv, a, b, w, seed=0, torn=0.0):
+    lf = leaf(a, b, w, 11 if torn else 9, belly=0.25 * math.sin(seed * 1.7))
+    if torn:
+        rnd = random.Random(300 + seed)
+        mid = Vector(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+        along_ = (Vector(b) - Vector(a)).normalized()
+        out = []
+        for p in lf:
+            v = Vector(p) - mid
+            u = along_ * v.dot(along_)
+            out.append(tuple(mid + u + (v - u) * (1.0 + torn * 2.4 * (rnd.random() - 0.5)) + along_ * 0.02 * (rnd.random() - 0.5)))
+        lf = out
     R.append(Region(conv(sk.offset_poly(lf, 0.024)), inner=conv(sk.offset_poly(lf, 0.008)), level=0.012, mat="Flesh", ramp_mat="Flesh",
                     sharp=(False, False), step=0.04))
-    R.append(Region(conv(lf), level=-0.014, ramp=0.008, mat="FleshDark", ramp_mat="Flesh", sharp=(False, True), step=0.04))
+    R.append(Region(conv(lf), level=-0.014, ramp=0.008, mat="FleshDark", ramp_mat="FleshDark", sharp=(False, True), step=0.04))
 
 
 def seam(R, L, path, closed=False):
-    rg, ln = sk.groove(path, closed=closed, width=0.036, depth=-0.014, mat="Flesh", step=0.05)
+    rg, ln = sk.groove(path, closed=closed, width=0.026, depth=0.012, mat="FleshDark", step=0.05)
     R += rg
     L += ln
 
@@ -392,14 +416,15 @@ MW = 0.645
 
 
 def z_up(x):
-    return 0.845 + 0.022 * (x / MW) ** 2
+    """The upper lip: high under the nose, down to the corners."""
+    return 0.872 - 0.050 * (abs(x) / MW) ** 1.6
 
 
 def z_lo(x):
-    return 0.475 + 0.065 * (x / MW) ** 2
+    return 0.462 + 0.105 * (abs(x) / MW) ** 2.4
 
 
-def mouth_outline(n=12, jag=0.008):
+def mouth_outline(n=16, jag=0.007):
     xs = lin(-0.58, 0.58, n + 1)
     lower = [(x, z_lo(x) + (jag if i % 2 else -jag)) for i, x in enumerate(xs)]
     upper = [(x, z_up(x) + (jag if i % 2 else -jag)) for i, x in enumerate(reversed(xs))]
@@ -410,29 +435,42 @@ def mouth_outline(n=12, jag=0.008):
 
 
 MOUTH = mouth_outline()
-EYE = leaf((0.135, 0.915), (0.635, 1.005), 0.086, 9, belly=-0.62)
-EYE_C = (0.385, 0.940)
+EYE = leaf((0.180, 0.938), (0.545, 1.030), 0.064, 9, belly=-0.50)
+EYE_C = (0.350, 0.968)
+SOCKET = 0.030
 RAG_F, RAG_R = ragged(ARCH, 3), ragged(ARCH, 8)
-# flank swellings (side view): centre, radius, material, height, aspect, turn, boil
-FLANK = {True: [((-0.60, 0.72), 0.19, "Flesh", 0.016, 1.4, 12, 0.0), ((0.86, 0.80), 0.15, "FleshDark", 0.012, 1.2, -20, 0.014),
-                ((2.12, 0.74), 0.12, "Flesh", 0.014, 1.0, 0, 0.0), ((1.74, 1.42), 0.16, "FleshDark", 0.014, 1.3, -10, 0.0),
-                ((-2.12, 0.92), 0.080, "Flesh", 0.012, 1.9, 5, 0.0)],     # (-2.12, 0.92) / (-2.14, 0.70): clear of the front corner's seam
-         False: [((0.12, 0.80), 0.20, "Flesh", 0.016, 1.3, -15, 0.016), ((-0.76, 0.62), 0.12, "FleshDark", 0.012, 1.0, 0, 0.0),
-                 ((2.14, 0.82), 0.12, "Flesh", 0.014, 1.0, 40, 0.0), ((0.98, 1.46), 0.17, "Flesh", 0.012, 1.4, 15, 0.020),
-                 ((-2.14, 0.70), 0.075, "Flesh", 0.012, 1.8, 10, 0.0)]}
-# bonnet and roof (top view of each half)
-CROWN = {True: [((0.32, -1.95), 0.14, "Flesh", 0.030, 1.0, 0, 0.030), ((0.38, -1.24), 0.12, "Flesh", 0.022, 1.2, 30, 0.0),
-                ((0.31, 0.74), 0.16, "FleshDark", 0.030, 1.1, 0, 0.034), ((0.28, 1.62), 0.13, "Flesh", 0.024, 1.0, 0, 0.0),
-                ((0.56, 0.20), 0.10, "Flesh", 0.012, 1.6, 80, 0.0)],
-         False: [((0.31, -1.58), 0.16, "FleshDark", 0.032, 1.0, 0, 0.034), ((0.50, -2.02), 0.10, "Flesh", 0.014, 1.4, 20, 0.0),
-                 ((0.29, 0.25), 0.14, "Flesh", 0.028, 1.0, 0, 0.026), ((0.25, 1.26), 0.13, "Flesh", 0.024, 1.0, 0, 0.022),
-                 ((0.58, 1.70), 0.10, "FleshDark", 0.012, 1.5, 70, 0.0)]}
-BROOD = (1.04, 1.44)
-BROOD_EYES = [(-0.065, 0.030, 0.034), (0.055, 0.050, 0.026), (0.020, -0.052, 0.030), (-0.090, -0.050, 0.020), (0.095, -0.020, 0.018)]
+# small eyes round the two great ones, (u, z, radius): the sides differ
+SMALL_EYES = {True: [(0.640, 1.012, 0.0165), (0.660, 0.945, 0.0120)], False: [(0.632, 1.000, 0.0125), (0.672, 0.962, 0.0180)]}
+# the skin gone from the whole face: a torn edge over the brow, down the cheek (clear of the bumper's cut) and under the jaw
+FACE = [(0.0, 1.062), (0.10, 1.050), (0.20, 1.066), (0.33, 1.052), (0.45, 1.070), (0.56, 1.056), (0.66, 1.066), (0.755, 1.040), (0.80, 1.046), (0.90, 1.000),
+        (1.00, 1.012), (1.12, 0.985), (1.27, 0.975), (1.18, 0.955), (1.30, 0.930), (1.17, 0.915), (1.10, 0.880), (0.98, 0.872), (0.90, 0.850), (0.80, 0.852),
+        (0.700, 0.838), (0.696, 0.760), (0.702, 0.680), (0.693, 0.600), (0.700, 0.520), (0.680, 0.446), (0.50, 0.424), (0.25, 0.418), (0.0, 0.420)]
+CHEEK = leaf((0.700, 0.880), (1.175, 0.940), 0.052, 9, belly=0.2)       # the mouth's corner torn on round the cheek
+
+
+def ragged_poly(y0, y1, z0, z1, seed, n=9):
+    """An uneven tear about a box in the side view."""
+    rnd = random.Random(seed)
+    j = lambda k: (rnd.random() - 0.5) * k
+    low = [(lerp(y0, y1, i / n) + j(0.05), z0 + (0.055 if i % 2 else 0.0) + j(0.04)) for i in range(n + 1)]
+    high = [(lerp(y1, y0, i / n) + j(0.05), z1 - (0.050 if i % 2 else 0.0) + j(0.04)) for i in range(n + 1)]
+    return low + [(y1 + 0.07, 0.5 * (z0 + z1) + j(0.08))] + high + [(y0 - 0.07, 0.5 * (z0 + z1) + j(0.08))]
+
+
+# torn open flanks and the ribs over them (side view)
+WOUND = {True: [(0.66, 1.94, 1.235, 1.635, 5)], False: [(0.98, 1.92, 1.235, 1.640, 9)]}
+RIBS = {True: (0.74, 0.93, 1.12, 1.31, 1.50, 1.69, 1.86), False: (1.05, 1.23, 1.42, 1.61, 1.80)}
+# claw strokes over the doors: from, to, width
+SLASH = {True: [((-0.40, 1.010), (0.02, 0.560), 0.046), ((-0.26, 1.030), (0.19, 0.500), 0.060), ((-0.08, 1.010), (0.31, 0.590), 0.042)],
+         False: [((0.31, 1.020), (-0.05, 0.640), 0.044), ((0.18, 1.040), (-0.25, 0.500), 0.058), ((0.00, 1.020), (-0.38, 0.560), 0.048)]}
+# bonnet and roof (top view of each half): torn places, centre, radius, aspect, turn
+CROWN = {True: [((0.45, -1.62), 0.17, 1.5, 62), ((0.40, 0.55), 0.17, 1.7, 80)], False: [((0.43, -1.36), 0.15, 1.7, 100), ((0.42, 1.25), 0.19, 1.6, 95)]}
+BROOD = (1.30, 1.44)
+BROOD_EYES = [(-0.110, 0.030, 0.030), (0.080, 0.060, 0.022), (0.075, -0.070, 0.027), (-0.115, -0.080, 0.017), (0.27, 0.010, 0.020)]
 # rust: centre, radius, aspect, turn
-RUST = {True: [((0.10, 0.44), 0.10, 2.4, 0), ((-2.20, 0.60), 0.085, 1.2, 0), ((2.20, 0.98), 0.10, 1.0, 0), ((0.70, 1.30), 0.12, 1.8, 10)],
-        False: [((-0.30, 0.45), 0.11, 2.0, 0), ((1.30, 1.50), 0.13, 1.5, 0), ((2.22, 0.60), 0.09, 1.0, 0), ((-2.20, 0.95), 0.08, 1.4, 0)]}
-RUST_TOP = {True: [((0.60, 1.10), 0.12, 1.8, 80), ((0.62, -1.62), 0.09, 1.6, 85)], False: [((0.55, -1.80), 0.10, 1.5, 30), ((0.62, 0.90), 0.11, 1.6, 85)]}
+RUST = {True: [((-0.30, 0.36), 0.085, 3.0, 0), ((2.20, 0.90), 0.13, 0.7, 0), ((0.62, 1.02), 0.075, 2.2, 0)],
+        False: [((0.10, 0.36), 0.085, 3.2, 0), ((2.22, 1.02), 0.12, 0.8, 0), ((0.70, 0.80), 0.10, 1.0, 40)]}
+RUST_TOP = {True: [((0.62, 1.30), 0.10, 2.4, 88), ((0.60, -1.22), 0.08, 2.0, 85)], False: [((0.52, -1.86), 0.10, 1.8, 30), ((0.62, 0.55), 0.10, 2.2, 86)]}
 CUR = {"left": True}
 
 
@@ -457,30 +495,38 @@ def side_regions(left):
     for k in (6, 7):
         L.append(Line([(u, side.zf[k](u)) for u in us if uy(Y_C) <= u <= uy(2.0) and sh.z_top(u) > side.zf[k](u) + 0.05], sharp=True, step=0.3))
     for i, (c, r, asp, rot) in enumerate(RUST[left]):
-        R.append(Region(SV(blobpoly(c, r, 140 + i + (0 if left else 20), asp, rot)), level=None, mat="Rust", step=0.05))
-    for i, (c, r, mat, h, asp, rot, bud) in enumerate(FLANK[left]):
-        patch(R, SV, c, r, mat, h, 40 + i + (0 if left else 20), asp, rot, bud)
+        R.append(Region(SV(blobpoly(c, r, 140 + i + (0 if left else 20), asp, rot, N=26, wob=0.75)), level=None, mat="Rust", step=0.05))
+    for box in WOUND[left]:
+        w = SV(ragged_poly(*box))
+        R.append(Region(sk.offset_poly(w, 0.016), inner=w, level=0.010, mat="FleshDark", ramp_mat="CarPaint", sharp=(False, True), step=0.06))
+        R.append(Region(w, inner=sk.offset_poly(w, -0.030), level=-0.052, mat="FleshDark", ramp_mat="FleshDark", sharp=(True, False), step=0.06))
+    for i, (a, b, w) in enumerate(SLASH[left]):
+        gash(R, SV, a, b, w, i + (1 if left else 4), 0.30)
     if left:
-        gash(R, SV, (-0.22, 0.50), (0.34, 0.57), 0.050, 1)
-        patch(R, SV, BROOD, 0.17, "Flesh", 0.030, 77, 1.1, 0.0)
         for dy, dz, r in BROOD_EYES:
             c = (BROOD[0] + dy, BROOD[1] + dz)
-            R.append(Region(SV(sk.ring(c, r, 12)), inner=SV(sk.ring(c, 0.55 * r, 10)), level=0.048, mat="EyeLens", ramp_mat="FleshDark",
+            R.append(Region(SV(sk.ring(c, 1.35 * r, 12)), inner=SV(sk.ring(c, 0.62 * r, 10)), level=-0.026, mat="EyeLens", ramp_mat="Flesh",
                             sharp=(False, False), step=0.2))
-            R.append(Region(SV(leaf((c[0], c[1] - 0.42 * r), (c[0], c[1] + 0.42 * r), 0.38 * r, 5)), level=0.049, mat="Pupil", step=0.2))
-    else:
-        gash(R, SV, (0.50, 0.50), (0.88, 0.60), 0.046, 2)
-        gash(R, SV, (1.52, 1.34), (1.86, 1.50), 0.050, 3)
+            R.append(Region(SV(leaf((c[0], c[1] - 0.50 * r), (c[0], c[1] + 0.50 * r), 0.42 * r, 5)), level=-0.025, mat="Pupil", step=0.2))
     for uc, rag in ((uAF, RAG_F), (uAR, RAG_R)):
         R.append(Region([(uc + 1.115 * dy, WR + 1.115 * dz) for dy, dz in rag], inner=[(uc + dy, WR + dz) for dy, dz in rag], level=0.020,
                         hole=True, ramp_mat="Flesh", sharp=(False, True), step=0.2, name="arch"))
-    R.append(Region(sk.offset_poly(MOUTH, 0.050), inner=same(MOUTH), level=0.020, hole=True, ramp_mat="Flesh", sharp=(False, True), step=0.05,
+    R.append(Region(FACE + [(-x, z) for x, z in reversed(FACE[1:-1])], level=-0.007, ramp=0.010, mat="Flesh", ramp_mat="FleshDark", sharp=(True, False), step=0.06))
+    R.append(Region(sk.offset_poly(MOUTH, 0.030), inner=same(MOUTH), level=0.014, hole=True, ramp_mat="FleshDark", sharp=(False, True), step=0.05,
                     name="mouth"))
-    R.append(Region(sk.offset_poly(EYE, 0.032), inner=sk.offset_poly(EYE, 0.006), level=-0.024, mat="FleshDark", ramp_mat="FleshDark",
+    R.append(Region(sk.offset_poly(CHEEK, 0.020), inner=CHEEK, level=0.006, mat="FleshDark", ramp_mat="Flesh", sharp=(False, True), step=0.05))
+    R.append(Region(CHEEK, level=-0.034, ramp=0.012, mat="Throat", ramp_mat="FleshDark", sharp=(True, False), step=0.05))
+    for u_, z_, r in SMALL_EYES[left]:
+        R.append(Region(sk.ring((u_, z_), 1.7 * r, 12), inner=sk.ring((u_, z_), r, 12), level=-0.012, mat="EyeLens", ramp_mat="FleshDark", sharp=(False, True), step=0.2))
+        R.append(Region(leaf((u_, z_ - 0.8 * r), (u_, z_ + 0.8 * r), 0.50 * r, 5), level=-0.011, mat="Pupil", step=0.2))
+    R.append(Region(sk.offset_poly(EYE, SOCKET), inner=sk.offset_poly(EYE, 0.005), level=-0.034, mat="FleshDark", ramp_mat="FleshDark",
                     sharp=(False, False), step=0.05, name="socket"))
-    R.append(Region(same(EYE), level=-0.014, ramp=0.016, mat="EyeLens", ramp_mat="EyeLens", sharp=(True, False), step=0.05, name="Headlight"))
-    R.append(Region(leaf((EYE_C[0] + 0.004, EYE_C[1] - 0.034), (EYE_C[0] - 0.004, EYE_C[1] + 0.030), 0.024, 5), level=-0.0135, mat="Pupil", step=0.05))
-    R.append(Region(leaf((0.030, 0.868), (0.062, 0.915), 0.020, 5), level=-0.012, ramp=0.004, mat="Throat", ramp_mat="FleshDark", step=0.05))
+    R.append(Region(same(EYE), level=-0.029, ramp=0.006, mat="TailLens", ramp_mat="FleshDark", sharp=(True, False), step=0.05))       # bloodshot round the lit part
+    R.append(Region(sk.offset_poly(EYE, -0.0095), level=-0.024, ramp=0.010, mat="EyeLens", ramp_mat="EyeLens", sharp=(True, False), step=0.05, name="Headlight"))
+    # the slit stands through the lit shell (cp.lamp_shell, 5 mm out), so a burning eye still has its pupil
+    R.append(Region(leaf((EYE_C[0] + 0.006, EYE_C[1] - 0.026), (EYE_C[0] - 0.006, EYE_C[1] + 0.024), 0.030, 7), level=-0.0135, ramp=0.0025, mat="Pupil", ramp_mat="Pupil",
+                    sharp=(True, True), step=0.05))
+    R.append(Region(leaf((0.040, 0.905), (0.078, 0.965), 0.030, 7), level=-0.030, ramp=0.006, mat="Throat", ramp_mat="FleshDark", step=0.05))
     R.append(Region(sk.ring((0.800, 0.600), 0.052, 14), inner=sk.ring((0.800, 0.600), 0.038, 14), level=0.006, mat="FleshDark", ramp_mat="FleshDark",
                     sharp=(False, False), step=0.2))
     R.append(Region(sk.ring((0.800, 0.600), 0.036, 14), inner=sk.ring((0.800, 0.600), 0.014, 8), level=0.022, mat="TurnLens", ramp_mat="TurnLens",
@@ -503,6 +549,11 @@ def side_regions(left):
     R.append(Region(TP(g), level=-0.006, ramp=0.004, mat="Glass", ramp_mat="Rust", step=0.06, name="glass_rear"))
     seam(R, L, SV(DOOR_PATH))
     seam(R, L, TP(GATE_PATH))
+    if left:                                                    # raked across the tailgate too
+        gash(R, TP, (0.050, 0.640), (0.300, 1.060), 0.050, 11, 0.30)
+        gash(R, TP, (0.200, 0.620), (0.405, 0.960), 0.040, 12, 0.30)
+    else:
+        gash(R, TP, (0.330, 0.650), (0.130, 1.000), 0.046, 13, 0.30)
     seam(R, L, bumper_front_path())
     seam(R, L, bumper_rear_path())
     return R, L
@@ -533,9 +584,10 @@ def top_regions():
     for c in sh.creases:
         L.append(Line(c, sharp=True, step=0.2))
     for i, (c, r, asp, rot) in enumerate(RUST_TOP[CUR["left"]]):
-        R.append(Region(blobpoly(c, r, 180 + i + (0 if CUR["left"] else 20), asp, rot), level=None, mat="Rust", step=0.05))
-    for i, (c, r, mat, h, asp, rot, bud) in enumerate(CROWN[CUR["left"]]):
-        patch(R, same, c, r, mat, h, 60 + i + (0 if CUR["left"] else 20), asp, rot, bud)
+        R.append(Region(blobpoly(c, r, 180 + i + (0 if CUR["left"] else 20), asp, rot, N=26, wob=0.75), level=None, mat="Rust", step=0.05))
+    for i, (c, r, asp, rot) in enumerate(CROWN[CUR["left"]]):
+        w = blobpoly(c, r, 60 + i + (0 if CUR["left"] else 20), asp, rot, N=22, wob=0.62)
+        R.append(Region(w, level=-0.012, ramp=0.012, mat="FleshDark", ramp_mat="Flesh", sharp=(True, False), step=0.06))
     g = screen(lambda x: sh.ycr(0, x) + 0.065, lambda x: -0.385 + 0.05 * (x / 0.8) ** 2, lambda y: sh.xB(y) - 0.075)
     R.append(Region(sk.offset_poly(g, 0.024), level=0.002, mat="Rust", step=0.06))
     R.append(Region(g, level=-0.006, ramp=0.004, mat="Glass", ramp_mat="Rust", step=0.06, name="glass_front"))
@@ -546,11 +598,11 @@ def top_regions():
 BONNET = sym([(p.x, p.y) for p in sk.round_poly([(0.0, -2.20), (0.74, -2.20), (0.76, -1.05), (0.0, -1.05)], [0, 0.09, 0.09, 0], 3, closed=False)])
 Z_BAY = 0.66        # the engine bay's floor: above the throat behind the mouth
 PANELS = [
-    sk.Panel("headlamp", side=sk.offset_poly(EYE, 0.032), per_side=True, cavity=0.030, cavity_mat="FleshDark"),      # the eye with its socket; its hollow is dark flesh
-    sk.Panel("bumper_front", side=closed_below(bumper_front_path())),
-    sk.Panel("bumper_rear", side=closed_below(TP([(-0.20, 0.555)]) + bumper_rear_path())),
+    sk.Panel("headlamp", side=sk.offset_poly(EYE, SOCKET), per_side=True, cavity=0.030, cavity_mat="FleshDark"),      # the eye with its socket; its hollow is dark flesh
+    sk.Panel("bumper_front", side=closed_below(bumper_front_path()), cavity_mat="FleshDark"),
+    sk.Panel("bumper_rear", side=closed_below(TP([(-0.20, 0.555)]) + bumper_rear_path()), cavity_mat="FleshDark"),
     sk.Panel("boot", side=TP(GATE_PATH), cavity=None),        # its hold is built below (a box: the gate stands upright)
-    sk.Panel("door", side=SV([(-0.52, -1.0)] + DOOR_PATH[1:3] + [(0.40, -1.0)]), per_side=True, cavity=0.030),
+    sk.Panel("door", side=SV([(-0.52, -1.0)] + DOOR_PATH[1:3] + [(0.40, -1.0)]), per_side=True, cavity=0.030, cavity_mat="FleshDark"),
     sk.Panel("bonnet", top=BONNET, cavity=sk.Tub(Z_BAY, 0.55, -1.90, -1.15, wall="FleshDark", floor_mat="Throat")),
 ]
 
@@ -558,7 +610,7 @@ root = cp.empty(NAME)
 skin_, T = sh.build(side_regions, top_regions, PANELS)
 lamps = {}
 for s in "LR":
-    lamps["Headlight_" + s] = sh.tagged(s, "Headlight", "Headlight~")
+    lamps["Headlight_" + s] = [f for f in sh.tagged(s, "Headlight", "Headlight~") if sh.skin.slots[f.material_index] != "Pupil"]
     lamps["TurnFront_" + s] = sh.tagged(s, "TurnFront", "TurnFront~")
     lamps["Brake_" + s] = sh.tagged(s, "Brake", "Brake~")
     lamps["TurnRear_" + s] = sh.tagged(s, "TurnRear", "TurnRear~")
@@ -639,55 +691,100 @@ fl = Geo()
 
 MC = Vector((0.0, 0.0, 0.66))
 rings = []
-for back, shrink, drop in ((0.006, 1.02, 0.0), (0.060, 1.03, 0.0), (0.200, 0.86, 0.01), (0.360, 0.50, 0.02)):
+for back, shrink, drop in ((0.006, 1.02, 0.0), (0.060, 1.02, 0.0), (0.180, 0.90, 0.01), (0.310, 0.62, 0.02), (0.430, 0.26, 0.01)):
     ring = []
     for x, z in MOUTH:
         p = face(x, z)
         ring.append(Vector((x * shrink, p.y + back, MC.z + (z - MC.z) * shrink - drop)))
     rings.append(ring)
-for k, name in enumerate(("Flesh", "FleshDark", "Throat")):
+for k, name in enumerate(("Flesh", "FleshDark", "Throat", "Throat")):
     dt.grid([rings[k], rings[k + 1]], name, lambda c: Vector((-c.x, 0.0, MC.z - c.z)) + Vector((0.0, -0.2, 0.0)), closed=True)
 dt.poly(rings[-1], "Throat", (0, -1, 0))
-dt.sweep(crv([(0.0, FY + 0.30, 0.545), (0.0, FY + 0.16, 0.560), (0.02, FY + 0.04, 0.575), (0.03, FY - 0.020, 0.560)], 4),
-         cp.rounded_rect(0.26, 0.050, 0.022, 3), "FleshDark", up=(0, 0, 1), scale=lambda i, t: (1.0 - 0.45 * t ** 2, 1.0 - 0.3 * t))
+# the tongue hangs over the lower teeth, off the middle
+dt.sweep(crv([(0.0, FY + 0.32, 0.560), (-0.02, FY + 0.18, 0.590), (-0.06, FY + 0.06, 0.565), (-0.10, FY - 0.030, 0.500), (-0.115, FY - 0.052, 0.405),
+              (-0.10, FY - 0.048, 0.330)], 4),
+         cp.rounded_rect(0.20, 0.042, 0.018, 2), "Flesh", up=(0, 0, 1), scale=lambda i, t: ((1.0 - 0.25 * t) * (1.0 - smooth01((t - 0.72) / 0.28) * 0.86), 1.0 - 0.45 * t))
+
+
+def tooth(x, up, ln, r, out, lean, bend=0.0, N=6, steps=2):
+    """One tooth of the outer rows, never like its neighbour: 'out' how far before the face its point stands."""
+    sg, zr = (-1, z_up(x) + 0.010) if up else (1, z_lo(x) - 0.010)
+    yr = face(x, zr).y + 0.020
+    y1 = max(FY - out, Y_MIN + 0.012)
+    horn(dt, [(x, yr, zr - sg * 0.022), (x + 0.45 * lean + bend, lerp(yr, y1, 0.75), zr + sg * 0.42 * ln), (x + lean, y1, zr + sg * ln)], r, "Teeth", N=N, steps=steps, power=0.72,
+         tip=0.05, flat=0.86)
+
+
 rnd = random.Random(21)
-for k in range(13):
-    x = -0.565 + 1.13 * k / 12 + 0.012 * (rnd.random() - 0.5)
-    ln = (0.10 + 0.11 * (k % 3 == 1) + 0.05 * rnd.random()) * (0.8 + 0.4 * rnd.random())
-    zr = z_up(x) + 0.006
-    yr = face(x, zr).y + 0.020
-    lean = 0.03 * (rnd.random() - 0.5)
-    horn(dt, [(x, yr, zr + 0.02), (x * 1.02 + lean * 0.5, lerp(yr, FY - 0.040, 0.62), zr - 0.5 * ln), (x * 1.04 + lean, FY - 0.040, zr - 0.01 - ln)],
-         0.036 + 0.008 * (k % 3 == 1), "Teeth", steps=3, power=0.9)
-for k in range(11):
-    x = -0.52 + 1.04 * k / 10 + 0.012 * (rnd.random() - 0.5)
-    ln = (0.08 + 0.08 * (k % 2) + 0.04 * rnd.random()) * (0.8 + 0.4 * rnd.random())
-    zr = z_lo(x) - 0.006
-    yr = face(x, zr).y + 0.020
-    lean = 0.03 * (rnd.random() - 0.5)
-    horn(dt, [(x, yr, zr - 0.02), (x * 1.02 + lean * 0.5, lerp(yr, FY - 0.036, 0.62), zr + 0.5 * ln), (x * 1.03 + lean, FY - 0.036, zr + 0.01 + ln)],
-         0.031, "Teeth", steps=3, power=0.9)
-for k in range(9):
-    x = -0.44 + 0.88 * k / 8
-    ln = 0.07 + 0.035 * (k % 2) + 0.02 * rnd.random()
-    horn(dt, [(x, FY + 0.125, z_up(x) + 0.012), (x, FY + 0.11, z_up(x) - 0.5 * ln), (x, FY + 0.095, z_up(x) - ln)], 0.024, "Teeth", N=6, steps=2)
-for k in range(8):
-    x = -0.39 + 0.78 * k / 7
-    ln = 0.06 + 0.03 * (k % 2) + 0.02 * rnd.random()
-    horn(dt, [(x, FY + 0.125, z_lo(x) - 0.012), (x, FY + 0.11, z_lo(x) + 0.5 * ln), (x, FY + 0.095, z_lo(x) + ln)], 0.022, "Teeth", N=6, steps=2)
+UPPER = (0.09, 0.20, 0.12, 0.07, 0.26, 0.13, 0.10, 0.17, 0.08, 0.15, 0.11, 0.05, 0.22, 0.10, 0.18, 0.12, 0.08)
+LOWER = (0.10, 0.19, 0.08, 0.14, 0.27, 0.10, 0.07, 0.05, 0.12, 0.23, 0.09, 0.30, 0.12, 0.17, 0.10)
+for row, up in ((UPPER, True), (LOWER, False)):
+    for k, ln in enumerate(row):
+        x = lerp(-0.575, 0.575, k / (len(row) - 1)) + 0.030 * (rnd.random() - 0.5)
+        if not up and -0.20 < x < -0.01:                                # where the tongue lies
+            ln = min(ln, 0.06)
+        tooth(x, up, ln * (1.0 if up else 1.05), 0.019 + 0.060 * ln + 0.004 * rnd.random(), 0.030 + 0.16 * ln * rnd.random(), 0.09 * (rnd.random() - 0.5), 0.03 * (rnd.random() - 0.5),
+              N=6 if ln > 0.15 else 5, steps=3 if ln > 0.15 else 2)
+for back, n, size in ((0.115, 11, 0.10), (0.225, 7, 0.095)):              # two more rows, down into the throat
+    k0 = 1.0 - 0.55 * back
+    for k in range(n):
+        x = lerp(-0.47, 0.47, k / (n - 1)) * (1.0 - back) + 0.03 * (rnd.random() - 0.5)
+        for up in (True, False):
+            if not up and abs(x + 0.03) < 0.12:
+                continue
+            ln = size * (0.55 + 0.75 * rnd.random())
+            sg = -1 if up else 1
+            zr = MC.z + ((z_up(x) if up else z_lo(x)) - MC.z) * k0 - 0.03 * back
+            horn(dt, [(x, FY + back + 0.02, zr - sg * 0.012), (x, FY + back - 0.005, zr + sg * 0.5 * ln), (x + 0.02 * (rnd.random() - 0.5), FY + back - 0.012, zr + sg * ln)],
+                 0.018, "Teeth", N=5, steps=1)
 for sx in (1, -1):
-    # fangs: their points are the foremost of the creature
-    zr = z_up(0.5) + 0.028
-    horn(dt, [(sx * 0.50, face(0.50, zr).y + 0.010, zr), (sx * 0.512, FY - 0.036, 0.73), (sx * 0.52, FY - 0.056, 0.60), (sx * 0.52, Y_MIN + 0.0013, 0.505)],
-         0.056, "Teeth", N=8, steps=3, power=0.8, tip=0.05)
-    for x0, bow in ((0.565, 0.030), (0.607, 0.016)):
-        a, b = Vector((sx * x0, FY - 0.004, z_up(x0) - 0.012)), Vector((sx * x0, FY - 0.004, z_lo(x0) + 0.012))
-        dt.sweep(crv([a, (a + b) / 2 + Vector((sx * 0.012, -bow, 0.0)), b], 5), cp.circle(0.011, 5), "Flesh",
-                 scale=lambda i, t: (0.42 + 0.58 * (2 * t - 1) ** 2,) * 2)
-    brow = crv([(sx * 0.085, FY - 0.024, 1.040), (sx * 0.40, FY - 0.030, 1.108), (sx * 0.745, FY - 0.008, 1.172)], 5)
-    bn.sweep(brow, cp.circle(0.036, 7), "Bone", up=(0, -1, 0), scale=lambda i, t: (0.80 + 0.45 * (2 * t - 1) ** 4, 0.92 + 0.5 * (2 * t - 1) ** 4))
-    for p, r in ((brow[0], 0.044), (brow[-1], 0.048)):
-        bn.ball(p, r, "Bone", 8, 4)
+    # fangs: their points are the foremost of the creature; the right one is broken off short
+    zr = z_up(0.44) + 0.028
+    if sx > 0:
+        horn(dt, [(0.435, face(0.44, zr).y + 0.010, zr), (0.450, FY - 0.040, 0.755), (0.462, FY - 0.074, 0.620), (0.452, Y_MIN + 0.0013, 0.455)], 0.050, "Teeth",
+             N=8, steps=3, power=0.70, tip=0.05)
+    else:
+        horn(dt, [(-0.435, face(0.44, zr).y + 0.010, zr), (-0.455, FY - 0.038, 0.770), (-0.470, FY - 0.060, 0.690)], 0.054, "Teeth", N=8, steps=3, power=0.42, tip=0.34)
+    # gums, thick and uneven, over the roots
+    for zf, seed in ((lambda x: z_up(x) + 0.006, 1), (lambda x: z_lo(x) - 0.004, 2)):
+        path = [Vector((sx * x, face(x, zf(x)).y - 0.002, zf(x))) for x in lin(0.0 if sx > 0 else 0.004, 0.60, 13)]
+        path[0].x = 0.0
+        dt.sweep(path, cp.circle(0.026, 6), "Flesh", up=(0, -1, 0),
+                 scale=lambda i, t, seed=seed, sx=sx: (0.85 + 0.30 * math.sin(2.7 * i + seed) * (i > 0), 0.85 + 0.25 * math.sin(3.9 * i + 2 * seed) * (i > 0)))
+    # strings of flesh still holding the corners of the jaws together
+    for x0, bow, r, off in ((0.500, 0.050, 0.007, 0.03), (0.545, 0.034, 0.010, -0.025), (0.585, 0.022, 0.014, 0.010), (0.620, 0.010, 0.017, 0.0)):
+        x0 += 0.008 * sx
+        a, b = Vector((sx * x0, FY + 0.010, z_up(x0) - 0.004)), Vector((sx * (x0 - off), FY + 0.010, z_lo(x0 - off) + 0.004))
+        dt.sweep(crv([a, a.lerp(b, 0.3) + Vector((0, -0.5 * bow, 0)), a.lerp(b, 0.62) + Vector((sx * 0.012, -0.5 * bow, 0.0)), b], 3), cp.circle(r, 5), "Flesh",
+                 scale=lambda i, t: (0.35 + 0.65 * abs(2 * t - 1) ** 1.6,) * 2)
+    # teeth in the torn cheek
+    for k in range(8):
+        t = (k + 0.6) / 8.6
+        c = Vector((lerp(0.700, 1.175, t), lerp(0.880, 0.940, t)))
+        hw = 0.027 * math.sin(math.pi * t) ** 0.8
+        sg = 1 if k % 2 else -1
+        pts = [side.P(c.x, c.y + sg * (hw + 0.010), -0.004), side.P(c.x + 0.006, c.y + sg * 0.3 * hw, 0.012), side.P(c.x + 0.010, c.y - sg * (0.7 * hw + 0.006), 0.010)]
+        horn(dt, [Vector((sx * p.x, p.y, p.z)) for p in pts], 0.0125 + 0.003 * rnd.random(), "Teeth", N=5, steps=1)
+
+    # the skull coming through: a heavy brow that dives between the eyes, the cheekbone, the jaw
+    def F(x, z, lift, sx=sx):
+        p = side.P(x, min(z, 1.085), lift)
+        return Vector((sx * p.x, p.y, z))
+    bone(bn, [F(0.030, 0.925, -0.006), F(0.075, 0.990, 0.016), F(0.190, 1.036, 0.030), F(0.360, 1.066, 0.034), F(0.530, 1.106, 0.026), F(0.700, 1.140, -0.004)],
+         0.040, N=8, steps=2, joints=(0.42, 0.80), swell=0.14, ends=(0.80, 1.20), up=(0, -1, 0), flat=1.22, t=(0.22, 0.60), fade=(0.30, 0.04))
+    bone(bn, [F(0.130, 0.893, -0.012), F(0.260, 0.903, 0.008), F(0.430, 0.922, 0.016), F(0.590, 0.962, 0.010), F(0.720, 1.022, 0.000), F(0.830, 1.070, -0.018)],
+         0.021, N=7, steps=2, joints=(0.55,), swell=0.45, ends=(0.9, 1.1), up=(0, -1, 0), flat=1.3, t=(0.20, 0.55), fade=(0.35, 0.30))
+    # horns out of the brow's ends: the left whole, the right snapped
+    root_ = F(0.690, 1.125, -0.030)
+    whole = [root_, Vector((sx * 0.845, -2.270, 1.185)), Vector((sx * 0.965, -2.090, 1.300)), Vector((sx * 0.975, -1.880, 1.450)), Vector((sx * 0.900, -1.730, 1.610)),
+             Vector((sx * 0.790, -1.690, 1.745))]
+    if sx > 0:
+        horn(bn, whole, 0.082, "Claw", N=8, steps=3, power=0.62, tip=0.04, knob=0.25)
+    else:
+        horn(bn, whole[:4], 0.082, "Claw", N=9, steps=4, power=0.34, tip=0.42, knob=0.25)
+# the nose bone between the eyes, split at its end
+bone(bn, [(0.0, face(0.0, 1.07).y + 0.010, 1.085), (0.0, face(0.0, 1.0).y - 0.012, 1.020), (0.004, FY - 0.020, 0.955), (0.0, FY + 0.004, 0.892)], 0.032, N=8, steps=3, ends=(1.0, 0.8),
+     joints=(0.45,), swell=0.18, up=(0, -1, 0), t=(0.25, 0.60), fade=(0.30, 0.45))
 
 for sx in (1, -1):
     c = Vector((sx * 0.46, Y_MAX - 0.027, 0.44))
@@ -706,117 +803,131 @@ for i, x in enumerate((-0.55, 0.0, 0.58)):
                      (x + 0.05, RY + 0.100, 0.215)])
     hook(ch, end, 0.085, turn=(3.5, 0.0, 2.8)[i])
 
-for k in range(8):
-    y = -2.17 + 0.165 * k
+# ---- the back: one backbone from the bonnet over the roof, no two spines alike
+def ridge_bone(ys, r, lift, seed):
+    path = [Vector((0.0, y, S.z(0.0, y) + lift)) for y in ys]
+    bone(bn, path, r, N=6, steps=1, joints=[(i + 0.5) / len(ys) for i in range(0, len(ys), 2)], swell=0.42, ends=(0.8, 1.0), up=(0, 0, 1), t=(0.30, 0.62), fade=(0.06, 0.06))
+
+
+ridge_bone(list(np.linspace(-2.15, -1.08, 15)), 0.040, 0.006, 1)
+ridge_bone(list(np.linspace(-0.27, 2.06, 27)), 0.052, 0.010, 2)
+for y, h, lean, x in ((-2.08, 0.070, 0.10, 0.0), (-1.93, 0.115, 0.14, 0.012), (-1.76, 0.090, 0.10, -0.010), (-1.60, 0.155, 0.17, 0.008), (-1.43, 0.120, 0.13, -0.016), (-1.25, 0.185, 0.15, 0.01)):
     z = S.z(0.0, y)
-    knuckle(bn, (0.0, y, z + 0.004), (0, 1, 0), 0.125, 0.038)
-    for sx in (1, -1):
-        horn(bn, [(sx * 0.02, y, z + 0.012), (sx * 0.07, y + 0.015, z + 0.020), (sx * 0.125, y + 0.045, S.z(sx * 0.125, y + 0.045) + 0.006)],
-             0.017, N=5, steps=2)
+    horn(bn, [(0.0, y, z), (x, y + 0.35 * lean, z + 0.62 * h), (2 * x, y + lean, z + h)], 0.034 + 0.05 * h, "Claw", N=6, steps=2, power=0.75, up=(0, 1, 0), flat=0.55)
+SPINES = ((-0.18, 0.19, 0.20, 0.02), (0.04, 0.33, 0.30, -0.03), (0.22, 0.20, 0.16, 0.05), (0.42, 0.40, 0.34, 0.02), (0.60, 0.13, 0.05, 0.0), (0.80, 0.37, 0.36, -0.05),
+          (1.02, 0.25, 0.22, 0.04), (1.22, 0.38, 0.40, 0.01), (1.45, 0.17, 0.16, -0.05), (1.62, 0.31, 0.36, 0.03), (1.86, 0.22, 0.30, -0.02))
+for k, (y, h, lean, x) in enumerate(SPINES):               # the tallest reaches Z_MAX, the fifth is broken
+    z = S.z(0.0, y)
+    top = Z_MAX - 0.004 if k == 3 else min(z + h, Z_MAX - 0.02)
+    broken = k == 4
+    horn(bn, [(0.0, y - 0.02, z), (0.5 * x, y + 0.25 * lean, lerp(z, top, 0.55)), (x, y + lean, top)], 0.050 + 0.045 * h, "Claw", N=6, steps=3, power=0.35 if broken else 0.72,
+         tip=0.45 if broken else 0.04, up=(0, 1, 0), flat=0.50)
 rnd = random.Random(5)
-for k in range(12):                     # tallest spine reaches Z_MAX
-    y = -0.10 + 0.2 * k
-    z = S.z(0.0, y)
-    knuckle(bn, (0.0, y, z + 0.008), (0, 1, 0), 0.16, 0.052)
-    if k < 11:
-        hgt = 0.20 + 0.22 * (0.5 + 0.5 * math.sin(k * 1.3)) + 0.05 * rnd.random()
-        zt_ = min(z + hgt, Z_MAX - 0.004)
-        horn(bn, [(0.0, y - 0.01, z), (0.012 * math.sin(2.1 * k), y + 0.03, lerp(z, zt_, 0.55)), (0.02 * math.sin(2.1 * k + 1.0), y + 0.15, zt_)],
-             0.048, steps=3, power=0.8, up=(0, 1, 0), flat=0.6)
-for y0 in (0.62, 1.02, 1.42, 1.82):
-    for sx in (1, -1):
-        pts = [(sx * 0.04, y0, S.z(sx * 0.04, y0) + 0.020)]
-        for x, dy, lift in ((0.28, -0.020, 0.034), (0.55, -0.035, 0.038), (0.76, -0.030, 0.040)):
-            pts.append((sx * x, y0 + dy, S.z(sx * x, y0 + dy) + lift))
-        zr = S.z(sx * 0.78, y0 - 0.02)
-        pts.append((sx * (S.x(y0 - 0.02, zr - 0.07, sx) + 0.030), y0 - 0.02, zr - 0.022))
-        for z, dy, off in ((1.70, 0.0, 0.040), (1.52, 0.04, 0.036), (1.34, 0.12, 0.024), (1.22, 0.17, 0.004)):
-            pts.append((sx * (S.x(y0 + dy, z, sx) + off), y0 + dy, z))
-        horn(bn, pts, 0.036, steps=3, power=0.6, tip=0.10)
-for k in range(-2, 3):                  # fan points are the rearmost of the creature
-    x0 = 0.19 * k
-    z0 = S.z(x0, 2.14)
-    horn(bn, [(x0, 2.14, z0 - 0.02), (0.225 * k, 2.33, z0 + 0.075 + 0.02 * abs(k)), (0.262 * k, Y_MAX - 0.0015, z0 + 0.05 + 0.06 * abs(k))],
-         0.046, steps=4, power=0.75, up=(0, 0, 1), flat=0.8)
+for k in range(16):                                        # low ones either side of it
+    sx = 1 if k % 2 else -1
+    y = -0.10 + 0.135 * k + 0.04 * rnd.random()
+    x, ln = 0.10 + 0.05 * rnd.random(), 0.08 + 0.09 * rnd.random()
+    z = S.z(sx * x, y)
+    horn(bn, [(sx * x, y, z - 0.01), (sx * (x + 0.35 * ln), y + 0.3 * ln, z + 0.45 * ln), (sx * (x + 0.55 * ln), y + 1.1 * ln, z + 0.85 * ln)], 0.022 + 0.06 * ln, "Claw", N=5, steps=1, power=0.8)
 
+# ---- ribs over the torn flanks: out of the roof's edge, bowed over the hollow, back in under it
 for sx in (1, -1):
-    for k in range(13):                 # every third thorn reaches X_MAX
-        y = -1.95 + 0.31 * k
-        z = 0.965 + 0.012 * math.sin(1.7 * k + (0.0 if sx > 0 else 1.9))
-        big = 1.0 + 0.25 * (k % 3 == 1)
-        xb = S.x(y, z, sx, default=0.98)
-        xm = S.x(y + 0.11, z + 0.03, sx, default=xb)
-        xt = X_MAX - 0.003 if k % 3 == 1 else min(S.x(y + 0.21, z + 0.09, sx, default=xb) + 0.032, X_MAX - 0.008)
-        horn(bn, [(sx * (xb - 0.012), y, z), (sx * (xm + 0.018), y + 0.11 * big, z + 0.030 * big), (sx * xt, y + 0.215 * big, z + 0.100 * big)],
-             0.046 * big, steps=3, power=0.8, up=(0, 0, 1), flat=0.60)
+    for k, y in enumerate(RIBS[sx > 0]):
+        snapped = (sx > 0 and k == 2) or (sx < 0 and k == 3)
+        zs = (1.700, 1.600, 1.490, 1.380, 1.285) if snapped else (1.700, 1.600, 1.480, 1.350, 1.235, 1.165)
+        lifts = (-0.012, 0.026, 0.040, 0.034, 0.050) if snapped else (-0.012, 0.026, 0.038, 0.034, 0.018, -0.014)
+        pts = []
+        for z, l in zip(zs, lifts):
+            t = (1.70 - z) / 0.53
+            h = side.P(uy(y + 0.10 * math.sin(math.pi * 0.8 * t) + (0.03 if k % 2 else -0.01) * t), z, l)
+            pts.append(Vector((sx * h.x, h.y, h.z)))
+        if snapped:
+            horn(bn, pts, 0.028, "Bone", N=6, steps=2, power=0.40, tip=0.30)
+        else:
+            bone(bn, pts, (0.027, 0.034, 0.022, 0.030, 0.025, 0.033, 0.021)[k], N=6, steps=2, ends=(1.0, 0.72), up=(0, 1, 0), flat=0.72, t=(0.10, 0.60), fade=(0.08, 0.30))
 
+# ---- fingers of what sits on the roof: three a side, down over the glass, claws in the doors
+def on_side(y, z, lift, sx):
+    p = side.P(uy(y), z, lift)
+    return Vector((sx * p.x, p.y, p.z))
+
+
+for sx, hand in ((1, ((-0.30, -0.42, 1.075), (-0.06, -0.13, 0.985), (0.19, 0.22, 1.045))), (-1, ((-0.27, -0.36, 1.010), (0.00, 0.03, 1.060), (0.24, 0.31, 0.960)))):
+    for k, (y0, y1, z1) in enumerate(hand):
+        ye = lerp(y0, y1, 0.35)
+        pts = [Vector((sx * 0.05, y0 + 0.12, S.z(sx * 0.05, y0 + 0.12) + 0.012)), Vector((sx * 0.30, y0 + 0.05, S.z(sx * 0.30, y0 + 0.05) + 0.075)),
+               Vector((sx * 0.60, y0, S.z(sx * 0.60, y0) + 0.105))]
+        pts += [on_side(ye, 1.64, 0.066, sx), on_side(lerp(y0, y1, 0.6), 1.44, 0.040, sx), on_side(y1, 1.25, 0.066, sx)]
+        bone(bn, pts, 0.025, N=7, steps=3, joints=(0.30, 0.62, 0.95), swell=0.95, ends=(1.15, 0.85), t=(0.15, 0.62), fade=(0.12, 0.02))
+        horn(bn, [pts[-1], on_side(y1 + 0.004, lerp(1.25, z1, 0.45), 0.056, sx), on_side(y1 - 0.01, z1, -0.006, sx)], 0.034, "Claw", N=6, steps=3, power=0.6, tip=0.06)
+
+# ---- hooked thorns torn out of the flanks: groups of unlike ones, the longest reach X_MAX
+for sx, thorns in ((1, ((-2.02, 1.015, 0.30, 0.10), (-1.80, 1.030, 0.42, 0.13), (-1.55, 1.010, 0.30, 0.05), (-1.33, 1.035, 0.46, 0.11), (-0.98, 1.000, 0.26, 0.05), (1.98, 1.010, 0.36, 0.12),
+                        (1.72, 1.030, 0.26, 0.05), (2.10, 0.850, 0.24, 0.05))),
+                   (-1, ((-1.98, 1.025, 0.40, 0.14), (-1.72, 1.005, 0.26, 0.04), (-1.52, 1.035, 0.44, 0.10), (-1.18, 1.010, 0.34, 0.07), (0.56, 1.010, 0.34, 0.10), (0.74, 0.985, 0.24, 0.03),
+                         (1.80, 1.020, 0.40, 0.12), (2.06, 0.900, 0.30, 0.08)))):
+    for k, (y, z, ln, rise) in enumerate(thorns):
+        xb = S.x(y, z, sx, default=0.98)
+        xm = S.x(y + 0.45 * ln, z + 0.35 * rise, sx, default=xb)
+        xt = X_MAX - 0.003 if k == 1 else min(S.x(y + ln, z + rise, sx, default=xb) + 0.040, X_MAX - 0.006)
+        horn(bn, [(sx * (xb - 0.016), y, z), (sx * min(xm + 0.030, X_MAX - 0.012), y + 0.45 * ln, z + 0.30 * rise), (sx * xt, y + ln, z + rise)], 0.018 + 0.062 * ln, "Claw", N=6, steps=2, power=0.62,
+             tip=0.04, up=(0, 0, 1), flat=0.55)
+    # two talons a side hold each front wheel's opening
+    for a, ln in ((62, 0.20), (100, 0.25), (134, 0.18)):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        q = [(uAF + rr * ca, WR + rr * sa) for rr in (0.60, 0.60 - 0.45 * ln, 0.60 - 0.80 * ln)]
+        p = [side.P(q[0][0], q[0][1], -0.010), side.P(q[1][0], q[1][1], 0.036), side.P(q[2][0], q[2][1], 0.004)]
+        horn(bn, [Vector((sx * v.x, v.y, v.z)) for v in p], 0.030, "Claw", N=6, steps=2, power=0.7, flat=0.8)
+for k, (x1, z1, y0) in enumerate(((-0.62, 0.10, 2.10), (-0.40, 0.02, 2.14), (-0.13, 0.13, 2.12), (0.10, -0.01, 2.14), (0.33, 0.09, 2.10), (0.60, 0.05, 2.12))):          # the rearmost points of the creature
+    x0 = 0.78 * x1
+    z0 = S.z(x0, y0)
+    horn(bn, [(x0, y0, z0 - 0.02), (0.92 * x1, 2.31, z0 + 0.55 * z1 + 0.05), (x1, Y_MAX - (0.0015 if k == 2 else 0.02), z0 + z1 + 0.02)], 0.050, "Claw", N=6, steps=2, power=0.72,
+         up=(0, 0, 1), flat=0.70)
+
+# ---- something else looks out through the windscreen
+for x, y, r in ((0.30, -0.66, 0.030), (0.40, -0.72, 0.021), (0.24, -0.76, 0.016), (0.37, -0.60, 0.014), (0.47, -0.63, 0.017), (0.33, -0.80, 0.012)):
+    p, n = skin(S, 'top', x, y)
+    dt.lathe([(-0.004, 0.0), (-0.004, r * 1.25), (0.006, r * 1.05), (0.006, 0.92 * r)], "FleshDark", p, n, 10)
+    dt.lathe([(0.004, 0.92 * r), (0.010, 0.60 * r), (0.013, 0.0)], "EyeLens", p, n, 10)
+    slit = Vector((0, 0, 1)) - n * n.z
+    slit.normalize()
+    across = n.cross(slit)
+    q = p + n * 0.0145
+    dt.poly([q - slit * 0.62 * r, q - across * 0.16 * r, q + slit * 0.62 * r, q + across * 0.16 * r], "Pupil", n)
+
+# ---- what is left of the hearse's chains: one torn off end a side
+for sx in (1, -1):
     def flank(y, z, sx=sx):
         return Vector((sx * min(S.x(y, z, sx, default=1.0) + 0.022, X_MAX - 0.0290), y, z))
-    chain(ch, [flank(y, z) for y, z in crv([(-0.66, 0.975), (-0.36, 0.80), (0.05, 0.69), (0.45, 0.67), (0.85, 0.75), (1.20, 0.90),
-                                           (1.50, 0.975)], 4)], ref=(sx, 0, 0), steps=1)
-    y0, z1 = (-0.85, 0.66) if sx > 0 else (2.10, 0.62)
-    end = chain(ch, [flank(y0 + 0.02 * s, lerp(0.965, z1, s)) for s in lin(0.0, 1.0, 5)], ref=(sx, 0, 0), steps=1)
+    y0, z1 = (0.52, 0.52) if sx > 0 else (-0.80, 0.56)
+    end = chain(ch, [flank(y0 + 0.03 * s, lerp(0.965, z1, s)) for s in lin(0.0, 1.0, 5)], ref=(sx, 0, 0), steps=1)
     hook(ch, end, 0.085, turn=math.pi / 2)
 
-
-def staples(P, w, n, lift=0.016):
-    for i in range(n):
-        t = (i + 0.5) / n
-        a, b = P(t - 0.02), P(t + 0.02)
-        h = skin(S, *a)
-        if h is None:
-            continue
-        p, nr = h
-        hb = skin(S, *b)
-        if hb is None:
-            continue
-        T_ = (hb[0] - p).normalized()
-        across = nr.cross(T_).normalized()
-        ch.sweep([p - across * (w / 2) + nr * 0.002, p + nr * lift, p + across * (w / 2) + nr * 0.002], cp.circle(0.0045, 4, math.pi / 4), "Chain")
-
-
-staples(lambda t: ('side', lerp(-0.22, 0.34, t), lerp(0.50, 0.57, t), 1), 0.10, 5)
-staples(lambda t: ('side', lerp(0.50, 0.88, t), lerp(0.50, 0.60, t), -1), 0.10, 4)
-staples(lambda t: ('side', lerp(1.52, 1.86, t), lerp(1.34, 1.50, t), -1), 0.10, 3)
-staples(lambda t: ('side', -0.52, lerp(0.50, 1.05, t), -1), 0.085, 6)
-staples(lambda t: ('side', 0.40, lerp(0.50, 1.05, t), 1), 0.085, 6)
-
+# ---- veins: rooted in the face, over the bonnet and up the windscreen; and out of the torn flanks
 VEIN_TO["where"] = where
-paths = []
-for seed in range(6):
-    rnd = random.Random(seed + 40)
-    x = (rnd.random() - 0.5) * 1.1
-    xs = []
-    for i in range(15):
-        xs.append(x)
-        x = clamp(x + (rnd.random() - 0.5) * 0.30, -0.62, 0.62)
-    paths.append(xs)
-GAP = 0.06
-for i in range(15):
-    for s in range(1, 6):
-        for _ in range(12):
-            hit = [paths[t][i] for t in range(s) if abs(paths[s][i] - paths[t][i]) < GAP - 1e-9]
-            if not hit:
-                break
-            sg = 1.0 if paths[s][i] >= hit[0] else -1.0
-            nx = hit[0] + sg * GAP
-            paths[s][i] = nx if abs(nx) <= 0.62 else hit[0] - sg * GAP
-for seed, xs in enumerate(paths):
-    rnd = random.Random(seed + 90)
-    pts = [(x, -2.02 + 0.28 * i) for i, x in enumerate(xs)]
-    vein(fl, S, 'top', pts, 0.014 - 0.0006 * seed, steps=3)        # no two the same: crossing tubes then never share a face
-    for _ in range(2):
-        i = rnd.randrange(1, 12)
-        sg = 1.0 if rnd.random() < 0.5 else -1.0
+rnd = random.Random(44)
+for k, x0 in enumerate((-0.60, -0.36, -0.16, 0.14, 0.33, 0.57)):
+    x, pts = x0, []
+    for i in range(12):
+        pts.append((x, -2.12 + 0.155 * i))
+        x = clamp(x + (rnd.random() - 0.5) * 0.15 + 0.012 * (1 if x0 > 0 else -1), -0.70, 0.70)
+        if abs(x) < 0.10:
+            x = math.copysign(0.10, x0)
+    n = (12, 8, 11, 9, 12, 8)[k]
+    vein(fl, S, 'top', pts[:n], 0.0195 - 0.0011 * k, steps=2, taper=0.75)
+    for i, sg in ((2, 1), (5, -1)):
         x, y = pts[i]
-        vein(fl, S, 'top', [(x, y), (x + sg * 0.09, y + 0.10), (clamp(x + sg * 0.20, -0.80, 0.80), y + 0.17),
-                            (clamp(x + sg * 0.27, -0.84, 0.84), y + 0.30)], 0.009, steps=3, taper=0.7)
-for sx, y0s in ((1, (-0.70, -0.18, 0.30, 0.78, 2.08)), (-1, (-0.86, -0.34, 0.50, 0.82, 2.22))):
-    for i, y in enumerate(y0s):
-        b = 0.03 * math.sin(2.1 * i + sx)
-        vein(fl, S, 'side', [(y, 0.955), (y + 0.035 + b, 0.84), (y - 0.02 + b, 0.72), (y + 0.03, 0.60), (y + 0.01 - b, 0.50)], 0.011, sx,
-             steps=3, taper=0.6)
+        vein(fl, S, 'top', [(x, y), (x + sg * 0.06, y + 0.08), (x + sg * 0.10, y + 0.19), (clamp(x + sg * 0.17, -0.80, 0.80), y + 0.27)], 0.0105 - 0.0004 * k, steps=2, taper=0.75)
+for sx, roots in ((1, ((0.72, 1.24, -0.10), (0.98, 1.22, 0.06), (1.30, 1.22, -0.04), (1.66, 1.23, 0.10), (1.90, 1.26, 0.08))),
+                  (-1, ((1.04, 1.24, -0.16), (1.24, 1.22, -0.05), (1.52, 1.22, 0.05), (1.86, 1.24, 0.12)))):
+    for i, (y, z, dy) in enumerate(roots):
+        b = 0.035 * math.sin(2.1 * i + sx)
+        vein(fl, S, 'side', [(y, z), (y + 0.35 * dy + b, z - 0.09), (y + 0.6 * dy - b, z - 0.18), (y + dy + b, z - 0.29)], 0.0165 - 0.0008 * i, sx, steps=2, taper=0.75)
+        vein(fl, S, 'side', [(y + 0.35 * dy + b, z - 0.09), (y + 0.35 * dy + b + 0.05, z - 0.15), (y + 0.35 * dy + b + 0.06, z - 0.24)], 0.0095, sx, steps=2, taper=0.75)
 
+for g_ in (bn, ch, dt):               # nothing outside the box the game measures
+    for v in g_.bm.verts:
+        v.co.x, v.co.y = clamp(v.co.x, -X_MAX, X_MAX), clamp(v.co.y, Y_MIN - 0.001, Y_MAX)
 onto_panels(split_geo(bn, where))
 onto_panels(split_geo(ch, where))
 onto_panels(VEIN_TO["geos"])
@@ -831,11 +942,11 @@ xe, ye0, ye1 = 0.34, -1.86, -1.24
 ztop = min(t_low(x, y) for x in lin(-xe, xe, 7) for y in lin(ye0, ye1, 7)) - 0.012 - 0.040
 cp.engine(eg, (-xe, ye0, Z_BAY), (xe, ye1, ztop), layout="heart", mats={"block": "Flesh", "cover": "FleshDark", "hose": "Vein"})
 hc = Vector((0.0, 0.5 * (ye0 + ye1), Z_BAY + 0.45 * (ztop - Z_BAY)))
-eg.tube(crv([hc + Vector((0.02, 0.05, 0.12)), (0.06, -1.42, ztop - 0.02), (0.10, -1.24, ztop - 0.05), (0.12, -1.16, Z_BAY + 0.10)], 3), 0.034, "Flesh", 8,
+eg.tube(crv([hc + Vector((0.02, 0.05, 0.12)), (0.06, -1.42, ztop - 0.02), (0.10, -1.24, ztop - 0.05), (0.11, -1.225, Z_BAY + 0.12)], 3), 0.034, "Flesh", 8,
         scale=lambda i, t: (1.0 - 0.3 * t,) * 2)
 for sx in (1, -1):
-    eg.tube(crv([hc + Vector((sx * 0.10, -0.08, 0.02)), (sx * 0.30, -1.80, Z_BAY + 0.12), (sx * 0.50, -1.86, Z_BAY + 0.03)], 3), 0.016, "Vein", 6)
-    eg.tube(crv([hc + Vector((sx * 0.12, 0.10, -0.04)), (sx * 0.34, -1.30, Z_BAY + 0.05), (sx * 0.52, -1.22, Z_BAY + 0.01)], 3), 0.013, "Vein", 6)
+    eg.tube(crv([hc + Vector((sx * 0.10, -0.08, 0.02)), (sx * 0.30, -1.80, Z_BAY + 0.12), (sx * 0.44, -1.84, Z_BAY + 0.045)], 3), 0.016, "Vein", 6)
+    eg.tube(crv([hc + Vector((sx * 0.12, 0.10, -0.04)), (sx * 0.34, -1.30, Z_BAY + 0.05), (sx * 0.44, -1.235, Z_BAY + 0.045)], 3), 0.013, "Vein", 6)
 eg.to_object("body_engine", body)
 
 # behind the tailgate: the hold, a box wider and taller than the opening so its rim hides behind the skin
@@ -869,14 +980,58 @@ u.to_object("body_under", body)
 W = 0.256                # with the side walls' bulge the tyre is 0.28 wide, as it was
 RIM = 0.20
 af = cw.flange_a(W)
-wheel = dict(R=WR, W=W, rim_R=RIM, N=40, lip=0.016, barrel_drop=0.030,
-             tyre=dict(grooves=3, groove_w=0.018, groove_d=0.012, crown=0.006, bulge=0.012, blocks=0.012),
+wheel = dict(R=WR, W=W, rim_R=RIM, N=28, lip=0.016, barrel_drop=0.030, valve=False,
+             tyre=dict(grooves=0, crown=0.006, bulge=0.012),
              face=[dict(kind="disc", prof=[(af - 0.050, 0.040), (af - 0.050, 0.095), (af - 0.030, 0.120), (af - 0.030, 0.168), (af - 0.012, RIM - 0.012)],
-                        th=0.008, mat="Rim", wall="RimShade", holes=dict(n=6, shape="trap", r0=0.124, r1=0.164, w0=0.020, w1=0.032, fillet=0.006)),
-                   dict(kind="ring", prof=[(af - 0.052, 0.062), (af - 0.040, 0.058), (af - 0.020, 0.036), (0.136, 0.0)], mat="Bone", N=8),
+                        th=0.008, mat="Rim", wall="RimShade", holes=dict(n=5, shape="trap", r0=0.124, r1=0.164, w0=0.020, w1=0.032, fillet=0.006)),
+                   dict(kind="ring", prof=[(af - 0.052, 0.062), (af - 0.040, 0.058), (af - 0.020, 0.036), (0.136, 0.0)], mat="Claw", N=6),
                    dict(kind="lugs", n=5, r=0.076, a=af - 0.052, mat="Chain", size=0.012, h=0.016, phase=18.0)])
 cw.add_wheels(root, wheel, wheel, WX, WX, YA_F, YA_R)
 
 cp.empty("HoodCamera", root).location = HOOD_CAMERA
 
-cp.finish(root, rig, NAME, OUT, panels=("bumper_front", "bumper_rear", "bonnet", "boot", "door_L", "door_R", "headlamp_L", "headlamp_R"))
+# ---- one texture: horns and bones by GRAIN, flesh and rust by where they are, the rest one square a colour
+KEPT = ("CarPaint", "Glass", "EyeLens", "TailLens", "TurnLens", "Tire", "Rim")
+HORNED = {"Bone": "bone", "Teeth": "teeth", "Claw": "claw"}
+DRAWN = {"Flesh": "flesh", "FleshDark": "fleshdark", "Rust": "rust"}
+kd = KDTree(len(GRAIN))
+for i, (p, _s, _t) in enumerate(GRAIN):
+    kd.insert(p, i)
+kd.balance()
+shared_to_atlas = cg.to_atlas
+cg.KEEP.update({n: n for n in KEPT})
+cg.KEEP["RimShade"] = cg.KEEP["RimDark"] = "Trim_Atlas"
+
+
+def to_atlas(ob, wheel, dial=None):
+    me = ob.data
+    names = [m.name for m in me.materials]
+    drawn = {}
+    for p in me.polygons:
+        n = names[p.material_index]
+        co = [me.vertices[i].co for i in p.vertices]
+        at = None
+        if n in HORNED:
+            hit = [kd.find(c) for c in co]
+            if all(h[2] < 0.006 for h in hit):
+                at = ATLAS.horn_uv(HORNED[n], [GRAIN[h[1]][1:] for h in hit])
+        elif n in DRAWN:
+            at = ATLAS.box_uv(DRAWN[n], co, p.normal)
+        if at:
+            drawn[p.index] = at
+    shared_to_atlas(ob, wheel, dial)
+    uv = me.uv_layers[0].data
+    final = [m.name for m in me.materials]
+    for p in me.polygons:                    # what has no picture shares one place, or every face would keep its own vertices
+        if final[p.material_index] not in ("Trim_Atlas", "Tire"):
+            for li in p.loop_indices:
+                uv[li].uv = (0.0, 0.0)
+    for k, at in drawn.items():
+        for li, q in zip(me.polygons[k].loop_indices, at):
+            uv[li].uv = q
+
+
+cg.to_atlas = to_atlas
+cg.finish(root, rig, NAME, OUT, (WR, W, RIM),
+          panels=("bumper_front", "bumper_rear", "bonnet", "boot", "door_L", "door_R", "headlamp_L", "headlamp_R"))
+cg.save(OUT)

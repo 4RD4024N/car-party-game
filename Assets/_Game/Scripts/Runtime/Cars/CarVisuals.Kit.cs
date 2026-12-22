@@ -438,7 +438,7 @@ namespace CarParty.Cars
                     for (int i = 0; i < materials.Length; i++)
                     {
                         int src = plan.sources[i];
-                        materials[i] = src >= 0 ? (src < stock.Length ? stock[src] : stock[stock.Length - 1]) : WheelMaterial(-1 - src, tyre, i, plan.mesh);
+                        materials[i] = src >= 0 ? (src < stock.Length ? stock[src] : stock[stock.Length - 1]) : WheelMaterial(-1 - src, tyre, i, plan.mesh, main.transform);
                     }
                     main.sharedMesh = plan.mesh;
                     renderer.sharedMaterials = materials;
@@ -683,7 +683,7 @@ namespace CarParty.Cars
             t.position += axleWorld * (plan.shift * Mathf.Abs(unit));
         }
 
-        Material WheelMaterial(int slot, int tyre, int index, Mesh mesh)
+        Material WheelMaterial(int slot, int tyre, int index, Mesh mesh, Transform wheel)
         {
             if (!tyreShader) tyreShader = Shader.Find(TyreShaderName);
             if (!wheelShader) wheelShader = Shader.Find(WheelShaderName);
@@ -710,6 +710,7 @@ namespace CarParty.Cars
                 {
                     m.SetVector(AxleId, axle);
                     m.SetVector(HubId, new Vector4(box.center.x, box.center.y, box.center.z, radius));
+                    if (slot == KitWheels.TyreSlot) WearTyre(m, mesh, index, KitTyres[Mathf.Clamp(tyre, 0, KitTyres.Length - 1)], wheel, transform.right);
                 }
             }
             // goes with the body (ClearTrim)

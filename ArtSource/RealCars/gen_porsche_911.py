@@ -523,7 +523,7 @@ def closed_below(path, z=-1.0):
 Y_TRUNK0, Y_TRUNK1, Z_TRUNK = -1.84, Y_COWL - 0.10, 0.40     # the luggage tub under the front lid
 Y_BAY0, Y_BAY1, Z_BAY = LID[0] + 0.03, LID[2] + 0.03, 0.37    # the engine bay under the rear lid
 PANELS = [
-    sk.Panel("door", side=SV(door_outline()), per_side=True, cavity=0.03, limit=40.0),
+    sk.Panel("door", side=SV(door_outline()), per_side=True, cavity=sk.Doorway(), limit=40.0),
     sk.Panel("bumper_front", side=closed_below(bumper_path(True))),
     sk.Panel("bumper_rear", side=closed_below(bumper_path(False))),
     sk.Panel("bonnet", top=hood_outline(), cavity=sk.Tub(Z_TRUNK, 0.36, Y_TRUNK0, Y_TRUNK1, wall="BootLiner")),
@@ -632,6 +632,7 @@ cp.seat(it, 0.0, 0.42, 0.430, w=0.94, cushion=0.20, back_h=0.36, recline=10.0, h
 it.rbox((-0.07, Y_TUB + 0.02, 0.24), (0.07, 0.45, 0.33), "Dash", 0.03)
 cp.gear_lever(it, 0.0, -0.10, 0.33, h=0.20)
 cp.rearview_mirror(it, (0.0, Y_HEAD + 0.060, 1.205), w=0.18, h=0.045)
+sk.open_sides(it)
 it.to_object("body_interior", body)
 
 ul = Geo()

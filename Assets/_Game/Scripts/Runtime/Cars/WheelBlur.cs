@@ -17,7 +17,10 @@ namespace CarParty.Cars
         // metres in front of the spokes, just enough to avoid z-fighting
         const float FaceGap = 0.002f;
 
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), BaseMapId = Shader.PropertyToID("_BaseMap");
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), BaseMapId = Shader.PropertyToID("_BaseMap"),
+            SmearId = Shader.PropertyToID("_Smear");
+        // seconds
+        const float TyreExposure = 1f / 90f;
         static Mesh discMesh;
         static Texture2D ringTexture;
         static Shader shader;
@@ -31,6 +34,7 @@ namespace CarParty.Cars
             public Color tint;
             public float radius;
             public Renderer rim;
+            public readonly List<Material> tyres = new();
         }
 
         readonly List<Disc> discs = new();
@@ -63,14 +67,21 @@ namespace CarParty.Cars
             if (visuals && visuals.RimVersion != rimVersion)
             {
                 rimVersion = visuals.RimVersion;
-                foreach (var d in discs) if (d.rim) d.tint = RimTone(d.rim);
+                foreach (var d in discs)
+                {
+                    if (d.rim) d.tint = RimTone(d.rim);
+                    FindTyres(d);
+                }
             }
 
             foreach (var d in discs)
             {
-                if (!d.gameObject) continue;
                 // the wheel's own turn, as it is drawn: a handbraked or locked wheel loses its blur though the car flies on
                 float spin = car.IsInWorld ? Mathf.Abs(d.wheel.spinRate) : 0f;
+                // the tread's pattern smears over what it turns while a frame is open; standing still it would strobe
+                foreach (var tyre in d.tyres)
+                    if (tyre) tyre.SetFloat(SmearId, spin * TyreExposure / (2f * Mathf.PI));
+                if (!d.gameObject) continue;
                 float alpha = MaxAlpha * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(StartSpin, FullSpin, spin));
                 bool show = alpha > 0.01f;
                 if (d.gameObject.activeSelf != show) d.gameObject.SetActive(show);
@@ -96,6 +107,7 @@ namespace CarParty.Cars
             {
                 var d = new Disc { wheel = wheel, visual = wheel.visual };
                 discs.Add(d);
+                FindTyres(d);
                 if (!wheel.visual || !shader) continue;
                 var filter = wheel.visual.GetComponentInChildren<MeshFilter>();
                 if (!filter || !filter.sharedMesh) continue;
@@ -129,6 +141,15 @@ namespace CarParty.Cars
                 d.radius = Mathf.Max(0.15f, tyre * filter.transform.lossyScale.y);
                 go.SetActive(false);
             }
+        }
+
+        static void FindTyres(Disc d)
+        {
+            d.tyres.Clear();
+            if (!d.visual) return;
+            foreach (var r in d.visual.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials)
+                    if (m && m.HasProperty(SmearId)) d.tyres.Add(m);
         }
 
         // rim radius (furthest rim vertex from the axle) and spoke-face depth along the axle; the disc sits on

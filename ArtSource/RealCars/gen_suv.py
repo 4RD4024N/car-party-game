@@ -402,8 +402,8 @@ PANELS = [
     sk.Panel("grille", tags=("surround", "grille"), cavity=0.05),
     sk.Panel("bumper_front", side=closed_below(bumper_front_path())),
     sk.Panel("bumper_rear", side=closed_below([(U + 0.2, Z_TGB)] + bumper_rear_path())),
-    sk.Panel("door", side=sk.clip_poly(SV(door_outline()), 0, uy(Y_BP)), per_side=True, cavity=0.03),
-    sk.Panel("rdoor", side=sk.clip_poly(SV(door_outline()), 0, uy(Y_BP), keep_below=False), per_side=True, cavity=0.03),
+    sk.Panel("door", side=sk.clip_poly(SV(door_outline()), 0, uy(Y_BP)), per_side=True, cavity=sk.Doorway()),
+    sk.Panel("rdoor", side=sk.clip_poly(SV(door_outline()), 0, uy(Y_BP), keep_below=False), per_side=True, cavity=sk.Doorway()),
     sk.Panel("bonnet", top=hood_outline(), cavity=sk.Tub(Z_BAY, X_BAY, Y_BAY0, Y_BAY1, wall="EngineBay")),
     sk.Panel("boot", side=[(p.x, p.y) for p in tailgate_path()], cavity=sk.Box(None, wall="BootLiner", rim=0.30)),    # opens into the cabin: a frame only
 ]
@@ -564,6 +564,7 @@ cp.seat(it, 0.0, 1.48, 0.840, w=0.96, cushion=0.40, back_h=0.56, recline=14.0, b
 it.rbox((-0.13, Y_COWL + 0.42, ZFL - 0.01), (0.13, 0.10, 0.860), "Dash", 0.03)
 cp.gear_lever(it, 0.0, -0.32, 0.860, h=0.12)
 cp.rearview_mirror(it, (0.0, Y_HEAD + 0.060, SG.z(0.0, Y_HEAD + 0.030) - 0.085))
+sk.open_sides(it)
 it.to_object("body_interior", body)
 
 ul = Geo()
@@ -609,7 +610,7 @@ W = 0.275
 RIM = 0.250
 af = cw.flange_a(W)
 wheel = dict(R=WR, W=W, rim_R=RIM, N=40, rim_mat="Rim", barrel_mat="RimShade",
-             tyre=dict(grooves=3, groove_w=0.014, groove_d=0.009, blocks=0.006, bulge=0.014),
+             tyre=dict(blocks=0.011, bulge=0.014),
              disc=dict(r=0.172, a=af - 0.088, th=0.028), caliper=dict(mat="RimShade"),
              face=[dict(kind="spokes", n=6, r0=0.058, r1=RIM - 0.005, a0=af - 0.056, a1=af - 0.012, w0=0.026, w1=0.036, th=0.034, mat="Rim",
                         side_mat="RimDark", curve=0.75, twin=0.054),

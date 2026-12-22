@@ -382,8 +382,8 @@ _gp, _ge, UM_GATE = gate_side_path()
 _gt, _ = gate_top_path()
 PANELS = [
     sk.Panel("grille", tags=("frame", "grille"), cavity=0.05),
-    sk.Panel("door", side=sk.clip_poly(doors_outline(), 0, uy(Y_BP)), per_side=True, cavity=0.03),
-    sk.Panel("rdoor", side=sk.clip_poly(doors_outline(), 0, uy(Y_BP), keep_below=False), per_side=True, cavity=0.03),
+    sk.Panel("door", side=sk.clip_poly(doors_outline(), 0, uy(Y_BP)), per_side=True, cavity=sk.Doorway()),
+    sk.Panel("rdoor", side=sk.clip_poly(doors_outline(), 0, uy(Y_BP), keep_below=False), per_side=True, cavity=sk.Doorway()),
     sk.Panel("bonnet", top=hood_outline(), cavity=sk.Tub(Z_BAY, 0.44, Y_BAY0, Y_BAY1, wall="EngineBay")),
     sk.Panel("boot", side=[(p.x, p.y) for p in _gp] + [(U + 0.2, 3.0), (UM_GATE, 3.0)], top=_gt + [(-0.3, _gt[1][1]), (-0.3, 4.0), (_gt[0][0], 4.0)],
              seam=(UM_GATE, U + 1.0), cavity=None),
@@ -575,6 +575,7 @@ it.rbox((-0.62, 0.270, ZFL), (0.62, 0.560, 0.700), "Interior", 0.03)
 it.rbox((-0.10, Y_COWL + 0.40, ZFL), (0.10, 0.02, 0.740), "Dash", 0.03)
 cp.gear_lever(it, 0.0, -0.560, 0.740, h=0.20)
 cp.rearview_mirror(it, (0.0, Y_HEAD + 0.030, t_can(0.0, Y_HEAD) - 0.130))
+sk.open_sides(it)
 it.to_object("body_interior", body)
 
 ul = Geo()
@@ -618,7 +619,7 @@ u_.to_object("body_under", body)
 W = 0.255
 RIM = 0.216
 af = cw.flange_a(W)
-wheel = dict(R=WR, W=W, rim_R=RIM, N=40, tyre=dict(grooves=3, groove_w=0.016, groove_d=0.010, crown=0.005, blocks=0.007, bulge=0.014),
+wheel = dict(R=WR, W=W, rim_R=RIM, N=40, tyre=dict(crown=0.005, blocks=0.011, bulge=0.014),
              disc=dict(r=0.150, a=af - 0.102, th=0.024), caliper=dict(mat="RimShade"),
              face=[dict(kind="disc", prof=[(af - 0.014, 0.050), (af - 0.014, 0.092), (af - 0.040, 0.118), (af - 0.040, 0.168), (af - 0.016, RIM - 0.014)],
                         th=0.007, mat="Rim", wall="RimDark", holes=dict(n=6, shape="trap", r0=0.124, r1=0.164, w0=0.020, w1=0.034, fillet=0.008)),

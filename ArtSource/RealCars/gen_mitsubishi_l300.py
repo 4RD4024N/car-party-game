@@ -236,7 +236,7 @@ def top_regions():
 _gp = gate_path()
 PANELS = [
     sk.Panel("grille", tags=("grille",), cavity=0.03),
-    sk.Panel("door", side=door_outline(), per_side=True, cavity=0.04),
+    sk.Panel("door", side=door_outline(), per_side=True, cavity=sk.Doorway()),
     sk.Panel("rdoor", side=slide_path(), per_side=True, sides="R", cavity=None),     # the sliding door (right only); behind it: the cabin
     sk.Panel("boot", side=[(p.x, p.y) for p in _gp], cavity=None),
 ]
@@ -363,6 +363,7 @@ cp.gear_lever(it, 0.10, -1.30, 1.04, h=0.22)
 cp.seat(it, 0.0, -0.36, 0.82, w=1.36, cushion=0.42, back_h=0.56, recline=10.0, bench=True)
 cp.seat(it, 0.0, 0.50, 0.82, w=0.90, cushion=0.42, back_h=0.56, recline=10.0, bench=True)
 cp.rearview_mirror(it, (0.0, -1.43, 1.80))
+sk.open_sides(it)
 it.to_object("body_interior", body)
 
 ul = Geo()

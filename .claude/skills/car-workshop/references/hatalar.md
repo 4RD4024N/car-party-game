@@ -46,10 +46,12 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Lambanın bazı yüzleri yok ya da benek benek | Yüzlerin köşe sırası ters, arka yüz çizilmiyor; ya da dar yerde kenar yumuşatması çizgiyi kesiyor | Sırayı çevir; dar orta bölümde yumuşatmayı kapat (`flowing(..., straight)`) |
 | Yalnız `--dent` karesinde ağzın çevresinde köşeli gölge, kenarda beyaz noktalar | Ağzın çevresi panelle köşe paylaşmıyor: panel derz payı kadar içeri çekilmiş, ağız çekilmemiş; ya da ince üçgen katlanmış | Ağzın sınırını panelin `shrink` konumundan al, `one_sheet()` ile birleştir, eşlemede `tagged(..., flat=True)` (gen_coupe_g22.py) |
 | Yansıma derzde kırılıyor | Panel kendi normalini kullanıyor | Normalleri bütün kabuktan al |
+| Koyu, dokulu yüzey (et, çukur içi) oyunda gri ya da benek benek parlıyor | Atlasta `GLOSS` ya da düz kod verilmiş: gökyüzü parlaması eğik yüzü ağartıyor, alfa sınırı pikselli görünüyor | O karoya `caratlas.RUBBER` kodu ver (creature_atlas.py) |
 | Topoloji karışık, yansıma dalgalı | Bitmiş modele sonradan derz / yama | Izgarayı baştan o çizgiyle kur |
 | Tampon gerçeğine benzemiyor, kutu gibi duruyor | Resim okunmadan stok derz sınır kabul edilmiş; parçanın nerede bittiğine ve kesitine bakılmamış | modifiye.md "resmi oku" listesini yaz; gerçeği tekere uzanıyorsa `aero()` + `over_wing()` |
 | Arka tamponun altı diş diş | Resimde olmadığı hâlde egzoz için alt kenardan çentik kesilmiş | Resimdeki gibi yap; alt kenar düzse egzoza yuvarlak köşeli pencere aç |
 | Ağzın çerçevesi görünmüyor, ucundan arka plan ya da boya sızıyor | `Seat.ring` halkaları ters sırada: yüzler arkaya bakıyor | Halkalar dıştan içe, önden derine sıralanır: dış kenarın arkası, dış kenar, iç kenar, dip (gen_porsche_992_parts.py) |
+| Kapı kopunca yerinde kapı biçiminde siyah levha kalıyor | `Panel("door", cavity=0.03)`: gövdede kapının koyu kopyası duruyor | `cavity=sk.Doorway()` ve `sk.open_sides(it)` (ARABA_MODELI_TEKNIK.md §13). Kareyi iki yandan, öteki kapı hem takılı hem sökük al |
 | Kopunca iç parçalar havada | Demir ve radyatör gövdeye bağlı değil | Şasi ucu, braket, travers ekle |
 | Kaput küçük görünüyor | Far üstündeki bant gövdede kalmış | Kaput ızgara ve farın üstüne kadar iner, yan derz farın üst kenarına tek çizgide gider |
 

@@ -207,6 +207,33 @@ namespace CarParty.Cars
             }
         }
 
+        /// <summary>Triangles over shared points; an edge sharper than the angle whose cosine is given stays hard.</summary>
+        public void Shell(int slot, List<Vector3> points, List<int> triangles, float hardCos)
+        {
+            int faces = triangles.Count / 3;
+            var normals = new Vector3[faces];
+            var round = new List<int>[points.Count];
+            for (int f = 0; f < faces; f++)
+            {
+                Vector3 a = points[triangles[f * 3]], b = points[triangles[f * 3 + 1]], c = points[triangles[f * 3 + 2]];
+                // twice the area long: a big face counts for more
+                normals[f] = Vector3.Cross(b - a, c - a);
+                for (int i = 0; i < 3; i++) (round[triangles[f * 3 + i]] ??= new List<int>(6)).Add(f);
+            }
+            var made = new Dictionary<(int, Vector3Int), int>();
+            for (int i = 0; i < faces * 3; i++)
+            {
+                int point = triangles[i];
+                Vector3 own = normals[i / 3].normalized, sum = Vector3.zero;
+                foreach (int f in round[point])
+                    if (Vector3.Dot(own, normals[f].normalized) > hardCos) sum += normals[f];
+                Vector3 n = sum.normalized;
+                var key = (point, Vector3Int.RoundToInt(n * 200f));
+                if (!made.TryGetValue(key, out int at)) made[key] = at = Vert(points[point], n, Vector2.zero);
+                slots[slot].Add(at);
+            }
+        }
+
         static Vector2 SegNormal(IReadOnlyList<Vector2> profile, int seg)
         {
             Vector2 d = profile[seg + 1] - profile[seg];

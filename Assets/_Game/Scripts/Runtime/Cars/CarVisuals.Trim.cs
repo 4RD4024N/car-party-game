@@ -78,7 +78,7 @@ namespace CarParty.Cars
                     {
                         var tyre = TrimCopy(m, tyreShader);
                         tyre.SetFloat(SmoothnessId, 0.22f);
-                        ShapeTyre(tyre, r, i);
+                        WearModelTyre(tyre, r, i, entry.model.name, transform.right);
                         wheelCopies.Add(tyre);
                         materials[i] = tyre;
                         changed = true;

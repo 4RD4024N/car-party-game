@@ -424,7 +424,7 @@ MonoBehaviour:
     - {x: 0.8350002, y: 0.45, z: 1.4749999}
     - {x: -0.835, y: 0.45, z: -1.4749999}
     - {x: 0.835, y: 0.45, z: -1.4750001}
-    wheelRadius: 0.4049838
+    wheelRadius: 0.405
     hoodCamera: {x: 0, y: 1.2, z: 1.34}
     hullOutline: []
   - displayName: Kamyonet
@@ -493,7 +493,7 @@ MonoBehaviour:
     - {x: 0.7800001, y: 0.45, z: 1.55}
     - {x: -0.7800001, y: 0.45, z: -1.55}
     - {x: 0.77999985, y: 0.45, z: -1.5500002}
-    wheelRadius: 0.38496923
+    wheelRadius: 0.385
     hoodCamera: {x: 0, y: 1.19, z: 1.35}
     hullOutline: []
   - displayName: Van
@@ -638,7 +638,7 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: f065d6e92f9796e45b6b514f63598e3d, type: 3}
     selectable: 0
     lampRig: {fileID: 0}
-    localPosition: {x: -0.000008706649, y: -0.22, z: -0.049999952}
+    localPosition: {x: -0.0000000043711346, y: -0.22, z: -0.049999952}
     localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
     scale: 1
     wheelNodes:
@@ -693,15 +693,15 @@ MonoBehaviour:
     ledLamps: 0
     parts: []
     ownChassis: 1
-    hullCenter: {x: -0.00000011920929, y: 0.65, z: -0.072463036}
-    hullSize: {x: 1.8839345, y: 0.7, z: 4.8073034}
+    hullCenter: {x: 0, y: 0.65, z: -0.07212567}
+    hullSize: {x: 1.8852005, y: 0.7, z: 4.806252}
     wheelAnchors:
-    - {x: -0.90000856, y: 0.45, z: 1.5000001}
-    - {x: 0.8999914, y: 0.45, z: 1.4999999}
-    - {x: -0.9000088, y: 0.45, z: -1.4999999}
-    - {x: 0.89999115, y: 0.45, z: -1.5000001}
-    wheelRadius: 0.37995365
-    hoodCamera: {x: -0.000008607862, y: 1.1899999, z: 1.08}
+    - {x: -0.89999986, y: 0.45, z: 1.5000001}
+    - {x: 0.9000001, y: 0.45, z: 1.4999999}
+    - {x: -0.9000001, y: 0.45, z: -1.4999999}
+    - {x: 0.89999986, y: 0.45, z: -1.5000001}
+    wheelRadius: 0.38
+    hoodCamera: {x: 0.000000094416606, y: 1.1899999, z: 1.08}
     hullOutline: []
   - displayName: Charger
     model: {fileID: 919132149155446097, guid: 3ea481cd1a641b74da2a3d5708ee0415, type: 3}

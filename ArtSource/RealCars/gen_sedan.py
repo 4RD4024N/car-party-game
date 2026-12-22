@@ -474,8 +474,8 @@ PANELS = [
     sk.Panel("grille", tags=("surround", "grille"), cavity=0.05),
     sk.Panel("bumper_front", side=closed_below(bumper_front_path())),
     sk.Panel("bumper_rear", side=closed_below(bumper_rear_path())),
-    sk.Panel("door", side=sk.clip_poly(SV(door_outline()), 0, uy(YB)), per_side=True, cavity=0.03),
-    sk.Panel("rdoor", side=sk.clip_poly(SV(door_outline()), 0, uy(YB), keep_below=False), per_side=True, cavity=0.03),
+    sk.Panel("door", side=sk.clip_poly(SV(door_outline()), 0, uy(YB)), per_side=True, cavity=sk.Doorway()),
+    sk.Panel("rdoor", side=sk.clip_poly(SV(door_outline()), 0, uy(YB), keep_below=False), per_side=True, cavity=sk.Doorway()),
     sk.Panel("bonnet", top=hood_outline(), cavity=sk.Tub(Z_BAY, 0.46, Y_BAY0, Y_BAY1, wall="EngineBay")),
     sk.Panel("boot", side=[(p.x, p.y) for p in _bp] + [(U + 0.2, 3.0), (UM_LID, 3.0)], top=_tp + [(-0.3, 4.0), (_tp[0][0], 4.0)],
              seam=(UM_LID, U + 1.0), cavity=sk.Tub(0.45, 0.70, 1.90, 2.28, wall="BootLiner")),
@@ -656,6 +656,7 @@ cp.seat(it, 0.0, 0.70, 0.50, w=1.15, cushion=0.46, back_h=0.54, recline=22.0, be
 it.rbox((-0.085, Y_COWL + 0.40, 0.29), (0.085, Y_SEAT + 0.52, 0.47), "Dash", 0.03)
 cp.gear_lever(it, 0.0, Y_SEAT + 0.02, 0.47, h=0.13)
 cp.rearview_mirror(it, (0.0, Y_HEAD - 0.05, SG.z(0.0, Y_HEAD - 0.05) - 0.085))
+sk.open_sides(it)
 it.to_object("body_interior", body)
 
 ul = Geo()

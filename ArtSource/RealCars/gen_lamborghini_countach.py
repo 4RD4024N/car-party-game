@@ -423,7 +423,7 @@ Y_BAY0, Y_BAY1, Z_BAY = Y_BULK + 0.050, 1.515, 0.28        # the engine bay unde
 PANELS = [
     sk.Panel("grille", tags=("intake",), cavity=0.05),
     sk.Panel("headlamp", top=POD, per_side=True, cavity=0.03),
-    sk.Panel("door", side=SV(door_outline()), per_side=True, cavity=0.03, limit=40.0),
+    sk.Panel("door", side=SV(door_outline()), per_side=True, cavity=sk.Doorway(rim=0.045), limit=40.0),
     sk.Panel("bumper_front", side=bumper_path(True)),
     sk.Panel("bumper_rear", side=bumper_path(False)),
     sk.Panel("bonnet", top=front_lid(), cavity=sk.Tub(Z_TRUNK, 0.36, Y_TRUNK0, Y_TRUNK1, wall="BootLiner")),
@@ -558,6 +558,7 @@ for sx in (1, -1):
 it.rbox((-0.13, Y_TUB + 0.02, 0.23), (0.13, Y_M0 - 0.03, 0.43), "Dash", 0.03)
 cp.gear_lever(it, 0.0, -0.04, 0.43, h=0.11)
 cp.rearview_mirror(it, (0.0, Y_HEAD + 0.075, 0.955), w=0.16, h=0.04)
+sk.open_sides(it)
 it.to_object("body_interior", body)
 
 ul = Geo()

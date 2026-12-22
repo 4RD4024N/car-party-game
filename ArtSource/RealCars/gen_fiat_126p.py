@@ -263,7 +263,7 @@ _lp, _le, UM_LID = lid_side_path()
 _lt, _ = lid_top_path()
 Y_BAY0, Y_BAY1, Z_BAY = 1.16, 1.38, 0.26        # the engine bay's floor behind the rear seat, between the wheel wells
 PANELS = [
-    sk.Panel("door", side=SV(door_path(0.850)), per_side=True, cavity=0.03),
+    sk.Panel("door", side=SV(door_path(0.850)), per_side=True, cavity=sk.Doorway()),
     sk.Panel("bonnet", top=front_lid(), cavity=sk.Tub(0.40, 0.36, -1.08, -0.80, wall="BootLiner")),
     sk.Panel("boot", side=[(p.x, p.y) for p in _lp] + [(U + 0.2, 3.0), (UM_LID, 3.0)], top=_lt + [(-0.3, 4.0), (_lt[0][0], 4.0)],
              seam=(UM_LID, U + 1.0), cavity=sk.Tub(Z_BAY, 0.37, Y_BAY0, Y_BAY1, wall="EngineBay")),
@@ -338,6 +338,7 @@ for sx in (1, -1):
 cp.seat(it, 0.0, 0.50, 0.50, w=0.72, cushion=0.36, back_h=0.42, recline=14.0, thick=0.09, headrest=False, bench=True)
 cp.gear_lever(it, 0.0, -0.20, 0.30, h=0.22)
 cp.rearview_mirror(it, (0.0, -0.29, 1.30), w=0.16, h=0.045)
+sk.open_sides(it)
 it.to_object("body_interior", body)
 
 ul = Geo()

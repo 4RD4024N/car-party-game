@@ -425,7 +425,7 @@ def bonnet_outline():
 PANELS = [         # hidden backs and cavities merged where flatter than 35 degrees
     sk.Panel("bumper_front", side=closed_below(bumper_front_path()), limit=35.0),
     sk.Panel("bumper_rear", side=closed_below(bumper_rear_path()), limit=35.0),
-    sk.Panel("door", side=SV(door_outline()), per_side=True, cavity=0.025, limit=35.0),
+    sk.Panel("door", side=SV(door_outline()), per_side=True, cavity=sk.Doorway(toe=0.58), limit=35.0),
     sk.Panel("bonnet", top=bonnet_outline(), cavity=sk.Tub(0.30, 0.44, -1.92, -1.26, wall="BootLiner"), limit=35.0),
     sk.Panel("boot", top=[(-1.0, Y_LID), (2.0, Y_LID), (2.0, 4.0), (-1.0, 4.0)], seam=(U_LID + 0.002, U + 1.0),
              cavity=sk.Tub(0.25, 0.46, Y_LID, 1.70, wall="EngineBay"), limit=35.0),
@@ -542,6 +542,7 @@ it.cyl(C - ax * 0.26, C - ax * 0.03, 0.022, "Dash", 8)
 for sx in (1, -1):
     cp.seat(it, sx * 0.37, -0.02, 0.37, w=0.46, cushion=0.44, back_h=0.58, recline=28.0, bolster=0.05)
 it.rbox((-0.12, -0.50, 0.19), (0.12, 0.62, 0.40), "Dash", 0.03)
+sk.open_sides(it)
 it.to_object("body_interior", body)
 
 ul = Geo()

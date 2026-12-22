@@ -826,6 +826,9 @@ def split_off(geo, faces, name, parent, mat_name="Glass", uv_scale=1.0):
     return pg.to_object(name, parent)
 
 
+LININGS = []        # (Geo, material) of every lining() made: window_strips clears it where a door takes the skin away
+
+
 def lining(geo, faces, into, thickness=0.02, mat_name="Interior"):
     """The inside of a shell: copies of the faces, turned round and set 'thickness' in, written into another Geo."""
     geo.bm.normal_update()
@@ -842,6 +845,7 @@ def lining(geo, faces, into, thickness=0.02, mat_name="Interior"):
         nf = into._face(list(reversed(vs)), mat_name, True)
         if nf:
             out.append(nf)
+    LININGS.append((into, mat_name))
     return out
 
 
@@ -1038,7 +1042,7 @@ class Panel:
     back lies that far in (dark PanelCavity, edges in the face's own material). cavity: what the body keeps behind
     it - a number: a copy of the part that far in, joined to the opening's rim; a Tub: walls from the opening down to
     a floor (engine bay, boot); a Box: walls straight along the car to an upright back wall (grille, tailgate); None:
-    nothing. limit: the angle (degrees) under which the hidden back and the cavity copy are merged into bigger faces.
+    nothing; a Doorway: the open cabin, with the sill and the posts round it. limit: the angle (degrees) under which the hidden back and the cavity copy are merged into bigger faces.
     cavity_mat: the material of a number cavity."""
 
     def __init__(self, name, side=None, top=None, seam=None, tags=(), per_side=False, sides="LR", thickness=0.012, cavity=0.04,
@@ -1073,6 +1077,19 @@ class Box:
 
     def __init__(self, at, wall="PanelCavity", back=None, rim=0.01):
         self.at, self.rim, self.wall, self.back = at, rim, wall, back or wall
+
+
+class Doorway:
+    """The body behind a door: nothing but the opening's own sides, so the cabin shows once the door is gone. From the
+    foot and the ends they go level, 'rim' and then on to 'depth' inboard, the foot to 'sill' (it laps
+    the edge of the cabin's floor), the front end to 'toe' (behind the dash); the top gets the rim only, along the skin's normal. Between two doors they start 'post' to either side of the cut,
+    behind the doors: the post the front door shuts against. The panel also takes the strip between its top edge and
+    the foot of its own window (body_panel_<name>_glass), which would be left hanging across the opening.
+    rise: the height of a cabin floor that lies well over the sill: a step from the sill's inner edge up to it."""
+
+    def __init__(self, rim=0.02, depth=0.15, sill=0.30, post=0.035, wall="PanelCavity", strip=True, rise=None, toe=0.30):
+        self.rise, self.toe = rise, toe
+        self.rim, self.depth, self.sill, self.post, self.wall, self.strip = rim, depth, sill, post, wall, strip
 
 
 TILT = 0.003        # a cavity's rim wall leans out under the skin this far (at most 10 % of its depth): off the part's edge strip
@@ -1111,17 +1128,238 @@ def cut_panels(skin, T, panels):
     def tagged(side_, names):
         return [f for n in names for f in T.get(side_ + ":" + n, []) if f.is_valid]
     objs, taken = {}, set()
+    strips = window_strips(skin, T, panels)
+    doors = {f for pn in panels if isinstance(pn.cavity, Doorway) for side_ in pn.sides for f in tagged(side_, ["@" + pn.name])}
+    doors |= {f for fs in strips.values() for f in fs}
     for pn in panels:
+        if isinstance(pn.cavity, Doorway):
+            for side_ in pn.sides:
+                P = np.array([tuple(v.co) for f in tagged(side_, ["@" + pn.name]) for v in f.verts])
+                if len(P) and strips.get(pn.objname(side_)):       # where the window stays on the body, so does the wall under it
+                    DOORS.append((1.0 if side_ == "L" else -1.0, P))
+    posts = {}
+    for pn in panels:
+        if isinstance(pn.cavity, Doorway):
+            pn.cavity.doors, pn.cavity.posts = doors, posts
         names = ["@" + pn.name] + [t for tg in pn.tags for t in (tg, tg + "~")]
         for s_ in (tuple(pn.sides) if pn.per_side else (None,)):
             fs = [f for side_ in ((s_,) if s_ else tuple(pn.sides)) for f in tagged(side_, names)]
-            fs = [f for f in dict.fromkeys(fs) if f not in taken]
+            fs = [f for f in dict.fromkeys(fs + strips.get(pn.objname(s_), [])) if f.is_valid and f not in taken]
             taken.update(fs)
             ob = cut_panel(skin, fs, pn.objname(s_), pn.thickness, pn.cavity, limit=pn.limit, cavity_mat=pn.cavity_mat)
             if ob is not None:
                 objs[ob.name] = ob
                 cp.PROTECT.append(ob.name)
     return objs
+
+
+DOORS = []          # (side sign, points of the door's skin) of every Doorway panel cut: open_sides
+
+
+def open_sides(it):
+    """Takes the cabin's own side walls and their capping out of 'it' along every Doorway: the door's back is the wall
+    there, and with the door gone nothing is left standing in the opening. Call before 'it' becomes an object."""
+    bm, mi, gone = it.bm, it.mi("Interior"), 0
+    for sg, P in DOORS:
+        y0, y1, zb, zt = P[:, 1].min(), P[:, 1].max(), P[:, 2].min(), P[:, 2].max()
+        low = P[P[:, 2] < zb + 0.15]        # a back door's foot ends before the wheel arch: the wall stays over the arch
+        high = P[P[:, 2] > 0.5 * (zb + zt)]
+        full = P[P[:, 2] > zt - 0.07]       # where the door's top edge dips (a wing's end over it) only the wall closes the gap
+        y0, y1 = max(high[:, 1].min(), full[:, 1].min()), high[:, 1].max()
+        spans = ((max(y0, low[:, 1].min()), min(y1, low[:, 1].max()), False), (y0, y1, True))
+
+        def edge(y):
+            q = P[abs(P[:, 1] - y) < 0.06]
+            if not len(q):
+                return 9.0, 9.0
+            i = q[:, 2].argmax()
+            return abs(q[i, 0]), q[i, 2]
+
+        def of_wall(f, cap):
+            if f.material_index != mi:
+                return False
+            c = f.calc_center_median()
+            f.normal_update()
+            x, z = edge(min(max(c.y, y0), y1))
+            if min(v.co.x * sg for v in f.verts) < x - 0.17:
+                return False
+            if cap:
+                return f.normal.z > 0.7 and z - 0.08 < c.z < z + 0.06
+            return f.normal.x * sg < -0.6 and zb - 0.1 < c.z < z + 0.03
+        for a, b, cap in spans:
+            for y in (a, b):
+                fs = [f for f in bm.faces if of_wall(f, cap) and min(v.co.y for v in f.verts) < y < max(v.co.y for v in f.verts)]
+                bmesh.ops.bisect_plane(bm, geom=fs + list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts}),
+                                       dist=0.0012, plane_co=(0, y, 0), plane_no=(0, 1, 0))
+            bad = [f for f in bm.faces if of_wall(f, cap) and a < f.calc_center_median().y < b]
+            gone += len(bad)
+            bmesh.ops.delete(bm, geom=bad, context='FACES')
+    print("OPEN SIDES %d doors, %d wall faces off" % (len(DOORS), gone))
+
+
+def window_strips(skin, T, panels):
+    """The faces between a Doorway panel's top edge and the foot of its window, cut off square at the door's ends:
+    {panel object name: [faces]}. The cabin's lining is cleared there too. Where the window is not the door's own
+    object there is no strip."""
+    out = {}
+    bm = skin.bm
+    for pn in panels:
+        if not (isinstance(pn.cavity, Doorway) and pn.cavity.strip and pn.per_side):
+            continue
+        for s_ in pn.sides:
+            name, sg = pn.objname(s_), 1.0 if s_ == "L" else -1.0
+            pane = bpy.data.objects.get(name + "_glass")
+            door = [f for f in T.get(s_ + ":@" + pn.name, []) if f.is_valid]
+            if pane is None or not door:
+                print("STRIP %s: no window of its own" % name)
+                continue
+            co_ = np.array([tuple(pane.matrix_world @ v.co) for v in pane.data.vertices])
+            G_ = np.array([co_[a] + (co_[b] - co_[a]) * t for a, b in (e.vertices for e in pane.data.edges) for t in np.linspace(0, 1, 9)])
+            foot = _foot_line(G_)
+            D_ = np.array([tuple(v.co) for f in door for v in f.verts])
+            # the door's ends just under its top edge (an end may lean, or run round a wheel arch)
+            y0, y1 = D_[:, 1].min(), D_[:, 1].max()
+            ztop = max(foot(y0), foot(y1))
+            near = D_[(D_[:, 2] > np.array([foot(y) for y in D_[:, 1]]) - 0.30)]
+            if len(near):
+                y0, y1 = near[:, 1].min(), near[:, 1].max()
+            # the door's own top edge (z, x) along y: what counts as the strip starts there and does not reach inboard
+            by, bz, bx = [], [], []
+            for a, b in zip(np.linspace(y0, y1, 19)[:-1], np.linspace(y0, y1, 19)[1:]):
+                q = D_[(D_[:, 1] >= a - 1e-4) & (D_[:, 1] <= b + 1e-4)]
+                if len(q):
+                    i = q[:, 2].argmax()
+                    by.append(q[i, 1]), bz.append(q[i, 2]), bx.append(abs(q[i, 0]))
+            k_ = np.argsort(by)
+            by, bz, bx = np.array(by)[k_], np.array(bz)[k_], np.array(bx)[k_]
+
+            def beside(c):
+                return c.x * sg > np.interp(c.y, by, bx) - 0.13 and c.z > np.interp(c.y, by, bz) - 0.05
+            others = {f for k, fs in T.items() if k.split(":", 1)[1].startswith("@") for f in fs if f.is_valid}
+            z0, z1 = foot(y0), foot(y1)
+            planes = [((0, y0, 0), (0, 1, 0)), ((0, y1, 0), (0, 1, 0)), ((0, y0, z0), (0, -(z1 - z0), y1 - y0))]
+
+            def near_by(f):
+                c = f.calc_center_median()
+                return y0 - 0.3 < c.y < y1 + 0.3 and c.z < ztop + 0.3 and beside(c)
+
+            on_foot = G_[G_[:, 2] < np.array([foot(y) for y in G_[:, 1]]) + 0.01]
+            g0, g1 = on_foot[:, 1].min(), on_foot[:, 1].max()       # beside the window stand the pillars: 'up' is not for them
+
+            def within(f, up=0.0):
+                c = f.calc_center_median()
+                return y0 < c.y < y1 and c.z < foot(c.y) + (up if g0 < c.y < g1 else 0.0) and beside(c)
+            for co, no in planes:
+                fs = [f for f in bm.faces if f not in others and near_by(f)]
+                bmesh.ops.bisect_plane(bm, geom=fs + list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts}),
+                                       dist=0.0012, plane_co=co, plane_no=Vector(no).normalized())
+            ng = [f for f in bm.faces if len(f.verts) > 4]
+            if ng:
+                keep = {}
+                for k, fs in T.items():
+                    for f in fs:
+                        if f.is_valid:
+                            keep.setdefault(f, []).append(k)
+                got = bmesh.ops.triangulate(bm, faces=ng, quad_method='BEAUTY', ngon_method='BEAUTY')
+                for new, old in got["face_map"].items():
+                    for k in keep.get(old, ()):
+                        if new is not old:
+                            T[k].append(new)
+            others = {f for k, fs in T.items() if k.split(":", 1)[1].startswith("@") for f in fs if f.is_valid}
+            out[name] = [f for f in bm.faces if f not in others and within(f)]
+            gone = 0
+            for g, mat in LININGS:
+                if not g.bm.is_valid:
+                    continue
+                up = 0.03               # the lining stands 'thickness' in along the normals: over the window's foot, that is up
+                for co, no in planes + [((0, g0, 0), (0, 1, 0)), ((0, g1, 0), (0, 1, 0)), ((0, y0, z0 + up), planes[2][1])]:
+                    fs = [f for f in g.bm.faces if near_by(f)]
+                    bmesh.ops.bisect_plane(g.bm, geom=fs + list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts}),
+                                           dist=0.0012, plane_co=co, plane_no=Vector(no).normalized())
+                mi = g.mi(mat)
+                wide = min(abs(p[0]) for p in G_) - 0.05       # the lining hangs just inside the glass; the rest of the cabin stays
+                bad = [f for f in g.bm.faces if f.material_index == mi and within(f, up) and abs(f.calc_center_median().x) > wide]
+                gone += len(bad)
+                bmesh.ops.delete(g.bm, geom=bad, context='FACES')
+            print("STRIP %s: %d faces, y %.3f to %.3f, up to z %.3f / %.3f; lining %d faces off" % (name, len(out[name]), y0, y1, z0, z1, gone))
+    return out
+
+
+def _foot_line(P):
+    """The line z(y) along the lower edge of a window's points, just above that edge."""
+    y0, y1 = P[:, 1].min(), P[:, 1].max()
+    ys, zs = [], []
+    for a, b in zip(np.linspace(y0, y1, 13)[:-1], np.linspace(y0, y1, 13)[1:]):
+        q = P[(P[:, 1] >= a) & (P[:, 1] <= b)]
+        if len(q):
+            i = q[:, 2].argmin()
+            ys.append(q[i, 1]), zs.append(q[i, 2])
+    ys, zs = np.array(ys), np.array(zs)
+    k = slice(2, -2) if len(ys) > 7 else slice(None)
+    m, c = np.polyfit(ys[k], zs[k], 1)
+    c += max(0.0, float((zs[k] - (m * ys[k] + c)).max())) + 0.0015
+    return lambda y: m * y + c
+
+
+def _doorway(skin, cut_e, nrm, out_v, out_e, ab, way, own):
+    """The sides of a door's opening (Doorway)."""
+    bm = skin.bm
+    post_e = {e for e in cut_e if abs(out_e[e].y) > 0.7 and (e in way.posts or any(g.is_valid and g not in own and g in way.doors for g in e.link_faces))}
+    way.posts.update(dict.fromkeys(post_e))         # the other door finds its neighbour's faces gone
+    post_v = {v for e in post_e for v in e.verts}
+    side_e = {e for e in cut_e if out_e[e].z < 0.6}
+    side_v = {v for e in side_e for v in e.verts}
+    mid, far, n = {}, {}, 0
+    ym = sum(v.co.y for v in out_v) / max(1, len(out_v))
+    # which way the edge runs, evened out along it: the cut zigzags in the groove, and a wall whose depth followed every
+    # small edge would have teeth
+    by_v = {}
+    for e in cut_e:
+        for v in e.verts:
+            by_v.setdefault(v, []).append(e)
+    even = {v: d.copy() for v, d in out_v.items()}
+    for _ in range(6):
+        even = {v: (even[v] + sum((even[e.other_vert(v)] for e in by_v[v]), Vector())).normalized() for v in even}
+    foot_v = {v for v in side_v - post_v if even[v].z < -0.6}
+    toe_v = {v for v in side_v - post_v if v.co.y < ym}
+    for e in cut_e:
+        for v in e.verts:
+            if v not in mid:
+                p = _lean(v, nrm, out_v, way.rim)
+                if v in side_v:         # level: the normals in a groove's corner would bend the post and the sill
+                    p = v.co + out_v.get(v, Vector()) * TILT
+                    p.x = v.co.x - math.copysign(way.rim, v.co.x)
+                if v in post_v:
+                    s = 1.0 if sum(out_e[k].y for k in post_e if v in k.verts) > 0 else -1.0
+                    p.y -= s * way.post
+                mid[v] = bm.verts.new(p)
+        if e in side_e:
+            for v in e.verts:
+                if v not in far:
+                    m = mid[v].co
+                    far[v] = bm.verts.new((m.x - math.copysign((way.sill if v in foot_v else way.toe if v in toe_v else way.depth) - way.rim, m.x), m.y, m.z))
+    for e in cut_e:
+        a, b = ab(e)
+        f = _rim_wall(skin, e, a, b, mid[a], mid[b], way.wall, out_e)
+        if f and e in post_e:           # the post's face looks out of the car, and has one that looks into it
+            Geo._orient(f, (math.copysign(1.0, a.co.x), 0, 0))
+            q = [bm.verts.new(v.co - Vector((math.copysign(0.004, v.co.x), 0, 0))) for v in (a, b, mid[b], mid[a])]
+            g = skin._face(q, way.wall, False)
+            if g:
+                Geo._orient(g, (-math.copysign(1.0, a.co.x), 0, 0))
+        n += bool(f)
+        if e in side_e:
+            f = skin._face((mid[a], mid[b], far[b], far[a]), way.wall, False)
+            if f:
+                Geo._orient(f, -out_e[e])
+                n += 1
+            if way.rise is not None and a in foot_v and b in foot_v:
+                up = [bm.verts.new((far[v].co.x, far[v].co.y, max(way.rise, far[v].co.z + 0.001))) for v in (a, b)]
+                f = skin._face((far[a], far[b], up[1], up[0]), way.wall, False)
+                if f:
+                    Geo._orient(f, (math.copysign(1.0, a.co.x), 0, 0))
+                    n += 1
+    return "doorway (%d faces, post %d edges)" % (n, len(post_e))
 
 
 def _loops(edges):
@@ -1266,6 +1504,8 @@ def cut_panel(skin, faces, name, thickness=0.012, cavity=0.04, back_mat="PanelCa
     t0 = skin.tris() - sum(len(f.verts) - 2 for f in faces)
     if cavity is None:
         kind = "none"
+    elif isinstance(cavity, Doorway):
+        kind = _doorway(skin, cut_e, nrm, out_v, out_e, ab, cavity, fset)
     elif isinstance(cavity, Tub):
         kind = _tub(skin, cut_e, nrm, out_v, out_e, ab, cavity)
     elif isinstance(cavity, Box):

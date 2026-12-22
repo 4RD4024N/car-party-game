@@ -363,7 +363,8 @@ dışa aktarılmaz.
 | `new_car.py` | O kurucuyla yeni bir arabayı çalışan iskeletle başlatır |
 | `cartuning.py`, `gen_parts_template.py` | Modifiye parçaları: ortak takım ve her arabada çalışan şablon |
 | `s13_shell.py`, `gen_s13_parts.py` | S13 kupenin ölçüleri ve modifiye parçaları |
-| `gen_creature.py` | Yaratık: aynı gövde kurucu ve teker adımları. Ağız, gözler, lambalar, et şişlikleri, yarıklar, et dolmuş panel aralıkları ve pas kabuğun içine çizilir; dişler, kemikler (kaş, omurga, kaburgalar, dikenler, kuyruk yelpazesi), damarlar, zımbalar ve zincirler üstüne gelir |
+| `gen_creature.py` | Yaratık: aynı gövde kurucu ve teker adımları. Derisi yüzülmüş yüz, ağız, gözler, lambalar, açık yan yaralar, pençe izleri, panel aralıkları ve pas kabuğun içine çizilir; dişler, kemikler (kaş, omurga, kaburgalar, camı kavrayan parmaklar), boynuzlar, dikenler, damarlar ve zincirler üstüne gelir |
+| `creature_atlas.py` | Yaratık'ın tek dokusu: et, kemik, diş, boynuz ve pas karoları. Et ve pas yüzün durduğu yere göre (`box_uv`), kemik ve dişler süpürme yönüne göre (`GRAIN`) eşlenir; çıkan `creature.png` FBX'in yanına konur |
 | `realcar_zfix.py` | Aynı düzlemde üst üste binen yüzeyleri ayırır (z-fighting) |
 | `compare_fbx.py` | Bir arabanın eski ve yeni FBX'inde oyunun ölçtüklerini yan yana yazar (sınır kutusu, çarpışma dış hattı, teker yerleri, lambalar) |
 | `preview_sheet.py` | FBX / .blend dosyalarından tek sayfalık önizleme çıkarır; oyundaki gibi arka yüzleri çizmez, ters dönmüş bir yüz delik olarak görünür |
@@ -507,12 +508,13 @@ yarıçapı ve gövdenin sınır kutusu (genişlik ve uzunluk; aynalar ve tampon
 **Yazı ve amblem yok:** gövdeye model adı, donanım rozeti ya da marka amblemi konmaz (ne kabartma yazı ne çıkartma).
 
 Yaratık'ın farkları: camları kördür (opak `Glass`, iç mekân yok); göz, stop ve sinyal mercekleri kendiliğinden ışır
-(`EyeLens`, `TailLens`, `TurnLens`: `cp.materials` içinde beşinci değer `(r, g, b, güç)` ışımadır); gövdesinin
+(`EyeLens`, `TailLens`, `TurnLens`: `cp.materials` içinde beşinci değer `(r, g, b, güç)` ışımadır); gözbebeği farın yanan
+kabuğuna katılmaz, bu yüzden göz yanarken de görünür; gövdesinin
 sınır kutusunu en dıştaki dikenler, azı dişleri ve kuyruk kemikleri belirler (`X_MAX`, `Y_MIN`, `Y_MAX`); kaput
 kamerasının yeri modeldeki `HoodCamera` node'undan gelir (oyunun eski modelde ölçtüğü yer).
 
 Ayrıntı düzeyi: araba başına yaklaşık 45–60 bin üçgen (gövde 25–40 bin, teker başına ~5 bin); Formula ~26 bin,
-Yaratık ~66 bin (bir maçta bir iki tane bulunur). Hasar, gövdenin her
+Yaratık 60 binin altında (8 malzeme, tek doku). Hasar, gövdenin her
 köşe noktasını gezdiği için gövdeyi gereğinden yoğun yapmayın; tekerler hasar almaz.
 
 ### Kopabilen parçalar (panel)
@@ -538,7 +540,12 @@ Betikte nasıl işaretlenir:
   yuvarlatılmış kenar için `sk.claim_seam(tags, seam, PANELS)`, sonunda `PO = sk.cut_panels(skin, T, PANELS)`.
 - **Kalınlık:** panel kendi yüzleri, 12 mm içeride koyu bir arka yüz (`PanelCavity`) ve aradaki boyalı kenardan oluşur.
   Kenar her sınırda vardır (camın deliği de), yüzü panelden dışarı bakar.
-- **Arkası (gövdede kalan):** `cavity=0.04` panelin 4 cm içerideki koyu kopyası, kenarı açıklığa birleşik (rengi
+- **Kapının arkası açıktır:** `cavity=sk.Doorway()`. Kapı kopunca siyah levha değil kabin görünür: açıklığın eşiği, uçları ve iki
+  kapı arasındaki direk kurulur; kapının üst kenarıyla kendi camı (`body_panel_<kapı>_glass`) arasındaki şerit de kapıya katılır,
+  yoksa boşlukta asılı kalır. `rise=`: tabanı eşikten yüksek araçta (kamyonet) basamak; `toe=`: ön uç gösterge tablosunun arkasına
+  yetişmiyorsa; `rim=`: "lying on each other" hatasında. `it.to_object("body_interior", ...)`'ten hemen önce `sk.open_sides(it)`
+  kabinin yan duvarını kapı boyunca kaldırır (duvarın işini kapının arka yüzü görür).
+- **Arkası (gövdede kalan), öteki parçalar:** `cavity=0.04` panelin 4 cm içerideki koyu kopyası, kenarı açıklığa birleşik (rengi
   `cavity_mat`, öntanım `PanelCavity`); `cavity=sk.Tub(floor, x, y0, y1, wall=...)` açıklıktan bir tabana inen duvarlar
   (motor bölmesi `EngineBay`, bagaj `BootLiner`); tabanın dış hattı `|x| ≤ x`, `y0 ≤ y ≤ y1` içinde tutulur ki teker
   yuvalarına ve kabine girmesin. `ledge="y"` (ya da `"xy"`): duvar önce düz içeri, sonra yatay, sonra aşağı iner; kapak
@@ -587,3 +594,12 @@ Betikte nasıl işaretlenir:
   kenarları ünitenin çanağıdır (camı ayrı nesne), kesimden gelmez.
 - **z-fighting düzeltmesi** (`realcar_zfix`) bir yüzü toplamda en çok 2 cm oynatır; daha fazlası gerekiyorsa yüz
   yerinde kalır ve günlüğe yazılır.
+
+## Lastik dokusu
+Lastiğe UV ya da doku konmaz; diş ve yanak oyunda sarılır (`CarTyre.shader`, `CarVisuals.Tyres.cs`). Modelde yalnız malzeme adı `Tire` olsun.
+- Dokular `ArtSource/Tyres/gen_tyres.py` ile çizilir, `Assets/_Game/Resources/Tyres/`'e yazılır. Renk değil veridir: R, G eğim, B parlaklık / 2, A yükseklik.
+- Türler: yol, spor, touring, klasik, arazi, slick. Yeni araba yol lastiği alır; başkası isteniyorsa `ModelTyres` tablosuna FBX adı yazılır.
+- Modelde kesili oluk varsa çizilmiş oluk üstüne oturur: üç oluk 0 ve ±0,38'de, dört oluk ±0,15 ve ±0,46'da (yarım genişliğin oranı).
+- Takozlu lastik (`tyre=dict(blocks=<derinlik>)`): yuvarlak gövde, omuzda yanağa sarkan 20 keskin takoz (`carwheels.py` `_lug_tyre`; garajınki `KitWheels.OffRoadTyre`).
+  Takozu yarıçapı adım adım oynatarak yapma: dalgalı, boğumlu durur. Çizim takozların yerini ağdan kendisi bulur.
+- Dönerken desen `_Smear` ile bulanır (`WheelBlur.cs`), yoksa geri dönüyor gibi titrer. Lastiğe yazı, marka konmaz.

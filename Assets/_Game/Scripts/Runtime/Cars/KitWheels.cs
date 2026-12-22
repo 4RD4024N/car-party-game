@@ -40,10 +40,15 @@ namespace CarParty.Cars
 
         static void Tyre(KitMesh g, int style, float R, float W, float rimR)
         {
+            if (style == 2)
+            {
+                OffRoadTyre(g, R, W, rimR);
+                return;
+            }
             float k = R / 0.33f;
             float hw = W * 0.5f, H = Mathf.Max(R - rimR, 0.02f * k);
-            bool slick = style == 3, offroad = style == 2;
-            float bulge = (offroad ? 0.016f : slick ? 0.004f : 0.010f) * k;
+            bool slick = style == 3;
+            float bulge = (slick ? 0.004f : 0.010f) * k;
             float shoulder = slick ? 0.05f : 0.10f;
             // one side, from the bead up to the shoulder (a negative: the inner side)
             var side = new List<Vector2>
@@ -58,9 +63,8 @@ namespace CarParty.Cars
             var prof = new List<Vector2>(side);
             float tw = 0.86f * hw;
             // tread: grooves across, as dips in the running surface
-            int grooves = slick ? 0 : offroad ? 2 : 3;
-            float gw = (offroad ? 0.020f : 0.010f) * k, gd = (offroad ? 0.010f : 0.006f) * k;
-            int treadStart = prof.Count;
+            int grooves = slick ? 0 : 3;
+            float gw = 0.010f * k, gd = 0.006f * k;
             prof.Add(new Vector2(-tw, R));
             for (int i = 0; i < grooves; i++)
             {
@@ -71,22 +75,9 @@ namespace CarParty.Cars
                 prof.Add(new Vector2(x + gw * 0.5f, R));
             }
             prof.Add(new Vector2(tw, R));
-            int treadEnd = prof.Count - 1;
             for (int i = side.Count - 1; i >= 0; i--) prof.Add(new Vector2(-side[i].x, side[i].y));
 
-            System.Func<int, int, float, float> radial = null;
-            if (offroad)
-            {
-                // knobs: tread points dip on alternate steps, staggered rib to rib
-                float block = 0.012f * k;
-                radial = (i, step, r) =>
-                {
-                    if (i < treadStart || i > treadEnd || r < R - 1e-5f) return r;
-                    int rib = prof[i].x < -tw / 3f ? 0 : prof[i].x > tw / 3f ? 2 : 1;
-                    return (step + rib) % 2 == 1 ? r - block : r;
-                };
-            }
-            g.Lathe(TyreSlot, prof, offroad ? 36 : 40, Vector3.zero, false, radial);
+            g.Lathe(TyreSlot, prof, 40, Vector3.zero, false);
 
             // a painted band on the outer wall: white wall, red line
             if (style == 1 || style == 4)
@@ -99,6 +90,98 @@ namespace CarParty.Cars
                     band.Add(new Vector2(WallA(side, r) + 0.0015f * k, r));
                 }
                 g.Lathe(StripeSlot, band, 40, Vector3.zero, false);
+            }
+        }
+
+        /// <summary>Shoulder blocks round an off-road tyre, each side; the same in carwheels.py and in the drawn tread.</summary>
+        public const int Blocks = 20;
+        // half the gap between two blocks, of their pitch
+        const float LugGap = 0.12f;
+
+        // carwheels.py's _lug_tyre: a round carcass with square blocks over the shoulders, the sides half a pitch apart
+        static void OffRoadTyre(KitMesh g, float R, float W, float rimR)
+        {
+            float k = R / 0.33f, hw = W * 0.5f, H = Mathf.Max(R - rimR, 0.02f * k);
+            float bulge = 0.014f * k, d = 0.011f * k, crown = 0.004f * k, wide = hw + bulge;
+            Vector2[] carcass =
+            {
+                new(0.80f * hw, rimR - 0.012f * k), new(0.86f * hw, rimR + 0.10f * H), new(hw + bulge * 0.2f, rimR + 0.30f * H),
+                new(wide, rimR + 0.55f * H),
+            };
+            // from the wall over the shoulder to the tread: on a block, and in the gap
+            (Vector2 block, Vector2 gap)[] lug =
+            {
+                (new(hw + 0.85f * bulge, rimR + 0.68f * H), new(hw + 0.85f * bulge, rimR + 0.68f * H)),
+                (new(hw + 0.75f * bulge, rimR + 0.72f * H), new(hw + 0.55f * bulge, rimR + 0.72f * H)),
+                (new(0.99f * hw, R - 0.016f * k), new(0.93f * hw, R - 0.016f * k - 0.6f * d)),
+                (new(0.93f * hw, R - 0.004f * k), new(0.86f * hw, R - 0.004f * k - d)),
+                (new(0.66f * wide, R - 0.4f * crown), new(0.68f * wide, R - 0.4f * crown - d)),
+                (new(0.61f * wide, R - 0.35f * crown), new(0.61f * wide, R - 0.35f * crown)),
+            };
+            var points = new List<Vector3>();
+            var triangles = new List<int>();
+            List<(float turn, int point)> last = null;
+
+            void Ring(List<(float turn, Vector2 at)> ring)
+            {
+                var now = new List<(float turn, int point)>();
+                foreach (var (turn, at) in ring)
+                {
+                    float angle = turn * 2f * Mathf.PI;
+                    now.Add((turn, points.Count));
+                    points.Add(new Vector3(at.x, at.y * Mathf.Cos(angle), at.y * Mathf.Sin(angle)));
+                }
+                if (last != null) Join(last, now, triangles);
+                last = now;
+            }
+
+            List<(float, Vector2)> Even(float a, float r)
+            {
+                var ring = new List<(float, Vector2)>();
+                for (int i = 0; i < Blocks * 2; i++) ring.Add((i / (Blocks * 2f), new Vector2(a, r)));
+                return ring;
+            }
+
+            List<(float, Vector2)> Cut(Vector2 block, Vector2 gap, int side)
+            {
+                block.x *= side;
+                gap.x *= side;
+                var ring = new List<(float, Vector2)>();
+                for (int i = 0; i < Blocks; i++)
+                {
+                    // a block's edge lies on angle 0, so the tyre's box is its full diameter
+                    float middle = i + LugGap + (side < 0 ? 0.5f : 0f);
+                    ring.Add(((middle - LugGap) / Blocks, block));
+                    ring.Add(((middle - 0.8f * LugGap) / Blocks, gap));
+                    ring.Add(((middle + 0.8f * LugGap) / Blocks, gap));
+                    ring.Add(((middle + LugGap) / Blocks, block));
+                }
+                return ring;
+            }
+
+            foreach (var p in carcass) Ring(Even(-p.x, p.y));
+            foreach (var (block, gap) in lug) Ring(Cut(block, gap, -1));
+            Ring(Even(0f, R));
+            for (int i = lug.Length - 1; i >= 0; i--) Ring(Cut(lug[i].block, lug[i].gap, 1));
+            for (int i = carcass.Length - 1; i >= 0; i--) Ring(Even(carcass[i].x, carcass[i].y));
+            g.Shell(TyreSlot, points, triangles, 0.77f);
+        }
+
+        // triangles between two closed rings of points in order of their angle (turns), each starting within half a pitch of 0
+        static void Join(List<(float turn, int point)> a, List<(float turn, int point)> b, List<int> triangles)
+        {
+            int i = 0, j = 0;
+            while (i < a.Count || j < b.Count)
+            {
+                float nextA = i < a.Count ? a[(i + 1) % a.Count].turn + (i + 1) / a.Count : float.MaxValue;
+                float nextB = j < b.Count ? b[(j + 1) % b.Count].turn + (j + 1) / b.Count : float.MaxValue;
+                int pa = a[i % a.Count].point, pb = b[j % b.Count].point;
+                bool stepA = nextA <= nextB;
+                triangles.Add(pa);
+                triangles.Add(stepA ? a[(i + 1) % a.Count].point : b[(j + 1) % b.Count].point);
+                triangles.Add(pb);
+                if (stepA) i++;
+                else j++;
             }
         }
 

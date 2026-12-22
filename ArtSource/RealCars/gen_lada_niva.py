@@ -284,7 +284,7 @@ _gp, _ge, UM_GATE = gate_side_path()
 _gt, _ = gate_top_path()
 PANELS = [
     sk.Panel("grille", side=grille_outline(), cavity=0.03),
-    sk.Panel("door", side=SV(door_outline()), per_side=True, cavity=0.03),
+    sk.Panel("door", side=SV(door_outline()), per_side=True, cavity=sk.Doorway()),
     sk.Panel("bonnet", side=[(p.x, p.y) for p in _bp] + [(UM_HOOD, 3.0), (-0.2, 3.0)], top=_bt + [(-0.3, -4.0), (_bt[0][0] + 0.3, -4.0)],
              seam=(-1.0, UM_HOOD), cavity=sk.Tub(Z_BAY, 0.45, Y_BAY0, Y_BAY1, wall="EngineBay")),
     sk.Panel("boot", side=[(p.x, p.y) for p in _gp] + [(U + 0.2, 3.0), (UM_GATE, 3.0)], top=_gt + [(-0.3, 4.0), (_gt[0][0], 4.0)],
@@ -381,6 +381,7 @@ cp.gear_lever(it, 0.0, -0.20, 0.45, h=0.30)
 cp.gear_lever(it, 0.06, 0.02, 0.45, h=0.18)
 cp.gear_lever(it, -0.06, 0.02, 0.45, h=0.18)
 cp.rearview_mirror(it, (0.0, -0.255, 1.545))
+sk.open_sides(it)
 it.to_object("body_interior", body)
 
 ul = Geo()
@@ -414,7 +415,7 @@ u_.to_object("body_under", body)
 W = 0.185
 RIM = 0.2032
 af = cw.flange_a(W)
-wheel = dict(R=WR, W=W, rim_R=RIM, N=48, tyre=dict(grooves=2, groove_w=0.016, groove_d=0.009, blocks=0.007, bulge=0.012),
+wheel = dict(R=WR, W=W, rim_R=RIM, N=48, tyre=dict(blocks=0.009, bulge=0.012),
              face=[dict(kind="disc", prof=[(af - 0.012, 0.045), (af - 0.012, 0.082), (af - 0.034, 0.105), (af - 0.034, 0.150), (af - 0.014, RIM - 0.014)],
                         th=0.006, mat="Rim", wall="RimDark", holes=dict(n=8, shape="trap", r0=0.110, r1=0.147, w0=0.015, w1=0.022, fillet=0.006)),
                    dict(kind="cap", r=0.050, a=af - 0.012, h=0.030, mat="Chrome"),

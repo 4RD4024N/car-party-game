@@ -1,4 +1,5 @@
-// car tyre (CarVisuals.DressTrim, one copy per wheel): matt rubber, sidewall shoulder band, bead ring and one notch, dust, mud clumps
+// car tyre (CarVisuals.DressTrim, one copy per wheel): matt rubber, drawn tread and sidewall (CarVisuals.Tyres.cs, wrapped round the
+// axle here, so no UVs), one notch, dust, mud in the grooves and clumps on the wall
 // tread scrubbed dark and shiny by sliding (_Scrub from CarDirt); drawn in the wheel's own space
 // _Axle and _Hub from the tyre's bounds: thin axis, middle, radius
 Shader "CarParty/Car Tyre"
@@ -13,6 +14,11 @@ Shader "CarParty/Car Tyre"
         _Scrub("Tread scrubbed by sliding", Range(0,1)) = 0
         _Axle("Axle (object space)", Vector) = (1,0,0,0)
         _Hub("Hub (object space; w: radius, 0 unknown)", Vector) = (0,0,0,0)
+        [NoScaleOffset] _TreadMap("Tread (slope u, slope v, brightness / 2, height)", 2D) = "gray" {}
+        [NoScaleOffset] _WallMap("Sidewall (the same)", 2D) = "gray" {}
+        _Shape("Half width (object), bead radius / radius, tread tiles, 1 grooves cut into the mesh are darkened; x 0: no textures", Vector) = (0,0.65,7,1)
+        _Phase("Where the tread's drawing begins (turns)", Float) = 0
+        _Smear("Turned while a frame is open (turns)", Float) = 0
         [HideInInspector] _Cutoff("Alpha cutoff", Float) = 0.5
         [HideInInspector] _Cull("Cull", Float) = 2
     }
@@ -23,9 +29,11 @@ Shader "CarParty/Car Tyre"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_TreadMap); SAMPLER(sampler_TreadMap);
+        TEXTURE2D(_WallMap); SAMPLER(sampler_WallMap);
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST, _BaseColor, _DirtColor, _Axle, _Hub;
-            float _Smoothness, _Cutoff, _Cull, _Dirt, _Scrub;
+            float4 _BaseMap_ST, _BaseColor, _DirtColor, _Axle, _Hub, _Shape;
+            float _Smoothness, _Cutoff, _Cull, _Dirt, _Scrub, _Smear, _Phase;
         CBUFFER_END
         #include "CarSurface.hlsl"
         ENDHLSL
@@ -70,6 +78,18 @@ Shader "CarParty/Car Tyre"
                 o.sh = SampleSHVertex(o.normalWS);
                 return o;
             }
+            static const float WallTiles = 4.0;
+            // a turning tyre's picture, drawn out along u by what it turned (tiles)
+            half4 Smeared(TEXTURE2D_PARAM(map, samp), float2 uv, float2 dx, float2 dy, float smear)
+            {
+                // past half a tile it is all one streak
+                float gap = min(smear, 0.5) * 0.25;
+                dx.x = (dx.x < 0.0 ? -1.0 : 1.0) * max(abs(dx.x), gap);
+                half4 sum = 0;
+                for (int i = 0; i < 4; i++) sum += SAMPLE_TEXTURE2D_GRAD(map, samp, uv + float2((i - 1.5) * gap, 0.0), dx, dy);
+                return sum * 0.25;
+            }
+
             half4 Frag(V v) : SV_Target
             {
                 float3 n = normalize(v.normalWS);
@@ -83,6 +103,9 @@ Shader "CarParty/Car Tyre"
                 float unit = 1.0;
                 // the notch, 1 on it; needs the hub
                 float notch = 0.0;
+                // the drawn relief: slope in object space, brightness, height
+                float3 slope = 0.0;
+                float bright = 1.0, high = 1.0, drawn = 0.0;
                 if (_Hub.w > 1e-5)
                 {
                     float3 axle = normalize(_Axle.xyz);
@@ -99,6 +122,32 @@ Shader "CarParty/Car Tyre"
                     // cosine of the angle from t: about 25 degrees each side
                     float c = around.x / max(length(around), 1e-5);
                     notch = smoothstep(0.88, 0.92, c);
+
+                    if (_Shape.x > 0.0)
+                    {
+                        drawn = 1.0;
+                        float reach = max(dot(around, around), 1e-10);
+                        // turns round the axle; its derivatives by hand, or the seam would show as a line
+                        float turn = atan2(around.y, around.x) / 6.2831853;
+                        float2 ax = ddx(around), ay = ddy(around);
+                        float2 dTurn = float2(around.x * ax.y - around.y * ax.x, around.x * ay.y - around.y * ay.x) / (reach * 6.2831853);
+                        float across = dot(from, axle) / _Shape.x * 0.5 + 0.5;
+                        float up = (length(radial) / _Hub.w - _Shape.y) / max(1.0 - _Shape.y, 0.01);
+                        float3 out_ = radial / sqrt(reach), along = cross(axle, out_);
+
+                        half4 t4 = Smeared(TEXTURE2D_ARGS(_TreadMap, sampler_TreadMap), float2((turn - _Phase) * _Shape.z, across),
+                            float2(dTurn.x * _Shape.z, ddx(across)), float2(dTurn.y * _Shape.z, ddy(across)), _Smear * _Shape.z);
+                        half4 w4 = Smeared(TEXTURE2D_ARGS(_WallMap, sampler_WallMap), float2((turn - _Phase - (across > 0.5 ? 0.025 : 0.0)) * WallTiles, up),
+                            float2(dTurn.x * WallTiles, ddx(up)), float2(dTurn.y * WallTiles, ddy(up)), _Smear * WallTiles);
+                        // grooves cut into the mesh: their floor is dark and has no pattern of its own
+                        float floor_ = _Shape.w * smoothstep(0.010, 0.015, 1.0 - length(radial) / _Hub.w) * (1.0 - smoothstep(0.62, 0.70, abs(across * 2.0 - 1.0)));
+                        t4 = lerp(t4, half4(0.5, 0.5, 0.15, 0.0), floor_);
+                        half4 m = lerp(t4, w4, wall);
+                        float2 s2 = (m.rg * 2.0 - 1.0) * 2.0;
+                        slope = along * s2.x + lerp(axle, out_, wall) * s2.y;
+                        bright = m.b * 2.0;
+                        high = m.a;
+                    }
                 }
                 float tread = 1.0 - wall;
                 float3 p = v.positionOS * unit;
@@ -110,11 +159,15 @@ Shader "CarParty/Car Tyre"
                 float shoulder = smoothstep(0.86 - rw, 0.86 + rw, r) * (1.0 - smoothstep(0.95 - rw, 0.95 + rw, r));
                 float bead = smoothstep(0.62 - rw, 0.62 + rw, r) * (1.0 - smoothstep(0.69 - rw, 0.69 + rw, r));
                 float block = notch * smoothstep(0.72 - rw, 0.72 + rw, r) * (1.0 - smoothstep(0.84 - rw, 0.84 + rw, r));
-                albedo *= 1.0 + wall * (shoulder * 0.9 + block * 1.6 - bead * 0.45);
+                albedo *= bright;
+                float plain = 1.0 - drawn;
+                albedo *= 1.0 + wall * (shoulder * lerp(0.9, 0.25, drawn) + block * lerp(1.6, 0.7, drawn) - bead * 0.45 * plain);
+                n = normalize(n + TransformObjectToWorldDir(slope, false) / max(length(TransformObjectToWorldDir(float3(1, 0, 0), false)), 1e-5));
                 smoothness += wall * (0.06 + bead * 0.12 - shoulder * 0.05 - block * 0.06);
+                smoothness *= lerp(1.0, lerp(0.35, 1.0, high), drawn * tread);
                 float height = 0.0;
 
-                float scrub = saturate(_Scrub) * tread * (0.7 + 0.3 * mid);
+                float scrub = saturate(_Scrub) * tread * (0.7 + 0.3 * mid) * high;
                 albedo *= 1.0 - scrub * 0.3;
                 smoothness = lerp(smoothness, 0.5, scrub);
 
@@ -123,7 +176,7 @@ Shader "CarParty/Car Tyre"
                     float fine = Noise3(p * 70.0 + 8.7);
                     float d = sqrt(_Dirt);
                     float dustWall = d * smoothstep(0.55, 1.0, r) * (0.45 + 0.55 * mid);
-                    float dustTread = d * 0.75 * (0.5 + 0.5 * fine) * (1.0 - scrub);
+                    float dustTread = d * 0.75 * (0.5 + 0.5 * fine) * (1.0 - scrub) * lerp(1.0, lerp(1.7, 0.75, high), drawn);
                     float dust = lerp(dustTread, dustWall, wall);
                     float clump = smoothstep(0.62, 0.72, mid + (fine - 0.5) * 0.3 + (_Dirt - 1.0) * 0.5) * wall * smoothstep(0.5, 0.8, r);
                     float cover = saturate(max(dust * 0.85, clump));
@@ -151,7 +204,7 @@ Shader "CarParty/Car Tyre"
                 surface.metallic = 0;
                 surface.smoothness = smoothness;
                 surface.normalTS = half3(0, 0, 1);
-                surface.occlusion = 1;
+                surface.occlusion = lerp(1.0, lerp(0.45, 1.0, high), tread * drawn);
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
                 color.rgb = MixFog(color.rgb, v.fog);

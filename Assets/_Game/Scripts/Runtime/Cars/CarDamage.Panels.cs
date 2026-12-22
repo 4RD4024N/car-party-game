@@ -324,6 +324,15 @@ namespace CarParty.Cars
             if (car) foreach (var wheel in car.Wheels) wheel.lost = false;
         }
 
+        // the mirror hangs on the front door: with the door gone it would float
+        void TearOffMirror(CarPiece door, in ImpactEvent e)
+        {
+            if (door is not (CarPiece.DoorLeft or CarPiece.DoorRight)) return;
+            var side = door == CarPiece.DoorLeft ? CarPiece.MirrorLeft : CarPiece.MirrorRight;
+            var mirror = panels.Find(p => p.piece == side);
+            if (mirror != null && !mirror.off && mirror.nodes != null) TearOff(mirror, e);
+        }
+
         // the panel comes off as a loose piece that falls and tumbles: a split model's own nodes, else the body's faces there
         void TearOff(Panel panel, in ImpactEvent e)
         {
@@ -332,6 +341,7 @@ namespace CarParty.Cars
             var world = transform.TransformPoint(panel.region.center);
             var piece = panel.nodes != null ? CopyNodes(panel, world) : CutPiece(panel, world);
             ShowInners();
+            TearOffMirror(panel.piece, e);
             PieceLost?.Invoke(panel.piece, panel.region.center - bodyCentre);
             if (!piece) return;
 
@@ -379,7 +389,7 @@ namespace CarParty.Cars
         }
 
         // a split model's panel: a copy of its nodes as they are now (dents, scratches, cracked glass) falls off, the nodes
-        // themselves are hidden until the car is mended; the body behind has its own dark cavity, so it is left as it is
+        // themselves are hidden until the car is mended; the body behind is modelled (a door shows the cabin, the rest a dark cavity), so it is left as it is
         GameObject CopyNodes(Panel panel, Vector3 world)
         {
             var piece = new GameObject($"Lost{panel.piece}");

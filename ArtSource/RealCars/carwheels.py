@@ -48,24 +48,80 @@ def tyre_profile(R, W, Rr, lip=0.014, grooves=3, groove_w=0.011, groove_d=0.007,
     return prof, ribs
 
 
+LUGS = 20           # blocks round an off-road tyre, each side; CarVisuals.Tyres.cs and KitWheels.cs count on it
+LUG_GAP = 0.12      # half the gap between two, of their pitch; as drawn in Tread_terrain (ArtSource/Tyres/gen_tyres.py)
+
+
+def _lug_tyre(g, s):
+    """Off-road tyre: a round carcass with square shoulder blocks that hang over the wall, one side half a pitch on from the
+    other. The pattern between the shoulders is drawn by the game."""
+    R, W, Rr = s["R"], s["W"], s["rim_R"]
+    t = s.get("tyre", {})
+    lip, crown, bulge, d = s.get("lip", 0.014), t.get("crown", 0.004), t.get("bulge", 0.010), t["blocks"]
+    hw, H, af = W / 2, R - Rr, flange_a(W)
+    wide = hw + bulge
+    carcass = [(af - 0.012, Rr + 0.004), (af - 0.008, Rr + lip + 0.002), (af + 0.008, Rr + lip + 0.016),
+               (hw + 0.2 * bulge, Rr + 0.30 * H), (wide, Rr + 0.55 * H)]
+    # (block, gap) from the wall up over the shoulder to the tread
+    lug = [((hw + 0.85 * bulge, Rr + 0.68 * H),) * 2,
+           ((hw + 0.75 * bulge, Rr + 0.72 * H), (hw + 0.55 * bulge, Rr + 0.72 * H)),
+           ((0.99 * hw, R - 0.016), (0.93 * hw, R - 0.016 - 0.6 * d)),
+           ((0.93 * hw, R - 0.004), (0.86 * hw, R - 0.004 - d)),
+           ((0.66 * wide, R - 0.4 * crown), (0.68 * wide, R - 0.4 * crown - d)),
+           ((0.61 * wide, R - 0.35 * crown),) * 2]
+    pitch = 2 * math.pi / LUGS
+
+    def even(a, r, n=2 * LUGS):
+        return [(2 * math.pi * k / n, a, r) for k in range(n)]
+
+    def cut(block, gap, side):
+        # a block's edge lies on angle 0, so the tyre's box is its full diameter
+        out = []
+        for k in range(LUGS):
+            c = (k + LUG_GAP + (0.5 if side < 0 else 0.0)) * pitch
+            for at, (a, r) in ((-LUG_GAP, block), (-0.8 * LUG_GAP, gap), (0.8 * LUG_GAP, gap), (LUG_GAP, block)):
+                out.append((c + at * pitch, side * a, r))
+        return out
+
+    rings = [even(-a, r) for a, r in carcass] + [cut(b, c, -1) for b, c in lug] + [even(0.0, R)]
+    rings += [cut(b, c, 1) for b, c in reversed(lug)] + [even(a, r) for a, r in reversed(carcass)]
+    made = [[(th, g.bm.verts.new(X * a + (Y * math.cos(th) + Z * math.sin(th)) * r)) for th, a, r in ring] for ring in rings]
+    for ra, rb in zip(made, made[1:]):
+        for vs in _zip(ra, rb):
+            g._face(vs, "Tire", True)
+
+
+def _zip(ra, rb):
+    """Faces between two closed rings [(angle, vertex)]: squares where the angles agree, triangles where they do not."""
+    na, nb, i, j = len(ra), len(rb), 0, 0
+    # start both at the angle nearest to the first ring's first
+    j0 = min(range(nb), key=lambda k: abs(math.remainder(rb[k][0] - ra[0][0], 2 * math.pi)))
+    def at(ring, n, k, first):
+        return ring[k % n][0] + 2 * math.pi * (k // n) - first
+    shift = 2 * math.pi * round((rb[j0][0] - ra[0][0]) / (2 * math.pi))
+    while i < na or j < nb:
+        ta = at(ra, na, i + 1, 0.0) if i < na else 1e9
+        tb = at(rb, nb, j0 + j + 1, shift) if j < nb else 1e9
+        a, b = ra[i % na][1], rb[(j0 + j) % nb][1]
+        if abs(ta - tb) < 1e-5:
+            yield (a, ra[(i + 1) % na][1], rb[(j0 + j + 1) % nb][1], b)
+            i, j = i + 1, j + 1
+        elif ta < tb:
+            yield (a, ra[(i + 1) % na][1], b)
+            i += 1
+        else:
+            yield (a, rb[(j0 + j + 1) % nb][1], b)
+            j += 1
+
+
 def _tyre(g, s):
     R, W, Rr = s["R"], s["W"], s["rim_R"]
     t = s.get("tyre", {})
+    if t.get("blocks", 0.0) > 0:
+        return _lug_tyre(g, s)
     prof, ribs = tyre_profile(R, W, Rr, s.get("lip", 0.014), t.get("grooves", 3), t.get("groove_w", 0.011),
                               t.get("groove_d", 0.007), t.get("crown", 0.004), t.get("bulge", 0.010))
-    blocks = t.get("blocks", 0.0)
-    radial = None
-    if blocks > 0:
-        last = max(ribs.values())
-        first_i, last_i = min(ribs), max(ribs)
-        def radial(i, k, a, r):
-            # odd steps only, keeps full radius straight up, down, fore and aft
-            if i not in ribs or abs(a) < 1e-6:
-                return r
-            if i in (first_i, last_i):
-                return r - blocks * 1.6 if k % 2 == 1 else r
-            return r - blocks if k % 4 == (1 if ribs[i] % 2 == 0 else 3) else r
-    return g.lathe(prof, "Tire", (0, 0, 0), X, s.get("N", 40), u=Y, w=Z, radial=radial)
+    return g.lathe(prof, "Tire", (0, 0, 0), X, s.get("N", 40), u=Y, w=Z)
 
 
 def _rim(g, s):
