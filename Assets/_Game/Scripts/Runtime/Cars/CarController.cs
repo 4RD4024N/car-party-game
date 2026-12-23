@@ -894,6 +894,7 @@ namespace CarParty.Cars
             bool driftHandling = Handling == CarHandling.Drift || Handling == CarHandling.DriftMode;
             // the models' own helps are for the road: every car drifts by the same setup
             var profile = tuning != null ? tuning.Apply(simProfile, character: !driftHandling) : simProfile.Clone();
+            bool ownDrive = tuning != null && tuning.ownDriveInDrift;
             // older garage presets give a small cross-axle assist: keep their ratios in drift; in road modes the FWD/RWD label drives the tyres
             if (!driftHandling && tuning != null)
             {
@@ -904,7 +905,7 @@ namespace CarParty.Cars
             if (driftHandling && DrivingVersion == DrivingVersion.V1)
             {
                 // rear-biased drive (front-driven keeps a little front pull), near-locked diff, more power to hold a slide
-                profile.frontDriveShare = Mathf.Min(profile.frontDriveShare, 0.15f);
+                if (!ownDrive) profile.frontDriveShare = Mathf.Min(profile.frontDriveShare, 0.15f);
                 profile.lsdLock = Mathf.Max(profile.lsdLock, 0.85f);
                 profile.power *= 1.3f;
                 profile.maxDrivePerKg *= 1.15f;
@@ -938,7 +939,7 @@ namespace CarParty.Cars
             if (DrivingVersion == DrivingVersion.V2)
             {
                 // the original is rear driven: keep model power/mass, replace only handling helpers
-                profile.frontDriveShare = 0f;
+                if (!ownDrive) profile.frontDriveShare = 0f;
                 profile.tractionControl = false;
                 profile.stabilityControl = false;
             }
