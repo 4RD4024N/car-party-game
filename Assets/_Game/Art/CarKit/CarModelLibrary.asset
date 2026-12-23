@@ -2195,5 +2195,74 @@ MonoBehaviour:
     wheelRadius: 0.343
     hoodCamera: {x: 0, y: 1.09, z: 1.15}
     hullOutline: []
+  - displayName: Lodos
+    model: {fileID: 919132149155446097, guid: 4302a9e8611a56243b2e1eb341188d71, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: 0.000000005341532, y: -0.15799999, z: 0.061100006}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "D\xF6rt \xE7eker k\xFC\xE7\xFCk ralli canavar\u0131; k\xFC\xE7\xFCk turbosu hemen dolar, dar virajda \xE7evik, gev\u015Fek zeminde evindedir."
+      massScale: 0.9
+      powerScale: 1.34
+      launchScale: 1
+      launchPull: 0.77
+      gripScale: 1.03
+      driveGrip: 1.45
+      steerScale: 1.12
+      suspensionScale: 1.1
+      centerOfMassOffset: -0.03
+      frontDriveShare: 0.5
+      topSpeedScale: 1.01
+      dragScale: 1.42
+      boostScale: 1.05
+      handbrakeScale: 1.25
+      downforceScale: 1.2
+      antiRollScale: 1.15
+      wheelspin: 1
+      turnHelp: 1
+      turnRate: 1.09
+      steerQuickness: 1.18
+      throttleSlide: 0.65
+      rearTyres: 1
+      throttleSoftness: 0.1
+      bodyRollPerG: 2.1
+      bodyPitchPerG: 1.2
+      freeBodyLean: 0
+      gearCount: 6
+      shiftTime: 0.26
+      zeroToHundred: 0
+      topSpeedKmh: 0
+      skidpadKmh: 0
+      engineSound: 1
+      turbo: 1
+      turboVoice: 5
+      idlePitch: 0.9
+      maxPitch: 2.4
+      engineVolume: 1.05
+      engineDepth: 1
+      engineRecording: hatchback-sports
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 0
+    parts: []
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: 0.05796516}
+    hullSize: {x: 1.7090173, y: 0.7, z: 3.67827}
+    wheelAnchors:
+    - {x: -0.7859999, y: 0.45, z: 1.2445002}
+    - {x: 0.78600013, y: 0.45, z: 1.2444999}
+    - {x: -0.78600013, y: 0.45, z: -1.2444999}
+    - {x: 0.7859999, y: 0.45, z: -1.2445002}
+    wheelRadius: 0.318
+    hoodCamera: {x: 0, y: 1, z: 1.09}
+    hullOutline: []
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}
