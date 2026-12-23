@@ -95,10 +95,16 @@ float MapVoronoiStep(float2 p)
 }
 
 #ifdef CARPARTY_MAP_DEPTH_PASSES
+// a mesh whose vertices are moved (SpleefShared.hlsl's floor) brings what it needs for that and does it here
+#ifndef MAP_VERTEX_MORE
+#define MAP_VERTEX_MORE
+#define MAP_VERTEX_MOVE(input)
+#endif
 struct MapDepthAttributes
 {
     float4 positionOS : POSITION;
     float3 normalOS : NORMAL;
+    MAP_VERTEX_MORE
 };
 
 struct MapDepthVaryings
@@ -109,6 +115,7 @@ struct MapDepthVaryings
 
 MapDepthVaryings MapDepthVert(MapDepthAttributes input)
 {
+    MAP_VERTEX_MOVE(input)
     MapDepthVaryings o;
     o.positionCS = TransformObjectToHClip(input.positionOS.xyz);
     o.normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -142,6 +149,7 @@ float3 _LightPosition;
 
 float4 MapShadowVert(MapDepthAttributes input) : SV_POSITION
 {
+    MAP_VERTEX_MOVE(input)
     float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
     float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
     #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)

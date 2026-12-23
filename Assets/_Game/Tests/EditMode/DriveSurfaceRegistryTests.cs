@@ -11,7 +11,7 @@ namespace CarParty.Tests
         [Test]
         public void EveryGroundTheTracksNameIsFound()
         {
-            foreach (var name in new[] { "Asphalt", "Kerb", "Grass", "Gravel", "Sand", "Dirt", "Concrete" })
+            foreach (var name in new[] { "Asphalt", "Kerb", "Grass", "Gravel", "Sand", "Dirt", "Concrete", "Chocolate", "Honey", "LakeIce" })
             {
                 var found = DriveSurfaceRegistry.Instance.Find(name);
                 Assert.IsNotNull(found, name);

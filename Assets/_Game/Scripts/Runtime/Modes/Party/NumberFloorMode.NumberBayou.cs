@@ -9,16 +9,16 @@ namespace CarParty.Modes
         // dx, dz (cm), size (cm), yaw (tenths of a degree); made and checked by ArtSource/Maps/_build/NumberBayouLayout.py
         static readonly short[] BayouRaftTable =
         {
-            -33,-33,425,1, -45,-5,475,-9, -77,-28,425,14, -17,1,492,2, -32,-19,442,15, 25,74,426,-21, -8,-8,474,3, -42,-26,425,19, -45,-27,437,0, 22,-33,425,-1,
-            24,-30,442,9, -21,-33,434,-15, -31,-43,513,6, -40,-23,427,-21, -57,-23,432,14, -4,37,425,18, 15,-17,482,-8, 43,-29,533,8, 34,40,425,0, 0,-63,487,6,
-            -15,42,448,-17, -38,33,446,14, 40,49,469,26, 56,26,427,-17, 49,-74,427,-19, 8,-21,425,-8, -42,-38,436,-23, -23,29,441,0, 30,29,425,-11, -28,-63,425,14,
-            -29,68,425,-14, 9,13,485,0, -21,38,436,-3, 51,-18,445,12, 26,-43,425,-10, -33,-40,430,-5, 24,-58,445,-3, 44,-4,477,0, 37,-33,427,0, 2,-31,487,1,
-            32,41,435,-3, -27,-23,425,4, -47,16,500,3, -49,-49,452,21, 17,-59,442,22, -1,-58,489,0, -27,18,439,4, -42,-39,429,8, 33,44,467,-16, 14,59,444,27,
-            14,-15,425,12, -37,16,444,-3, -55,-12,425,1, -40,15,425,-8, 42,45,511,0, 39,47,457,-13, 19,-33,433,-9, -36,16,425,14, -67,26,442,12, -64,49,430,5,
-            -29,37,425,-10, 4,-36,425,11, -16,-6,510,0, 28,-11,499,2, 20,67,442,-25, -25,49,425,14, 16,25,425,13, -43,-44,425,6, -26,-3,473,-1, -29,31,425,-17,
-            40,-22,425,-12, -9,-28,442,-14, -36,-22,443,1, 33,-38,426,3, 58,28,425,4, 26,21,483,-9, 39,56,512,7, 67,-35,429,-25, 28,-42,425,10, 0,4,491,-1,
-            51,-16,508,19, 34,37,425,0, -29,45,432,0, -46,18,451,0, 27,-23,438,21, -19,16,426,14, 35,49,429,-13, 23,-57,425,-15, -34,-67,430,5, -47,34,425,-16,
-            -1,-1,489,0, -36,-29,425,0, -55,29,425,12, -38,-32,425,12, -42,-41,450,18, -50,-6,497,8, -53,11,469,0, 11,-2,496,0, 8,5,480,-2, -26,-24,432,0,
+            -16,-16,458,2, -17,-5,477,-6, -22,-10,465,8, -11,0,486,7, -16,-7,470,11, -1,11,497,-13, 0,-6,478,3, -13,-6,469,14, -11,-10,472,0, 3,-9,472,-1,
+            6,-16,474,8, -10,2,467,-7, -15,-16,495,9, -13,-5,469,-16, -12,-9,479,11, -4,15,474,13, 8,-9,489,-10, 24,-6,500,5, 19,2,469,1, 4,-23,480,5,
+            -4,-6,477,-7, -15,5,472,12, 0,3,499,15, 17,-2,473,-10, 7,-16,470,-10, 7,-3,460,-7, -11,-10,472,-16, -7,11,480,0, -6,-4,482,-4, -19,-19,464,12,
+            1,14,489,-6, -2,10,485,0, -5,6,476,-3, 12,-6,487,11, 16,-11,471,-6, -5,-13,466,-3, 4,-16,482,-2, 3,6,497,0, 11,-17,473,0, 0,-7,489,2,
+            11,18,475,-3, -9,-7,465,4, -5,-1,489,5, -5,-2,481,13, -3,-8,469,15, -10,-15,492,0, -13,9,485,1, -8,-2,469,5, 4,-1,484,-8, 1,11,478,14,
+            13,0,463,11, -4,3,478,-2, -18,-14,465,2, -10,12,480,-7, 6,12,502,3, 10,12,483,-8, 7,-6,464,-9, -9,6,475,9, -18,9,474,9, -24,17,469,3,
+            -8,2,471,-5, -5,-9,467,9, -12,-1,496,-2, 5,4,483,1, 4,24,476,-17, -5,10,471,9, 3,-2,475,8, -13,-9,469,5, -17,1,489,0, -13,8,469,-11,
+            16,-13,471,-11, 6,-3,477,-8, -3,-4,481,0, 13,-11,471,2, 17,8,456,3, 7,7,491,-10, 14,15,495,6, 23,-8,466,-16, 15,-9,469,7, 3,-3,484,-1,
+            6,-12,490,12, 11,5,464,-2, -12,13,474,0, -16,-8,498,0, 6,-12,474,15, -2,7,470,10, 5,11,472,-6, 9,-24,465,-11, -10,-17,471,4, -16,-1,490,-10,
+            2,-7,496,0, -12,-23,462,0, -19,11,463,9, -17,-13,471,8, -14,-12,480,11, -16,0,486,7, -18,1,487,1, 3,-4,499,1, 6,1,488,-3, -5,-9,471,0,
         };
 
         const float BayouWater = -0.72f;
@@ -34,44 +34,44 @@ namespace CarParty.Modes
             new(7.33f, 28.64f, -3.59f), new(3.65f, 33.99f, 5.04f), new(-7.39f, 34.81f, 1.71f), new(0.36f, 34.49f, -6.82f),
         };
 
-        bool BayouGridFits => cellsPerSide == 10 && Mathf.Approximately(cellSize, 5f);
+        float BayouCellSize(int index) => Floor is RaftFloor rafts ? rafts.Size(index) : Floor.Flat;
 
-        Vector3 BayouCellPosition(int x, int z)
+        float BayouCellYaw(int index) => (Floor is RaftFloor rafts ? rafts.Yaw(index) : 0f) + (((uint)index * 2654435761u) >> 30) * 90f;
+
+        /// <summary>Squares drifted a little off their places, each its own size; between two rafts a point belongs to the nearer</summary>
+        sealed class RaftFloor : SquareFloor
         {
-            Vector3 grid = center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
-            if (!BayouGridFits) return grid;
-            int row = (z * cellsPerSide + x) * 4;
-            return grid + new Vector3(BayouRaftTable[row] * 0.01f, 0f, BayouRaftTable[row + 1] * 0.01f);
-        }
+            readonly bool drifted;
 
-        Vector3 BayouCellCenter(int index) => BayouCellPosition(index % cellsPerSide, index / cellsPerSide);
+            public RaftFloor(int across, float pitch) : base(across, pitch) => drifted = across == 10 && Mathf.Approximately(pitch, 5f);
 
-        float BayouCellSize(int index) => BayouGridFits ? BayouRaftTable[index * 4 + 2] * 0.01f : cellSize - 0.08f;
+            public float Size(int index) => drifted ? BayouRaftTable[index * 4 + 2] * 0.01f : Flat;
+            public float Yaw(int index) => drifted ? BayouRaftTable[index * 4 + 3] * 0.1f : 0f;
 
-        float BayouCellYaw(int index) => (BayouGridFits ? BayouRaftTable[index * 4 + 3] * 0.1f : 0f) + (((uint)index * 2654435761u) >> 30) * 90f;
+            public override Vector3 Middle(int index) =>
+                base.Middle(index) + (drifted ? new Vector3(BayouRaftTable[index * 4] * 0.01f, 0f, BayouRaftTable[index * 4 + 1] * 0.01f) : Vector3.zero);
 
-        int BayouCellAt(Vector3 position)
-        {
-            Vector3 local = position - center;
-            int gx = Mathf.Clamp(Mathf.FloorToInt((local.x + Half) / cellSize), 0, cellsPerSide - 1);
-            int gz = Mathf.Clamp(Mathf.FloorToInt((local.z + Half) / cellSize), 0, cellsPerSide - 1);
-            int best = gz * cellsPerSide + gx;
-            float nearest = float.MaxValue;
-            for (int z = Mathf.Max(0, gz - 1); z <= Mathf.Min(cellsPerSide - 1, gz + 1); z++)
-            for (int x = Mathf.Max(0, gx - 1); x <= Mathf.Min(cellsPerSide - 1, gx + 1); x++)
+            public override int At(Vector3 local) => Contains(local) ? Nearest(local) : -1;
+
+            public override int Nearest(Vector3 local)
             {
-                int index = z * cellsPerSide + x;
-                Vector3 offset = position - BayouCellPosition(x, z);
-                float half = BayouCellSize(index) * 0.5f;
-                float outX = Mathf.Max(0f, Mathf.Abs(offset.x) - half), outZ = Mathf.Max(0f, Mathf.Abs(offset.z) - half);
-                float distance = outX * outX + outZ * outZ;
-                if (distance < nearest)
+                int best = base.Nearest(local);
+                var (gx, gz) = Spot(best);
+                float nearest = float.MaxValue;
+                for (int z = Mathf.Max(0, gz - 1); z <= Mathf.Min(Across - 1, gz + 1); z++)
+                for (int x = Mathf.Max(0, gx - 1); x <= Mathf.Min(Across - 1, gx + 1); x++)
                 {
+                    int index = Index(x, z);
+                    Vector3 offset = local - Middle(index);
+                    float half = Size(index) * 0.5f;
+                    float outX = Mathf.Max(0f, Mathf.Abs(offset.x) - half), outZ = Mathf.Max(0f, Mathf.Abs(offset.z) - half);
+                    float distance = outX * outX + outZ * outZ;
+                    if (distance >= nearest) continue;
                     nearest = distance;
                     best = index;
                 }
+                return best;
             }
-            return best;
         }
 
         void BayouScenery()
@@ -202,14 +202,14 @@ namespace CarParty.Modes
             var flyMaterials = new Material[4];
             for (int g = 0; g < 4; g++)
             {
-                flyMaterials[g] = Glow(flyColours[g], 3f);
+                flyMaterials[g] = Glow(flyColours[g], 1.3f);
                 rig.AddPulse(flyMaterials[g], flyColours[g], g * 1.37f);
             }
             for (int i = 0; i < 64; i++)
             {
                 Vector3 at = i < 22 ? center + new Vector3(R(-Half, Half), 0f, R(-Half, Half)) : Ring(Half + 1f, Half + 30f);
                 at.y = center.y + R(1.4f, i < 22 ? 5.5f : 7f);
-                var fly = Prop("Firefly", at, Vector3.one * (0.3f * R(1f, 1.6f)), Color.white, 0f, "NumberBayouFirefly");
+                var fly = Prop("Firefly", at, Vector3.one * (0.2f * R(1f, 1.6f)), Color.white, 0f, "NumberBayouFirefly");
                 if (!fly.activeSelf) continue;
                 NumberBayouRig.Paint(fly, flyMaterials[i % 4]);
                 rig.AddFly(fly.transform, fly.transform.position, i);
@@ -240,8 +240,13 @@ namespace CarParty.Modes
 
             rig.Finish();
 
-            Air(sunAngles, new Color(1f, 0.64f, 0.4f), 1.15f, new Color(0.5f, 0.4f, 0.37f), 0.0095f,
-                new Color(0.46f, 0.35f, 0.36f), new Color(0.42f, 0.36f, 0.47f), new Color(0.64f, 0.48f, 0.4f), new Color(0.18f, 0.19f, 0.13f), 1f);
+            Air(sunAngles, new Color(1f, 0.72f, 0.48f), 1.45f, new Color(0.47f, 0.4f, 0.33f), 0.0085f,
+                new Color(0.5f, 0.38f, 0.33f), new Color(0.52f, 0.52f, 0.6f), new Color(0.7f, 0.6f, 0.46f), new Color(0.23f, 0.29f, 0.2f), 1f);
+            // the same wood on the trees, the shack and the poles
+            var paletteLook = PartyArt.Instance ? PartyArt.Instance.Palette : null;
+            if (bayouWood && paletteLook)
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                    if (r.sharedMaterial == paletteLook) r.sharedMaterial = bayouWood;
         }
 
         // an unseen bed a little under the raft's top over its whole grid square: wheels rolled into the water between rafts (it goes with its raft)
@@ -251,21 +256,32 @@ namespace CarParty.Modes
             Vector3 square = center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
             Vector3 local = Quaternion.Inverse(cell.transform.rotation) * (square - cell.transform.position);
             var bed = cell.AddComponent<BoxCollider>();
-            // 8 cm under the top; the square and a little over, so turned rafts leave no slit at the corners
+            // 2 cm under the top; the square and a little over, so turned rafts leave no slit at the corners
             bed.center = new Vector3(local.x / size, 0.5f - BayouBedDepth - 0.05f, local.z / size);
             float across = (cellSize + BayouBedOverlap) / size;
             bed.size = new Vector3(across, 0.1f, across);
         }
 
-        const float BayouBedDepth = 0.08f, BayouBedOverlap = 0.3f;
+        Material bayouWood;
+        const float BayouBedDepth = 0.02f, BayouBedOverlap = 0.3f;
 
         // kinematic rafts; the collider slopes out under the edge so a slow wheel crosses a gap, but a missing raft still swallows a car
         void BayouRafts(NumberBayouRig rig)
         {
+            Material planks = null;
+            if (PartyArt.Instance && PartyArt.Instance.Palette is { } palette && palette.HasProperty("_BaseColor"))
+            {
+                // silvered cypress: the palette's red-brown wood stood out of the swamp like new brick
+                planks = new Material(palette) { name = "BayouPlanks" };
+                planks.SetColor("_BaseColor", new Color(0.86f, 1f, 1.12f));
+                sceneryMaterials.Add(planks);
+                bayouWood = planks;
+            }
             for (int i = 0; i < CellCount; i++)
             {
                 var cell = cellObjects[i];
-                Vector3 top = BayouCellCenter(i);
+                if (planks) cellRenderers[i].sharedMaterial = cellMaterials[i] = planks;
+                Vector3 top = CellCenter(i);
                 float size = BayouCellSize(i);
                 cell.transform.SetPositionAndRotation(top - Vector3.up * 0.5f, Quaternion.Euler(0f, BayouCellYaw(i), 0f));
                 cell.transform.localScale = new Vector3(size, 1f, size);
@@ -294,7 +310,7 @@ namespace CarParty.Modes
         {
             float width = Half * 2f + 460f;
             var water = ArenaKit.Box(root, "Water", center + Vector3.up * (BayouWater - 0.1f), new Vector3(width, 0.2f, width), Color.white, collider: false);
-            var material = Glow(new Color(0.2f, 0.22f, 0.17f, 0.95f), 1f);
+            var material = Glow(new Color(0.1f, 0.2f, 0.16f, 0.95f), 1f);
             material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 10;
             var renderer = water.GetComponent<Renderer>();
             renderer.sharedMaterial = material;

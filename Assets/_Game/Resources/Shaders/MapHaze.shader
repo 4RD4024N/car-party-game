@@ -19,6 +19,8 @@ Shader "Hidden/CarParty/Map Haze"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
             float4 _HazeParams, _HazeSky, _HazeColour, _HazeSunColour, _HazeSunDir;
+            // a pit that is to stay black: xyz its middle at the brim, w its radius (0, as in every map without one: none)
+            float4 _HazeAbyss;
 
             half4 Frag(Varyings input) : SV_Target
             {
@@ -62,6 +64,8 @@ Shader "Hidden/CarParty/Map Haze"
                     cover = 1.0 - exp(-max(depth, 0.0));
                 }
                 cover = min(cover, _HazeParams.w);
+                if (_HazeAbyss.w > 0.0 && !sky && distance(world.xz, _HazeAbyss.xz) < _HazeAbyss.w)
+                    cover *= smoothstep(-7.0, -1.0, world.y - _HazeAbyss.y);
                 // interleaved gradient noise, ±half a step of 8 bits
                 float ign = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(0.06711056, 0.00583715))));
                 half3 colour = lerp(scene, air, cover) + (ign - 0.5) * (1.0 / 255.0);

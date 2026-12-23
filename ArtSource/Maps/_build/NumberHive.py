@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# FIRST DESIGN: NumberHiveModels.py now makes the models of the same names; running this file writes the old ones over them.
 # NumberHive.py - SAYI KAPMACA: "Ari Kovani". Inside a giant beehive: wax walls, hanging combs, a honey pool, bees.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/NumberHive.py
 # Writes Assets/_Game/Art/Resources/Party/NumberHive*.fbx, ArtSource/Maps/NumberHive.blend, ArtSource/Maps/_build/NumberHive_report.json

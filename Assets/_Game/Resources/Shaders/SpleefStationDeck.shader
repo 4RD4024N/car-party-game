@@ -23,6 +23,10 @@ Shader "CarParty/Spleef Station Deck"
         _Paint ("All paint (1 on the hazard strip)", Range(0, 1)) = 0
         _Chips ("Paint chipped off", Range(0, 1)) = 0
         _BareColor ("Steel under the paint", Color) = (0.56, 0.59, 0.62, 1)
+        _Hex ("Six-sided cell (HexCells.Deck)", Float) = 0
+        _HexInner ("Six-sided: middle plate over half width", Float) = 0.46
+        _HexSlot ("Six-sided: slot width (m)", Float) = 0.11
+        _HexRim ("Six-sided: rim outside the plates (m)", Float) = 0.05
         _Half ("Cell half width (m)", Float) = 3.96
         _Pitch ("Cell pitch (m)", Float) = 8
         _RecessBelow ("Slot floor below (m from middle)", Float) = 0.464
@@ -46,7 +50,7 @@ Shader "CarParty/Spleef Station Deck"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor, _BareColor, _LineColor;
             float _Metallic, _Smoothness, _Brush, _Tone, _Wear, _Grime, _Scuff, _EdgeWear, _Plates, _Paint, _Chips;
-            float _Half, _Pitch, _RecessBelow, _RestY, _LineGlow, _Spill, _CrossGlow, _Flow, _LensGlow;
+            float _Hex, _HexInner, _HexSlot, _HexRim, _Half, _Pitch, _RecessBelow, _RestY, _LineGlow, _Spill, _CrossGlow, _Flow, _LensGlow;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -61,6 +65,7 @@ Shader "CarParty/Spleef Station Deck"
 
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex SpleefVert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -74,10 +79,19 @@ Shader "CarParty/Spleef Station Deck"
 
             half4 Frag(SpleefVaryings input) : SV_Target
             {
+            #ifdef SPLEEF_FLOOR
+                SpleefSettle(input);
+            #endif
                 float3 n = normalize(input.normalWS);
                 float3 v = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 float3 l = SpleefLocal(input);
                 float2 q = l.xz;
+            #ifdef SPLEEF_FLOOR
+                // long panels in rows, whatever pieces they break into
+                float2 panel;
+                float side;
+                SpleefPaving(input.rest.xz, float2(6.0, 4.5), 0.5, q, panel, side);
+            #endif
                 float px = max(length(fwidth(q)) * 0.71, 1e-4);
                 float far = max(smoothstep(0.03, 0.12, px), smoothstep(16.0, 28.0, distance(input.positionWS, GetCameraPositionWS())));
                 float near = 1.0 - far;
@@ -94,21 +108,58 @@ Shader "CarParty/Spleef Station Deck"
 
                 // cell by its rest place (a shake never moves it a whole pitch), plate by its quarter
                 float2 cellId = floor(input.pivotWS.xz / max(_Pitch, 0.1) + 0.5);
-                float seed = MapHash21(cellId + 0.31);
                 float2 quarter = step(0.0, q);
                 float plateId = quarter.x + quarter.y * 2.0;
+                float2 a = abs(q);
+                // six-sided: out to the flat side, and the wedge (0..5, 6 the middle plate) with the way across it
+                float hexOut = max(a.x, a.x * 0.5 + a.y * 0.8660254);
+                float wedge = floor(atan2(q.y, q.x) / 1.0471976 + 0.5);
+                float2 wedgeWay = float2(cos(wedge * 1.0471976), sin(wedge * 1.0471976));
+            #ifdef SPLEEF_FLOOR
+                bool hex = false;
+                cellId = panel;
+            #else
+                bool hex = _Hex > 0.5;
+            #endif
+                if (hex)
+                {
+                    cellId = floor(input.pivotWS.xz * float2(2.0, 1.1547005) / max(_Pitch, 0.1) + 0.5);
+                    plateId = hexOut < _Half * _HexInner ? 6.0 : wedge + 3.0;
+                }
+                float seed = MapHash21(cellId + 0.31);
                 float plateTone = MapHash21(cellId * 1.7 + plateId * 3.1);
 
                 float2 grain = fmod(quarter.x + quarter.y, 2.0) < 0.5 ? q : q.yx;
+                if (hex) grain = float2(dot(q, float2(-wedgeWay.y, wedgeWay.x)), dot(q, wedgeWay));
                 float2 off = MapHash22(cellId + plateId * 7.3) * 50.0;
                 float coarse = MapNoise(float2(grain.x * 0.25, grain.y * 7.0) + off);
                 float fine = MapNoise(float2(grain.x * 0.9, grain.y * 48.0) + off.yx);
                 float brush = ((coarse - 0.5) * 0.6 * saturate(1.0 - px * 20.0) + (fine - 0.5) * 0.4 * saturate(1.0 - px * 100.0)) * _Brush * near;
 
-                float2 a = abs(q);
                 float2 toPlate = min(a - _Half * 0.0125, _Half * 0.985 - a);
                 float toEdge = max(min(toPlate.x, toPlate.y), 0.0);
                 float toRim = max(_Half - max(a.x, a.y), 0.0);
+                if (hex)
+                {
+                    toRim = max(_Half - hexOut, 0.0);
+                    float toInner = abs(hexOut - _Half * _HexInner) - _HexSlot * 0.5;
+                    // to the slot at the wedge's two sides
+                    float toSide = dot(q, wedgeWay) * 0.5 - abs(dot(q, float2(-wedgeWay.y, wedgeWay.x))) * 0.8660254 - _HexSlot * 0.5;
+                    toEdge = max(hexOut < _Half * _HexInner ? toInner : min(min(toInner, toSide), toRim - _HexRim), 0.0);
+                    // the middle plate a shade darker, so the cells read one by one
+                    base *= hexOut < _Half * _HexInner ? 0.8 : 1.0;
+                }
+
+            #ifdef SPLEEF_FLOOR
+                // the pieces are flat, the light line alone marks the plates
+                recess = 0.0;
+                top = up;
+                // one clean plate each
+                toEdge = toRim = side;
+                base = _BaseColor.rgb;
+                plateTone = 0.5;
+                brush *= 0.5;
+            #endif
 
                 float traffic = MapFbm(q * 0.45 + seed * 37.0);
                 float polish = smoothstep(0.5, 0.78, traffic) * _Wear;
@@ -152,7 +203,7 @@ Shader "CarParty/Spleef Station Deck"
                 float alive = saturate(1.0 - (_RestY - input.pivotWS.y) / 0.6);
                 float flow = 0.7 + 0.3 * sin(_Time.y * _Flow * 6.2832 - (q.x + q.y) * 0.5 - dot(input.pivotWS.xz, float2(0.11, 0.07)));
                 float rim = 1.0 - smoothstep(0.12, 0.3, toRim);
-                float spill = exp(-toEdge * 16.0) * _Spill * saturate(1.0 - px * 4.0) * top * _Plates;
+                float spill = exp(-toEdge * 30.0) * _Spill * saturate(1.0 - px * 4.0) * top * _Plates;
                 float rimLine = saturate((0.14 - toRim) / (2.0 * px) + 0.5) * saturate(0.14 / px);
                 float glow = ((slot * _LineGlow + spill) * lerp(_CrossGlow, 1.0, rim) + rimLine * up * far * _LineGlow * 0.6) * flow * alive;
                 half3 emission = _LineColor.rgb * glow + base * (lens * _LensGlow * alive * flow);
@@ -172,6 +223,7 @@ Shader "CarParty/Spleef Station Deck"
             ColorMask 0
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapShadowVert
             #pragma fragment MapShadowFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -186,6 +238,7 @@ Shader "CarParty/Spleef Station Deck"
             ColorMask R
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapDepthVert
             #pragma fragment MapDepthFrag
             ENDHLSL
@@ -198,6 +251,7 @@ Shader "CarParty/Spleef Station Deck"
             ZWrite On
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapDepthVert
             #pragma fragment MapNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT

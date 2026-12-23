@@ -1,11 +1,10 @@
-// Korsan Gemisi floor cells (SpleefShipCell): palette planks under URP lighting, weathered deck wood: grain, cupping, tar seams, iron nails
-// salt-bleached and sea-dark boards, darker rim per cell; planks are the model's own (x across, z along, 8 a cell)
+// Korsan Gemisi floor cells (small pieces, SpleefShared.hlsl): planks under URP lighting, weathered deck wood: grain, cupping, tar seams
+// planks a metre wide run over all the small pieces the floor is cut into, eight to a block (x across, z along)
 // _Salt and _Wet stay 0, tar matt (ART_DIRECTION: no stains, no wet)
 Shader "CarParty/Spleef Ship Deck"
 {
     Properties
     {
-        [MainTexture] [NoScaleOffset] _BaseMap ("Palette", 2D) = "white" {}
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _Smoothness ("Dry wood smoothness", Range(0, 1)) = 0.22
         _Grain ("Grain", Range(0, 1)) = 0.6
@@ -14,7 +13,6 @@ Shader "CarParty/Spleef Ship Deck"
         _SaltSize ("Salt stain size (m)", Float) = 9
         _Wet ("Wet patches", Range(0, 1)) = 0
         _WetSize ("Wet patch size (m)", Float) = 14
-        _Edge ("Darker cell rim", Range(0, 1)) = 0.4
         _TarSmoothness ("Tar seam smoothness", Range(0, 1)) = 0.3
         _DetailFar ("Fine detail gone by (m)", Float) = 24
     }
@@ -29,24 +27,12 @@ Shader "CarParty/Spleef Ship Deck"
 
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
-            float _Smoothness, _Grain, _Cup, _Salt, _SaltSize, _Wet, _WetSize, _Edge, _TarSmoothness, _DetailFar;
+            float _Smoothness, _Grain, _Cup, _Salt, _SaltSize, _Wet, _WetSize, _TarSmoothness, _DetailFar;
         CBUFFER_END
 
-        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
+        #define SPLEEF_FLOOR
         #include "SpleefShared.hlsl"
-
-        // palette read exact (point filtered, no mips)
-        float3 ShipSrgb(float3 c)
-        {
-            return max(1.055 * pow(max(c, 1e-5), 0.4166667) - 0.055, 0.0);
-        }
-
-        float ShipIs(float3 srgb, float3 rgb255)
-        {
-            float3 d = srgb - rgb255 / 255.0;
-            return step(dot(d, d), 4e-4);
-        }
         ENDHLSL
 
         Pass
@@ -69,23 +55,32 @@ Shader "CarParty/Spleef Ship Deck"
 
             half4 Frag(SpleefVaryings input) : SV_Target
             {
+                SpleefSettle(input);
                 float3 p = input.positionWS;
                 float3 n = normalize(input.normalWS);
                 float3 v = GetWorldSpaceNormalizeViewDir(p);
-                float3 raw = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb;
-                float3 albedo = raw * _BaseColor.rgb;
-                float3 s = ShipSrgb(raw);
-                float tar = ShipIs(s, float3(42, 35, 31));
-                float nail = ShipIs(s, float3(42, 42, 46));
+                float3 o = float3(spleefAt.x, input.rest.y, spleefAt.z);
+                // planks a metre wide running the whole deck along z, no joint across: calm under the wheels
+                o.z = input.rest.z;
+                float idx = clamp(floor(o.x + 4.0), 0.0, 7.0);
+                float across = o.x + 4.0 - idx;
+                float2 place = float2(idx + floor(input.pivotWS.x / 8.0 + 0.5) * 8.0, 3.0);
+                const float nail = 0.0;
+                float flat_ = 1.0 - input.uv2.x;
+                float tar = flat_ * step(min(across, 1.0 - across), 0.02);
                 float wood = 1.0 - tar - nail;
+                // one timber, no two boards quite of a tone
+                float3 plankTone = pow(float3(196.0, 141.0, 85.0) / 255.0, 2.2) * lerp(0.82, 1.04, MapHash21(place * 1.7));
+                float3 raw = lerp(lerp(plankTone, pow(float3(42.0, 35.0, 31.0) / 255.0, 2.2), tar), pow(float3(42.0, 42.0, 46.0) / 255.0, 2.2), nail);
+                raw = lerp(raw, pow(float3(90.0, 67.0, 50.0) / 255.0, 2.2), 1.0 - flat_);
+                float3 albedo = raw * _BaseColor.rgb;
 
                 // cell model's own frame: deck top at y 0, planks 1 wide across x from -4, along z
-                float3 o = mul(GetWorldToObjectMatrix(), float4(p, 1.0)).xyz;
-                float3 on = normalize(mul((float3x3)GetWorldToObjectMatrix(), n));
+                float3 on = n;
                 float top = saturate((on.y - 0.7) * 5.0);
-                float3 tu = normalize(mul((float3x3)GetObjectToWorldMatrix(), float3(1.0, 0.0, 0.0)));
-                float3 tv = normalize(mul((float3x3)GetObjectToWorldMatrix(), float3(0.0, 0.0, 1.0)));
-                float footprint = max(length(ddx(o)), length(ddy(o)));
+                float3 tu = SPLEEF_AX;
+                float3 tv = SPLEEF_AZ;
+                float footprint = max(length(ddx(input.rest)), length(ddy(input.rest)));
                 float detail = saturate(1.5 - distance(_WorldSpaceCameraPos, p) / max(_DetailFar, 1.0));
                 float fineKeep = detail * saturate(1.0 - footprint * 30.0);
                 float ringKeep = detail * saturate(1.0 - footprint * 8.0);
@@ -98,10 +93,7 @@ Shader "CarParty/Spleef Ship Deck"
                 albedo = lerp(albedo, plankMean * 0.55, tar * (1.0 - seamKeep));
                 albedo = lerp(albedo, plankMean, nail * (1.0 - nailKeep));
 
-                // butt joints mostly change the palette colour, so it seeds the grain too
-                float idx = clamp(floor(o.x + 4.0), 0.0, 7.0);
-                float across = o.x + 4.0 - idx;
-                float key = dot(s, float3(13.1, 71.7, 37.3));
+                float key = MapHash21(place) * 90.0;
                 float seed = MapHash21(float2(idx * 7.13 + key, 3.7));
                 float warp = MapNoise(float2(o.z * 0.45 + seed * 31.0, idx * 1.7 + key)) * 1.6 + MapNoise(float2(o.z * 1.9, seed * 13.0)) * 0.3;
                 float rings = (across - 0.5) * (4.0 + seed * 4.0) + warp + seed * 9.0;
@@ -128,15 +120,12 @@ Shader "CarParty/Spleef Ship Deck"
                 albedo = lerp(albedo, bleached, salt * (1.0 - 0.5 * tar));
                 albedo *= 1.0 - 0.32 * wet * (1.0 - tar);
 
-                float rim = smoothstep(3.5, 3.98, max(abs(o.x), abs(o.z)));
-                albedo *= 1.0 - _Edge * 0.45 * rim;
-
                 float smoothness = lerp(_Smoothness, 0.68, wet);
                 // glossy tar and iron only where big enough not to sparkle
                 smoothness = lerp(smoothness, lerp(smoothness, _TarSmoothness, seamKeep), tar);
                 smoothness = lerp(smoothness, lerp(smoothness, 0.45, nailKeep), nail);
                 smoothness *= 1.0 - 0.35 * salt;
-                float occlusion = 1.0 - 0.25 * rim;
+                float occlusion = 1.0;
 
                 half3 colour = SpleefLit(input, n, v, (half3)albedo, (half)0, (half)saturate(smoothness), (half)occlusion, (half3)0);
                 return half4(colour, 1);

@@ -17,13 +17,13 @@ namespace CarParty.Modes
             const int MeteorLabel = 2;
             // seconds of play to the first impact and between showers; warning before a shower's first meteor lands, the rest this much apart
             const float FirstShower = 15f, ShowerEvery = 14f, MeteorWarning = 3f, MeteorStagger = 0.25f;
-            const int MeteorsLeast = 5, MeteorsMost = 8;
-            const int MeteorSpacing = 3;
+            const int MeteorsLeast = 7, MeteorsMost = 11;
+            const int MeteorSpacing = 4;
             const int MinimumCells = 14;
             // cells from the middle the first shower leaves alone: the cars started there
-            const float StartKeepOff = 4.5f;
+            const int StartKeepOff = 6;
             const float MeteorFlight = 1.5f, MeteorRange = 260f, StreakLength = 40f;
-            const float MarkSize = 7f, MarkHeight = 0.02f, MarkLift = 0.08f;
+            const float MarkSize = 5.2f, MarkHeight = 0.02f, MarkLift = 0.08f;
 
             // metres past the floor's edge, and heights from its top
             const float RingOut = 26f, RingY = -12f, RingTop = RingY + 2f;
@@ -32,13 +32,13 @@ namespace CarParty.Modes
             const float TrussLength = 32f, TrussWidth = 4f;
             // the planet stands off below and to the north (its middle this way, this far), big enough that its limb rises over the deck's horizon
             // there and it fills the view down through a hole; the ring of air stands this far from the arena, just behind the limb
-            const float EarthAway = 2000f, EarthRadius = 1766f, EarthClouds = 8f, AirAway = 466f;
+            const float EarthAway = 2000f, EarthRadius = 1766f, AirReach = 1.06f;
             static readonly Vector3 ToEarth = new(0f, -0.766f, 0.6428f);
 
             // sizes as the script's report gives them (Blender x, z, y)
             static readonly Vector3 ModuleSize = new(30f, 12f, 12f), SolarSize = new(24f, 1f, 60f);
             static readonly Vector3 ArmSize = new(4.8f, 23f, 26.76f), DishSize = new(12.93f, 15.3f, 12.93f), CapsuleSize = new(6.8f, 6.7f, 4.25f);
-            static readonly Vector3 EarthSize = new(1976.9f, 318.6f, 1976.9f), AirSize = new(1950f, 6f, 1950f);
+            static readonly Vector3 FreighterSize = new(15.6f, 15.7f, 60.5f), SatelliteSize = new(23.8f, 4.375f, 7.2f);
             // the arm's foot behind its box's middle, and its grip (box space) with the way it points
             const float ArmFootBack = 11.1f;
             static readonly Vector3 ArmGrip = new(0f, -1.06f, 12.81f), ArmReach = new(0f, -0.759f, 0.651f);
@@ -46,7 +46,7 @@ namespace CarParty.Modes
             static readonly Vector3 SunAngles = new(38f, -35f, 0f);
             static readonly Vector3 MoonWay = new(-0.7f, 0.33f, 0.62f);
 
-            static readonly Color PlateA = new(0.56f, 0.59f, 0.62f), PlateB = new(0.6f, 0.63f, 0.66f);
+            static readonly Color PlateA = new(0.42f, 0.47f, 0.56f), PlateB = new(0.45f, 0.5f, 0.59f);
             static readonly Color Hull = new(0.79f, 0.8f, 0.82f), Steel = new(0.56f, 0.59f, 0.62f), Night = new(0.12f, 0.18f, 0.32f);
             static readonly Color Rock = new(0.23f, 0.2f, 0.17f), Hot = new(1f, 0.45f, 0.12f);
             static readonly Color HazardYellow = new(0.95f, 0.76f, 0.19f), LampCyan = new(0.2f, 0.95f, 1f);
@@ -55,7 +55,7 @@ namespace CarParty.Modes
 
             sealed class Meteor
             {
-                public Transform body, mark, panel;
+                public Transform body, mark;
                 public LineRenderer streak;
                 public int cell = -1;
                 public double hitAt, seenAt;
@@ -71,7 +71,7 @@ namespace CarParty.Modes
             int showers;
             double nextHit, cuedAt;
 
-            public override string CellArt => "SpleefStationCell";
+            public override FloorPlan Layout => Mode.Hexagons;
             public override string Ground => "Metal";
             public override Color CellColor(int x, int z) => (x + z) % 2 == 0 ? PlateA : PlateB;
             public override string TipKey => "mode.spleef.tip.station";
@@ -82,15 +82,26 @@ namespace CarParty.Modes
                 {
                     var look = Look("CarParty/Spleef Station Deck", "SpleefStationDeck");
                     if (!look) return null;
-                    look.SetFloat("_Half", (Mode.cellSize - 0.08f) * 0.5f);
-                    look.SetFloat("_Pitch", Mode.cellSize);
-                    // the slots' floor (the frame's top) lies this far under the plates' top in the model
+                    look.SetTexture("_BaseMap", Texture2D.whiteTexture);
+                    look.SetColor("_BaseColor", PlateA);
+                    look.SetFloat("_Hex", 1f);
+                    look.SetFloat("_HexInner", HexCells.DeckInner);
+                    look.SetFloat("_HexSlot", HexCells.DeckSlot);
+                    look.SetFloat("_HexRim", HexCells.DeckRim);
+                    look.SetFloat("_Half", (Mode.CellPitch - Seam) * 0.5f);
+                    look.SetFloat("_Pitch", Mode.CellPitch);
+                    // the slots' floor (the tray) lies this far under the plates' top in the mesh
                     look.SetFloat("_RecessBelow", Mode.cellThickness * 0.464f);
                     look.SetFloat("_RestY", Mode.center.y - Mode.cellThickness * 0.5f);
                     look.SetColor("_LineColor", LampCyan * 1.4f);
+                    // light round the cell only: the slots inside one must not read as its edge
+                    look.SetFloat("_CrossGlow", 0f);
+                    look.SetFloat("_Tone", 0.06f);
                     return look;
                 }
             }
+
+            public override Color DustColor => new(0.7f, 0.76f, 0.84f, 0.4f);
 
             // the bits laid on a cell: the same metal, no slots of their own; the hazard strip is all paint
             static Material PropLook(bool paint)
@@ -103,33 +114,28 @@ namespace CarParty.Modes
                 return look;
             }
 
-            public override void DressCell(GameObject cell, int x, int z)
+            public override void DressCell(Transform props, Vector3 top, int x, int z)
             {
                 float pick = Mode.Hash(x * 7 + 3, z * 13 + 5);
-                Vector3 top = cell.transform.position + Vector3.up * (Mode.cellThickness * 0.5f);
-                Quaternion turn = cell.transform.rotation;
+                // along the panels
+                Quaternion turn = Quaternion.Euler(0f, 90f * (int)(Mode.Hash(z, x) * 4f), 0f);
                 if (pick < 0.08f)
-                    Wear(Lay(cell, "Hazard", top + turn * new Vector3(0f, 0.007f, 3.1f), new Vector3(7f, 0.014f, 1f), HazardYellow, turn, "SpleefStationHazard"),
+                    Wear(Lay(props, "Hazard", top + turn * new Vector3(0f, 0.007f, 2.35f), new Vector3(2.5f, 0.014f, 0.6f), HazardYellow, turn, "SpleefStationHazard"),
                         PropLook(true));
                 else if (pick < 0.14f)
                 {
-                    Wear(Lay(cell, "DeckLight", top + Vector3.up * 0.03f, new Vector3(3f, 0.06f, 0.5f), Iron, turn, "SpleefStationLight"), PropLook(false));
-                    var lens = Lay(cell, "DeckLightGlow", top + Vector3.up * 0.066f, new Vector3(2.6f, 0.012f, 0.2f), LampCyan, turn, null);
+                    Wear(Lay(props, "DeckLight", top + Vector3.up * 0.03f, new Vector3(2.2f, 0.06f, 0.5f), Iron, turn, "SpleefStationLight"), PropLook(false));
+                    var lens = Lay(props, "DeckLightGlow", top + Vector3.up * 0.066f, new Vector3(1.8f, 0.012f, 0.2f), LampCyan, turn, null);
                     if (!lampLook) lampLook = Mode.Material(ArenaKit.Glow(LampCyan, 2.2f));
                     lens.GetComponent<Renderer>().sharedMaterial = lampLook;
                 }
                 else if (pick < 0.2f)
-                    Wear(Lay(cell, "Hatch", top + turn * new Vector3(1.7f, 0.015f, -1.5f), new Vector3(2.6f, 0.03f, 2.6f), Steel, turn, "SpleefStationHatch"),
+                    Wear(Lay(props, "Hatch", top + turn * new Vector3(0f, 0.015f, 0f), new Vector3(1.7f, 0.03f, 1.7f), Steel, turn, "SpleefStationHatch"),
                         PropLook(false));
             }
 
-            // built to its own size, then hung on the (stretched) cell so it falls with it
-            GameObject Lay(GameObject cell, string name, Vector3 at, Vector3 size, Color color, Quaternion turn, string art)
-            {
-                var go = Mode.Prop(Mode.root, name, at, size, color, turn, art, false);
-                go.transform.SetParent(cell.transform, true);
-                return go;
-            }
+            GameObject Lay(Transform props, string name, Vector3 at, Vector3 size, Color color, Quaternion turn, string art) =>
+                Mode.Prop(props, name, at, size, color, turn, art, false);
 
             public override void BuildScenery()
             {
@@ -153,11 +159,12 @@ namespace CarParty.Modes
                 Wings(s, c, half);
                 Yard(s, c, half);
                 Heavens(s, c);
+                DeepSpace(s, c, half);
                 BuildMeteors(s);
 
                 // black space, a hard white sun, earthshine from below
                 Mode.Air(SunAngles, new Color(1f, 0.97f, 0.92f), 1.9f, new Color(0.01f, 0.012f, 0.02f), 0.0002f, new Color(0.004f, 0.005f, 0.012f),
-                    new Color(0.2f, 0.24f, 0.34f), new Color(0.14f, 0.17f, 0.24f), new Color(0.14f, 0.26f, 0.46f), 1f);
+                    new Color(0.22f, 0.25f, 0.38f), new Color(0.17f, 0.2f, 0.32f), new Color(0.14f, 0.28f, 0.48f), 1f);
                 var air = Mode.root.GetComponentInChildren<DriftAtmosphere>();
                 if (air) air.Sky(SkyStyle.Space);
             }
@@ -173,7 +180,12 @@ namespace CarParty.Modes
                     float reach = side % 2 == 0 ? r + TrussWidth * 0.5f : r - TrussWidth * 0.5f;
                     Truss(s, c + turn * new Vector3(-reach, RingY, r), c + turn * new Vector3(reach, RingY, r));
                     Vector3 corner = turn * new Vector3(1f, 0f, 1f);
-                    Beam(s, "DeckStrut", c + corner * (half + 0.9f) + Vector3.down * 1.5f, c + corner * (r - 1.5f) + Vector3.up * (RingTop + 0.2f), 1.1f, Steel);
+                    // up to the deck's nearest corner: four of its six this way, the other two straight out to the sides
+                    Vector3 tip = Quaternion.Euler(0f, corner.x * corner.z > 0f ? 30f : -30f, 0f) * new Vector3(0f, 0f, corner.z) * (half - 3f);
+                    Beam(s, "DeckStrut", c + tip + Vector3.down * 1.55f, c + corner * (r - 1.5f) + Vector3.up * (RingTop + 0.2f), 1.1f, Steel);
+                    if (side % 2 == 1)
+                        Beam(s, "DeckStrut", c + turn * Vector3.forward * (half - 3f) + Vector3.down * 1.55f,
+                            c + turn * Vector3.forward * (r - 1.5f) + Vector3.up * (RingTop + 0.2f), 1.1f, Steel);
                     Beacon(s, c + corner * r + Vector3.up * (RingTop + 0.6f), side % 2 == 0 ? red : green);
                 }
             }
@@ -248,26 +260,212 @@ namespace CarParty.Modes
             void Heavens(Transform s, Vector3 c)
             {
                 var tilt = Quaternion.FromToRotation(Vector3.up, -ToEarth);
-                if (ArenaKit.HasModel("SpleefStationEarth"))
+                Vector3 middle = c + ToEarth * EarthAway;
+                var earthLook = Look("CarParty/Spleef Station Earth", "SpleefStationEarth");
+                if (earthLook) Globe(s, "Earth", middle, tilt, EarthRadius, 34f, earthLook);
+                // the air reaches this much past the planet
+                var airLook = Look("CarParty/Spleef Station Air", "SpleefStationAir");
+                if (airLook)
                 {
-                    var earth = Far(Mode.Prop(s, "Earth", c + ToEarth * (EarthAway - EarthRadius - EarthClouds + EarthSize.y * 0.5f), EarthSize, Night, tilt,
-                        "SpleefStationEarth", false));
-                    var look = Look("CarParty/Spleef Station Earth", "SpleefStationEarth");
-                    // its haze the colour of the air ring past the limb
-                    if (look) look.SetColor("_Haze", new Color(0.42f, 0.68f, 1f));
-                    Wear(earth, look);
-                }
-                if (ArenaKit.HasModel("SpleefStationAir"))
-                {
-                    var air = Far(Mode.Prop(s, "EarthAir", c + ToEarth * AirAway, AirSize, Night, tilt, "SpleefStationAir", false));
-                    var look = Mode.Material(ArenaKit.Glow(new Color(0.42f, 0.68f, 1f, 0.22f), 1.5f));
-                    foreach (var r in air.GetComponentsInChildren<Renderer>()) r.sharedMaterial = look;
+                    airLook.SetFloat("_Radius", 1f / AirReach);
+                    Globe(s, "EarthAir", middle, tilt, EarthRadius * AirReach, 40f, airLook);
                 }
                 if (ArenaKit.HasModel("SpleefStationMoon"))
                     Far(Mode.Prop(s, "Moon", c + MoonWay.normalized * 1050f, Vector3.one * 90f, Steel, null, "SpleefStationMoon", false));
 
                 var sun = Ball(s, "Sun", Mode.Material(ArenaKit.Glow(new Color(1f, 0.97f, 0.9f, 1f), 7f)), 75f);
                 sun.position = c - Quaternion.Euler(SunAngles) * Vector3.forward * 1250f;
+            }
+
+            // part of a ball round the up axis, smooth, its middle at the object's origin
+            void Globe(Transform s, string name, Vector3 middle, Quaternion turn, float radius, float degrees, Material look)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(s, false);
+                go.transform.SetPositionAndRotation(middle, turn);
+                go.transform.localScale = Vector3.one * radius;
+                go.AddComponent<MeshFilter>().sharedMesh = Cap(degrees);
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = look;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+
+            static readonly Dictionary<float, Mesh> caps = new();
+
+            static Mesh Cap(float degrees)
+            {
+                if (caps.TryGetValue(degrees, out var kept) && kept) return kept;
+                const int Round = 128, Rows = 14;
+                var vertices = new List<Vector3> { Vector3.up };
+                var triangles = new List<int>();
+                for (int row = 1; row <= Rows; row++)
+                    for (int i = 0; i < Round; i++)
+                    {
+                        float down = degrees * Mathf.Deg2Rad * row / Rows, a = i * Mathf.PI * 2f / Round;
+                        vertices.Add(new Vector3(Mathf.Sin(down) * Mathf.Sin(a), Mathf.Cos(down), Mathf.Sin(down) * Mathf.Cos(a)));
+                        int here = 1 + (row - 1) * Round + i, next = 1 + (row - 1) * Round + (i + 1) % Round;
+                        if (row == 1) triangles.AddRange(new[] { 0, here, next });
+                        else triangles.AddRange(new[] { here - Round, here, next, here - Round, next, next - Round });
+                    }
+                var mesh = new Mesh { name = "PlanetCap", hideFlags = HideFlags.DontSave };
+                mesh.SetVertices(vertices);
+                mesh.SetNormals(vertices);
+                mesh.SetTriangles(triangles, 0);
+                mesh.SetUVs(0, new Vector2[vertices.Count]);
+                mesh.RecalculateBounds();
+                return caps[degrees] = mesh;
+            }
+
+            // everything the station does not own: stars and a ringed planet that ride with the camera, rocks and traffic going by
+            Transform sky;
+            readonly List<(Transform body, Vector3 from, Vector3 way, float speed, float start)> traffic = new();
+            readonly List<(LineRenderer line, int seed)> comets = new();
+            const float TrafficRun = 1300f, CometEvery = 9f, CometLife = 1.1f;
+
+            void DeepSpace(Transform s, Vector3 c, float half)
+            {
+                traffic.Clear();
+                comets.Clear();
+                sky = new GameObject("DeepSky").transform;
+                sky.SetParent(s, false);
+                sky.position = c;
+                var stars = Look("CarParty/Tron Orbit Stars", "SpleefStationStars");
+                if (stars)
+                {
+                    stars.SetFloat("_Brightness", 2f);
+                    stars.SetFloat("_Density", 46f);
+                    stars.SetFloat("_Nebula", 0.2f);
+                    // the band crosses the sky away from the planet
+                    stars.SetVector("_BandAxis", new Vector4(0.3f, 0.75f, 0.6f, 7f));
+                    stars.SetColor("_NebulaA", new Color(0.1f, 0.32f, 0.62f));
+                    stars.SetColor("_NebulaB", new Color(0.42f, 0.24f, 0.62f));
+                    Ball(sky, "Stars", stars, 200f);
+                }
+
+                var giant = new GameObject("RingedPlanet").transform;
+                giant.SetParent(sky, false);
+                giant.localPosition = Quaternion.Euler(-13f, 215f, 0f) * Vector3.forward * 1100f;
+                giant.localRotation = Quaternion.Euler(24f, 0f, 19f);
+                Dress(giant, "TronOrbitPlanet", 0.85f, Look("CarParty/Tron Orbit Giant", "SpleefStationGiant"), look =>
+                {
+                    look.SetVector("_Pole", giant.up);
+                    look.SetColor("_Belt", new Color(0.62f, 0.36f, 0.2f));
+                    look.SetColor("_Mid", new Color(0.82f, 0.55f, 0.32f));
+                    look.SetColor("_Zone", new Color(0.97f, 0.84f, 0.62f));
+                    look.SetColor("_Accent", new Color(0.86f, 0.62f, 0.4f));
+                    look.SetColor("_Polar", new Color(0.4f, 0.27f, 0.24f));
+                    look.SetColor("_RimColor", new Color(0.8f, 0.5f, 0.3f));
+                    look.SetFloat("_Bands", 9f);
+                    look.SetFloat("_Exposure", 0.6f);
+                });
+                Dress(giant, "TronOrbitRings", 0.85f, Look("CarParty/Tron Orbit Rings", "SpleefStationGiantRings"), look =>
+                {
+                    look.SetColor("_ColorA", new Color(0.7f, 0.52f, 0.38f));
+                    look.SetColor("_ColorB", new Color(1f, 0.88f, 0.7f));
+                    look.SetFloat("_Brightness", 0.55f);
+                    look.SetFloat("_PlanetRadius", 85f);
+                });
+
+                // two belts of rock turning round the station, wide of it and mostly below the deck; the odd big one far out
+                var rng = new System.Random(19);
+                float R(float a, float b) => a + (b - a) * (float)rng.NextDouble();
+                var rock = Mode.Material(new Material(ArenaKit.Lit(new Color(0.36f, 0.33f, 0.36f))));
+                rock.SetFloat("_Smoothness", 0.1f);
+                for (int belt = 0; belt < 2; belt++)
+                {
+                    var hub = new GameObject("RockBelt").transform;
+                    hub.SetParent(s, false);
+                    hub.position = c;
+                    hub.rotation = Quaternion.Euler(belt == 0 ? 7f : -11f, 0f, belt == 0 ? 5f : -4f);
+                    hub.gameObject.AddComponent<DriftSpin>().Configure(Vector3.up, belt == 0 ? 0.7f : -0.4f, 0f);
+                    for (int i = 0; i < (belt == 0 ? 22 : 16); i++)
+                    {
+                        float a = R(0f, 360f), size = belt == 0 ? R(1.5f, 6f) : R(6f, 20f);
+                        float reach = belt == 0 ? half + R(85f, 150f) : half + R(210f, 380f);
+                        var at = hub.TransformPoint(Quaternion.Euler(0f, a, 0f) * Vector3.forward * reach + Vector3.up * R(-22f, 24f));
+                        var body = ArenaKit.Place(hub, i % 2 == 0 ? "TronOrbitAsteroidA" : "TronOrbitAsteroidB", at, Quaternion.Euler(R(0f, 360f), R(0f, 360f), 0f));
+                        if (!body) continue;
+                        body.transform.localScale = new Vector3(R(0.75f, 1.3f), 1f, R(0.75f, 1.3f)) * size;
+                        Paint(body, rock);
+                    }
+                }
+
+                // ships pass on long straight lines, satellites closer and slower
+                Pass(s, "SpleefStationFreighter", FreighterSize, 1f, c + new Vector3(-(half + 190f), 38f, 0f), new Vector3(0.12f, 0.02f, 1f), 26f, 0.42f);
+                Pass(s, "SpleefStationFreighter", FreighterSize, 1.6f, c + new Vector3(0f, 95f, -(half + 330f)), new Vector3(1f, -0.03f, 0.1f), 34f, 0.6f);
+                Pass(s, "SpleefStationSatellite", SatelliteSize, 1f, c + new Vector3(half + 120f, 46f, 0f), new Vector3(-0.2f, 0f, -1f), 11f, 0.47f);
+                Pass(s, "SpleefStationSatellite", SatelliteSize, 0.8f, c + new Vector3(0f, 62f, -(half + 130f)), new Vector3(-1f, 0.03f, 0.1f), 9f, 0.55f);
+
+                var tail = Mode.Material(ArenaKit.Glow(new Color(0.75f, 0.9f, 1f), 1.8f));
+                for (int i = 0; i < 3; i++)
+                {
+                    var line = new GameObject("ShootingStar").AddComponent<LineRenderer>();
+                    line.transform.SetParent(sky, false);
+                    line.useWorldSpace = false;
+                    line.positionCount = 2;
+                    line.sharedMaterial = tail;
+                    line.widthCurve = AnimationCurve.Linear(0f, 3.2f, 1f, 0f);
+                    line.shadowCastingMode = ShadowCastingMode.Off;
+                    line.enabled = false;
+                    comets.Add((line, i));
+                }
+                Wander();
+            }
+
+            void Pass(Transform s, string key, Vector3 size, float scale, Vector3 abeam, Vector3 way, float speed, float start)
+            {
+                if (!ArenaKit.HasModel(key)) return;
+                way.Normalize();
+                var go = Far(Mode.Prop(s, key, abeam, size * scale, Hull, Quaternion.LookRotation(way), key, false));
+                Wear(go, hullLook);
+                traffic.Add((go.transform, abeam - way * (TrafficRun * 0.5f), way, speed, start * TrafficRun));
+            }
+
+            static void Dress(Transform parent, string key, float scale, Material look, System.Action<Material> set)
+            {
+                var model = look ? ArenaKit.Place(parent, key, parent.position, parent.rotation) : null;
+                if (!model) return;
+                set(look);
+                model.transform.localScale = Vector3.one * scale;
+                Paint(model, look);
+            }
+
+            static void Paint(GameObject model, Material look)
+            {
+                foreach (var r in model.GetComponentsInChildren<Renderer>())
+                {
+                    r.sharedMaterial = look;
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                }
+            }
+
+            // looks only, each machine on its own clock
+            void Wander()
+            {
+                float now = Time.time;
+                if (sky)
+                {
+                    var view = Camera.main;
+                    if (view && Application.isPlaying) sky.position = view.transform.position;
+                }
+                foreach (var (body, from, way, speed, start) in traffic)
+                    if (body) body.position = from + way * Mathf.Repeat(start + now * speed, TrafficRun);
+                foreach (var (line, seed) in comets)
+                {
+                    if (!line) continue;
+                    float t = now / CometEvery + seed * 0.37f;
+                    int turn = Mathf.FloorToInt(t);
+                    float life = (t - turn) * CometEvery / CometLife;
+                    line.enabled = life < 1f;
+                    if (life >= 1f) continue;
+                    Vector3 at = Quaternion.Euler(-18f - 35f * Mode.Hash(turn, seed + 3), 360f * Mode.Hash(turn, seed + 11), 0f) * Vector3.forward * 1000f;
+                    Vector3 run = Vector3.Cross(at, Vector3.up).normalized * (Mode.Hash(turn, seed) < 0.5f ? 1f : -1f) + Vector3.down * 0.5f;
+                    float length = 130f * Mathf.Sin(life * Mathf.PI);
+                    line.SetPosition(0, at + run * (420f * life));
+                    line.SetPosition(1, at + run * (420f * life - length));
+                }
             }
 
             static GameObject Far(GameObject go)
@@ -364,14 +562,11 @@ namespace CarParty.Modes
             // scattered single cells, a little likelier near a car, each warned a moment later than the one before
             void Shower(PartyModeNet net, int number)
             {
-                int side = Mode.ArenaSide;
-                float middle = (side - 1) * 0.5f;
                 scored.Clear();
                 for (int i = 0; i < Mode.CellCount; i++)
                 {
-                    byte cell = net.Cell(i);
-                    if (PartyModeNet.StateOf(cell) != PartyModeNet.Solid) continue;
-                    if (number == 0 && Mathf.Max(Mathf.Abs(i % side - middle), Mathf.Abs(i / side - middle)) <= StartKeepOff) continue;
+                    if (!Mode.CellSolid(i)) continue;
+                    if (number == 0 && HexCells.RingOf(i) <= StartKeepOff) continue;
                     scored.Add((i, Random.value * 3f - Mathf.Min(6f, CellsToNearestCar(i)) * 0.2f));
                 }
                 if (scored.Count < MinimumCells) return;
@@ -383,7 +578,7 @@ namespace CarParty.Modes
                     if (picked.Count == want) break;
                     bool close = false;
                     foreach (int other in picked)
-                        close |= Mathf.Max(Mathf.Abs(other % side - index % side), Mathf.Abs(other / side - index / side)) < MeteorSpacing;
+                        close |= Mode.Floor.Steps(other, index) < MeteorSpacing;
                     if (close) continue;
                     Mode.CrumbleCell(index, MeteorWarning + picked.Count * MeteorStagger);
                     if (PartyModeNet.StateOf(net.Cell(index)) != PartyModeNet.Warning) continue;
@@ -399,13 +594,14 @@ namespace CarParty.Modes
                 float best = float.MaxValue;
                 foreach (var p in Mode.alive)
                     if (p) best = Mathf.Min(best, Vector3.Distance(at, Flat(p.transform.position)));
-                return best / Mode.cellSize;
+                return best / Mode.CellPitch;
             }
 
             // every machine: a meteor for each cell the host marked, landing at the cell's deadline
             public override void Frame(PartyModeNet net, double now)
             {
                 if (meteors[0] == null) return;
+                Wander();
                 var gm = GameManager.Instance;
                 bool playing = gm && gm.State == GameState.Playing;
                 nextHit = 0;
@@ -445,7 +641,6 @@ namespace CarParty.Modes
                 m.hitAt = hitAt;
                 m.seenAt = now;
                 m.target = Mode.CellCenter(cell);
-                m.panel = Mode.root.Find("CellVisual_" + cell);
                 // the shower's number read off the round clock: the same on every machine, so its meteors come down the same line everywhere
                 int shower = Mathf.Max(0, Mathf.FloorToInt((Mode.HudElapsed + (float)(hitAt - now) - FirstShower + 1f) / ShowerEvery));
                 float yaw = Mode.Hash(shower, 31) * 360f + (Mode.Hash(cell, shower) - 0.5f) * 14f;
@@ -495,11 +690,9 @@ namespace CarParty.Modes
                     m.streak.SetPosition(1, at + (m.from - m.target).normalized * Mathf.Min(StreakLength, (at - m.from).magnitude));
                 }
 
-                // the mark rides the shaking panel and closes in as the meteor comes
-                Vector3 top = m.panel ? m.panel.position + Vector3.up * (Mode.cellThickness * 0.5f) : m.target;
+                // the mark closes in as the meteor comes
                 float across = MarkSize * Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(left / warned));
-                m.mark.SetPositionAndRotation(top + Vector3.up * MarkLift,
-                    (m.panel ? m.panel.rotation : Quaternion.identity) * Quaternion.Euler(0f, Time.time * 70f, 0f));
+                m.mark.SetPositionAndRotation(m.target + Vector3.up * MarkLift, Quaternion.Euler(0f, Time.time * 70f, 0f));
                 m.mark.localScale = new Vector3(across, MarkHeight, across);
             }
 
@@ -538,6 +731,9 @@ namespace CarParty.Modes
                 for (int i = 0; i < meteors.Length; i++) meteors[i] = null;
                 lampLook = markLook = hullLook = trussLook = solarLook = null;
                 nextHit = cuedAt = 0;
+                traffic.Clear();
+                comets.Clear();
+                sky = null;
             }
         }
     }

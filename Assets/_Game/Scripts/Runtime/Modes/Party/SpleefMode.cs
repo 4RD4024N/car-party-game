@@ -8,7 +8,10 @@ using CarParty.Localization;
 
 namespace CarParty.Modes
 {
-    /// <summary>Collapsing-floor mode: driven-over cells crumble and go two seconds later (sooner per lost ring), last car on the floor scores. Host decides the cells (<see cref="PartyModeNet"/>)</summary>
+    /// <summary>
+    /// Collapsing-floor mode: the floor is many small pieces about a tyre across (<see cref="PieceFloor"/>), what a car drives over goes two seconds later (sooner per lost ring), last car on the floor scores.
+    /// The pieces are cut out of blocks, the "cells" here: the floor's pattern, its closing rings and the maps' own rules go by those. Host decides (<see cref="PartyModeNet"/>)
+    /// </summary>
     public partial class SpleefMode : GameMode
     {
         [Header("Floor")]
@@ -17,16 +20,18 @@ namespace CarParty.Modes
         [SerializeField, Min(9)] int cellsPerSide = 25;
         int activeSide;
         public int ArenaSide => activeSide > 0 ? activeSide : cellsPerSide;
-        [Tooltip("Two car lengths (a car is about 4 m).")]
+        [Tooltip("A square block of the floor's pattern; cars break it out in small pieces (Map.Split).")]
         [SerializeField] float cellSize = 8f;
+        [Tooltip("A six-sided block, flat side to flat side; the pieces cars break out are far smaller (Map.Split).")]
+        [SerializeField, Range(4.5f, 8f)] float hexCellSize = 6f;
         [SerializeField] float cellThickness = 1f;
 
         [Header("Rules")]
-        [Tooltip("Seconds from a car leaving a cell until the cell is gone.")]
+        [Tooltip("Seconds from a car leaving a spot of the floor until it is gone.")]
         [SerializeField] float crumbleTime = 2f;
         [Tooltip("Share of the crumble time left once every ring has closed: the floor goes faster as it shrinks.")]
         [SerializeField, Range(0.3f, 1f)] float finalCrumbleShare = 0.6f;
-        [Tooltip("A car parked on one cell this long crumbles it too.")]
+        [Tooltip("A spot a car stays on this long goes too.")]
         [SerializeField] float campTime = 3f;
         [SerializeField] float fallDepth = 8f;
 
@@ -39,6 +44,18 @@ namespace CarParty.Modes
         [SerializeField, Min(3)] int minimumSafeSide = 5;
 
         const float ChaosCrackWarning = 1f;
+        // in blocks from the charge
+        const float ChaosCrackReach = 1.5f;
+
+        // what of the floor a car is on: half its width and length (m), and how far under the top it no longer counts
+        const float CarHalfWidth = 0.95f, CarHalfLength = 2f, CarBelow = 1.5f;
+        // what a car breaks: from the outside of one tyre to the other's, in rounds every so many metres of its way, as soon as its rear axle (whichever comes last) is this far past
+        const float TyreHalf = 0.1f, TrailStep = 0.8f, TrailBehind = 0.4f;
+        // where one stays too long all that is under it goes, not a hole between its wheels
+        const float CampReach = 2.1f;
+        // the pieces a driven-over spot is made of are checked with the clients this often (s), so many blocks at a time
+        const float VerifyEvery = 0.25f;
+        const int VerifyBlocks = 2;
 
         // bots by a hole: speed kept beside one, and the look at the real heading
         const float BotNearHoleSpeed = 7f;
@@ -46,9 +63,11 @@ namespace CarParty.Modes
         const float BotSlideLook = 0.7f;
 
         readonly List<NetworkPlayer> alive = new();
-        readonly Dictionary<NetworkPlayer, int> standingOn = new();
-        readonly Dictionary<NetworkPlayer, double> standingSince = new();
-        readonly Dictionary<int, double> crumbleAt = new();
+        // where each car was and when, until the floor there is told to go
+        readonly Dictionary<NetworkPlayer, List<(Vector3 at, double since)>> trails = new();
+        // blocks a rule of the map takes, with their moments
+        readonly Dictionary<int, double> blocksDue = new();
+        double nextVerify;
         readonly List<int> expiredCells = new();
         readonly Dictionary<NetworkPlayer, float> botRethink = new();
         readonly Dictionary<NetworkPlayer, float> aliveFor = new();
@@ -56,7 +75,6 @@ namespace CarParty.Modes
         int closingRings;
 
         Transform root;
-        GameObject[] cellObjects;
         SpleefFloorView floorView;
 
         public override string DisplayName => Loc.T("mode.spleef.name");
@@ -78,11 +96,82 @@ namespace CarParty.Modes
                 if (p && seconds > 0f) yield return ("feat.spleef.alive", "featunit.spleef.alive", p, seconds);
         }
 
-        float Half => ArenaSide * cellSize * 0.5f;
-        int CellCount => ArenaSide * ArenaSide;
+        CellFloor floor;
+        /// <summary>The cells of the current arena at the current size</summary>
+        CellFloor Floor
+        {
+            get
+            {
+                var plan = Current.Layout;
+                return plan.Fits(floor, ArenaSide) ? floor : floor = plan.Lay(ArenaSide);
+            }
+        }
+
+        PieceFloor pieceFloor;
+        /// <summary>The small pieces of the current floor</summary>
+        PieceFloor Pieces
+        {
+            get
+            {
+                var blocks = Floor;
+                return pieceFloor != null && pieceFloor.Blocks == blocks ? pieceFloor : pieceFloor = new PieceFloor(blocks, Current.Split);
+            }
+        }
+
+        ChipFloor chipFloor;
+        /// <summary>A coarser grid over the floor, about two metres: what the bots find their way on</summary>
+        ChipFloor Chips
+        {
+            get
+            {
+                var blocks = Floor;
+                return chipFloor != null && chipFloor.Blocks == blocks ? chipFloor : chipFloor = new ChipFloor(blocks, blocks.Hex ? 3 : 4);
+            }
+        }
+
+        int ChipAt(Vector3 position) => Chips.At(position - center);
+        Vector3 ChipCenter(int index) => center + Chips.Middle(index);
+
+        static float FloorNow(PartyModeNet net) => (float)(net.ServerNow - net.Floor.Start);
+
+        byte[] chipState;
+        float[] chipSeen;
+
+        // of a spot of the bots' grid: whole, going, or no longer to be driven over; looked at anew ten times a second
+        byte Chip(int index, PartyModeNet net)
+        {
+            if (chipState == null || chipState.Length != Chips.Count)
+            {
+                chipState = new byte[Chips.Count];
+                chipSeen = new float[Chips.Count];
+                System.Array.Fill(chipSeen, -1f);
+            }
+            if (chipSeen[index] >= 0f && Time.time >= chipSeen[index] && Time.time - chipSeen[index] < 0.1f) return chipState[index];
+            chipSeen[index] = Time.time;
+            float now = FloorNow(net);
+            Vector3 middle = Chips.Middle(index);
+            int gone = 0, going = 0;
+            for (int k = 0; k < 7; k++)
+            {
+                float a = k * Mathf.PI / 3f;
+                int piece = Pieces.At(k == 6 ? middle : middle + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (Chips.Pitch * 0.38f));
+                if (piece < 0) continue;
+                if (net.Floor.Gone(piece, now)) gone += k == 6 ? 2 : 1;
+                else if (!net.Floor.Solid(piece)) going++;
+            }
+            return chipState[index] = gone >= 2 ? PartyModeNet.Gone : gone + going > 0 ? PartyModeNet.Warning : PartyModeNet.Solid;
+        }
+
+        /// <summary>One cell to the next, in metres</summary>
+        public float CellPitch => Current.Layout.Pitch;
+        const float Seam = CellFloor.Seam;
+        float Half => Floor.Half;
+        /// <summary>For the map's moving parts: its cells are hexagons</summary>
+        public bool HexCell => Floor.Hex;
+        public int CellCount => Floor.Count;
         int TotalCells => CellCount;
-        float KillPlaneY => center.y - fallDepth;
-        int MaximumClosingRings => Mathf.Max(0, (ArenaSide - Mathf.Max(3, minimumSafeSide)) / 2);
+        float KillPlaneY => center.y - Current.FallDepth;
+        int MaximumClosingRings => Mathf.Max(0, (ArenaSide - Current.Layout.Safe) / 2);
         float Elapsed => roundTimeLimit - TimeRemaining;
         float NextShrinkAt => firstShrinkAfter + closingRings * Mathf.Max(1f, shrinkInterval);
 
@@ -94,9 +183,20 @@ namespace CarParty.Modes
         bool Supported(NetworkPlayer player)
         {
             if (!player || !player.IsInWorld || player.TeleportPending || !player.Car || player.Car.GroundedWheelCount == 0) return false;
-            int cell = CellAt(player.transform.position);
             var net = PartyModeNet.Instance;
-            return cell >= 0 && net && PartyModeNet.StateOf(net.Cell(cell)) != PartyModeNet.Gone;
+            if (!net) return false;
+            Vector3 at = player.transform.position;
+            if (at.y < center.y - CarBelow) return false;
+            Vector3 ahead = Flat(player.transform.forward).normalized;
+            var aside = new Vector3(ahead.z, 0f, -ahead.x);
+            float now = FloorNow(net);
+            for (int a = -2; a <= 2; a++)
+                for (int b = -1; b <= 1; b++)
+                {
+                    int piece = Pieces.At(at + ahead * (a * 0.5f * CarHalfLength) + aside * (b * CarHalfWidth) - center);
+                    if (piece >= 0 && !net.Floor.Gone(piece, now)) return true;
+                }
+            return false;
         }
 
         protected override bool BuildsMap => true;
@@ -105,9 +205,24 @@ namespace CarParty.Modes
         public override void PrepareRound()
         {
             int count = NetworkPlayer.All.Count(p => p);
-            int desired = count <= 4 ? 13 : count <= 8 ? 17 : count <= 12 ? 21 : 25;
-            SetArenaSide(Mathf.Min(desired, (Mathf.Max(9, cellsPerSide) - 1) | 1));
+            SetArenaSide(Current.Layout.AcrossFor(count));
         }
+
+        // the floors the arenas are laid with: one place for their cells' size
+        FloorPlan squares, hexagons;
+
+        /// <summary>104, 136, 168, 200 m of 8 m squares, not more than <see cref="cellsPerSide"/> across</summary>
+        FloorPlan Squares
+        {
+            get
+            {
+                int most = (Mathf.Max(9, cellsPerSide) - 1) | 1;
+                return squares ??= FloorPlan.Squares(cellSize, Mathf.Min(13, most), Mathf.Min(17, most), Mathf.Min(21, most), Mathf.Min(25, most), Mathf.Max(3, minimumSafeSide));
+            }
+        }
+
+        /// <summary>102, 126, 150, 174 m of 6 m hexagons, 42 m left at the end</summary>
+        FloorPlan Hexagons => hexagons ??= FloorPlan.Hexagons(hexCellSize, 17, 21, 25, 29, 7);
 
         void SetArenaSide(int side)
         {
@@ -145,48 +260,40 @@ namespace CarParty.Modes
                 Destroy(root.gameObject);
             }
             root = null;
-            cellObjects = null;
         }
 
         void BuildFloor()
         {
             root = ArenaKit.Root("SpleefArena");
-            cellObjects = new GameObject[TotalCells];
-            var pieces = new Material[TotalCells];
-            for (int z = 0; z < ArenaSide; z++)
-            for (int x = 0; x < ArenaSide; x++)
+            int side = Floor.Across;
+            var pictures = new Vector2[side * side];
+            for (int i = 0; i < CellCount; i++)
             {
-                int i = z * ArenaSide + x;
-                var cell = ArenaKit.Box(root, $"Cell_{x}_{z}", CellCenter(i) - Vector3.up * cellThickness * 0.5f,
-                    new Vector3(cellSize - 0.08f, cellThickness, cellSize - 0.08f), CellColor(x, z), CellTurn(x, z), art: CellArt);
-                pieces[i] = ArenaKit.Lit(CellColor(x, z));  // shared, cached by colour
-                Map.WearCell(cell, Current.CellLook);
-                Current.DressCell(cell, x, z);
-                cellObjects[i] = cell;
+                var (x, z) = Floor.Spot(i);
+                pictures[z * side + x] = new Vector2(Current.CellPicture(x, z), Current.CellTurn(x, z) * Mathf.Deg2Rad);
             }
+            var look = Current.CellLook;
+            floorView = new SpleefFloorView(root, Pieces, center, cellThickness, Enumerable.Range(0, CellCount).Select(RingOf).ToArray(),
+                look ? look : ArenaKit.Lit(Current.CellColor(0, 0)), pictures, Current.DustColor);
+            var props = Scenery("OnTheFloor");
+            for (int i = 0; i < CellCount; i++)
+            {
+                var (x, z) = Floor.Spot(i);
+                Current.DressCell(props, CellCenter(i), x, z);
+            }
+            foreach (Transform thing in props) floorView.Lay(thing);
             if (Surfaces.DriveSurfaces.Registry.Find(Current.Ground) is { } ground) Surfaces.DriveSurfaceTag.Set(root.gameObject, ground);
             BuildScenery();
-            floorView = new SpleefFloorView(cellObjects, CellCount, pieces);
         }
 
-        public Vector3 CellCenter(int index)
-        {
-            int x = index % ArenaSide, z = index / ArenaSide;
-            return center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
-        }
-
-        public int CellAt(Vector3 position)
-        {
-            Vector3 local = position - center;
-            int x = Mathf.FloorToInt((local.x + Half) / cellSize);
-            int z = Mathf.FloorToInt((local.z + Half) / cellSize);
-            if (x < 0 || z < 0 || x >= ArenaSide || z >= ArenaSide) return -1;
-            return z * ArenaSide + x;
-        }
+        public Vector3 CellCenter(int index) => center + Floor.Middle(index);
+        public int CellAt(Vector3 position) => Floor.At(position - center);
+        // rings from the edge in: 0 goes first
+        int RingOf(int index) => Floor.RingOf(index);
 
         void Update()
         {
-            if (cellObjects == null) return;
+            if (floorView == null) return;
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool current = net && gm && gm.IsSpawned && gm.Mode == this &&
@@ -194,15 +301,16 @@ namespace CarParty.Modes
             // host fixes the width before spawning; clients follow the replicated count (disconnects must not resize a live arena)
             if (current && net.CellCount > 0 && net.CellCount != TotalCells)
             {
-                int side = SideForCells(net.CellCount);
+                int side = Current.Layout.AcrossForCells(net.CellCount);
                 if (side >= 9) SetArenaSide(side);
             }
-            bool mine = current && net.CellCount == TotalCells;
+            bool mine = current && net.CellCount == TotalCells && net.Floor.Count == Pieces.Count;
+            if (mine) net.Floor.Bind(Pieces);
             var camera = Camera.main;
             if (mine) Current.Frame(net, net.ServerNow);
             floorView?.Draw(net, mine, mine && gm.State == GameState.Playing,
                 camera ? camera.transform.position : center,
-                mine && gm.State == GameState.Playing ? PreviewRing(roundTimeLimit - gm.RoundTimeRemaining) : -1);
+                mine && gm.State == GameState.Playing ? PreviewRing(roundTimeLimit - gm.RoundTimeRemaining) : -1, mine ? Current.Heat : null);
         }
 
         public override Pose GetSpawnPose(int slot)
@@ -213,12 +321,9 @@ namespace CarParty.Modes
             int rank = players.FindIndex(p => p.Slot == slot);
             if (rank < 0) rank = 0;
             float angle = rank / (float)count * Mathf.PI * 2f;
-            float radius = count == 1 ? 0f : Mathf.Min(3.5f, (ArenaSide - 3) * 0.5f);
-            int middle = ArenaSide / 2;
-            int x = Mathf.Clamp(middle + Mathf.RoundToInt(Mathf.Sin(angle) * radius), 1, ArenaSide - 2);
-            int z = Mathf.Clamp(middle + Mathf.RoundToInt(Mathf.Cos(angle) * radius), 1, ArenaSide - 2);
-            Vector3 position = CellCenter(z * ArenaSide + x) + Vector3.up * 0.6f;
-            return new Pose(position, ArenaKit.Flat(center - position));
+            float reach = count == 1 ? 0f : Mathf.Min(28f, (ArenaSide / 2 - 1) * CellPitch);
+            Vector3 spot = CellCenter(CellAt(center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * reach)) + Vector3.up * 0.6f;
+            return new Pose(spot, ArenaKit.Flat(center - spot));
         }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
@@ -228,15 +333,17 @@ namespace CarParty.Modes
             alive.AddRange(players);
             startingPlayers = players.Count;
             closingRings = 0;
-            standingOn.Clear();
-            standingSince.Clear();
-            crumbleAt.Clear();
+            trails.Clear();
+            blocksDue.Clear();
+            nextVerify = 0;
+            chipState = null;
             aliveFor.Clear();
             botRoutes.Clear();
             botRethink.Clear();
             var net = PartyModeNet.Instance;
             if (!net) return;
             net.ResetCells(TotalCells);
+            if (net.IsServer) net.Floor.Reset(Pieces, net.ServerNow);
             CarveFloor(net);
             if (net.IsServer) Current.ServerBeginRound(net);
         }
@@ -263,86 +370,97 @@ namespace CarParty.Modes
                     continue;
                 }
                 aliveFor[p] = aliveFor.GetValueOrDefault(p) + deltaTime;
-                int cell = CellAt(p.transform.position);
-                standingOn.TryGetValue(p, out int previous);
-                bool known = standingOn.ContainsKey(p);
-                if (!known || cell != previous)
-                {
-                    if (known && previous >= 0) Crumble(previous, now);
-                    standingOn[p] = cell;
-                    standingSince[p] = now;
-                }
-                else if (cell >= 0 && now - standingSince[p] > campTime * Current.CrumbleShare(cell))
-                {
-                    Crumble(cell, now);
-                    standingSince[p] = now;
-                }
+                Tread(p, now);
             }
 
-            if (net.IsServer && cellObjects != null) Current.ServerTick(net, now);
+            if (net.IsServer && floorView != null) Current.ServerTick(net, now);
 
             while (closingRings < MaximumClosingRings && Elapsed >= NextShrinkAt)
             {
-                for (int i = 0; i < CellCount; i++)
-                    if (RingOf(i) == closingRings) Crumble(i, now, shrinkWarning);
+                net.Floor.GoRing(closingRings, FloorNow(net) + shrinkWarning);
                 closingRings++;
             }
-
+            if (net.IsServer && now >= nextVerify)
+            {
+                nextVerify = now + VerifyEvery;
+                net.Floor.Verify(FloorNow(net), VerifyBlocks);
+            }
 
             expiredCells.Clear();
-            foreach (var pair in crumbleAt)
+            foreach (var pair in blocksDue)
                 if (now >= pair.Value) expiredCells.Add(pair.Key);
-            foreach (int i in expiredCells) Collapse(i, net);
+            foreach (int i in expiredCells)
+            {
+                blocksDue.Remove(i);
+                net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
+            }
         }
 
-        void Collapse(int index, PartyModeNet net)
+        // wherever a car was goes: once it is off it, or has been about too long
+        void Tread(NetworkPlayer player, double now)
         {
-            crumbleAt.Remove(index);
-            net.SetCell(index, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
+            if (!trails.TryGetValue(player, out var trail)) trails[player] = trail = new List<(Vector3, double)>();
+            var net = PartyModeNet.Instance;
+            Vector3 at = player.transform.position - center;
+            float y = at.y;
+            at.y = 0f;
+            Vector3 ahead = Flat(player.transform.forward).normalized;
+            WheelsOf(player, out float across, out float front, out float rear);
+            for (int i = trail.Count - 1; i >= 0; i--)
+            {
+                Vector3 off = trail[i].at - at;
+                off -= ahead * Mathf.Clamp(Vector3.Dot(off, ahead), rear, front);
+                bool left = off.sqrMagnitude > TrailBehind * TrailBehind;
+                if (!left && now - trail[i].since < campTime) continue;
+                net.Floor.GoRound(trail[i].at, left ? across : CampReach, FloorNow(net) + CrumbleTimeNow);
+                trail.RemoveAt(i);
+            }
+            // down a hole it breaks nothing any more
+            if (y > -CarBelow && Pieces.At(at) >= 0 && (trail.Count == 0 || (trail[^1].at - at).sqrMagnitude >= TrailStep * TrailStep)) trail.Add((at, now));
         }
 
-        int RingOf(int index)
+        // from its middle: to the outside of its tyres, and to its axles
+        static void WheelsOf(NetworkPlayer player, out float across, out float front, out float rear)
         {
-            int x = index % ArenaSide, z = index / ArenaSide;
-            return Mathf.Min(Mathf.Min(x, z), Mathf.Min(ArenaSide - 1 - x, ArenaSide - 1 - z));
+            across = front = rear = 0f;
+            if (player.Car)
+                foreach (var wheel in player.Car.Wheels)
+                {
+                    if (!wheel.anchor) continue;
+                    Vector3 at = player.transform.InverseTransformPoint(wheel.anchor.position);
+                    across = Mathf.Max(across, Mathf.Abs(at.x));
+                    front = Mathf.Max(front, at.z);
+                    rear = Mathf.Min(rear, at.z);
+                }
+            across = across > 0f ? across + TyreHalf : CarHalfWidth;
         }
 
-        // drone charge: the cell under it and the four beside
+        // drone charge: the pieces round it
         public override void ChaosCrack(Vector3 at)
         {
             var net = PartyModeNet.Instance;
-            int cell = CellAt(at);
-            if (!net || cell < 0) return;
-            double now = net.ServerNow;
-            Crumble(cell, now, ChaosCrackWarning);
-            int x = cell % ArenaSide, z = cell / ArenaSide;
-            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-            {
-                int nx = x + dx, nz = z + dz;
-                if (nx >= 0 && nz >= 0 && nx < ArenaSide && nz < ArenaSide) Crumble(nz * ArenaSide + nx, now, ChaosCrackWarning);
-            }
+            if (net && net.IsServer && CellAt(at) >= 0) net.Floor.GoRound(at - center, ChaosCrackReach * CellPitch, FloorNow(net) + ChaosCrackWarning);
         }
 
-        void Crumble(int index, double now, float warning = -1f)
+        // a whole block at once: its own cell tells every machine when, for the map's effects
+        void CrumbleBlock(int index, double now, float warning)
         {
-            if (crumbleAt.ContainsKey(index)) return;
             var net = PartyModeNet.Instance;
-            if (PartyModeNet.StateOf(net.Cell(index)) != PartyModeNet.Solid) return;
-            double deadline = now + (warning > 0f ? warning : CrumbleTimeNow * Current.CrumbleShare(index));
-            crumbleAt[index] = deadline;
-            net.WarnCell(index, deadline);
+            if (blocksDue.ContainsKey(index) || PartyModeNet.StateOf(net.Cell(index)) != PartyModeNet.Solid) return;
+            blocksDue[index] = now + warning;
+            net.WarnCell(index, now + warning);
+            net.Floor.GoBlock(index, FloorNow(net) + warning);
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
         {
             alive.Remove(player);
-            standingOn.Remove(player);
-            standingSince.Remove(player);
+            trails.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
         {
-            crumbleAt.Clear();
+            blocksDue.Clear();
             // keep the final board during results; BeginRound restores it
             // several survivors at the hard deadline draw; an unsupported last car still falling is no winner
             return alive.Count == 1 && Supported(alive[0]) ? new List<NetworkPlayer> { alive[0] } : new List<NetworkPlayer>();
@@ -411,122 +529,178 @@ namespace CarParty.Modes
             return left > 0f ? (new HudText("hud.spleef.collapse.big"), new HudText("hud.spleef.collapse.sub", Mathf.Ceil(left))) : default;
         }
 
-        // bot route: breadth-first over solid cells to one a few away, replanned each second or when the way crumbles
+        // bot route: breadth-first over solid pieces to one some way off, replanned each second or when the way crumbles
         public override bool BotsUseGrid => false;
+
+        // m ahead on its route a bot steers for, and how far off the route it may be before another is planned
+        const float BotLook = 9f, BotOffRoute = 5f;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var net = PartyModeNet.Instance;
             if (!net || !alive.Contains(bot)) return BotGoal.None;
-            int here = CellAt(bot.transform.position);
+            Vector3 me = bot.transform.position;
+            int here = ChipAt(me);
             if (here < 0) return BotGoal.DriveTo(center, 8f);
             if (BotSlidingOff(bot, here, net, out var back)) return back;
             botRoutes.TryGetValue(bot, out var route);
-            int at = route != null ? route.IndexOf(here) : -1;
-            if (at >= 0) route.RemoveRange(0, at + 1);
-            bool broken = route == null || route.Count == 0 || Time.time > botRethink.GetValueOrDefault(bot)
-                          || route.Any(i => PartyModeNet.StateOf(net.Cell(i)) != PartyModeNet.Solid);
+            float off = float.MaxValue;
+            if (route != null)
+            {
+                int nearest = -1;
+                for (int i = 0; i < route.Count; i++)
+                {
+                    float d = Flat(ChipCenter(route[i]) - me).magnitude;
+                    if (d >= off) continue;
+                    off = d;
+                    nearest = i;
+                }
+                if (nearest >= 0) route.RemoveRange(0, nearest + 1);
+            }
+            bool broken = route == null || route.Count == 0 || off > BotOffRoute || Time.time > botRethink.GetValueOrDefault(bot)
+                          || route.Any(i => Chip(i, net) != PartyModeNet.Solid);
             if (broken)
             {
                 route = PlanRoute(here, net, bot);
                 botRoutes[bot] = route;
                 botRethink[bot] = Time.time + Random.Range(0.8f, 1.4f);
             }
-            if (route.Count == 0) return BotGoal.DriveTo(CellCenter(here), 4f);
-            // two cells ahead only where the way runs straight on: across a bend the line cuts the corner cell, maybe gone
-            bool straight = route.Count > 1 && route[1] - route[0] == route[0] - here;
-            Vector3 next = CellCenter(route[straight ? 1 : 0]);
-            return BotGoal.DriveTo(next, BotRouteSpeed(here, route, straight, net));
+            if (route.Count == 0) return BotGoal.DriveTo(SolidGround(here, net), 4f);
+            // the furthest point of the route with whole floor straight to it: across a bend the line would cut a hole
+            int aim = 0;
+            for (int i = 1; i < route.Count && Flat(ChipCenter(route[i]) - me).magnitude <= BotLook && ClearTo(me, ChipCenter(route[i]), net); i++) aim = i;
+            float speed = aim * Chips.Pitch > BotLook * 0.6f ? 12f : 9f;
+            if (NearHole(here, net) || NearHole(route[aim], net)) speed = Mathf.Min(speed, BotNearHoleSpeed);
+            return BotGoal.DriveTo(ChipCenter(route[aim]), speed);
         }
 
-        // slower with a hole beside the current or next cell so the car can turn without sliding off
-        float BotRouteSpeed(int here, List<int> route, bool straight, PartyModeNet net)
+        bool ClearTo(Vector3 from, Vector3 to, PartyModeNet net)
         {
-            float speed = straight && route.Count > 2 ? 12f : 9f;
-            return NearHole(here, net) || NearHole(route[0], net) ? Mathf.Min(speed, BotNearHoleSpeed) : speed;
+            Vector3 way = Flat(to - from);
+            Vector3 aside = new Vector3(way.z, 0f, -way.x).normalized * CarHalfWidth;
+            int steps = Mathf.CeilToInt(way.magnitude / (Chips.Pitch * 0.5f));
+            for (int i = 2; i <= steps; i++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    int chip = ChipAt(from + way * (i / (float)steps) + aside * side);
+                    if (chip < 0 || Chip(chip, net) == PartyModeNet.Gone) return false;
+                }
+            return true;
         }
 
-        // a car sliding through a bend is not going where it points: about to enter a hole, it returns slowly to its cell middle
+        // away from the holes round a piece: towards the middle of what still stands there
+        Vector3 SolidGround(int here, PartyModeNet net)
+        {
+            Vector3 sum = Vector3.zero;
+            int n = 0;
+            foreach (int next in Chips.Beside(here))
+                foreach (int far in Chips.Beside(next))
+                    if (Chip(far, net) == PartyModeNet.Solid)
+                    {
+                        sum += Chips.Middle(far) - Chips.Middle(here);
+                        n++;
+                    }
+            return n == 0 ? center : ChipCenter(here) + sum / n * 3f;
+        }
+
+        // a car sliding through a bend is not going where it points: about to enter a hole, it turns back slowly to whole floor
         bool BotSlidingOff(NetworkPlayer bot, int here, PartyModeNet net, out BotGoal goal)
         {
             goal = BotGoal.None;
             var body = bot.Car ? bot.Car.Body : null;
-            if (!body || PartyModeNet.StateOf(net.Cell(here)) == PartyModeNet.Gone) return false;
+            if (!body || Chip(here, net) == PartyModeNet.Gone) return false;
             Vector3 velocity = Flat(body.linearVelocity);
             if (velocity.sqrMagnitude < BotSlideMinimumSpeed * BotSlideMinimumSpeed) return false;
-            int ahead = CellAt(bot.transform.position + velocity * BotSlideLook);
-            if (ahead == here || (ahead >= 0 && PartyModeNet.StateOf(net.Cell(ahead)) != PartyModeNet.Gone)) return false;
-            goal = BotGoal.DriveTo(CellCenter(here), 4f);
+            int ahead = ChipAt(bot.transform.position + velocity * BotSlideLook);
+            if (ahead == here || (ahead >= 0 && Chip(ahead, net) != PartyModeNet.Gone)) return false;
+            goal = BotGoal.DriveTo(SolidGround(here, net), 4f);
             return true;
         }
 
-        bool NearHole(int cell, PartyModeNet net)
+        bool NearHole(int chip, PartyModeNet net)
         {
-            int side = ArenaSide;
-            int x = cell % side, z = cell / side;
-            return x == 0 || z == 0 || x == side - 1 || z == side - 1
-                   || PartyModeNet.StateOf(net.Cell(cell - 1)) == PartyModeNet.Gone
-                   || PartyModeNet.StateOf(net.Cell(cell + 1)) == PartyModeNet.Gone
-                   || PartyModeNet.StateOf(net.Cell(cell - side)) == PartyModeNet.Gone
-                   || PartyModeNet.StateOf(net.Cell(cell + side)) == PartyModeNet.Gone;
+            foreach (int next in Chips.Beside(chip))
+                if (Chip(next, net) == PartyModeNet.Gone) return true;
+            return false;
+        }
+
+        // no room for a car: a hole, a piece on its way down or the floor's edge right beside
+        bool Tight(int chip, PartyModeNet net)
+        {
+            var around = Chips.Beside(chip);
+            if (around.Length < Chips.Sides) return true;
+            foreach (int next in around)
+                if (Chip(next, net) != PartyModeNet.Solid) return true;
+            return false;
         }
 
         readonly Dictionary<NetworkPlayer, List<int>> botRoutes = new();
+        int[] planFrom, planDepth;
+        readonly Queue<int> planQueue = new();
+        readonly List<Vector3> planOthers = new();
 
         List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot)
         {
-            var route = PlanRoute(start, net, bot, avoidHoles: true);
-            return route.Count >= 3 ? route : PlanRoute(start, net, bot, avoidHoles: false);
+            var route = PlanRoute(start, net, bot, roomy: true);
+            return route.Count * Chips.Pitch >= 8f ? route : PlanRoute(start, net, bot, roomy: false);
         }
 
-        List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot, bool avoidHoles)
+        List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot, bool roomy)
         {
-            int n = CellCount;
-            var from = new int[n];
-            var depth = new int[n];
-            for (int i = 0; i < n; i++) depth[i] = -1;
-            var queue = new Queue<int>();
+            int n = Chips.Count;
+            // the same metres ahead whatever the pieces' size
+            int enough = Mathf.RoundToInt(24f / Chips.Pitch), furthest = enough * 2;
+            if (planFrom == null || planFrom.Length != n)
+            {
+                planFrom = new int[n];
+                planDepth = new int[n];
+            }
+            int[] from = planFrom, depth = planDepth;
+            System.Array.Fill(depth, -1);
+            var queue = planQueue;
+            queue.Clear();
             queue.Enqueue(start);
             depth[start] = 0;
             from[start] = -1;
             int goal = -1;
             float bestScore = float.MinValue;
-            var others = alive.Where(p => p && p != bot).Select(p => p.transform.position).ToList();
+            planOthers.Clear();
+            foreach (var p in alive)
+                if (p && p != bot) planOthers.Add(Flat(p.transform.position));
             // bold bots cut a crumbling trail across the nearest rival's way to the middle
             float bold = Aggression(bot);
-            Vector3 me = bot.transform.position;
-            Vector3? prey = bold > 0.5f ? others.Where(o => Vector3.Distance(Flat(o), Flat(me)) < 20f)
-                .OrderBy(o => Vector3.Distance(Flat(o), Flat(me))).Select(o => (Vector3?)o).FirstOrDefault() : null;
+            Vector3 me = Flat(bot.transform.position), heading = Flat(bot.transform.forward).normalized;
+            Vector3? prey = bold > 0.5f ? planOthers.Where(o => Vector3.Distance(o, me) < 20f)
+                .OrderBy(o => Vector3.Distance(o, me)).Select(o => (Vector3?)o).FirstOrDefault() : null;
             // next ring to close: its cells are no place to head for
             int closingSoon = closingRings < MaximumClosingRings && NextShrinkAt - Elapsed < 6f ? closingRings : -1;
             while (queue.Count > 0)
             {
                 int c = queue.Dequeue();
-                // any reachable cell will do (a hemmed-in bot must leave its cell or it camps), a few cells away is better
+                // any reachable piece will do (a hemmed-in bot must keep moving), one some way off is better
                 if (depth[c] >= 1)
                 {
-                    Vector3 middle = CellCenter(c);
-                    float score = -Vector3.Distance(Flat(middle), Flat(center)) * 0.3f - depth[c] * 0.5f + Random.value * 2f;
-                    if (prey is Vector3 rival && DistanceToSegment(Flat(middle), Flat(rival), Flat(center)) < 5f) score += 6f * bold;
-                    if (depth[c] >= 3) score += 20f;
-                    if (RingOf(c) <= closingSoon) score -= 12f;
-                    foreach (var o in others) score -= Mathf.Max(0f, 16f - Vector3.Distance(Flat(o), Flat(middle))) * 0.4f;
+                    Vector3 middle = Flat(ChipCenter(c)), way = middle - me;
+                    float metres = depth[c] * Chips.Pitch;
+                    float score = -Vector3.Distance(middle, Flat(center)) * 0.3f - metres * 0.08f + Random.value * 2f;
+                    // its own trail falls in behind it: on ahead rather than round
+                    score += Vector3.Dot(way.normalized, heading) * 6f;
+                    if (prey is Vector3 rival && DistanceToSegment(middle, rival, Flat(center)) < 5f) score += 6f * bold;
+                    score += depth[c] >= enough ? 20f : 12f * depth[c] / enough;
+                    if (RingOf(Chips.BlockOf(c)) <= closingSoon) score -= 12f;
+                    foreach (var o in planOthers) score -= Mathf.Max(0f, 16f - Vector3.Distance(o, middle)) * 0.4f;
                     if (score > bestScore)
                     {
                         bestScore = score;
                         goal = c;
                     }
                 }
-                if (depth[c] >= 9) continue;
-                int x = c % ArenaSide, z = c / ArenaSide;
-                for (int k = 0; k < 4; k++)
+                if (depth[c] >= furthest) continue;
+                foreach (int next in Chips.Beside(c))
                 {
-                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
-                    if (nx < 0 || nz < 0 || nx >= ArenaSide || nz >= ArenaSide) continue;
-                    int next = nz * ArenaSide + nx;
-                    byte state = net.Cell(next);
-                    if (depth[next] >= 0 || PartyModeNet.StateOf(state) != PartyModeNet.Solid) continue;
-                    if (avoidHoles && NearHole(next, net)) continue;
+                    if (depth[next] >= 0 || Chip(next, net) != PartyModeNet.Solid) continue;
+                    // close by, its own trail is always beside it
+                    if (roomy && depth[c] >= 2 && Tight(next, net)) continue;
                     depth[next] = depth[c] + 1;
                     from[next] = c;
                     queue.Enqueue(next);
@@ -539,8 +713,6 @@ namespace CarParty.Modes
         }
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
-
-        static int SideForCells(int count) => Mathf.RoundToInt(Mathf.Sqrt(count));
 
         static float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
         {

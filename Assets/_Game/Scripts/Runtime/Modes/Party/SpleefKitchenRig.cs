@@ -6,10 +6,9 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>Giant kitchen moving parts (oven glow, heat line, drips, steam), read from replicated cells: a warning cell's deadline is when it melts. No colliders</summary>
+    /// <summary>The moving parts of a heat-line map (oven or furnace glow, heat line, drips, steam), read from replicated cells: a warning cell's deadline is when it melts. No colliders</summary>
     public sealed class SpleefKitchenRig : MonoBehaviour
     {
-        const float TileLift = 0.06f;
         // the glow runs out from the oven door at this speed, each square coming up over WaveRise seconds
         const float WaveSpeed = 240f, WaveRise = 0.3f;
         const float GlowRate = 1.6f;
@@ -18,27 +17,38 @@ namespace CarParty.Modes
         const int DropsPerCell = 7, PuffsPerCell = 2;
         static readonly Color HeatOrange = new(1f, 0.55f, 0.1f), HeatRed = new(1f, 0.2f, 0.05f);
         static readonly Color Ember = new(1f, 0.65f, 0.25f);
-        static readonly Color Chocolate = new(0.36f, 0.19f, 0.09f);
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int HeatId = Shader.PropertyToID("_Heat");
 
         SpleefMode mode;
         float cell, warning;
         int label;
         Vector3 door;
-        Renderer[] tiles;
-        Material tileLook, doorLook;
-        MaterialPropertyBlock block;
+        // middles of the glowing blocks
+        Vector3[] tiles;
+        Material doorLook;
         Light doorLight;
         ParticleSystem embers, drops, steam, haze;
         bool[] hot;
         int shown;
         float glow, emberDebt, hazeDebt, nextSplat;
         Material[] heated;
+        Color melt = new(0.36f, 0.19f, 0.09f);
+        FxKind meltKind = FxKind.Blob;
+        Color plume = new(1f, 1f, 1f, 0.35f);
+
+        /// <summary>How far each block glows (0: not), drawn by the floor itself (<see cref="SpleefFloorView"/>)</summary>
+        public float[] Heat { get; private set; }
 
         /// <summary>Seconds until the heat line melts while one is glowing, else 0</summary>
         public float HeatLeft { get; private set; }
+
+        /// <summary>Before <see cref="Build"/>: what runs off a melted cell and the colour of the smoke (else chocolate and white steam)</summary>
+        public void Melts(Color drops, FxKind kind, Color smoke)
+        {
+            melt = drops;
+            meltKind = kind;
+            plume = smoke;
+        }
 
         public void Build(SpleefMode owner, float cellSize, int heatLabel, float heatWarning, Vector3 ovenWindow, Vector2 glass, Vector3 potTop)
         {
@@ -47,10 +57,9 @@ namespace CarParty.Modes
             label = heatLabel;
             warning = heatWarning;
             door = ovenWindow;
-            block = new MaterialPropertyBlock();
 
             var pane = ArenaKit.Box(transform, "OvenGlow", door, new Vector3(glass.x, glass.y, 0.3f), HeatOrange, collider: false);
-            doorLook = ArenaKit.Glow(new Color(HeatOrange.r, HeatOrange.g, HeatOrange.b, 0.4f), 1.3f);
+            doorLook = ArenaKit.Glow(new Color(HeatOrange.r, HeatOrange.g, HeatOrange.b, 0.07f), 1f);
             Quiet(pane.GetComponent<Renderer>(), doorLook);
             doorLight = new GameObject("OvenLight").AddComponent<Light>();
             doorLight.transform.SetParent(transform, false);
@@ -60,24 +69,11 @@ namespace CarParty.Modes
             doorLight.range = LightReach + cell * owner.ArenaSide * 0.5f;
             doorLight.shadows = LightShadows.None;
 
-            tileLook = ArenaKit.Glow(new Color(HeatOrange.r, HeatOrange.g, HeatOrange.b, 0f), 1f);
-            tiles = new Renderer[owner.ArenaSide];
-            for (int i = 0; i < tiles.Length; i++)
-            {
-                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                Destroy(quad.GetComponent<Collider>());
-                quad.name = "HeatGlow";
-                quad.transform.SetParent(transform, false);
-                quad.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-                quad.transform.localScale = new Vector3(cell * 0.98f, cell * 0.98f, 1f);
-                tiles[i] = quad.GetComponent<Renderer>();
-                Quiet(tiles[i], tileLook);
-                quad.SetActive(false);
-            }
+            tiles = new Vector3[owner.ArenaSide];
 
             embers = Particles("HeatEmbers", FxKind.Spark, 300);
             if (embers) Fade(embers, (0f, 1f), (0.6f, 1f), (1f, 0f));
-            drops = Particles("MeltDrops", FxKind.Blob, 400);
+            drops = Particles("MeltDrops", meltKind, 400);
             if (drops)
             {
                 var main = drops.main;
@@ -154,7 +150,7 @@ namespace CarParty.Modes
             main.startSpeed = new ParticleSystem.MinMaxCurve(5f, 8f);
             main.startSize = new ParticleSystem.MinMaxCurve(14f, 20f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new Color(1f, 1f, 1f, 0.35f);
+            main.startColor = plume;
             var shape = system.shape;
             shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Cone;
@@ -194,10 +190,12 @@ namespace CarParty.Modes
             if (!mode) return;
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
-            int count = mode.ArenaSide * mode.ArenaSide;
+            int count = mode.CellCount;
             bool live = net && gm && gm.IsSpawned && gm.Mode == mode && net.CellCount == count
                 && (gm.State == GameState.Countdown || gm.State == GameState.Playing || gm.State == GameState.RoundEnd || gm.State == GameState.MatchEnd);
             if (hot == null || hot.Length != count) hot = new bool[count];
+            if (Heat == null || Heat.Length != count) Heat = new float[count];
+            System.Array.Clear(Heat, 0, count);
 
             int found = 0;
             float left = 0f;
@@ -213,7 +211,7 @@ namespace CarParty.Modes
                     {
                         float cellLeft = (float)(net.CellDeadline(i) - now);
                         left = Mathf.Max(left, cellLeft);
-                        if (cellLeft > 0f && found < tiles.Length) DrawTile(found++, i, cellLeft);
+                        if (cellLeft > 0f && found < tiles.Length) Light(found++, i, cellLeft);
                     }
                     else if (hot[i] && state == PartyModeNet.Gone) Melt(i);
                     hot[i] = heated;
@@ -221,7 +219,6 @@ namespace CarParty.Modes
             }
             else System.Array.Clear(hot, 0, hot.Length);
 
-            for (int k = found; k < shown; k++) tiles[k].gameObject.SetActive(false);
             if (found > 0 && shown == 0)
             {
                 SoundBank.PlayBig(SoundBank.Ding, door, 0.9f, 60f, 600f);
@@ -234,27 +231,13 @@ namespace CarParty.Modes
             DrawOven(found > 0);
         }
 
-        void DrawTile(int k, int index, float left)
+        // the glow runs out from the door
+        void Light(int k, int index, float left)
         {
-            Vector3 at = mode.CellCenter(index);
-            float since = warning - left;
+            Vector3 at = tiles[k] = mode.CellCenter(index);
             float reach = new Vector2(at.x - door.x, at.z - door.z).magnitude;
-            float lit = Mathf.Clamp01((since - reach / WaveSpeed) / WaveRise);
-            float progress = 1f - Mathf.Clamp01(left / warning);
-            // the floor's own warning sinks the square over its last two seconds: the glow rides down with it
-            float sunk = 1f - Mathf.Clamp01(left / 2f);
-            var tile = tiles[k];
-            if (!tile.gameObject.activeSelf) tile.gameObject.SetActive(true);
-            tile.transform.position = at + Vector3.up * (TileLift - 0.25f * sunk * sunk);
-
-            float flicker = 0.82f + 0.18f * Mathf.Sin(Time.time * 17f + index * 1.7f);
-            float bright = Mathf.Lerp(1.4f, 3.2f, progress);
-            Color c = Color.Lerp(HeatOrange, HeatRed, progress);
-            c = new Color(c.r * bright, c.g * bright, c.b * bright, lit * Mathf.Lerp(0.3f, 0.75f, progress) * flicker);
-            block.Clear();
-            block.SetColor(BaseColorId, c);
-            block.SetColor(ColorId, c);
-            tile.SetPropertyBlock(block);
+            float lit = Mathf.Clamp01((warning - left - reach / WaveSpeed) / WaveRise);
+            Heat[index] = lit * Mathf.Lerp(0.15f, 1f, 1f - Mathf.Clamp01(left / warning)) * (0.9f + 0.1f * Mathf.Sin(Time.time * 17f + index * 1.7f));
         }
 
         // embers and bent air off the glowing squares
@@ -272,7 +255,7 @@ namespace CarParty.Modes
                 if (!embers) continue;
                 var p = new ParticleSystem.EmitParams
                 {
-                    position = Over(tiles[Random.Range(0, found)].transform.position, 0.2f),
+                    position = Over(tiles[Random.Range(0, found)], 0.2f),
                     velocity = new Vector3(Random.Range(-1f, 1f), Random.Range(3f, 7f), Random.Range(-1f, 1f)),
                     startSize = Random.Range(0.3f, 0.6f),
                     startLifetime = Random.Range(0.6f, 1.1f),
@@ -285,7 +268,7 @@ namespace CarParty.Modes
                 if (!haze) continue;
                 var p = new ParticleSystem.EmitParams
                 {
-                    position = Over(tiles[Random.Range(0, found)].transform.position, 2.5f),
+                    position = Over(tiles[Random.Range(0, found)], 2.5f),
                     velocity = Vector3.up * 2f,
                     startSize = cell * 1.1f,
                     startLifetime = 0.9f,
@@ -311,7 +294,7 @@ namespace CarParty.Modes
                         velocity = new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(-1f, 1f), Random.Range(-1.5f, 1.5f)),
                         startSize = Random.Range(0.5f, 1.2f),
                         startLifetime = Random.Range(1.4f, 2f),
-                        startColor = Chocolate,
+                        startColor = melt,
                     };
                     drops.Emit(p, 1);
                 }
@@ -339,8 +322,8 @@ namespace CarParty.Modes
             float t = Time.time;
             float flicker = 1f + 0.08f * Mathf.Sin(t * 2.3f) + glow * 0.15f * Mathf.Sin(t * 21f);
             Color c = Color.Lerp(HeatOrange, HeatRed, glow * 0.6f);
-            c.a = Mathf.Lerp(0.4f, 0.92f, glow);
-            ArenaKit.SetGlow(doorLook, c, Mathf.Lerp(1.3f, 3.6f, glow) * flicker);
+            c.a = Mathf.Lerp(0.07f, 0.45f, glow);
+            ArenaKit.SetGlow(doorLook, c, Mathf.Lerp(1f, 3f, glow) * flicker);
             doorLight.color = c;
             doorLight.intensity = Mathf.Lerp(0.35f, 1.8f, glow) * flicker * LightReach * LightReach;
             SetHeat(glow);
@@ -357,7 +340,6 @@ namespace CarParty.Modes
         {
             // the looks are kept for the next round
             SetHeat(0f);
-            if (tileLook) Destroy(tileLook);
             if (doorLook) Destroy(doorLook);
         }
     }

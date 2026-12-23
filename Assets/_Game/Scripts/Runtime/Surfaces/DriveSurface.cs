@@ -24,6 +24,10 @@ namespace CarParty.Surfaces
         Concrete,
         /// <summary>Asphalt: the low roar of tread on aggregate that grows with speed, no seams</summary>
         Road,
+        /// <summary>Chocolate: a dull soft tread, the odd snap of a flake</summary>
+        Chocolate,
+        /// <summary>Honey over wax: a thick wet drag with slow smacks as the tread lets go</summary>
+        Honey,
     }
 
     /// <summary>A row of the debris atlas (Art/Surfaces/Debris).</summary>

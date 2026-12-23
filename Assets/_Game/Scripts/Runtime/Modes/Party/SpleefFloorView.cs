@@ -1,513 +1,745 @@
+using System.Collections.Generic;
 using CarParty.Audio;
+using CarParty.Fx;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>Local floor feedback. Collision follows replicated state; the falling slab is cosmetic only.</summary>
+    /// <summary>
+    /// The floor of small pieces. A block nobody has touched is one collider and a few triangles in a mesh shared with its neighbours; only one that is breaking gets a mesh of its
+    /// pieces. When each piece goes stands in a small picture (_SpleefChips), and the shaders do the rest (SpleefShared.hlsl, SPLEEF_FLOOR): red blink, tremble, fall.
+    /// The pattern is as big as a whole block. Collision and looks both follow <see cref="FloorField"/>.
+    /// </summary>
     public sealed class SpleefFloorView
     {
-        const float FallDuration = 1.8f;
-        static readonly int ColorId = Shader.PropertyToID("_Color");
-        static readonly int ProgressId = Shader.PropertyToID("_Progress");
-        static readonly int PulseId = Shader.PropertyToID("_Pulse");
-        static readonly int PreviewId = Shader.PropertyToID("_Preview");
-        static readonly int SeedId = Shader.PropertyToID("_Seed");
-        readonly GameObject[] cells;
-        readonly Collider[] colliders;
-        readonly Transform[] panels;
-        readonly Vector3[] positions;
-        readonly byte[] states;
-        readonly double[] fallingSince;
-        readonly Renderer[] warnings;
-        readonly Material warningMaterial;
-        readonly Material[] materials;
-        readonly Transform root;
-        readonly MaterialPropertyBlock properties = new();
+        // seconds a piece is seen falling; the last seconds before it goes in which it trembles; all three also in SpleefShared.hlsl
+        const float FallDuration = 2.2f, Alarm = 2f, Gravity = 22f;
+        const float ChunkSize = 32f;
+        const int Wide = 256;
+        // blocks a frame that get their pieces' mesh, and their holes' collision
+        const int BuildsAFrame = 5, CooksAFrame = 5;
+        // the holes in one block's collision grow in steps this far apart (s), not with every piece
+        const float CookEvery = 0.08f;
+        const string Keyword = "SPLEEF_FLOOR";
+        static readonly int ChipsId = Shader.PropertyToID("_SpleefChips"), BlocksId = Shader.PropertyToID("_SpleefBlocks"), FloorId = Shader.PropertyToID("_SpleefFloor"),
+            CutId = Shader.PropertyToID("_SpleefCut"), NowId = Shader.PropertyToID("_SpleefNow");
+
+        readonly PieceFloor pieces;
+        readonly CellFloor blocks;
+        readonly Transform root, looks, bodies;
+        readonly Vector3 centre;
+        readonly float thickness;
+        readonly int[] rings, slots;
+        readonly Color dustColour;
+        readonly ParticleSystem dust;
+        readonly Material look;
+
+        // when each piece goes (s on the floor's own clock), and how far it is: 0 lies, 1 trembles, 2 falls, 3 out of sight
+        readonly float[] due, pixels;
+        readonly byte[] phase;
+        readonly List<int> active = new();
+        readonly Texture2D picture, blockPicture;
+        // picture, turn, heat (below 0: blinks as the next ring), -
+        readonly Vector4[] tiles;
+        readonly Chunk[] chunks;
+        readonly int[] chunkOf;
+
+        // of each block: its whole collider; once broken its pieces' mesh and what is left to drive on
+        readonly MeshCollider[] whole, rest;
+        readonly Mesh[] own, left;
+        readonly int[] standing;
+        readonly float[] cookedAt;
+        readonly Mesh slab;
+        readonly HashSet<int> toBuild = new(), stale = new(), toCook = new();
+        readonly List<int> done = new();
+        readonly List<Lying> lying = new();
         double nextCrack, nextFall;
-        readonly int ringCells;
-        readonly Material[] pieceMaterials;
+        int version = -1;
+        bool repaint = true, repaintBlocks = true, broken;
+        float now;
 
-        // upperCells: cells of the square upper floor the closing rings count on; pieces: material for broken pieces
-        public SpleefFloorView(GameObject[] floor, int upperCells = -1, Material[] pieces = null)
+        sealed class Chunk
         {
-            cells = floor;
-            ringCells = upperCells >= 0 ? upperCells : floor.Length;
-            pieceMaterials = pieces;
-            colliders = new Collider[floor.Length];
-            panels = new Transform[floor.Length];
-            positions = new Vector3[floor.Length];
-            states = new byte[floor.Length];
-            fallingSince = new double[floor.Length];
-            warnings = new Renderer[floor.Length];
-            materials = new Material[floor.Length];
-            root = floor.Length > 0 ? floor[0].transform.parent : null;
-            var shader = Resources.Load<Shader>("Shaders/SpleefWarning");
-            if (shader) warningMaterial = new Material(shader) { name = "Spleef warning overlay", hideFlags = HideFlags.DontSave };
-            for (int i = 0; i < floor.Length; i++)
-            {
-                colliders[i] = floor[i].GetComponent<Collider>();
-                positions[i] = floor[i].transform.position;
-                fallingSince[i] = double.NegativeInfinity;
-                // art only: warning motion must never shake a collider
-                var panel = new GameObject($"CellVisual_{i}").transform;
-                panel.SetParent(floor[i].transform.parent, false);
-                panel.position = positions[i];
-                while (floor[i].transform.childCount > 0)
-                    floor[i].transform.GetChild(0).SetParent(panel, true);
-                var original = floor[i].GetComponent<Renderer>();
-                if (original && original.enabled)
-                {
-                    var surface = new GameObject("PanelSurface");
-                    surface.transform.SetParent(panel, false);
-                    surface.transform.localScale = floor[i].transform.lossyScale;
-                    surface.AddComponent<MeshFilter>().sharedMesh = floor[i].GetComponent<MeshFilter>().sharedMesh;
-                    surface.AddComponent<MeshRenderer>().sharedMaterials = original.sharedMaterials;
-                    original.enabled = false;
-                }
-                panels[i] = panel;
-                var look = panel.GetComponentInChildren<Renderer>();
-                // a modelled cell's renderer wears the palette sheet: its pieces take the cell's own colour instead
-                var own = pieceMaterials != null && i < pieceMaterials.Length ? pieceMaterials[i] : null;
-                materials[i] = own ? own : look ? look.sharedMaterial : null;
-            }
+            public Mesh mesh;
+            public readonly List<int> blocks = new();
+            public bool stale = true;
         }
 
-        public void Draw(PartyModeNet net, bool active, bool playing, Vector3 listener, int previewRing = -1)
+        sealed class Lying
         {
-            double now = active ? net.ServerNow : Time.timeAsDouble;
-            int side = Mathf.RoundToInt(Mathf.Sqrt(ringCells));
-            for (int i = 0; i < cells.Length; i++)
-            {
-                int x = i % side, z = i / side;
-                bool preview = previewRing >= 0 && i < ringCells && Mathf.Min(Mathf.Min(x, z), Mathf.Min(side - 1 - x, side - 1 - z)) == previewRing;
-                byte replicated = active ? net.Cell(i) : (byte)PartyModeNet.Solid;
-                byte state = (byte)PartyModeNet.StateOf(replicated);
-                bool changed = states[i] != state;
-                var cell = cells[i];
-                var panel = panels[i];
-                if (state == PartyModeNet.Gone)
-                {
-                    if (colliders[i].enabled) colliders[i].enabled = false;
-                    if (changed)
-                    {
-                        fallingSince[i] = playing && states[i] == PartyModeNet.Warning
-                            ? System.Math.Min(now, net.CellDeadline(i)) : double.NegativeInfinity;
-                        if (warnings[i]) warnings[i].gameObject.SetActive(false);
-                        if (playing && now >= nextFall && Near(i, listener))
-                        {
-                            SoundBank.PlayAt(SoundBank.Crunch, positions[i], 0.35f);
-                            nextFall = now + 0.12;
-                        }
-                    }
-                    float age = (float)(now - fallingSince[i]);
-                    if (cell.activeSelf) cell.SetActive(false);
-                    if (panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
-                    if (changed && age < FallDuration) Shatter(i);
-                    if (falls.TryGetValue(i, out var fall))
-                    {
-                        if (age >= FallDuration) Release(i);
-                        else fall.Draw(Mathf.Max(0f, age));
-                    }
-                }
-                else
-                {
-                    if (falls.ContainsKey(i)) Release(i);
-                    if (changed || !panel.gameObject.activeSelf)
-                        panel.SetPositionAndRotation(positions[i], Quaternion.identity);
-                    if (!panel.gameObject.activeSelf) panel.gameObject.SetActive(true);
-                    if (!cell.activeSelf) cell.SetActive(true);
-                    if (!colliders[i].enabled) colliders[i].enabled = true;
-                    if (state == PartyModeNet.Warning || preview)
-                    {
-                        EnsureWarning(i);
-                        double left = state == PartyModeNet.Warning ? net.CellDeadline(i) - now : 3;
-                        float progress = 1f - Mathf.Clamp01((float)left / 2f);
-                        if (state == PartyModeNet.Warning)
-                        {
-                            float phase = (float)(now % 1000) * 29f + i * 2.4f;
-                            float strength = Mathf.Lerp(0.025f, 0.09f, progress * progress);
-                            panel.position = positions[i] + new Vector3(Mathf.Sin(phase) * strength,
-                                -0.25f * progress * progress + Mathf.Sin(phase * 1.3f) * strength * 0.4f,
-                                Mathf.Cos(phase * 0.83f) * strength);
-                            panel.rotation = Quaternion.Euler(Mathf.Sin(phase * 0.7f) * (0.3f + progress), 0f,
-                                Mathf.Cos(phase * 0.9f) * (0.3f + progress));
-                        }
-                        float pulse = 0.5f + 0.5f * Mathf.Sin((float)(now * (left < 1 ? 12 : 5)) + i * 0.7f);
-                        if (warnings[i])
-                        {
-                            warnings[i].gameObject.SetActive(true);
-                            properties.Clear();
-                            properties.SetColor(ColorId, Color.Lerp(new Color(1f, 0.65f, 0.08f), new Color(1f, 0.16f, 0.05f), progress));
-                            properties.SetFloat(ProgressId, progress);
-                            properties.SetFloat(PreviewId, state == PartyModeNet.Solid ? 1f : 0f);
-                            properties.SetFloat(PulseId, pulse);
-                            properties.SetFloat(SeedId, i);
-                            warnings[i].SetPropertyBlock(properties);
-                        }
-                        if (changed && state == PartyModeNet.Warning && playing && now >= nextCrack && Near(i, listener))
-                        {
-                            SoundBank.PlayAt(SoundBank.Clank, positions[i], 0.22f);
-                            nextCrack = now + 0.18;
-                        }
-                    }
-                    else if (warnings[i]) warnings[i].gameObject.SetActive(false);
-                }
-                states[i] = state;
-            }
+            public Transform thing;
+            public int[] on;
+            public Vector3 at;
+            public Quaternion turn;
         }
 
-        bool Near(int cell, Vector3 listener) => (positions[cell] - listener).sqrMagnitude < 32f * 32f;
-
-        // ---- the break: the cell comes apart along the cracks its warning drew (SpleefWarning.shader, same numbers) ----
-
-        const int Cracks = 5, Chips = 5;
-        // the warning overlay covers this share of the cell; the shader's crack coordinates are on it
-        const float OverlayShare = 0.9f;
-        // gap cut round every plate, metres
-        const float Seam = 0.07f;
-
-        // a piece: a plate tips on its hinge (an outer one on the cell's edge, so its inner side drops first), then falls
-        struct Piece
+        /// <summary>A piece's vertex; the shaders read the numbers (SpleefAttributes)</summary>
+        struct Corner
         {
-            public Vector3 centre, hinge, hingeAxis, velocity, spin;
-            public float tilt, delay, tipTime;
+            public Vector3 at, normal;
+            // number, -, 0 top 1 side 2 under, light
+            public Vector4 chip;
+            public Vector2 middle;
         }
 
-        sealed class Fall
+        static readonly VertexAttributeDescriptor[] Layout =
         {
-            const float Gravity = 24f;
-            public Vector3 origin;
-            public Piece[] pieces;
-            public Shard[] views;
+            new(VertexAttribute.Position), new(VertexAttribute.Normal), new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+            new(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2),
+        };
 
-            public void Draw(float age)
+        // one block's pieces from its middle, and where each one's vertices start
+        readonly Corner[] mould, cast;
+        readonly int[] first;
+
+        /// <param name="ringOf">Each block's closing ring from the edge in</param>
+        /// <param name="material">The floor's look; its shader must know SPLEEF_FLOOR</param>
+        /// <param name="pictures">For every block of the grid (across x across): which picture it wears and how it lies (radians)</param>
+        public SpleefFloorView(Transform parent, PieceFloor floor, Vector3 middle, float thick, int[] ringOf, Material material, Vector2[] pictures, Color dustTint)
+        {
+            pieces = floor;
+            blocks = floor.Blocks;
+            centre = middle;
+            thickness = thick;
+            rings = ringOf;
+            dustColour = dustTint;
+            root = parent;
+            int n = floor.Count, b = blocks.Count, across = blocks.Across;
+            due = new float[n];
+            phase = new byte[n];
+            System.Array.Fill(due, FloorField.Never);
+            int high = (n + Wide - 1) / Wide;
+            pixels = new float[Wide * high];
+            System.Array.Fill(pixels, FloorField.Never);
+            picture = Data(Wide, high, TextureFormat.RFloat);
+            blockPicture = Data(across, across, TextureFormat.RGBAFloat);
+            tiles = new Vector4[across * across];
+            for (int i = 0; i < tiles.Length; i++) tiles[i] = pictures[i];
+            slots = new int[b];
+            for (int i = 0; i < b; i++)
             {
-                for (int k = 0; k < pieces.Length; k++)
-                {
-                    ref var p = ref pieces[k];
-                    var view = views[k];
-                    if (view == null || !view.transform) continue;
-                    float tip = p.tipTime > 0f ? Mathf.Clamp01(age / p.tipTime) : 1f;
-                    tip = tip * tip * (3f - 2f * tip);
-                    var tilt = Quaternion.AngleAxis(p.tilt * tip, p.hingeAxis);
-                    Vector3 at = origin + p.hinge + tilt * (p.centre - p.hinge);
-                    float t = Mathf.Max(0f, age - p.delay);
-                    at += p.velocity * t + 0.5f * Gravity * t * t * Vector3.down;
-                    view.transform.SetPositionAndRotation(at, Quaternion.Euler(p.spin * t) * tilt);
-                }
+                var (x, z) = blocks.Spot(i);
+                slots[i] = z * across + x;
             }
+            look = material;
+            if (look) look.EnableKeyword(Keyword);
+
+            whole = new MeshCollider[b];
+            rest = new MeshCollider[b];
+            own = new Mesh[b];
+            left = new Mesh[b];
+            standing = new int[b];
+            cookedAt = new float[b];
+            System.Array.Fill(standing, floor.Per);
+            slab = Slab(floor.BlockOutline, thick, 1f + ArenaKit.SeamLap / blocks.Pitch);
+            bodies = Child("Blocks", Vector3.zero);
+            for (int i = 0; i < b; i++)
+            {
+                var go = new GameObject("Block");
+                go.transform.SetParent(bodies, false);
+                go.transform.position = centre + blocks.Middle(i);
+                var body = go.AddComponent<MeshCollider>();
+                body.convex = true;
+                body.sharedMesh = slab;
+                whole[i] = body;
+            }
+
+            (mould, first) = Mould();
+            cast = new Corner[mould.Length];
+            looks = Child("FloorLook", centre);
+            chunkOf = new int[b];
+            chunks = Chunks();
+            dust = MakeDust();
+            Publish();
         }
 
-        sealed class Shard
+        Transform Child(string name, Vector3 at)
         {
-            public Transform transform;
-            public MeshFilter filter;
-            public MeshRenderer renderer;
-            public Mesh own;
+            var t = new GameObject(name).transform;
+            t.SetParent(root, false);
+            t.position = at;
+            return t;
         }
 
-        readonly System.Collections.Generic.Dictionary<int, Fall> falls = new();
-        readonly System.Collections.Generic.Stack<Shard> pool = new();
-        static Mesh chipMesh;
-
-        // the shader's hash (SpleefWarning.shader Hash), in floats: frac arithmetic only, so it matches the GPU
-        static float HashOf(float n)
+        static Texture2D Data(int wide, int high, TextureFormat format) => new(wide, high, format, false, true)
         {
-            n *= 0.1031f;
-            n -= Mathf.Floor(n);
-            n *= n + 33.33f;
-            n *= n + n;
-            return n - Mathf.Floor(n);
-        }
+            filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave,
+        };
 
-        // the crack network on the cell, in cell fractions (-0.5..0.5 both ways): impact point, each crack's first, middle and outer point
-        static void Network(int seed, out Vector2 impact, Vector2[] first, Vector2[] middle, Vector2[] outer)
+        // ---- building ----
+
+        // a hair over the neighbour's: a wheel's ray right on a shared side can miss both. Its top at 0
+        static Mesh Slab(Vector2[] ring, float thick, float grow)
         {
-            float s = seed * 7.31f;
-            Vector2 c = new Vector2(0.38f, 0.38f) + new Vector2(HashOf(s), HashOf(s + 1.7f)) * 0.24f;
-            float turn = HashOf(s + 3.1f) * 6.2832f;
-            static Vector2 Cell(Vector2 uv) => (uv - new Vector2(0.5f, 0.5f)) * OverlayShare;
-            impact = Cell(c);
-            for (int i = 0; i < Cracks; i++)
+            int n = ring.Length;
+            var at = new Vector3[n * 2];
+            for (int k = 0; k < n; k++)
             {
-                float angle = turn + i * 6.2832f / Cracks + (HashOf(s + i * 5.3f) - 0.5f) * 0.8f;
-                var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                var side = new Vector2(-dir.y, dir.x);
-                first[i] = Cell(c + dir * 0.2f + side * (HashOf(s + i * 9.1f) - 0.5f) * 0.12f);
-                middle[i] = Cell(c + dir * 0.42f + side * (HashOf(s + i * 11.7f) - 0.5f) * 0.16f);
-                var far = Cell(c + dir * 0.75f + side * (HashOf(s + i * 13.9f) - 0.5f) * 0.2f);
-                outer[i] = ToEdge(middle[i], far - middle[i]);
+                at[k] = new Vector3(ring[k].x * grow, 0f, ring[k].y * grow);
+                at[k + n] = at[k] + Vector3.down * thick;
             }
-        }
-
-        // from a point inside the square along a way, to where it leaves the square
-        static Vector2 ToEdge(Vector2 from, Vector2 way)
-        {
-            from = new Vector2(Mathf.Clamp(from.x, -0.49f, 0.49f), Mathf.Clamp(from.y, -0.49f, 0.49f));
-            if (way.sqrMagnitude < 1e-6f) way = from.sqrMagnitude > 1e-6f ? from : Vector2.right;
-            float t = float.MaxValue;
-            if (way.x > 1e-5f) t = Mathf.Min(t, (0.5f - from.x) / way.x);
-            if (way.x < -1e-5f) t = Mathf.Min(t, (-0.5f - from.x) / way.x);
-            if (way.y > 1e-5f) t = Mathf.Min(t, (0.5f - from.y) / way.y);
-            if (way.y < -1e-5f) t = Mathf.Min(t, (-0.5f - from.y) / way.y);
-            return from + way * t;
-        }
-
-        static float AngleAround(Vector2 centre, Vector2 p) => Mathf.Atan2(p.y - centre.y, p.x - centre.x);
-
-        static readonly Vector2[] Corners = { new(0.5f, 0.5f), new(-0.5f, 0.5f), new(-0.5f, -0.5f), new(0.5f, -0.5f) };
-
-        void Shatter(int index)
-        {
-            if (falls.ContainsKey(index)) Release(index);
-            var random = new System.Random(index * 7919 + 17);
-            float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
-            Vector3 size = cells[index].transform.lossyScale;
-            float top = size.y * 0.5f;
-
-            var first = new Vector2[Cracks];
-            var middle = new Vector2[Cracks];
-            var outer = new Vector2[Cracks];
-            Network(index, out var impact, first, middle, outer);
-
-            var plates = new System.Collections.Generic.List<System.Collections.Generic.List<Vector2>>();
-            plates.Add(new System.Collections.Generic.List<Vector2>(first));
-            for (int k = 0; k < Cracks; k++)
+            var tris = new List<int>();
+            for (int k = 1; k < n - 1; k++)
             {
-                int n = (k + 1) % Cracks;
-                var poly = new System.Collections.Generic.List<Vector2> { first[k], middle[k], outer[k] };
-                // the square's corners between the two cracks, going round the impact point
-                float from = AngleAround(impact, outer[k]);
-                float span = Mathf.Repeat(AngleAround(impact, outer[n]) - from, 6.2832f);
-                var between = new System.Collections.Generic.List<(float, Vector2)>();
-                foreach (var corner in Corners)
-                {
-                    float a = Mathf.Repeat(AngleAround(impact, corner) - from, 6.2832f);
-                    if (a > 0f && a < span) between.Add((a, corner));
-                }
-                between.Sort((x, y) => x.Item1.CompareTo(y.Item1));
-                foreach (var (_, corner) in between) poly.Add(corner);
-                poly.Add(outer[n]);
-                poly.Add(middle[n]);
-                poly.Add(first[n]);
-                plates.Add(poly);
+                tris.AddRange(new[] { 0, k + 1, k });
+                tris.AddRange(new[] { n, n + k, n + k + 1 });
             }
-
-            var pieces = new Piece[plates.Count + Chips];
-            var fall = new Fall { origin = panels[index].position, pieces = pieces, views = new Shard[pieces.Length] };
-            for (int k = 0; k < plates.Count; k++)
+            for (int k = 0; k < n; k++)
             {
-                var shard = Take(own: true);
-                Vector2 centre2 = BuildPlate(shard.own, plates[k], size);
-                var centre = new Vector3(centre2.x * size.x, 0f, centre2.y * size.z);
-                var piece = new Piece { centre = centre };
-                if (k == 0)
-                {
-                    // the struck middle goes first, nearly flat
-                    piece.hinge = centre;
-                    piece.hingeAxis = Vector3.Cross(Vector3.up, new Vector3(R(-1f, 1f), 0f, R(-1f, 1f)).normalized + Vector3.forward * 0.01f).normalized;
-                    piece.tilt = R(6f, 14f);
-                    piece.tipTime = 0.12f;
-                    piece.delay = 0.05f;
-                    piece.velocity = Vector3.down * R(0.5f, 1.2f);
-                    piece.spin = new Vector3(R(-25f, 25f), R(-15f, 15f), R(-25f, 25f));
-                }
-                else
-                {
-                    // an outer plate hangs on the cell's edge for a moment, its inner side dropping, then lets go
-                    var away = new Vector3(centre2.x - impact.x, 0f, centre2.y - impact.y);
-                    away = away.sqrMagnitude > 1e-5f ? away.normalized : Vector3.forward;
-                    var edge2 = (outer[k - 1] + outer[k % Cracks]) * 0.5f;
-                    piece.hinge = new Vector3(edge2.x * size.x, top, edge2.y * size.z);
-                    piece.hingeAxis = Vector3.Cross(away, Vector3.up).normalized;
-                    piece.tilt = R(28f, 46f);
-                    piece.tipTime = R(0.3f, 0.42f);
-                    piece.delay = piece.tipTime * R(0.75f, 0.95f) + (k - 1) * 0.035f;
-                    piece.velocity = away * R(0.2f, 0.7f) + Vector3.down * R(0.3f, 0.8f);
-                    piece.spin = new Vector3(R(-45f, 45f), R(-20f, 20f), R(-45f, 45f));
-                }
-                pieces[k] = piece;
-                Dress(shard, index, shadows: true);
-                fall.views[k] = shard;
+                int m = (k + 1) % n;
+                tris.AddRange(new[] { k, m, m + n, k, m + n, k + n });
             }
-            for (int k = plates.Count; k < pieces.Length; k++)
-            {
-                // small chips knocked off along the cracks
-                int crack = random.Next(Cracks);
-                var at2 = Vector2.Lerp(first[crack], middle[crack], R(0f, 1f));
-                var dir = new Vector3(at2.x - impact.x, 0f, at2.y - impact.y);
-                dir = dir.sqrMagnitude > 1e-5f ? dir.normalized : Vector3.forward;
-                var shard = Take(own: false);
-                if (!chipMesh) chipMesh = BuildChip();
-                shard.filter.sharedMesh = chipMesh;
-                float s = R(0.28f, 0.5f);
-                shard.transform.localScale = new Vector3(s, s * R(0.6f, 0.9f), s * R(0.8f, 1.1f));
-                pieces[k] = new Piece
-                {
-                    centre = new Vector3(at2.x * size.x, top - 0.1f, at2.y * size.z),
-                    hinge = Vector3.zero,
-                    hingeAxis = Vector3.up,
-                    velocity = dir * R(0.8f, 2f) + Vector3.up * R(1.2f, 2.6f),
-                    spin = new Vector3(R(-160f, 160f), R(-90f, 90f), R(-160f, 160f)),
-                    delay = R(0f, 0.08f),
-                };
-                Dress(shard, index, shadows: false);
-                fall.views[k] = shard;
-            }
-            fall.Draw(0f);
-            falls[index] = fall;
-        }
-
-        void Dress(Shard shard, int index, bool shadows)
-        {
-            if (materials[index]) shard.renderer.sharedMaterial = materials[index];
-            shard.renderer.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
-        }
-
-        // a flat-shaded slab of the plate's outline (cell fractions), the cell's thickness, a seam cut round it; mesh about its
-        // own middle, which it returns (cell fractions)
-        static Vector2 BuildPlate(Mesh mesh, System.Collections.Generic.List<Vector2> outline, Vector3 size)
-        {
-            var c = Vector2.zero;
-            foreach (var p in outline) c += p;
-            c /= outline.Count;
-            int n = outline.Count;
-            var ring = new Vector3[n];
-            for (int i = 0; i < n; i++)
-            {
-                var p = new Vector3((outline[i].x - c.x) * size.x, 0f, (outline[i].y - c.y) * size.z);
-                float r = p.magnitude;
-                if (r > Seam) p *= (r - Seam * 0.5f) / r;
-                ring[i] = p;
-            }
-            float h = size.y * 0.5f;
-            var verts = new System.Collections.Generic.List<Vector3>();
-            var normals = new System.Collections.Generic.List<Vector3>();
-            var tris = new System.Collections.Generic.List<int>();
-            void Tri(Vector3 a, Vector3 b, Vector3 d, Vector3 normal)
-            {
-                if (Vector3.Dot(Vector3.Cross(b - a, d - a), normal) < 0f) (b, d) = (d, b);
-                int o = verts.Count;
-                verts.Add(a); verts.Add(b); verts.Add(d);
-                normals.Add(normal); normals.Add(normal); normals.Add(normal);
-                tris.Add(o); tris.Add(o + 1); tris.Add(o + 2);
-            }
-            Vector3 up = Vector3.up * h;
-            for (int i = 0; i < n; i++)
-            {
-                Vector3 a = ring[i], b = ring[(i + 1) % n];
-                Tri(up, a + up, b + up, Vector3.up);
-                Tri(-up, a - up, b - up, Vector3.down);
-                var side = Vector3.Cross(b - a, Vector3.up).normalized;
-                if (Vector3.Dot(side, (a + b) * 0.5f) < 0f) side = -side;
-                Tri(a + up, b + up, b - up, side);
-                Tri(a + up, b - up, a - up, side);
-            }
-            mesh.Clear();
-            mesh.SetVertices(verts);
-            mesh.SetNormals(normals);
+            var mesh = new Mesh { name = "BlockSlab", hideFlags = HideFlags.DontSave, vertices = at };
             mesh.SetTriangles(tris, 0);
-            mesh.RecalculateBounds();
-            return c;
-        }
-
-        // a small rough chunk: a squashed, uneven octahedron, flat faces
-        static Mesh BuildChip()
-        {
-            var p = new[]
-            {
-                new Vector3(0.5f, 0.05f, 0.1f), new Vector3(-0.45f, -0.05f, -0.05f), new Vector3(0.05f, 0.5f, 0.05f),
-                new Vector3(-0.1f, -0.45f, 0.1f), new Vector3(0.1f, 0f, 0.5f), new Vector3(0f, 0.1f, -0.45f),
-            };
-            int[][] faces = { new[] { 0, 2, 4 }, new[] { 4, 2, 1 }, new[] { 1, 2, 5 }, new[] { 5, 2, 0 }, new[] { 0, 4, 3 }, new[] { 4, 1, 3 }, new[] { 1, 5, 3 }, new[] { 5, 0, 3 } };
-            var verts = new System.Collections.Generic.List<Vector3>();
-            var normals = new System.Collections.Generic.List<Vector3>();
-            var tris = new System.Collections.Generic.List<int>();
-            foreach (var f in faces)
-            {
-                Vector3 a = p[f[0]], b = p[f[1]], c = p[f[2]];
-                var normal = Vector3.Cross(b - a, c - a).normalized;
-                if (Vector3.Dot(normal, a + b + c) < 0f)
-                {
-                    (b, c) = (c, b);
-                    normal = -normal;
-                }
-                int o = verts.Count;
-                verts.Add(a); verts.Add(b); verts.Add(c);
-                normals.Add(normal); normals.Add(normal); normals.Add(normal);
-                tris.Add(o); tris.Add(o + 1); tris.Add(o + 2);
-            }
-            var mesh = new Mesh { name = "SpleefChip", hideFlags = HideFlags.DontSave };
-            mesh.SetVertices(verts);
-            mesh.SetNormals(normals);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateBounds();
             return mesh;
         }
 
-        Shard Take(bool own)
+        // a ring's corners: its top going round, four to each side, its underside
+        void Cast(List<Corner> into, Vector2[] ring, Vector2 middle, int chip)
         {
-            Shard shard = null;
-            while (pool.Count > 0 && shard == null)
+            void Add(Vector3 p, Vector3 normal, float part, float light) =>
+                into.Add(new Corner { at = p, normal = normal, chip = new Vector4(chip, 0f, part, light), middle = middle });
+            foreach (var p in ring) Add(new Vector3(p.x, 0f, p.y), Vector3.up, 0f, 1f);
+            for (int k = 0; k < ring.Length; k++)
             {
-                var pooled = pool.Pop();
-                if (pooled.transform) shard = pooled;
+                Vector2 a = ring[k], b = ring[(k + 1) % ring.Length];
+                var away = new Vector3(b.y - a.y, 0f, a.x - b.x).normalized;
+                foreach (var p in new[] { a, b })
+                {
+                    Add(new Vector3(p.x, 0f, p.y), away, 1f, 1f);
+                    Add(new Vector3(p.x, -thickness, p.y), away, 1f, 0.45f);
+                }
             }
-            if (shard == null)
-            {
-                var go = new GameObject("CellShard");
-                go.transform.SetParent(root, false);
-                shard = new Shard { transform = go.transform, filter = go.AddComponent<MeshFilter>(), renderer = go.AddComponent<MeshRenderer>() };
-            }
-            shard.transform.gameObject.SetActive(true);
-            shard.transform.localScale = Vector3.one;
-            if (own)
-            {
-                if (!shard.own) shard.own = new Mesh { name = "SpleefPlate", hideFlags = HideFlags.DontSave };
-                shard.filter.sharedMesh = shard.own;
-            }
-            return shard;
+            foreach (var p in ring) Add(new Vector3(p.x, -thickness, p.y), Vector3.down, 2f, 0.4f);
         }
 
-        void Release(int index)
+        (Corner[], int[]) Mould()
         {
-            if (!falls.Remove(index, out var fall)) return;
-            foreach (var shard in fall.views)
+            var all = new List<Corner>();
+            var starts = new int[pieces.Per];
+            for (int k = 0; k < pieces.Per; k++)
             {
-                if (shard == null || !shard.transform) continue;
-                shard.transform.gameObject.SetActive(false);
-                pool.Push(shard);
+                starts[k] = all.Count;
+                Cast(all, pieces.Outline(k), pieces.Own(k), k);
+            }
+            return (all.ToArray(), starts);
+        }
+
+        Chunk[] Chunks()
+        {
+            var found = new Dictionary<Vector2Int, int>();
+            var list = new List<Chunk>();
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                Vector3 m = blocks.Middle(i);
+                var at = new Vector2Int(Mathf.FloorToInt(m.x / ChunkSize + 0.5f), Mathf.FloorToInt(m.z / ChunkSize + 0.5f));
+                if (!found.TryGetValue(at, out int c))
+                {
+                    found[at] = c = list.Count;
+                    list.Add(new Chunk());
+                }
+                list[c].blocks.Add(i);
+                chunkOf[i] = c;
+            }
+            var corners = new List<Corner>();
+            foreach (var chunk in list)
+            {
+                corners.Clear();
+                foreach (int i in chunk.blocks)
+                {
+                    int from = corners.Count;
+                    Vector3 m = blocks.Middle(i);
+                    Cast(corners, pieces.BlockOutline, Vector2.zero, -1 - i);
+                    for (int k = from; k < corners.Count; k++) corners[k] = Moved(corners[k], m, corners[k].chip.x);
+                }
+                chunk.mesh = Draws("FloorChunk", corners.ToArray());
+                Index(chunk);
+            }
+            return list.ToArray();
+        }
+
+        static Corner Moved(Corner c, Vector3 by, float chip)
+        {
+            c.at += by;
+            c.middle += new Vector2(by.x, by.z);
+            c.chip.x = chip;
+            return c;
+        }
+
+        Mesh Draws(string name, Corner[] corners)
+        {
+            var mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave };
+            mesh.MarkDynamic();
+            mesh.SetVertexBufferParams(corners.Length, Layout);
+            mesh.SetVertexBufferData(corners, 0, 0, corners.Length);
+            // what falls is still seen
+            var box = new Bounds(corners[0].at, Vector3.zero);
+            foreach (var c in corners) box.Encapsulate(c.at);
+            box.Encapsulate(box.min + Vector3.down * 45f);
+            box.Expand(1f);
+            mesh.bounds = box;
+            var go = new GameObject(name);
+            go.transform.SetParent(looks, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = look;
+            return mesh;
+        }
+
+        static readonly List<int> index = new();
+
+        static void Triangle(int a, int b, int c)
+        {
+            index.Add(a);
+            index.Add(b);
+            index.Add(c);
+        }
+
+        static void Side(int v)
+        {
+            Triangle(v, v + 2, v + 1);
+            Triangle(v + 2, v + 3, v + 1);
+        }
+
+        // whole blocks only: a broken one has a mesh of its own
+        void Index(Chunk chunk)
+        {
+            chunk.stale = false;
+            index.Clear();
+            int n = pieces.BlockOutline.Length, each = n * 6;
+            for (int b = 0; b < chunk.blocks.Count; b++)
+            {
+                if (own[chunk.blocks[b]] || standing[chunk.blocks[b]] == 0) continue;
+                int v = b * each, under = v + n * 5;
+                for (int k = 1; k < n - 1; k++)
+                {
+                    Triangle(v, v + k + 1, v + k);
+                    Triangle(under, under + k, under + k + 1);
+                }
+                for (int k = 0; k < n; k++) Side(v + n + k * 4);
+            }
+            chunk.mesh.SetTriangles(index, 0, false);
+        }
+
+        // a broken block: what trembles or falls whole, what stands only its top and the sides next to those
+        void Index(int block)
+        {
+            index.Clear();
+            for (int k = 0; k < pieces.Per; k++)
+            {
+                int i = block * pieces.Per + k, n = pieces.Outline(k).Length, v = first[k], under = v + n * 5;
+                if (phase[i] == 3) continue;
+                bool stirs = phase[i] != 0, shown = stirs;
+                for (int e = 1; e < n - 1; e++) Triangle(v, v + 1 + e, v + e);
+                for (int e = 0; e < n; e++)
+                {
+                    int next = stirs ? -1 : pieces.Past(i, e);
+                    if (!stirs && next >= 0 && phase[next] == 0) continue;
+                    Side(v + n + e * 4);
+                    shown = true;
+                }
+                if (!shown) continue;
+                for (int e = 1; e < n - 1; e++) Triangle(under, under + e, under + e + 1);
+            }
+            own[block].SetTriangles(index, 0, false);
+        }
+
+        void Build(int block)
+        {
+            Vector3 m = blocks.Middle(block);
+            int from = block * pieces.Per;
+            for (int k = 0; k < mould.Length; k++) cast[k] = Moved(mould[k], m, mould[k].chip.x + from);
+            own[block] = Draws("BrokenBlock", cast);
+            chunks[chunkOf[block]].stale = true;
+        }
+
+        /// <summary>Something that lies on the floor: it trembles and falls with the first piece under it that goes</summary>
+        public void Lay(Transform thing)
+        {
+            var on = new List<int>();
+            var renderers = thing.GetComponentsInChildren<Renderer>();
+            Vector3 at = thing.position;
+            if (renderers.Length > 0)
+            {
+                var box = renderers[0].bounds;
+                foreach (var r in renderers) box.Encapsulate(r.bounds);
+                at = box.center;
+                // pieces it covers with more than its rim
+                float x = box.extents.x * 0.85f, z = box.extents.z * 0.85f;
+                int a = Mathf.CeilToInt(x / (pieces.Pitch * 0.8f)), b = Mathf.CeilToInt(z / (pieces.Pitch * 0.8f));
+                for (int i = -a; i <= a; i++)
+                    for (int k = -b; k <= b; k++)
+                    {
+                        int under = pieces.At(at + new Vector3(a > 0 ? x * i / a : 0f, 0f, b > 0 ? z * k / b : 0f) - centre);
+                        if (under >= 0 && !on.Contains(under)) on.Add(under);
+                    }
+            }
+            if (on.Count == 0 && pieces.At(at - centre) is var one and >= 0) on.Add(one);
+            if (on.Count > 0) lying.Add(new Lying { thing = thing, on = on.ToArray(), at = thing.position, turn = thing.rotation });
+        }
+
+        // ---- every frame ----
+
+        /// <param name="heat">How far each block glows by the map's own heat (0: not), its pieces glow instead of blinking; null: none</param>
+        public void Draw(PartyModeNet net, bool live, bool playing, Vector3 listener, int previewRing = -1, float[] heat = null)
+        {
+            if (!live || !net.Floor.Ready)
+            {
+                if (broken) Mend();
+                return;
+            }
+            var field = net.Floor;
+            now = (float)(net.ServerNow - field.Start);
+            if (field.Version != version)
+            {
+                if (broken) Mend();
+                version = field.Version;
+                field.Changed.Clear();
+                for (int i = 0; i < due.Length; i++)
+                    if (!field.Solid(i)) Goes(i, field.Due(i));
+            }
+            foreach (int i in field.Changed)
+            {
+                Goes(i, field.Due(i));
+                if (!playing || now < nextCrack || due[i] < now || due[i] >= FloorField.Never || !Near(i, listener)) continue;
+                SoundBank.PlayAt(SoundBank.Clank, centre + pieces.Middle(i), 0.2f);
+                nextCrack = now + 0.18;
+            }
+            field.Changed.Clear();
+            Advance(playing, listener);
+            float blink = -(0.1f + 0.4f * Blink(now * 1.1f));
+            for (int b = 0; b < rings.Length; b++)
+            {
+                float z = heat != null && heat[b] > 0f ? heat[b] : previewRing >= 0 && rings[b] == previewRing ? blink : 0f;
+                if (tiles[slots[b]].z == z) continue;
+                tiles[slots[b]].z = z;
+                repaintBlocks = true;
+            }
+            Finish(false);
+        }
+
+        void Goes(int i, float at)
+        {
+            if (due[i] == at) return;
+            due[i] = pixels[i] = at;
+            repaint = broken = true;
+            int block = i / pieces.Per;
+            bool stands = at >= FloorField.Never;
+            if (!stands && phase[i] >= 2) return;
+            if (stands && phase[i] >= 2)
+            {
+                standing[block]++;
+                toCook.Add(block);
+            }
+            if (!stands && phase[i] == 0) active.Add(i);
+            phase[i] = (byte)(stands ? 0 : 1);
+            if (stands) active.Remove(i);
+            toBuild.Add(block);
+            Stir(i);
+        }
+
+        // it is drawn otherwise from now on, and so are those round it
+        void Stir(int i)
+        {
+            stale.Add(i / pieces.Per);
+            int n = pieces.Outline(i).Length;
+            for (int e = 0; e < n; e++)
+                if (pieces.Past(i, e) is var next and >= 0) stale.Add(next / pieces.Per);
+        }
+
+        void Advance(bool effects, Vector3 listener)
+        {
+            int kept = 0;
+            for (int a = 0; a < active.Count; a++)
+            {
+                int i = active[a];
+                float age = now - due[i];
+                if (age >= 0f && phase[i] == 1)
+                {
+                    phase[i] = 2;
+                    int block = i / pieces.Per;
+                    standing[block]--;
+                    toCook.Add(block);
+                    if (effects && age < 0.5f)
+                    {
+                        if (now >= nextFall && Near(i, listener))
+                        {
+                            SoundBank.PlayAt(SoundBank.Crunch, centre + pieces.Middle(i), 0.35f);
+                            nextFall = now + 0.12;
+                        }
+                        // one for every few of them, as many go at once
+                        if (i % 3 == 0) Puff(i, listener);
+                    }
+                }
+                if (age >= FallDuration)
+                {
+                    phase[i] = 3;
+                    stale.Add(i / pieces.Per);
+                    continue;
+                }
+                active[kept++] = i;
+            }
+            active.RemoveRange(kept, active.Count - kept);
+        }
+
+        void Finish(bool all)
+        {
+            int left_ = all ? int.MaxValue : BuildsAFrame;
+            done.Clear();
+            foreach (int b in toBuild)
+            {
+                if (own[b])
+                {
+                    done.Add(b);
+                    continue;
+                }
+                if (left_-- <= 0) break;
+                Build(b);
+                stale.Add(b);
+                done.Add(b);
+            }
+            foreach (int b in done) toBuild.Remove(b);
+            foreach (int b in stale)
+                if (own[b]) Index(b);
+            stale.Clear();
+            foreach (var chunk in chunks)
+                if (chunk.stale) Index(chunk);
+
+            left_ = all ? int.MaxValue : CooksAFrame;
+            done.Clear();
+            foreach (int b in toCook)
+            {
+                if (standing[b] > 0 && !all && (now - cookedAt[b] < CookEvery && now >= cookedAt[b] || Ending(b))) continue;
+                if (standing[b] > 0 && left_-- <= 0) break;
+                Cook(b);
+                cookedAt[b] = now;
+                done.Add(b);
+            }
+            foreach (int b in done) toCook.Remove(b);
+            Publish();
+            foreach (var l in lying) Carry(l);
+        }
+
+        // the rest of the block goes within a blink too: not worth a collider
+        bool Ending(int block)
+        {
+            for (int i = block * pieces.Per; i < (block + 1) * pieces.Per; i++)
+                if (due[i] > now + 0.25f) return false;
+            return true;
+        }
+
+        static readonly List<Vector3> corner = new();
+
+        // what is left of a block to drive on: the tops of its pieces, and walls down into the holes
+        void Cook(int block)
+        {
+            bool intact = standing[block] == pieces.Per, some = standing[block] > 0 && !intact;
+            whole[block].enabled = intact;
+            if (!some)
+            {
+                if (rest[block]) rest[block].enabled = false;
+                return;
+            }
+            corner.Clear();
+            index.Clear();
+            float grow = 1f + ArenaKit.SeamLap / blocks.Pitch;
+            for (int k = 0; k < pieces.Per; k++)
+            {
+                int i = block * pieces.Per + k;
+                if (phase[i] >= 2) continue;
+                var ring = pieces.Outline(k);
+                int v = corner.Count, n = ring.Length;
+                foreach (var p in ring) corner.Add(new Vector3(p.x * grow, 0f, p.y * grow));
+                foreach (var p in ring) corner.Add(new Vector3(p.x * grow, -thickness, p.y * grow));
+                for (int e = 1; e < n - 1; e++) Triangle(v, v + e + 1, v + e);
+                for (int e = 0; e < n; e++)
+                {
+                    int next = pieces.Past(i, e);
+                    if (next >= 0 && phase[next] < 2) continue;
+                    int m = (e + 1) % n;
+                    Triangle(v + e, v + m, v + m + n);
+                    Triangle(v + e, v + m + n, v + e + n);
+                }
+            }
+            var mesh = left[block];
+            if (!mesh)
+            {
+                mesh = left[block] = new Mesh { name = "BlockRest", hideFlags = HideFlags.DontSave };
+                mesh.MarkDynamic();
+                rest[block] = whole[block].gameObject.AddComponent<MeshCollider>();
+                rest[block].cookingOptions = MeshColliderCookingOptions.UseFastMidphase;
+            }
+            mesh.Clear();
+            mesh.SetVertices(corner);
+            mesh.SetTriangles(index, 0);
+            // the same mesh again is cooked anew only when it is set anew
+            rest[block].sharedMesh = null;
+            rest[block].sharedMesh = mesh;
+            rest[block].enabled = true;
+        }
+
+        void Publish()
+        {
+            if (repaint)
+            {
+                picture.SetPixelData(pixels, 0);
+                picture.Apply(false);
+            }
+            if (repaintBlocks)
+            {
+                blockPicture.SetPixelData(tiles, 0);
+                blockPicture.Apply(false);
+            }
+            repaint = repaintBlocks = false;
+            // only one such floor stands at a time
+            Shader.SetGlobalTexture(ChipsId, picture);
+            Shader.SetGlobalTexture(BlocksId, blockPicture);
+            Shader.SetGlobalVector(FloorId, new Vector4(centre.x, centre.z, blocks.Pitch, blocks.Hex ? blocks.Across : -blocks.Across));
+            Shader.SetGlobalVector(CutId, new Vector4(blocks.Hex ? 0f : Mathf.Repeat(blocks.Middle(0).x, blocks.Pitch), pieces.Pitch, thickness, pieces.Row));
+            Shader.SetGlobalFloat(NowId, now);
+        }
+
+        // ---- the editor's stills, without a round ----
+
+        /// <summary>Pieces as they look at a moment: below 0 so long before they go, else falling</summary>
+        public void Still(IEnumerable<int> which, float secondsPast)
+        {
+            now = 100f;
+            foreach (int i in which) Goes(i, now - secondsPast);
+            Advance(false, Vector3.zero);
+            Finish(true);
+        }
+
+        /// <summary>Every piece back in its place</summary>
+        public void Mend()
+        {
+            broken = false;
+            version = -1;
+            System.Array.Fill(due, FloorField.Never);
+            System.Array.Fill(pixels, FloorField.Never);
+            System.Array.Clear(phase, 0, phase.Length);
+            active.Clear();
+            toBuild.Clear();
+            stale.Clear();
+            toCook.Clear();
+            for (int b = 0; b < own.Length; b++)
+            {
+                standing[b] = pieces.Per;
+                cookedAt[b] = float.NegativeInfinity;
+                whole[b].enabled = true;
+                if (rest[b]) rest[b].enabled = false;
+                own[b] = null;
+            }
+            for (int k = looks.childCount - 1; k >= 0; k--)
+            {
+                var go = looks.GetChild(k).gameObject;
+                if (go.name != "BrokenBlock") continue;
+                Remove(go.GetComponent<MeshFilter>().sharedMesh);
+                go.SetActive(false);
+                Remove(go);
+            }
+            for (int i = 0; i < tiles.Length; i++) tiles[i].z = 0f;
+            foreach (var chunk in chunks) chunk.stale = true;
+            repaint = repaintBlocks = true;
+            Finish(true);
+        }
+
+        // where the first of the pieces under it is, the way the shader moves them
+        void Carry(Lying l)
+        {
+            if (!l.thing) return;
+            float soonest = FloorField.Never;
+            foreach (int i in l.on) soonest = Mathf.Min(soonest, due[i]);
+            float age = now - soonest;
+            bool there = age < FallDuration;
+            if (l.thing.gameObject.activeSelf != there) l.thing.gameObject.SetActive(there);
+            if (!there) return;
+            float progress = Mathf.Clamp01(1f + age / Alarm), k = soonest >= FloorField.Never || age >= 0f ? 0f : Mathf.Lerp(0.6f, 3f, progress * progress);
+            float down = age > 0f ? 0.5f * Gravity * age * age : 0f, spin = age > 0f ? age * 30f : 0f, t = Time.time, seed = l.on[0] * 2.4f;
+            // a little up, or the shaking pieces come through it
+            float a = Mathf.Sin(t * 47f + seed), b = Mathf.Sin(t * 61f + seed * 1.7f);
+            l.thing.SetPositionAndRotation(l.at + new Vector3(a * 0.03f * k, (0.05f + b * 0.02f) * k - down, b * 0.03f * k), Quaternion.Euler(b * k + spin, 0f, a * k) * l.turn);
+        }
+
+        bool Near(int piece, Vector3 listener) => (centre + pieces.Middle(piece) - listener).sqrMagnitude < 32f * 32f;
+
+        // 0..1 and back once a beat, quick to light and slower to go out
+        static float Blink(float beats)
+        {
+            float t = Mathf.Repeat(beats, 1f);
+            return t < 0.25f ? Mathf.SmoothStep(0f, 1f, t * 4f) : Mathf.SmoothStep(1f, 0f, (t - 0.25f) / 0.75f);
+        }
+
+        // ---- dust ----
+
+        void Puff(int i, Vector3 listener)
+        {
+            Vector3 at = centre + pieces.Middle(i);
+            if (!dust || (at - listener).sqrMagnitude > 70f * 70f) return;
+            for (int k = 0; k < 2; k++)
+            {
+                float a = Random.value * Mathf.PI * 2f;
+                var way = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                var colour = dustColour * Random.Range(0.85f, 1.1f);
+                colour.a = dustColour.a;
+                if (!dust.isPlaying) dust.Play();
+                dust.Emit(new ParticleSystem.EmitParams
+                {
+                    position = at + way * Random.Range(0.2f, pieces.Pitch), velocity = way * Random.Range(0.3f, 1f) + Vector3.up * Random.Range(0.1f, 0.6f),
+                    startSize = Random.Range(0.9f, 1.7f), startLifetime = Random.Range(0.5f, 1f), startColor = colour, rotation = Random.Range(0f, 360f),
+                }, 1);
             }
         }
 
-        void EnsureWarning(int index)
+        ParticleSystem MakeDust()
         {
-            if (warnings[index] || !warningMaterial) return;
-            var overlay = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.DestroyImmediate(overlay.GetComponent<Collider>());
-            overlay.name = "CollapseWarning";
-            overlay.transform.SetParent(panels[index], false);
-            Vector3 size = cells[index].transform.lossyScale;
-            overlay.transform.localPosition = new Vector3(0f, size.y * 0.5f + 0.015f, 0f);
-            overlay.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            overlay.transform.localScale = new Vector3(size.x * 0.9f, size.z * 0.9f, 1f);
-            warnings[index] = overlay.GetComponent<Renderer>();
-            warnings[index].sharedMaterial = warningMaterial;
-            warnings[index].shadowCastingMode = ShadowCastingMode.Off;
-            warnings[index].receiveShadows = false;
+            var go = new GameObject("BreakDust");
+            go.transform.SetParent(root, false);
+            var system = go.AddComponent<ParticleSystem>();
+            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (!FxLibrary.Dress(system, FxKind.Smoke, 0.2f))
+            {
+                Remove(go);
+                return null;
+            }
+            var main = system.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 500;
+            main.playOnAwake = false;
+            var emission = system.emission;
+            emission.enabled = false;
+            var shape = system.shape;
+            shape.enabled = false;
+            var fade = system.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+            var grow = system.sizeOverLifetime;
+            grow.enabled = true;
+            grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.5f));
+            return system;
         }
 
+        static void Remove(Object thing)
+        {
+            if (!thing) return;
+            if (Application.isPlaying) Object.Destroy(thing);
+            else Object.DestroyImmediate(thing);
+        }
+
+        /// <summary>Objects go with the map's root, what is not one goes here</summary>
         public void Dispose()
         {
-            if (warningMaterial) Object.Destroy(warningMaterial);
-            foreach (var index in new System.Collections.Generic.List<int>(falls.Keys)) Release(index);
-            foreach (var shard in pool)
-            {
-                if (shard.own) Object.Destroy(shard.own);
-                if (shard.transform) Object.Destroy(shard.transform.gameObject);
-            }
-            pool.Clear();
+            Remove(slab);
+            foreach (var mesh in own) Remove(mesh);
+            foreach (var mesh in left) Remove(mesh);
+            foreach (var chunk in chunks) Remove(chunk.mesh);
+            Remove(picture);
+            Remove(blockPicture);
+            lying.Clear();
         }
+
     }
 }

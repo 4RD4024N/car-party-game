@@ -227,7 +227,7 @@ namespace CarParty.Modes
                     0.8f * Mathf.Sin(now * pace * 1.6f + s * 3f), 2.6f * Mathf.Cos(now * pace * 0.83f + s) + 0.7f * Mathf.Cos(now * pace * 2.3f + s * 2f));
             }
             foreach (var (material, color, seed) in pulses)
-                ArenaKit.SetGlow(material, color, 0.5f + 3.5f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(now * 1.1f + seed)), 3f));
+                ArenaKit.SetGlow(material, color, 0.4f + 1.5f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(now * 1.1f + seed)), 3f));
             foreach (var (material, color, brightness, seed) in flames)
                 ArenaKit.SetGlow(material, color, brightness * Flicker(now, seed));
             foreach (var (lamp, intensity, seed) in lamps)

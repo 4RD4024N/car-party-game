@@ -122,6 +122,18 @@ namespace CarParty.Modes
             return go;
         }
 
+        /// <summary>Neighbouring floor colliders overlap by this much (m)</summary>
+        public const float SeamLap = 0.02f;
+
+        /// <summary>Widens a floor cell's collider over the seam round it: a wheel is one ray, and falls into the narrowest slot</summary>
+        public static void CloseSeam(GameObject cell, float seam)
+        {
+            var box = cell.GetComponent<BoxCollider>();
+            if (!box) return;
+            Vector3 size = cell.transform.lossyScale;
+            box.size = new Vector3(1f + (seam + SeamLap) / size.x, 1f, 1f + (seam + SeamLap) / size.z);
+        }
+
         public static GameObject Cylinder(Transform parent, string name, Vector3 center, float diameter, float height, Color color,
             bool collider = false, string art = null)
         {

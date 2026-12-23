@@ -4,18 +4,18 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The number floor's four settings: same ten by ten logic, different cell placement.</summary>
+    /// <summary>The number floor's five settings: same ten by ten logic, different cell placement.</summary>
     public partial class NumberFloorMode
     {
-        const int Arenas = 4;
+        const int Arenas = 5;
         const int StudioArena = 0, DiscoArena = 1, LakeArena = 2;
-        static readonly string[] ArenaNames = { "Yarışma Stüdyosu", "Disko", "Bataklık Nilüferleri", "Arı Kovanı" };
+        static readonly string[] ArenaNames = { "Yarışma Stüdyosu", "Disko", "Bataklık Nilüferleri", "Arı Kovanı", "Buz Gölü" };
         protected override int CodeMapCount => Arenas;
         public override string MapOptionKey(int option) => "map.number." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;
-        [Tooltip("Always this setting (0 studio, 1 disco, 2 bayou, 3 hive), to try one out; -1: another each time.")]
+        [Tooltip("Always this setting (0 studio, 1 disco, 2 bayou, 3 hive, 4 frozen lake), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         readonly List<Material> sceneryMaterials = new();
@@ -39,43 +39,45 @@ namespace CarParty.Modes
             StudioArena => NumberStudio.CellArt(index, cellsPerSide),
             DiscoArena => "NumberDiscoCell",
             LakeArena => "NumberRaftCell",
+            IceArena => "NumberIceCell",
             _ => "NumberHiveCell",
         };
 
-        /// <summary>The middle of the top of cell (x, z) of the logical grid, in the world, on this arena's layout.</summary>
-        Vector3 CellPosition(int x, int z)
+        CellFloor floor;
+        (int arena, int across, float size) floorFor = (-1, 0, 0f);
+
+        /// <summary>The arena's cells: the same ten by ten game on another shape</summary>
+        CellFloor Floor
         {
-            switch (Arena)
+            get
             {
-                case DiscoArena: return DiamondCellPosition(x, z);
-                case LakeArena: return BayouCellPosition(x, z);
-                case HiveArena: return HiveCellPosition(x, z);
-                default:
-                    return center + new Vector3((x + 0.5f) * cellSize - Half, NumberStudio.CellHeight(z * cellsPerSide + x, cellsPerSide), (z + 0.5f) * cellSize - Half);
+                var wanted = (Arena, cellsPerSide, cellSize);
+                if (floor != null && floorFor == wanted) return floor;
+                floorFor = wanted;
+                return floor = Arena switch
+                {
+                    // wide neon seams between the disco's squares, the whole floor on its corner
+                    DiscoArena => new SquareFloor(cellsPerSide, cellSize - CellFloor.Seam + DiamondGap, DiamondGap, DiamondYaw),
+                    LakeArena => new RaftFloor(cellsPerSide, cellSize),
+                    HiveArena => new HexRowFloor(cellsPerSide, HexCellWide),
+                    // 109 slabs: the lake itself, round
+                    IceArena => new HexDiscFloor(5.3f, HexCellWide),
+                    _ => new SquareFloor(cellsPerSide, cellSize),
+                };
             }
         }
 
-        int CellAt(Vector3 position)
-        {
-            switch (Arena)
-            {
-                case DiscoArena: return DiamondCellAt(position);
-                case LakeArena: return BayouCellAt(position);
-                case HiveArena: return HiveCellAt(position);
-            }
-            Vector3 local = position - center;
-            int x = Mathf.Clamp(Mathf.FloorToInt((local.x + Half) / cellSize), 0, cellsPerSide - 1);
-            int z = Mathf.Clamp(Mathf.FloorToInt((local.z + Half) / cellSize), 0, cellsPerSide - 1);
-            return z * cellsPerSide + x;
-        }
+        // flat side to flat side, on the arenas of hexagons
+        const float HexCellWide = 5.4f;
+
+        /// <summary>The middle of a cell's top in the world</summary>
+        Vector3 CellCenter(int index) =>
+            center + Floor.Middle(index) + Vector3.up * (Arena == StudioArena ? NumberStudio.CellHeight(index, cellsPerSide) : 0f);
+
+        int CellAt(Vector3 position) => Floor.Nearest(position - center);
 
         /// <summary>Within the floor's outline (the holes in it too), not past its edge.</summary>
-        bool OverFloor(Vector3 position)
-        {
-            if (Arena == DiscoArena) return DiamondOnFloor(position);
-            Vector3 local = position - center;
-            return Mathf.Abs(local.x) < Half && Mathf.Abs(local.z) < Half;
-        }
+        bool OverFloor(Vector3 position) => Floor.Contains(position - center);
 
         Quaternion CellTilt(int index) => Arena == StudioArena ? NumberStudio.CellTilt(index, cellsPerSide, cellSize) : Quaternion.identity;
 
@@ -89,9 +91,9 @@ namespace CarParty.Modes
         // digits keep the diamond turn, or the slope on studio ramps (no yaw)
         Quaternion DigitTurn(int index) => Arena == DiscoArena ? DiamondTurn : CellTilt(index);
 
-        float FallLine => center.y - (IsHive ? HiveKillDepth : fallDepth);
+        float FallLine => center.y - (IsHive ? HiveKillDepth : Arena == IceArena ? IceKillDepth : fallDepth);
 
-        Color FadeColor => IsHive ? HiveFadeColor : CellColor;
+        Color FadeColor => IsHive ? HiveFadeColor : Arena == IceArena ? IceFadeColor : CellColor;
 
         void BuildScenery()
         {
@@ -101,6 +103,7 @@ namespace CarParty.Modes
                 case DiscoArena: DiamondDisco(); break;
                 case LakeArena: BayouScenery(); break;
                 case HiveArena: Hive(); break;
+                case IceArena: FrozenLake(); break;
             }
         }
 

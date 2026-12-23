@@ -132,6 +132,8 @@ Shader "CarParty/Spleef Ship Wood"
                 float strand = sin(3.14159265 * frac(twistAt));
                 albedo *= lerp(1.0, 0.75 + 0.3 * strand, rope * saturate(1.0 - max(fwidth(twistAt), 1e-4) * 2.0));
 
+                // one cloth: the model's four sail tones drawn to a single one
+                albedo = lerp(albedo, pow(float3(233.0, 216.0, 180.0) / 255.0, 2.2) * _BaseColor.rgb, saturate(sail) * 0.85);
                 float sewn = ShipLines(q.x, 2.6, 0.03);
                 albedo *= 1.0 - 0.18 * sewn * sail;
                 Light sun = GetMainLight();

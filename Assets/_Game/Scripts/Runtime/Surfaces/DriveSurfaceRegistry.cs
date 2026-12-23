@@ -305,7 +305,73 @@ namespace CarParty.Surfaces
                 s.landingSound = ImpactSound.Concrete;
             });
 
-            registry.surfaces.AddRange(new[] { kerb, ice, snow, gravel, sand, dirt, pitch, grass, wood, metal, stone, concrete, asphalt });
+            // clear lake ice under a party floor: the back steps out, but it can still be driven to a number in time
+            var lakeIce = Make("LakeIce", s =>
+            {
+                s.keywords = new[] { "lakeice" };
+                s.grip = 0.78f;
+                s.slipAngleScale = 1.45f;
+                s.smokeColor = new Color(0.9f, 0.95f, 1f, 0.35f);
+                s.smokeAmount = 0.6f;
+                s.skidColor = new Color(0.8f, 0.9f, 0.96f, 0.4f);
+                s.tireSqueal = 0.2f;
+                s.rollSound = SurfaceRollSound.Ice;
+                s.rollVolume = 0.45f;
+                s.slideVolume = 0.65f;
+                s.landingSound = ImpactSound.Concrete;
+            });
+
+            // sweet floors (party arenas): hard enough to race on, soft enough to feel
+            var chocolate = Make("Chocolate", s =>
+            {
+                s.keywords = new[] { "chocolate", "cocoa" };
+                s.grip = 0.9f;
+                s.slipAngleScale = 1.3f;
+                s.rollingDrag = 0.02f;
+                s.bumpHeight = 0.004f;
+                s.bumpSpacing = 0.9f;
+                s.smokeColor = new Color(0.42f, 0.27f, 0.17f, 0.45f);
+                s.smokeAmount = 0.7f;
+                s.debrisShapeA = DebrisShape.Clod;
+                s.debrisShapeB = DebrisShape.Pebble;
+                s.debrisColorA = new Color(0.27f, 0.14f, 0.07f);
+                s.debrisColorB = new Color(0.4f, 0.22f, 0.11f);
+                s.debrisAmount = 0.9f;
+                s.skidColor = new Color(0.12f, 0.055f, 0.025f, 0.75f);
+                s.skidWidth = 1.25f;
+                s.rollingMarks = 0.3f;
+                s.tireSqueal = 0.25f;
+                s.rollSound = SurfaceRollSound.Chocolate;
+                s.rollVolume = 0.6f;
+                s.slideVolume = 0.8f;
+                s.landingSound = ImpactSound.Soft;
+                s.vibration = 0.06f;
+            });
+            var honey = Make("Honey", s =>
+            {
+                s.keywords = new[] { "honey", "beeswax" };
+                s.grip = 0.95f;
+                s.slipAngleScale = 1.4f;
+                s.rollingDrag = 0.035f;
+                s.smokeColor = new Color(1f, 0.74f, 0.3f, 0.3f);
+                s.smokeAmount = 0.35f;
+                s.debrisShapeA = DebrisShape.Clod;
+                s.debrisShapeB = DebrisShape.Clod;
+                s.debrisColorA = new Color(1f, 0.62f, 0.12f);
+                s.debrisColorB = new Color(0.94f, 0.76f, 0.4f);
+                s.debrisAmount = 0.7f;
+                s.skidColor = new Color(0.98f, 0.66f, 0.2f, 0.5f);
+                s.skidWidth = 1.2f;
+                s.rollingMarks = 0.22f;
+                s.tireSqueal = 0.15f;
+                s.rollSound = SurfaceRollSound.Honey;
+                s.rollVolume = 0.6f;
+                s.slideVolume = 0.7f;
+                s.landingSound = ImpactSound.Soft;
+                s.vibration = 0.04f;
+            });
+
+            registry.surfaces.AddRange(new[] { chocolate, honey, lakeIce, kerb, ice, snow, gravel, sand, dirt, pitch, grass, wood, metal, stone, concrete, asphalt });
             registry.fallback = asphalt;
             registry.greenGuess = grass;
             registry.brownGuess = dirt;

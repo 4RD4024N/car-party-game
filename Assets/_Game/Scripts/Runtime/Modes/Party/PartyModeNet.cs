@@ -56,6 +56,8 @@ namespace CarParty.Modes
         // king of the hill: where the ring is, where it goes next and when
         readonly NetworkVariable<HillRing> hillRing = new();
         NetworkList<byte> cells;
+        // the small pieces of a floor that breaks up piece by piece (Spleef); cells are its blocks then
+        readonly FloorField floor = new();
         // Parking: zero is empty; a nonzero appearance seed identifies a parked car in that bay
         NetworkList<byte> parkedCars;
         NetworkList<double> cellDeadlines;
@@ -303,6 +305,9 @@ namespace CarParty.Modes
                 cellDeadlines.Add(0);
             }
         }
+
+        /// <summary>The small pieces of a floor that breaks up (Spleef)</summary>
+        public FloorField Floor => floor;
 
         /// <summary>Host: start a timed warning once; driving over it again cannot postpone collapse</summary>
         public void WarnCell(int index, double deadline)

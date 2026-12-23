@@ -22,7 +22,7 @@ taranmaz ve tag'lenmez. Bir haritada yanlış zemin fark edersen söyle, topluca
 | 6 | `fallback`: asfalt | Hiçbir şey bulunamadı |
 
 Zemin türleri `Assets/_Game/Resources/DriveSurfaces` altındaki asset'lerdir (Asphalt, Kerb, Grass, Gravel, Sand, Dirt, Concrete,
-Pitch, Wood, Metal, Stone, Snow, Ice), listesi `DriveSurfaceRegistry.asset`'tedir.
+Pitch, Wood, Metal, Stone, Snow, Ice, LakeIce, Chocolate, Honey), listesi `DriveSurfaceRegistry.asset`'tedir.
 
 ## Kurallar
 
