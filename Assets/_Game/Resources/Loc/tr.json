@@ -966,7 +966,6 @@
   "ui.drone.follow.wait": "DRONE → {player} · {b} sn",
   "ui.drone.follow.ready": "DRONE → {player} · SABOTAJ HAZIR",
   "ui.camera.hood": "Kaput",
-  "ui.camera.cockpit": "Sürücü",
   "ui.camera.close": "Yakın",
   "ui.camera.far": "Uzak",
   "ui.camera.cinematic": "Sinematik",

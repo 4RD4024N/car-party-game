@@ -966,7 +966,6 @@
   "ui.drone.follow.wait": "DRONE → {player} · {b} s",
   "ui.drone.follow.ready": "DRONE → {player} · SABOTAGE READY",
   "ui.camera.hood": "Hood",
-  "ui.camera.cockpit": "Cockpit",
   "ui.camera.close": "Close",
   "ui.camera.far": "Far",
   "ui.camera.cinematic": "Cinematic",

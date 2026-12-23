@@ -56,8 +56,6 @@ namespace CarParty.Cars
         public float centerOfMassOffset;
         [Tooltip("Share of the drive to the front axle (0 rear-wheel drive, 1 front-wheel drive).")]
         [Range(0f, 1f)] public float frontDriveShare = 0.4f;
-        [Tooltip("Keeps its own front/rear split in the drift setups; the others are made rear-driven there.")]
-        public bool ownDriveInDrift;
         public float topSpeedScale = 1f;
         [Tooltip("Air drag on top of what the top speed scale sets: above 1 a blunter body that runs out of breath sooner.")]
         public float dragScale = 1f;

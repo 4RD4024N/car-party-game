@@ -1004,7 +1004,6 @@ MonoBehaviour:
       suspensionScale: 1
       centerOfMassOffset: 0
       frontDriveShare: 0.45
-      ownDriveInDrift: 1
       topSpeedScale: 1.05
       dragScale: 1.37
       boostScale: 1.14

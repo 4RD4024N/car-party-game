@@ -225,7 +225,7 @@ namespace CarParty.EditorTools
                 summary = "Dört çeker ralli hatchback; hafif, yapışkan ve çevik. Virajda burnunu hemen kıvırır.",
                 launchPull = 0.68f, dragScale = 1.37f, zeroToHundred = 4.83f, topSpeedKmh = 163f, skidpadKmh = 96.4f,
                 massScale = 0.92f, powerScale = 1.29f, gripScale = 1.02f, steerScale = 1.05f,
-                suspensionScale = 1f, centerOfMassOffset = 0f, frontDriveShare = 0.45f, ownDriveInDrift = true, topSpeedScale = 1.05f,
+                suspensionScale = 1f, centerOfMassOffset = 0f, frontDriveShare = 0.45f, topSpeedScale = 1.05f,
                 boostScale = 1.14f, handbrakeScale = 1.15f, downforceScale = 0.8f, gearCount = 5, shiftTime = 0.35f,
                 antiRollScale = 1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1.1f,
                 engineSound = EngineSound.Standard, turbo = true, turboVoice = TurboVoice.BigSingle, idlePitch = 0.75f, maxPitch = 2.3f, engineVolume = 1f,

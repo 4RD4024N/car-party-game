@@ -894,7 +894,6 @@ namespace CarParty.Cars
             bool driftHandling = Handling == CarHandling.Drift || Handling == CarHandling.DriftMode;
             // the models' own helps are for the road: every car drifts by the same setup
             var profile = tuning != null ? tuning.Apply(simProfile, character: !driftHandling) : simProfile.Clone();
-            bool ownDrive = tuning != null && tuning.ownDriveInDrift;
             // older garage presets give a small cross-axle assist: keep their ratios in drift; in road modes the FWD/RWD label drives the tyres
             if (!driftHandling && tuning != null)
             {
@@ -905,7 +904,7 @@ namespace CarParty.Cars
             if (driftHandling && DrivingVersion == DrivingVersion.V1)
             {
                 // rear-biased drive (front-driven keeps a little front pull), near-locked diff, more power to hold a slide
-                if (!ownDrive) profile.frontDriveShare = Mathf.Min(profile.frontDriveShare, 0.15f);
+                profile.frontDriveShare = Mathf.Min(profile.frontDriveShare, 0.15f);
                 profile.lsdLock = Mathf.Max(profile.lsdLock, 0.85f);
                 profile.power *= 1.3f;
                 profile.maxDrivePerKg *= 1.15f;
@@ -939,7 +938,7 @@ namespace CarParty.Cars
             if (DrivingVersion == DrivingVersion.V2)
             {
                 // the original is rear driven: keep model power/mass, replace only handling helpers
-                if (!ownDrive) profile.frontDriveShare = 0f;
+                profile.frontDriveShare = 0f;
                 profile.tractionControl = false;
                 profile.stabilityControl = false;
             }
@@ -983,8 +982,6 @@ namespace CarParty.Cars
 
         /// <summary>Per-vehicle hood camera mount point on the body mesh.</summary>
         public Transform HoodCameraAnchor { get; private set; }
-        /// <summary>The cockpit view's spot (DriverEye); null when the model has no cabin.</summary>
-        public Transform DriverEyeAnchor { get; private set; }
         public Vector3 HoodCameraLocal { get; private set; } = new(0f, 1.05f, 1.15f);
         public float CameraHeightOffset => Mathf.Max(0f, HoodCameraLocal.y - 1.32f) * 1.15f;
         public float CameraDistanceOffset => Mathf.Max(0f, bodyBounds.size.z - 4.7f) * 0.7f + CameraHeightOffset * 0.8f;
@@ -1007,7 +1004,6 @@ namespace CarParty.Cars
             leanBody = body;
             BodyVersion++;
             HoodCameraAnchor = body ? FindChildDeep(body, CarVisuals.HoodCameraName) : null;
-            DriverEyeAnchor = body ? FindChildDeep(body, CarVisuals.DriverEyeName) : null;
             steeringWheel = body ? SteeringWheelVisual.Find(body, transform) : null;
             if (!body) return;
             leanBodyPosition = body.localPosition;
