@@ -14,6 +14,7 @@ namespace CarParty.Modes
             () => new SpaceStationMap(),
             () => new GiantKitchenMap(),
             () => new TempleMap(),
+            () => new FoundryMap(),
         };
 
         static int Arenas => Maps.Length;
@@ -21,7 +22,7 @@ namespace CarParty.Modes
         public override string MapOptionKey(int option) => "map.spleef." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         int lastArena = -1;
-        [Tooltip("Always this arena (0 Korsan Gemisi, 1 Uzay İstasyonu, 2 Dev Mutfak, 3 Antik Tapınak), to try one out; -1: another each time.")]
+        [Tooltip("Always this arena (0 Korsan Gemisi, 1 Uzay İstasyonu, 2 Dev Mutfak, 3 Antik Tapınak, 4 Dökümhane), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         Map map;
@@ -59,6 +60,10 @@ namespace CarParty.Modes
 
             /// <summary>The DriveSurface (by name, Resources/DriveSurfaces) the cells are for tyre sound, marks and dust; null: guessed from their names and colour</summary>
             public virtual string Ground => null;
+            /// <summary>A six-sided floor of hexagons (<see cref="HexCells"/>) in place of the square one; <see cref="CellArt"/> and <see cref="CellTurn"/> are not used then</summary>
+            public virtual bool Hex => false;
+            /// <summary>One square to the next on a square floor (m)</summary>
+            public virtual float SquareCell => Mode.cellSize;
             /// <summary>Model key for every cell (an FBX in Art/Resources/Party), or null for a plain box</summary>
             public virtual string CellArt => null;
             public abstract Color CellColor(int x, int z);
@@ -91,6 +96,9 @@ namespace CarParty.Modes
 
             /// <summary>The look the cells' models wear in place of the palette (one of the map's own shaders), or null for the palette</summary>
             public virtual Material CellLook => null;
+
+            /// <summary>What a cell's broken pieces are drawn with; null: the cell's plain colour</summary>
+            public virtual Material PieceLook => null;
 
             /// <summary>Material of one of the map's own shaders (Resources/Shaders/Spleef*), kept and never destroyed; null when the shader is missing</summary>
             protected static Material Look(string shader, string name)
@@ -150,7 +158,7 @@ namespace CarParty.Modes
         {
             if (!net.IsServer) return;
             for (int i = 0; i < CellCount; i++)
-                if (Current.Carved(i % ArenaSide, i / ArenaSide)) net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
+                if (Spot(i) is var (x, z) && Current.Carved(x, z)) net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
         }
 
         /// <summary>A map's rule takes a cell: it goes after <paramref name="warning"/> seconds (shown on every machine)</summary>

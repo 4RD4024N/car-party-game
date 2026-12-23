@@ -76,7 +76,7 @@ namespace CarParty.Modes
         }
 
         int CellCount => cellsPerSide * cellsPerSide;
-        float Half => IsHive ? HiveHalf : cellsPerSide * cellSize * 0.5f;
+        float Half => IsHive || Arena == IceArena ? HiveHalf : cellsPerSide * cellSize * 0.5f;
         float ShuffleTimeNow => Mathf.Max(Mathf.Min(shortestShuffle, shuffleTime), shuffleTime - quickerEachTime * cycle);
         float RevealTimeNow => Mathf.Max(Mathf.Min(shortestReveal, revealTime), revealTime - quickerEachTime * cycle);
 
@@ -115,6 +115,7 @@ namespace CarParty.Modes
                 Quaternion tilt = CellTilt(i);
                 var cell = ArenaKit.Box(root, $"Cell_{i}", c - tilt * Vector3.up * 0.5f, new Vector3(cellSize - 0.08f, 1f, cellSize - 0.08f), CellColor, CellTurn(i),
                     art: CellArt(i));
+                if (Arena == StudioArena) ArenaKit.CloseSeam(cell, 0.08f);
                 cellObjects[i] = cell;
                 cellRenderers[i] = ArenaKit.Look(cell);
                 cellMaterials[i] = cellRenderers[i].sharedMaterial;
@@ -122,7 +123,12 @@ namespace CarParty.Modes
                 cellLabels[i].fontSize = 128;
                 flickerOffset[i] = (float)random.NextDouble() * 10f;
             }
+            // tyre sound, marks and feel of what the floor is made of
+            string ground = Arena switch { StudioArena => "Wood", LakeArena => "Wood", HiveArena => "Honey", IceArena => "LakeIce", _ => "Asphalt" };
+            if (Surfaces.DriveSurfaces.Registry.Find(ground) is { } kind) Surfaces.DriveSurfaceTag.Set(root.gameObject, kind);
+            else Debug.LogError($"[CarParty] Number floor: no drive surface named {ground}.");
             BuildScenery();
+            Surfaces.DriveSurfaces.Forget();
         }
 
         Vector3 CellCenter(int index) => CellPosition(index % cellsPerSide, index / cellsPerSide);

@@ -4,18 +4,18 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The number floor's four settings: same ten by ten logic, different cell placement.</summary>
+    /// <summary>The number floor's five settings: same ten by ten logic, different cell placement.</summary>
     public partial class NumberFloorMode
     {
-        const int Arenas = 4;
+        const int Arenas = 5;
         const int StudioArena = 0, DiscoArena = 1, LakeArena = 2;
-        static readonly string[] ArenaNames = { "Yarışma Stüdyosu", "Disko", "Bataklık Nilüferleri", "Arı Kovanı" };
+        static readonly string[] ArenaNames = { "Yarışma Stüdyosu", "Disko", "Bataklık Nilüferleri", "Arı Kovanı", "Buz Gölü" };
         protected override int CodeMapCount => Arenas;
         public override string MapOptionKey(int option) => "map.number." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;
-        [Tooltip("Always this setting (0 studio, 1 disco, 2 bayou, 3 hive), to try one out; -1: another each time.")]
+        [Tooltip("Always this setting (0 studio, 1 disco, 2 bayou, 3 hive, 4 frozen lake), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         readonly List<Material> sceneryMaterials = new();
@@ -39,6 +39,7 @@ namespace CarParty.Modes
             StudioArena => NumberStudio.CellArt(index, cellsPerSide),
             DiscoArena => "NumberDiscoCell",
             LakeArena => "NumberRaftCell",
+            IceArena => "NumberIceCell",
             _ => "NumberHiveCell",
         };
 
@@ -49,7 +50,8 @@ namespace CarParty.Modes
             {
                 case DiscoArena: return DiamondCellPosition(x, z);
                 case LakeArena: return BayouCellPosition(x, z);
-                case HiveArena: return HiveCellPosition(x, z);
+                case HiveArena:
+                case IceArena: return HiveCellPosition(x, z);
                 default:
                     return center + new Vector3((x + 0.5f) * cellSize - Half, NumberStudio.CellHeight(z * cellsPerSide + x, cellsPerSide), (z + 0.5f) * cellSize - Half);
             }
@@ -61,7 +63,8 @@ namespace CarParty.Modes
             {
                 case DiscoArena: return DiamondCellAt(position);
                 case LakeArena: return BayouCellAt(position);
-                case HiveArena: return HiveCellAt(position);
+                case HiveArena:
+                case IceArena: return HiveCellAt(position);
             }
             Vector3 local = position - center;
             int x = Mathf.Clamp(Mathf.FloorToInt((local.x + Half) / cellSize), 0, cellsPerSide - 1);
@@ -89,9 +92,9 @@ namespace CarParty.Modes
         // digits keep the diamond turn, or the slope on studio ramps (no yaw)
         Quaternion DigitTurn(int index) => Arena == DiscoArena ? DiamondTurn : CellTilt(index);
 
-        float FallLine => center.y - (IsHive ? HiveKillDepth : fallDepth);
+        float FallLine => center.y - (IsHive ? HiveKillDepth : Arena == IceArena ? IceKillDepth : fallDepth);
 
-        Color FadeColor => IsHive ? HiveFadeColor : CellColor;
+        Color FadeColor => IsHive ? HiveFadeColor : Arena == IceArena ? IceFadeColor : CellColor;
 
         void BuildScenery()
         {
@@ -101,6 +104,7 @@ namespace CarParty.Modes
                 case DiscoArena: DiamondDisco(); break;
                 case LakeArena: BayouScenery(); break;
                 case HiveArena: Hive(); break;
+                case IceArena: FrozenLake(); break;
             }
         }
 

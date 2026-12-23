@@ -1,0 +1,186 @@
+{
+ "parts": [
+  {
+   "key": "SpleefFoundryCell",
+   "min": [
+    -3.21,
+    -3.21,
+    -0.5
+   ],
+   "max": [
+    3.21,
+    3.21,
+    0.5
+   ],
+   "tris": 156
+  },
+  {
+   "key": "SpleefFoundryFurnace",
+   "min": [
+    -24.7,
+    -16.55,
+    -8.2
+   ],
+   "max": [
+    24.7,
+    43.662,
+    52.694
+   ],
+   "tris": 10388
+  },
+  {
+   "key": "SpleefFoundryLadle",
+   "min": [
+    -5.95,
+    -4.8,
+    -17.0
+   ],
+   "max": [
+    5.95,
+    5.918,
+    14.0
+   ],
+   "tris": 940
+  },
+  {
+   "key": "SpleefFoundryCrane",
+   "min": [
+    -50.2,
+    -5.5,
+    -0.1
+   ],
+   "max": [
+    50.2,
+    5.5,
+    3.4
+   ],
+   "tris": 1848
+  },
+  {
+   "key": "SpleefFoundryTrolley",
+   "min": [
+    -16.25,
+    -7.3,
+    -2.3
+   ],
+   "max": [
+    4.5,
+    4.7,
+    7.662
+   ],
+   "tris": 344
+  },
+  {
+   "key": "SpleefFoundryColumn",
+   "min": [
+    -2.1,
+    -2.1,
+    -0.1
+   ],
+   "max": [
+    2.1,
+    4.4,
+    44.0
+   ],
+   "tris": 836
+  },
+  {
+   "key": "SpleefFoundryTruss",
+   "min": [
+    -50.105,
+    -0.5,
+    0.0
+   ],
+   "max": [
+    50.105,
+    0.5,
+    9.44
+   ],
+   "tris": 1540
+  },
+  {
+   "key": "SpleefFoundryLamp",
+   "min": [
+    -1.35,
+    -1.35,
+    0.0
+   ],
+   "max": [
+    1.35,
+    1.35,
+    6.0
+   ],
+   "tris": 176
+  },
+  {
+   "key": "SpleefFoundryCoils",
+   "min": [
+    -5.15,
+    -2.5,
+    -0.05
+   ],
+   "max": [
+    5.15,
+    2.5,
+    8.35
+   ],
+   "tris": 2500
+  },
+  {
+   "key": "SpleefFoundryBillets",
+   "min": [
+    -3.835,
+    -4.5,
+    0.025
+   ],
+   "max": [
+    3.835,
+    4.5,
+    2.975
+   ],
+   "tris": 792
+  },
+  {
+   "key": "SpleefFoundrySlagCar",
+   "min": [
+    -7.0,
+    -3.05,
+    0.0
+   ],
+   "max": [
+    7.0,
+    3.05,
+    5.5
+   ],
+   "tris": 948
+  },
+  {
+   "key": "SpleefFoundryBooth",
+   "min": [
+    -6.5,
+    -4.0,
+    0.0
+   ],
+   "max": [
+    6.5,
+    4.04,
+    11.0
+   ],
+   "tris": 932
+  },
+  {
+   "key": "SpleefFoundryPier",
+   "min": [
+    -1.5,
+    -1.427,
+    -1.0
+   ],
+   "max": [
+    1.5,
+    1.427,
+    7.0
+   ],
+   "tris": 80
+  }
+ ]
+}

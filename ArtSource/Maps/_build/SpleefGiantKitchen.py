@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# FIRST DESIGN: SpleefKitchenModels.py now makes the models of the same names; running this file writes the old ones over them.
 # spleef map "Dev Mutfak": a giant chocolate bar over a baking tray on a kitchen counter, an oven beside it
 # run: blender -b --factory-startup --python ArtSource/Maps/_build/SpleefGiantKitchen.py
 # out: Assets/_Game/Art/Resources/Party/SpleefKitchen*.fbx, ArtSource/Maps/SpleefGiantKitchen.blend, SpleefGiantKitchen_report.json

@@ -25,14 +25,19 @@ namespace CarParty.Modes
         readonly Transform root;
         readonly MaterialPropertyBlock properties = new();
         double nextCrack, nextFall;
-        readonly int ringCells;
+        readonly int[] rings;
+        // the cell's outline seen from above, in cell fractions, going round; null: the square
+        readonly Vector2[] outline;
+        readonly bool hex;
         readonly Material[] pieceMaterials;
 
-        // upperCells: cells of the square upper floor the closing rings count on; pieces: material for broken pieces
-        public SpleefFloorView(GameObject[] floor, int upperCells = -1, Material[] pieces = null)
+        // ringOf: each cell's closing ring from the edge in; pieces: material for broken pieces; corners: a six-sided cell's outline
+        public SpleefFloorView(GameObject[] floor, int[] ringOf, Material[] pieces = null, Vector2[] corners = null)
         {
             cells = floor;
-            ringCells = upperCells >= 0 ? upperCells : floor.Length;
+            rings = ringOf;
+            hex = corners != null;
+            outline = corners ?? Square;
             pieceMaterials = pieces;
             colliders = new Collider[floor.Length];
             panels = new Transform[floor.Length];
@@ -43,7 +48,11 @@ namespace CarParty.Modes
             materials = new Material[floor.Length];
             root = floor.Length > 0 ? floor[0].transform.parent : null;
             var shader = Resources.Load<Shader>("Shaders/SpleefWarning");
-            if (shader) warningMaterial = new Material(shader) { name = "Spleef warning overlay", hideFlags = HideFlags.DontSave };
+            if (shader)
+            {
+                warningMaterial = new Material(shader) { name = "Spleef warning overlay", hideFlags = HideFlags.DontSave };
+                warningMaterial.SetFloat("_Hex", hex ? 1f : 0f);
+            }
             for (int i = 0; i < floor.Length; i++)
             {
                 colliders[i] = floor[i].GetComponent<Collider>();
@@ -76,11 +85,9 @@ namespace CarParty.Modes
         public void Draw(PartyModeNet net, bool active, bool playing, Vector3 listener, int previewRing = -1)
         {
             double now = active ? net.ServerNow : Time.timeAsDouble;
-            int side = Mathf.RoundToInt(Mathf.Sqrt(ringCells));
             for (int i = 0; i < cells.Length; i++)
             {
-                int x = i % side, z = i / side;
-                bool preview = previewRing >= 0 && i < ringCells && Mathf.Min(Mathf.Min(x, z), Mathf.Min(side - 1 - x, side - 1 - z)) == previewRing;
+                bool preview = previewRing >= 0 && rings[i] == previewRing;
                 byte replicated = active ? net.Cell(i) : (byte)PartyModeNet.Solid;
                 byte state = (byte)PartyModeNet.StateOf(replicated);
                 bool changed = states[i] != state;
@@ -222,7 +229,7 @@ namespace CarParty.Modes
         }
 
         // the crack network on the cell, in cell fractions (-0.5..0.5 both ways): impact point, each crack's first, middle and outer point
-        static void Network(int seed, out Vector2 impact, Vector2[] first, Vector2[] middle, Vector2[] outer)
+        void Network(int seed, out Vector2 impact, Vector2[] first, Vector2[] middle, Vector2[] outer)
         {
             float s = seed * 7.31f;
             Vector2 c = new Vector2(0.38f, 0.38f) + new Vector2(HashOf(s), HashOf(s + 1.7f)) * 0.24f;
@@ -237,13 +244,32 @@ namespace CarParty.Modes
                 first[i] = Cell(c + dir * 0.2f + side * (HashOf(s + i * 9.1f) - 0.5f) * 0.12f);
                 middle[i] = Cell(c + dir * 0.42f + side * (HashOf(s + i * 11.7f) - 0.5f) * 0.16f);
                 var far = Cell(c + dir * 0.75f + side * (HashOf(s + i * 13.9f) - 0.5f) * 0.2f);
+                if (hex)
+                {
+                    first[i] = Inside(first[i]);
+                    middle[i] = Inside(middle[i]);
+                }
                 outer[i] = ToEdge(middle[i], far - middle[i]);
             }
         }
 
         // from a point inside the square along a way, to where it leaves the square
-        static Vector2 ToEdge(Vector2 from, Vector2 way)
+        Vector2 ToEdge(Vector2 from, Vector2 way)
         {
+            if (hex)
+            {
+                if (way.sqrMagnitude < 1e-6f) way = from.sqrMagnitude > 1e-6f ? from : Vector2.right;
+                // first side the way crosses
+                float reach = float.MaxValue;
+                for (int i = 0; i < outline.Length; i++)
+                {
+                    Vector2 a = outline[i], side = outline[(i + 1) % outline.Length] - a;
+                    var normal = new Vector2(side.y, -side.x);
+                    float speed = Vector2.Dot(way, normal);
+                    if (speed > 1e-6f) reach = Mathf.Min(reach, Vector2.Dot(a - from, normal) / speed);
+                }
+                return from + way * Mathf.Max(0f, reach);
+            }
             from = new Vector2(Mathf.Clamp(from.x, -0.49f, 0.49f), Mathf.Clamp(from.y, -0.49f, 0.49f));
             if (way.sqrMagnitude < 1e-6f) way = from.sqrMagnitude > 1e-6f ? from : Vector2.right;
             float t = float.MaxValue;
@@ -254,9 +280,16 @@ namespace CarParty.Modes
             return from + way * t;
         }
 
+        // drawn in towards the middle until it is well inside the six sides
+        static Vector2 Inside(Vector2 p)
+        {
+            float d = Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.x) * 0.5f + Mathf.Abs(p.y));
+            return d > 0.46f ? p * (0.46f / d) : p;
+        }
+
         static float AngleAround(Vector2 centre, Vector2 p) => Mathf.Atan2(p.y - centre.y, p.x - centre.x);
 
-        static readonly Vector2[] Corners = { new(0.5f, 0.5f), new(-0.5f, 0.5f), new(-0.5f, -0.5f), new(0.5f, -0.5f) };
+        static readonly Vector2[] Square = { new(0.5f, 0.5f), new(-0.5f, 0.5f), new(-0.5f, -0.5f), new(0.5f, -0.5f) };
 
         void Shatter(int index)
         {
@@ -277,11 +310,11 @@ namespace CarParty.Modes
             {
                 int n = (k + 1) % Cracks;
                 var poly = new System.Collections.Generic.List<Vector2> { first[k], middle[k], outer[k] };
-                // the square's corners between the two cracks, going round the impact point
+                // the cell's corners between the two cracks, going round the impact point
                 float from = AngleAround(impact, outer[k]);
                 float span = Mathf.Repeat(AngleAround(impact, outer[n]) - from, 6.2832f);
                 var between = new System.Collections.Generic.List<(float, Vector2)>();
-                foreach (var corner in Corners)
+                foreach (var corner in outline)
                 {
                     float a = Mathf.Repeat(AngleAround(impact, corner) - from, 6.2832f);
                     if (a > 0f && a < span) between.Add((a, corner));

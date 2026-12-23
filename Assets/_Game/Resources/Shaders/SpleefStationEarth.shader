@@ -1,18 +1,26 @@
-// planet under the Space Station (SpleefStationEarth): palette colours told apart (sea, land, cloud), each given what the blocky cap lacks
-// smooth sea with sun glints, patchy land, mottled lit-from-within clouds, blue haze toward the limb (_Haze set by the map)
+// planet under the Space Station: a plain ball cap (SpaceStationMap.Cap, its middle at the object's origin) painted by direction, no texture
+// flat, crisp-edged shapes in few tones: deep sea, shelf, shallows, beach, lowland, forest, highland, snow; two-tone clouds with their shadow on the ground
 Shader "CarParty/Spleef Station Earth"
 {
     Properties
     {
-        [MainTexture] [NoScaleOffset] _BaseMap ("Palette", 2D) = "white" {}
-        [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
-        _Detail ("Land and sea detail", Range(0, 1)) = 0.5
-        _OceanSmooth ("Sea smoothness", Range(0, 1)) = 0.86
-        _LandSmooth ("Land smoothness", Range(0, 1)) = 0.18
-        _CloudLift ("Clouds lit from within", Range(0, 1)) = 0.12
+        _Deep ("Deep sea", Color) = (0.04, 0.2, 0.47, 1)
+        _Shelf ("Shelf sea", Color) = (0.06, 0.36, 0.62, 1)
+        _Shallow ("Shallows", Color) = (0.2, 0.66, 0.74, 1)
+        _Beach ("Beach", Color) = (0.86, 0.77, 0.52, 1)
+        _Low ("Lowland", Color) = (0.38, 0.62, 0.3, 1)
+        _Forest ("Forest", Color) = (0.17, 0.44, 0.27, 1)
+        _High ("Highland", Color) = (0.56, 0.47, 0.34, 1)
+        _Cloud ("Cloud", Color) = (0.97, 0.98, 1, 1)
+        _CloudShade ("Cloud, thin", Color) = (0.72, 0.82, 0.93, 1)
         _Haze ("Haze", Color) = (0.42, 0.68, 1, 1)
         _HazeGlow ("Haze glow", Float) = 0.7
         _HazePower ("Haze toward the limb", Float) = 3
+        _Lands ("Continents across the ball", Float) = 5.2
+        _Sea ("Sea level", Range(0, 1)) = 0.53
+        _Clouds ("Clouds across the ball", Float) = 7
+        _Cover ("Clear sky", Range(0, 1)) = 0.6
+        _Drift ("Clouds drift (ball radii / s)", Float) = 0.0012
     }
 
     SubShader
@@ -24,13 +32,12 @@ Shader "CarParty/Spleef Station Earth"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _Haze;
-            float _Detail, _OceanSmooth, _LandSmooth, _CloudLift, _HazeGlow, _HazePower;
+            half4 _Deep, _Shelf, _Shallow, _Beach, _Low, _Forest, _High, _Cloud, _CloudShade, _Haze;
+            float _HazeGlow, _HazePower, _Lands, _Sea, _Clouds, _Cover, _Drift;
         CBUFFER_END
 
-        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-
         #include "SpleefShared.hlsl"
+        #include "TronOrbit.hlsl"
         ENDHLSL
 
         Pass
@@ -51,40 +58,71 @@ Shader "CarParty/Spleef Station Earth"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
+            float EarthFbm(float3 p, int octaves)
+            {
+                float v = 0.0, a = 0.5, sum = 0.0;
+                for (int i = 0; i < octaves; i++)
+                {
+                    v += a * OrbitNoise3(p);
+                    sum += a;
+                    p = p.zxy * 2.07 + 11.3;
+                    a *= 0.5;
+                }
+                return v / sum;
+            }
+
+            // a crisp edge a pixel wide
+            float Edge(float level, float value)
+            {
+                float w = max(fwidth(value), 1e-5);
+                return smoothstep(level - w, level + w, value);
+            }
+
+            float CloudAt(float3 d)
+            {
+                float3 q = d * _Clouds + float3(_Time.y * _Drift * _Clouds, 0.0, 0.0);
+                float3 bend = float3(OrbitNoise3(q * 0.7 + 3.1), OrbitNoise3(q * 0.7 + 17.7), OrbitNoise3(q * 0.7 + 29.3)) - 0.5;
+                // drawn out one way: bands of weather, not a camouflage of blobs
+                return EarthFbm((q + bend * 1.9) * float3(1.0, 1.5, 2.1), 4);
+            }
+
             half4 Frag(SpleefVaryings input) : SV_Target
             {
                 float3 n = normalize(input.normalWS);
                 float3 v = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 float nv = saturate(dot(n, v));
-                float2 q = SpleefLocal(input).xz;
-                float px = max(length(fwidth(q)) * 0.71, 1e-4);
-                half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
-                float hi = max(base.r, max(base.g, base.b));
-                float lo = min(base.r, min(base.g, base.b));
-                float sat = (hi - lo) / max(hi, 1e-3);
+                float3 d = normalize(mul((float3x3)GetWorldToObjectMatrix(), n));
 
-                float sea = step(base.r * 1.5, base.b) * step(base.g, base.b);
-                float cloud = (1.0 - sea) * step(0.5, lo) * step(sat, 0.12);
-                float land = (1.0 - sea) * (1.0 - cloud);
+                float3 q = d * _Lands + 4.7;
+                float3 warp = float3(OrbitNoise3(q * 1.7 + 5.0), OrbitNoise3(q * 1.7 + 13.0), OrbitNoise3(q * 1.7 + 23.0)) - 0.5;
+                float land = EarthFbm(q + warp * 0.55, 5);
+                float cover = OrbitNoise3(q * 3.1 + 41.0);
 
-                // fine layer fades under a pixel
-                float broad = MapFbm(q / 45.0 + 3.7);
-                float fine = lerp(0.5, MapNoise(q / 8.0 + 9.1), saturate(1.0 - px / 4.0));
-                float swell = MapNoise(q / 120.0 + 1.3);
-                float puff = MapFbm(q / 25.0 + 6.2);
+                half3 colour = lerp(_Deep.rgb, _Shelf.rgb, Edge(_Sea - 0.075, land));
+                colour = lerp(colour, _Shallow.rgb, Edge(_Sea - 0.022, land));
+                half3 ground = lerp(_Beach.rgb, lerp(_Low.rgb, _Forest.rgb, Edge(0.5, cover)), Edge(_Sea + 0.012, land));
+                ground = lerp(ground, _High.rgb, Edge(_Sea + 0.115, land + (cover - 0.5) * 0.05));
+                ground = lerp(ground, _Cloud.rgb, Edge(_Sea + 0.18, land));
+                float dry = Edge(_Sea, land);
+                colour = lerp(colour, ground, dry);
 
-                half3 albedo = base;
-                albedo *= lerp(1.0, (0.75 + 0.5 * broad) * (0.9 + 0.2 * fine), land * _Detail);
-                albedo *= lerp(1.0, 0.85 + 0.3 * swell, sea * _Detail);
-                albedo *= lerp(1.0, 0.88 + 0.14 * puff, cloud);
-                half smoothness = sea * _OceanSmooth + land * _LandSmooth * (0.7 + 0.6 * broad) + cloud * 0.05;
+                Light sun = GetMainLight();
+                float cloud = CloudAt(d);
+                // the clouds' shadow, a step away from the sun
+                float3 away = normalize(mul((float3x3)GetWorldToObjectMatrix(), sun.direction));
+                float under = Edge(_Cover, CloudAt(normalize(d + away * 0.012)));
+                float veil = Edge(_Cover - 0.035, cloud), body = Edge(_Cover, cloud), top = Edge(_Cover + 0.07, cloud);
+                colour *= 1.0 - 0.32 * under;
+                colour = lerp(colour, _CloudShade.rgb, veil * 0.45);
+                colour = lerp(colour, _CloudShade.rgb, body);
+                colour = lerp(colour, _Cloud.rgb, top);
 
                 float haze = pow(1.0 - nv, max(_HazePower, 0.5));
-                albedo = lerp(albedo, _Haze.rgb * 0.5, haze * 0.6);
-                half3 emission = albedo * (cloud * _CloudLift) + _Haze.rgb * (haze * _HazeGlow);
-
-                half3 colour = SpleefLit(input, n, v, albedo, 0.0, smoothness, 1.0, emission);
-                return half4(colour, 1);
+                colour = lerp(colour, _Haze.rgb, haze * 0.75);
+                half smoothness = (1.0 - dry) * (1.0 - body) * 0.55 + 0.08;
+                half3 emission = colour * 0.16 + _Haze.rgb * (haze * _HazeGlow);
+                half3 lit = SpleefLit(input, n, v, colour, 0.0, smoothness, 1.0, emission);
+                return half4(lit, 1);
             }
             ENDHLSL
         }

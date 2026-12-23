@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: DriveSurfaceRegistry
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Surfaces.DriveSurfaceRegistry
   surfaces:
+  - {fileID: 11400000, guid: bac065efc8c6b4277bef14aa46a90f72, type: 2}
+  - {fileID: 11400000, guid: 393d96be4f8aa4398a0b40f1910ce0c5, type: 2}
+  - {fileID: 11400000, guid: 9e18f9975d3134ba3bd933fec3511086, type: 2}
   - {fileID: 11400000, guid: 6bba6f2c400c249e09e3b5b31b517349, type: 2}
   - {fileID: 11400000, guid: 4f49feb355ab40079d8aae62382fa36f, type: 2}
   - {fileID: 11400000, guid: 5840b2bc39fc44cbb4d26615b321313c, type: 2}

@@ -23,6 +23,12 @@ Shader "CarParty/Spleef Temple Ruin"
         _FoamColor ("Foam", Color) = (0.95, 0.95, 0.93, 1)
         _Foam ("Foam on falling water", Range(0, 1)) = 0.7
         _Flow ("Water falls (m/s)", Float) = 7
+        _Beds ("Cliff: rock beds across the face", Range(0, 1)) = 0
+        _BedsTop ("Cliff: beds end here (world y)", Float) = 0
+        _BedA ("Bed, light", Color) = (0.6, 0.53, 0.42, 1)
+        _BedB ("Bed", Color) = (0.5, 0.43, 0.34, 1)
+        _BedC ("Bed, dark", Color) = (0.41, 0.36, 0.3, 1)
+        _BedMoss ("Moss on the ledges", Color) = (0.33, 0.48, 0.24, 1)
     }
 
     SubShader
@@ -34,8 +40,8 @@ Shader "CarParty/Spleef Temple Ruin"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _MossColor, _GlyphColor, _FoamColor;
-            float _Smoothness, _Scale, _Relief, _Streaks, _Cracks, _MossUp, _Glow, _Flare, _FlareGlow, _Foam, _Flow;
+            half4 _BaseColor, _MossColor, _GlyphColor, _FoamColor, _BedA, _BedB, _BedC, _BedMoss;
+            float _Smoothness, _Scale, _Relief, _Streaks, _Cracks, _MossUp, _Glow, _Flare, _FlareGlow, _Foam, _Flow, _Beds, _BedsTop;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -93,6 +99,25 @@ Shader "CarParty/Spleef Temple Ruin"
                 half gild = (1.0 - smoothstep(0.3, 0.4, albedo.b / r)) * step(0.08, albedo.r) * (1.0 - green);
                 half water = saturate((albedo.b / r - 1.5) * 3.0) * saturate((albedo.b / g - 1.02) * 12.0);
                 half stone = (1.0 - green) * (1.0 - jade) * (1.0 - gild) * (1.0 - water);
+
+                if (_Beds > 0.5)
+                {
+                    float rock = saturate(stone + green) * step(p.y, _BedsTop);
+                    float2 wall = float2(plane.x, p.y);
+                    float bed = p.y * 0.085 + MapNoise(wall * 0.022) * 2.6 + MapNoise(wall * 0.09 + 5.0) * 0.5;
+                    float layer = floor(bed), into = frac(bed);
+                    float pick = MapHash21(float2(layer, 3.7));
+                    half3 now = pick < 0.34 ? _BedA.rgb : pick < 0.7 ? _BedB.rgb : _BedC.rgb;
+                    float soft = max(fwidth(bed), 1e-4);
+                    // moss hangs from the top of some beds, ragged below
+                    float hang = 1.0 - 0.75 * MapNoise(float2(wall.x * 0.16 + layer * 7.0, 1.3)) * step(0.45, MapHash21(float2(layer, 9.1)));
+                    now *= 1.0 - 0.25 * smoothstep(0.1 + soft, 0.0, into);
+                    now = lerp(now, _BedMoss.rgb * (0.9 + 0.2 * MapNoise(wall * 0.5)), smoothstep(hang - soft, hang + soft, into));
+                    albedo = lerp(albedo, now, rock);
+                    stone = max(stone, rock);
+                    green *= 1.0 - rock;
+                    gild *= 1.0 - rock;
+                }
 
                 half near = 1.0 - smoothstep(60.0, 220.0, distance(p, GetCameraPositionWS()));
                 half tone = MapFbm(q * 0.18);

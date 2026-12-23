@@ -159,12 +159,12 @@ namespace CarParty.Modes
         // wider collider under each cell reaches mid-seam, so wheel and bot rays find ground there (BotDriver.Ground)
         void DiamondSeamBeds()
         {
-            float across = DiamondPitch / DiamondCellWidth;
+            float across = (DiamondPitch + ArenaKit.SeamLap) / DiamondCellWidth;
             foreach (var cell in cellObjects)
             {
                 if (!cell) continue;
                 var bed = cell.AddComponent<BoxCollider>();
-                bed.center = new Vector3(0f, 0.15f, 0f); // 0.35 under the top
+                bed.center = new Vector3(0f, 0.43f, 0f); // 2 cm under the top: a wheel is one ray, a deeper bed held it like a slot
                 bed.size = new Vector3(across, 0.1f, across);
             }
         }

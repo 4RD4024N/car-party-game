@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The hive's looks-only life on each machine's own clock: bees, honey strands and drops, ripples, pool glow.</summary>
+    /// <summary>The hive's looks-only life on each machine's own clock: bees, honey strands and drops, ripples.</summary>
     public class NumberHiveRig : MonoBehaviour
     {
         public const int Ripples = 10;
@@ -19,13 +19,6 @@ namespace CarParty.Modes
         {
             public BeeParts Parts;
             public float Radius, Height, Speed, Phase, Wobble, Flap;
-        }
-
-        struct Strand
-        {
-            public Transform Shape;
-            public Vector3 Tip;
-            public float Length, Phase;
         }
 
         class Drop
@@ -44,14 +37,11 @@ namespace CarParty.Modes
         }
 
         readonly List<Bee> bees = new();
-        readonly List<Strand> strands = new();
         readonly List<Drop> drops = new();
         readonly List<Ripple> ripples = new();
         readonly Dictionary<NetworkPlayer, float> carHeights = new();
         Vector3 middle;
         float honeyTop;
-        Material pool;
-        Color poolTint;
         int nextRipple;
 
         public void Begin(Vector3 centre, float honeySurface)
@@ -60,17 +50,8 @@ namespace CarParty.Modes
             honeyTop = honeySurface;
         }
 
-        public void SetPool(Material material, Color tint)
-        {
-            pool = material;
-            poolTint = tint;
-        }
-
         public void AddBee(BeeParts parts, float radius, float height, float speed, float phase, float wobble, float flap) =>
             bees.Add(new Bee { Parts = parts, Radius = radius, Height = height, Speed = speed, Phase = phase, Wobble = wobble, Flap = flap });
-
-        public void AddStrand(Transform shape, Vector3 tip, float length) =>
-            strands.Add(new Strand { Shape = shape, Tip = tip, Length = length, Phase = strands.Count * 1.7f });
 
         public void AddDrop(Transform shape, Vector3 from, float firstWait, float every)
         {
@@ -88,21 +69,9 @@ namespace CarParty.Modes
         {
             float now = Time.time;
             foreach (var bee in bees) Fly(bee, now);
-            foreach (var strand in strands)
-            {
-                if (!strand.Shape) continue;
-                float length = strand.Length * (1f + 0.16f * Mathf.Sin(now * 0.7f + strand.Phase));
-                strand.Shape.localScale = new Vector3(0.6f, length, 0.6f);
-                strand.Shape.position = strand.Tip + Vector3.down * (length * 0.5f);
-            }
             foreach (var drop in drops) Fall(drop, Time.deltaTime);
             foreach (var ripple in ripples) Spread(ripple, now);
             WatchCars();
-            if (pool)
-            {
-                float glow = 1f + 0.07f * Mathf.Sin(now * 0.8f);
-                ArenaKit.SetColor(pool, new Color(poolTint.r * glow, poolTint.g * glow, poolTint.b * glow, 1f));
-            }
         }
 
         void Fly(in Bee bee, float now)

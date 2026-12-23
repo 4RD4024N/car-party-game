@@ -1,0 +1,31 @@
+{
+ "parts": [
+  {
+   "key": "NumberHiveFall",
+   "dims": [
+    11.4,
+    4.9,
+    46.0
+   ],
+   "tris": 960
+  },
+  {
+   "key": "SpleefStationFreighter",
+   "dims": [
+    15.6,
+    60.5,
+    15.7
+   ],
+   "tris": 852
+  },
+  {
+   "key": "SpleefStationSatellite",
+   "dims": [
+    23.8,
+    7.2,
+    4.375
+   ],
+   "tris": 288
+  }
+ ]
+}

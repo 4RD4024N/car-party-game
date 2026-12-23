@@ -50,6 +50,8 @@ namespace CarParty.Audio
                 case SurfaceRollSound.Snow: Snow(raw, Noise, random); break;
                 case SurfaceRollSound.Ice: Ice(raw, Noise, random); break;
                 case SurfaceRollSound.Road: Road(raw, Noise, random); break;
+                case SurfaceRollSound.Chocolate: Chocolate(raw, Noise, random); break;
+                case SurfaceRollSound.Honey: Honey(raw, Noise, random); break;
                 case SurfaceRollSound.Rumble:
                 case SurfaceRollSound.Wood:
                 case SurfaceRollSound.Metal:
@@ -299,6 +301,46 @@ namespace CarParty.Audio
             Resonant(s, noise, 520f, 0.06f, 0.035f, swell);
             Resonant(s, noise, 1040f, 0.08f, 0.012f, swell);
             Grains(s, noise, random, 140, 0.001f, 0.003f, 0.03f, 0.09f, 0.35f);
+        }
+
+        // chocolate: a dull tread under a felt cloth, now and then a flake snapping
+        static void Chocolate(float[] s, System.Func<float> noise, System.Random random)
+        {
+            var swell = Wander(s.Length, random, 0.2f, 0.12f);
+            float lp1 = 0f, lp2 = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                lp1 += (noise() - lp1) * 0.09f;
+                lp2 += (lp1 - lp2) * 0.09f;
+                s[i] = lp2 * 2.4f * swell[i];
+            }
+            Grains(s, noise, random, 55, 0.008f, 0.02f, 0.2f, 0.6f, 0.12f);
+            Grains(s, noise, random, 9, 0.002f, 0.005f, 0.35f, 0.9f, 0.6f);
+        }
+
+        // honey: a thick low drag, and slow smacks that slide up in pitch as the tread pulls free
+        static void Honey(float[] s, System.Func<float> noise, System.Random random)
+        {
+            var swell = Wander(s.Length, random, 0.3f, 0.1f);
+            float lp1 = 0f, lp2 = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                lp1 += (noise() - lp1) * 0.05f;
+                lp2 += (lp1 - lp2) * 0.07f;
+                s[i] = lp2 * 2.6f * swell[i];
+            }
+            int count = 13 * s.Length / Rate;
+            for (int g = 0; g < count; g++)
+            {
+                int start = random.Next(s.Length), length = (int)(Rate * (0.03 + 0.05 * random.NextDouble()));
+                float level = 0.1f + 0.22f * (float)random.NextDouble(), note = 130f + 150f * (float)random.NextDouble(), turn = 0f;
+                for (int k = 0; k < length && start + k < s.Length; k++)
+                {
+                    float u = (float)k / length;
+                    turn += (note + 420f * u * u) / Rate * Mathf.PI * 2f;
+                    s[start + k] += (Mathf.Sin(turn) + noise() * 0.25f) * Mathf.Sin(u * Mathf.PI) * u * level;
+                }
+            }
         }
 
         // band of noise ringing at a frequency (two-pole resonator), added at an rms level

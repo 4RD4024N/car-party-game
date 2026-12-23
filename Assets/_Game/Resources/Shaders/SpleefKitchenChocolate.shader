@@ -1,24 +1,19 @@
-// chocolate squares of Spleef map Giant Kitchen (GiantKitchenMap), loose squares and chips: palette colour, tempered sheen on tops
-// mould wobble, air pits, pale bloom mottling, matte snapped sides, warm glow past the shadow line
-// oven side softer and glossier, more while it heats (_Heat each frame from SpleefKitchenRig)
-// patterns sit in the square's frame and grid number, so they shake, sink and fall with it; _Grid, _MeltZ set by the map
+// chocolate of Spleef map Giant Kitchen (GiantKitchenMap): the bar's squares, and the melted pool under them (_Pool 1)
+// a groove and a cocoa bean are pressed into each square's top, drawn here in the square's own frame so they shake, sink and fall with it
+// _Heat (each frame, SpleefKitchenRig): the oven's side softens and shines
 Shader "CarParty/Spleef Kitchen Chocolate"
 {
     Properties
     {
-        [MainTexture] [NoScaleOffset] _BaseMap ("Palette", 2D) = "white" {}
-        [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
-        _Gloss ("Top smoothness", Range(0, 1)) = 0.62
-        _SideGloss ("Side smoothness", Range(0, 1)) = 0.3
-        _Bloom ("Bloom", Range(0, 1)) = 0.2
-        _BloomScale ("Bloom scale (1/m)", Float) = 0.35
-        _Pits ("Air pits", Range(0, 1)) = 0.6
-        _Ripple ("Mould wobble", Range(0, 1)) = 0.25
-        _Warm ("Warm glow", Range(0, 1)) = 0.22
+        _BaseColor ("Tint", Color) = (1, 1, 1, 1)
+        _Dark ("Dark chocolate", Color) = (0.33, 0.17, 0.1, 1)
+        _Milk ("Milk chocolate", Color) = (0.47, 0.27, 0.155, 1)
+        _Gloss ("Smoothness", Range(0, 1)) = 0.58
+        _Pressed ("Groove and stamp", Range(0, 1)) = 1
+        _Pool ("Melted pool", Range(0, 1)) = 0
         _Grid ("Grid (origin x, origin z, cell size)", Vector) = (0, 0, 8, 0)
         _MeltZ ("Oven side edge (world z)", Float) = 100000
         _MeltReach ("Softened reach (m)", Float) = 24
-        _Melt ("Softened", Range(0, 1)) = 0.45
         _Heat ("Oven heat", Range(0, 1)) = 0
     }
 
@@ -31,12 +26,10 @@ Shader "CarParty/Spleef Kitchen Chocolate"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor;
+            half4 _BaseColor, _Dark, _Milk;
             float4 _Grid;
-            float _Gloss, _SideGloss, _Bloom, _BloomScale, _Pits, _Ripple, _Warm, _MeltZ, _MeltReach, _Melt, _Heat;
+            float _Gloss, _Pressed, _Pool, _MeltZ, _MeltReach, _Heat;
         CBUFFER_END
-
-        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
         #include "SpleefShared.hlsl"
         ENDHLSL
@@ -59,74 +52,71 @@ Shader "CarParty/Spleef Kitchen Chocolate"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
-            float2 FacePlane(float3 lp, float3 n, out float3 tu, out float3 tv)
+            // height of the pressed top at a point of the square (m from its middle)
+            float Pressed(float2 p)
             {
-                float3 ax = normalize(GetObjectToWorldMatrix()._m00_m10_m20);
-                float3 ay = normalize(GetObjectToWorldMatrix()._m01_m11_m21);
-                float3 az = normalize(GetObjectToWorldMatrix()._m02_m12_m22);
-                float3 a = abs(float3(dot(n, ax), dot(n, ay), dot(n, az)));
-                tu = ax;
-                tv = az;
-                float2 uv = lp.xz;
-                if (a.x >= a.y && a.x >= a.z)
-                {
-                    tu = ay;
-                    uv = lp.yz;
-                }
-                else if (a.z > a.y)
-                {
-                    tv = ay;
-                    uv = lp.xy;
-                }
-                return uv;
+                float2 b = abs(p) - 2.05;
+                float edge = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - 0.4;
+                float h = -smoothstep(0.17, 0.0, abs(edge));
+                // a cocoa bean lying across the middle, ribbed along
+                float2 q = float2(p.x + p.y, p.y - p.x) * 0.70711;
+                float bean = 1.0 - length(q / float2(1.25, 0.72));
+                float rib = 0.5 + 0.5 * cos(q.y / max(sqrt(saturate(1.0 - q.x * q.x / 1.56)), 0.25) * 13.0);
+                return h + smoothstep(0.0, 0.3, bean) * (0.65 + 0.35 * rib);
+            }
+
+            // slow folds of the pool
+            float2 Folds(float2 q)
+            {
+                float2 bend = float2(MapNoise(q * 0.045 + _Time.y * 0.02), MapNoise(q * 0.045 + 5.3 - _Time.y * 0.024)) * 2.6;
+                return float2(MapNoise(q * 0.09 + bend), MapNoise(q * 0.17 + bend * 1.7 + 9.0));
             }
 
             half4 Frag(SpleefVaryings input) : SV_Target
             {
+                float3 p = input.positionWS;
                 float3 n = normalize(input.normalWS);
-                float3 v = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                float3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
+                float3 v = GetWorldSpaceNormalizeViewDir(p);
+                float top = smoothstep(0.7, 0.95, n.y);
+                half3 albedo;
+                float smoothness = _Gloss, shade = 1.0;
+                if (_Pool > 0.5)
+                {
+                    float2 f = Folds(p.xz);
+                    float2 fx = Folds(p.xz + float2(0.6, 0.0)), fz = Folds(p.xz + float2(0.0, 0.6));
+                    float line_ = abs(frac(f.x * 5.0) - 0.5) * 2.0, w = max(fwidth(f.x * 5.0) * 2.0, 0.08);
+                    albedo = lerp(_Dark.rgb, _Milk.rgb, smoothstep(0.62 - w, 0.62 + w, line_) * smoothstep(0.35, 0.6, f.y));
+                    n = SpleefBend(n, float3(1, 0, 0), float3(0, 0, 1), f.x, fx.x, fz.x, 0.6, 1.6);
+                    smoothness = 0.84;
+                }
+                else
+                {
+                    float3 lp = SpleefLocal(input);
+                    float2 slot = floor((input.pivotWS.xz - _Grid.xy) / max(_Grid.z, 0.01));
+                    float checker = frac((slot.x + slot.y) * 0.5) * 2.0;
+                    float2 q = lp.xz + MapHash22(slot + 0.37) * 41.0;
+                    albedo = lerp(_Dark.rgb, _Milk.rgb, checker * 0.55 + 0.12 * MapHash21(slot + 3.1)) * lerp(0.93, 1.07, MapFbm(q * 0.5));
+                    float seen = saturate(1.6 - length(fwidth(lp.xz)) * 7.0) * top * _Pressed;
+                    const float e = 0.03;
+                    float h0 = Pressed(lp.xz), hx = Pressed(lp.xz + float2(e, 0.0)), hz = Pressed(lp.xz + float2(0.0, e));
+                    float3 ax = normalize(GetObjectToWorldMatrix()._m00_m10_m20), az = normalize(GetObjectToWorldMatrix()._m02_m12_m22);
+                    n = SpleefBend(n, ax, az, h0, hx, hz, e, 0.085 * seen);
+                    shade = 1.0 - 0.45 * saturate(-h0) * top * _Pressed;
+                    albedo *= shade * lerp(0.6, 1.0, saturate(input.uv2.y));
+                    // soft waves left by the mould
+                    n = SpleefBend(n, ax, az, MapNoise(q * 0.45), MapNoise((q + float2(0.3, 0.0)) * 0.45), MapNoise((q + float2(0.0, 0.3)) * 0.45), 0.3, 0.05 * top);
+                }
+                albedo *= _BaseColor.rgb;
+                float melt = _Heat * saturate(1.0 - (_MeltZ - input.pivotWS.z) / max(_MeltReach, 0.01)) * (1.0 - _Pool);
+                smoothness = lerp(smoothness, 0.86, melt);
 
-                float3 tu, tv;
-                float2 uv = FacePlane(SpleefLocal(input), n, tu, tv);
-                // own mottling from the grid number, kept while it falls
-                float2 slot = floor((input.pivotWS.xz - _Grid.xy) / max(_Grid.z, 0.01));
-                float2 q = uv + MapHash22(slot + 0.37) * 41.0;
-                float detail = saturate(1.5 - length(fwidth(uv)) * 4.0);
-                float top = smoothstep(0.6, 0.9, n.y);
-
-                float nearOven = saturate(1.0 - (_MeltZ - input.pivotWS.z) / max(_MeltReach, 0.01));
-                float melt = saturate(_Melt + _Heat * 0.6) * nearOven;
-
-                float bloom = smoothstep(0.52, 0.85, MapFbm(q * _BloomScale)) * _Bloom * lerp(1.7, 1.0, top) * (1.0 - melt);
-                albedo *= lerp(0.94, 1.06, MapNoise(q * 0.8));
-                float grey = dot(albedo, float3(0.3, 0.5, 0.2));
-                albedo = lerp(albedo, lerp(albedo, grey.xxx, 0.5) * 1.6 + 0.015, saturate(bloom));
-                albedo *= 1.0 - 0.12 * melt;
-
-                const float e = 0.2;
-                float h0 = MapNoise(q * 0.5), hu = MapNoise((q + float2(e, 0.0)) * 0.5), hv = MapNoise((q + float2(0.0, e)) * 0.5);
-                n = SpleefBend(n, tu, tv, h0, hu, hv, e, _Ripple * detail * top * (1.0 + melt));
-
-                float2 cellP = q / 0.8;
-                float2 rnd = MapHash22(floor(cellP) + 7.3);
-                float2 toPit = frac(cellP) - 0.5 - (rnd - 0.5) * 0.36;
-                float radius = lerp(0.12, 0.27, rnd.y);
-                float pit = step(rnd.x, 0.13) * (1.0 - smoothstep(radius * 0.7, radius, length(toPit))) * _Pits * detail * top * (1.0 - melt);
-                n = normalize(n - (tu * toPit.x + tv * toPit.y) / radius * pit * 1.2);
-
-                float smoothness = lerp(_SideGloss + (MapNoise(q * 3.0) - 0.5) * 0.12, _Gloss, top);
-                smoothness = lerp(smoothness - bloom * 0.35 - pit * 0.3, 0.88, melt);
-                float occlusion = 1.0 - pit * 0.35;
-
-                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
-                float nl = dot(n, sun.direction);
-                float wrap = saturate((nl + 0.5) / 1.5);
-                float scatter = max(wrap * wrap - saturate(nl), 0.0);
-                float rim = pow(1.0 - saturate(dot(n, v)), 4.0) * 0.5;
-                float3 emission = albedo * float3(1.0, 0.72, 0.5) * sun.color * (_Warm * (scatter + rim) * lerp(0.4, 1.0, sun.shadowAttenuation));
-
-                half3 colour = SpleefLit(input, n, v, (half3)albedo, 0, (half)saturate(smoothness), (half)occlusion, (half3)emission);
+                // the room mirrored in it would grey it: half of that is given back as the chocolate's own warm light
+                Light sun = GetMainLight(TransformWorldToShadowCoord(p));
+                float rim = pow(1.0 - saturate(dot(n, v)), 3.0);
+                half3 emission = albedo * SampleSH(n) * 0.5 + _Milk.rgb * half3(1.0, 0.75, 0.55) * sun.color * (rim * 0.06 * sun.shadowAttenuation);
+                float glint = smoothstep(0.94, 0.985, saturate(dot(n, normalize(sun.direction + v)))) * sun.shadowAttenuation;
+                emission += half3(1.0, 0.86, 0.72) * glint * lerp(0.16, 0.3, _Pool);
+                half3 colour = SpleefLit(input, n, v, albedo, 0.0, smoothness, 0.5, emission);
                 return half4(colour, 1);
             }
             ENDHLSL

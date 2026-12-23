@@ -23,6 +23,10 @@ Shader "CarParty/Spleef Station Deck"
         _Paint ("All paint (1 on the hazard strip)", Range(0, 1)) = 0
         _Chips ("Paint chipped off", Range(0, 1)) = 0
         _BareColor ("Steel under the paint", Color) = (0.56, 0.59, 0.62, 1)
+        _Hex ("Six-sided cell (HexCells.Deck)", Float) = 0
+        _HexInner ("Six-sided: middle plate over half width", Float) = 0.46
+        _HexSlot ("Six-sided: slot width (m)", Float) = 0.11
+        _HexRim ("Six-sided: rim outside the plates (m)", Float) = 0.05
         _Half ("Cell half width (m)", Float) = 3.96
         _Pitch ("Cell pitch (m)", Float) = 8
         _RecessBelow ("Slot floor below (m from middle)", Float) = 0.464
@@ -46,7 +50,7 @@ Shader "CarParty/Spleef Station Deck"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor, _BareColor, _LineColor;
             float _Metallic, _Smoothness, _Brush, _Tone, _Wear, _Grime, _Scuff, _EdgeWear, _Plates, _Paint, _Chips;
-            float _Half, _Pitch, _RecessBelow, _RestY, _LineGlow, _Spill, _CrossGlow, _Flow, _LensGlow;
+            float _Hex, _HexInner, _HexSlot, _HexRim, _Half, _Pitch, _RecessBelow, _RestY, _LineGlow, _Spill, _CrossGlow, _Flow, _LensGlow;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -94,21 +98,42 @@ Shader "CarParty/Spleef Station Deck"
 
                 // cell by its rest place (a shake never moves it a whole pitch), plate by its quarter
                 float2 cellId = floor(input.pivotWS.xz / max(_Pitch, 0.1) + 0.5);
-                float seed = MapHash21(cellId + 0.31);
                 float2 quarter = step(0.0, q);
                 float plateId = quarter.x + quarter.y * 2.0;
+                float2 a = abs(q);
+                // six-sided: out to the flat side, and the wedge (0..5, 6 the middle plate) with the way across it
+                float hexOut = max(a.x, a.x * 0.5 + a.y * 0.8660254);
+                float wedge = floor(atan2(q.y, q.x) / 1.0471976 + 0.5);
+                float2 wedgeWay = float2(cos(wedge * 1.0471976), sin(wedge * 1.0471976));
+                bool hex = _Hex > 0.5;
+                if (hex)
+                {
+                    cellId = floor(input.pivotWS.xz * float2(2.0, 1.1547005) / max(_Pitch, 0.1) + 0.5);
+                    plateId = hexOut < _Half * _HexInner ? 6.0 : wedge + 3.0;
+                }
+                float seed = MapHash21(cellId + 0.31);
                 float plateTone = MapHash21(cellId * 1.7 + plateId * 3.1);
 
                 float2 grain = fmod(quarter.x + quarter.y, 2.0) < 0.5 ? q : q.yx;
+                if (hex) grain = float2(dot(q, float2(-wedgeWay.y, wedgeWay.x)), dot(q, wedgeWay));
                 float2 off = MapHash22(cellId + plateId * 7.3) * 50.0;
                 float coarse = MapNoise(float2(grain.x * 0.25, grain.y * 7.0) + off);
                 float fine = MapNoise(float2(grain.x * 0.9, grain.y * 48.0) + off.yx);
                 float brush = ((coarse - 0.5) * 0.6 * saturate(1.0 - px * 20.0) + (fine - 0.5) * 0.4 * saturate(1.0 - px * 100.0)) * _Brush * near;
 
-                float2 a = abs(q);
                 float2 toPlate = min(a - _Half * 0.0125, _Half * 0.985 - a);
                 float toEdge = max(min(toPlate.x, toPlate.y), 0.0);
                 float toRim = max(_Half - max(a.x, a.y), 0.0);
+                if (hex)
+                {
+                    toRim = max(_Half - hexOut, 0.0);
+                    float toInner = abs(hexOut - _Half * _HexInner) - _HexSlot * 0.5;
+                    // to the slot at the wedge's two sides
+                    float toSide = dot(q, wedgeWay) * 0.5 - abs(dot(q, float2(-wedgeWay.y, wedgeWay.x))) * 0.8660254 - _HexSlot * 0.5;
+                    toEdge = max(hexOut < _Half * _HexInner ? toInner : min(min(toInner, toSide), toRim - _HexRim), 0.0);
+                    // the middle plate a shade darker, so the cells read one by one
+                    base *= hexOut < _Half * _HexInner ? 0.8 : 1.0;
+                }
 
                 float traffic = MapFbm(q * 0.45 + seed * 37.0);
                 float polish = smoothstep(0.5, 0.78, traffic) * _Wear;

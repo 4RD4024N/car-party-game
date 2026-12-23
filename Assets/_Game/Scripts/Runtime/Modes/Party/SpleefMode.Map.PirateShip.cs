@@ -53,7 +53,16 @@ namespace CarParty.Modes
             // planks run along the ship; half the cells end for end
             public override Quaternion CellTurn(int x, int z) => Quaternion.Euler(0f, Mode.Hash(z, x) < 0.5f ? 180f : 0f, 0f);
             public override string TipKey => "mode.spleef.tip.ship";
-            public override Material CellLook => Look(DeckShader, "SpleefShipDeck");
+            public override Material CellLook
+            {
+                get
+                {
+                    var look = Look(DeckShader, "SpleefShipDeck");
+                    // nearer the hull's brown than the orange of new boards
+                    if (look) look.SetColor("_BaseColor", new Color(0.78f, 0.8f, 0.86f));
+                    return look;
+                }
+            }
             static Material Wood => Look(WoodShader, "SpleefShipWood");
 
             public override void DressCell(GameObject cell, int x, int z)

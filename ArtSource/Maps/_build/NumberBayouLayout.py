@@ -2,14 +2,14 @@
 # SAYI KAPMACA "Bataklik Nilüferleri": the fixed raft layout (docs/MapPlan.md 3.9.2). Works out and checks the table
 # that NumberFloorMode.Arena.NumberBayou.cs holds, so the 100 rafts stand in the same place on every machine.
 # Usage: python ArtSource/Maps/_build/NumberBayouLayout.py     (no Blender needed; prints the checks and the C# table)
-# Each raft: offset from its grid point (within +-0.8 m), size (85-110 % of the 5 m cell), yaw off its quarter turn.
+# Each raft: offset from its grid point (within +-0.3 m), size (91-102 % of the 5 m cell), yaw off its quarter turn.
 # Holds for all of them: no two rafts overlap (they bob apart, their tops would fight), the gap to each grid neighbour
-# is at most 1.4 m and leaves a wide overlap to cross by, and no raft reaches past the floor's square (+-25 m).
+# is at most 0.45 m, so no wheel drops between two, and leaves a wide overlap to cross by, and no raft reaches past the floor's square (+-25 m).
 import math, random
 
 N, PITCH, HALF = 10, 5.0, 25.0
-JIT, S0, S1, YAW = 0.8, 4.25, 5.5, 3.0
-CLEAR, MAXGAP, MINSPAN, RIM = 0.06, 1.4, 3.0, 0.03
+JIT, S0, S1, YAW = 0.3, 4.55, 5.1, 2.0
+CLEAR, MAXGAP, MINSPAN, RIM = 0.05, 0.45, 4.0, 0.03
 rng = random.Random(4117)
 
 
@@ -60,15 +60,15 @@ def ok(i, c, cells, CLEAR=CLEAR, MAXGAP=MAXGAP, MINSPAN=MINSPAN, RIM=RIM):
     return True
 
 
-cells = [[0.0, 0.0, 4.5, 0.0] for _ in range(N * N)]
+cells = [[0.0, 0.0, 4.65, 0.0] for _ in range(N * N)]
 assert all(ok(i, cells[i], cells) for i in range(N * N))
-target = [[rng.choice((-1, 1)) * rng.uniform(0.35, JIT), rng.choice((-1, 1)) * rng.uniform(0.35, JIT),
-           rng.uniform(5.05, S1) if rng.random() < 0.14 else rng.uniform(S0, 4.6), rng.uniform(-YAW, YAW)] for _ in range(N * N)]
+target = [[rng.choice((-1, 1)) * rng.uniform(0.1, JIT), rng.choice((-1, 1)) * rng.uniform(0.1, JIT),
+           rng.uniform(4.9, S1) if rng.random() < 0.2 else rng.uniform(4.65, 4.85), rng.uniform(-YAW, YAW)] for _ in range(N * N)]
 
 
 def cost(i, c):
     t = target[i]
-    return (c[0] - t[0]) ** 2 + (c[1] - t[1]) ** 2 + (1.0 if t[2] < 5 else 2.5) * (c[2] - t[2]) ** 2 + 0.05 * (c[3] - t[3]) ** 2
+    return (c[0] - t[0]) ** 2 + (c[1] - t[1]) ** 2 + (1.0 if t[2] < 4.9 else 2.5) * (c[2] - t[2]) ** 2 + 0.05 * (c[3] - t[3]) ** 2
 
 
 for step in range(600000):

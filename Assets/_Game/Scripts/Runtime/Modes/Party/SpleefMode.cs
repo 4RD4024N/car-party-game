@@ -19,6 +19,8 @@ namespace CarParty.Modes
         public int ArenaSide => activeSide > 0 ? activeSide : cellsPerSide;
         [Tooltip("Two car lengths (a car is about 4 m).")]
         [SerializeField] float cellSize = 8f;
+        [Tooltip("Flat side to flat side, on the arenas with a six-sided floor. Under 5 m a fast car jumps the hole.")]
+        [SerializeField, Range(4.5f, 8f)] float hexCellSize = 6f;
         [SerializeField] float cellThickness = 1f;
 
         [Header("Rules")]
@@ -78,11 +80,15 @@ namespace CarParty.Modes
                 if (p && seconds > 0f) yield return ("feat.spleef.alive", "featunit.spleef.alive", p, seconds);
         }
 
-        float Half => ArenaSide * cellSize * 0.5f;
-        int CellCount => ArenaSide * ArenaSide;
+        bool Hex => Current.Hex;
+        /// <summary>One cell to the next, in metres</summary>
+        public float CellPitch => Hex ? hexCellSize : Current.SquareCell;
+        const float Seam = 0.08f;
+        float Half => ArenaSide * CellPitch * 0.5f;
+        int CellCount => Hex ? HexCells.Count(ArenaSide) : ArenaSide * ArenaSide;
         int TotalCells => CellCount;
         float KillPlaneY => center.y - fallDepth;
-        int MaximumClosingRings => Mathf.Max(0, (ArenaSide - Mathf.Max(3, minimumSafeSide)) / 2);
+        int MaximumClosingRings => Mathf.Max(0, (ArenaSide - (SmallCells ? HexSafeSide : Mathf.Max(3, minimumSafeSide))) / 2);
         float Elapsed => roundTimeLimit - TimeRemaining;
         float NextShrinkAt => firstShrinkAfter + closingRings * Mathf.Max(1f, shrinkInterval);
 
@@ -105,9 +111,27 @@ namespace CarParty.Modes
         public override void PrepareRound()
         {
             int count = NetworkPlayer.All.Count(p => p);
+            if (Hex)
+            {
+                // about as wide as the square floors: 102, 126, 150, 174 m with 6 m cells
+                SetArenaSide(count <= 4 ? 17 : count <= 8 ? 21 : count <= 12 ? 25 : 29);
+                return;
+            }
+            if (SmallCells)
+            {
+                // 110, 136, 149, 162 m with 6.5 m squares
+                SetArenaSide(count <= 4 ? 17 : count <= 8 ? 21 : count <= 12 ? 23 : 25);
+                return;
+            }
             int desired = count <= 4 ? 13 : count <= 8 ? 17 : count <= 12 ? 21 : 25;
             SetArenaSide(Mathf.Min(desired, (Mathf.Max(9, cellsPerSide) - 1) | 1));
         }
+
+        // cells smaller than the serialized square
+        bool SmallCells => CellPitch < cellSize - 0.5f;
+
+        // the last floor left: 42 m of 6 m cells
+        const int HexSafeSide = 7;
 
         void SetArenaSide(int side)
         {
@@ -153,33 +177,83 @@ namespace CarParty.Modes
             root = ArenaKit.Root("SpleefArena");
             cellObjects = new GameObject[TotalCells];
             var pieces = new Material[TotalCells];
-            for (int z = 0; z < ArenaSide; z++)
-            for (int x = 0; x < ArenaSide; x++)
+            beside = null;
+            float flat = CellPitch - Seam;
+            for (int i = 0; i < TotalCells; i++)
             {
-                int i = z * ArenaSide + x;
-                var cell = ArenaKit.Box(root, $"Cell_{x}_{z}", CellCenter(i) - Vector3.up * cellThickness * 0.5f,
-                    new Vector3(cellSize - 0.08f, cellThickness, cellSize - 0.08f), CellColor(x, z), CellTurn(x, z), art: CellArt);
-                pieces[i] = ArenaKit.Lit(CellColor(x, z));  // shared, cached by colour
-                Map.WearCell(cell, Current.CellLook);
+                var (x, z) = Spot(i);
+                var at = CellCenter(i) - Vector3.up * cellThickness * 0.5f;
+                GameObject cell;
+                if (Hex)
+                {
+                    cell = ArenaKit.Box(root, $"Cell_{x}_{z}", at, new Vector3(flat, cellThickness, flat * HexCells.Along), CellColor(x, z), collider: false);
+                    HexCells.Collide(cell, flat, CellPitch);
+                    cell.GetComponent<MeshFilter>().sharedMesh = HexCells.Deck(flat);
+                    if (Current.CellLook is { } look && look) cell.GetComponent<Renderer>().sharedMaterial = look;
+                }
+                else
+                {
+                    cell = ArenaKit.Box(root, $"Cell_{x}_{z}", at, new Vector3(flat, cellThickness, flat), CellColor(x, z), CellTurn(x, z), art: CellArt);
+                    ArenaKit.CloseSeam(cell, Seam);
+                    Map.WearCell(cell, Current.CellLook);
+                }
+                pieces[i] = Current.PieceLook is { } broken && broken ? broken : ArenaKit.Lit(CellColor(x, z));  // shared, cached by colour
                 Current.DressCell(cell, x, z);
                 cellObjects[i] = cell;
             }
             if (Surfaces.DriveSurfaces.Registry.Find(Current.Ground) is { } ground) Surfaces.DriveSurfaceTag.Set(root.gameObject, ground);
             BuildScenery();
-            floorView = new SpleefFloorView(cellObjects, CellCount, pieces);
+            floorView = new SpleefFloorView(cellObjects, Enumerable.Range(0, CellCount).Select(RingOf).ToArray(), pieces, Hex ? HexCells.Corners : null);
         }
+
+        // a cell's place on the grid, for its colour, its turn and what lies on it (six-sided floor: its row and place in it, from 0)
+        (int x, int z) Spot(int index)
+        {
+            if (!Hex) return (index % ArenaSide, index / ArenaSide);
+            var at = HexCells.Axial(index);
+            return (at.x + ArenaSide / 2, at.y + ArenaSide / 2);
+        }
+
+        int[][] beside;
+        int besideFor;
+
+        /// <summary>The cells sharing a side with this one; fewer than <see cref="Sides"/> at the floor's edge</summary>
+        int[] Beside(int index)
+        {
+            int key = Hex ? -ArenaSide : ArenaSide;
+            if (beside == null || besideFor != key)
+            {
+                besideFor = key;
+                beside = new int[CellCount][];
+                for (int i = 0; i < beside.Length; i++)
+                {
+                    if (Hex)
+                    {
+                        beside[i] = HexCells.Beside(i, ArenaSide);
+                        continue;
+                    }
+                    int x = i % ArenaSide, z = i / ArenaSide;
+                    beside[i] = new[] { CellIndex(x + 1, z), CellIndex(x - 1, z), CellIndex(x, z + 1), CellIndex(x, z - 1) }.Where(n => n >= 0).ToArray();
+                }
+            }
+            return beside[index];
+        }
+
+        int Sides => Hex ? 6 : 4;
 
         public Vector3 CellCenter(int index)
         {
+            if (Hex) return center + HexCells.Middle(index, CellPitch);
             int x = index % ArenaSide, z = index / ArenaSide;
-            return center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
+            return center + new Vector3((x + 0.5f) * CellPitch - Half, 0f, (z + 0.5f) * CellPitch - Half);
         }
 
         public int CellAt(Vector3 position)
         {
             Vector3 local = position - center;
-            int x = Mathf.FloorToInt((local.x + Half) / cellSize);
-            int z = Mathf.FloorToInt((local.z + Half) / cellSize);
+            if (Hex) return HexCells.At(local, CellPitch, ArenaSide);
+            int x = Mathf.FloorToInt((local.x + Half) / CellPitch);
+            int z = Mathf.FloorToInt((local.z + Half) / CellPitch);
             if (x < 0 || z < 0 || x >= ArenaSide || z >= ArenaSide) return -1;
             return z * ArenaSide + x;
         }
@@ -213,7 +287,13 @@ namespace CarParty.Modes
             int rank = players.FindIndex(p => p.Slot == slot);
             if (rank < 0) rank = 0;
             float angle = rank / (float)count * Mathf.PI * 2f;
-            float radius = count == 1 ? 0f : Mathf.Min(3.5f, (ArenaSide - 3) * 0.5f);
+            if (Hex)
+            {
+                float reach = count == 1 ? 0f : Mathf.Min(28f, (ArenaSide / 2 - 1) * CellPitch);
+                Vector3 spot = CellCenter(CellAt(center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * reach)) + Vector3.up * 0.6f;
+                return new Pose(spot, ArenaKit.Flat(center - spot));
+            }
+            float radius = count == 1 ? 0f : Mathf.Min(28f / CellPitch, (ArenaSide - 3) * 0.5f);
             int middle = ArenaSide / 2;
             int x = Mathf.Clamp(middle + Mathf.RoundToInt(Mathf.Sin(angle) * radius), 1, ArenaSide - 2);
             int z = Mathf.Clamp(middle + Mathf.RoundToInt(Mathf.Cos(angle) * radius), 1, ArenaSide - 2);
@@ -301,13 +381,15 @@ namespace CarParty.Modes
             net.SetCell(index, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
         }
 
+        // rings from the edge in: 0 goes first
         int RingOf(int index)
         {
+            if (Hex) return ArenaSide / 2 - HexCells.RingOf(index);
             int x = index % ArenaSide, z = index / ArenaSide;
             return Mathf.Min(Mathf.Min(x, z), Mathf.Min(ArenaSide - 1 - x, ArenaSide - 1 - z));
         }
 
-        // drone charge: the cell under it and the four beside
+        // drone charge: the cell under it and those beside
         public override void ChaosCrack(Vector3 at)
         {
             var net = PartyModeNet.Instance;
@@ -315,12 +397,7 @@ namespace CarParty.Modes
             if (!net || cell < 0) return;
             double now = net.ServerNow;
             Crumble(cell, now, ChaosCrackWarning);
-            int x = cell % ArenaSide, z = cell / ArenaSide;
-            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-            {
-                int nx = x + dx, nz = z + dz;
-                if (nx >= 0 && nz >= 0 && nx < ArenaSide && nz < ArenaSide) Crumble(nz * ArenaSide + nx, now, ChaosCrackWarning);
-            }
+            foreach (int next in Beside(cell)) Crumble(next, now, ChaosCrackWarning);
         }
 
         void Crumble(int index, double now, float warning = -1f)
@@ -434,7 +511,7 @@ namespace CarParty.Modes
             }
             if (route.Count == 0) return BotGoal.DriveTo(CellCenter(here), 4f);
             // two cells ahead only where the way runs straight on: across a bend the line cuts the corner cell, maybe gone
-            bool straight = route.Count > 1 && route[1] - route[0] == route[0] - here;
+            bool straight = route.Count > 1 && (CellCenter(route[1]) + CellCenter(here) - CellCenter(route[0]) * 2f).sqrMagnitude < 0.01f;
             Vector3 next = CellCenter(route[straight ? 1 : 0]);
             return BotGoal.DriveTo(next, BotRouteSpeed(here, route, straight, net));
         }
@@ -462,13 +539,11 @@ namespace CarParty.Modes
 
         bool NearHole(int cell, PartyModeNet net)
         {
-            int side = ArenaSide;
-            int x = cell % side, z = cell / side;
-            return x == 0 || z == 0 || x == side - 1 || z == side - 1
-                   || PartyModeNet.StateOf(net.Cell(cell - 1)) == PartyModeNet.Gone
-                   || PartyModeNet.StateOf(net.Cell(cell + 1)) == PartyModeNet.Gone
-                   || PartyModeNet.StateOf(net.Cell(cell - side)) == PartyModeNet.Gone
-                   || PartyModeNet.StateOf(net.Cell(cell + side)) == PartyModeNet.Gone;
+            var around = Beside(cell);
+            if (around.Length < Sides) return true;
+            foreach (int next in around)
+                if (PartyModeNet.StateOf(net.Cell(next)) == PartyModeNet.Gone) return true;
+            return false;
         }
 
         readonly Dictionary<NetworkPlayer, List<int>> botRoutes = new();
@@ -482,6 +557,8 @@ namespace CarParty.Modes
         List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot, bool avoidHoles)
         {
             int n = CellCount;
+            // the same metres ahead whatever the cells' size
+            int enough = Mathf.RoundToInt(24f / CellPitch), furthest = enough * 3;
             var from = new int[n];
             var depth = new int[n];
             for (int i = 0; i < n; i++) depth[i] = -1;
@@ -508,7 +585,7 @@ namespace CarParty.Modes
                     Vector3 middle = CellCenter(c);
                     float score = -Vector3.Distance(Flat(middle), Flat(center)) * 0.3f - depth[c] * 0.5f + Random.value * 2f;
                     if (prey is Vector3 rival && DistanceToSegment(Flat(middle), Flat(rival), Flat(center)) < 5f) score += 6f * bold;
-                    if (depth[c] >= 3) score += 20f;
+                    if (depth[c] >= enough) score += 20f;
                     if (RingOf(c) <= closingSoon) score -= 12f;
                     foreach (var o in others) score -= Mathf.Max(0f, 16f - Vector3.Distance(Flat(o), Flat(middle))) * 0.4f;
                     if (score > bestScore)
@@ -517,13 +594,9 @@ namespace CarParty.Modes
                         goal = c;
                     }
                 }
-                if (depth[c] >= 9) continue;
-                int x = c % ArenaSide, z = c / ArenaSide;
-                for (int k = 0; k < 4; k++)
+                if (depth[c] >= furthest) continue;
+                foreach (int next in Beside(c))
                 {
-                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
-                    if (nx < 0 || nz < 0 || nx >= ArenaSide || nz >= ArenaSide) continue;
-                    int next = nz * ArenaSide + nx;
                     byte state = net.Cell(next);
                     if (depth[next] >= 0 || PartyModeNet.StateOf(state) != PartyModeNet.Solid) continue;
                     if (avoidHoles && NearHole(next, net)) continue;
@@ -540,7 +613,7 @@ namespace CarParty.Modes
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-        static int SideForCells(int count) => Mathf.RoundToInt(Mathf.Sqrt(count));
+        int SideForCells(int count) => Hex ? HexCells.AcrossFor(count) : Mathf.RoundToInt(Mathf.Sqrt(count));
 
         static float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
         {

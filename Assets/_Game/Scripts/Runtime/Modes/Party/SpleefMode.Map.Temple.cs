@@ -394,6 +394,12 @@ namespace CarParty.Modes
                     bool falls = i == 1 || i == 6;
                     float reach = ring * (i == 3 || i == 4 ? 1.4f : 1f) * (0.95f + 0.15f * (float)rng.NextDouble());
                     var size = new Vector3(reach * 0.92f, 166f * (1.1f + 0.25f * (float)rng.NextDouble()), 63f);
+                    // the rock ends 150 of the model's 165 m up, the trees' tops are over it
+                    if (RuinLook(true) is { } beds && beds)
+                    {
+                        beds.SetFloat("_Beds", 1f);
+                        beds.SetFloat("_BedsTop", c.y + (0.905f - CliffFloor) * size.y);
+                    }
                     var cliff = Part(s, falls ? "SpleefTempleCliffFalls" : "SpleefTempleCliff",
                         c + dir * (reach + size.z * 0.5f) + Vector3.up * (0.5f - CliffFloor) * size.y, size, Quaternion.LookRotation(-dir), false);
                     if (falls && cliff) Falls(s, cliff.transform);

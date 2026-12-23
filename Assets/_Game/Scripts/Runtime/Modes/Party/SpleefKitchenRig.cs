@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>Giant kitchen moving parts (oven glow, heat line, drips, steam), read from replicated cells: a warning cell's deadline is when it melts. No colliders</summary>
+    /// <summary>The moving parts of a heat-line map (oven or furnace glow, heat line, drips, steam), read from replicated cells: a warning cell's deadline is when it melts. No colliders</summary>
     public sealed class SpleefKitchenRig : MonoBehaviour
     {
         const float TileLift = 0.06f;
@@ -18,7 +18,6 @@ namespace CarParty.Modes
         const int DropsPerCell = 7, PuffsPerCell = 2;
         static readonly Color HeatOrange = new(1f, 0.55f, 0.1f), HeatRed = new(1f, 0.2f, 0.05f);
         static readonly Color Ember = new(1f, 0.65f, 0.25f);
-        static readonly Color Chocolate = new(0.36f, 0.19f, 0.09f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int HeatId = Shader.PropertyToID("_Heat");
@@ -36,9 +35,20 @@ namespace CarParty.Modes
         int shown;
         float glow, emberDebt, hazeDebt, nextSplat;
         Material[] heated;
+        Color melt = new(0.36f, 0.19f, 0.09f);
+        FxKind meltKind = FxKind.Blob;
+        Color plume = new(1f, 1f, 1f, 0.35f);
 
         /// <summary>Seconds until the heat line melts while one is glowing, else 0</summary>
         public float HeatLeft { get; private set; }
+
+        /// <summary>Before <see cref="Build"/>: what runs off a melted cell and the colour of the smoke (else chocolate and white steam)</summary>
+        public void Melts(Color drops, FxKind kind, Color smoke)
+        {
+            melt = drops;
+            meltKind = kind;
+            plume = smoke;
+        }
 
         public void Build(SpleefMode owner, float cellSize, int heatLabel, float heatWarning, Vector3 ovenWindow, Vector2 glass, Vector3 potTop)
         {
@@ -50,7 +60,7 @@ namespace CarParty.Modes
             block = new MaterialPropertyBlock();
 
             var pane = ArenaKit.Box(transform, "OvenGlow", door, new Vector3(glass.x, glass.y, 0.3f), HeatOrange, collider: false);
-            doorLook = ArenaKit.Glow(new Color(HeatOrange.r, HeatOrange.g, HeatOrange.b, 0.4f), 1.3f);
+            doorLook = ArenaKit.Glow(new Color(HeatOrange.r, HeatOrange.g, HeatOrange.b, 0.07f), 1f);
             Quiet(pane.GetComponent<Renderer>(), doorLook);
             doorLight = new GameObject("OvenLight").AddComponent<Light>();
             doorLight.transform.SetParent(transform, false);
@@ -77,7 +87,7 @@ namespace CarParty.Modes
 
             embers = Particles("HeatEmbers", FxKind.Spark, 300);
             if (embers) Fade(embers, (0f, 1f), (0.6f, 1f), (1f, 0f));
-            drops = Particles("MeltDrops", FxKind.Blob, 400);
+            drops = Particles("MeltDrops", meltKind, 400);
             if (drops)
             {
                 var main = drops.main;
@@ -154,7 +164,7 @@ namespace CarParty.Modes
             main.startSpeed = new ParticleSystem.MinMaxCurve(5f, 8f);
             main.startSize = new ParticleSystem.MinMaxCurve(14f, 20f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new Color(1f, 1f, 1f, 0.35f);
+            main.startColor = plume;
             var shape = system.shape;
             shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Cone;
@@ -311,7 +321,7 @@ namespace CarParty.Modes
                         velocity = new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(-1f, 1f), Random.Range(-1.5f, 1.5f)),
                         startSize = Random.Range(0.5f, 1.2f),
                         startLifetime = Random.Range(1.4f, 2f),
-                        startColor = Chocolate,
+                        startColor = melt,
                     };
                     drops.Emit(p, 1);
                 }
@@ -339,8 +349,8 @@ namespace CarParty.Modes
             float t = Time.time;
             float flicker = 1f + 0.08f * Mathf.Sin(t * 2.3f) + glow * 0.15f * Mathf.Sin(t * 21f);
             Color c = Color.Lerp(HeatOrange, HeatRed, glow * 0.6f);
-            c.a = Mathf.Lerp(0.4f, 0.92f, glow);
-            ArenaKit.SetGlow(doorLook, c, Mathf.Lerp(1.3f, 3.6f, glow) * flicker);
+            c.a = Mathf.Lerp(0.07f, 0.45f, glow);
+            ArenaKit.SetGlow(doorLook, c, Mathf.Lerp(1f, 3f, glow) * flicker);
             doorLight.color = c;
             doorLight.intensity = Mathf.Lerp(0.35f, 1.8f, glow) * flicker * LightReach * LightReach;
             SetHeat(glow);

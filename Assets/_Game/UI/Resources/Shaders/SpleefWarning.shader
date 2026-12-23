@@ -9,6 +9,7 @@ Shader "CarParty/SpleefWarning"
         _Pulse ("Pulse", Range(0,1)) = 0
         _Seed ("Cell", Float) = 0
         _Preview ("Preview dashed border", Float) = 0
+        _Hex ("Six-sided cell", Float) = 0
     }
     SubShader
     {
@@ -26,7 +27,7 @@ Shader "CarParty/SpleefWarning"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
-                float _Progress, _Pulse, _Seed, _Preview;
+                float _Progress, _Pulse, _Seed, _Preview, _Hex;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -72,6 +73,13 @@ Shader "CarParty/SpleefWarning"
             {
                 float2 p = input.uv;
                 float edge = min(min(p.x, 1 - p.x), min(p.y, 1 - p.y));
+                if (_Hex > 0.5)
+                {
+                    // the overlay is stretched as the cell is: corners up and down, flat sides left and right
+                    float2 h = abs(p - 0.5);
+                    edge = 0.5 - max(h.x, h.x * 0.5 + h.y);
+                    clip(edge);
+                }
                 float border = 1 - smoothstep(0.03, 0.04, edge);
                 float rim = 1 - smoothstep(0.007, 0.012, edge);
 
@@ -79,6 +87,8 @@ Shader "CarParty/SpleefWarning"
                 {
                     float along = min(p.x, 1 - p.x) < min(p.y, 1 - p.y) ? p.y : p.x;
                     float dashes = step(0.3, frac(along * 5));
+                    // three to a side
+                    if (_Hex > 0.5) dashes = step(0.3, frac(atan2((p.y - 0.5) * 1.1547, p.x - 0.5) * 2.8648));
                     return half4(lerp(_Color.rgb, Navy, rim), border * dashes * 0.95);
                 }
 
