@@ -418,7 +418,7 @@ namespace CarParty.Tests
         float roadFrom, top, speed;
         int near;
         bool jumped, braking;
-        Light amber, glare;
+        Light glare;
 
         /// <summary>One letter a blink: L, R, H (both sides), - a breath. Returns when the line ends.</summary>
         public float Say(string value, float at)
@@ -489,65 +489,11 @@ namespace CarParty.Tests
             float throttle = lunge < 999f && Clock >= lunge ? 1f : !moving ? 0f : braking ? -0.3f : 0.18f;
             player.SetBotInput(new CarInputState(throttle, steer, !moving && throttle <= 0f, false, false, lights && Clock < darkAt, signal));
 
-            // the lamps throw a little orange round them
-            if (!amber) amber = Glow(new Color(1f, 0.45f, 0.06f), 6f);
-            var box = player.Car.BodyBounds;
-            float side = signal == CarTurnSignal.Left ? -1f : signal == CarTurnSignal.Right ? 1f : 0f;
-            amber.transform.localPosition = new Vector3(side * (box.extents.x + 0.15f), box.min.y + 0.55f, box.max.z + 0.35f);
-            amber.intensity = Mathf.MoveTowards(amber.intensity, signal != CarTurnSignal.Off && flash ? 7f : 0f, Time.deltaTime * 70f);
-            Bulbs(signal);
             if (eyes <= 0f && !glare) return;
+            var box = player.Car.BodyBounds;
             if (!glare) glare = Glow(new Color(1f, 0.1f, 0.05f), 9f);
             glare.transform.localPosition = new Vector3(0f, 1.3f, box.max.z + 0.7f);
             glare.intensity = eyes * 7f;
-        }
-
-        readonly GameObject[] bulbs = new GameObject[2];
-
-        // the front signals' lenses, burning bright enough to read from across the yard
-        void Bulbs(CarTurnSignal signal)
-        {
-            if (!TryGetComponent(out CarLights lamps)) return;
-            if (typeof(CarLights).GetField("frontSignals", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    ?.GetValue(lamps) is not Renderer[] lenses) return;
-            for (int i = 0; i < 2 && i < lenses.Length; i++)
-            {
-                if (!lenses[i]) continue;
-                if (!bulbs[i])
-                {
-                    bulbs[i] = new GameObject("FilmBulb");
-                    bulbs[i].transform.SetParent(transform, false);
-                    var halo = bulbs[i].AddComponent<SpriteRenderer>();
-                    halo.sprite = Halo();
-                    halo.color = new Color(1f, 0.42f, 0.02f);
-                }
-                bulbs[i].transform.position = lenses[i].bounds.center + transform.forward * 0.2f;
-                // the same size on a phone from near and far
-                Vector3 eye = Camera.main.transform.position;
-                bulbs[i].transform.rotation = Quaternion.LookRotation(bulbs[i].transform.position - eye);
-                bulbs[i].transform.localScale = Vector3.one * Mathf.Clamp(Vector3.Distance(eye, bulbs[i].transform.position) * 0.085f, 0.5f, 1.1f);
-                bulbs[i].SetActive(amber.intensity > 2.5f && !hidden
-                    && (signal == CarTurnSignal.Hazards || signal == (i == 0 ? CarTurnSignal.Left : CarTurnSignal.Right)));
-            }
-        }
-
-        static Sprite haloSprite;
-
-        // one metre across: a bright heart in a soft glow
-        static Sprite Halo()
-        {
-            if (haloSprite) return haloSprite;
-            const int n = 128;
-            var texture = new Texture2D(n, n, TextureFormat.RGBA32, false);
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float d = Mathf.Clamp01(new Vector2(x - n * 0.5f + 0.5f, y - n * 0.5f + 0.5f).magnitude / (n * 0.5f));
-                    float glow = (1f - d) * (1f - d) * 0.55f, heart = Mathf.Clamp01((0.24f - d) / 0.08f);
-                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Max(glow, heart)));
-                }
-            texture.Apply();
-            return haloSprite = Sprite.Create(texture, new Rect(0, 0, n, n), Vector2.one * 0.5f, n);
         }
 
         bool gone;
