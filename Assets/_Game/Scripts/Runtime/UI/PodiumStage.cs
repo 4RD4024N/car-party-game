@@ -180,7 +180,7 @@ namespace CarParty.UI
             root.SetParent(stage, false);
             root.SetPositionAndRotation(seat.rest, Quaternion.Euler(0f, seat.yaw, 0f));
             int model = Mathf.Clamp(seat.player.DrivenModel, 0, library.Count - 1);
-            CarVisuals.SpawnShowBody(library, model, seat.player.Color, root, out _, out var paint, seat.player.Finish);
+            CarVisuals.SpawnShowBody(library, model, seat.player.Color, root, out _, out var paint, seat.player.Finish, seat.player.Plate);
             if (paint) made.Add(paint);
             var bounds = new Bounds(root.position, Vector3.zero);
             bool any = false;

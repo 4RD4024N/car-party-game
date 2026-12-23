@@ -439,6 +439,7 @@ namespace CarParty.UI
                 pearlTint = NetworkPlayer.PearlTint(PlayerProfile.PearlColor),
                 kit = PlayerProfile.Kit,
                 parts = PlayerProfile.PartsOf(model),
+                plate = CarPlate.Shown(PlayerProfile.Plate, SessionManager.LocalPlayerName),
             });
         }
     }

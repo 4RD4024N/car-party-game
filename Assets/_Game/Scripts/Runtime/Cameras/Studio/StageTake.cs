@@ -117,7 +117,7 @@ namespace CarParty.Cameras.Studio
     public static class StageFile
     {
         const int Magic = 0x31545343; // "CST1"
-        const int Version = 3;        // 2: the hour. 3: the cars' modelled parts. Raise it when StageSample, CarInputState or CarDrivetrainState changes
+        const int Version = 4;        // 2: the hour. 3: the cars' modelled parts. 4: their number plates. Raise it when StageSample, CarInputState or CarDrivetrainState changes
         public const int MaxParts = 12;
 
         static int SampleSize => Marshal.SizeOf<StageSample>();
@@ -151,6 +151,7 @@ namespace CarParty.Cameras.Studio
                 w.Write((byte)p.Look.finish);
                 w.Write(p.Look.kit.Packed);
                 w.Write(p.Look.parts.Text);
+                w.Write(p.Look.plate ?? "");
             }
         }
 
@@ -188,6 +189,7 @@ namespace CarParty.Cameras.Studio
                 p.Look.finish = (PaintFinish)Mathf.Clamp(r.ReadByte(), 0, CarVisuals.FinishCount - 1);
                 p.Look.kit = new CarKit(r.ReadInt32());
                 if (version >= 3) p.Look.parts = new CarParts(r.ReadString());
+                if (version >= 4 && r.ReadString() is { Length: > 0 } plate) p.Look.plate = CarPlate.Clean(plate);
                 list.Add(p);
             }
             return list;

@@ -32,6 +32,8 @@ namespace CarParty.Networking
         public int hat = -1;
         public int pearlColor = -1;
         public int horn = -1;
+        // the number plates' text (Cars.CarPlate)
+        public string plate = "";
         // garage add-ons (Cars.CarKit, packed)
         public int kit;
         // the car's modelled parts (Cars.CarParts)

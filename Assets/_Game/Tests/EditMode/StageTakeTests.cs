@@ -51,7 +51,7 @@ namespace CarParty.Tests
         public void File_KeepsDrivesSpotsAndLooks_AndASharedTakeOnce()
         {
             var take = Drive();
-            var look = new CarVisuals.Look { model = 3, rimColor = -1, hat = 2, color = Color.red, finish = PaintFinish.Matte };
+            var look = new CarVisuals.Look { model = 3, rimColor = -1, hat = 2, color = Color.red, finish = PaintFinish.Matte, plate = "34FB2026" };
             var read = RoundTrip(new StagePart { Take = take, Delay = 1.5f, Look = look }, new StagePart { Take = take },
                 new StagePart { Position = new Vector3(1f, 2f, 3f), Rotation = Quaternion.Euler(0f, 90f, 0f), RideHeight = 0.5f });
             Assert.AreEqual(3, read.Count);

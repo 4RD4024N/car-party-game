@@ -1440,6 +1440,8 @@
   "rim.11": "Pink",
   "hat.none": "No hat",
   "ui.garage.horn": "HORN",
+  "ui.garage.plate": "NUMBER PLATE",
+  "ui.garage.plate.hint": "Up to {a} letters or digits. Leave it empty and it shows your name.",
   "horn.none": "Stock horn",
   "horn.0": "Truck",
   "horn.1": "Bike bell",

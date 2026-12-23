@@ -535,6 +535,7 @@ namespace CarParty.Cameras.Studio
                 {
                     model = local.DrivenModel, color = local.Color, finish = local.Finish, rimColor = local.RimColor, hat = local.Hat,
                     pearlTint = NetworkPlayer.PearlTint(local.PearlColor), kit = local.Kit, parts = local.WornParts,
+                    plate = local.Plate,
                 },
             };
         }

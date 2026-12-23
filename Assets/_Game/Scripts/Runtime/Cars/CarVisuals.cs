@@ -30,6 +30,11 @@ namespace CarParty.Cars
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
+        // the number plates' text; null (nobody has written one) leaves them blank in play and off in the editor
+        string plate;
+        readonly List<MeshFilter> plates = new();
+        Material plateMaterial;
+
         Transform body;
         Material material;
         Material materialSource;
@@ -84,6 +89,8 @@ namespace CarParty.Cars
             public PaintFinish finish;
             public CarKit kit;
             public CarParts parts;
+            /// <summary>The number plates' text (CarPlate.Shown); null leaves them as they are.</summary>
+            public string plate;
         }
 
         /// <summary>All of it at once: the body is built at most one time, where the separate setters build it for the model and
@@ -99,6 +106,7 @@ namespace CarParty.Cars
                 SetPearlTint(look.pearlTint);
                 SetKit(look.kit);
                 SetParts(look.parts);
+                SetPlate(look.plate);
                 return;
             }
             int newModel = Mathf.Clamp(look.model, 0, library.Count - 1);
@@ -110,6 +118,8 @@ namespace CarParty.Cars
             bool wheels = kitChanged && (oldKit.RimStyle != look.kit.RimStyle || oldKit.Tyre != look.kit.Tyre);
             bool partsChanged = look.parts != Parts;
             bool build = newModel != model || !body || partsChanged || wheels && Application.isPlaying;
+            // in the editor a car has plates only once a text is asked for
+            build |= !Application.isPlaying && plate == null && look.plate != null;
             bool colorChanged = look.color != color, finishChanged = look.finish != finish;
             bool paint = build || colorChanged || finishChanged || newPearl != pearlTint || !material;
             bool rims = build || newRim != rimColor, hats = build || newHat != hat;
@@ -122,6 +132,8 @@ namespace CarParty.Cars
             finish = look.finish;
             kit = look.kit.Packed;
             parts = look.parts.Text;
+            if (build) plate = look.plate ?? plate;
+            else SetPlate(look.plate);
 
             if (build) Build();
             if (paint) Paint();
@@ -130,6 +142,35 @@ namespace CarParty.Cars
             else if (colorChanged) TintHat();
             if (build || kitChanged) DressKit();
             else if (colorChanged || finishChanged) TintKit();
+        }
+
+        /// <summary>Writes on both number plates; the car is not rebuilt for it.</summary>
+        public void SetPlate(string text)
+        {
+            if (text == null || text == plate) return;
+            plate = text;
+            foreach (var filter in plates)
+                if (filter) WritePlate(filter);
+        }
+
+        void WritePlate(MeshFilter filter)
+        {
+            // a car that takes dents has its own copy of the mesh by now (CarDamage)
+            if (CarPlate.IsShared(filter.sharedMesh)) filter.sharedMesh = CarPlate.MeshOf(plate);
+            else CarPlate.Write(filter.sharedMesh, plate ?? "");
+        }
+
+        void FitPlates(CarModelLibrary.Entry entry)
+        {
+            plates.Clear();
+            var shared = Application.isPlaying || plate != null ? CarPlate.Material : null;
+            if (!shared) return;
+            if (Application.isPlaying)
+            {
+                shared = plateMaterial = new Material(shared) { name = shared.name + " (car)" };
+                GrimedMaterials.Add(plateMaterial);
+            }
+            CarPlate.Fit(body, entry, parts, plate, shared, plates);
         }
 
         public void SetRimColor(int index)
@@ -233,6 +274,7 @@ namespace CarParty.Cars
             if (Application.isPlaying) GetComponent<CarController>().SetChassis(ChassisOf(entry));
             // before BindWheels: CarDamage takes the glass it finds there as the whole pane
             DressTrim(entry);
+            FitPlates(entry);
             // the kit's rims and tyres, and every caliper fitted inside its rim; before BindWheels measures the wheels
             DressWheels(entry);
             BindWheels();
@@ -509,7 +551,7 @@ namespace CarParty.Cars
 
         /// <summary>A physics-free body for show (the intro). Returns its wheels (FL, FR, BL, BR); the caller destroys the material.</summary>
         public static Transform SpawnShowBody(CarModelLibrary library, int modelIndex, Color paint, Transform parent,
-            out Transform[] wheels, out Material material, PaintFinish finish = PaintFinish.Gloss)
+            out Transform[] wheels, out Material material, PaintFinish finish = PaintFinish.Gloss, string plate = null)
         {
             var entry = library[modelIndex];
             var instance = Instantiate(entry.model, parent);
@@ -540,6 +582,7 @@ namespace CarParty.Cars
                 material.SetTexture(BaseMapId, PaintedTexture(library, Mathf.Clamp(modelIndex, 0, library.Count - 1), paint));
                 foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
             }
+            if (plate != null) CarPlate.Fit(body, entry, null, plate, CarPlate.Material);
             wheels = new Transform[entry.wheelNodes.Length];
             for (int i = 0; i < wheels.Length; i++) wheels[i] = FindDeep(body, entry.wheelNodes[i]);
             return body;

@@ -1440,6 +1440,8 @@
   "rim.11": "Pembe",
   "hat.none": "Şapka yok",
   "ui.garage.horn": "KORNA",
+  "ui.garage.plate": "PLAKA",
+  "ui.garage.plate.hint": "En fazla {a} harf ya da rakam. Boş bırakırsan adın yazar.",
   "horn.none": "Kendi kornası",
   "horn.0": "Kamyon",
   "horn.1": "Bisiklet zili",

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CarParty.Audio;
 using CarParty.Cars;
 using CarParty.Localization;
+using CarParty.Networking;
 using CarParty.Players;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -18,7 +19,7 @@ namespace CarParty.UI
     public partial class GameUI
     {
         // in tab order; EditorParts follows it. From Parts on: the car's modelled parts, one for each CarPartSlot
-        enum EditorPart { Car, Paint, Finish, Pearl, Rims, RimStyle, Tyre, Neon, Hat, Topper, Horn, Parts }
+        enum EditorPart { Car, Paint, Finish, Pearl, Rims, RimStyle, Tyre, Neon, Hat, Topper, Horn, Plate, Parts }
 
         static readonly (EditorPart part, string key)[] EditorParts = WithParts(new[]
         {
@@ -28,7 +29,7 @@ namespace CarParty.UI
             (EditorPart.RimStyle, "kit.rimstyle"), (EditorPart.Tyre, "kit.tyre"),
             (EditorPart.Neon, "kit.neon"),
             (EditorPart.Hat, "ui.garage.hat"), (EditorPart.Topper, "kit.topper"),
-            (EditorPart.Horn, "ui.garage.horn"),
+            (EditorPart.Horn, "ui.garage.horn"), (EditorPart.Plate, "ui.garage.plate"),
         });
 
         static (EditorPart, string)[] WithParts((EditorPart, string)[] fixedOnes)
@@ -60,6 +61,7 @@ namespace CarParty.UI
             ("editor.group.rear", "CarRear", PartsIn(CarPartArea.Rear), 7),
             ("ui.garage.hat", "Hat", new[] { EditorPart.Hat }, 8),
             ("kit.topper", "CarRoof", new[] { EditorPart.Topper }, 9),
+            ("ui.garage.plate", "CarFront", new[] { EditorPart.Plate }, 10),
         };
 
         static int GroupOf(EditorPart part)
@@ -95,6 +97,9 @@ namespace CarParty.UI
         readonly List<(int group, Vector2 at)> hotPlaced = new();
         // how far each pin leans aside from its neighbour now (eased; NaN while it is not out)
         readonly float[] hotLean = System.Array.ConvertAll(EditorGroups, _ => float.NaN);
+        VisualElement editorLine;
+        TextField editorPlateField;
+        int plateClosedFrame = -10;
         Label editorPartName, editorItem, editorLock, editorCount, editorSummary;
         readonly List<Button> editorTabButtons = new();
         readonly List<VisualElement[]> editorPips = new();
@@ -154,7 +159,8 @@ namespace CarParty.UI
             line.Add(editorSwatch);
             line.Add(editorItem);
             line.Add(Btn("▶", () => StepEditor(1), "btn-small", "garage-editor-arrow"));
-            editorPlate.Add(line);
+            editorPlate.Add(editorLine = line);
+            editorPlate.Add(PlateField());
             editorLock = Text("", "garage-lock");
             editorPlate.Add(editorLock);
             editorSummary = Text("", "muted", "garage-editor-summary");
@@ -201,6 +207,59 @@ namespace CarParty.UI
             BuildPresetPanel();
             garageEditor.style.display = DisplayStyle.None;
             root.Add(garageEditor);
+        }
+
+        // the number plate's text: seen on the car with every key, kept and sent when the box is left
+        TextField PlateField()
+        {
+            editorPlateField = With(new TextField { maxLength = CarPlate.MaxLength }, "field", "plate-field");
+            editorPlateField.RegisterValueChangedCallback(e =>
+            {
+                string text = CarPlate.Clean(e.newValue, Loc.Language == "tr");
+                if (text != e.newValue) editorPlateField.SetValueWithoutNotify(text);
+                PreviewPlate(text);
+                editorCount.text = PlateCount(text);
+            });
+            editorPlateField.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (e.keyCode is not (KeyCode.Return or KeyCode.KeypadEnter)) return;
+                ClosePlateField();
+                e.StopPropagation();
+            }, TrickleDown.TrickleDown);
+            editorPlateField.RegisterCallback<FocusOutEvent>(_ =>
+            {
+                plateClosedFrame = Time.frameCount;
+                string text = CarPlate.Clean(editorPlateField.value, Loc.Language == "tr");
+                if (text == PlayerProfile.Plate) return;
+                var local = NetworkPlayer.Local;
+                if (local) local.ChangePlate(text);
+                else PlayerProfile.Plate = text;
+                SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
+            });
+            return editorPlateField;
+        }
+
+        static string PlateCount(string text) => Loc.T("ui.editor.count", ("a", text.Length), ("b", CarPlate.MaxLength));
+
+        void PreviewPlate(string text)
+        {
+            var car = EditorCar;
+            if (car && car.TryGetComponent(out CarVisuals visuals)) visuals.SetPlate(CarPlate.Shown(text, SessionManager.LocalPlayerName));
+        }
+
+        bool PlateFocused
+        {
+            get
+            {
+                var focused = editorPlateField?.panel?.focusController?.focusedElement as VisualElement;
+                return focused != null && (focused == editorPlateField || editorPlateField.Contains(focused));
+            }
+        }
+
+        void ClosePlateField()
+        {
+            editorPlateField.Blur();
+            plateClosedFrame = Time.frameCount;
         }
 
         void ShowEditor(bool visible)
@@ -539,6 +598,16 @@ namespace CarParty.UI
                 if (open) OpenEditorGroup(editorFocus);
                 return;
             }
+            if (editorPart == EditorPart.Plate && (step != 0 || open))
+            {
+                // enter or the pad's button: into the box (not with the press that has just left it)
+                if (open && Time.frameCount - plateClosedFrame > 1)
+                {
+                    editorPlateField.Focus();
+                    if (pad != null && pad.buttonSouth.wasPressedThisFrame) ShowOnScreenKeyboard(editorPlateField);
+                }
+                return;
+            }
             if (step != 0) StepEditor(step);
             if (part != 0)
             {
@@ -567,6 +636,7 @@ namespace CarParty.UI
             EditorPart.Pearl => (-1, NetworkPlayer.PaintColors.Length - 1),
             EditorPart.Rims => (-1, CarVisuals.RimColors.Length - 1),
             EditorPart.Horn => (-1, SoundBank.HornChoices.Length - 1),
+            EditorPart.Plate => (0, 0),
             _ => (-1, CarVisuals.HatIds.Length - 1),
         };
 
@@ -579,6 +649,7 @@ namespace CarParty.UI
             EditorPart.Pearl => CurrentPearl(),
             EditorPart.Rims => CurrentRim(),
             EditorPart.Horn => CurrentHorn(),
+            EditorPart.Plate => 0,
             _ => CurrentHat(),
         };
 
@@ -594,6 +665,7 @@ namespace CarParty.UI
 
         void StepEditor(int step)
         {
+            if (editorPart == EditorPart.Plate) return;
             var library = Library;
             var (from, to) = EditorRange(editorPart, library);
             int count = to - from + 1;
@@ -703,6 +775,9 @@ namespace CarParty.UI
             bool open = EditorOpen(editorPart, shown, library);
             var (from, to) = EditorRange(editorPart, library);
             editorCount.text = Loc.T("ui.editor.count", ("a", shown - from + 1), ("b", to - from + 1));
+            bool plate = editorPart == EditorPart.Plate;
+            Show(editorLine, !plate);
+            Show(editorPlateField, plate);
             Color? swatch = null;
             string lockText = null;
             string summary = null;
@@ -749,6 +824,11 @@ namespace CarParty.UI
                     break;
                 case EditorPart.Horn:
                     editorItem.text = PlayerProfile.HornName(shown);
+                    break;
+                case EditorPart.Plate:
+                    if (!PlateFocused) editorPlateField.SetValueWithoutNotify(PlayerProfile.Plate);
+                    editorCount.text = PlateCount(editorPlateField.value);
+                    summary = Loc.T("ui.garage.plate.hint", ("a", CarPlate.MaxLength));
                     break;
                 default:
                     editorItem.text = PlayerProfile.HatName(shown);

@@ -86,6 +86,8 @@ namespace CarParty.Players
         // -1: pearl's plain hue shift
         readonly NetworkVariable<sbyte> pearlColor = new(-1);
         readonly NetworkVariable<sbyte> horn = new(-1);
+        // the number plates' text as the player wrote it (CarPlate.Clean); empty: their name
+        readonly NetworkVariable<FixedString32Bytes> plate = new();
         // garage add-ons (CarKit, packed)
         readonly NetworkVariable<int> kit = new();
         // the chosen car's modelled parts (CarParts), by name
@@ -147,6 +149,8 @@ namespace CarParty.Players
         public int Hat => hat.Value;
         public int PearlColor => pearlColor.Value;
         public int Horn => horn.Value;
+        /// <summary>What the car's number plates show.</summary>
+        public string Plate => CarPlate.Shown(plate.Value.ToString(), DisplayName);
         public CarKit Kit => new(kit.Value);
         public CarParts Parts => new(parts.Value.ToString());
         /// <summary>What the driven car wears: none of them on a car a mode put this player in.</summary>
@@ -283,6 +287,7 @@ namespace CarParty.Players
             kit.OnValueChanged += OnLookChanged;
             parts.OnValueChanged += OnLookChanged;
             horn.OnValueChanged += OnHornChanged;
+            plate.OnValueChanged += OnPlateChanged;
             teamColor.OnValueChanged += OnModeLookChanged;
             modelOverride.OnValueChanged += OnModeLookChanged;
             handling.OnValueChanged += OnHandlingChanged;
@@ -310,6 +315,7 @@ namespace CarParty.Players
                     kit.Value = CarKit.Clean(approved.Payload.kit);
                     parts.Value = new CarParts(approved.Payload.parts).Text;
                     ApplyHorn(approved.Payload.horn);
+                    plate.Value = CarPlate.Clean(approved.Payload.plate);
                     spectator.Value = approved.Payload.spectator;
                 }
             }
@@ -361,6 +367,7 @@ namespace CarParty.Players
             kit.OnValueChanged -= OnLookChanged;
             parts.OnValueChanged -= OnLookChanged;
             horn.OnValueChanged -= OnHornChanged;
+            plate.OnValueChanged -= OnPlateChanged;
             teamColor.OnValueChanged -= OnModeLookChanged;
             modelOverride.OnValueChanged -= OnModeLookChanged;
             handling.OnValueChanged -= OnHandlingChanged;
@@ -980,6 +987,26 @@ namespace CarParty.Players
 
         void ApplyHorn(int choice) => horn.Value = (sbyte)(choice >= 0 && choice < Audio.SoundBank.HornChoices.Length ? choice : -1);
 
+        void OnPlateChanged(FixedString32Bytes previous, FixedString32Bytes current)
+        {
+            if (visuals) visuals.SetPlate(Plate);
+        }
+
+        /// <summary>Owner: the text of the number plates; kept in the profile and sent to everyone. It does not rebuild the car.</summary>
+        public void ChangePlate(string text)
+        {
+            if (!IsOwner) return;
+            PlayerProfile.Plate = text;
+            ChangePlateRpc(PlayerProfile.Plate);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void ChangePlateRpc(FixedString32Bytes text)
+        {
+            if (!TakeLookToken()) return;
+            plate.Value = CarPlate.Clean(text.ToString());
+        }
+
         void ApplyLook()
         {
             lookDue = false;
@@ -988,7 +1015,7 @@ namespace CarParty.Players
             visuals.SetLook(new CarVisuals.Look
             {
                 model = DrivenModel, color = Color, finish = Finish, rimColor = RimColor, hat = Hat,
-                pearlTint = PearlTint(PearlColor), kit = Kit, parts = WornParts,
+                pearlTint = PearlTint(PearlColor), kit = Kit, parts = WornParts, plate = Plate,
             });
         }
 

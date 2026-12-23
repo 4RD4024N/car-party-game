@@ -503,7 +503,10 @@ Bir arabayı yeniden üretirken **oyunun ölçtüğü değerler değişmesin** (
 yarıçapı ve gövdenin sınır kutusu (genişlik ve uzunluk; aynalar ve tampon uçları dahil). Bunlar değişirse arabanın
 çarpışma kutusu ve sürüşü de değişir. Üreticinin raporundaki `BODY BBOX` ve `WHEEL` satırları bu değerleri verir.
 
-**Plaka yok:** arabalara plaka konmaz (ne ön ne arka).
+**Plaka modele konmaz, oyun takar:** her arabanın ön ve arka plakasını `Cars/CarPlate.cs` takar, yazısını oyuncu garajda yazar.
+Modelde plakaya düz bir yer bırakılır (52 x 11,5 cm; lamba, ızgara ve hava girişinden uzak) ve yeni arabanın ön/arka plaka
+yüksekliği `CarPlate.Heights` tablosuna eklenir. Öne ne kadar çıkacağını ve eğimini oyun gövdeden kendisi ölçer. Modele üstü
+boş plaka çizilecekse aynı yere ve aynı boya gelsin; oyunun plakası onu örter.
 
 **Yazı ve amblem yok:** gövdeye model adı, donanım rozeti ya da marka amblemi konmaz (ne kabartma yazı ne çıkartma).
 

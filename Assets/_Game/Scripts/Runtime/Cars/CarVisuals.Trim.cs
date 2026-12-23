@@ -44,6 +44,7 @@ namespace CarParty.Cars
                 if (copy) Destroy(copy);
             foreach (var copy in wheelCopies)
                 if (copy) Destroy(copy);
+            if (plateMaterial) Destroy(plateMaterial);
             glassCopies.Clear();
             GrimedMaterials.Clear();
             wheelCopies.Clear();

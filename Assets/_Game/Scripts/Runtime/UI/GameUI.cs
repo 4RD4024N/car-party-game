@@ -281,7 +281,7 @@ namespace CarParty.UI
                 if (view == View.Main) ShowPage(Page.Title);
             }
 
-            bool typing = ChatFocused;
+            bool plateTyping = PlateFocused, typing = ChatFocused || plateTyping;
             // the studio has the number keys for its shots
             if (!typing && !IntroPlaying && !(view == View.Main && menuOpen) && NetworkPlayer.Local && Keyboard.current != null
                 && !Cameras.Studio.StudioCam.Active)
@@ -296,18 +296,19 @@ namespace CarParty.UI
             bool rebinding = Controls.KeyBindings.Busy;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying && !rebinding)
             {
-                if (typing) CloseChat();
+                if (plateTyping) ClosePlateField();
+                else if (typing) CloseChat();
                 else OnEscape();
             }
             if (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame && !IntroPlaying && !typing && !rebinding) OnEscape();
             // not on the frame a line was just sent with Enter
             if (!typing && !rebinding && view == View.Room && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame
-                && Time.frameCount - chatClosedFrame > 1 && chatInput != null)
+                && Time.frameCount - Mathf.Max(chatClosedFrame, plateClosedFrame) > 1 && chatInput != null)
                 OpenChat();
 
             // text fields and menus take the keyboard, the room panel lets you keep driving; a pad drives the panel too
             // filming with the studio camera: the keys fly the lens, the car stands
-            CarInput.Blocked = menuOpen && (view is View.Main or View.Match || Controls.PadInput.Active) || ChatFocused
+            CarInput.Blocked = menuOpen && (view is View.Main or View.Match || Controls.PadInput.Active) || ChatFocused || PlateFocused
                                || Cameras.Studio.StudioCam.Active;
 
             if (root == null) return;

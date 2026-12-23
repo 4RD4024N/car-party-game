@@ -115,6 +115,19 @@ namespace CarParty.Players
             }
         }
 
+        const string PlateKey = "carparty.plate";
+
+        /// <summary>The number plates' text (Cars.CarPlate), the same on every car; empty: the player's name.</summary>
+        public static string Plate
+        {
+            get => Cars.CarPlate.Clean(PlayerPrefs.GetString(PlateKey, ""));
+            set
+            {
+                PlayerPrefs.SetString(PlateKey, Cars.CarPlate.Clean(value));
+                PlayerPrefs.Save();
+            }
+        }
+
         public static string HatName(int index) => Localization.Loc.T(index < 0 ? "hat.none" : "hat." + index);
 
         const string KitKey = "carparty.kit";
