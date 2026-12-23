@@ -75,8 +75,8 @@ namespace CarParty.Modes
                 if (p && picks > 0) yield return ("feat.number.picks", "featunit.number.picks", p, picks);
         }
 
-        int CellCount => cellsPerSide * cellsPerSide;
-        float Half => IsHive || Arena == IceArena ? HiveHalf : cellsPerSide * cellSize * 0.5f;
+        int CellCount => Floor.Count;
+        float Half => Floor.Hex ? Floor.Half : cellsPerSide * cellSize * 0.5f;
         float ShuffleTimeNow => Mathf.Max(Mathf.Min(shortestShuffle, shuffleTime), shuffleTime - quickerEachTime * cycle);
         float RevealTimeNow => Mathf.Max(Mathf.Min(shortestReveal, revealTime), revealTime - quickerEachTime * cycle);
 
@@ -113,9 +113,7 @@ namespace CarParty.Modes
             {
                 Vector3 c = CellCenter(i);
                 Quaternion tilt = CellTilt(i);
-                var cell = ArenaKit.Box(root, $"Cell_{i}", c - tilt * Vector3.up * 0.5f, new Vector3(cellSize - 0.08f, 1f, cellSize - 0.08f), CellColor, CellTurn(i),
-                    art: CellArt(i));
-                if (Arena == StudioArena) ArenaKit.CloseSeam(cell, 0.08f);
+                var cell = Floor.Lay(root, $"Cell_{i}", c - tilt * Vector3.up * 0.5f, 1f, CellColor, CellTurn(i), CellArt(i));
                 cellObjects[i] = cell;
                 cellRenderers[i] = ArenaKit.Look(cell);
                 cellMaterials[i] = cellRenderers[i].sharedMaterial;
@@ -130,8 +128,6 @@ namespace CarParty.Modes
             BuildScenery();
             Surfaces.DriveSurfaces.Forget();
         }
-
-        Vector3 CellCenter(int index) => CellPosition(index % cellsPerSide, index / cellsPerSide);
 
         void Update()
         {
@@ -395,12 +391,8 @@ namespace CarParty.Modes
                     goalDistance = distance;
                     goal = c;
                 }
-                int x = c % cellsPerSide, z = c / cellsPerSide;
-                for (int k = 0; k < 4; k++)
+                foreach (int next in Floor.Beside(c))
                 {
-                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
-                    if (nx < 0 || nz < 0 || nx >= cellsPerSide || nz >= cellsPerSide) continue;
-                    int next = nz * cellsPerSide + nx;
                     if (from[next] != -2 || (net && PartyModeNet.StateOf(net.Cell(next)) == PartyModeNet.Gone)) continue;
                     from[next] = c;
                     queue.Enqueue(next);

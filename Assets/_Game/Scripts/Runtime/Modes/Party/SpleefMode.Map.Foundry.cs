@@ -6,19 +6,19 @@ namespace CarParty.Modes
 {
     public partial class SpleefMode
     {
-        /// <summary>Dökümhane: steel plates over a pit of molten metal in a melting shop built at a real car's size; when the furnace opens a line of plates glows and drops. Models: ArtSource/Maps/_build/SpleefFoundryModels.py, moving parts: <see cref="SpleefKitchenRig"/>, <see cref="SpleefFoundryCrane"/></summary>
+        /// <summary>Dökümhane: six-sided steel plates over a pit of molten metal in a melting shop built at a real car's size; when the furnace opens a line of plates glows and drops. Models: ArtSource/Maps/_build/SpleefFoundryModels.py, moving parts: <see cref="SpleefKitchenRig"/>, <see cref="SpleefFoundryCrane"/></summary>
         sealed class FoundryMap : HeatLineMap
         {
             const string FoundryShader = "CarParty/Spleef Foundry";
-            const string Plate = "SpleefFoundryCell";
 
-            // heights from the floor's top (the kill plane is at -8), distances past the floor's edge
-            const float MetalTop = -7.5f, GroundTop = -1.2f, Roof = 46f, CraneRail = 30f;
-            const float PitOut = 14f, FurnaceOut = 54f, SideOut = 58f, NorthOut = 86f, SouthOut = 62f;
+            // heights from the floor's top (the kill plane is at -8), distances past the floor's flat side (SideOut: past its corners)
+            const float MetalTop = -7.5f, GroundTop = 0.95f, Roof = 46f, CraneRail = 30f;
+            const float FurnaceOut = 42.6f, SideOut = 38f, NorthOut = 70f, SouthOut = 44f;
+            // the rims are modelled for plates this far apart
+            const float RimPitch = 6f, DeckOut = 8f, Strip = 0.5f;
             // the tapping arch from the furnace's foot (it faces south), its width and height
             static readonly Vector3 Arch = new(0f, 5.4f, -13.6f);
             static readonly Vector2 ArchSize = new(15.6f, 7.4f);
-            static readonly Vector3 PlateSize = new(6.42f, 1f, 6.42f);
 
             static readonly Color Steel = new(0.24f, 0.26f, 0.29f), SteelB = new(0.2f, 0.215f, 0.24f);
             static readonly Color Concrete = new(0.3f, 0.3f, 0.31f), Sheet = new(0.33f, 0.41f, 0.45f), RoofSheet = new(0.17f, 0.19f, 0.21f), Ochre = new(0.93f, 0.74f, 0.16f);
@@ -26,30 +26,24 @@ namespace CarParty.Modes
             Material steel;
 
             public override string Ground => "Metal";
-            public override float SquareCell => 6.5f;
+            public override FloorPlan Layout => Mode.Hexagons;
+            // from the middle to the floor's flat side, at the tips of its teeth
+            float Flat => Mode.ArenaSide / 2 * Mode.CellPitch * 0.8660254f + Mode.CellPitch * 0.5f * HexCells.Along;
             public override string TipKey => "mode.spleef.tip.foundry";
             protected override string HeatKey => "hud.spleef.furnace";
             protected override string HeatSubKey => "hud.spleef.furnace.sub";
 
             public override Color CellColor(int x, int z) => (x + z) % 2 == 0 ? Steel : SteelB;
 
+            public override Color DustColor => new(0.42f, 0.4f, 0.4f, 0.5f);
             public override Material CellLook
             {
                 get
                 {
                     var look = Look(FoundryShader, "SpleefFoundryPlate");
-                    if (look) look.SetVector("_Grid", new Vector4(Mode.center.x - Mode.Half, Mode.center.z - Mode.Half, Mode.CellPitch, 0f));
+                    if (look) look.SetVector("_Grid", new Vector4(Mode.center.x, Mode.center.z, Mode.CellPitch, 0f));
                     return look;
                 }
-            }
-
-            public override void DressCell(GameObject cell, int x, int z)
-            {
-                if (!ArenaKit.HasModel(Plate)) return;
-                var piece = Mode.Prop(Mode.root, "Plate", cell.transform.position, PlateSize, Steel, Quaternion.identity, Plate);
-                piece.transform.SetParent(cell.transform, true);
-                Wear(piece, CellLook);
-                cell.GetComponent<Renderer>().enabled = false;
             }
 
             Vector3 At(float x, float y, float z) => Mode.center + new Vector3(x, y, z);
@@ -84,15 +78,16 @@ namespace CarParty.Modes
             public override void BuildScenery()
             {
                 var s = Mode.Scenery("Foundry");
-                float half = Mode.Half, side = half + SideOut, north = half + NorthOut, south = -(half + SouthOut);
+                float half = Mode.Half, flat = Flat, side = half + SideOut, north = flat + NorthOut, south = -(flat + SouthOut);
                 steel = Look(FoundryShader, "SpleefFoundry");
+                if (steel) steel.SetFloat("_PitY", Mode.center.y);
 
-                Pit(s, half);
+                Pit(s, flat, Mathf.Max(side, north) + 4f);
                 Hall(s, side, north, south);
 
-                float furnaceAt = half + FurnaceOut;
+                float furnaceAt = flat + FurnaceOut;
                 Stand(s, "SpleefFoundryFurnace", 0f, GroundTop, furnaceAt, 180f);
-                Machines(s, half, side);
+                Machines(s, half, flat, side);
 
                 rig = new GameObject("FoundryRig").AddComponent<SpleefKitchenRig>();
                 rig.transform.SetParent(s, false);
@@ -100,7 +95,7 @@ namespace CarParty.Modes
                 rig.Build(Mode, Mode.CellPitch, HeatLabel, HeatWarning, At(0f, GroundTop, furnaceAt) + Arch, ArchSize, At(0f, 44f, furnaceAt));
                 rig.Heats(steel);
 
-                Crane(s, half, side);
+                Crane(s, half, side, south, north);
 
                 // the pit's own light on the machines round it
                 for (int k = 0; k < 4; k++)
@@ -108,7 +103,7 @@ namespace CarParty.Modes
                     Vector3 way = Quaternion.Euler(0f, 90f * k, 0f) * Vector3.forward;
                     var light = new GameObject("PitLight").AddComponent<Light>();
                     light.transform.SetParent(s, false);
-                    light.transform.position = Mode.center + way * (half + 8f) + Vector3.down * 3f;
+                    light.transform.position = Mode.center + way * (flat * 0.72f) + Vector3.down * 3f;
                     light.type = LightType.Point;
                     light.range = 46f;
                     light.intensity = 190f;
@@ -123,37 +118,47 @@ namespace CarParty.Modes
                 if (air) air.Sky(SkyStyle.Indoor).Glow(0.3f);
             }
 
-            void Pit(Transform s, float half)
+            void Pit(Transform s, float flat, float far)
             {
-                float edge = half + PitOut;
+                // the hole in the ground's slabs, square: the apron closes it up to the lip
+                float edge = (flat + DeckOut + Strip) * 1.17f;
                 var metal = Look(FoundryShader, "SpleefFoundryMetal");
                 if (metal) metal.SetFloat("_Molten", 1f);
                 Span(s, "MoltenMetal", -edge, edge, MetalTop - 0.5f, MetalTop, -edge, edge, metal, new Color(1f, 0.4f, 0.1f));
 
-                // the ground is a frame round the pit: four slabs, a yellow curb along its lip
                 var floor = Plain("SpleefFoundryGround", Concrete, "_Slab");
-                float far = half + NorthOut + 4f, low = MetalTop - 1f;
-                Span(s, "GroundNorth", -far, far, low, GroundTop, edge, far, floor, Concrete);
-                Span(s, "GroundSouth", -far, far, low, GroundTop, -far, -edge, floor, Concrete);
-                Span(s, "GroundEast", edge, far, low, GroundTop, -edge, edge, floor, Concrete);
-                Span(s, "GroundWest", -far, -edge, low, GroundTop, -edge, edge, floor, Concrete);
-                var curb = Plain("SpleefFoundryCurb", Ochre, "_Slab");
-                foreach (float z in new[] { -1f, 1f })
+                if (floor)
                 {
-                    Span(s, "Curb", z * edge - 0.6f, z * edge + 0.6f, GroundTop - 0.2f, GroundTop + 0.5f, -edge - 0.6f, edge + 0.6f, curb, Ochre);
-                    // the runner comes over the north one
-                    if (z > 0f)
-                    {
-                        Span(s, "Curb", -edge + 0.6f, -4f, GroundTop - 0.2f, GroundTop + 0.5f, edge - 0.6f, edge + 0.6f, curb, Ochre);
-                        Span(s, "Curb", 4f, edge - 0.6f, GroundTop - 0.2f, GroundTop + 0.5f, edge - 0.6f, edge + 0.6f, curb, Ochre);
-                    }
-                    else Span(s, "Curb", -edge + 0.6f, edge - 0.6f, GroundTop - 0.2f, GroundTop + 0.5f, -edge - 0.6f, -edge + 0.6f, curb, Ochre);
+                    floor.SetVector("_Grid", new Vector4(Mode.center.x, Mode.center.z, Mode.CellPitch, 0f));
+                    floor.SetFloat("_Lane", flat + DeckOut + 3f);
                 }
+                const float low = MetalTop - 1f, top = GroundTop - 0.05f;
+                Span(s, "GroundNorth", -far, far, low, top, edge, far, floor, Concrete);
+                Span(s, "GroundSouth", -far, far, low, top, -far, -edge, floor, Concrete);
+                Span(s, "GroundEast", edge, far, low, top, -edge, edge, floor, Concrete);
+                Span(s, "GroundWest", -far, -edge, low, top, -edge, edge, floor, Concrete);
+                var apron = Stand(s, "SpleefFoundryApron", 0f, GroundTop, 0f, 0f, new Vector3(flat + DeckOut + Strip, 1f, flat + DeckOut + Strip), false);
+                if (apron && floor)
+                    foreach (var r in apron.GetComponentsInChildren<Renderer>()) r.sharedMaterial = floor;
 
-                for (int z = 2; z < Mode.ArenaSide; z += 4)
-                for (int x = 2; x < Mode.ArenaSide; x += 4)
+                // the pit's wall and lip are the floor's own outline, its pattern goes on round it as plates that stay: the floor is let into the shop's ground
+                float fitted = Mode.CellPitch / RimPitch;
+                var frame = Stand(s, "SpleefFoundryRim" + Mode.ArenaSide, 0f, 0f, 0f, 0f, new Vector3(fitted, 1f, fitted), false);
+                var fixedLook = Look(FoundryShader, "SpleefFoundryFrame");
+                if (frame && fixedLook)
                 {
-                    Vector3 over = Mode.CellCenter(Mode.CellIndex(x, z)) - Mode.center;
+                    fixedLook.SetFloat("_Fixed", 1f);
+                    fixedLook.SetFloat("_PitY", Mode.center.y);
+                    fixedLook.SetVector("_Grid", new Vector4(Mode.center.x, Mode.center.z, Mode.CellPitch, 0f));
+                    foreach (var r in frame.GetComponentsInChildren<Renderer>()) r.sharedMaterial = fixedLook;
+                }
+                Mode.Floor.Fence(s, Mode.center, 12f, 30f);
+
+                for (int i = 0; i < Mode.Floor.Count; i++)
+                {
+                    var (x, z) = Mode.Floor.Spot(i);
+                    if (x % 4 != 2 || z % 4 != 2) continue;
+                    Vector3 over = Mode.Floor.Middle(i);
                     Stand(s, "SpleefFoundryPier", over.x, -8.05f, over.z, 0f, null, false);
                 }
             }
@@ -197,34 +202,63 @@ namespace CarParty.Modes
                 }
             }
 
-            void Machines(Transform s, float half, float side)
+            // a machine beside the pit, its front to it: side 0 is the furnace's, then clockwise; metres along the side from its middle, metres out from the floor
+            void Beside(Transform s, string key, float flat, int side, float across, float away, float yaw = 0f)
             {
-                // round the pit at the height of a car's eye: what a melting shop has standing about
-                float near = half + PitOut + 9f, far = side - 11f;
-                Stand(s, "SpleefFoundryBooth", -(half + 30f), GroundTop, half + 26f, 135f);
-                Stand(s, "SpleefFoundryBooth", half + 32f, GroundTop, -(half + 28f), 315f);
-                for (int i = 0; i < 3; i++)
-                {
-                    Stand(s, "SpleefFoundryCoils", -near - (i % 2) * 7f, GroundTop, -half * 0.75f + i * 15f, 90f);
-                    Stand(s, "SpleefFoundryCoils", half * 0.35f + i * 15f, GroundTop, -near - 5f, 0f);
-                    Stand(s, "SpleefFoundryBillets", near + 1f, GroundTop, half * 0.05f + i * 13f, 90f);
-                }
-                Stand(s, "SpleefFoundryCoils", far - 4f, GroundTop, half * 0.7f, 90f);
-                Stand(s, "SpleefFoundryCoils", -far + 4f, GroundTop, half * 0.45f, 90f);
-                foreach (float z in new[] { half * 0.25f, half * 0.25f + 15f }) Stand(s, "SpleefFoundrySlagCar", -near - 2f, GroundTop, z, 90f);
-                foreach (float x in new[] { -half * 0.65f, -half * 0.65f + 15f }) Stand(s, "SpleefFoundrySlagCar", x, GroundTop, -near - 2f, 0f);
-                Stand(s, "SpleefFoundryBillets", half * 0.7f, GroundTop, near + 3f, 0f);
-                Stand(s, "SpleefFoundryBillets", -half * 0.62f, GroundTop, near + 3f, 0f);
-                foreach (float x in new[] { -1f, 1f })
-                    Stand(s, "SpleefFoundryLadle", x * (half + 34f), GroundTop + 17f, half + 12f, 40f * x);
+                Vector3 at = Quaternion.Euler(0f, side * 60f, 0f) * new Vector3(across, 0f, flat + away);
+                Stand(s, key, at.x, GroundTop, at.z, side * 60f + 180f + yaw, null, false);
             }
 
-            void Crane(Transform s, float half, float side)
+            void Machines(Transform s, float half, float flat, float side)
+            {
+                const string kit = "SpleefFoundry";
+                // the furnace's side: hot billets by the runner, tanks behind
+                Beside(s, kit + "Billets", flat, 0, -11.5f, 17f);
+                Beside(s, kit + "Billets", flat, 0, 11.5f, 17f);
+                Beside(s, kit + "Clutter", flat, 0, -25.5f, 15f);
+                Beside(s, kit + "Moulds", flat, 0, 26.5f, 17f);
+                Beside(s, kit + "Tanks", flat, 0, -34f, 40f);
+                Beside(s, kit + "Tanks", flat, 0, 34f, 40f);
+                // north-east: the converter
+                Beside(s, kit + "Converter", flat, 1, 0f, 24f);
+                Beside(s, kit + "Clutter", flat, 1, -15f, 15f);
+                Beside(s, kit + "SlagCar", flat, 1, 15f, 15f);
+                // south-east: the gallery with its pumps, tanks behind
+                Beside(s, kit + "Gallery", flat, 2, 0f, 18f);
+                Beside(s, kit + "Coils", flat, 2, -26f, 17f);
+                Beside(s, kit + "Tanks", flat, 2, 7f, 32f);
+                Beside(s, kit + "Forklift", flat, 2, 20f, 15f, 60f);
+                // south: the rolling line
+                Beside(s, kit + "Mill", flat, 3, 0f, 21f);
+                Beside(s, kit + "Booth", flat, 3, 22.5f, 21f);
+                Beside(s, kit + "Coils", flat, 3, -21f, 18f);
+                Beside(s, kit + "Clutter", flat, 3, 13f, 34f);
+                // south-west: the press, what it has forged beside it
+                Beside(s, kit + "Press", flat, 4, 2f, 22f);
+                Beside(s, kit + "Billets", flat, 4, -10.5f, 18f);
+                Beside(s, kit + "Clutter", flat, 4, 15f, 15f);
+                Beside(s, kit + "Forklift", flat, 4, -20f, 15f, -40f);
+                // north-west: a second converter, the ingots cast from it
+                Beside(s, kit + "Converter", flat, 5, 2f, 26f);
+                Beside(s, kit + "Moulds", flat, 5, -13f, 16f);
+                Beside(s, kit + "Coils", flat, 5, 18f, 17f);
+                if (flat > 58f)
+                    // a bigger floor leaves room towards the corners
+                    for (int k = 1; k < 6; k++)
+                    {
+                        Beside(s, kit + (k % 2 == 0 ? "Coils" : "Billets"), flat, k, -39f, 17f);
+                        Beside(s, kit + (k % 2 == 0 ? "Clutter" : "SlagCar"), flat, k, 36.5f, 15f);
+                    }
+                foreach (float x in new[] { -1f, 1f })
+                    Stand(s, "SpleefFoundryLadle", x * (half + 24f), GroundTop + 17f, flat * 0.2f + 26f, 40f * x);
+            }
+
+            void Crane(Transform s, float half, float side, float south, float north)
             {
                 float rail = side - 4.6f;
                 var iron = Plain("SpleefFoundryRail", new Color(0.17f, 0.18f, 0.2f), "_Slab");
                 foreach (float x in new[] { -1f, 1f })
-                    Span(s, "CraneRail", x * rail - 0.7f, x * rail + 0.7f, CraneRail - 1.6f, CraneRail, -(half + SouthOut - 1f), half + NorthOut - 1f, iron, Steel);
+                    Span(s, "CraneRail", x * rail - 0.7f, x * rail + 0.7f, CraneRail - 1.6f, CraneRail, south + 1f, north - 1f, iron, Steel);
                 var moving = new GameObject("Crane").transform;
                 moving.SetParent(s, false);
                 moving.position = At(0f, CraneRail, 0f);

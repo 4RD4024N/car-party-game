@@ -1,4 +1,4 @@
-// standing stonework round Spleef arena Ancient Temple (TempleMap: pyramid, gate, piers, columns, guardians) and the gorge cliffs: clean palette colours
+// standing stonework round Spleef arena Ancient Temple (TempleMap: pyramid, gate, piers, columns, guardians): pale limestone, laid in courses where _Course says so
 // slow tone drift and grit, flat gold gilding, faintly glowing jade that flares with _Flare (set by the map while a trap grinds)
 // waterfalls (palette water blues) get foam streaks running down at _Flow
 // patterns measured from each model's own origin, which never moves (scenery only: cells wear Spleef Temple Stone)
@@ -9,6 +9,7 @@ Shader "CarParty/Spleef Temple Ruin"
     {
         [MainTexture] [NoScaleOffset] _BaseMap ("Palette", 2D) = "white" {}
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
+        _Abyss ("Court level over the pit, world y; 0: no pit", Float) = 0
         _Smoothness ("Stone smoothness", Range(0, 1)) = 0.14
         _Scale ("Pattern size", Float) = 1
         _Relief ("Relief strength", Range(0, 3)) = 1
@@ -23,12 +24,9 @@ Shader "CarParty/Spleef Temple Ruin"
         _FoamColor ("Foam", Color) = (0.95, 0.95, 0.93, 1)
         _Foam ("Foam on falling water", Range(0, 1)) = 0.7
         _Flow ("Water falls (m/s)", Float) = 7
-        _Beds ("Cliff: rock beds across the face", Range(0, 1)) = 0
-        _BedsTop ("Cliff: beds end here (world y)", Float) = 0
-        _BedA ("Bed, light", Color) = (0.6, 0.53, 0.42, 1)
-        _BedB ("Bed", Color) = (0.5, 0.43, 0.34, 1)
-        _BedC ("Bed, dark", Color) = (0.41, 0.36, 0.3, 1)
-        _BedMoss ("Moss on the ledges", Color) = (0.33, 0.48, 0.24, 1)
+        _StoneLight ("Limestone", Color) = (0.86, 0.82, 0.71, 1)
+        _StoneDark ("Limestone, dark", Color) = (0.44, 0.42, 0.38, 1)
+        _Course ("Height of a course of blocks (m), 0: none", Float) = 0
     }
 
     SubShader
@@ -40,8 +38,9 @@ Shader "CarParty/Spleef Temple Ruin"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _MossColor, _GlyphColor, _FoamColor, _BedA, _BedB, _BedC, _BedMoss;
-            float _Smoothness, _Scale, _Relief, _Streaks, _Cracks, _MossUp, _Glow, _Flare, _FlareGlow, _Foam, _Flow, _Beds, _BedsTop;
+            float _Abyss;
+            half4 _BaseColor, _MossColor, _GlyphColor, _FoamColor, _StoneLight, _StoneDark;
+            float _Smoothness, _Scale, _Relief, _Streaks, _Cracks, _MossUp, _Glow, _Flare, _FlareGlow, _Foam, _Flow, _Course;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -100,23 +99,23 @@ Shader "CarParty/Spleef Temple Ruin"
                 half water = saturate((albedo.b / r - 1.5) * 3.0) * saturate((albedo.b / g - 1.02) * 12.0);
                 half stone = (1.0 - green) * (1.0 - jade) * (1.0 - gild) * (1.0 - water);
 
-                if (_Beds > 0.5)
+                // the palette only says how light a stone is; its colour is the limestone's
+                half pale = saturate((dot(albedo, half3(0.2126, 0.7152, 0.0722)) - 0.1) / 0.32);
+                albedo = lerp(albedo, lerp(_StoneDark.rgb, _StoneLight.rgb, pale), stone);
+
+                // laid in courses, every other one half a block along; each block a little its own
+                float joint = 0.0;
+                if (_Course > 0.01)
                 {
-                    float rock = saturate(stone + green) * step(p.y, _BedsTop);
-                    float2 wall = float2(plane.x, p.y);
-                    float bed = p.y * 0.085 + MapNoise(wall * 0.022) * 2.6 + MapNoise(wall * 0.09 + 5.0) * 0.5;
-                    float layer = floor(bed), into = frac(bed);
-                    float pick = MapHash21(float2(layer, 3.7));
-                    half3 now = pick < 0.34 ? _BedA.rgb : pick < 0.7 ? _BedB.rgb : _BedC.rgb;
-                    float soft = max(fwidth(bed), 1e-4);
-                    // moss hangs from the top of some beds, ragged below
-                    float hang = 1.0 - 0.75 * MapNoise(float2(wall.x * 0.16 + layer * 7.0, 1.3)) * step(0.45, MapHash21(float2(layer, 9.1)));
-                    now *= 1.0 - 0.25 * smoothstep(0.1 + soft, 0.0, into);
-                    now = lerp(now, _BedMoss.rgb * (0.9 + 0.2 * MapNoise(wall * 0.5)), smoothstep(hang - soft, hang + soft, into));
-                    albedo = lerp(albedo, now, rock);
-                    stone = max(stone, rock);
-                    green *= 1.0 - rock;
-                    gild *= 1.0 - rock;
+                    float2 lay = float2(plane.x / (_Course * 1.9), (upright > 0.5 ? at.y : plane.y) / _Course);
+                    float row = floor(lay.y);
+                    lay.x += frac(row * 0.5) + 0.23 * MapHash21(float2(row, 2.0));
+                    float2 inBlock = abs(frac(lay) - 0.5) * float2(_Course * 1.9, _Course);
+                    float side = min(_Course * 0.95 - inBlock.x, _Course * 0.5 - inBlock.y);
+                    float soft = max(fwidth(plane.x) + fwidth(plane.y), 0.02);
+                    joint = (1.0 - smoothstep(0.035, 0.075 + soft, side)) * stone / (1.0 + soft * 2.5);
+                    albedo *= lerp(1.0, 0.86 + 0.28 * MapHash21(floor(lay) + 3.1), stone);
+                    albedo = lerp(albedo, _StoneDark.rgb * 0.5, joint * 0.75);
                 }
 
                 half near = 1.0 - smoothstep(60.0, 220.0, distance(p, GetCameraPositionWS()));
@@ -152,7 +151,7 @@ Shader "CarParty/Spleef Temple Ruin"
                 smoothness = lerp(smoothness, lerp(0.85, 0.5, foam), water);
                 half metallic = 0;      // clean gold paint (ART_DIRECTION: no metal, no tarnish)
 
-                float h = ((grit - 0.5) * 0.03 * near + (tone - 0.5) * 0.12) * _Scale * stone - crack * 0.03 * _Scale
+                float h = ((grit - 0.5) * 0.03 * near + (tone - 0.5) * 0.12) * _Scale * stone - crack * 0.03 * _Scale - joint * 0.05
                     + (clump - 0.5) * 0.03 * _Scale * max(green, mossy) + foam * 0.02;
                 n = RuinBump(n, p, h, _Relief);
 
@@ -160,7 +159,9 @@ Shader "CarParty/Spleef Temple Ruin"
                 half3 emission = _GlyphColor.rgb * glow * jade + _FoamColor.rgb * foam * 0.12;
 
                 half3 lit = SpleefLit(input, n, v, colour, metallic, smoothness, 1, emission);
-                return half4(lit, 1);
+                // the pit loses its light on the way down
+                half abyss = _Abyss > 0.0 ? smoothstep(-42.0, -4.0, input.positionWS.y - _Abyss) : 1.0;
+                return half4(lit * abyss * abyss, 1);
             }
             ENDHLSL
         }

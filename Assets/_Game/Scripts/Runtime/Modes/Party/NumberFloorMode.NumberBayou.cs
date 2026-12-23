@@ -34,44 +34,44 @@ namespace CarParty.Modes
             new(7.33f, 28.64f, -3.59f), new(3.65f, 33.99f, 5.04f), new(-7.39f, 34.81f, 1.71f), new(0.36f, 34.49f, -6.82f),
         };
 
-        bool BayouGridFits => cellsPerSide == 10 && Mathf.Approximately(cellSize, 5f);
+        float BayouCellSize(int index) => Floor is RaftFloor rafts ? rafts.Size(index) : Floor.Flat;
 
-        Vector3 BayouCellPosition(int x, int z)
+        float BayouCellYaw(int index) => (Floor is RaftFloor rafts ? rafts.Yaw(index) : 0f) + (((uint)index * 2654435761u) >> 30) * 90f;
+
+        /// <summary>Squares drifted a little off their places, each its own size; between two rafts a point belongs to the nearer</summary>
+        sealed class RaftFloor : SquareFloor
         {
-            Vector3 grid = center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
-            if (!BayouGridFits) return grid;
-            int row = (z * cellsPerSide + x) * 4;
-            return grid + new Vector3(BayouRaftTable[row] * 0.01f, 0f, BayouRaftTable[row + 1] * 0.01f);
-        }
+            readonly bool drifted;
 
-        Vector3 BayouCellCenter(int index) => BayouCellPosition(index % cellsPerSide, index / cellsPerSide);
+            public RaftFloor(int across, float pitch) : base(across, pitch) => drifted = across == 10 && Mathf.Approximately(pitch, 5f);
 
-        float BayouCellSize(int index) => BayouGridFits ? BayouRaftTable[index * 4 + 2] * 0.01f : cellSize - 0.08f;
+            public float Size(int index) => drifted ? BayouRaftTable[index * 4 + 2] * 0.01f : Flat;
+            public float Yaw(int index) => drifted ? BayouRaftTable[index * 4 + 3] * 0.1f : 0f;
 
-        float BayouCellYaw(int index) => (BayouGridFits ? BayouRaftTable[index * 4 + 3] * 0.1f : 0f) + (((uint)index * 2654435761u) >> 30) * 90f;
+            public override Vector3 Middle(int index) =>
+                base.Middle(index) + (drifted ? new Vector3(BayouRaftTable[index * 4] * 0.01f, 0f, BayouRaftTable[index * 4 + 1] * 0.01f) : Vector3.zero);
 
-        int BayouCellAt(Vector3 position)
-        {
-            Vector3 local = position - center;
-            int gx = Mathf.Clamp(Mathf.FloorToInt((local.x + Half) / cellSize), 0, cellsPerSide - 1);
-            int gz = Mathf.Clamp(Mathf.FloorToInt((local.z + Half) / cellSize), 0, cellsPerSide - 1);
-            int best = gz * cellsPerSide + gx;
-            float nearest = float.MaxValue;
-            for (int z = Mathf.Max(0, gz - 1); z <= Mathf.Min(cellsPerSide - 1, gz + 1); z++)
-            for (int x = Mathf.Max(0, gx - 1); x <= Mathf.Min(cellsPerSide - 1, gx + 1); x++)
+            public override int At(Vector3 local) => Contains(local) ? Nearest(local) : -1;
+
+            public override int Nearest(Vector3 local)
             {
-                int index = z * cellsPerSide + x;
-                Vector3 offset = position - BayouCellPosition(x, z);
-                float half = BayouCellSize(index) * 0.5f;
-                float outX = Mathf.Max(0f, Mathf.Abs(offset.x) - half), outZ = Mathf.Max(0f, Mathf.Abs(offset.z) - half);
-                float distance = outX * outX + outZ * outZ;
-                if (distance < nearest)
+                int best = base.Nearest(local);
+                var (gx, gz) = Spot(best);
+                float nearest = float.MaxValue;
+                for (int z = Mathf.Max(0, gz - 1); z <= Mathf.Min(Across - 1, gz + 1); z++)
+                for (int x = Mathf.Max(0, gx - 1); x <= Mathf.Min(Across - 1, gx + 1); x++)
                 {
+                    int index = Index(x, z);
+                    Vector3 offset = local - Middle(index);
+                    float half = Size(index) * 0.5f;
+                    float outX = Mathf.Max(0f, Mathf.Abs(offset.x) - half), outZ = Mathf.Max(0f, Mathf.Abs(offset.z) - half);
+                    float distance = outX * outX + outZ * outZ;
+                    if (distance >= nearest) continue;
                     nearest = distance;
                     best = index;
                 }
+                return best;
             }
-            return best;
         }
 
         void BayouScenery()
@@ -281,7 +281,7 @@ namespace CarParty.Modes
             {
                 var cell = cellObjects[i];
                 if (planks) cellRenderers[i].sharedMaterial = cellMaterials[i] = planks;
-                Vector3 top = BayouCellCenter(i);
+                Vector3 top = CellCenter(i);
                 float size = BayouCellSize(i);
                 cell.transform.SetPositionAndRotation(top - Vector3.up * 0.5f, Quaternion.Euler(0f, BayouCellYaw(i), 0f));
                 cell.transform.localScale = new Vector3(size, 1f, size);

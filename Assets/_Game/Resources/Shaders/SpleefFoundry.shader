@@ -15,7 +15,10 @@ Shader "CarParty/Spleef Foundry"
         _Crust ("Crust", Color) = (0.045, 0.028, 0.025, 1)
         _Under ("Light from the pit", Color) = (1, 0.36, 0.08, 1)
         _Lit ("Lamps", Float) = 2.6
-        _Grid ("Grid (origin x, origin z, plate size)", Vector) = (0, 0, 6.5, 0)
+        _Grid ("Floor (middle x, middle z, plate to plate)", Vector) = (0, 0, 6, 0)
+        _Fixed ("Plates laid by the floor's own pattern, not by object", Range(0, 1)) = 0
+        _Lane ("Concrete: walkway painted this far from the middle (m), 0: none", Float) = 0
+        _PitY ("Floor level, world y: walls glow going down from it", Float) = -10000
         _Band ("Windows (foot y, height)", Vector) = (0, 1, 0, 0)
         [HDR] _Dusk ("Sky in the windows", Color) = (0.55, 0.75, 1.05, 1)
         _Heat ("Furnace open", Range(0, 1)) = 0
@@ -35,7 +38,7 @@ Shader "CarParty/Spleef Foundry"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor, _PlateA, _PlateB, _Hot, _Warm, _Crust, _Under, _Dusk;
             float4 _Grid, _Band;
-            float _Lit, _Heat, _Molten, _Wall, _Slab;
+            float _Lit, _Heat, _Molten, _Wall, _Slab, _PitY, _Fixed, _Lane;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -50,6 +53,7 @@ Shader "CarParty/Spleef Foundry"
 
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex SpleefVert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -85,23 +89,22 @@ Shader "CarParty/Spleef Foundry"
                 return smoothstep(1.0, 0.55, length(f * float2(1.55, 5.2)));
             }
 
-            // frame and the eight bolts of a plate
-            float2 Frame(float2 p)
-            {
-                float2 b = abs(p);
-                float side = max(b.x, b.y);
-                float groove = smoothstep(0.07, 0.0, abs(side - 2.62));
-                float2 c = abs(b - float2(2.88, 2.88));
-                float bolt = min(length(c), min(length(b - float2(2.88, 0.0)), length(b - float2(0.0, 2.88))));
-                return float2(groove, smoothstep(0.15, 0.1, bolt));
-            }
+            // square steel plates, a bolt in each corner
+            static const float2 PlateSize = float2(4.5, 4.5);
+            float Bolts(float2 p) { return smoothstep(0.13, 0.08, length(abs(p) - PlateSize * 0.5 + 0.34)); }
 
             half4 Frag(SpleefVaryings input) : SV_Target
             {
+            #ifdef SPLEEF_FLOOR
+                SpleefSettle(input);
+            #endif
                 float3 p = input.positionWS;
                 float3 n = normalize(input.normalWS);
                 float3 v = GetWorldSpaceNormalizeViewDir(p);
                 float made = floor(input.uv2.x * 5.0 + 0.5), open = saturate(input.uv2.y);
+            #ifdef SPLEEF_FLOOR
+                made = 5.0;
+            #endif
                 half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvFog.xy).rgb * _BaseColor.rgb;
                 half3 albedo = paint, emission = 0.0;
                 float smoothness = 0.35, occlusion = lerp(0.35, 1.0, open);
@@ -146,32 +149,56 @@ Shader "CarParty/Spleef Foundry"
                     float2 j = abs(frac(face / 7.5) - 0.5) * 7.5;
                     float joint = smoothstep(0.07 + aa, 0.03, 3.75 - max(j.x, j.y));
                     albedo = _BaseColor.rgb * lerp(0.82, 1.14, MapFbm(face * 0.21)) * lerp(1.0, 0.55, joint * saturate(near_ + 0.4));
+                    if (_Lane > 0.0 && n.y > 0.75)
+                    {
+                        // a walkway round the pit between two yellow lines, hatched on its inner side; feet and wheels have worn it
+                        float2 w = abs(p.xz - _Grid.xy);
+                        float d = max(w.y, w.y * 0.5 + w.x * 0.8660254) - _Lane;
+                        float paintOn = max(smoothstep(0.14 + aa, 0.14, abs(d)), smoothstep(0.14 + aa, 0.14, abs(d - 3.4)));
+                        float hatch = step(-1.5, d) * step(d, -0.3) * smoothstep(-0.1, 0.1, sin((p.x + p.z) * 2.6)) * saturate(near_ + 0.6);
+                        float worn = lerp(0.35, 1.0, smoothstep(0.3, 0.55, MapFbm(p.xz * 0.7 + 5.0)));
+                        albedo = lerp(albedo, half3(0.86, 0.6, 0.08), max(paintOn, hatch) * worn);
+                    }
                     smoothness = 0.15;
                 }
                 else if (made > 4.5)
                 {
-                    float3 lp = SpleefLocal(input);
-                    float2 slot = floor((input.pivotWS.xz - _Grid.xy) / max(_Grid.z, 0.01));
-                    float top = smoothstep(0.8, 0.97, n.y), odd = frac((slot.x + slot.y) * 0.5) * 2.0;
-                    float2 q = lp.xz, seed = MapHash22(slot + 0.7) * 43.0;
-                    float2 fr = Frame(q);
-                    float inside = step(max(abs(q.x), abs(q.y)), 2.5);
+                #ifdef SPLEEF_FLOOR
+                    float2 w = input.rest.xz;
+                    float high = spleefAt.y;
+                #else
+                    // the plates that stay round the pit run on in the same pattern
+                    float2 w = p.xz - _Grid.xy;
+                    float high = 0.5;
+                #endif
+                    float2 q, slot;
+                    float side;
+                    SpleefPaving(w, PlateSize, 0.5, q, slot, side);
+                    float top = smoothstep(0.8, 0.97, n.y), odd = MapHash21(slot + 2.3);
+                    float2 seed = MapHash22(slot + 0.7) * 43.0;
+                    // the lugs run out towards the plate's edge
+                    float inside = smoothstep(0.3, 0.75, side);
                     const float e = 0.025;
+                    float bolt = Bolts(q);
                     float h0 = Tread(q) * inside, hx = Tread(q + float2(e, 0)) * inside, hz = Tread(q + float2(0, e)) * inside;
-                    float2 bx = Frame(q + float2(e, 0)), bz = Frame(q + float2(0, e));
-                    float3 ax = normalize(GetObjectToWorldMatrix()._m00_m10_m20), az = normalize(GetObjectToWorldMatrix()._m02_m12_m22);
-                    n = SpleefBend(n, ax, az, h0 + (fr.y - fr.x) * 1.4, hx + (bx.y - bx.x) * 1.4, hz + (bz.y - bz.x) * 1.4, e, 0.022 * top * near_);
+                    n = SpleefBend(n, float3(1, 0, 0), float3(0, 0, 1), h0 + bolt * 1.4, hx + Bolts(q + float2(e, 0)) * 1.4, hz + Bolts(q + float2(0, e)) * 1.4, e, 0.012 * top * near_);
                     float wear = MapFbm(q * 0.42 + seed);
-                    albedo = lerp(_PlateA.rgb, _PlateB.rgb, odd) * lerp(0.86, 1.16, wear);
-                    albedo *= 1.0 + 0.55 * h0 * top * near_;
-                    albedo = lerp(albedo, albedo * 0.4, fr.x * top);
-                    albedo = lerp(albedo, _PlateA.rgb * 1.7, fr.y * top * near_);
+                    albedo = lerp(_PlateA.rgb, _PlateB.rgb, odd) * lerp(0.94, 1.07, wear);
+                    albedo *= 1.0 + 0.16 * h0 * top * near_;
+                    albedo = lerp(albedo, _PlateA.rgb * 1.7, bolt * top * near_);
+                    if (_Fixed > 0.5) albedo *= 0.62 * lerp(1.0, 0.3, smoothstep(0.07, 0.02, side));
                     // heat has coloured the plate's own edge
-                    float rim = smoothstep(0.3, 0.0, 3.2 - max(abs(q.x), abs(q.y)));
-                    albedo = lerp(albedo, half3(0.3, 0.17, 0.1), rim * 0.35);
+                    float rim = smoothstep(0.3, 0.0, side);
+                    albedo = lerp(albedo, half3(0.3, 0.17, 0.1), rim * 0.35 * (1.0 - _Fixed));
                     smoothness = lerp(0.42, 0.55, wear);
-                    float low = saturate(0.5 - lp.y);
+                    float low = saturate(0.5 - high);
                     emission = _Under.rgb * (1.0 - top) * low * low * 0.9;
+                #ifdef SPLEEF_FLOOR
+                    // the pit shines up between the plates
+                    float slit = 1.0 - smoothstep(0.018, 0.035 + aa, side);
+                    albedo *= 1.0 - 0.8 * slit * top;
+                    emission += _Under.rgb * half3(0.42, 0.62, 0.3) * slit * top * saturate(0.06 / (0.04 + aa * 0.5));
+                #endif
                 }
                 else if (made > 3.5) emission = paint * _Lit;
                 else if (made > 2.5)
@@ -203,6 +230,8 @@ Shader "CarParty/Spleef Foundry"
                     albedo *= lerp(0.86, 1.1, MapFbm(face * 0.35));
                     smoothness = 0.38;
                 }
+                float sunk = saturate((_PitY - p.y) / 7.5) * step(-9999.0, _PitY) * (1.0 - abs(n.y));
+                emission += _Under.rgb * (albedo + 0.06) * sunk * sunk * 3.0;
                 if (_Molten < 0.5) emission += albedo * _Under.rgb * (from * from * 0.8 + 0.05);
                 half3 colour = SpleefLit(input, n, v, albedo, 0.0, smoothness, occlusion, emission);
                 return half4(colour, 1);
@@ -219,6 +248,7 @@ Shader "CarParty/Spleef Foundry"
             ColorMask 0
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapShadowVert
             #pragma fragment MapShadowFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -233,6 +263,7 @@ Shader "CarParty/Spleef Foundry"
             ColorMask R
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapDepthVert
             #pragma fragment MapDepthFrag
             ENDHLSL
@@ -245,6 +276,7 @@ Shader "CarParty/Spleef Foundry"
             ZWrite On
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapDepthVert
             #pragma fragment MapNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT

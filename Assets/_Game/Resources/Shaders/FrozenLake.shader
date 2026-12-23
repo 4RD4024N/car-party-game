@@ -1,7 +1,7 @@
 // everything of the Frozen Lake (NumberFloorMode.NumberIce), models from ArtSource/Maps/_build/NumberIceModels.py
 // second UV x says what it is: 0 wood and stone, 0.2 snow, 0.4 needles, 0.6 lit glass, 0.8 land, 1 ice; y the light reaching it
 // ice is looked into: the eye's way bends down through it to cracks and frost at two depths over dark water
-// _Floor 1: a floor slab, frosted along its six sides; _Water 1: the open lake between the ice and the shore
+// _Floor 1: a floor slab, one lake with its neighbours: cracks and snow run on from slab to slab; _Water 1: the open lake between the ice and the shore
 Shader "CarParty/Frozen Lake"
 {
     Properties
@@ -100,7 +100,7 @@ Shader "CarParty/Frozen Lake"
                 else if (made > 4.5)
                 {
                     float2 at = g - input.pivotWS.xz;
-                    float2 q = at + MapHash22(floor(input.pivotWS.xz * 0.37)) * 57.0;
+                    float2 q = _Floor > 0.5 ? g : at + MapHash22(floor(input.pivotWS.xz * 0.37)) * 57.0;
                     float top = smoothstep(0.75, 0.95, n.y);
                     // below the surface: how far the eye's way runs aside at a depth
                     float3 down = refract(-v, n, 0.76);
@@ -120,11 +120,11 @@ Shader "CarParty/Frozen Lake"
                     smoothness = 0.82;
                     if (_Floor > 0.5)
                     {
-                        // frost creeps in from the sides: deeper in some places
+                        // a thin white break between slabs, frost creeping in here and there
                         float in_ = _Half - HexReach(at);
-                        float reach = 0.16 + 0.5 * MapNoise(q * 0.8) * MapNoise(q * 2.3 + 4.0) * 2.0;
-                        float rim = smoothstep(reach + 0.12, reach * 0.35, in_) * top;
-                        float dust = smoothstep(0.6, 0.76, MapFbm(q * 0.33 + 31.0)) * 0.5 * top * smoothstep(1.3, 2.2, HexReach(at));
+                        float reach = 0.05 + 0.75 * smoothstep(0.35, 0.8, MapNoise(q * 0.45)) * MapNoise(q * 2.3 + 4.0);
+                        float rim = smoothstep(reach + 0.05, reach * 0.4, in_) * top;
+                        float dust = smoothstep(0.56, 0.74, MapFbm(q * 0.16 + 31.0)) * 0.55 * top * smoothstep(1.0, 2.0, HexReach(at));
                         float snow = max(rim, dust);
                         albedo = lerp(albedo, _Snow.rgb, snow * 0.88);
                         smoothness = lerp(smoothness, 0.25, snow);

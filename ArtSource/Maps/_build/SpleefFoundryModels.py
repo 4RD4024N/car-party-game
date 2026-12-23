@@ -5,6 +5,7 @@
 import math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from soft_kit import Soft, make, ease, TAU  # noqa: E402
+from SpleefTempleModels import RIM, SIDES, half, outline, outward, rim_at  # noqa: E402
 
 PAINT, BARE, BRICK, HOT, LAMP, PLATE = 0.0, 0.2, 0.4, 0.6, 0.8, 1.0
 IRON, IRON_D, STEEL, YELLOW, RED, BLUE = "#4A4E54", "#2C2E33", "#9AA0A8", "#EDBD29", "#A82A22", "#3F5566"
@@ -23,17 +24,33 @@ def beam(s, a, b, w, h, col, kind=PAINT):
 
 
 def cell(s):
-    """A cast plate 6.42 square, 1 thick, its edge rolled over; tread, frame and bolts are the shader's."""
-    rows = []
-    for h, r, z in ((3.1, 0.3, -0.5), (3.21, 0.34, -0.38), (3.21, 0.34, 0.4), (3.17, 0.34, 0.475), (3.08, 0.34, 0.5)):
-        row = []
-        for q in range(4):
-            cx, cy = ((1, 1), (-1, 1), (-1, -1), (1, -1))[q]
-            for i in range(4):
-                a = TAU * (q + i / 3) / 4
-                row.append((cx * (h - r) + math.cos(a) * r, cy * (h - r) + math.sin(a) * r, z))
-        rows.append(row)
-    s.grid(rows, IRON, PLATE, [0.3, 0.6, 1, 1, 1], cap0=True, cap1=True)
+    """A cast plate, six-sided, 5.92 flat to flat (sides to +-X), 1 thick, its edge rolled over: 32 triangles; tread, frame and bolts are the shader's."""
+    ring = lambda k, z: [(math.cos(TAU * c / 6 + TAU / 4) * 5.92 / math.sqrt(3) * k, math.sin(TAU * c / 6 + TAU / 4) * 5.92 / math.sqrt(3) * k, z) for c in range(6)]
+    s.grid([ring(1, -0.5), ring(1, 0.42), ring(0.973, 0.5)], IRON, PLATE, [0.4, 1, 1], cap0=True, cap1=True)
+
+
+DECK = 8.0                                                     # fixed plates round the pit, this wide past the floor's teeth (DeckOut in the map)
+
+
+def rim(across):
+    """What the floor is let into, cut to the plates' teeth like a lock to its key: the pit's wall, a yellow lip, then the floor's own pattern going on as
+    fixed plates, level with the shop's ground. Metres, level 0 the plates' top."""
+    def fn(s):
+        pts, h = outline(across), half(across)
+        teeth = lambda d, z: [(x, y, z) for x, y in outward(pts, d)]
+        line = lambda d, z: [(math.cos(a) * rim_at(a) * d / RIM, math.sin(a) * rim_at(a) * d / RIM, z) for a in (math.atan2(y, x) for x, y in pts)]
+        s.sharp = 25.0
+        rows = [teeth(0.05, -9), teeth(0.05, -0.75), teeth(0.05, 0.3), teeth(0.05, 0.86), teeth(0.14, 0.95), teeth(0.42, 0.95)]
+        s.grid(rows[::-1], [YELLOW, YELLOW, YELLOW, IRON, BRICKS], [PAINT, PAINT, PAINT, PAINT, BRICK])
+        s.grid([teeth(0.42, 0.95), line(h + DECK, 0.95)][::-1], IRON, PLATE)
+        s.grid([line(h + DECK, 0.95), line(h + DECK + 0.5, 0.95)][::-1], YELLOW, PAINT)
+    return fn
+
+
+def apron(s):
+    """The shop's floor from a six-sided hole 1 to its side out to a circle; the map scales it."""
+    ways = [TAU * k / 48 for k in range(48)]
+    s.grid([[(math.cos(a) * rim_at(a) / RIM, math.sin(a) * rim_at(a) / RIM, 0) for a in ways], [(math.cos(a) * 1.72, math.sin(a) * 1.72, 0) for a in ways]], STONE, PAINT, flip=True)
 
 
 def bolts(s, r, z, n, size=0.22):
@@ -67,13 +84,9 @@ def furnace(s):
     for sx in (-1, 1):
         s.block((sx * 2.9, 27.2, 1.1), (1.4, 26.4, 2.0), 0.25, BRICKS, BRICK, 1)
     s.grid([[(2.3 - 4.6 * i / 4, 13.5 + 27 * k / 12, 1.75 - 0.35 * k / 12) for i in range(5)] for k in range(13)], MOLTEN, HOT, 1.0, wrap=False)
-    # and where it runs over the pit's edge
-    rows = []
-    for k in range(9):
-        t = k / 8
-        y, z, w = 40.4 + 2.6 * math.sin(t * 1.4), 1.4 - 9.6 * t * t, 2.3 - 0.9 * t
-        rows.append([(math.cos(TAU * i / 12) * w, y + math.sin(TAU * i / 12) * (0.35 + 0.35 * t), z) for i in range(12)])
-    s.grid(rows, MOLTEN, HOT, 1.0, flip=True)
+    # its end block over the pit's lip, the metal goes down inside
+    s.block((0, 40.9, 1.15), (7.2, 1.2, 2.3), 0.2, IRON_D, PAINT, 1)
+    s.block((0, 40.9, 2.4), (5.4, 0.9, 0.35), 0.1, YELLOW, PAINT, 1)
     # platforms with solid rails
     for z, r in ((21.6, 15), (38.4, 11.6)):
         s.lathe([(r - 4, z), (r, z), (r, z + 0.4), (r - 4, z + 0.4)], 28, IRON_D, PAINT)
@@ -215,9 +228,174 @@ def pillar(s):
     s.lathe([(1.5, -1), (1.3, 2), (1.05, 6), (1.35, 6.4), (1.35, 7)], 10, [BRICKS, BRICKS, IRON_D, IRON_D], [BRICK, BRICK, PAINT, PAINT], [0.5, 0.8, 1, 1, 1], flip=False)
 
 
-PARTS = [("SpleefFoundryCell", cell), ("SpleefFoundryFurnace", furnace), ("SpleefFoundryLadle", ladle), ("SpleefFoundryCrane", bridge), ("SpleefFoundryTrolley", trolley), ("SpleefFoundryColumn", column),
+def rail(s, a, b, z, posts):
+    """A handrail between two points at height z, 1.1 high."""
+    for up in (0.55, 1.1):
+        s.tube([(a[0], a[1], z + up), (b[0], b[1], z + up)], 0.07, YELLOW, 5, PAINT)
+    for k in range(posts + 1):
+        t = k / posts
+        x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+        s.block((x, y, z + 0.55), (0.12, 0.12, 1.1), 0.02, YELLOW, PAINT, 1)
+
+
+def converter(s):
+    """A steel converter 15 high: a pear of plate on its trunnions, tipped to +Y, metal glowing at its mouth."""
+    for sx in (-1, 1):
+        s.block((sx * 7.6, 0, 0.6), (4.4, 7, 1.2), 0.2, STONE, BRICK, 1)
+        beam(s, (sx * 7.6, -3, 1), (sx * 7.6, -0.6, 8.6), 1.1, 1.0, IRON_D)
+        beam(s, (sx * 7.6, 3, 1), (sx * 7.6, 0.6, 8.6), 1.1, 1.0, IRON_D)
+        s.block((sx * 7.6, 0, 8.6), (2.2, 3.2, 2.4), 0.3, YELLOW, PAINT, 1)
+        s.at(sx * 5.0, 0, 8.6, ry=90 * sx)
+        s.lathe([(1.0, -0.4), (1.0, 3.9), (0, 4.0)], 14, STEEL, BARE)
+        s.at()
+    s.block((9.9, 0, 8.6), (2.4, 4.2, 4.2), 0.3, BLUE, PAINT, 1)
+    s.at(0, 0, 8.6, rx=-32)
+    s.lathe([(0, -7), (3.0, -6.8), (4.6, -5.4), (5.0, -3.6), (5.0, -1.0), (5.35, -0.9), (5.35, 0.9), (5.0, 1.0), (4.9, 2.4), (3.1, 6.2), (3.35, 6.3), (3.35, 6.9), (2.5, 6.9), (2.3, 5.6), (0, 5.4)], 26,
+            [IRON_D, IRON_D, IRON, IRON, IRON, YELLOW, YELLOW, YELLOW, IRON, RUST, IRON_D, IRON_D, MOLTEN, MOLTEN], [PAINT] * 12 + [HOT, HOT])
+    s.at()
+    # the hood over it and its flue
+    s.lathe([(4.6, 17.2), (4.9, 17.2), (2.0, 21.5), (2.0, 34), (1.7, 34)], 18, [IRON_D, RUST, RUST, IRON_D], PAINT)
+
+
+def press(s):
+    """A forging press 13 high: four columns, a ram over a glowing block on the anvil."""
+    s.block((0, 0, 0.9), (11, 8, 1.8), 0.25, IRON_D, PAINT, 1)
+    s.block((0, 0, 2.3), (5.4, 4.2, 1.2), 0.15, STEEL, BARE, 1)
+    s.block((0, 0, 3.7), (3.2, 2.6, 1.6), 0.25, MOLTEN, HOT, 1, 0.8)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            s.at(sx * 4.2, sy * 2.7, 1.8)
+            s.lathe([(0.62, 0), (0.62, 9.4), (1.0, 9.4), (1.0, 11.6), (0, 11.7)], 12, [STEEL, YELLOW, YELLOW, YELLOW], [BARE, PAINT, PAINT, PAINT])
+            s.at()
+    s.block((0, 0, 7.6), (10.6, 7.4, 1.7), 0.25, YELLOW, PAINT, 1)
+    s.block((0, 0, 5.9), (4.4, 3.4, 1.8), 0.15, STEEL, BARE, 1)
+    s.block((0, 0, 11.8), (11.4, 8.2, 2.2), 0.3, BLUE, PAINT, 1)
+    s.lathe([(1.5, 8.4), (1.5, 10.8)], 16, STEEL, BARE)
+    s.lathe([(2.2, 12.8), (2.2, 15.2), (0, 15.4)], 18, IRON, PAINT)
+    for sx in (-1, 1):
+        s.tube([(sx * 1.6, 0, 14.4), (sx * 4.6, 0, 14.4), (sx * 6.6, 0, 13), (sx * 6.6, 0, 0)], 0.32, RUST, 8, PAINT)
+
+
+def mill(s):
+    """A rolling line 30 long along X: a slab glowing on the rollers, two mill stands over it."""
+    for sy in (-1, 1):
+        s.block((0, sy * 2.2, 0.9), (30, 0.6, 1.5), 0.08, IRON_D, PAINT, 1)
+        s.block((0, sy * 2.55, 1.75), (30, 0.12, 0.3), 0.03, YELLOW, PAINT, 1)
+    for k in range(20):
+        s.tube([(-14.2 + k * 1.5, -2, 1.3), (-14.2 + k * 1.5, 2, 1.3)], 0.42, STEEL, 9, BARE)
+    s.block((-3.4, 0, 1.98), (15, 2.6, 0.5), 0.1, MOLTEN, HOT, 1, 0.8)
+    s.block((9.2, 0, 1.86), (9, 2.6, 0.24), 0.06, MOLTEN, HOT, 1, 0.65)
+    for x in (-6.5, 4.6):
+        for sy in (-1, 1):
+            s.block((x, sy * 3.1, 3.7), (3.4, 1.5, 7.4), 0.25, BLUE, PAINT, 1)
+            s.block((x, sy * 3.1, 7.6), (2.4, 1.2, 0.6), 0.1, YELLOW, PAINT, 1)
+        s.block((x, 0, 6.8), (2.8, 5.2, 1.4), 0.2, BLUE, PAINT, 1)
+        s.tube([(x, -2.4, 3.2), (x, 2.4, 3.2)], 0.85, STEEL, 14, BARE)
+        s.tube([(x, -2.4, 5.0), (x, 2.4, 5.0)], 0.95, IRON, 14, BARE)
+        s.block((x, -5.6, 1.8), (3, 3.4, 3.6), 0.3, RED, PAINT, 1)
+        s.tube([(x, -4.2, 3.2), (x, -3, 3.2)], 0.4, STEEL, 8, BARE)
+
+
+def gallery(s):
+    """A walkway 26 long at 6 up on columns, a stair at one end, pipes and pumps under it; front +Y."""
+    for x in (-12, -4, 4, 12):
+        for y in (-1.8, 1.8):
+            s.block((x, y, 3), (0.5, 0.5, 6), 0.05, IRON_D, PAINT, 1)
+        beam(s, (x, -1.8, 3.6), (x, 1.8, 5.8), 0.25, 0.25, IRON_D)
+    s.block((0, 0, 6.15), (26, 4.6, 0.4), 0.05, IRON, PAINT, 1)
+    s.block((0, 2.36, 6.15), (26, 0.12, 0.5), 0.03, YELLOW, PAINT, 1)
+    rail(s, (-13, 2.2), (13, 2.2), 6.35, 10)
+    rail(s, (-13, -2.2), (13, -2.2), 6.35, 10)
+    rail(s, (-13, -2.2), (-13, 2.2), 6.35, 2)
+    for k in range(12):
+        t = (k + 0.5) / 12
+        s.block((13 + 6 * t, 0, 6.2 * (1 - t)), (0.6, 2.2, 0.12), 0.02, IRON, PAINT, 1)
+    for sy in (-1, 1):
+        beam(s, (13, sy * 1.15, 6.2), (19, sy * 1.15, 0), 0.14, 0.35, YELLOW)
+        beam(s, (13, sy * 1.15, 7.4), (19, sy * 1.15, 1.2), 0.1, 0.1, YELLOW)
+    for y, z, w, col in ((-1.0, 4.7, 0.5, RUST), (0.2, 4.8, 0.36, BLUE), (1.1, 4.7, 0.42, "#2F5A3C")):
+        s.tube([(-13, y, z), (13, y, z)], w, col, 10, PAINT)
+    for x in (-8, 0, 8):
+        s.block((x, 0, 0.3), (4.2, 3.0, 0.6), 0.08, STONE, BRICK, 1)
+        s.at(x - 1.5, 0, 1.6, ry=90)
+        s.lathe([(0, 0), (1.0, 0), (1.0, 2.2), (0.5, 2.3), (0.5, 3.0), (0, 3.0)], 14, ["#2F5A3C", "#2F5A3C", "#2F5A3C", STEEL, STEEL], PAINT)
+        s.at()
+        s.tube([(x + 0.6, 0, 2.2), (x + 0.6, 0.2, 4.6)], 0.26, "#2F5A3C", 8, PAINT)
+
+
+def tanks(s):
+    """Three gas tanks 17 high with a stair of hoops, a pipe over them."""
+    for x, y, r, h, col in ((-6.4, 0, 3.4, 17, BLUE), (1.4, -0.8, 3.4, 15, IRON), (8.2, 0.4, 2.7, 12.5, RUST)):
+        s.at(x, y, 0)
+        s.lathe([(r + 0.4, 0), (r + 0.4, 0.8), (r, 0.9), (r, h * 0.45), (r + 0.12, h * 0.45), (r + 0.12, h * 0.45 + 0.4), (r, h * 0.45 + 0.4), (r, h - 1.6), (r * 0.8, h - 0.5), (r * 0.3, h), (0, h)], 22,
+                [STONE, STONE, col, YELLOW, YELLOW, YELLOW, col, col, col, col], PAINT)
+        s.at()
+        for sx in (-0.35, 0.35):
+            s.tube([(x + sx, y + r + 0.35, 0.6), (x + sx, y + r + 0.35, h - 0.6)], 0.06, YELLOW, 5, PAINT)
+        for k in range(int(h / 0.9) - 1):
+            s.block((x, y + r + 0.35, 1.2 + k * 0.9), (0.7, 0.08, 0.08), 0.01, YELLOW, PAINT, 1)
+    s.tube([(-6.4, 0, 16.6), (-6.4, 0, 18.6), (1.4, 0, 18.6), (8.2, 0.4, 18.6), (8.2, 0.4, 12)], 0.5, STEEL, 9, BARE)
+
+
+def moulds(s):
+    """Ingot moulds on a rail bogie 16 long along X, just filled."""
+    for sy in (-1.6, 1.6):
+        s.block((0, sy, 0.16), (20, 0.3, 0.32), 0.04, STEEL, BARE, 1)
+    s.block((0, 0, 1.2), (16, 3.8, 0.7), 0.1, IRON_D, PAINT, 1)
+    for x in (-6.4, -2.2, 2.2, 6.4):
+        for sy in (-1.6, 1.6):
+            s.at(x, sy, 0.65, rx=-90)
+            s.lathe([(0, -0.2), (0.5, -0.2), (0.5, 0.2), (0, 0.2)], 12, IRON_D, BARE)
+    s.at()
+    for k in range(6):
+        x = -6.5 + k * 2.6
+        q = lambda w, z: [(x + sx * w, sy * w, z) for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+        s.grid([q(1.1, 1.5), q(0.95, 4.6), q(0.7, 4.6), q(0.66, 4.3)], [RUST, IRON_D, IRON_D], PAINT)
+        s.grid([q(0.7, 4.2), q(0.68, 4.35)], MOLTEN, HOT, 0.9, cap1=True)
+
+
+def clutter(s):
+    """What stands along a shop's lane: cabinets, barrels, gas bottles in a rack, a tool chest, a stack of plate."""
+    for k, x in enumerate((-7.2, -5.4, -3.6)):
+        s.block((x, 0, 1.7), (1.7, 1.3, 3.2), 0.06, "#5E6E66", PAINT, 1)
+        s.block((x + 0.3, 0.68, 2.6), (0.5, 0.06, 0.4), 0.02, (LIGHT, RED, LIGHT)[k], LAMP, 1)
+        s.block((x - 0.5, 0.7, 1.7), (0.1, 0.1, 0.6), 0.02, IRON_D, PAINT, 1)
+    for x, y, col in ((-0.9, 0, BLUE), (0.5, 0.3, RED), (-0.2, -1.2, BLUE), (1.6, -0.9, YELLOW)):
+        s.at(x, y, 0)
+        s.lathe([(0.6, 0), (0.6, 0.6), (0.65, 0.62), (0.65, 0.7), (0.6, 0.72), (0.6, 1.3), (0.65, 1.32), (0.65, 1.4), (0.6, 1.42), (0.6, 1.85), (0.52, 1.85), (0.5, 1.75), (0, 1.75)], 14, col, PAINT)
+        s.at()
+    s.block((3.9, 0, 0.12), (2.2, 1.1, 0.24), 0.03, IRON_D, PAINT, 1)
+    for k in range(4):
+        s.at(3.15 + k * 0.5, 0, 0.24)
+        s.lathe([(0.21, 0), (0.21, 1.6), (0.1, 1.85), (0.1, 2.1), (0, 2.12)], 9, ["#2F5A3C", "#2F5A3C", STEEL, STEEL], PAINT)
+        s.at()
+    rail(s, (2.9, 0.45), (4.9, 0.45), 0.2, 2)
+    for k in range(6):
+        s.block((7.6 + (k % 3) * 0.12, 0, 0.35 + k * 0.24), (3.6, 2.4, 0.2), 0.02, STEEL if k % 2 else RUST, BARE, 1)
+
+
+def forklift(s):
+    """A works forklift, forks to +Y, a crate on them."""
+    s.block((0, -0.3, 1.0), (2.0, 3.0, 1.1), 0.2, YELLOW, PAINT, 1)
+    s.block((0, -1.6, 1.3), (2.0, 0.8, 1.5), 0.25, IRON_D, PAINT, 1)
+    s.block((0, -0.4, 1.8), (0.9, 0.9, 0.4), 0.1, IRON_D, PAINT, 1)
+    for sx in (-1, 1):
+        beam(s, (sx * 0.85, -1.2, 1.7), (sx * 0.85, -0.9, 3.4), 0.12, 0.12, IRON_D)
+        beam(s, (sx * 0.85, 0.9, 1.4), (sx * 0.85, 0.5, 3.4), 0.12, 0.12, IRON_D)
+        s.block((sx * 0.55, 1.4, 1.9), (0.18, 0.2, 3.6), 0.02, IRON_D, PAINT, 1)
+        s.block((sx * 0.5, 2.4, 0.35), (0.22, 1.9, 0.1), 0.02, STEEL, BARE, 1)
+        for y in (-1.2, 0.8):
+            s.at(sx * 0.95, y, 0.55, ry=90)
+            s.lathe([(0, -0.2), (0.45, -0.2), (0.55, -0.12), (0.55, 0.12), (0.45, 0.2), (0, 0.2)], 14, IRON_D, PAINT)
+            s.at()
+    s.block((0, -0.2, 3.45), (2.0, 2.0, 0.14), 0.04, IRON_D, PAINT, 1)
+    s.block((0, 2.5, 1.15), (1.9, 1.7, 1.4), 0.06, "#8A6A42", PAINT, 1)
+
+
+PARTS = [("SpleefFoundryPlate", cell), ("SpleefFoundryApron", apron), ("SpleefFoundryFurnace", furnace), ("SpleefFoundryLadle", ladle), ("SpleefFoundryCrane", bridge), ("SpleefFoundryTrolley", trolley), ("SpleefFoundryColumn", column),
          ("SpleefFoundryTruss", truss), ("SpleefFoundryLamp", floodlight), ("SpleefFoundryCoils", coils), ("SpleefFoundryBillets", billets), ("SpleefFoundrySlagCar", slagcar),
-         ("SpleefFoundryBooth", booth), ("SpleefFoundryPier", pillar)]
+         ("SpleefFoundryBooth", booth), ("SpleefFoundryPier", pillar), ("SpleefFoundryConverter", converter), ("SpleefFoundryPress", press), ("SpleefFoundryMill", mill),
+         ("SpleefFoundryGallery", gallery), ("SpleefFoundryTanks", tanks), ("SpleefFoundryMoulds", moulds), ("SpleefFoundryClutter", clutter), ("SpleefFoundryForklift", forklift)]
 
 if __name__ == "__main__":
-    make(PARTS, "SpleefFoundryModels_report.json")
+    make(PARTS + [("SpleefFoundryRim%d" % n, rim(n)) for n in SIDES], "SpleefFoundryModels_report.json")

@@ -7,37 +7,16 @@ namespace CarParty.Modes
     public partial class NumberFloorMode
     {
         const float DiamondGap = 0.4f;
-        static readonly Quaternion DiamondTurn = Quaternion.Euler(0f, 45f, 0f);
+        const float DiamondYaw = 45f;
+        static readonly Quaternion DiamondTurn = Quaternion.Euler(0f, DiamondYaw, 0f);
 
         // cells keep their 4.92 m model size, so the pitch is 5.32 m
-        float DiamondCellWidth => cellSize - 0.08f;
-        float DiamondPitch => DiamondCellWidth + DiamondGap;
-        float DiamondHalf => cellsPerSide * DiamondPitch * 0.5f;
-
-        Vector3 DiamondCellPosition(int x, int z) =>
-            center + DiamondTurn * new Vector3((x + 0.5f) * DiamondPitch - DiamondHalf, 0f, (z + 0.5f) * DiamondPitch - DiamondHalf);
-
-        Vector3 DiamondCellCenter(int index) => DiamondCellPosition(index % cellsPerSide, index / cellsPerSide);
-
-        int DiamondCellAt(Vector3 position)
-        {
-            Vector3 local = Quaternion.Inverse(DiamondTurn) * (position - center);
-            int x = Mathf.Clamp(Mathf.FloorToInt((local.x + DiamondHalf) / DiamondPitch), 0, cellsPerSide - 1);
-            int z = Mathf.Clamp(Mathf.FloorToInt((local.z + DiamondHalf) / DiamondPitch), 0, cellsPerSide - 1);
-            return z * cellsPerSide + x;
-        }
-
-        bool DiamondOnFloor(Vector3 position)
-        {
-            Vector3 local = Quaternion.Inverse(DiamondTurn) * (position - center);
-            return Mathf.Abs(local.x) < DiamondHalf && Mathf.Abs(local.z) < DiamondHalf;
-        }
+        float DiamondPitch => Floor.Pitch;
 
         void DiamondDisco()
         {
-            DiamondSeamBeds();
 
-            float half = DiamondHalf;
+            float half = Floor.Half;
             float tip = (half - DiamondGap * 0.5f) * Mathf.Sqrt(2f);
             var dark = new Color(0.12f, 0.12f, 0.14f);
 
@@ -154,19 +133,6 @@ namespace CarParty.Modes
 
             Air(new Vector3(58f, 200f, 0f), new Color(0.62f, 0.55f, 0.95f), 0.5f, new Color(0.09f, 0.04f, 0.16f), 0.0045f,
                 new Color(0.05f, 0.025f, 0.11f), new Color(0.38f, 0.26f, 0.6f), new Color(0.42f, 0.25f, 0.5f), new Color(0.14f, 0.09f, 0.2f), 1.05f);
-        }
-
-        // wider collider under each cell reaches mid-seam, so wheel and bot rays find ground there (BotDriver.Ground)
-        void DiamondSeamBeds()
-        {
-            float across = (DiamondPitch + ArenaKit.SeamLap) / DiamondCellWidth;
-            foreach (var cell in cellObjects)
-            {
-                if (!cell) continue;
-                var bed = cell.AddComponent<BoxCollider>();
-                bed.center = new Vector3(0f, 0.43f, 0f); // 2 cm under the top: a wheel is one ray, a deeper bed held it like a slot
-                bed.size = new Vector3(across, 0.1f, across);
-            }
         }
 
         void DiamondNeon(string name, Vector3 local, Vector3 size, Material material)

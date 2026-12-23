@@ -1,32 +1,46 @@
 {
  "parts": [
   {
-   "key": "SpleefFoundryCell",
+   "key": "SpleefFoundryPlate",
    "min": [
-    -3.21,
-    -3.21,
+    -2.96,
+    -3.418,
     -0.5
    ],
    "max": [
-    3.21,
-    3.21,
+    2.96,
+    3.418,
     0.5
    ],
-   "tris": 156
+   "tris": 32
+  },
+  {
+   "key": "SpleefFoundryApron",
+   "min": [
+    -1.72,
+    -1.72,
+    0.0
+   ],
+   "max": [
+    1.72,
+    1.72,
+    0.0
+   ],
+   "tris": 96
   },
   {
    "key": "SpleefFoundryFurnace",
    "min": [
     -24.7,
     -16.55,
-    -8.2
+    -0.6
    ],
    "max": [
     24.7,
-    43.662,
+    41.5,
     52.694
    ],
-   "tris": 10388
+   "tris": 10284
   },
   {
    "key": "SpleefFoundryLadle",
@@ -181,6 +195,174 @@
     7.0
    ],
    "tris": 80
+  },
+  {
+   "key": "SpleefFoundryConverter",
+   "min": [
+    -9.8,
+    -6.734,
+    0.0
+   ],
+   "max": [
+    11.1,
+    6.477,
+    34.0
+   ],
+   "tris": 1300
+  },
+  {
+   "key": "SpleefFoundryPress",
+   "min": [
+    -6.92,
+    -4.1,
+    0.0
+   ],
+   "max": [
+    6.92,
+    4.1,
+    15.4
+   ],
+   "tris": 806
+  },
+  {
+   "key": "SpleefFoundryMill",
+   "min": [
+    -15.0,
+    -7.3,
+    0.0
+   ],
+   "max": [
+    15.0,
+    3.85,
+    7.9
+   ],
+   "tris": 1696
+  },
+  {
+   "key": "SpleefFoundryGallery",
+   "min": [
+    -13.06,
+    -2.3,
+    -0.08
+   ],
+   "max": [
+    19.084,
+    2.42,
+    7.517
+   ],
+   "tris": 3032
+  },
+  {
+   "key": "SpleefFoundryTanks",
+   "min": [
+    -10.2,
+    -4.561,
+    0.0
+   ],
+   "max": [
+    11.3,
+    3.81,
+    19.092
+   ],
+   "tris": 3372
+  },
+  {
+   "key": "SpleefFoundryMoulds",
+   "min": [
+    -10.0,
+    -1.9,
+    0.0
+   ],
+   "max": [
+    10.0,
+    1.9,
+    4.6
+   ],
+   "tris": 720
+  },
+  {
+   "key": "SpleefFoundryClutter",
+   "min": [
+    -8.05,
+    -1.834,
+    0.0
+   ],
+   "max": [
+    9.64,
+    1.2,
+    3.3
+   ],
+   "tris": 2408
+  },
+  {
+   "key": "SpleefFoundryForklift",
+   "min": [
+    -1.15,
+    -2.0,
+    -0.0
+   ],
+   "max": [
+    1.15,
+    3.35,
+    3.7
+   ],
+   "tris": 908
+  },
+  {
+   "key": "SpleefFoundryRim17",
+   "min": [
+    -61.815,
+    -53.533,
+    -9.0
+   ],
+   "max": [
+    61.815,
+    53.533,
+    0.95
+   ],
+   "tris": 1512
+  },
+  {
+   "key": "SpleefFoundryRim21",
+   "min": [
+    -73.815,
+    -63.926,
+    -9.0
+   ],
+   "max": [
+    73.815,
+    63.926,
+    0.95
+   ],
+   "tris": 1848
+  },
+  {
+   "key": "SpleefFoundryRim25",
+   "min": [
+    -85.815,
+    -74.318,
+    -9.0
+   ],
+   "max": [
+    85.815,
+    74.318,
+    0.95
+   ],
+   "tris": 2184
+  },
+  {
+   "key": "SpleefFoundryRim29",
+   "min": [
+    -97.815,
+    -84.71,
+    -9.0
+   ],
+   "max": [
+    97.815,
+    84.71,
+    0.95
+   ],
+   "tris": 2520
   }
  ]
 }

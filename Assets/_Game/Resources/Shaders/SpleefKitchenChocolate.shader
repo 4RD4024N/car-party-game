@@ -41,6 +41,7 @@ Shader "CarParty/Spleef Kitchen Chocolate"
 
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex SpleefVert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -53,7 +54,7 @@ Shader "CarParty/Spleef Kitchen Chocolate"
             #pragma multi_compile_fog
 
             // height of the pressed top at a point of the square (m from its middle)
-            float Pressed(float2 p)
+            float Pressed(float2 p, float bean_)
             {
                 float2 b = abs(p) - 2.05;
                 float edge = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - 0.4;
@@ -62,7 +63,13 @@ Shader "CarParty/Spleef Kitchen Chocolate"
                 float2 q = float2(p.x + p.y, p.y - p.x) * 0.70711;
                 float bean = 1.0 - length(q / float2(1.25, 0.72));
                 float rib = 0.5 + 0.5 * cos(q.y / max(sqrt(saturate(1.0 - q.x * q.x / 1.56)), 0.25) * 13.0);
-                return h + smoothstep(0.0, 0.3, bean) * (0.65 + 0.35 * rib);
+                h += bean_ * smoothstep(0.0, 0.3, bean) * (0.65 + 0.35 * rib);
+            #ifdef SPLEEF_FLOOR
+                // the big square's rim rolls over into the gap to the next
+                float rim = 0.5 * _Grid.z - max(abs(p.x), abs(p.y)), low = saturate(1.0 - rim / 0.34);
+                h -= 3.4 * low * low;
+            #endif
+                return h;
             }
 
             // slow folds of the pool
@@ -74,10 +81,13 @@ Shader "CarParty/Spleef Kitchen Chocolate"
 
             half4 Frag(SpleefVaryings input) : SV_Target
             {
+            #ifdef SPLEEF_FLOOR
+                SpleefSettle(input);
+            #endif
                 float3 p = input.positionWS;
                 float3 n = normalize(input.normalWS);
                 float3 v = GetWorldSpaceNormalizeViewDir(p);
-                float top = smoothstep(0.7, 0.95, n.y);
+                float top = smoothstep(0.7, 0.95, _Pool > 0.5 ? n.y : n.y);
                 half3 albedo;
                 float smoothness = _Gloss, shade = 1.0;
                 if (_Pool > 0.5)
@@ -98,8 +108,10 @@ Shader "CarParty/Spleef Kitchen Chocolate"
                     albedo = lerp(_Dark.rgb, _Milk.rgb, checker * 0.55 + 0.12 * MapHash21(slot + 3.1)) * lerp(0.93, 1.07, MapFbm(q * 0.5));
                     float seen = saturate(1.6 - length(fwidth(lp.xz)) * 7.0) * top * _Pressed;
                     const float e = 0.03;
-                    float h0 = Pressed(lp.xz), hx = Pressed(lp.xz + float2(e, 0.0)), hz = Pressed(lp.xz + float2(0.0, e));
-                    float3 ax = normalize(GetObjectToWorldMatrix()._m00_m10_m20), az = normalize(GetObjectToWorldMatrix()._m02_m12_m22);
+                    // a bean on one square in five, the rest plain
+                    float bean = step(MapHash21(slot + 7.9), 0.2);
+                    float h0 = Pressed(lp.xz, bean), hx = Pressed(lp.xz + float2(e, 0.0), bean), hz = Pressed(lp.xz + float2(0.0, e), bean);
+                    float3 ax = SPLEEF_AX, az = SPLEEF_AZ;
                     n = SpleefBend(n, ax, az, h0, hx, hz, e, 0.085 * seen);
                     shade = 1.0 - 0.45 * saturate(-h0) * top * _Pressed;
                     albedo *= shade * lerp(0.6, 1.0, saturate(input.uv2.y));
@@ -131,6 +143,7 @@ Shader "CarParty/Spleef Kitchen Chocolate"
             ColorMask 0
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapShadowVert
             #pragma fragment MapShadowFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -145,6 +158,7 @@ Shader "CarParty/Spleef Kitchen Chocolate"
             ColorMask R
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapDepthVert
             #pragma fragment MapDepthFrag
             ENDHLSL
@@ -157,6 +171,7 @@ Shader "CarParty/Spleef Kitchen Chocolate"
             ZWrite On
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapDepthVert
             #pragma fragment MapNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT

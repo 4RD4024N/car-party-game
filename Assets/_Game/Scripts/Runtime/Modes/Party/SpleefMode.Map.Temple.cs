@@ -8,7 +8,7 @@ namespace CarParty.Modes
 {
     public partial class SpleefMode
     {
-        /// <summary>Antik Tapınak: a stone court over a jungle gorge; traps drop a few slabs now and then. Models: ArtSource/Maps/_build/SpleefTemple.py</summary>
+        /// <summary>Antik Tapınak: a court of six-sided stones over a bottomless pit in the jungle; traps drop a few of them now and then. Models: ArtSource/Maps/_build/SpleefTemple.py (buildings), SpleefTempleModels.py (stones, land, jungle, pit, parrots), SpleefTempleMaps.py (what is cut into the stones)</summary>
         sealed class TempleMap : Map
         {
             // label the host puts on a warning cell its trap took (plain crumbling 0): how every machine tells a trap
@@ -17,33 +17,22 @@ namespace CarParty.Modes
             const int TrapSpacing = 3, MinimumCells = 12, MaximumTraps = 5;
 
             // shares of the models' boxes, from SpleefTemple_report.json: the court's level from the bottom, the guardian's eyes, the water's face
-            const float PyramidFloor = 0.45f, GateFloor = 0.6889f, CliffFloor = 0.666f;
+            const float PyramidFloor = 0.45f, GateFloor = 0.6889f;
             const float EyeAcross = 0.1333f, EyeUp = 0.2538f, EyeOut = 0.26f;
-            const float FallsTop = 0.9117f, FallsHalfWidth = 0.0375f;
-            // the water's face along the box's depth, in even steps from the box's bottom up to FallsTop
-            static readonly float[] FallsDepth =
-            {
-                0.3395f, 0.403f, 0.3108f, 0.3263f, 0.246f, 0.2314f, 0.2518f, 0.1193f, 0.1402f, 0.1068f, 0.1014f, 0.0961f, 0.03f, 0.0595f,
-                -0.0462f, -0.0694f, -0.0831f,
-            };
+            // the land's models are made with the pit's rim this far from the middle; the floor's outermost corners end Gap short of it, what stands on the rim is Terrace behind it
+            const float RimModel = 60f, Gap = 3f, Terrace = 6f;
+            // the stones' pitch the rims are modelled for
+            const float RimPitch = 6f;
 
-            const float PierOut = 9f;
-            const float MistDepth = 58f;
-            const int FoamPerFall = 6;
-            const float FoamFallTime = 5f;
-
-            static readonly Color Stone = new(0.55f, 0.5f, 0.42f), StoneB = new(0.5f, 0.46f, 0.4f);
-            static readonly Color Footing = new(0.36f, 0.33f, 0.28f);
-            static readonly Color Mist = new(0.9f, 0.82f, 0.64f);
+            static readonly Color Stone = new(0.58f, 0.555f, 0.5f), StoneB = new(0.5f, 0.485f, 0.45f);
             static readonly Color EyeIdle = new(0.2f, 0.75f, 0.6f), EyeHot = new(1f, 0.42f, 0.08f);
             static readonly Color DustLight = new(0.78f, 0.72f, 0.58f, 0.55f), DustDark = new(0.56f, 0.5f, 0.4f, 0.7f);
 
-            // the map's own shaders: clean slabs (a moss-rimmed copy for the mossy ones), the standing stonework, the cliffs and falls
-            const string StoneShader = "CarParty/Spleef Temple Stone", RuinShader = "CarParty/Spleef Temple Ruin";
-            static readonly int FlareId = Shader.PropertyToID("_Flare"),
-                MossRimId = Shader.PropertyToID("_MossRim"), CellHalfId = Shader.PropertyToID("_CellHalf"),
-                CellSizeId = Shader.PropertyToID("_CellSize"), GridOriginId = Shader.PropertyToID("_GridOrigin"),
-                ScaleId = Shader.PropertyToID("_Scale");
+            // the map's own shaders: the floor's stones, the standing stonework, the land with its leaves, wood and falls
+            const string StoneShader = "CarParty/Spleef Temple Stone", RuinShader = "CarParty/Spleef Temple Ruin", GorgeShader = "CarParty/Spleef Temple Gorge",
+                DarkShader = "CarParty/Spleef Temple Dark";
+            static readonly int FlareId = Shader.PropertyToID("_Flare"), CourseId = Shader.PropertyToID("_Course"), AbyssId = Shader.PropertyToID("_Abyss"), HazeAbyssId = Shader.PropertyToID("_HazeAbyss"),
+                ShapeId = Shader.PropertyToID("_Shape"), KindsId = Shader.PropertyToID("_Kinds");
 
             // host
             float playStart = float.NaN;
@@ -55,42 +44,58 @@ namespace CarParty.Modes
             readonly int[] trapped = new int[MaximumTraps];
             readonly ParticleSystem[] puffs = new ParticleSystem[MaximumTraps], grit = new ParticleSystem[MaximumTraps];
             readonly Transform[] dust = new Transform[MaximumTraps];
-            readonly List<(Transform streak, Transform cliff, float phase, float across)> foam = new();
-            Material eyeLook, foamLook;
+            Material eyeLook;
             int trapsShown;
             double trapEnds;
             float eyeHeat, flareShown;
 
             public override string TipKey => "mode.spleef.tip.temple";
-            // the cells are plain boxes until DressCell puts their models on, so this only matters to a cell drawn with a model from the start
-            public override Material CellLook => StoneLook(false);
+            public override FloorPlan Layout => Mode.Hexagons;
+            public override Color DustColor => DustLight;
+            public override Material CellLook => StoneLook;
             public override string Ground => "Stone";
+            // out of sight before it is out
+            public override float FallDepth => 30f;
 
-            // null when the shader is missing: the palette stays
-            Material StoneLook(bool mossy)
+            // null when a shader is missing: the palette stays
+            Material StoneLook
             {
-                var look = Look(StoneShader, mossy ? "SpleefTempleStoneMoss" : "SpleefTempleStone");
+                get
+                {
+                    var look = Look(StoneShader, "SpleefTempleStone");
+                    if (!look) return null;
+                    if (!look.GetTexture(KindsId))
+                    {
+                        look.SetTexture(ShapeId, Resources.Load<Texture2D>("Party/SpleefTempleStoneShape"));
+                        look.SetTexture(KindsId, Resources.Load<Texture2D>("Party/SpleefTempleStoneKinds"));
+                    }
+                    return look;
+                }
+            }
+
+            // courses of blocks on what is built of them; columns and guardians are carved
+            Material RuinLook(bool built)
+            {
+                var look = Look(RuinShader, built ? "SpleefTempleBuilt" : "SpleefTempleRuin");
                 if (!look) return null;
-                look.SetFloat(CellHalfId, (Mode.cellSize - 0.08f) * 0.5f);
-                look.SetFloat(CellSizeId, Mode.cellSize);
-                look.SetVector(GridOriginId, Mode.center - new Vector3(Mode.Half, 0f, Mode.Half));
-                // cracks, crack moss and worn rims stay off (shader defaults 0); the mossy slabs keep their green rim
-                look.SetFloat(MossRimId, mossy ? 0.6f : 0f);
+                look.SetFloat(CourseId, built ? 2.2f : 0f);
+                look.SetFloat(AbyssId, Mode.center.y);
                 return look;
             }
 
-            // the cliffs' rock is coarser; streaks, cracks and moss stay off (shader defaults 0)
-            static Material RuinLook(bool cliff)
+            Material GorgeLook
             {
-                var look = Look(RuinShader, cliff ? "SpleefTempleCliff" : "SpleefTempleRuin");
-                if (!look) return null;
-                look.SetFloat(ScaleId, cliff ? 2.5f : 1f);
-                return look;
+                get
+                {
+                    var look = Look(GorgeShader, "SpleefTempleGorge");
+                    if (look) look.SetFloat(AbyssId, Mode.center.y);
+                    return look;
+                }
             }
 
             static readonly (string shader, string name)[] Glowing =
             {
-                (StoneShader, "SpleefTempleStone"), (StoneShader, "SpleefTempleStoneMoss"), (RuinShader, "SpleefTempleRuin"), (RuinShader, "SpleefTempleCliff"),
+                (StoneShader, "SpleefTempleStone"), (RuinShader, "SpleefTempleRuin"), (RuinShader, "SpleefTempleBuilt"),
             };
 
             static void SetFlare(float flare)
@@ -100,49 +105,49 @@ namespace CarParty.Modes
             }
             public override Color CellColor(int x, int z) => (x + z) % 2 == 0 ? Stone : StoneB;
 
-            string CellModel(int x, int z)
+            // steps from the middle, and how far along its side of that ring
+            (int ring, int along) Place(int x, int z)
             {
-                int m = Mode.ArenaSide / 2;
-                int dx = Mathf.Abs(x - m), dz = Mathf.Abs(z - m);
-                // a carved slab every third cell both ways, the two patterns in turn
-                if (dx % 3 == 0 && dz % 3 == 0) return (dx + dz) / 3 % 2 == 0 ? "SpleefTempleCellCross" : "SpleefTempleCellRings";
-                return Mode.Hash(x + 11, z + 23) < 0.35f ? "SpleefTempleCellMoss" : "SpleefTempleCell";
+                int m = Mode.ArenaSide / 2, q = x - m, r = z - m, s = -q - r;
+                int ring = Mathf.Max(Mathf.Abs(q), Mathf.Max(Mathf.Abs(r), Mathf.Abs(s)));
+                // the two smaller ones add up to the largest: 0 on an axis, half the ring in the middle of a side
+                int along = Mathf.Min(Mathf.Abs(q), Mathf.Min(Mathf.Abs(r), Mathf.Abs(s)));
+                return (ring, along);
             }
 
-            public override void DressCell(GameObject cell, int x, int z)
+            // the pictures of SpleefTempleMaps.py. Few are carved, so the floor stays calm
+            const int Plain = 0, Sun = 1;
+
+            public override int CellPicture(int x, int z)
             {
-                int m = Mode.ArenaSide / 2;
-                bool relief = Mathf.Abs(x - m) % 3 == 0 && Mathf.Abs(z - m) % 3 == 0;
-                string model = CellModel(x, z);
-                ArenaKit.Dress(cell, model);
-                Wear(cell, StoneLook(model == "SpleefTempleCellMoss"));
-                float pick = Mode.Hash(x + 31, z + 17);
-                if (relief || pick > 0.22f) return;
-                bool rubble = pick < 0.08f;
-                string key = rubble ? "SpleefTempleRubble" : "SpleefTempleTuft";
-                if (!ArenaKit.HasModel(key)) return;
-                // low, in a corner, nothing for a wheel to miss
-                var size = rubble ? new Vector3(2.2f, 0.42f, 1.55f) : new Vector3(1.6f, 0.37f, 1.6f);
-                int corner = (int)(Mode.Hash(z + 5, x + 9) * 4f);
-                float reach = Mode.cellSize * 0.5f - 1.3f;
-                Vector3 at = cell.transform.position + new Vector3(corner % 2 == 0 ? -reach : reach,
-                    (Mode.cellThickness + size.y) * 0.5f, corner < 2 ? -reach : reach);
-                var prop = Mode.Prop(Mode.root, rubble ? "Rubble" : "Tuft", at, size, Stone,
-                    Quaternion.Euler(0f, Mode.Hash(x + 3, z + 41) * 360f, 0f), key);
-                prop.transform.SetParent(cell.transform, true);
+                var (ring, along) = Place(x, z);
+                if (ring == 0) return Sun;
+                // on the corners of every sixth ring, the rest plain
+                return ring % 6 == 0 && along == 0 ? Sun : Plain;
             }
 
-            // temple plan: channels round the sanctuary's corners, slots in the outer courts, a well on each diagonal; the middle 9 x 9 and the
-            // causeways on both axes stay whole (checked for every odd side 13..25: one piece, at most 14.4% gone)
+            public override void DressCell(Transform props, Vector3 top, int x, int z)
+            {
+                if (CellPicture(x, z) >= Sun || Mode.Hash(x + 31, z + 17) > 0.14f) return;
+                // low, by a corner, nothing for a wheel to miss
+                var aside = Quaternion.Euler(0f, 60f * (int)(Mode.Hash(z + 5, x + 9) * 6f), 0f) * Vector3.forward * (Mode.CellPitch * 0.5f - 0.6f);
+                var fern = ArenaKit.Place(props, "SpleefTempleFern", top + aside, Quaternion.Euler(0f, Mode.Hash(x + 3, z + 41) * 360f, 0f));
+                if (fern) Wear(fern, GorgeLook);
+            }
+
+            // temple plan: a channel cut through the middle of every side of two rings and a well either side of it further out; the middle
+            // nine across and the six causeways stay whole
             public override bool Carved(int x, int z)
             {
-                int m = Mode.ArenaSide / 2;
-                int dx = Mathf.Abs(x - m), dz = Mathf.Abs(z - m);
-                int d = Mathf.Max(dx, dz), s = Mathf.Min(dx, dz);
-                if (d == 5) return s >= 3;
-                if (d == 8) return s == 3 || s == 4;
-                if (d == 11) return s == 1 || s == 2 || s == 6 || s == 7;
-                return dx == dz && (d == 7 || d == 10);
+                var (ring, along) = Place(x, z);
+                return ring switch
+                {
+                    5 => along == 2,
+                    8 => along == 4,
+                    11 => along is 3 or 5,
+                    14 => along == 5,
+                    _ => false,
+                };
             }
 
             public override void ServerBeginRound(PartyModeNet net)
@@ -165,10 +170,9 @@ namespace CarParty.Modes
             {
                 candidates.Clear();
                 for (int i = 0; i < Mode.CellCount; i++)
-                    if (PartyModeNet.StateOf(net.Cell(i)) == PartyModeNet.Solid) candidates.Add(i);
+                    if (Mode.CellSolid(i)) candidates.Add(i);
                 if (candidates.Count < MinimumCells) return;
                 int want = Mathf.Clamp(candidates.Count / 70 + 1, 3, MaximumTraps), n = 0;
-                int side = Mode.ArenaSide;
                 while (n < want)
                 {
                     int best = -1;
@@ -177,7 +181,7 @@ namespace CarParty.Modes
                     {
                         bool close = false;
                         for (int k = 0; k < n; k++)
-                            close |= Mathf.Max(Mathf.Abs(chosen[k] % side - i % side), Mathf.Abs(chosen[k] / side - i / side)) < TrapSpacing;
+                            close |= Mode.Floor.Steps(chosen[k], i) < TrapSpacing;
                         if (close) continue;
                         float score = Random.value * 3f - Mathf.Min(8f, CellsToNearestCar(i)) * 0.35f;
                         if (score > bestScore)
@@ -204,7 +208,7 @@ namespace CarParty.Modes
                 float best = float.MaxValue;
                 foreach (var p in Mode.alive)
                     if (p) best = Mathf.Min(best, Vector3.Distance(at, Flat(p.transform.position)));
-                return best / Mode.cellSize;
+                return best / Mode.CellPitch;
             }
 
             // the trap is read off the cells (label and deadline), so it looks the same on the host and on clients
@@ -234,6 +238,14 @@ namespace CarParty.Modes
                     Emit(grit[k], on);
                 }
 
+                if (found > 0) startledUntil = Time.time + FlightAfterTrap;
+                foreach (var bird in birds)
+                {
+                    if (!bird.body) continue;
+                    if (bird.sits) bird.aloft = Mathf.MoveTowards(bird.aloft, Time.time < startledUntil ? 1f : 0f, Time.deltaTime * 0.45f);
+                    Fly(bird, Time.time);
+                }
+
                 // guardians' eyes: jade at rest, flaring while the trap grinds
                 eyeHeat = Mathf.MoveTowards(eyeHeat, found > 0 ? 1f : 0f, Time.deltaTime * (found > 0 ? 6f : 0.9f));
                 if (eyeLook)
@@ -243,18 +255,6 @@ namespace CarParty.Modes
                 }
                 // the floor's glyphs and the jade on the stonework wake with them
                 if (flareShown != eyeHeat) SetFlare(flareShown = eyeHeat);
-
-                foreach (var (streak, cliff, phase, across) in foam)
-                {
-                    if (!streak || !cliff) continue;
-                    float t = Mathf.Repeat(Time.time / FoamFallTime + phase, 1f);
-                    // from the lip down into the mist, gathering speed
-                    int rows = FallsDepth.Length - 1;
-                    float row = Mathf.Lerp(rows, rows * 0.2f, t * (0.6f + 0.4f * t));
-                    int lower = Mathf.Min(Mathf.FloorToInt(row), rows - 1);
-                    float depth = Mathf.Lerp(FallsDepth[lower], FallsDepth[lower + 1], row - lower);
-                    streak.position = cliff.TransformPoint(new Vector3(across * FallsHalfWidth, row / rows * FallsTop - 0.5f, depth + 0.012f));
-                }
             }
 
             static void Emit(ParticleSystem system, bool on)
@@ -275,8 +275,11 @@ namespace CarParty.Modes
 
             public override void Dispose()
             {
-                foam.Clear();
-                eyeLook = foamLook = null;
+                eyeLook = null;
+                Shader.SetGlobalVector(HazeAbyssId, Vector4.zero);
+                birds.Clear();
+                perches.Clear();
+                startledUntil = 0f;
                 trapsShown = 0;
                 trapEnds = 0;
                 eyeHeat = 0f;
@@ -287,52 +290,47 @@ namespace CarParty.Modes
             {
                 Dispose();
                 var s = Mode.Scenery("Temple");
-                float half = Mode.ArenaSide * Mode.cellSize * 0.5f;
-                // the stonework grows with the floor, though less than it: 13 cells 0.65, 25 cells 1
-                float k = Mathf.Lerp(0.65f, 1f, Mathf.InverseLerp(52f, 100f, half));
+                // the floor's flat sides look to the pyramid and the gate, its corners to either side
+                float half = Mode.ArenaSide / 2 * Mode.CellPitch * 0.8660254f + Mode.CellPitch * 0.5f * HexCells.Along;
+                // the stonework grows with the floor, though less than it: 17 cells 0.56, 29 cells 0.91
+                float k = Mathf.Lerp(0.56f, 0.91f, Mathf.InverseLerp(45f, 76f, half));
                 var rng = new System.Random(Mode.ArenaSide * 31 + 7);
                 eyeLook = Mode.Material(ArenaKit.Glow(EyeIdle, 0.7f));
 
-                float back = Pyramid(s, half, k);
-                Court(s, half, k, rng);
-                Gorge(s, Mathf.Max(half + 110f, back + 40f), rng);
+                float rim = half + Gap;
+                Pyramid(s, rim, k);
+                Court(s, rim, k, rng);
+                Jungle(s, rim);
+                Parrots(s, rim, k, rng);
                 TrapDust(s);
-                // late sun from over the gate, low and gold through the haze
-                Mode.Air(new Vector3(30f, 35f, 0f), new Color(1f, 0.8f, 0.53f), 1.55f, new Color(0.87f, 0.76f, 0.55f), 0.003f,
-                    new Color(0.74f, 0.72f, 0.6f), new Color(0.6f, 0.62f, 0.56f), new Color(0.74f, 0.62f, 0.44f), new Color(0.3f, 0.33f, 0.24f), 1f);
+                // clear morning over the jungle: the sun from beside the gate, blue air between the hills
+                Mode.Air(new Vector3(40f, 38f, 0f), new Color(1f, 0.93f, 0.8f), 1.75f, new Color(0.66f, 0.79f, 0.84f), 0.0019f,
+                    new Color(0.42f, 0.66f, 0.86f), new Color(0.56f, 0.66f, 0.76f), new Color(0.56f, 0.6f, 0.56f), new Color(0.27f, 0.32f, 0.25f), 1f);
+                Mode.root.GetComponentInChildren<DriftAtmosphere>().Sky(SkyStyle.Day);
             }
 
-            // a model at its box, weathered by the map's shader (not the vines and clouds); nothing where the model is missing
+            // a model at its box, weathered by the map's shader (not the vines); nothing where the model is missing
             GameObject Part(Transform parent, string key, Vector3 position, Vector3 size, Quaternion turn, bool shadows = true)
             {
                 if (!ArenaKit.HasModel(key)) return null;
                 var go = Mode.Prop(parent, key, position, size, Stone, turn, key, shadows);
-                if (key != "SpleefTempleVines" && key != "SpleefTempleCloud") Wear(go, RuinLook(key.StartsWith("SpleefTempleCliff")));
+                if (key != "SpleefTempleVines") Wear(go, RuinLook(key is "SpleefTemplePyramid" or "SpleefTempleGate"));
                 return go;
             }
 
-            // stepped pyramid past the +Z edge, its stair terrace level with the floor across a gap; returns how far its back is from the middle
-            float Pyramid(Transform s, float half, float k)
+            // stepped pyramid on the pit's +Z rim, its stair terrace level with the court
+            void Pyramid(Transform s, float rim, float k)
             {
                 Vector3 c = Mode.center;
                 var size = new Vector3(141.6f, 100f, 111.6f) * k;
-                float z = half + 2f + size.z * 0.5f;
-                float foot = (0.5f - PyramidFloor) * size.y - size.y * 0.5f;
+                float z = rim - 1.5f + size.z * 0.5f;
                 var turn = Quaternion.Euler(0f, 180f, 0f);
                 Part(s, "SpleefTemplePyramid", c + new Vector3(0f, (0.5f - PyramidFloor) * size.y, z), size, turn);
-                // its lowest tier carried on down into the mist
-                float deep = MistDepth + 4f + foot;
-                Mode.Prop(s, "PyramidFooting", c + new Vector3(0f, foot - deep * 0.5f, z), new Vector3(140f * k, deep, 110f * k), Footing, shadows: false);
 
                 // the terrace is 33 to 43.8 m in front of the pyramid's middle
                 float guardian = 0.7f + 0.6f * k;
                 foreach (float side in new[] { -1f, 1f })
                     Guardian(s, c + new Vector3(side * 25f * k, 0f, z - 38.4f * k), turn, guardian);
-                float curtain = 1.1f + 0.5f * k;
-                foreach (float x in new[] { -38f, -17f, 17f, 38f })
-                    Part(s, "SpleefTempleVines", c + new Vector3(x * k, -6.9f * curtain - 0.3f, z - 43.8f * k - 0.45f * curtain),
-                        new Vector3(12f, 13.8f, 0.8f) * curtain, turn, false);
-                return z + size.z * 0.5f;
             }
 
             // a guardian standing on a point, and its two eyes (one glowing material for them all)
@@ -351,84 +349,136 @@ namespace CarParty.Modes
                 }
             }
 
-            // piers out of the gorge all round the court, a column or a guardian on each; the gate on the -Z side
-            void Court(Transform s, float half, float k, System.Random rng)
+            // columns and guardians along the pit's rim; the gate on the -Z side, the way out of the jungle behind it
+            void Court(Transform s, float rim, float k, System.Random rng)
             {
                 Vector3 c = Mode.center;
-                float off = half + PierOut;
-                int n = Mathf.Max(3, Mathf.RoundToInt(2f * half / 26f));
-                int guard = Mathf.Max(1, n / 3);
+                float off = rim + Terrace, reach = off * HexCells.Along * 0.5f;
+                int n = Mathf.Max(3, Mathf.RoundToInt(2f * reach / 19f));
                 var gate = new Vector3(30.2f, 90f, 6.2f) * (0.75f + 0.35f * k);
-                for (int side = 0; side < 4; side++)
+                for (int side = 0; side < 6; side++)
                 {
-                    // side 0 looks out to -Z (the gate's), 2 to +Z (the pyramid's)
-                    var turn = Quaternion.Euler(0f, side * 90f, 0f);
+                    // side 0 looks out to -Z (the gate's), 3 to +Z (the pyramid's)
+                    var turn = Quaternion.Euler(0f, side * 60f, 0f);
                     Vector3 outward = turn * Vector3.back, along = turn * Vector3.right;
                     for (int i = 0; i < n; i++)
                     {
-                        float a = -off + 2f * off * i / n;
+                        float a = -reach + 2f * reach * i / n;
                         float roll = (float)rng.NextDouble(), big = 0.95f + 0.25f * (float)rng.NextDouble();
-                        if (side == 2 && Mathf.Abs(a) < 56f * k + 6f) continue;
-                        if (side == 0 && Mathf.Abs(a) < gate.x * 0.5f + 6f) continue;
-                        Vector3 top = c + outward * off + along * a + Vector3.down * 0.6f;
-                        Part(s, "SpleefTemplePier", top + Vector3.down * 35f, new Vector3(7.5f, 70f, 7.5f), turn);
+                        Vector3 foot = c + outward * off + along * a;
+                        // clear of the pyramid and of the gate
+                        if (foot.z > c.z + rim - 8f && Mathf.Abs(foot.x - c.x) < 70.8f * k + 6f) continue;
+                        if (side == 0 && Mathf.Abs(a) < gate.x * 0.5f + 5f) continue;
                         var spin = Quaternion.Euler(0f, roll * 360f, 0f);
-                        if (i == guard || i == n - guard) Guardian(s, top, Quaternion.LookRotation(-outward), 0.95f);
-                        else if (i == 0 || roll < 0.45f)
-                            Part(s, "SpleefTempleColumn", top + Vector3.up * 7.125f * big, new Vector3(3.7f, 14.25f, 3.7f) * big, spin);
-                        else if (roll < 0.8f)
-                            Part(s, "SpleefTempleColumnBroken", top + Vector3.up * 4.1f * big, new Vector3(3.2f, 8.2f, 3.3f) * big, spin);
+                        if (i == 0) Guardian(s, foot, Quaternion.LookRotation(ArenaKit.Flat(c - foot) * Vector3.forward), 0.95f);
+                        else if (roll < 0.5f)
+                            Part(s, "SpleefTempleColumn", foot + Vector3.up * 7.125f * big, new Vector3(3.7f, 14.25f, 3.7f) * big, spin);
+                        else if (roll < 0.85f)
+                            Part(s, "SpleefTempleColumnBroken", foot + Vector3.up * 4.1f * big, new Vector3(3.2f, 8.2f, 3.3f) * big, spin);
+                        if (i > 0 && roll < 0.5f) perches.Add(foot + Vector3.up * 14.25f * big);
                     }
                 }
                 Part(s, "SpleefTempleGate", c + new Vector3(0f, (0.5f - GateFloor) * gate.y, -off), gate, Quaternion.identity);
             }
 
-            // jungle cliffs in a ring facing the court (two with a waterfall, the sun's side further off), mist and cloud below
-            void Gorge(Transform s, float ring, System.Random rng)
+            // the pit going down into the dark, the land from its rim up to the cliffs and what grows on it (in six parts: only those in view are drawn)
+            void Jungle(Transform s, float rim)
             {
                 Vector3 c = Mode.center;
-                for (int i = 0; i < 8; i++)
-                {
-                    float angle = (i * 45f + 22.5f) * Mathf.Deg2Rad;
-                    var dir = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-                    bool falls = i == 1 || i == 6;
-                    float reach = ring * (i == 3 || i == 4 ? 1.4f : 1f) * (0.95f + 0.15f * (float)rng.NextDouble());
-                    var size = new Vector3(reach * 0.92f, 166f * (1.1f + 0.25f * (float)rng.NextDouble()), 63f);
-                    // the rock ends 150 of the model's 165 m up, the trees' tops are over it
-                    if (RuinLook(true) is { } beds && beds)
-                    {
-                        beds.SetFloat("_Beds", 1f);
-                        beds.SetFloat("_BedsTop", c.y + (0.905f - CliffFloor) * size.y);
-                    }
-                    var cliff = Part(s, falls ? "SpleefTempleCliffFalls" : "SpleefTempleCliff",
-                        c + dir * (reach + size.z * 0.5f) + Vector3.up * (0.5f - CliffFloor) * size.y, size, Quaternion.LookRotation(-dir), false);
-                    if (falls && cliff) Falls(s, cliff.transform);
-                }
+                float grown = rim / RimModel;
+                // the air's haze stays out of the pit, or it would lie on the black like water
+                Shader.SetGlobalVector(HazeAbyssId, new Vector4(c.x, c.y, c.z, rim * HexCells.Along + 1f));
+                Vector3 whole = Vector3.one * grown, wide = new(grown, 1f, grown);
+                // the rim is the court's own outline: the stones sit in it like a key in its lock
+                var fitted = new Vector3(Mode.CellPitch / RimPitch, 1f, Mode.CellPitch / RimPitch);
+                Land(s, "SpleefTempleRimVines" + Mode.ArenaSide, fitted, GorgeLook);
+                Land(s, "SpleefTempleRim" + Mode.ArenaSide, fitted, RuinLook(true));
+                Land(s, "SpleefTempleDark", wide, Look(DarkShader, "SpleefTempleDark"));
+                Land(s, "SpleefTempleLand", whole, GorgeLook);
+                for (int k = 0; k < 6; k++) Land(s, "SpleefTempleJungle" + k, whole, GorgeLook);
 
-                Mode.Sheet(s, "Mist", MistDepth, ring * 5f, Mist, 1f);
-                for (int i = 0; i < 18; i++)
-                {
-                    float angle = (float)rng.NextDouble() * Mathf.PI * 2f, reach = ring * 0.95f * Mathf.Sqrt((float)rng.NextDouble());
-                    float big = 1.2f + 1.6f * (float)rng.NextDouble();
-                    float depth = Mathf.Lerp(36f, MistDepth - 5f, (float)rng.NextDouble());
-                    Part(s, "SpleefTempleCloud", c + new Vector3(Mathf.Sin(angle) * reach, -depth, Mathf.Cos(angle) * reach),
-                        new Vector3(60f, 8.6f, 35f) * big, Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), false);
-                }
+                // the parapet goes on upwards unseen: a car slides along it and goes down where the stones are gone, it never lands in the jungle
+                Mode.Floor.Fence(s, c, 38f, 30f);
             }
 
-            // foam sliding down a waterfall's face (moved in Frame)
-            void Falls(Transform s, Transform cliff)
+            void Land(Transform s, string key, Vector3 scale, Material look)
             {
-                if (!foamLook) foamLook = Mode.Material(ArenaKit.Glow(new Color(1f, 0.98f, 0.92f, 0.85f), 1.05f));
-                for (int i = 0; i < FoamPerFall; i++)
+                var part = ArenaKit.Place(s, key, Mode.center, Quaternion.identity);
+                if (!part) return;
+                part.transform.localScale = scale;
+                Wear(part, look);
+                foreach (var r in part.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            // macaws: some circle over the court in twos and threes, some sit on the columns until a trap goes off
+            sealed class Bird
+            {
+                public Transform body, left, right;
+                public Vector3 seat, centre;
+                public float round, pace, phase, height, aloft;
+                public bool sits;
+            }
+
+            const int Flying = 7, Sitting = 4;
+            const float FlightAfterTrap = 9f;
+            readonly List<Bird> birds = new();
+            readonly List<Vector3> perches = new();
+            float startledUntil;
+
+            void Parrots(Transform s, float rim, float k, System.Random rng)
+            {
+                float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+                if (!ArenaKit.HasModel("SpleefTempleParrot")) return;
+                for (int i = 0; i < Flying + Mathf.Min(Sitting, perches.Count); i++)
                 {
-                    var streak = Mode.Prop(s, "Foam", cliff.position, new Vector3(1.3f + 0.5f * (i % 3), 7f + 2.5f * (i % 2), 0.3f), Color.white,
-                        cliff.rotation, shadows: false);
-                    var look = streak.GetComponent<Renderer>();
-                    look.sharedMaterial = foamLook;
-                    look.receiveShadows = false;
-                    foam.Add((streak.transform, cliff, i * 0.618f % 1f, ((i + 0.5f) / FoamPerFall * 2f - 1f) * 0.8f));
+                    bool sits = i >= Flying;
+                    int flock = i / 3;
+                    var bird = new Bird
+                    {
+                        sits = sits, aloft = sits ? 0f : 1f, phase = sits ? R(0f, 6.28f) : flock * 2.1f + i % 3 * 0.09f,
+                        round = sits ? R(0.35f, 0.6f) * rim : (0.55f + 0.22f * flock) * rim + i % 3 * 2.2f, pace = 11f + (sits ? R(0f, 3f) : flock),
+                        height = sits ? R(14f, 20f) : 13f + flock * 4f + i % 3 * 0.9f, centre = Mode.center,
+                    };
+                    if (sits)
+                    {
+                        int pick = rng.Next(perches.Count);
+                        bird.seat = perches[pick];
+                        perches.RemoveAt(pick);
+                    }
+                    var body = ArenaKit.Place(s, "SpleefTempleParrot", Mode.center, Quaternion.identity);
+                    var left = ArenaKit.Place(body.transform, "SpleefTempleParrotWingL", Mode.center, Quaternion.identity);
+                    var right = ArenaKit.Place(body.transform, "SpleefTempleParrotWingR", Mode.center, Quaternion.identity);
+                    if (!left || !right) return;
+                    left.transform.localPosition = right.transform.localPosition = new Vector3(0f, 0.08f, 0.12f);
+                    body.transform.localScale = Vector3.one * 1.25f;
+                    foreach (var r in body.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    (bird.body, bird.left, bird.right) = (body.transform, left.transform, right.transform);
+                    birds.Add(bird);
+                    Fly(bird, 0f);
                 }
+                perches.Clear();
+            }
+
+            static Vector3 OnRound(Bird b, float time)
+            {
+                float turn = b.phase + time * b.pace / b.round;
+                return b.centre + new Vector3(Mathf.Cos(turn) * b.round, b.height + Mathf.Sin(time * 0.5f + b.phase * 3f) * 1.6f, Mathf.Sin(turn) * b.round * 0.8f);
+            }
+
+            static void Fly(Bird b, float time)
+            {
+                Vector3 at = OnRound(b, time), next = OnRound(b, time + 0.1f);
+                float up = Mathf.SmoothStep(0f, 1f, b.aloft);
+                Vector3 seat = b.seat + Vector3.up * 0.3f;
+                var way = Quaternion.LookRotation(next - at) * Quaternion.Euler(0f, 0f, 16f);
+                // seated: upright, looking about
+                var rest = Quaternion.LookRotation(ArenaKit.Flat(b.centre - b.seat) * Vector3.forward) * Quaternion.Euler(-38f, Mathf.Round(Mathf.Sin(time * 0.7f + b.phase)) * 24f, 0f);
+                b.body.SetPositionAndRotation(b.sits ? Vector3.Lerp(seat, at, up) : at, b.sits ? Quaternion.Slerp(rest, way, Mathf.Clamp01(up * 6f)) : way);
+                // a few beats, then a glide
+                float beat = Mathf.Clamp01(Mathf.Sin(time * 0.9f + b.phase * 5f) * 3f + 1.4f);
+                float open = Mathf.Clamp01(b.aloft * 12f), flap = Mathf.Sin(time * 15f + b.phase * 7f) * 38f * beat + 8f;
+                b.left.localRotation = Quaternion.Euler(0f, Mathf.Lerp(-72f, 0f, open), Mathf.Lerp(62f, -flap, open));
+                b.right.localRotation = Quaternion.Euler(0f, Mathf.Lerp(72f, 0f, open), Mathf.Lerp(-62f, flap, open));
             }
 
             // per trap slot: dust puffing off the slab's top and grit trickling from under it
@@ -469,7 +519,7 @@ namespace CarParty.Modes
                 shape.enabled = true;
                 shape.shapeType = ParticleSystemShapeType.Box;
                 shape.rotation = new Vector3(up ? -90f : 90f, 0f, 0f);
-                float across = Mode.cellSize * 0.85f;
+                float across = Mode.CellPitch * 0.8f;
                 shape.scale = new Vector3(across, across, 0.1f);
                 var emission = system.emission;
                 emission.enabled = false;

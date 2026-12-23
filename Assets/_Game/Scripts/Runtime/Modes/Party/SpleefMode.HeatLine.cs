@@ -47,49 +47,56 @@ namespace CarParty.Modes
             // columns and rows in turn; clients know the line by the label on its warning cells
             void SendHeat(PartyModeNet net, bool late)
             {
-                int side = Mode.ArenaSide, standing = 0;
-                for (int i = 0; i < side * side; i++)
+                int standing = 0;
+                for (int i = 0; i < Mode.Floor.Count; i++)
                     if (Mode.CellSolid(i)) standing++;
                 if (standing < HeatMinimumFloor) return;
                 bool column = heats % 2 == 0;
-                int line = PickLine(column, heats / 2, late);
+                // on hexagons the columns lean one way, then the other
+                int way = !column ? 0 : Mode.Floor.Hex && heats % 4 == 2 ? 2 : 1;
+                int line = PickLine(way, heats / 2, late);
                 if (line < 0)
                 {
-                    column = !column;
-                    line = PickLine(column, heats / 2, late);
+                    way = way == 0 ? 1 : 0;
+                    line = PickLine(way, heats / 2, late);
                 }
                 if (line < 0) return;
                 int cells = 0;
-                for (int i = 0; i < side; i++)
+                for (int cell = 0; cell < Mode.Floor.Count; cell++)
                 {
-                    int cell = column ? Mode.CellIndex(line, i) : Mode.CellIndex(i, line);
-                    if (!Mode.CellSolid(cell)) continue;
+                    if (LineOf(cell, way) != line || !Mode.CellSolid(cell)) continue;
                     Mode.CrumbleCell(cell, HeatWarning);
                     if (PartyModeNet.StateOf(net.Cell(cell)) != PartyModeNet.Warning) continue;
                     net.SetCell(cell, PartyModeNet.MakeCell(PartyModeNet.Warning, HeatLabel));
                     cells++;
                 }
-                Debug.Log($"[CarParty] Spleef heat on {(column ? "column" : "row")} {line}, {cells} cells");
+                Debug.Log($"[CarParty] Spleef heat on {(way > 0 ? "column" : "row")} {line}, {cells} cells");
+            }
+
+            // the line a cell lies on: its row (way 0), its column (1), or on hexagons the column leaning the other way (2)
+            int LineOf(int cell, int way)
+            {
+                var (x, z) = Mode.Floor.Spot(cell);
+                return way == 0 ? z : way == 1 ? x : x + z - Mode.ArenaSide / 2;
             }
 
             // among the lines with enough floor left, the one nearest this turn's share of the way across them
-            int PickLine(bool column, int turn, bool late)
+            int PickLine(int way, int turn, bool late)
             {
                 int side = Mode.ArenaSide, first = -1, last = -1;
                 if (solid == null || solid.Length != side) solid = new int[side];
+                System.Array.Clear(solid, 0, side);
+                for (int i = 0; i < Mode.Floor.Count; i++)
+                    if (Mode.CellSolid(i)) solid[LineOf(i, way)]++;
                 for (int line = 0; line < side; line++)
                 {
-                    int count = 0;
-                    for (int i = 0; i < side; i++)
-                        if (Mode.CellSolid(column ? Mode.CellIndex(line, i) : Mode.CellIndex(i, line))) count++;
-                    solid[line] = count;
-                    if (count < HeatMinimumLine) continue;
+                    if (solid[line] < HeatMinimumLine) continue;
                     if (first < 0) first = line;
                     last = line;
                 }
                 if (first < 0) return -1;
                 // the oven stands past the last row
-                float target = column ? Mathf.Lerp(first, last, ColumnShares[turn % ColumnShares.Length])
+                float target = way > 0 ? Mathf.Lerp(first, last, ColumnShares[turn % ColumnShares.Length])
                     : Mathf.Lerp(last, first, RowShares[turn % RowShares.Length]);
                 int best = -1;
                 float bestOff = float.MaxValue;
@@ -114,6 +121,7 @@ namespace CarParty.Modes
                 return true;
             }
 
+            public override float[] Heat => rig ? rig.Heat : null;
             public override void Dispose() => rig = null;
         }
     }

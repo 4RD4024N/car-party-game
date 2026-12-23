@@ -47,12 +47,15 @@ namespace CarParty.Modes
             float Rise => Mathf.Lerp(0.8f, 1f, Mathf.InverseLerp(0.52f, 1f, Plan));
             float MastSize => Mathf.Lerp(0.72f, 1f, Mathf.InverseLerp(0.52f, 1f, Plan));
 
-            public override string CellArt => "SpleefShipCell";
+            public override int Split => 9;
             public override string Ground => "Wood";
             public override Color CellColor(int x, int z) => Mode.Hash(x, z) < 0.5f ? PlankA : PlankB;
             // planks run along the ship; half the cells end for end
-            public override Quaternion CellTurn(int x, int z) => Quaternion.Euler(0f, Mode.Hash(z, x) < 0.5f ? 180f : 0f, 0f);
+            // planks run on from block to block
+            public override float CellTurn(int x, int z) => 0f;
+            public override FloorPlan Layout => Mode.Squares;
             public override string TipKey => "mode.spleef.tip.ship";
+            public override Color DustColor => new(0.72f, 0.58f, 0.4f, 0.5f);
             public override Material CellLook
             {
                 get
@@ -65,7 +68,7 @@ namespace CarParty.Modes
             }
             static Material Wood => Look(WoodShader, "SpleefShipWood");
 
-            public override void DressCell(GameObject cell, int x, int z)
+            public override void DressCell(Transform props, Vector3 top, int x, int z)
             {
                 float pick = Mode.Hash(x * 3 + 11, z * 5 + 7);
                 if (pick >= DressShare) return;
@@ -74,12 +77,10 @@ namespace CarParty.Modes
                 float corner = Mode.cellSize * 0.5f - 1.25f;
                 int quarter = (int)(Mode.Hash(z + 31, x + 17) * 4f);
                 Vector3 size = coil ? new Vector3(1.6f, 0.24f, 1.6f) : new Vector3(1.8f, 0.1f, 1.8f);
-                Vector3 at = cell.transform.position + new Vector3((quarter & 1) == 0 ? -corner : corner,
-                    Mode.cellThickness * 0.5f + size.y * 0.5f + 0.004f, (quarter & 2) == 0 ? -corner : corner);
-                var prop = Mode.Prop(cell.transform, coil ? "RopeCoil" : "Hatch", at, size, coil ? Rope : HoldWood,
+                Vector3 at = top + new Vector3((quarter & 1) == 0 ? -corner : corner,
+                    size.y * 0.5f + 0.004f, (quarter & 2) == 0 ? -corner : corner);
+                var prop = Mode.Prop(props, coil ? "RopeCoil" : "Hatch", at, size, coil ? Rope : HoldWood,
                     Quaternion.Euler(0f, 90f * quarter, 0f), coil ? "SpleefShipRope" : "SpleefShipHatch", false);
-                Vector3 parent = cell.transform.localScale;
-                prop.transform.localScale = new Vector3(size.x / parent.x, size.y / parent.y, size.z / parent.z);
                 Wear(prop, coil ? Look(RopeShader, "SpleefShipRope") : Wood);
             }
 

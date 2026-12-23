@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>Buz Gölü: the hive's honeycomb layout as slabs of clear ice on a mountain lake at night, everything at a real car's size. Models: ArtSource/Maps/_build/NumberIceModels.py, moving parts: <see cref="NumberIceRig"/></summary>
+    /// <summary>Buz Gölü: a round mountain lake at night, frozen over: the whole of it is the floor, cracked into slabs, everything at a real car's size. Models: ArtSource/Maps/_build/NumberIceModels.py, moving parts: <see cref="NumberIceRig"/></summary>
     public partial class NumberFloorMode
     {
         const int IceArena = 4;
@@ -12,6 +12,8 @@ namespace CarParty.Modes
         const float IceKillDepth = 4.5f;
         const int IcePosts = 16;
         const float IcePostRound = 56.5f;
+        // the shore's models drawn in to the floor; distances here are the models' own
+        const float IceNear = 0.72f;
 
         static readonly Color IceFadeColor = new(0.72f, 0.92f, 1f);
 
@@ -31,12 +33,15 @@ namespace CarParty.Modes
             var slab = IceLook("IceSlab");
             var water = IceLook("IceWater");
             if (slab) slab.SetFloat("_Floor", 1f);
-            if (slab) slab.SetFloat("_Half", (HiveCellWide - HiveSeam) * 0.5f);
+            if (slab) slab.SetFloat("_Half", Floor.Flat * 0.5f);
             if (water) water.SetFloat("_Water", 1f);
-            HexFloor(slab);
+            WearCells(slab);
 
             Hang("NumberIceShore", Vector3.zero, 0f, land);
             Hang("NumberIceForest", Vector3.zero, 0f, land);
+            // the snowy shore begins right at the outermost slabs: its edge is their own outline
+            Hang("NumberIceShelf", Vector3.zero, 0f, land);
+            Floor.Fence(root, center, 6f, 30f);
             var lake = ArenaKit.Box(root, "LakeWater", center + Vector3.up * (IceWater - 0.25f), new Vector3(116f, 0.5f, 116f), new Color(0.02f, 0.05f, 0.09f), collider: false);
             if (water) lake.GetComponent<Renderer>().sharedMaterial = water;
             lake.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
@@ -70,25 +75,25 @@ namespace CarParty.Modes
 
         // a point of the shore: degrees round the lake (0: north), metres from its middle
         static Vector3 OnShore(float turn, float away, float sunk = 0f) =>
-            Quaternion.Euler(0f, turn, 0f) * Vector3.forward * away + Vector3.up * (IceLandAt(away) - sunk);
+            Quaternion.Euler(0f, turn, 0f) * Vector3.forward * (away * IceNear) + Vector3.up * (IceLandAt(away) - sunk);
 
         void IceShore(Material land)
         {
             // lanterns round the lake, bulbs strung between them
-            float gap = 2f * IcePostRound * Mathf.Sin(Mathf.PI / IcePosts) / 19.6f;
+            float gap = 2f * IcePostRound * IceNear * Mathf.Sin(Mathf.PI / IcePosts) / 19.6f;
             for (int k = 0; k < IcePosts; k++)
             {
                 float turn = k * 360f / IcePosts;
                 Hang("NumberIcePost", OnShore(turn, IcePostRound), turn + 180f, land);
                 float between = turn + 180f / IcePosts;
-                Vector3 way = Quaternion.Euler(0f, between, 0f) * Vector3.forward * (IcePostRound * Mathf.Cos(Mathf.PI / IcePosts));
+                Vector3 way = Quaternion.Euler(0f, between, 0f) * Vector3.forward * (IcePostRound * IceNear * Mathf.Cos(Mathf.PI / IcePosts));
                 Hang("NumberIceBulbs", way + Vector3.up * IceLandAt(IcePostRound), between, land, new Vector3(gap, 1f, 1f));
             }
             // the cabin by the north shore with its landing, a second one across the lake
             IceHouse(land, 24f, 72f);
             IceHouse(land, 214f, 74f);
-            Hang("NumberIceJetty", Quaternion.Euler(0f, 11f, 0f) * Vector3.forward * 57f + Vector3.down * 0.75f, 191f, land);
-            Hang("NumberIceJetty", Quaternion.Euler(0f, 236f, 0f) * Vector3.forward * 57f + Vector3.down * 0.75f, 56f, land);
+            Hang("NumberIceJetty", Quaternion.Euler(0f, 11f, 0f) * Vector3.forward * (57f * IceNear) + Vector3.down * 0.75f, 191f, land, new Vector3(1f, 1f, 0.5f));
+            Hang("NumberIceJetty", Quaternion.Euler(0f, 236f, 0f) * Vector3.forward * (57f * IceNear) + Vector3.down * 0.75f, 56f, land, new Vector3(1f, 1f, 0.5f));
 
             var random = new System.Random(19);
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
@@ -100,12 +105,6 @@ namespace CarParty.Modes
             }
             for (int k = 0; k < 9; k++)
                 Hang("NumberIceRocks", OnShore(k * 40f + R(-9f, 9f), R(54.5f, 60f), 0.3f), R(0f, 360f), land, Vector3.one * R(0.6f, 1.1f));
-            // broken ice between the floor and the shore
-            for (int k = 0; k < 16; k++)
-            {
-                float size = R(0.6f, 1.4f);
-                Hang("NumberIceFloe", Quaternion.Euler(0f, k * 22.5f + R(-7f, 7f), 0f) * Vector3.forward * R(41f, 47f) + Vector3.up * IceWater, R(0f, 360f), land, new Vector3(size, 1f, size));
-            }
         }
 
         void IceHouse(Material land, float turn, float away)

@@ -10,9 +10,6 @@ namespace CarParty.Modes
         const int HiveArena = 3;
 
         // flat to flat with its share of the seam, and row to row: a true honeycomb
-        const float HiveCellWide = 5.4f;
-        const float HiveRowStep = HiveCellWide * 0.8660254f;
-        const float HiveSeam = 0.08f;
         const float HivePoolDrop = 10f;
         const float HiveKillDepth = HivePoolDrop + 0.2f;
         const float HiveWallFace = 62f, HiveWallFoot = -13f;
@@ -27,39 +24,10 @@ namespace CarParty.Modes
 
         static readonly Color HiveFadeColor = new(1f, 0.72f, 0.2f);
 
-        float HiveHalf => (cellsPerSide * 0.5f + 0.25f) * HiveCellWide;
-
-        // odd rows a quarter cell one way, even rows the other, so the floor stays centred
-        Vector3 HiveCellPosition(int x, int z)
-        {
-            float shift = (z % 2 == 0 ? -0.25f : 0.25f) * HiveCellWide;
-            return center + new Vector3((x - (cellsPerSide - 1) * 0.5f) * HiveCellWide + shift, 0f, (z - (cellsPerSide - 1) * 0.5f) * HiveRowStep);
-        }
-
-        int HiveCellAt(Vector3 position)
-        {
-            Vector3 local = position - center;
-            float row = local.z / HiveRowStep + (cellsPerSide - 1) * 0.5f;
-            int low = Mathf.Clamp(Mathf.FloorToInt(row), 0, cellsPerSide - 1), high = Mathf.Min(low + 1, cellsPerSide - 1);
-            int best = 0;
-            float bestDistance = float.MaxValue;
-            for (int z = low; z <= high; z++)
-            {
-                float shift = (z % 2 == 0 ? -0.25f : 0.25f) * HiveCellWide;
-                int x = Mathf.Clamp(Mathf.RoundToInt((local.x - shift) / HiveCellWide + (cellsPerSide - 1) * 0.5f), 0, cellsPerSide - 1);
-                Vector3 toCell = HiveCellPosition(x, z) - position;
-                float distance = toCell.x * toCell.x + toCell.z * toCell.z;
-                if (distance >= bestDistance) continue;
-                bestDistance = distance;
-                best = z * cellsPerSide + x;
-            }
-            return best;
-        }
-
         void Hive()
         {
             HiveLooks();
-            HexFloor(hiveFloor);
+            WearCells(hiveFloor);
             var rig = root.gameObject.AddComponent<NumberHiveRig>();
             rig.Begin(center, center.y - HivePoolDrop);
             HiveChamber();
@@ -133,25 +101,10 @@ namespace CarParty.Modes
         }
 
         // the cells as hexagons in the comb's layout (the hive's and the frozen lake's)
-        void HexFloor(Material look)
+        void WearCells(Material look)
         {
-            float flat = HiveCellWide - HiveSeam, along = flat * HexCells.Along;
-            for (int i = 0; i < cellObjects.Length; i++)
-            {
-                var cell = cellObjects[i];
-                if (look) cellRenderers[i].sharedMaterial = cellMaterials[i] = look;
-                cell.transform.localScale = new Vector3(flat, 1f, along);
-                var box = cell.GetComponent<BoxCollider>();
-                if (box)
-                {
-#if UNITY_EDITOR
-                    if (!Application.isPlaying) DestroyImmediate(box);
-                    else
-#endif
-                    Destroy(box);
-                }
-                HexCells.Collide(cell, flat, HiveCellWide);
-            }
+            if (!look) return;
+            for (int i = 0; i < cellObjects.Length; i++) cellRenderers[i].sharedMaterial = cellMaterials[i] = look;
         }
 
         // no shadows: a dome over the whole map must not darken the floor

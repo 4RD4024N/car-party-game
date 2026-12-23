@@ -60,17 +60,19 @@ namespace CarParty.Modes
 
             /// <summary>The DriveSurface (by name, Resources/DriveSurfaces) the cells are for tyre sound, marks and dust; null: guessed from their names and colour</summary>
             public virtual string Ground => null;
-            /// <summary>A six-sided floor of hexagons (<see cref="HexCells"/>) in place of the square one; <see cref="CellArt"/> and <see cref="CellTurn"/> are not used then</summary>
-            public virtual bool Hex => false;
-            /// <summary>One square to the next on a square floor (m)</summary>
-            public virtual float SquareCell => Mode.cellSize;
-            /// <summary>Model key for every cell (an FBX in Art/Resources/Party), or null for a plain box</summary>
-            public virtual string CellArt => null;
+            /// <summary>A car this far under the court is out (m)</summary>
+            public virtual float FallDepth => Mode.fallDepth;
+            /// <summary>The cells' shape, size and number (<see cref="SpleefMode.Hexagons"/> for a new arena): all the floor needs to know</summary>
+            public virtual FloorPlan Layout => Mode.Hexagons;
+            /// <summary>Small pieces along a block, about a tyre across each: what a car breaks out of the floor. At most 128 in a block (<see cref="FloorField"/>)</summary>
+            public virtual int Split => 8;
             public abstract Color CellColor(int x, int z);
-            /// <summary>Default: a random quarter turn so the floor is no wallpaper</summary>
-            public virtual Quaternion CellTurn(int x, int z) => Quaternion.Euler(0f, 90f * (int)(Mode.Hash(z, x) * 4f), 0f);
-            /// <summary>Extra pieces on one cell (children of it, so they fall with it)</summary>
-            public virtual void DressCell(GameObject cell, int x, int z) { }
+            /// <summary>How the pattern lies on a square block (degrees): a random quarter turn, so the floor is no wallpaper. A floor of hexagons has a paving of its own</summary>
+            public virtual float CellTurn(int x, int z) => Layout.Hex ? 0f : 90f * (int)(Mode.Hash(z, x) * 4f);
+            /// <summary>Which of the look's pictures a block wears</summary>
+            public virtual int CellPicture(int x, int z) => 0;
+            /// <summary>Things lying on one block, put under <paramref name="props"/>: each goes with the first piece under it that goes. <paramref name="top"/>: the block's middle, on the floor</summary>
+            public virtual void DressCell(Transform props, Vector3 top, int x, int z) { }
             /// <summary>A cell missing from the start of every round</summary>
             public virtual bool Carved(int x, int z) => false;
             /// <summary>Everything that is not a cell: backdrop, light, sky. Under <see cref="Scenery"/>; colliders off</summary>
@@ -81,8 +83,6 @@ namespace CarParty.Modes
             public virtual void ServerTick(PartyModeNet net, double now) { }
             /// <summary>Every machine, every frame while the map is shown: motion and effects</summary>
             public virtual void Frame(PartyModeNet net, double now) { }
-            /// <summary>Multiplier on the time a cell takes to crumble (and to give way under a parked car); below 1 is faster</summary>
-            public virtual float CrumbleShare(int cell) => 1f;
             /// <summary>Loc key of a one-line hint added to the rules, or null</summary>
             public virtual string TipKey => null;
             /// <summary>Big centre text while the map's own event is coming</summary>
@@ -94,11 +94,14 @@ namespace CarParty.Modes
             /// <summary>Frees what the map made outside <see cref="Scenery"/> (materials are freed for you if made with <see cref="SpleefMode.Material"/>)</summary>
             public virtual void Dispose() { }
 
-            /// <summary>The look the cells' models wear in place of the palette (one of the map's own shaders), or null for the palette</summary>
+            /// <summary>The floor's look: one of the map's own shaders that knows SPLEEF_FLOOR (SpleefShared.hlsl), a material nothing else wears</summary>
             public virtual Material CellLook => null;
 
-            /// <summary>What a cell's broken pieces are drawn with; null: the cell's plain colour</summary>
-            public virtual Material PieceLook => null;
+            /// <summary>How far each block glows by the map's own heat (0: not); null: no such rule</summary>
+            public virtual float[] Heat => null;
+
+            /// <summary>Dust a breaking block lets go</summary>
+            public virtual Color DustColor => new(0.62f, 0.6f, 0.56f, 0.5f);
 
             /// <summary>Material of one of the map's own shaders (Resources/Shaders/Spleef*), kept and never destroyed; null when the shader is missing</summary>
             protected static Material Look(string shader, string name)
@@ -143,37 +146,42 @@ namespace CarParty.Modes
 
             static readonly Dictionary<string, Material> looks = new();
 
-            public static void WearCell(GameObject cell, Material look) => Wear(cell, look);
         }
 
         static readonly Color Iron = new(0.23f, 0.235f, 0.255f);
 
         readonly List<Material> sceneryMaterials = new();
 
-        string CellArt => Current.CellArt;
-        Quaternion CellTurn(int x, int z) => Current.CellTurn(x, z);
-        Color CellColor(int x, int z) => Current.CellColor(x, z);
-
         void CarveFloor(PartyModeNet net)
         {
             if (!net.IsServer) return;
             for (int i = 0; i < CellCount; i++)
-                if (Spot(i) is var (x, z) && Current.Carved(x, z)) net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
+            {
+                var (x, z) = Floor.Spot(i);
+                if (!Current.Carved(x, z)) continue;
+                net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
+                net.Floor.GoBlock(i, 0f);
+            }
         }
 
-        /// <summary>A map's rule takes a cell: it goes after <paramref name="warning"/> seconds (shown on every machine)</summary>
+        /// <summary>A map's rule takes a whole block: it goes after <paramref name="warning"/> seconds (shown on every machine)</summary>
         void CrumbleCell(int index, float warning)
         {
             var net = PartyModeNet.Instance;
-            if (net && net.IsServer && index >= 0 && index < CellCount) Crumble(index, net.ServerNow, warning);
+            if (net && net.IsServer && index >= 0 && index < CellCount) CrumbleBlock(index, net.ServerNow, warning);
         }
 
         int CellIndex(int x, int z) => x < 0 || z < 0 || x >= ArenaSide || z >= ArenaSide ? -1 : z * ArenaSide + x;
 
+        // most of the block still stands and no rule of the map is taking it
         bool CellSolid(int index)
         {
             var net = PartyModeNet.Instance;
-            return net && index >= 0 && index < CellCount && PartyModeNet.StateOf(net.Cell(index)) == PartyModeNet.Solid;
+            if (!net || !net.Floor.Ready || index < 0 || index >= CellCount) return false;
+            int standing = 0, per = Pieces.Per;
+            for (int i = index * per; i < (index + 1) * per; i++)
+                if (net.Floor.Solid(i)) standing++;
+            return standing * 3 >= per * 2;
         }
 
         float Hash(int x, int z)

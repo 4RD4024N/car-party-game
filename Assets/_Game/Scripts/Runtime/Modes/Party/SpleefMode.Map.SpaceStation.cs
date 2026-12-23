@@ -55,7 +55,7 @@ namespace CarParty.Modes
 
             sealed class Meteor
             {
-                public Transform body, mark, panel;
+                public Transform body, mark;
                 public LineRenderer streak;
                 public int cell = -1;
                 public double hitAt, seenAt;
@@ -71,7 +71,7 @@ namespace CarParty.Modes
             int showers;
             double nextHit, cuedAt;
 
-            public override bool Hex => true;
+            public override FloorPlan Layout => Mode.Hexagons;
             public override string Ground => "Metal";
             public override Color CellColor(int x, int z) => (x + z) % 2 == 0 ? PlateA : PlateB;
             public override string TipKey => "mode.spleef.tip.station";
@@ -96,24 +96,12 @@ namespace CarParty.Modes
                     look.SetColor("_LineColor", LampCyan * 1.4f);
                     // light round the cell only: the slots inside one must not read as its edge
                     look.SetFloat("_CrossGlow", 0f);
-                    look.SetFloat("_Tone", 0.13f);
+                    look.SetFloat("_Tone", 0.06f);
                     return look;
                 }
             }
 
-            public override Material PieceLook
-            {
-                get
-                {
-                    var look = Look("CarParty/Spleef Station Deck", "SpleefStationDeckPiece");
-                    if (!look) return null;
-                    look.SetTexture("_BaseMap", Texture2D.whiteTexture);
-                    look.SetColor("_BaseColor", PlateA);
-                    look.SetFloat("_Plates", 0f);
-                    look.SetFloat("_RecessBelow", -1000f);
-                    return look;
-                }
-            }
+            public override Color DustColor => new(0.7f, 0.76f, 0.84f, 0.4f);
 
             // the bits laid on a cell: the same metal, no slots of their own; the hazard strip is all paint
             static Material PropLook(bool paint)
@@ -126,34 +114,28 @@ namespace CarParty.Modes
                 return look;
             }
 
-            public override void DressCell(GameObject cell, int x, int z)
+            public override void DressCell(Transform props, Vector3 top, int x, int z)
             {
                 float pick = Mode.Hash(x * 7 + 3, z * 13 + 5);
-                Vector3 top = cell.transform.position + Vector3.up * (Mode.cellThickness * 0.5f);
-                // along one of the six sides
-                Quaternion turn = Quaternion.Euler(0f, 30f + 60f * (int)(Mode.Hash(z, x) * 6f), 0f);
+                // along the panels
+                Quaternion turn = Quaternion.Euler(0f, 90f * (int)(Mode.Hash(z, x) * 4f), 0f);
                 if (pick < 0.08f)
-                    Wear(Lay(cell, "Hazard", top + turn * new Vector3(0f, 0.007f, 2.35f), new Vector3(2.5f, 0.014f, 0.6f), HazardYellow, turn, "SpleefStationHazard"),
+                    Wear(Lay(props, "Hazard", top + turn * new Vector3(0f, 0.007f, 2.35f), new Vector3(2.5f, 0.014f, 0.6f), HazardYellow, turn, "SpleefStationHazard"),
                         PropLook(true));
                 else if (pick < 0.14f)
                 {
-                    Wear(Lay(cell, "DeckLight", top + Vector3.up * 0.03f, new Vector3(2.2f, 0.06f, 0.5f), Iron, turn, "SpleefStationLight"), PropLook(false));
-                    var lens = Lay(cell, "DeckLightGlow", top + Vector3.up * 0.066f, new Vector3(1.8f, 0.012f, 0.2f), LampCyan, turn, null);
+                    Wear(Lay(props, "DeckLight", top + Vector3.up * 0.03f, new Vector3(2.2f, 0.06f, 0.5f), Iron, turn, "SpleefStationLight"), PropLook(false));
+                    var lens = Lay(props, "DeckLightGlow", top + Vector3.up * 0.066f, new Vector3(1.8f, 0.012f, 0.2f), LampCyan, turn, null);
                     if (!lampLook) lampLook = Mode.Material(ArenaKit.Glow(LampCyan, 2.2f));
                     lens.GetComponent<Renderer>().sharedMaterial = lampLook;
                 }
                 else if (pick < 0.2f)
-                    Wear(Lay(cell, "Hatch", top + turn * new Vector3(0f, 0.015f, 0f), new Vector3(1.7f, 0.03f, 1.7f), Steel, turn, "SpleefStationHatch"),
+                    Wear(Lay(props, "Hatch", top + turn * new Vector3(0f, 0.015f, 0f), new Vector3(1.7f, 0.03f, 1.7f), Steel, turn, "SpleefStationHatch"),
                         PropLook(false));
             }
 
-            // built to its own size, then hung on the (stretched) cell so it falls with it
-            GameObject Lay(GameObject cell, string name, Vector3 at, Vector3 size, Color color, Quaternion turn, string art)
-            {
-                var go = Mode.Prop(Mode.root, name, at, size, color, turn, art, false);
-                go.transform.SetParent(cell.transform, true);
-                return go;
-            }
+            GameObject Lay(Transform props, string name, Vector3 at, Vector3 size, Color color, Quaternion turn, string art) =>
+                Mode.Prop(props, name, at, size, color, turn, art, false);
 
             public override void BuildScenery()
             {
@@ -583,8 +565,7 @@ namespace CarParty.Modes
                 scored.Clear();
                 for (int i = 0; i < Mode.CellCount; i++)
                 {
-                    byte cell = net.Cell(i);
-                    if (PartyModeNet.StateOf(cell) != PartyModeNet.Solid) continue;
+                    if (!Mode.CellSolid(i)) continue;
                     if (number == 0 && HexCells.RingOf(i) <= StartKeepOff) continue;
                     scored.Add((i, Random.value * 3f - Mathf.Min(6f, CellsToNearestCar(i)) * 0.2f));
                 }
@@ -597,7 +578,7 @@ namespace CarParty.Modes
                     if (picked.Count == want) break;
                     bool close = false;
                     foreach (int other in picked)
-                        close |= HexCells.Distance(other, index) < MeteorSpacing;
+                        close |= Mode.Floor.Steps(other, index) < MeteorSpacing;
                     if (close) continue;
                     Mode.CrumbleCell(index, MeteorWarning + picked.Count * MeteorStagger);
                     if (PartyModeNet.StateOf(net.Cell(index)) != PartyModeNet.Warning) continue;
@@ -660,7 +641,6 @@ namespace CarParty.Modes
                 m.hitAt = hitAt;
                 m.seenAt = now;
                 m.target = Mode.CellCenter(cell);
-                m.panel = Mode.root.Find("CellVisual_" + cell);
                 // the shower's number read off the round clock: the same on every machine, so its meteors come down the same line everywhere
                 int shower = Mathf.Max(0, Mathf.FloorToInt((Mode.HudElapsed + (float)(hitAt - now) - FirstShower + 1f) / ShowerEvery));
                 float yaw = Mode.Hash(shower, 31) * 360f + (Mode.Hash(cell, shower) - 0.5f) * 14f;
@@ -710,11 +690,9 @@ namespace CarParty.Modes
                     m.streak.SetPosition(1, at + (m.from - m.target).normalized * Mathf.Min(StreakLength, (at - m.from).magnitude));
                 }
 
-                // the mark rides the shaking panel and closes in as the meteor comes
-                Vector3 top = m.panel ? m.panel.position + Vector3.up * (Mode.cellThickness * 0.5f) : m.target;
+                // the mark closes in as the meteor comes
                 float across = MarkSize * Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(left / warned));
-                m.mark.SetPositionAndRotation(top + Vector3.up * MarkLift,
-                    (m.panel ? m.panel.rotation : Quaternion.identity) * Quaternion.Euler(0f, Time.time * 70f, 0f));
+                m.mark.SetPositionAndRotation(m.target + Vector3.up * MarkLift, Quaternion.Euler(0f, Time.time * 70f, 0f));
                 m.mark.localScale = new Vector3(across, MarkHeight, across);
             }
 

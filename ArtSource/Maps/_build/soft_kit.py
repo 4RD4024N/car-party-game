@@ -23,6 +23,8 @@ class Soft:
     def __init__(self):
         self.v, self.f = [], []
         self.m = Matrix.Identity(4)
+        self.lay = None          # (point) -> first UV, for a part with maps of its own instead of palette cells
+        self.sharp = 38.0        # edges harder than this stay hard (degrees)
 
     def at(self, x=0, y=0, z=0, rz=0, rx=0, ry=0, s=1.0):
         """Everything added next sits here (degrees); at() alone resets it."""
@@ -106,7 +108,7 @@ class Soft:
         self.add([tuple(v.co + Vector(c)) for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces], col, kind, light)
         bm.free()
 
-    def build(self, name, sharp=38.0):
+    def build(self, name):
         me = bpy.data.meshes.new(name)
         bm = bmesh.new()
         uv, uv2 = bm.loops.layers.uv.new("UVMap"), bm.loops.layers.uv.new("Made")
@@ -126,14 +128,14 @@ class Soft:
                 continue
             cx, cy = A.cell_of(col)
             for loop, (_, lit) in zip(f.loops, keep):
-                loop[uv].uv = ((cx + 0.5) / 16.0, (cy + 0.5) / 16.0)
+                loop[uv].uv = self.lay(loop.vert.co) if self.lay else ((cx + 0.5) / 16.0, (cy + 0.5) / 16.0)
                 loop[uv2].uv = (kind, lit)
             f.smooth = True
         bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.0005)
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
         bm.normal_update()
         for e in bm.edges:
-            if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(sharp):
+            if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(self.sharp):
                 e.smooth = False
         bm.to_mesh(me)
         bm.free()

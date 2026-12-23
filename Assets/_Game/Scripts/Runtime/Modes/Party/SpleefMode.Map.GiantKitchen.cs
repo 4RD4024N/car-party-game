@@ -10,7 +10,9 @@ namespace CarParty.Modes
         {
             // soft at the top: a little slip, a soft hold on the tyres, brown tracks and flakes
             public override string Ground => "Chocolate";
-            public override float SquareCell => 6.5f;
+            // 110, 136, 149, 162 m
+            static readonly FloorPlan Tiles = FloorPlan.Squares(6.5f, 17, 21, 23, 25, 7);
+            public override FloorPlan Layout => Tiles;
             const string Square = "SpleefKitchenCell", Nuts = "SpleefKitchenNuts",
                 Sprinkles = "SpleefKitchenSprinkles";
             const float NutShare = 0.07f, SprinkleShare = 0.07f;
@@ -50,6 +52,8 @@ namespace CarParty.Modes
             public override Color CellColor(int x, int z) => (x + z) % 2 == 0 ? Milk : MilkB;
 
             // chocolate on the squares: its pattern follows each square's place on the grid, the oven's side of the floor is softer
+            public override Color DustColor => new(0.42f, 0.27f, 0.18f, 0.5f);
+            public override int Split => 9;
             public override Material CellLook
             {
                 get
@@ -62,23 +66,14 @@ namespace CarParty.Modes
                 }
             }
 
-            // a chocolate square in place of the plain cell; a few with nuts or sprinkles
-            public override void DressCell(GameObject cell, int x, int z)
+            // a few squares with nuts or sprinkles
+            public override void DressCell(Transform props, Vector3 top, int x, int z)
             {
-                if (!ArenaKit.HasModel(Square)) return;
-                var turn = Quaternion.Euler(0f, 90f * (int)(Mode.Hash(z, x) * 4f), 0f);
-                var piece = Mode.Prop(Mode.root, "Square", cell.transform.position, SquareSize, Milk, turn, Square);
-                piece.transform.SetParent(cell.transform, true);
-                Wear(piece, CellLook);
-                cell.GetComponent<Renderer>().enabled = false;
-
                 float extra = Mode.Hash(x + 11, z + 7);
                 string key = extra < NutShare ? Nuts : extra < NutShare + SprinkleShare ? Sprinkles : null;
                 if (key == null) return;
-                var topping = ArenaKit.Place(Mode.root, key, cell.transform.position + Vector3.up * 0.5f, turn);
-                if (!topping) return;
-                Wear(topping, Look(GlazeShader, "SpleefKitchenGlaze"));
-                topping.transform.SetParent(cell.transform, true);
+                var topping = ArenaKit.Place(props, key, top, Quaternion.Euler(0f, 90f * (int)(Mode.Hash(z, x) * 4f), 0f));
+                if (topping) Wear(topping, Look(GlazeShader, "SpleefKitchenGlaze"));
             }
 
             Vector3 At(float x, float y, float z) => Mode.center + new Vector3(x, y, z);
@@ -238,7 +233,7 @@ namespace CarParty.Modes
                 Vector3 loose = new(-(half + 62f), CounterTop + 0.5f, -(half + 72f));
                 for (int a = 0; a < 3; a++)
                 for (int b = 0; b < 2; b++)
-                    Wear(Mode.Prop(s, "LooseSquare", Mode.center + loose + new Vector3(-a * 13f, 0.5f, -b * 13f), SquareSize * 2f, Milk, art: Square, shadows: false), CellLook);
+                    Wear(Mode.Prop(s, "LooseSquare", Mode.center + loose + new Vector3(-a * 13f, 0.5f, -b * 13f), SquareSize * 2f, Milk, art: Square, shadows: false), Look(ChocolateShader, "SpleefKitchenLoose"));
 
                 // chocolate chips spilled round the board, clear of the things above and of the oven's side
                 var random = new System.Random(7);

@@ -65,6 +65,7 @@ Shader "CarParty/Spleef Station Deck"
 
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex SpleefVert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -78,10 +79,19 @@ Shader "CarParty/Spleef Station Deck"
 
             half4 Frag(SpleefVaryings input) : SV_Target
             {
+            #ifdef SPLEEF_FLOOR
+                SpleefSettle(input);
+            #endif
                 float3 n = normalize(input.normalWS);
                 float3 v = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 float3 l = SpleefLocal(input);
                 float2 q = l.xz;
+            #ifdef SPLEEF_FLOOR
+                // long panels in rows, whatever pieces they break into
+                float2 panel;
+                float side;
+                SpleefPaving(input.rest.xz, float2(6.0, 4.5), 0.5, q, panel, side);
+            #endif
                 float px = max(length(fwidth(q)) * 0.71, 1e-4);
                 float far = max(smoothstep(0.03, 0.12, px), smoothstep(16.0, 28.0, distance(input.positionWS, GetCameraPositionWS())));
                 float near = 1.0 - far;
@@ -105,7 +115,12 @@ Shader "CarParty/Spleef Station Deck"
                 float hexOut = max(a.x, a.x * 0.5 + a.y * 0.8660254);
                 float wedge = floor(atan2(q.y, q.x) / 1.0471976 + 0.5);
                 float2 wedgeWay = float2(cos(wedge * 1.0471976), sin(wedge * 1.0471976));
+            #ifdef SPLEEF_FLOOR
+                bool hex = false;
+                cellId = panel;
+            #else
                 bool hex = _Hex > 0.5;
+            #endif
                 if (hex)
                 {
                     cellId = floor(input.pivotWS.xz * float2(2.0, 1.1547005) / max(_Pitch, 0.1) + 0.5);
@@ -134,6 +149,17 @@ Shader "CarParty/Spleef Station Deck"
                     // the middle plate a shade darker, so the cells read one by one
                     base *= hexOut < _Half * _HexInner ? 0.8 : 1.0;
                 }
+
+            #ifdef SPLEEF_FLOOR
+                // the pieces are flat, the light line alone marks the plates
+                recess = 0.0;
+                top = up;
+                // one clean plate each
+                toEdge = toRim = side;
+                base = _BaseColor.rgb;
+                plateTone = 0.5;
+                brush *= 0.5;
+            #endif
 
                 float traffic = MapFbm(q * 0.45 + seed * 37.0);
                 float polish = smoothstep(0.5, 0.78, traffic) * _Wear;
@@ -177,7 +203,7 @@ Shader "CarParty/Spleef Station Deck"
                 float alive = saturate(1.0 - (_RestY - input.pivotWS.y) / 0.6);
                 float flow = 0.7 + 0.3 * sin(_Time.y * _Flow * 6.2832 - (q.x + q.y) * 0.5 - dot(input.pivotWS.xz, float2(0.11, 0.07)));
                 float rim = 1.0 - smoothstep(0.12, 0.3, toRim);
-                float spill = exp(-toEdge * 16.0) * _Spill * saturate(1.0 - px * 4.0) * top * _Plates;
+                float spill = exp(-toEdge * 30.0) * _Spill * saturate(1.0 - px * 4.0) * top * _Plates;
                 float rimLine = saturate((0.14 - toRim) / (2.0 * px) + 0.5) * saturate(0.14 / px);
                 float glow = ((slot * _LineGlow + spill) * lerp(_CrossGlow, 1.0, rim) + rimLine * up * far * _LineGlow * 0.6) * flow * alive;
                 half3 emission = _LineColor.rgb * glow + base * (lens * _LensGlow * alive * flow);
@@ -197,6 +223,7 @@ Shader "CarParty/Spleef Station Deck"
             ColorMask 0
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapShadowVert
             #pragma fragment MapShadowFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -211,6 +238,7 @@ Shader "CarParty/Spleef Station Deck"
             ColorMask R
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapDepthVert
             #pragma fragment MapDepthFrag
             ENDHLSL
@@ -223,6 +251,7 @@ Shader "CarParty/Spleef Station Deck"
             ZWrite On
 
             HLSLPROGRAM
+            #pragma multi_compile_local _ SPLEEF_FLOOR
             #pragma vertex MapDepthVert
             #pragma fragment MapNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
