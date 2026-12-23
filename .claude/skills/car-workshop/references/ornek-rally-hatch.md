@@ -25,3 +25,15 @@ Kabuk verilmiş nokta ağıdır (`s1_quattro_shell.py` gibi): her ana sütunda d
 
 ## Bilerek farklı
 - Ön dudak ve difüzör siyahtır, marka ve yazı yoktur, dört teker eşittir. Yan sinyal camı yoktur, `TurnSide` de yoktur.
+
+## Modifiye parçaları (`gen_rally_hatch_parts.py`)
+Üç takım, parçalar karıştırılabilir. Kabuğun `Outline`'ı yok: kenarı izleyen her şey halkanın satırlarından gider (`off`, `way_out`, `across`).
+- **Toprak:** `headlamps-rally`, `fenders-rally`, `lip-rally` (metal karter koruması), `roof-vent`.
+- **Asfalt:** `lip-canards`, `skirts-circuit`, `bumper_rear-diffuser`, `spoiler-circuit`, `bonnet-carbon`.
+- **Sokak:** `bumper_front-short`, `bonnet-street`, `spoiler-lip`, `spoiler-none`, `exhaust-twin`.
+
+- Koruma stok dudağın (`sp` satırı) üstüne ondan pay verilerek oturur; ayrı bir eğriyle kurulunca dudağın içine girip tırtıklı görünüyordu.
+- `bumper_front-short` yalnız `lo` ve `sp` satırlarını geri çeker, ağızlar stok koddur. `C.duct()` sisi `RIGP`'ye de yazar: çağırmadan önce
+  `C.RIGP` ve `C.FOG` boşlarıyla değiştirilir, yoksa yanan lamba iki kez olur.
+- Siyah kaput `Trim`'dir; `Gloss` bu büyüklükte gökyüzünü yansıtıp gümüş okunuyor.
+- Çatıdaki hava girişi `body_details` içinde, stoktur: tavan parçaları onun arkasında durur (y > .40).

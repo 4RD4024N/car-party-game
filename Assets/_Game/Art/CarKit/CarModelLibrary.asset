@@ -2252,7 +2252,63 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: bumper_front-short
+      slot: 0
+      model: {fileID: 919132149155446097, guid: 326716c7b0761cc4f80126ae65af8c5f, type: 3}
+      without: 01000000i
+    - id: lip-canards
+      slot: 1
+      model: {fileID: 919132149155446097, guid: f1ebc0a531d5ee14d979b7600f5d1633, type: 3}
+      without: 
+    - id: lip-rally
+      slot: 1
+      model: {fileID: 919132149155446097, guid: 7109e79dd76904144bac1cc98362e6e9, type: 3}
+      without: 
+    - id: bonnet-carbon
+      slot: 2
+      model: {fileID: 919132149155446097, guid: e85037351b03d9045bac70f47310535d, type: 3}
+      without: 
+    - id: bonnet-street
+      slot: 2
+      model: {fileID: 919132149155446097, guid: 757273f0b39d8024a90c048d4e9edd8c, type: 3}
+      without: 
+    - id: headlamps-rally
+      slot: 4
+      model: {fileID: 919132149155446097, guid: b754bb83d6154934d85a5f5e4def0ce9, type: 3}
+      without: 
+    - id: skirts-circuit
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 620e6d04d75a188438c63ee00644c093, type: 3}
+      without: 
+    - id: fenders-rally
+      slot: 6
+      model: {fileID: 919132149155446097, guid: 876e250d39c00b2428bee4f3460fc359, type: 3}
+      without: 
+    - id: spoiler-circuit
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 226836ba75ed58d48a477abf35f96acf, type: 3}
+      without: 
+    - id: spoiler-lip
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 48a4a54a48bf4df43ba9d1525051a401, type: 3}
+      without: 
+    - id: spoiler-none
+      slot: 8
+      model: {fileID: 919132149155446097, guid: a3fc832fa11e083428e662d7769aeb0e, type: 3}
+      without: 
+    - id: bumper_rear-diffuser
+      slot: 9
+      model: {fileID: 919132149155446097, guid: 44155c2a630690d4986857adda0efc77, type: 3}
+      without: 
+    - id: exhaust-twin
+      slot: 11
+      model: {fileID: 919132149155446097, guid: f298c84ee5917664d9653fe9c0af25cc, type: 3}
+      without: 
+    - id: roof-vent
+      slot: 12
+      model: {fileID: 919132149155446097, guid: 477c415a70d19f34bb26d0cb0f8b8c25, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.05796516}
     hullSize: {x: 1.7090173, y: 0.7, z: 3.67827}
