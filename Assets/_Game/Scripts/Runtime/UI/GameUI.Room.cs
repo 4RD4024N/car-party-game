@@ -29,6 +29,10 @@ namespace CarParty.UI
         RoomTab roomTab = RoomTab.Garage;
         bool roomDrawerOpen;
         int roomModeFilter;
+        TextField modeSearch;
+        Button modeSearchClear;
+        // as compared (Folded); empty: every mode
+        string modeQuery = "";
         readonly Button[] roomTabButtons = new Button[5];
         readonly ScrollView[] roomDrawerPages = new ScrollView[5];
         Label roomRulesHeader;
@@ -50,6 +54,7 @@ namespace CarParty.UI
         void OpenRoomTab(RoomTab tab)
         {
             bool close = roomDrawerOpen && roomTab == tab;
+            ClearModeSearch();
             roomTab = tab;
             roomDrawerOpen = !close;
             roomShot = null;
@@ -60,6 +65,66 @@ namespace CarParty.UI
             if (roomSettingsOpen) BuildSettings(roomSettings, withControls: false);
             if (roomDrawerOpen) PlayIn(roomDrawer);
         }
+
+        VisualElement ModeSearchRow()
+        {
+            modeSearch = With(new TextField { maxLength = 32 }, "field", "grow");
+            Loc.Changed += () => modeSearch.textEdition.placeholder = Loc.T("room.modes.search");
+            modeSearch.textEdition.placeholder = Loc.T("room.modes.search");
+            modeSearch.RegisterValueChangedCallback(e =>
+            {
+                modeQuery = Folded(e.newValue);
+                // looks through all of them; a group's button narrows it again
+                if (modeQuery.Length > 0) roomModeFilter = 0;
+                Show(modeSearchClear, e.newValue.Length > 0);
+                modesSignature = null;
+            });
+            modeSearch.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (e.keyCode is not (KeyCode.Return or KeyCode.KeypadEnter)) return;
+                CloseModeSearch();
+                e.StopPropagation();
+            }, TrickleDown.TrickleDown);
+            modeSearchClear = Loc.Bind(Btn("", ClearModeSearch, "btn-small"), "room.modes.search.clear");
+            Show(modeSearchClear, false);
+            return With(Row(modeSearch, modeSearchClear), "mode-search");
+        }
+
+        bool ModeSearchFocused
+        {
+            get
+            {
+                var focused = modeSearch?.panel?.focusController?.focusedElement as VisualElement;
+                return focused != null && (focused == modeSearch || modeSearch.Contains(focused));
+            }
+        }
+
+        // leaves the box, keeps what is written; the same Enter must not open the chat
+        void CloseModeSearch()
+        {
+            modeSearch.Blur();
+            chatClosedFrame = Time.frameCount;
+        }
+
+        void ClearModeSearch()
+        {
+            if (modeSearch == null) return;
+            if (ModeSearchFocused) modeSearch.Blur();
+            modeSearch.value = "";
+        }
+
+        // small letters without accents, both Turkish i's as one: "yaris" finds YARIŞ
+        static string Folded(string text)
+        {
+            var folded = new System.Text.StringBuilder();
+            foreach (char c in (text ?? "").Normalize(System.Text.NormalizationForm.FormD))
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                    folded.Append(c == 'ı' ? 'i' : char.ToLowerInvariant(c));
+            return folded.ToString().Trim();
+        }
+
+        bool ModeListed(Modes.GameMode mode) =>
+            mode && InModeFilter(mode, roomModeFilter) && (modeQuery.Length == 0 || Folded(mode.DisplayName).Contains(modeQuery));
 
         void CloseRoomDrawer()
         {
@@ -169,6 +234,7 @@ namespace CarParty.UI
             Loc.Bind(random, () => Loc.T("room.modes.random", ("a", RandomModeCount)));
             roomModeButtons = Row(all, none, random);
             roomTabModes.Add(With(Row(roomModeLabel, Spacer(), roomModeButtons), "room-mode-head"));
+            roomTabModes.Add(ModeSearchRow());
             var filters = With(new VisualElement(), "row", "chips", "room-mode-filters");
             for (int i = 0; i < ModeFilterKeys.Length; i++)
             {
@@ -313,6 +379,7 @@ namespace CarParty.UI
             key.Add((int)roomTab);
             key.Add(roomDrawerOpen);
             key.Add(roomModeFilter);
+            key.Add(modeQuery);
             key.Add(rulesAdvanced);
             key.Add(Loc.Language);
             key.Add(Controls.PadInput.Active);
@@ -445,7 +512,7 @@ namespace CarParty.UI
         void RefreshRoomModes(SessionManager session, GameManager gm)
         {
             bool host = session.IsHost;
-            string modes = string.Concat(Enumerable.Range(0, gm.Modes.Count).Select(i => gm.IsModeEnabled(i) ? "1" : "0")) + host + roomModeFilter + Loc.Language
+            string modes = string.Concat(Enumerable.Range(0, gm.Modes.Count).Select(i => gm.IsModeEnabled(i) ? "1" : "0")) + host + roomModeFilter + Loc.Language + modeQuery + "|"
                            + string.Join(",", Enumerable.Range(0, gm.Modes.Count).Select(gm.MapPickMask));
             if (modes == modesSignature) return;
             modesSignature = modes;
@@ -460,7 +527,8 @@ namespace CarParty.UI
             roomModes.Clear();
             Show(modeTip, false);
             for (int i = 0; i < total; i++)
-                if (gm.Modes[i] && InModeFilter(gm.Modes[i], roomModeFilter)) roomModes.Add(ModeChip(gm, i, host));
+                if (ModeListed(gm.Modes[i])) roomModes.Add(ModeChip(gm, i, host));
+            if (roomModes.childCount == 0) roomModes.Add(Text(Loc.T("room.modes.search.none"), "muted", "mode-search-none"));
 
             // the host's map picks, a row for each picked mode with more than one map
             roomMaps.Clear();
@@ -468,7 +536,7 @@ namespace CarParty.UI
             for (int i = 0; i < total; i++)
             {
                 var mode = gm.Modes[i];
-                if (!mode || !gm.IsModeEnabled(i) || !InModeFilter(mode, roomModeFilter) || mode.MapOptionCount < 2) continue;
+                if (!ModeListed(mode) || !gm.IsModeEnabled(i) || mode.MapOptionCount < 2) continue;
                 if (roomMaps.childCount == 0) roomMaps.Add(Text(Loc.T("room.maps.header"), "section"));
                 roomMaps.Add(MapPickRow(gm, i));
             }

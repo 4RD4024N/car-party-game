@@ -281,7 +281,7 @@ namespace CarParty.UI
                 if (view == View.Main) ShowPage(Page.Title);
             }
 
-            bool plateTyping = PlateFocused, typing = ChatFocused || plateTyping;
+            bool plateTyping = PlateFocused, searching = ModeSearchFocused, typing = ChatFocused || plateTyping || searching;
             // the studio has the number keys for its shots
             if (!typing && !IntroPlaying && !(view == View.Main && menuOpen) && NetworkPlayer.Local && Keyboard.current != null
                 && !Cameras.Studio.StudioCam.Active)
@@ -297,6 +297,7 @@ namespace CarParty.UI
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying && !rebinding)
             {
                 if (plateTyping) ClosePlateField();
+                else if (searching) CloseModeSearch();
                 else if (typing) CloseChat();
                 else OnEscape();
             }
@@ -308,7 +309,7 @@ namespace CarParty.UI
 
             // text fields and menus take the keyboard, the room panel lets you keep driving; a pad drives the panel too
             // filming with the studio camera: the keys fly the lens, the car stands
-            CarInput.Blocked = menuOpen && (view is View.Main or View.Match || Controls.PadInput.Active) || ChatFocused || PlateFocused
+            CarInput.Blocked = menuOpen && (view is View.Main or View.Match || Controls.PadInput.Active) || ChatFocused || PlateFocused || ModeSearchFocused
                                || Cameras.Studio.StudioCam.Active;
 
             if (root == null) return;

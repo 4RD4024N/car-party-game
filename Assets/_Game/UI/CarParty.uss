@@ -391,6 +391,19 @@
     -unity-font-style: normal;
 }
 
+.mode-search {
+    align-items: center;
+    margin-top: 6px;
+}
+
+.mode-search .btn-small {
+    margin-left: 8px;
+}
+
+.mode-search-none {
+    margin: 12px 4px;
+}
+
 .room-mode-filters {
     flex-wrap: wrap;
     margin: 8px 0 2px 0;
