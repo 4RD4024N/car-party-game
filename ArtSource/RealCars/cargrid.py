@@ -747,7 +747,7 @@ def finish(root, rig, name, out, wheel, dial=None, interior=.55, panels=None):
     cp.finish(root, rig, name, None, panels=panels or cp.PANELS)
     done = {ob.name for ob, _n in Part.made}
     for o in [o for o in root.children_recursive if o.type == 'MESH' and o.name not in done]:
-        if o.name == "body_interior":
+        if o.name in ("body_interior", "body_interior_rear"):
             decimate(o, interior)
         to_atlas(o, wheel, dial)
     Part.shade()

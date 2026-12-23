@@ -85,11 +85,13 @@ namespace CarParty.Cars
         BodyShape ShapeOf(CarModelLibrary.Entry entry)
         {
             if (!entry.model || !body) return null;
-            if (Shapes.TryGetValue(entry.model, out var cached)) return cached;
+            var otherBody = OtherBody(entry);
+            var key = otherBody ? otherBody : entry.model;
+            if (Shapes.TryGetValue(key, out var cached)) return cached;
             using var _ = ShapeMarker.Auto();
             var wheelRoots = StockWheels(entry);
-            var points = StockPoints(entry, wheelRoots);
-            if (points.Count < 32) return Shapes[entry.model] = null;
+            var points = StockPoints(entry, wheelRoots, otherBody);
+            if (points.Count < 32) return Shapes[key] = null;
 
             var shape = new BodyShape { points = points.ToArray() };
             float Pct(System.Func<Vector3, float> f, float share)
@@ -128,8 +130,18 @@ namespace CarParty.Cars
             shape.frontAxle = fz;
             shape.rearAxle = rz;
             shape.tyre = tyre > 0.05f ? tyre : 0.33f;
-            Shapes[entry.model] = shape;
+            Shapes[key] = shape;
             return shape;
+        }
+
+        // the Body part this car wears (its roof is elsewhere than the stock one's); null for the stock body
+        GameObject OtherBody(CarModelLibrary.Entry entry)
+        {
+            string worn = Parts[CarPartSlot.Body];
+            if (worn.Length == 0 || entry.parts == null) return null;
+            foreach (var part in entry.parts)
+                if (part.id == worn) return part.model;
+            return null;
         }
 
         // a kit part, the hat or the underglow (or something under one), up to root

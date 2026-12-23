@@ -136,13 +136,14 @@ namespace CarParty.Modes
             if (body)
                 foreach (var r in body.GetComponentsInChildren<MeshRenderer>())
                 {
-                    if (r.name != "body" || !r.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable) continue;
+                    if (!CarVisuals.IsShell(r.name) || !r.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable) continue;
                     var mesh = filter.sharedMesh;
                     var toCar = car.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
-                    // cached per mesh as an offset from the box's top: the same model is the same shape on every car
-                    if (BonnetTops.TryGetValue(mesh, out float drop))
+                    // cached per mesh as an offset from its own middle: the same mesh is the same shape on every car, whatever body is behind it
+                    float middle = toCar.MultiplyPoint3x4(mesh.bounds.center).y;
+                    if (BonnetTops.TryGetValue(mesh, out float rise))
                     {
-                        top = Mathf.Max(top, bounds.max.y - drop);
+                        top = Mathf.Max(top, middle + rise);
                         continue;
                     }
                     float found = float.NegativeInfinity;
@@ -154,7 +155,7 @@ namespace CarParty.Modes
                     }
                     if (found > float.NegativeInfinity)
                     {
-                        BonnetTops[mesh] = bounds.max.y - found;
+                        BonnetTops[mesh] = found - middle;
                         top = Mathf.Max(top, found);
                     }
                 }

@@ -420,7 +420,7 @@ namespace CarParty.Modes
             if (body)
                 foreach (var r in body.GetComponentsInChildren<MeshRenderer>())
                 {
-                    if (r.name != "body" || !r.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh) continue;
+                    if (!CarVisuals.IsShell(r.name) || !r.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh) continue;
                     var b = filter.sharedMesh.bounds;
                     var toCar = car.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
                     for (int c = 0; c < 8; c++)

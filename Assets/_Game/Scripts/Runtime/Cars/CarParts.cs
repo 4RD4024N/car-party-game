@@ -8,7 +8,7 @@ namespace CarParty.Cars
     /// <summary>Where a modelled part goes on a car. New ones go at the end.</summary>
     public enum CarPartSlot
     {
-        BumperFront, Lip, Bonnet, Grille, Headlamps, Skirts, Fenders, Mirrors, Spoiler, BumperRear, Taillamps, Exhaust, Roof,
+        BumperFront, Lip, Bonnet, Grille, Headlamps, Skirts, Fenders, Mirrors, Spoiler, BumperRear, Taillamps, Exhaust, Roof, Body,
     }
 
     /// <summary>The garage pin a slot is changed from.</summary>
@@ -60,6 +60,7 @@ namespace CarParty.Cars
             (CarPartSlot.Taillamps, "taillamps", CarPartArea.Rear),
             (CarPartSlot.Exhaust, "exhaust", CarPartArea.Rear),
             (CarPartSlot.Roof, "roof", CarPartArea.Rear),
+            (CarPartSlot.Body, "body", CarPartArea.Rear), // everything behind the cab: a pickup's bed on a van
         };
 
         public static int Count => Table.Length;

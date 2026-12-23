@@ -11,6 +11,11 @@ namespace CarParty.Cars
         [SerializeField] string parts = "";
 
         const string PartBodyNode = "body";
+        /// <summary>The back half of a car whose body comes in two (a van with a pickup's bed to choose).</summary>
+        const string RearBodyNode = "body_rear";
+
+        /// <summary>A node of the car's main shell: "body", and "body_rear" on a car that has its back half apart.</summary>
+        public static bool IsShell(string node) => node is PartBodyNode or RearBodyNode;
         /// <summary>Name start of the empties at a model's or a part's exhaust mouths, ExhaustMouth1, 2...: flame, smoke and bangs go
         /// there. ExhaustMouth1_aim stands the pipe's radius further out the way its gas leaves.</summary>
         public const string ExhaustMouthName = "ExhaustMouth";
@@ -161,8 +166,16 @@ namespace CarParty.Cars
         }
 
         // car space; no wheels, no lamp shells. From the model itself: every car of it gets the same hull on every machine
-        static List<Vector3> StockPoints(CarModelLibrary.Entry entry, List<Transform> wheels)
+        // with another body (a part of the Body slot): the same with that part's nodes for those it replaces. For looks only
+        static List<Vector3> StockPoints(CarModelLibrary.Entry entry, List<Transform> wheels, GameObject otherBody = null)
         {
+            HashSet<string> replaced = null;
+            if (otherBody)
+            {
+                replaced = new HashSet<string>();
+                foreach (Transform holder in otherBody.transform)
+                    foreach (Transform node in holder) replaced.Add(node.name);
+            }
             var model = entry.model.transform;
             var toCar = StockToCar(entry);
             var lamps = model.Find(LampRigName);
@@ -173,7 +186,19 @@ namespace CarParty.Cars
                 if (!mesh || !mesh.isReadable) continue;
                 if (lamps && filter.transform.IsChildOf(lamps)) continue;
                 if (wheels.Exists(w => filter.transform.IsChildOf(w))) continue;
+                if (replaced != null && replaced.Contains(filter.name)) continue;
                 var m = toCar * filter.transform.localToWorldMatrix;
+                foreach (var v in mesh.vertices) points.Add(m.MultiplyPoint3x4(v));
+            }
+            if (!otherBody) return points;
+            var partToCar = Matrix4x4.TRS(entry.localPosition, entry.localRotation, Vector3.one * entry.scale) * otherBody.transform.worldToLocalMatrix;
+            var partLamps = otherBody.transform.Find(LampRigName);
+            foreach (var filter in otherBody.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                if (!mesh || !mesh.isReadable || mesh.vertexCount < 4) continue;
+                if (partLamps && filter.transform.IsChildOf(partLamps)) continue;
+                var m = partToCar * filter.transform.localToWorldMatrix;
                 foreach (var v in mesh.vertices) points.Add(m.MultiplyPoint3x4(v));
             }
             return points;

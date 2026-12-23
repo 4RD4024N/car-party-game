@@ -22,6 +22,12 @@ Dosya klasöre konunca (ya da silinince) editör araba kütüphanesini kendisi y
 **Yeni yuva** (ör. difüzör): `CarParts.cs` içinde enum'un **sonuna** bir değer, tabloya bir satır; `tr.json` ve `en.json`'a `part.<yuva>`.
 Garaj iğnesi ve sekmesi tablodan çıkar.
 
+**Gövde yuvası (`body`)**: arabanın arkasını toptan değiştirir (L300 pikap, `gen_mitsubishi_l300_parts.py`). Bunun için stok üreticide gövde
+bir derzden ikiye ayrılır: `body` önde kalır, arkası `body_rear`, `body_details_rear`, `body_interior_rear`, `body_under_rear` olur. Ayrım, kapı
+derzi gibi zaten aralık olan yerden geçer; iki yarı aynı kabuğun normallerini taşıdığı için stok araçta görünmez. Yeni gövdenin kapakları stok
+panellerin adını alır (yan kapak `body_panel_rdoor_L`): kopma ve onarma kendiliğinden çalışır. Sığmayan yuvalar `Without_` ile kapatılır. Kendi
+gövde ağını adıyla arayan kod `CarVisuals.IsShell` kullanır, `"body"` diye karşılaştırmaz. Çarpışma kutusu ve sürüş yine stoktandır.
+
 **Ad metni**: `part.<yuva>.<varyant>` (tr ve en). Yazılmazsa varyant adı olduğu gibi gösterilir.
 
 Her arabaya uyan, koddan üretilenler ayrı durur (`CarKit`): jant biçimi, lastik, neon, anten süsü. Eski koddan çizilen spoyler, ön ek
@@ -184,7 +190,7 @@ Ucuz ama çok fark eden, aklına gelmeyebilecekler:
 - **Plaka**: kişisel yazı ya da plakasız
 - **Egzoz alevi rengi** ve neon zaten kod işi, yeni model istemez
 
-Şimdilik uzak dur: açılan kapı/makas kapı, hidrolik süspansiyon, değişen gövde tipi, iç mekân modifiyesi. Maliyeti yüksek, oyun
+Şimdilik uzak dur: açılan kapı/makas kapı, hidrolik süspansiyon, iç mekân modifiyesi. Maliyeti yüksek, oyun
 kamerasından görünmüyor.
 
 ## Modellenmiş jantlar (karar verildi, HENÜZ YAPILMADI)
