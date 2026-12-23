@@ -164,6 +164,8 @@ Shader "CarParty/Fx Pickup"
             #include "Assets/_Game/Shaders/MapShared.hlsl"
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
     FallBack "Universal Render Pipeline/Lit"
 }

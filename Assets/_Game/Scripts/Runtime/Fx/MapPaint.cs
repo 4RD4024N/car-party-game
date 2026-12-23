@@ -95,11 +95,15 @@ namespace CarParty.Fx
 
         public static Texture2D Detail(Kind kind) => Resources.Load<Texture2D>($"MapPaint/MapPaint_{kind}");
 
+        /// <summary>The same heights as a normal map.</summary>
+        public static Texture2D Normal(Kind kind) => Resources.Load<Texture2D>($"MapPaint/MapPaint_{kind}_N");
+
         /// <summary>Sets the detail map and its tiling on a Map Painted material</summary>
         public static void Style(Material material, Kind kind)
         {
             var look = Looks[(int)kind];
             material.SetTexture("_DetailMap", kind is Kind.Asphalt or Kind.Grass ? null : Detail(kind));
+            material.SetTexture("_DetailNormal", kind is Kind.Asphalt or Kind.Grass ? null : Normal(kind));
             material.SetFloat("_Ground", kind == Kind.Asphalt ? 1f : kind == Kind.Grass ? 2f : 0f);
             material.SetFloat("_DetailTile", look.tile);
             material.SetFloat("_DetailStrength", look.strength);

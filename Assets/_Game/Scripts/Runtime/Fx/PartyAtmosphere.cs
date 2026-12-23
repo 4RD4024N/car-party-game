@@ -35,10 +35,13 @@ namespace CarParty.Fx
         public static readonly Vector4 BaseShadows = new(0.98f, 1.0f, 1.06f, 0.06f);
         /// <summary>Bloom of a floodlit night (<see cref="DriftAtmosphere.Glow"/> 1): the lamps stand out of the dark.</summary>
         public const float NightBloomThreshold = 0.85f, NightBloomIntensity = 1.1f, NightBloomScatter = 0.72f;
-        public const float BaseExposure = 0.05f, BaseContrast = 14f, BaseSaturation = 15f, BaseVignette = 0.1f;
+        /// <summary>The film curve (ACES) deepens shade and dulls the middle by itself: more light, little contrast and more colour go in with it.</summary>
+        public const float BaseExposure = 0.35f, BaseContrast = 2f, BaseSaturation = 21f, BaseVignette = 0.1f;
 
         static SkyLook mapLook = MapSky.Build(MapSky.Lobby), shownLook = mapLook, refreshedLook = mapLook;
         static object skyHolder;
+        // a loaded scene can bring reflections without this sky in them: drawn again even when the look is the one drawn last
+        static bool skyReflected;
         static SkyLook heldLook;
         static bool snapSky = true;
         float nextReflections;
@@ -61,6 +64,7 @@ namespace CarParty.Fx
             skyHolder = null;
             mapLook = shownLook = refreshedLook = MapSky.Build(MapSky.Lobby);
             snapSky = true;
+            skyReflected = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -106,16 +110,24 @@ namespace CarParty.Fx
         void OnEnable()
         {
             SceneManager.sceneLoaded += OnSceneLoaded;
+            RenderPipelineManager.beginContextRendering += OnFrame;
             ApplyAll();
         }
 
         void OnDisable()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            RenderPipelineManager.beginContextRendering -= OnFrame;
         }
 
+        static void OnFrame(ScriptableRenderContext context, List<Camera> cameras) => SkyAmbient.Keep(shownLook);
+
         // before the new map's rigs first update (they save the light they find, to restore it)
-        void OnSceneLoaded(Scene scene, LoadSceneMode mode) => ApplyAll();
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            skyReflected = false;
+            ApplyAll();
+        }
 
         void LateUpdate()
         {
@@ -201,6 +213,7 @@ namespace CarParty.Fx
             // rigs that set light once at scene load (parking, workshop) keep it
             bool rigLit = FindAnyObjectByType<ParkingLighting>() || FindAnyObjectByType<WorkshopLighting>();
             ApplyLighting(lighting, !rigLit);
+            SkyAmbient.Enabled = !rigLit;
             mapLook = MapSky.Build(lighting);
         }
 
@@ -281,8 +294,9 @@ namespace CarParty.Fx
 
             // reflections follow the sky (night map must not mirror a day sky), redone on enough change, max twice a second
             if (RenderSettings.skybox == skyboxMaterial && Time.unscaledTime >= nextReflections
-                && SkyLook.Distance(shownLook, refreshedLook) > 0.05f)
+                && (!skyReflected || SkyLook.Distance(shownLook, refreshedLook) > 0.05f))
             {
+                skyReflected = true;
                 refreshedLook = shownLook;
                 nextReflections = Time.unscaledTime + 0.5f;
                 DynamicGI.UpdateEnvironment();
@@ -367,11 +381,10 @@ namespace CarParty.Fx
             profile.hideFlags = HideFlags.DontSave;
             SetMember(volume, "sharedProfile", profile);
 
-            // stays light: ACES and split toning crushed midtones and greyed the palette
-
+            // ACES alone crushed the midtones and greyed the palette: BaseExposure and its neighbours, and MapMood's night, answer it
             var tonemapping = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Tonemapping, Unity.RenderPipelines.Universal.Runtime");
             if (tonemapping != null)
-                OverrideEnumParameter(tonemapping, "mode", 1);
+                OverrideEnumParameter(tonemapping, "mode", 2);
 
             var colorAdj = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.ColorAdjustments, Unity.RenderPipelines.Universal.Runtime");
             if (colorAdj != null)

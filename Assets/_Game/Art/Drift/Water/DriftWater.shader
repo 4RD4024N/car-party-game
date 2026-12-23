@@ -230,5 +230,7 @@ Shader "CarParty/Drift Water"
             half4 NormalsFrag(Varyings input) : SV_Target { return half4(normalize(input.normalWS), 0); }
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
 }

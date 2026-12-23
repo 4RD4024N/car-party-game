@@ -230,6 +230,8 @@ namespace CarParty.Fx
             foreach (var r in renderers) bounds.Encapsulate(r.bounds);
             MapBounds = bounds;
             yield return Ground(bounds);
+            // the rays took several frames: what a map change destroyed meanwhile is not read again
+            renderers.RemoveAll(r => !r);
             // the far mountain rings stand round the lobby only (owner, 2026-12-16)
             if (MapMood.Now.open && key == "Map_Lobby") Horizon(SceneBounds(renderers, key, bounds));
             Probe(bounds);
@@ -249,7 +251,7 @@ namespace CarParty.Fx
             var bounds = fallback;
             foreach (var r in renderers)
             {
-                if (r.gameObject.scene.name != scene) continue;
+                if (!r || r.gameObject.scene.name != scene) continue;
                 if (!any) bounds = r.bounds; else bounds.Encapsulate(r.bounds);
                 any = true;
             }

@@ -13,6 +13,7 @@ Shader "CarParty/Map Painted"
         _Smoothness ("Smoothness", Range(0, 1)) = 0.3
         [HDR] _EmissionColor ("Emission (state lights set it per renderer)", Color) = (0, 0, 0, 0)
         [NoScaleOffset] _DetailMap ("Detail (R tone, G cavity, B smoothness)", 2D) = "grey" {}
+        [NoScaleOffset] [Normal] _DetailNormal ("Detail's normal map", 2D) = "bump" {}
         _DetailTile ("Detail tile (m)", Float) = 2.5
         _DetailStrength ("Detail strength", Range(0, 1)) = 0.5
         _FloorStrength ("On upward faces", Range(0, 1)) = 0.4
@@ -40,10 +41,12 @@ Shader "CarParty/Map Painted"
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
+        TEXTURE2D(_DetailNormal);
         float _MapPaintDetailOff;
 
         #define CARPARTY_RACE_DEPTH_PASSES
         #include "RaceShared.hlsl"
+        #include "MapDetail.hlsl"
         ENDHLSL
 
         Pass
@@ -85,12 +88,14 @@ Shader "CarParty/Map Painted"
                 float3 positionMS : TEXCOORD3;  // object space in metres
                 float3 normalOS : TEXCOORD4;
                 float fog : TEXCOORD5;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             Varyings Vert(Attributes input)
             {
                 Varyings o;
                 UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, o);
                 o.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
@@ -107,34 +112,41 @@ Shader "CarParty/Map Painted"
                 return o;
             }
 
-            // three sides blended by the normal; gradients taken outside the branches (a face is mostly one side)
-            half3 Detail(float3 p, float3 n, float3 dx, float3 dy)
+            // three sides blended by the normal; gradients taken outside the branches (a face is mostly one side).
+            // lean: what the normal maps add to the normal, along the object's own axes
+            half3 Detail(float3 p, float3 n, float3 dx, float3 dy, float relief, out float3 lean)
             {
                 float3 w = pow(abs(n), 4.0);
                 w /= max(w.x + w.y + w.z, 1e-4);
                 float s = 1.0 / _DetailTile;
                 half3 d = 0;
+                lean = 0;
                 float used = 0;
                 [branch] if (w.x > 0.02)
                 {
                     d += SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, p.zy * s, dx.zy * s, dy.zy * s).rgb * w.x;
+                    lean.zy += MapDetailLean(SAMPLE_TEXTURE2D_GRAD(_DetailNormal, sampler_DetailMap, p.zy * s, dx.zy * s, dy.zy * s), relief) * w.x;
                     used += w.x;
                 }
                 [branch] if (w.y > 0.02)
                 {
                     d += SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, p.xz * s, dx.xz * s, dy.xz * s).rgb * w.y;
+                    lean.xz += MapDetailLean(SAMPLE_TEXTURE2D_GRAD(_DetailNormal, sampler_DetailMap, p.xz * s, dx.xz * s, dy.xz * s), relief) * w.y;
                     used += w.y;
                 }
                 [branch] if (w.z > 0.02)
                 {
                     d += SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, p.xy * s, dx.xy * s, dy.xy * s).rgb * w.z;
+                    lean.xy += MapDetailLean(SAMPLE_TEXTURE2D_GRAD(_DetailNormal, sampler_DetailMap, p.xy * s, dx.xy * s, dy.xy * s), relief) * w.z;
                     used += w.z;
                 }
+                lean /= max(used, 1e-4);
                 return d / max(used, 1e-4);
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(input);
                 RACE_LOD_FADE(input.positionCS);
                 float3 p = input.positionWS;
                 float3 n = normalize(input.normalWS);
@@ -167,8 +179,9 @@ Shader "CarParty/Map Painted"
                 strength *= lerp(1.0, _FloorStrength, smoothstep(0.6, 0.85, n.y));
                 float3 dx = ddx(input.positionMS), dy = ddy(input.positionMS);
                 half3 d = half3(0.5, 1, 0.5);
+                float3 lean = 0;
                 [branch] if (strength > 0.01)
-                    d = Detail(input.positionMS, normalize(input.normalOS), dx, dy);
+                    d = Detail(input.positionMS, normalize(input.normalOS), dx, dy, MapDetailRelief(_DetailBump, _DetailTile) * strength, lean);
                 // G is a height now (joints, rivets, domes): only the deep part darkens, the rest is left to the bent normal
                 half cavity = saturate(d.g * 1.5);
                 albedo *= 1.0 + (d.r - 0.5) * 1.6 * strength;
@@ -176,14 +189,10 @@ Shader "CarParty/Map Painted"
                 albedo *= lerp(1.0, cavity, strength * 0.6);
                 smoothness = saturate(smoothness + (d.b - 0.5) * 0.6 * strength);
 
-                // bump from the screen-space slope of that height, outside flow control; fades once a pixel covers a joint
-                float3 dpdx = ddx(p), dpdy = ddy(p);
-                float h = (d.g - 1.0) * strength * _DetailBump * saturate(1.0 - length(dpdx + dpdy) / 0.03);
-                float3 r1 = cross(dpdy, n), r2 = cross(n, dpdx);
-                float det = dot(dpdx, r1);
-                float3 grad = (det < 0 ? -1.0 : 1.0) * (ddx(h) * r1 + ddy(h) * r2);
-                float3 bent = abs(det) * n - grad;
-                float3 lit = _Ground > 0.5 ? groundN : dot(bent, bent) > 1e-30 ? bent * rsqrt(dot(bent, bent)) : n;
+                // the object's axes in the world, without its scale; the map's own mips flatten the joints far off
+                float4x4 m = GetObjectToWorldMatrix();
+                float3 turned = SafeNormalize(m._m00_m10_m20) * lean.x + SafeNormalize(m._m01_m11_m21) * lean.y + SafeNormalize(m._m02_m12_m22) * lean.z;
+                float3 lit = _Ground > 0.5 ? groundN : normalize(n + turned - n * dot(turned, n));
                 // a slow shade over the whole surface, so big flat walls are not one colour edge to edge
                 float slow = MapFbm(p.xz * 0.04 + p.y * 0.06 + 1.7);
                 albedo *= 1.0 + (slow - 0.5) * 2.0 * _Mottle * (1.0 - _MapPaintDetailOff);
@@ -266,6 +275,8 @@ Shader "CarParty/Map Painted"
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
     FallBack Off
 }

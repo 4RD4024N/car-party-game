@@ -15,12 +15,18 @@ namespace CarParty.Fx
     public static class MapStill
     {
         const string Made = "MapStill";
+        /// <summary>Share of a frame's movement the screen blurs; needs frames that follow each other.</summary>
+        public static float Blur;
         static MapMood mood;
         static float groundY;
         static bool lobby;
 
         /// <summary>The hour the map under the open scene has.</summary>
         public static SkyStyle Style { get; private set; }
+
+        /// <summary>Screen space reflections as the setting's steps (0 none .. 2); the contact shadows; the sky's own ambient light: to compare a picture without them.</summary>
+        public static int Reflections = 1;
+        public static bool Contact = true, Sky = true;
 
         /// <summary>Lights the open scene: by the map's rig, or by the table of maps without one.</summary>
         /// <param name="air">The map's own rig (the night one where it has two); null: the table's light for <paramref name="scene"/>.</param>
@@ -67,8 +73,18 @@ namespace CarParty.Fx
             var renderers = new List<Renderer>(Object.FindObjectsByType<MeshRenderer>());
             groundY = Ground(renderers, air ? air.transform.position.y : 0f);
             MapLook.Preview(mood, renderers, air ? air.transform.position : Vector3.zero);
-            Reflections(look);
+            Mirror(look);
+            SkyAmbient.Enabled = Sky;
+            SkyAmbient.Keep(look);
             Grade();
+            RenderPipelineManager.beginCameraRendering -= OnAnyCamera;
+            RenderPipelineManager.beginCameraRendering += OnAnyCamera;
+        }
+
+        static void OnAnyCamera(ScriptableRenderContext context, Camera camera)
+        {
+            if (Contact && camera.cameraType == CameraType.Game) ContactShadows.Draw(camera);
+            if (Blur > 0f && camera.cameraType == CameraType.Game) ScreenFeel.PreviewBlur(camera, Blur);
         }
 
         // the middle height of the map's floor, as MapLook finds it: the mist lies on it
@@ -97,7 +113,7 @@ namespace CarParty.Fx
         }
 
         // the editor keeps the sky of whatever was open before in its reflections: this one's, as a small cube
-        static void Reflections(in SkyLook look)
+        static void Mirror(in SkyLook look)
         {
             const int size = 32;
             var cube = new Cubemap(size, TextureFormat.RGBAHalf, true) { name = Made, hideFlags = HideFlags.DontSave };
@@ -127,7 +143,7 @@ namespace CarParty.Fx
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             profile.hideFlags = HideFlags.DontSave;
             volume.sharedProfile = profile;
-            profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.Neutral);
+            profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
             var colour = profile.Add<ColorAdjustments>(true);
             colour.postExposure.Override(PartyAtmosphere.BaseExposure + mood.exposure);
             colour.contrast.Override(PartyAtmosphere.BaseContrast + mood.contrast);
@@ -143,6 +159,7 @@ namespace CarParty.Fx
             bloom.scatter.Override(mood.bloomScatter);
             bloom.clamp.Override(PartyAtmosphere.BloomClamp);
             bloom.highQualityFiltering.Override(true);
+            ScreenReflections.Fill(profile, Reflections);
             var vignette = profile.Add<Vignette>(true);
             vignette.intensity.Override(PartyAtmosphere.BaseVignette + mood.vignette);
             vignette.smoothness.Override(0.4f);
@@ -177,8 +194,8 @@ namespace CarParty.Fx
             try
             {
                 camera.targetTexture = target;
-                camera.Render();
-                camera.Render();
+                // reflections read the frame before
+                for (int i = 0; i < 4; i++) camera.Render();
                 RenderTexture.active = target;
                 image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
                 image.Apply();

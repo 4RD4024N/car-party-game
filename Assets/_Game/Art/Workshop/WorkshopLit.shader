@@ -13,6 +13,7 @@ Shader "CarParty/Workshop Lit"
         _RoughMax("Texture roughness maximum", Float) = .9
         _BumpDistance("Surface relief in metres", Float) = 0
         [NoScaleOffset] _DetailMap("Detail (R tone, G cavity, B smoothness)", 2D) = "grey" {}
+        [NoScaleOffset] [Normal] _DetailNormal("Detail's normal map", 2D) = "bump" {}
         _DetailTile("Detail tile (m)", Float) = 2
         _DetailStrength("Detail strength", Range(0,1)) = 0
         _FloorStrength("Detail strength on upward faces", Range(0,1)) = 1
@@ -33,6 +34,8 @@ Shader "CarParty/Workshop Lit"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
+        TEXTURE2D(_DetailNormal);
+        #include "Assets/_Game/Shaders/MapDetail.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseColor, _EmissionColor, _TextureOrigin;
             float _UseTexture, _TileSize, _Metallic, _Smoothness, _VertexAlpha;
@@ -74,6 +77,7 @@ Shader "CarParty/Workshop Lit"
             #pragma multi_compile _ SHADOWS_SHADOWMASK
             #pragma multi_compile _ USE_LEGACY_LIGHTMAPS
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_REFLECTION
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
@@ -110,17 +114,25 @@ Shader "CarParty/Workshop Lit"
                 float2 duv = WorkshopPlane(v.positionWS,n)/max(_DetailTile,.001);
                 float2 duvx = ddx(duv), duvy = ddy(duv);
                 half3 d = half3(.5,1,.5);
-                [branch] if (strength > .01) d = SAMPLE_TEXTURE2D_GRAD(_DetailMap,sampler_DetailMap,duv,duvx,duvy).rgb;
+                float2 lean = 0;
+                [branch] if (strength > .01)
+                {
+                    d = SAMPLE_TEXTURE2D_GRAD(_DetailMap,sampler_DetailMap,duv,duvx,duvy).rgb;
+                    lean = MapDetailLean(SAMPLE_TEXTURE2D_GRAD(_DetailNormal,sampler_DetailMap,duv,duvx,duvy),MapDetailRelief(_DetailBump,_DetailTile)*strength);
+                }
                 half cavity = saturate(d.g*1.5);
                 albedo *= (1+(d.r-.5)*1.6*strength)*lerp(1,cavity,strength*.6);
-                // albedo-derived relief, as in the source material, and the detail's joints, gone once a pixel covers one
+                // albedo-derived relief, as in the source material
                 float3 dpdx = ddx(v.positionWS), dpdy = ddy(v.positionWS);
-                float height = _BumpDistance*.24*_UseTexture*luminance
-                    + (d.g-1)*strength*_DetailBump*saturate(1-length(dpdx+dpdy)/.03);
+                float height = _BumpDistance*.24*_UseTexture*luminance;
                 float3 r1 = cross(dpdy,n), r2 = cross(n,dpdx);
                 float det = dot(dpdx,r1);
                 float3 grad = sign(det)*(ddx(height)*r1+ddy(height)*r2);
-                n = normalize(abs(det)*n - grad + 1e-10*n);
+                // and the detail's own normal map, in the plane WorkshopPlane took
+                float3 an = abs(n);
+                float3 turned = an.y >= max(an.x,an.z) ? float3(lean.x,0,lean.y) : an.z >= an.x ? float3(lean.x,lean.y,0) : float3(0,lean.y,lean.x);
+                float3 joints = turned - n*dot(turned,n);
+                n = normalize(normalize(abs(det)*n - grad + 1e-10*n) + joints);
                 InputData inputData = (InputData)0;
                 inputData.positionWS = v.positionWS;
                 inputData.normalWS = n;
@@ -187,17 +199,23 @@ Shader "CarParty/Workshop Lit"
             #pragma vertex DNVert
             #pragma fragment DNFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile_fragment _ _WRITE_SMOOTHNESS
             struct DA {float4 positionOS:POSITION;float3 normalOS:NORMAL;};
             struct DV {float4 positionCS:SV_POSITION;float3 normalWS:TEXCOORD0;};
             DV DNVert(DA v) {DV o;o.positionCS=TransformObjectToHClip(v.positionOS.xyz);o.normalWS=TransformObjectToWorldNormal(v.normalOS);return o;}
+            #if defined(_WRITE_SMOOTHNESS)
+                #define NORMALS_SMOOTHNESS (lerp(_Smoothness, 1 - _RoughMin, _UseTexture))
+            #else
+                #define NORMALS_SMOOTHNESS 0
+            #endif
             half4 DNFrag(DV v):SV_Target
             {
                 float3 n=normalize(v.normalWS);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 oct=PackNormalOctQuadEncode(n)*.5+.5;
-                    return half4(PackFloat2To888(saturate(oct)),0);
+                    return half4(PackFloat2To888(saturate(oct)), NORMALS_SMOOTHNESS);
                 #else
-                    return half4(n,0);
+                    return half4(n, NORMALS_SMOOTHNESS);
                 #endif
             }
             ENDHLSL
@@ -233,5 +251,7 @@ Shader "CarParty/Workshop Lit"
             #include "Assets/_Game/Shaders/MapShared.hlsl"
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
 }

@@ -36,6 +36,7 @@ Shader "CarParty/Tron Caldera Obsidian"
             float4 _Center;
             float _Smoothness, _Sky, _Cap, _Tilt, _Ripple, _RippleSize, _EdgeRadius, _Mirror, _MirrorHeight, _Warm, _WarmReach;
         CBUFFER_END
+        #define MAP_SMOOTHNESS _Smoothness
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
@@ -59,6 +60,7 @@ Shader "CarParty/Tron Caldera Obsidian"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_REFLECTION
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
@@ -186,8 +188,11 @@ Shader "CarParty/Tron Caldera Obsidian"
             #pragma vertex CalderaDepthVert
             #pragma fragment CalderaNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile_fragment _ _WRITE_SMOOTHNESS
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
     FallBack Off
 }

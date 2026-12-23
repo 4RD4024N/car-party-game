@@ -235,6 +235,7 @@ Shader "CarParty/Car Paint Damage"
             #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
             #pragma multi_compile _ SHADOWS_SHADOWMASK
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_REFLECTION
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
@@ -342,17 +343,23 @@ Shader "CarParty/Car Paint Damage"
             #pragma vertex DNVert
             #pragma fragment DNFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile_fragment _ _WRITE_SMOOTHNESS
             struct DA { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
             struct DV { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; };
             DV DNVert(DA v) { DV o; o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.normalWS = TransformObjectToWorldNormal(v.normalOS); return o; }
+            #if defined(_WRITE_SMOOTHNESS)
+                #define NORMALS_SMOOTHNESS (_Smoothness)
+            #else
+                #define NORMALS_SMOOTHNESS 0
+            #endif
             half4 DNFrag(DV v) : SV_Target
             {
                 float3 n = normalize(v.normalWS);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 oct = PackNormalOctQuadEncode(n) * 0.5 + 0.5;
-                    return half4(PackFloat2To888(saturate(oct)), 0);
+                    return half4(PackFloat2To888(saturate(oct)), NORMALS_SMOOTHNESS);
                 #else
-                    return half4(n, 0);
+                    return half4(n, NORMALS_SMOOTHNESS);
                 #endif
             }
             ENDHLSL
@@ -388,6 +395,8 @@ Shader "CarParty/Car Paint Damage"
             #include "Assets/_Game/Shaders/MapShared.hlsl"
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
     FallBack "Universal Render Pipeline/Lit"
 }

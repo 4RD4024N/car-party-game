@@ -120,14 +120,20 @@ half MapDepthFrag(MapDepthVaryings input) : SV_Target
     return input.positionCS.z;
 }
 
+// how smooth the surface gets, for screen space reflections (a shader that takes them defines MAP_SMOOTHNESS)
+#if defined(_WRITE_SMOOTHNESS) && defined(MAP_SMOOTHNESS)
+    #define MAP_NORMALS_ALPHA MAP_SMOOTHNESS
+#else
+    #define MAP_NORMALS_ALPHA 0
+#endif
 half4 MapNormalsFrag(MapDepthVaryings input) : SV_Target
 {
     float3 n = normalize(input.normalWS);
     #if defined(_GBUFFER_NORMALS_OCT)
         float2 oct = PackNormalOctQuadEncode(n) * 0.5 + 0.5;
-        return half4(PackFloat2To888(saturate(oct)), 0);
+        return half4(PackFloat2To888(saturate(oct)), MAP_NORMALS_ALPHA);
     #else
-        return half4(n, 0);
+        return half4(n, MAP_NORMALS_ALPHA);
     #endif
 }
 

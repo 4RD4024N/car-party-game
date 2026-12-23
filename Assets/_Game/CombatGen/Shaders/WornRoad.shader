@@ -342,5 +342,7 @@ Shader "CarParty/Worn Road"
             #pragma fragment MapDepthFrag
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
 }

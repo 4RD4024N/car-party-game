@@ -454,15 +454,15 @@ namespace CarParty.EditorTools
                 AssetDatabase.AddObjectToAsset(part, profile);
                 return part;
             }
-            Part<Tonemapping>().mode.Override(TonemappingMode.Neutral);
+            Part<Tonemapping>().mode.Override(TonemappingMode.ACES);
             var glow = Part<Bloom>();
             glow.intensity.Override(0.45f);
             glow.threshold.Override(1.05f);
             glow.scatter.Override(0.68f);
             var colour = Part<ColorAdjustments>();
-            colour.postExposure.Override(-0.1f);
-            colour.contrast.Override(10f);
-            colour.saturation.Override(6f);
+            colour.postExposure.Override(0.2f);
+            colour.contrast.Override(-2f);
+            colour.saturation.Override(12f);
             colour.colorFilter.Override(new Color(0.97f, 0.99f, 1f));
             Part<WhiteBalance>().temperature.Override(-6f);
             var corners = Part<Vignette>();

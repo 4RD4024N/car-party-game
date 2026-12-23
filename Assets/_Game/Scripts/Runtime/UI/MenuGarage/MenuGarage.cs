@@ -699,7 +699,8 @@ namespace CarParty.UI
                 if (light.type == LightType.Directional && light.enabled && !light.transform.IsChildOf(transform)) { sun = light; break; }
             sunIntensity = sun ? sun.intensity : 0f;
             lobbyMode = RenderSettings.ambientMode;
-            if (lobbyMode == AmbientMode.Trilight || lobbyMode == AmbientMode.Flat)
+            // Custom is SkyAmbient's: the three colours it was made from are still there
+            if (lobbyMode is AmbientMode.Trilight or AmbientMode.Flat or AmbientMode.Custom)
             {
                 lobbySky = RenderSettings.ambientSkyColor;
                 lobbyEquator = lobbyMode == AmbientMode.Flat ? lobbySky : RenderSettings.ambientEquatorColor;
@@ -748,7 +749,7 @@ namespace CarParty.UI
         {
             if (writtenSky == Color.clear && sunWritten < 0f) return;
             RenderSettings.ambientMode = lobbyMode;
-            if (lobbyMode is AmbientMode.Trilight or AmbientMode.Flat)
+            if (lobbyMode is AmbientMode.Trilight or AmbientMode.Flat or AmbientMode.Custom)
             {
                 RenderSettings.ambientSkyColor = lobbySky;
                 RenderSettings.ambientEquatorColor = lobbyEquator;

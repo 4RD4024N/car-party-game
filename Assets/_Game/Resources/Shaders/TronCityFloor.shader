@@ -49,6 +49,7 @@ Shader "CarParty/Tron City Floor"
             float _RippleSize, _RippleRate, _RippleShare, _RippleStrength, _RippleFar;
             float _Reflect, _WallDistance, _ColumnWidth, _SignTop;
         CBUFFER_END
+        #define MAP_SMOOTHNESS _PuddleSmoothness
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
@@ -72,6 +73,7 @@ Shader "CarParty/Tron City Floor"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_REFLECTION
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
@@ -246,8 +248,11 @@ Shader "CarParty/Tron City Floor"
             #pragma vertex MapDepthVert
             #pragma fragment MapNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile_fragment _ _WRITE_SMOOTHNESS
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
     FallBack Off
 }

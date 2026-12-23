@@ -537,7 +537,7 @@ namespace CarParty.EditorTools
             volume.priority = 10f;
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             volume.sharedProfile = profile;
-            profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.Neutral);
+            profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
             var grade = profile.Add<ColorAdjustments>(true);
             grade.postExposure.Override(PartyAtmosphere.BaseExposure);
             grade.contrast.Override(PartyAtmosphere.BaseContrast);

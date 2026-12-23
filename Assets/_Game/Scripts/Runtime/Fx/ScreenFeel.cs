@@ -22,16 +22,13 @@ namespace CarParty.Fx
 
         static readonly int WavesId = Shader.PropertyToID("_Waves"), SpeedId = Shader.PropertyToID("_Speed"), BoostId = Shader.PropertyToID("_Boost"),
             SmokeId = Shader.PropertyToID("_Smoke"), OilId = Shader.PropertyToID("_Oil"), JamId = Shader.PropertyToID("_Jam");
-        static readonly int BlurId = Shader.PropertyToID("_Blur"), FromScreenId = Shader.PropertyToID("_FromScreen"),
-            ToLastId = Shader.PropertyToID("_ToLastScreen"), CarsId = Shader.PropertyToID("_SharpCars"), CarCountId = Shader.PropertyToID("_SharpCarCount");
-        // motion blur: the shutter's open time (s), the longest smear (screen heights) and the camera speeds (m/s) it comes in over
+        static readonly int BlurId = Shader.PropertyToID("_Blur");
+        // motion blur: the shutter's open time (s), the longest smear (screen heights) and the speeds (m/s) of the camera, or of
+        // the fastest car near it, it comes in over
         const float Shutter = 0.0038f, LongestSmear = 0.011f, BlurFrom = 6f, BlurFull = 18f;
         // further than this (m) or turned more than this (degrees) in a frame is a cut, not a move
         const float CutDistance = 5f, CutAngle = 20f;
-        const int MaxCars = 8;
         const float CarsWithin = 60f;
-        static readonly Matrix4x4[] sharpCars = new Matrix4x4[MaxCars];
-        static Matrix4x4 lastView, lastProjection, toLast = Matrix4x4.identity;
         static Vector3 lastPosition;
         static Quaternion lastRotation;
         static Camera lastCamera;
@@ -129,46 +126,31 @@ namespace CarParty.Fx
             nextWave = (nextWave + 1) % MaxWaves;
         }
 
-        // where this frame's points were on the last one's screen; kept about the camera, as maps lie kilometres from the origin
+        // how much this frame blurs; none over a cut
         static void StepBlur(Camera camera)
         {
             if (blurFrame == Time.frameCount && lastCamera == camera) return;
             Vector3 position = camera.transform.position;
             Quaternion rotation = camera.transform.rotation;
-            var view = camera.worldToCameraMatrix;
-            view.SetColumn(3, new Vector4(0f, 0f, 0f, 1f));
-            var projection = GL.GetGPUProjectionMatrix(camera.nonJitteredProjectionMatrix, false);
             float dt = FilmClock.Delta;
             Vector3 moved = position - lastPosition;
             bool goesOn = lastCamera == camera && blurFrame == Time.frameCount - 1 && dt > 1e-4f && dt < 0.1f
                 && moved.magnitude < CutDistance && Quaternion.Angle(rotation, lastRotation) < CutAngle;
             blur = goesOn && GraphicsOptions.MotionBlur.Value > 0f
-                ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(BlurFrom, BlurFull, moved.magnitude / dt)) * Mathf.Min(1f, Shutter / dt) : 0f;
-            if (goesOn) toLast = lastProjection * lastView * Matrix4x4.Translate(moved);
-            lastView = view;
-            lastProjection = projection;
+                ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(BlurFrom, BlurFull, Mathf.Max(moved.magnitude / dt, FastestNear(position)))) * Mathf.Min(1f, Shutter / dt) : 0f;
             lastPosition = position;
             lastRotation = rotation;
             lastCamera = camera;
             blurFrame = Time.frameCount;
         }
 
-        // the cars stay sharp: they go with the camera or are what one looks at
-        static int SharpCars(Vector3 eye)
+        static float FastestNear(Vector3 eye)
         {
-            int count = 0;
+            float fastest = 0f;
             foreach (var car in CarController.All)
-            {
-                if (count == MaxCars) break;
-                if (!car || !car.IsInWorld || (car.transform.position - eye).sqrMagnitude > CarsWithin * CarsWithin) continue;
-                var (center, half, rotation) = car.BodyBox(0.15f);
-                // down to the road, for the tyres
-                float below = car.WheelRadius;
-                center -= rotation * new Vector3(0f, below * 0.5f, 0f);
-                half.y += below * 0.5f;
-                sharpCars[count++] = Matrix4x4.TRS(center - eye, rotation, half).inverse;
-            }
-            return count;
+                if (car && car.IsInWorld && (car.transform.position - eye).sqrMagnitude < CarsWithin * CarsWithin)
+                    fastest = Mathf.Max(fastest, car.Velocity.magnitude);
+            return fastest;
         }
 
         static void OnCamera(ScriptableRenderContext context, Camera camera)
@@ -214,19 +196,27 @@ namespace CarParty.Fx
             material.SetFloat(BoostId, boost);
             material.SetVectorArray(WavesId, packed);
             material.SetVector(BlurId, new Vector4(blur, LongestSmear, 0f, 0f));
-            if (blur > 0.01f)
-            {
-                material.SetMatrix(FromScreenId, (lastProjection * lastView).inverse);
-                material.SetMatrix(ToLastId, toLast);
-                material.SetInteger(CarCountId, SharpCars(lastPosition));
-                material.SetMatrixArray(CarsId, sharpCars);
-            }
             pass ??= new Pass();
             pass.material = material;
             pass.drops = LensSplash.Ready(camera.aspect, out pass.dropCount);
-            pass.ConfigureInput(blur > 0.01f ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.None);
+            pass.ConfigureInput(blur > 0.01f ? ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Motion : ScriptableRenderPassInput.None);
             camera.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
+
+#if UNITY_EDITOR
+        /// <summary>The blur alone on a camera in the editor (<see cref="MapStill"/>), this much of a frame's movement.</summary>
+        internal static void PreviewBlur(Camera camera, float amount)
+        {
+            if (!Material()) return;
+            material.SetVectorArray(WavesId, packed);
+            material.SetVector(BlurId, new Vector4(amount, LongestSmear, 0f, 0f));
+            pass ??= new Pass();
+            pass.material = material;
+            pass.drops = null;
+            pass.ConfigureInput(ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Motion);
+            camera.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
+        }
+#endif
 
         sealed class Pass : ScriptableRenderPass
         {
@@ -258,7 +248,10 @@ namespace CarParty.Fx
                 description.depthBufferBits = 0;
                 var target = renderGraph.CreateTexture(description);
                 using (var builder = renderGraph.AddBlitPass(new RenderGraphUtils.BlitMaterialParameters(source, target, material, 0), "ScreenFeel", true))
+                {
                     if (resources.cameraDepthTexture.IsValid()) builder.UseTexture(resources.cameraDepthTexture);
+                    if (resources.motionVectorColor.IsValid()) builder.UseTexture(resources.motionVectorColor);
+                }
                 // the drops go over the finished picture and bend the one from before: no copy of their own
                 if (drops && dropCount > 0)
                     using (var builder = renderGraph.AddRasterRenderPass<DropData>("LensSplash", out var data))

@@ -73,7 +73,7 @@ namespace CarParty.Fx
                 // blue shade, lamps carry it; the rim parts shapes from the dark
                 case SkyStyle.Night:
                     m.shade = new Color(0.43f, 0.47f, 0.6f); m.light = new Color(0.52f, 0.5f, 0.48f);
-                    m.contrast = 4f; m.saturation = 4f; m.vignette = 0.04f; m.exposure = 0.12f; // the contrast must not cost the road
+                    m.contrast = -14f; m.saturation = 0f; m.vignette = 0.04f; m.exposure = 0.75f; // the film curve must not cost the road
                     m.bloomThreshold = 0.9f; m.bloomIntensity = 0.95f; m.bloomScatter = 0.7f;
                     m.hazeDensity = 0.0007f; m.hazeSky = 0.2f; m.hazeSun = 0.15f;
                     m.rim = 0.55f; m.dust = new Color(0.7f, 0.68f, 0.66f, 0.35f); m.wind = 1.2f;
@@ -85,12 +85,14 @@ namespace CarParty.Fx
                     m.wind = 1.2f; m.lamps = 0.35f;
                     break;
                 case SkyStyle.Indoor:
+                    m.exposure = 0.12f; m.contrast = -4f;
                     m.open = false; m.wind = 0f; m.rim = 0.2f; m.lamps = 0.6f; m.glare = 0.5f; m.flame = 0.9f;
                     break;
                 case SkyStyle.Underwater:
                     m.open = false; m.wind = 0f; m.lamps = 0.6f; m.glare = 0.5f; m.flame = 0.9f;
                     break;
                 case SkyStyle.Space:
+                    m.exposure = 0.25f; m.contrast = -6f;
                     m.open = false; m.wind = 0f; m.lamps = 0.6f;
                     break;
             }

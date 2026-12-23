@@ -16,6 +16,7 @@ Shader "CarParty/Building Facade"
         _Ribs ("Ribbed sheet metal", Range(0, 1)) = 0
         _Stain ("Weathering", Range(0, 1)) = 0.25
         [NoScaleOffset] _DetailMap ("Wall detail (Art/MapPaint: R tone, G cavity, B smoothness)", 2D) = "grey" {}
+        [NoScaleOffset] [Normal] _DetailNormal ("Wall detail's normal map", 2D) = "bump" {}
         _DetailTile ("Wall detail tile (m)", Float) = 2.5
         _DetailStrength ("Wall detail strength", Range(0, 1)) = 0
         _DetailFar ("Wall detail gone by (m)", Float) = 70
@@ -61,11 +62,13 @@ Shader "CarParty/Building Facade"
             float _DetailTile, _DetailStrength, _DetailFar, _DetailBump;
         CBUFFER_END
         TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
+        TEXTURE2D(_DetailNormal);
         float _MapPaintDetailOff;
 
         #define CARPARTY_RACE_DEPTH_PASSES
         #include "RaceShared.hlsl"
         #include "WindowRooms.hlsl"
+        #include "MapDetail.hlsl"
         ENDHLSL
 
         Pass
@@ -141,17 +144,19 @@ Shader "CarParty/Building Facade"
                 float2 duv = input.uv.xy / max(_DetailTile, 0.001);
                 float2 duvx = ddx(duv), duvy = ddy(duv);
                 half3 d = half3(0.5, 1, 0.5);
-                [branch] if (strength > 0.01) d = SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, duv, duvx, duvy).rgb;
+                float2 lean = 0;
+                [branch] if (strength > 0.01)
+                {
+                    d = SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, duv, duvx, duvy).rgb;
+                    lean = MapDetailLean(SAMPLE_TEXTURE2D_GRAD(_DetailNormal, sampler_DetailMap, duv, duvx, duvy), MapDetailRelief(_DetailBump, _DetailTile) * strength);
+                }
                 half cavity = saturate(d.g * 1.5);
                 wall *= (1.0 + (d.r - 0.5) * 1.6 * strength) * lerp(1.0, cavity, strength * 0.6);
                 half wallSmooth = saturate(_Smoothness + (d.b - 0.5) * 0.6 * strength);
-                // G is a height: joints and seams bend the wall's light, from its screen-space slope, gone once a pixel covers one
-                float3 dpdx = ddx(p), dpdy = ddy(p);
-                float h = (d.g - 1.0) * strength * _DetailBump * saturate(1.0 - length(dpdx + dpdy) / 0.03);
-                float3 r1 = cross(dpdy, n), r2 = cross(n, dpdx);
-                float det = dot(dpdx, r1);
-                float3 bent = abs(det) * n - (det < 0 ? -1.0 : 1.0) * (ddx(h) * r1 + ddy(h) * r2);
-                float3 wallN = dot(bent, bent) > 1e-30 ? bent * rsqrt(dot(bent, bent)) : n;
+                // joints and seams bend the wall's light: along the wall and up it, as the UVs run in metres
+                float3 along = SafeNormalize(input.tangentWS - n * dot(input.tangentWS, n));
+                float3 upWall = float3(0, 1, 0) - n * n.y;
+                float3 wallN = normalize(n + along * lean.x + upWall * lean.y);
                 if (!windowed) return half4(RaceLit(p, input.positionCS, input.fog, wallN, wall, 0, wallSmooth, 1), 1);
 
                 // ---- the opening; across and up in metres from the window's middle
@@ -249,6 +254,8 @@ Shader "CarParty/Building Facade"
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
     FallBack Off
 }

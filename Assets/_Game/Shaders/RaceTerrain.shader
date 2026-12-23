@@ -316,6 +316,9 @@ Shader "CarParty/Race Terrain"
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             ENDHLSL
         }
+
+        // no motion pass: a drawn-instanced terrain keeps no matrices, the pass would write garbage speeds over the whole ground;
+        // standing ground gets its motion from the depth picture
     }
     FallBack Off
 }

@@ -57,6 +57,8 @@ namespace CarParty.Fx
             profile.name = "ModeGrading";
             profile.hideFlags = HideFlags.DontSave;
             volume.sharedProfile = profile;
+            // over the maps' own volumes: one curve everywhere
+            profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
             white = profile.Add<WhiteBalance>(true);
             colour = profile.Add<ColorAdjustments>(true);
             corners = profile.Add<Vignette>(true);

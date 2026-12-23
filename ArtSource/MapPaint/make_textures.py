@@ -1,6 +1,7 @@
 # stylized tiling detail maps for CarParty/Map Painted, one per kind of surface
 # R: tone (0.5 keeps the paint), G: cavity and height (1 the top face, lower in seams; the shader also bends the
 # normal by it, so seams are drawn as rounded shoulders, not thin dark lines), B: smoothness shift (0.5 none)
+# and MapPaint_<kind>_N, the same height as a normal map
 # clean on purpose (docs/ART_DIRECTION.md): bold forms and joints, no cracks, stains or grime
 # usage: python make_textures.py <out folder>
 import os
@@ -71,6 +72,26 @@ def cells(rows, cols, seed, stagger=0.5):
 def save(name, tone, cavity, smooth, out):
     rgb = np.stack([np.clip(tone, 0, 1), np.clip(cavity, 0, 1), np.clip(smooth, 0, 1)], -1)
     Image.fromarray((rgb * 255 + 0.5).astype(np.uint8), "RGB").save(os.path.join(out, f"MapPaint_{name}.png"))
+    normals(name, cavity, out)
+
+
+# a joint as deep as this share of the tile's width, as the maps' materials have it (0.015 m over 2.5 m); the shaders scale the
+# slope from here to the material's own joint depth and tile (Shaders/MapDetail.hlsl has the same number)
+DEPTH = 0.006
+
+
+def normals(name, height, out):
+    # MapPaint_<name>_N: the height's slope as a tangent normal map, from the heights before they are rounded to 8 bits.
+    # u right, v up; the image's rows go down
+    h = np.clip(height, 0, 1)
+    k = np.array([1, 2, 1]) / 4.0
+    for axis in (0, 1):
+        h = sum(w * np.roll(h, o, axis) for w, o in zip(k, (-1, 0, 1)))
+    du = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * N / 2 * DEPTH
+    dv = -(np.roll(h, -1, 0) - np.roll(h, 1, 0)) * N / 2 * DEPTH
+    n = np.stack([-du, -dv, np.ones_like(du)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    Image.fromarray(((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8), "RGB").save(os.path.join(out, f"MapPaint_{name}_N.png"))
 
 
 def paint(out):

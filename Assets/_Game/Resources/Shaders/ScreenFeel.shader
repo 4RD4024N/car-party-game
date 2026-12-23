@@ -1,5 +1,6 @@
 // whole-screen feel, drawn by Fx.ScreenFeel before post: speed streaks at the edges (_Speed), colours pull apart while boosting (_Boost)
-// light motion blur of the world past a moving camera (_Blur: x how much, y longest smear in screen heights); cars stay sharp
+// light motion blur from every pixel's own velocity (_Blur: x how much, y longest smear in screen heights): the world past a
+// moving camera, a car crossing it, its wheels; what goes with the camera (the car one drives) has none and stays sharp
 // crash ring bends what it passes (_Waves)
 // smoke bomb cloud (_Smoke 0..1): grey smoke rolls over the whole picture
 // oil on the glass (_Oil: x left 1 -> 0, y which splash): dark blots running down
@@ -26,12 +27,9 @@ Shader "Hidden/CarParty/Screen Feel"
             float4 _Waves[WAVES];
             float _Speed, _Boost, _Smoke, _Jam;
             float4 _Oil;
-            #define CARS 8
             #define BLUR_TAPS 7
             float4 _Blur;
-            // about the camera, not the world's origin
-            float4x4 _FromScreen, _ToLastScreen, _SharpCars[CARS];
-            int _SharpCarCount;
+            TEXTURE2D_X(_MotionVectorTexture);
 
             float Hash(float2 p)
             {
@@ -52,22 +50,10 @@ Shader "Hidden/CarParty/Screen Feel"
             half3 Picture(float2 uv) { return SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0).rgb; }
 
             // how far this point ran over the screen while the shutter was open
-            float2 Smear(float2 uv, float raw)
+            float2 Smear(float2 uv)
             {
-                float4 p = mul(_FromScreen, float4(uv * 2.0 - 1.0, raw, 1.0));
-                // the far plane's w runs out: a point a long way down the same line does
-                p.xyz /= max(abs(p.w), 1e-6) * (p.w < 0.0 ? -1.0 : 1.0);
-                float sharp = 0.0;
-                for (int i = 0; i < _SharpCarCount; i++)
-                {
-                    float3 q = abs(mul(_SharpCars[i], float4(p.xyz, 1.0)).xyz);
-                    sharp = max(sharp, 1.0 - smoothstep(1.0, 1.12, max(q.x, max(q.y, q.z))));
-                }
-                float4 before = mul(_ToLastScreen, float4(p.xyz, 1.0));
-                if (before.w <= 0.05) return 0.0;
-                float2 run = (uv - (before.xy / before.w * 0.5 + 0.5)) * (_Blur.x * (1.0 - sharp));
-                float aspect = _ScreenParams.x / _ScreenParams.y;
-                float far = length(run * float2(aspect, 1.0));
+                float2 run = SAMPLE_TEXTURE2D_X_LOD(_MotionVectorTexture, sampler_PointClamp, uv, 0).xy * _Blur.x;
+                float far = length(run * float2(_ScreenParams.x / _ScreenParams.y, 1.0));
                 return run * min(1.0, _Blur.y / max(far, 1e-5));
             }
 
@@ -125,7 +111,7 @@ Shader "Hidden/CarParty/Screen Feel"
                 if (_Blur.x > 0.01 && _Jam <= 0.001)
                 {
                     float raw = SampleSceneDepth(uv);
-                    float2 run = Smear(uv, raw);
+                    float2 run = Smear(uv);
                     if (length(run * _ScreenParams.xy) > 0.7)
                     {
                         float own = LinearEyeDepth(raw, _ZBufferParams);

@@ -100,5 +100,7 @@ Shader "CarParty/Football Terrain"
             half4 frag(Varyings input) : SV_Target { return half4(normalize(input.normalWS), 0); }
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
 }

@@ -33,6 +33,12 @@ Shader "CarParty/Map Track Palette"
         [NoScaleOffset] _MetalMap ("Metal detail", 2D) = "grey" {}
         [NoScaleOffset] _CorrugatedMap ("Corrugated detail", 2D) = "grey" {}
         [NoScaleOffset] _StoneMap ("Stone detail", 2D) = "grey" {}
+        [NoScaleOffset] [Normal] _ConcreteNormal ("Concrete detail's normal map", 2D) = "bump" {}
+        [NoScaleOffset] [Normal] _BrickNormal ("Brick detail's normal map", 2D) = "bump" {}
+        [NoScaleOffset] [Normal] _WoodNormal ("Wood detail's normal map", 2D) = "bump" {}
+        [NoScaleOffset] [Normal] _MetalNormal ("Metal detail's normal map", 2D) = "bump" {}
+        [NoScaleOffset] [Normal] _CorrugatedNormal ("Corrugated detail's normal map", 2D) = "bump" {}
+        [NoScaleOffset] [Normal] _StoneNormal ("Stone detail's normal map", 2D) = "bump" {}
     }
 
     SubShader
@@ -57,6 +63,7 @@ Shader "CarParty/Map Track Palette"
         TEXTURE2D(_MetalMap);
         TEXTURE2D(_CorrugatedMap);
         TEXTURE2D(_StoneMap);
+        TEXTURE2D(_ConcreteNormal); TEXTURE2D(_BrickNormal); TEXTURE2D(_WoodNormal); TEXTURE2D(_MetalNormal); TEXTURE2D(_CorrugatedNormal); TEXTURE2D(_StoneNormal);
         float _MapPaintDetailOff;
 
         // the race terrain's rock beds and snow are not drawn here
@@ -67,6 +74,7 @@ Shader "CarParty/Map Track Palette"
         #define CARPARTY_RACE_DEPTH_PASSES
         #include "RaceShared.hlsl"
         #include "RaceGround.hlsl"
+        #include "MapDetail.hlsl"
         ENDHLSL
 
         Pass
@@ -90,8 +98,9 @@ Shader "CarParty/Map Track Palette"
             #pragma multi_compile_fog
 
             // a painted cell's detail map by its surface (surfaces.json order plus one), from three sides in world metres
-            half3 CellDetail(float kind, float3 p, float3 pdx, float3 pdy, float3 n, out float strength)
+            half3 CellDetail(float kind, float3 p, float3 pdx, float3 pdy, float3 n, out float strength, out float3 lean)
             {
+                lean = 0;
                 // 3 brick, 4-5 concrete, 6 dirt, 9 gravel, 10 hay, 12 ice, 13 corrugated, 14-15 metal, 16 plaster, 17 plastic, 18 cliff, 20 sand, 21 stone, 23 wood
                 float tile = 2.0;
                 int map = -1;
@@ -118,18 +127,27 @@ Shader "CarParty/Map Track Palette"
                 float2 gx[3] = { dx.zy, dx.xz, dx.xy };
                 float2 gy[3] = { dy.zy, dy.xz, dy.xy };
                 half3 d = 0;
+                float relief = MapDetailRelief(0.015, tile);
+                float used = 0;
                 [unroll] for (int i = 0; i < 3; i++)
                 {
+                    // a face is mostly one side
+                    [branch] if (w[i] < 0.02) continue;
                     half3 t;
-                    if (map == 0) t = SAMPLE_TEXTURE2D_GRAD(_ConcreteMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
-                    else if (map == 1) t = SAMPLE_TEXTURE2D_GRAD(_BrickMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
-                    else if (map == 2) t = SAMPLE_TEXTURE2D_GRAD(_WoodMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
-                    else if (map == 3) t = SAMPLE_TEXTURE2D_GRAD(_MetalMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
-                    else if (map == 4) t = SAMPLE_TEXTURE2D_GRAD(_CorrugatedMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
-                    else t = SAMPLE_TEXTURE2D_GRAD(_StoneMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb;
+                    half4 bump;
+                    if (map == 0) { t = SAMPLE_TEXTURE2D_GRAD(_ConcreteMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb; bump = SAMPLE_TEXTURE2D_GRAD(_ConcreteNormal, sampler_ConcreteMap, uv[i], gx[i], gy[i]); }
+                    else if (map == 1) { t = SAMPLE_TEXTURE2D_GRAD(_BrickMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb; bump = SAMPLE_TEXTURE2D_GRAD(_BrickNormal, sampler_ConcreteMap, uv[i], gx[i], gy[i]); }
+                    else if (map == 2) { t = SAMPLE_TEXTURE2D_GRAD(_WoodMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb; bump = SAMPLE_TEXTURE2D_GRAD(_WoodNormal, sampler_ConcreteMap, uv[i], gx[i], gy[i]); }
+                    else if (map == 3) { t = SAMPLE_TEXTURE2D_GRAD(_MetalMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb; bump = SAMPLE_TEXTURE2D_GRAD(_MetalNormal, sampler_ConcreteMap, uv[i], gx[i], gy[i]); }
+                    else if (map == 4) { t = SAMPLE_TEXTURE2D_GRAD(_CorrugatedMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb; bump = SAMPLE_TEXTURE2D_GRAD(_CorrugatedNormal, sampler_ConcreteMap, uv[i], gx[i], gy[i]); }
+                    else { t = SAMPLE_TEXTURE2D_GRAD(_StoneMap, sampler_ConcreteMap, uv[i], gx[i], gy[i]).rgb; bump = SAMPLE_TEXTURE2D_GRAD(_StoneNormal, sampler_ConcreteMap, uv[i], gx[i], gy[i]); }
+                    float2 l = MapDetailLean(bump, relief) * w[i];
+                    lean += i == 0 ? float3(0, l.y, l.x) : i == 1 ? float3(l.x, 0, l.y) : float3(l, 0);
                     d += t * w[i];
+                    used += w[i];
                 }
-                return d;
+                lean /= max(used, 1e-4);
+                return d / max(used, 1e-4);
             }
 
             half4 Frag(RaceVaryings input) : SV_Target
@@ -187,10 +205,13 @@ Shader "CarParty/Map Track Palette"
                 else if (_CellDetail > 0.01 && _MapPaintDetailOff < 0.5)
                 {
                     float kindStrength;
-                    half3 d = CellDetail(id.r, p, pdx, pdy, n, kindStrength);
+                    float3 lean;
+                    half3 d = CellDetail(id.r, p, pdx, pdy, n, kindStrength, lean);
                     float s = kindStrength * _CellDetail * RaceNear(p, 70.0) * lerp(1.0, 0.45, up);
                     albedo *= (1.0 + (d.r - 0.5) * 1.6 * s) * lerp(1.0, saturate(d.g * 1.5), s * 0.6);
                     smoothness = saturate(smoothness + (d.b - 0.5) * 0.6 * s);
+                    lean *= s;
+                    n = normalize(n + lean - n * dot(lean, n));
                 }
 
                 half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, 0, (half)smoothness, 1);
@@ -245,6 +266,8 @@ Shader "CarParty/Map Track Palette"
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
     FallBack Off
 }

@@ -51,6 +51,7 @@ namespace CarParty.EditorTools
                 importer.maxTextureSize = 1024;
                 importer.textureCompression = TextureImporterCompression.Compressed;
                 importer.alphaSource = TextureImporterAlphaSource.None;
+                if (assetPath.EndsWith("_N.png")) importer.textureType = TextureImporterType.NormalMap;
             }
 
             static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
@@ -74,6 +75,47 @@ namespace CarParty.EditorTools
             ShaderAudit.Run();
         }
 
+        /// <summary>Command line: every material's normal map alone.</summary>
+        public static void BatchNormals()
+        {
+            int given = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets/_Game" }))
+            {
+                var material = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (material && Normals(material) | Still(material)) given++;
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[CarParty] {given} materials given normal maps or their motion pass switched off.");
+        }
+
+        // a detail map's normal map goes wherever the detail map is
+        static bool Normals(Material material)
+        {
+            bool changed = false;
+            foreach (string kind in new[] { "Detail", "Concrete", "Brick", "Wood", "Metal", "Corrugated", "Stone" })
+            {
+                string map = $"_{kind}Map", normal = $"_{kind}Normal";
+                if (!material.HasProperty(map) || !material.HasProperty(normal)) continue;
+                var detail = material.GetTexture(map);
+                var wanted = detail && detail.name.StartsWith("MapPaint_") ? Resources.Load<Texture2D>($"MapPaint/{detail.name}_N") : null;
+                if (material.GetTexture(normal) == wanted) continue;
+                material.SetTexture(normal, wanted);
+                changed = true;
+            }
+            if (changed) EditorUtility.SetDirty(material);
+            return changed;
+        }
+
+        // Unity draws a switched off motion pass only while the object moves; left on, a whole standing map is drawn again every frame
+        static bool Still(Material material)
+        {
+            if (!material.shader || !material.shader.name.StartsWith("CarParty/")) return false;
+            if (material.FindPass("MotionVectors") < 0 || !material.GetShaderPassEnabled("MotionVectors")) return false;
+            material.SetShaderPassEnabled("MotionVectors", false);
+            EditorUtility.SetDirty(material);
+            return true;
+        }
+
         static void Tick()
         {
             if (!all && due.Count == 0) return;
@@ -92,7 +134,7 @@ namespace CarParty.EditorTools
                     paths.Add(AssetDatabase.GUIDToAssetPath(guid));
             }
 
-            int painted = 0, palettes = 0;
+            int painted = 0, palettes = 0, bumped = 0;
             foreach (string path in paths)
             {
                 // a model's own materials can't be saved
@@ -101,10 +143,11 @@ namespace CarParty.EditorTools
                 if (!material) continue;
                 if (Convert(material, path, shader) || Restyle(material) || Foliage(material, path)) painted++;
                 else if (Palette(material)) palettes++;
+                if (Normals(material) | Still(material)) bumped++;
             }
-            if (painted + palettes == 0) return;
+            if (painted + palettes + bumped == 0) return;
             AssetDatabase.SaveAssets();
-            Debug.Log($"[CarParty] Map Painted: {painted} flat materials given detail maps, {palettes} palettes.");
+            Debug.Log($"[CarParty] Map Painted: {painted} flat materials given detail maps, {palettes} palettes, {bumped} normal maps and motion passes.");
         }
 
         static bool Convert(Material material, string path, Shader painted)

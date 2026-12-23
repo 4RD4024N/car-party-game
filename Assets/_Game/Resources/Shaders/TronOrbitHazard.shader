@@ -102,5 +102,7 @@ Shader "CarParty/Tron Orbit Hazard"
             }
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
 }

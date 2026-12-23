@@ -159,6 +159,23 @@ Yeni haritada gökyüzü oyunun kendi gökyüzüdür (`DriftAtmosphere` + `SkySt
 (`SkyLook.cloudEdge`). Haritanın adı temasını söyler (`MapSky.Themed`): çöl açık ve ufku sıcak, kar soluk ve yumuşak, deniz kenarı
 iri bulutlu. Kendi güneşini çizen haritalar eski yumuşak bulutta kalır.
 
+### Çizim hattı (sahibinin isteği, 2026-12-23)
+Bütün haritalarda ortaktır, haritaya ayrıca kurulmaz:
+- **Ortam ışığı gökyüzünden gelir** (`Fx.SkyAmbient`): oyunun kendi HDR gökyüzünden hesaplanır, parlaklığı haritanın üç ortam rengine
+  eşitlenir. Harita yine yalnız `RenderSettings.ambient*` renklerini söyler. Fotoğraf HDRI kullanılmaz.
+- **Ton eşleme ACES'tir.** Orta tonların ezilmemesi için telafisi `PartyAtmosphere` (`Base*`) ve `MapMood` içindedir; kendi renk
+  profilini kuran harita da ACES kullanır (örnek: `ParkSki_Grade`), yoksa rengi ötekilerden ayrılır.
+- **Normal haritası:** her `MapPaint_<Tür>` detay haritasının `_N` eşi vardır, `make_textures.py` ikisini birlikte üretir,
+  `MapPaintUpkeep` malzemeye takar.
+- **Temas gölgesi ve yansıma** (`Fx.ContactShadows`, `Fx.ScreenReflections`): ayarlardaki Gölgeler ve Yansımalar'a bağlıdır. Yansıma yalnız
+  smoothness 0,5 üstünde çıkar; ıslak, buzlu ya da camsı yeni shader `DepthNormals` alfasına smoothness yazar (örnek: `ParkFerryWet`).
+- **Yeni opak shader hareket geçişi taşır**, yoksa TAA altında iz bırakır:
+  `UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"`. Malzemede bu geçiş kapalı işaretli durur
+  (`MapPaintUpkeep` yapar): Unity onu yalnız nesne hareket ederken çizer, açık kalırsa duran harita da her kare yeniden çizilir.
+  **Terrain shader'ı bu geçişi taşımaz** (`RaceTerrain`): çizilen örneklerin matrisi yoktur, geçiş bütün zemine rastgele hız yazar.
+- Önce/sonra karesi ve maliyet: `RenderShots.Capture`; hareket, TAA ve blur: `RenderShots.Motion`. Harekette kareyi editörün kendi
+  döngüsü çizmelidir; `camera.Render()` ile alınan hareketli kare yanlış hız verir.
+
 ### Renk ve anlam
 - Oyuncuya yer gösteren **harita lambalarında** (park yeri, hedef, geçiş) yeşil "buraya git", kırmızı "dolu ya da tehlike" demektir.
   Boş park yerinin lambası kırmızı yanmaz, oyuncu orayı dolu sanır.

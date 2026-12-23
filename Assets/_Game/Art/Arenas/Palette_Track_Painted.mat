@@ -18,7 +18,8 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses: []
+  disabledShaderPasses:
+  - MOTIONVECTORS
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -31,20 +32,40 @@ Material:
         m_Texture: {fileID: 2800000, guid: c33eb35e53a9a6e49b5d64e8f1be37c2, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _BrickNormal:
+        m_Texture: {fileID: 2800000, guid: 4d3fd993127737f409b3814770b0d26f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _ConcreteMap:
         m_Texture: {fileID: 2800000, guid: 691f641728120114c955995e975eec68, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ConcreteNormal:
+        m_Texture: {fileID: 2800000, guid: 8bb0082dd5e911d4b8fbcdfde48d03ca, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _CorrugatedMap:
         m_Texture: {fileID: 2800000, guid: ce75aec20c849d647862a80d011740d9, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _CorrugatedNormal:
+        m_Texture: {fileID: 2800000, guid: 0560f93a3a159c14f80fb46f27a3d201, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MetalMap:
         m_Texture: {fileID: 2800000, guid: a8c75486c449a614494d990b8726972d, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _MetalNormal:
+        m_Texture: {fileID: 2800000, guid: 4ec3cc4e11668b548a78af8a0d085e9a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _StoneMap:
         m_Texture: {fileID: 2800000, guid: 6b3f2ef9a706a324b92cd5f58e0b3614, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _StoneNormal:
+        m_Texture: {fileID: 2800000, guid: 7016536580f417049b41bd175bf44850, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SurfaceIds:
@@ -53,6 +74,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     - _WoodMap:
         m_Texture: {fileID: 2800000, guid: 089a85885cee03f4785efdd78482f748, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WoodNormal:
+        m_Texture: {fileID: 2800000, guid: fbfc276696d4f40488258e1dcbc8fb66, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []

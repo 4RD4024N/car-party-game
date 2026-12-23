@@ -66,7 +66,7 @@ namespace CarParty.Core
 
         // MSAA's sample count, or a post pass: -1 SMAA, -2 temporal (STP when the render scale is under 100%);
         // the post passes come last so indices saved before them still mean the same
-        public static readonly Setting AntiAliasing = new("gfx.msaa", "msaa", 4,
+        public static readonly Setting AntiAliasing = new("gfx.msaa", "msaa", 5,
             new Option("gfx.off", 1), new Option("MSAA 2x", 2), new Option("MSAA 4x", 4), new Option("MSAA 8x", 8),
             new Option("SMAA", -1), new Option("TAA", -2));
 
@@ -97,6 +97,13 @@ namespace CarParty.Core
         public static readonly Setting Ambient = new("gfx.ssao", "ssao", 1,
             new Option("gfx.off", 0), new Option("gfx.medium", 1), new Option("gfx.high", 2));
 
+        /// <summary>Paint, glass, wet ground and ice mirror the picture itself (Fx.ScreenReflections); off: the map's probe alone.</summary>
+        public static readonly Setting Reflections = new("gfx.reflections", "reflections", 1,
+            new Option("gfx.off", 0), new Option("gfx.medium", 1), new Option("gfx.high", 2));
+
+        /// <summary>The sun's shadow resolved once for the screen, with contact shadows over it (Fx.ContactShadows).</summary>
+        public static bool ScreenShadows => Shadows.Index >= 2;
+
         /// <summary>Share of the map grass's tufts drawn (see Fx.MapGrass).</summary>
         public static readonly Setting Grass = new("gfx.grass", "grass", 2,
             new Option("gfx.off", 0f), new Option("gfx.low", 0.5f), new Option("gfx.high", 1f));
@@ -109,19 +116,19 @@ namespace CarParty.Core
         public static readonly Setting Textures = new("gfx.textures", "textures", 0,
             new Option("gfx.full", 0f), new Option("gfx.half", 1f), new Option("gfx.quarter", 2f));
 
-        public static readonly Setting[] All = { FrameCap, VSync, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, MotionBlur, Ambient, Grass };
+        public static readonly Setting[] All = { FrameCap, VSync, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, MotionBlur, Ambient, Reflections, Grass };
 
         public static readonly string[] PresetNames = { "gfx.low", "gfx.medium", "gfx.high", "gfx.ultra" };
 
-        static readonly Setting[] PresetSettings = { RenderScale, AntiAliasing, Shadows, Detail, Effects, Ambient, Grass, Textures };
+        static readonly Setting[] PresetSettings = { RenderScale, AntiAliasing, Shadows, Detail, Effects, Ambient, Grass, Textures, Reflections };
 
         // option indices, in PresetSettings' order; the defaults are "high"
         static readonly int[][] Presets =
         {
-            new[] { 2, 0, 1, 0, 0, 0, 0, 1 },
-            new[] { 4, 4, 2, 1, 1, 0, 1, 0 },
-            new[] { 4, 4, 3, 2, 1, 1, 2, 0 },
-            new[] { 4, 5, 4, 3, 1, 2, 2, 0 },
+            new[] { 2, 0, 1, 0, 0, 0, 0, 1, 0 },
+            new[] { 4, 4, 2, 1, 1, 0, 1, 0, 0 },
+            new[] { 4, 5, 3, 2, 1, 1, 2, 0, 1 },
+            new[] { 4, 5, 4, 3, 1, 2, 2, 0, 2 },
         };
 
         /// <summary>The preset the settings match now, or -1 when they were set one by one.</summary>
@@ -206,6 +213,8 @@ namespace CarParty.Core
                 feature.SetActive(occlusion);
                 if (occlusion) SetHalfResolution(feature, Ambient.Value < 1.5f);
             }
+            foreach (var feature in Switched(pipeline))
+                feature.SetActive(feature.GetType().Name == ShadowFeature ? ScreenShadows : Reflections.Value > 0f);
         }
 
         // URP keeps the SSAO settings internal: reach its Downsample flag by name
@@ -238,6 +247,21 @@ namespace CarParty.Core
             return found;
         }
 
+        // both known by name: URP keeps the one internal, the other is there only with its define
+        const string ShadowFeature = "ScreenSpaceShadows", ReflectionFeature = "ScreenSpaceReflectionRendererFeature";
+
+        static System.Collections.Generic.List<ScriptableRendererFeature> Switched(UniversalRenderPipelineAsset pipeline)
+        {
+            var found = new System.Collections.Generic.List<ScriptableRendererFeature>();
+            foreach (var data in pipeline.rendererDataList)
+            {
+                if (!data) continue;
+                foreach (var feature in data.rendererFeatures)
+                    if (feature && feature.GetType().Name is (ShadowFeature or ReflectionFeature)) found.Add(feature);
+            }
+            return found;
+        }
+
 #if UNITY_EDITOR
         // the project's own values, put back when play stops
         static bool remembering;
@@ -264,6 +288,7 @@ namespace CarParty.Core
                 originalUpscaling = pipeline.upscalingFilter;
                 originalShadows = pipeline.shadowDistance;
                 foreach (var feature in AmbientOcclusion(pipeline)) originalFeatures.Add((feature, feature.isActive, HalfResolution(feature)));
+                foreach (var feature in Switched(pipeline)) originalFeatures.Add((feature, feature.isActive, null));
             }
             Application.quitting -= Restore;
             Application.quitting += Restore;

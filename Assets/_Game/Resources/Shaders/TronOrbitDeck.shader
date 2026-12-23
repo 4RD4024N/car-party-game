@@ -36,6 +36,7 @@ Shader "CarParty/Tron Orbit Deck"
             float4 _Sweep, _Centre;
             float _Tone, _Metallic, _Smoothness, _Brush, _Panel, _SeamWidth, _SeamGlow, _Scan, _ScanPitch, _DeckIn, _Ceiling;
         CBUFFER_END
+        #define MAP_SMOOTHNESS _Smoothness
         ENDHLSL
 
         Pass
@@ -53,6 +54,7 @@ Shader "CarParty/Tron Orbit Deck"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_REFLECTION
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
@@ -169,6 +171,7 @@ Shader "CarParty/Tron Orbit Deck"
             #pragma vertex MapDepthVert
             #pragma fragment MapNormalsFrag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile_fragment _ _WRITE_SMOOTHNESS
             #define CARPARTY_MAP_DEPTH_PASSES
             #include "Assets/_Game/Shaders/MapShared.hlsl"
             ENDHLSL
@@ -203,5 +206,7 @@ Shader "CarParty/Tron Orbit Deck"
             #include "Assets/_Game/Shaders/MapShared.hlsl"
             ENDHLSL
         }
+
+        UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"
     }
 }
