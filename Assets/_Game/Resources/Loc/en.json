@@ -113,6 +113,8 @@
   "map.mine.1": "Pixel Field",
   "map.mine.2": "Savanna",
   "map.mine.3": "Salt Lake",
+  "map.Map_Mine_Gen_Mountain": "Mountain Front",
+  "map.Map_Mine_Gen_Desert": "Desert Front",
   "map.redlight.0": "Playground",
   "map.redlight.1": "Tulip Gardens",
   "map.redlight.2": "Building Site",
