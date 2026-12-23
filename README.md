@@ -256,18 +256,6 @@ Gövde yatışı: süspansiyonun yatışına ek olarak gövde virajda dışa yat
   `CarParty.exe -batchmode -nographics -nosteam -smoketest host` ve aynısı `client` ile (`-smokemode football` ile futbol).
   Sürüş tepkisi, ışınlama, çarpışma, top vuruşu ve araba seçimi iki tarafta kontrol edilir; sonuç `[Smoke] PASS/FAIL` log satırları.
 
-## Trailer
-İki trailer (`Recordings/Trailer/trailer1_parti.mp4`, `trailer2_sinematik.mp4`, git'e girmez) üç adımda üretilir; ffmpeg ve
-Python (numpy, scipy, Pillow) gerekir:
-1. **Çekim:** `Tools/trailer/capture.sh [segment,...]` editörü batch modda açar ve `TrailerCapture` testini çalıştırır
-   (explicit: Run All'da koşmaz). 8 bot (yerel oyuncu da bota çevrilir) modları sırayla oynar, kendi kamera rig'i
-   (takip, önden, orbit, vinç, fly-by, teker, tepeden, yavaş çekim) her planı `Recordings/Trailer/raw` içine ayrı bir klip
-   olarak yazar (`shots.jsonl`). `TRAILER_OUT` ile başka klasöre (ör. `raw2`) yeniden çekilir.
-2. **Müzik:** `python Tools/trailer/music.py Recordings/Trailer/music` iki parçayı sıfırdan sentezler (sample yok).
-3. **Kurgu:** `python Tools/trailer/edit.py party|cinematic [--preview]`; kesmeler, yazılar ve efektler
-   `Tools/trailer/timelines.py` içinde müziğin vuruş ızgarasına göre durur (`raw2:` öneki yeniden çekilen klip).
-   `Tools/trailer/sheet.sh` kliplerden kontak sayfası çıkarır.
-
 ## Mimari
 ```
 Assets/_Game/

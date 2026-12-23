@@ -53,7 +53,7 @@ namespace CarParty.Tests
             LogAssert.ignoreFailingMessages = true;
             yield return SceneManager.LoadSceneAsync("Playground");
             yield return null;
-            typeof(TrailerCapture).GetMethod("ShowTheGamesLook", Statics)?.Invoke(null, null);
+            typeof(StudioPlaytest).Assembly.GetType("CarParty.Tests.TrailerCapture")?.GetMethod("ShowTheGamesLook", Statics)?.Invoke(null, null);
 
             SessionManager.Instance.StartSolo(5);
             yield return Wait(() => NetworkPlayer.All.Count == 6 && GameManager.Instance && GameManager.Instance.IsSpawned, 30f);
