@@ -21,3 +21,14 @@ Kabuk verilmiş nokta ağıdır (`rally_hatch_shell.py` gibi): her ana sütunda 
 ## Bilerek farklı
 - Yazı, marka, sponsor şeridi yoktur. Dört teker aynı genişliktedir. Açılır farlar kapalıdır ve hareket etmez.
 - Motor kapağı yalnız ortadaki parçadır; gerçekte bütün kuyruk açılır.
+
+## Modifiye takımları (`gen_rally_wedge_parts.py`, 20 parça)
+- **Toprak:** `headlamps-rally`, `lip-safari`, `fenders-rally`, `spoiler-safari`, `roof-rally`. **Asfalt:** `headlamps-flush`, `lip-circuit`,
+  `skirts-circuit`, `fenders-circuit`, `bumper_rear-diffuser`, `spoiler-circuit`, `bonnet-carbon`, `exhaust-cannon`. **Sokak:** `headlamps-popup`,
+  `grille-chrome`, `bonnet-street`, `roof-none`, `spoiler-none`, `fenders-none`, `exhaust-quad`.
+- Parça çıkarabilsin diye stokta ayrı node: tavan barı `body_roof_hoop`, hava girişi `body_roof_scoop`, paçalıklar `body_fender_*`; açılır farların
+  kapakları `body_panel_headlamp_*` içinde, altlarında gövdede koyu yuva. Motor üstü panjurları `body_details`'te kalır, barla birlikte gitmez.
+- Lambayı kaldıran parça (`headlamps-flush`) `*_glass` node'larını da boş node'la kaldırır, yoksa camlar havada kalır.
+- `headlamps-popup` stok kapağı arka kenarından 31 derece çevirir; normaller de birlikte döner.
+- Koruma demiri plakanın önünden geçmez: borular z .262 ve .475'te, dikmeler x .230 ve .560'ta. Dikme uçları borunun ekseninde biter.
+- Tek borulu egzoz, motordan gelen iki borunun ucunu enine bir susturucuyla kapatır; yoksa kesik uçlar arkadan görünür.

@@ -301,8 +301,8 @@ def back_home(fi):
 
 with skin.holes(OPEN):
     POS = skin.skin_part(B, ZONES["body"], paint, flange=0.018, wall_mat="LampDark", back=body_back, skip_back=no_back, back_to=back_home)
-for z_ in ("popup_L", "popup_R"):                                 # the lids of the pop-up lamps, shut
-    skin.skin_part(B, ZONES[z_], "CarPaint", gap=.0030, wall_mat="LampDark")
+for z_ in ("popup_L", "popup_R"):                                 # the pots of the pop-up lamps; their lids belong to the lamps
+    skin.recess(B, ZONES[z_], .060, "LampDark", "LampDark", push=Vector((0, 0, -1)))
 fit.absorb(B, _bc.coarse(.5))
 fit.absorb(INF, _bf)
 fit.absorb(INR, _br)
@@ -537,22 +537,22 @@ INR.build("body_inner_rear", body)
 
 
 # ---- panels ---------------------------------------------------------------------------------------------------------------
-def louvres(P, at, n, u0, u1, high, fill=.66):
+def louvres(P, at, n, u0, u1, high, fill=.66, mat="CarPaint"):
     """n louvres pressed up out of the panel: at(f, u) -> (point, normal), f from the open edge of the first to the far end."""
     for k in range(n):
         f0, f1 = (k + .10) / n, (k + .10 + fill) / n
         a, b, c, d = at(f0, u0), at(f0, u1), at(f1, u1), at(f1, u0)
         tp = [a[0] + a[1] * high, b[0] + b[1] * high, c[0] + c[1] * .0006, d[0] + d[1] * .0006]
         lo = [a[0] + a[1] * .0006, b[0] + b[1] * .0006]
-        look_face(P, tp, "CarPaint", a[1], True)
+        look_face(P, tp, mat, a[1], True)
         look_face(P, [lo[0], lo[1], lo[1].lerp(tp[1], .68), lo[0].lerp(tp[0], .68)], "LampDark", a[0] - d[0])
-        look_face(P, [lo[0].lerp(tp[0], .68), lo[1].lerp(tp[1], .68), tp[1], tp[0]], "CarPaint", a[0] - d[0])
+        look_face(P, [lo[0].lerp(tp[0], .68), lo[1].lerp(tp[1], .68), tp[1], tp[0]], mat, a[0] - d[0])
         for p_, q_, e_ in ((lo[0], tp[0], d), (lo[1], tp[1], c)):
             way = (a[0] - b[0]) if e_ is d else (b[0] - a[0])
             m = (lo[1] - lo[0]).normalized() * (.004 if e_ is d else -.004)
             for f in ((p_, q_, e_[0] + e_[1] * .0006),):
                 n_ = (f[1] - f[0]).cross(f[2] - f[0])
-                P.face([P.vert(v) for v in (f if n_.dot(way) > 0 else f[::-1])], "CarPaint", None, False)
+                P.face([P.vert(v) for v in (f if n_.dot(way) > 0 else f[::-1])], mat, None, False)
 
 
 P = skin.panel(ZONES["bonnet"], paint, wall_mat="LampDark")
@@ -610,38 +610,55 @@ tray(g, G[0], -2.00, AXF - RA)
 P.geo(g)
 P.build("body_panel_bumper_front", body)
 
-# four round lamps in a low pod on the nose: the two on a side come off together
-P, L_ = Part(), Part()
-RL, XS, ZL = .0900, (.114, .318), .665
-yf = lambda x: -1.722 + .10 * (x / .4) ** 2
-for x in XS:
-    at = Vector((x, yf(x), ZL))
-    g = Geo()
+# four round lamps in a low pod on the nose, and the pop-up lamps' lids, shut: a side comes off together
+def lid():
+    """The left pop-up lamp's lid as it lies in the wing."""
+    Q = Part()
+    skin.skin_part(Q, ZONES["popup_L"], "CarPaint", gap=.0030, wall_mat="LampDark", back="PanelCavity")
+    return Q
+
+
+def lamp_round(P, L_, lit, at, r, shell="Trim", ring="Chrome"):
+    """A round lamp looking ahead: shell, bright ring, bowl, crowned glass (L_), the lit skin over it (lit)."""
+    k = r / .0925
     prof = [(-.105, .030), (-.085, .062), (-.045, .086), (-.004, .0915), (.006, .0925), (.010, .0895), (.0085, .0835), (.000, .0820)]
-    g.lathe(prof, ["Trim", "Trim", "Trim", "Chrome", "Chrome", "Chrome", "ChromeDark"], at, (0, -1, 0), 24)
+    g = Geo()
+    g.lathe([(a * k, q * k) for a, q in prof], [shell] * 3 + [ring] * 3 + ["ChromeDark" if ring == "Chrome" else ring], at, (0, -1, 0), 24)
     P.geo(g)
-    round_face(P, "Trim", at, (0, -1, 0), .0830, lambda f: -.002 + .004 * (1 - f * f), "lamp")
-    round_face(L_, "GlassLamp", at, (0, -1, 0), .0830, lambda f: .0015 + .011 * (1 - f * f))
-    round_face(RIGP["Headlight"], "LampShell", at, (0, -1, 0), .0825, lambda f: .0045 + .011 * (1 - f * f))
-g = Geo()                                                        # the pod: a wedge that falls back to the bonnet
-rows = []
-xs = [.004, .058, .114, .170, .216, .262, .318, .372, .412]
-skin_z = lambda x, y: on_hood(x, y)[0].z
-for f in (0, .35, .70, 1):
-    r_ = []
-    for i, x in enumerate(xs):
-        y = lerp(yf(x) + .030, y_b0 - .022 + .03 * (x / .41) ** 2, f)
-        top_ = lerp(ZL + .024, skin_z(x, y) + .0015, sm(f) * .55 + f * .45)
-        r_.append(Vector((x, y, top_)))
-    rows.append(r_)
-g.grid(rows, "CarPaint", (0, .2, 1))
-foot_ = [Vector((p.x, p.y - .006, skin_z(p.x, p.y) - .002)) for p in rows[0]]
-g.grid([rows[0], foot_], "CarPaint", (0, -1, 0), smooth=False)
-for e, w_ in ((-1, 1), (0, -1)):
-    top_ = [r[e] for r in rows]
-    g.grid([top_, [Vector((p.x + (.010 if w_ > 0 else 0), p.y, skin_z(p.x, p.y) - .002)) for p in top_]], "CarPaint", (w_, 0, .1), smooth=False)
-g.shade(40)
-P.geo(g)
+    round_face(P, "Trim", at, (0, -1, 0), .0830 * k, lambda f: -.002 + .004 * (1 - f * f), "lamp")
+    round_face(L_, "GlassLamp", at, (0, -1, 0), .0830 * k, lambda f: .0015 + .011 * (1 - f * f))
+    round_face(lit, "LampShell", at, (0, -1, 0), .0825 * k, lambda f: .0045 + .011 * (1 - f * f))
+
+
+def pod(P, L_, lit, r, xs_, zl, ring="Chrome"):
+    """Two lamps on the left and the wedge they stand in, which falls back to the bonnet."""
+    yf = lambda x: -1.722 + .10 * (x / .4) ** 2
+    for x in xs_:
+        lamp_round(P, L_, lit, Vector((x, yf(x), zl)), r, ring=ring)
+    g = Geo()
+    rows = []
+    xs = [.004, .058, .114, .170, .216, .262, .318, .372, .412]
+    skin_z = lambda x, y: on_hood(x, y)[0].z
+    for f in (0, .35, .70, 1):
+        r_ = []
+        for x in xs:
+            y = lerp(yf(x) + .030, y_b0 - .022 + .03 * (x / .41) ** 2, f)
+            r_.append(Vector((x, y, lerp(zl + .024, skin_z(x, y) + .0015, sm(f) * .55 + f * .45))))
+        rows.append(r_)
+    g.grid(rows, "CarPaint", (0, .2, 1))
+    foot_ = [Vector((p.x, p.y - .006, skin_z(p.x, p.y) - .002)) for p in rows[0]]
+    g.grid([rows[0], foot_], "CarPaint", (0, -1, 0), smooth=False)
+    for e, w_ in ((-1, 1), (0, -1)):
+        top_ = [r[e] for r in rows]
+        g.grid([top_, [Vector((p.x + (.010 if w_ > 0 else 0), p.y, skin_z(p.x, p.y) - .002)) for p in top_]], "CarPaint", (w_, 0, .1), smooth=False)
+    g.shade(40)
+    P.geo(g)
+
+
+CORNER_LIT = Part()                                              # the long lamp's clear half alone, for lamps without the pod
+fit.absorb(CORNER_LIT, RIGP["Headlight"])
+P, L_ = lid(), Part()
+pod(P, L_, RIGP["Headlight"], .0925, (.114, .318), .665)
 LAMPS = (P, L_)
 
 # lower tail: the undercut with the open middle, where the pipes come out
@@ -779,7 +796,9 @@ for s in (1, -1):                                                # the small poi
         for t_ in ((q[0], q2[0], q2[2]), (q2[0], q[1], q2[1]), (q2[2], q2[1], q[2]), (q2[0], q2[1], q2[2])):
             n_ = (t_[1] - t_[0]).cross(t_[2] - t_[0])
             P.face([P.vert(p) for p in (t_ if n_.x * s > 0 else t_[::-1])], m_, None, False)
+P.geo(g)
 # the hoop over the roof's end: up from the buttresses, straight across
+g = Geo()
 hoop = [((.535, .860, .952), (.535, .985, .930)), ((.524, .800, 1.040), (.522, .915, 1.018)), ((.508, .762, 1.098), (.505, .872, 1.092)), ((.480, .742, 1.128), (.477, .852, 1.130)),
         ((.430, .734, 1.142), (.428, .846, 1.148)), ((.220, .728, 1.150), (.220, .842, 1.158)), ((0, .726, 1.152), (0, .841, 1.161))]
 hoop = [((-a[0], a[1], a[2]), (-b[0], b[1], b[2])) for a, b in hoop] + hoop[-2::-1]
@@ -796,6 +815,9 @@ for a, b in zip(secs, secs[1:]):
         c_ = (a[j] + a[j + 1] + b[j] + b[j + 1]) / 4
         g.grid([[a[j], a[j + 1]], [b[j], b[j + 1]]], "CarPaint", c_ - mid_)
 bmesh.ops.remove_doubles(g.bm, verts=g.bm.verts[:], dist=1e-5)
+HOOP = Part().geo(g)
+HOOP.build("body_roof_hoop", body)
+g = Geo()
 roof = lambda x, y: on_hood(x, y)[0].z                            # the small air scoop at the roof's front edge
 ys, hw = [-.075, -.030, .050, .150, .215], .088
 tops = [.030, .036, .036, .022, .002]
@@ -807,7 +829,9 @@ g.grid(sec, "CarPaint", (0, 0, 1))
 g.grid([sec[0], [Vector((p.x * .5, p.y + .002, roof(p.x * .5, p.y) + .004)) for p in sec[0]]], "LampDark", (0, -1, 0))
 g.poly([Vector((p.x * .92, p.y + .001, lerp(roof(p.x, p.y), p.z, .90))) for p in sec[0]], "LampDark", (0, -1, 0))
 g.shade(42)
-for s in (1, -1):                                                # the side indicators; flaps behind the wheels
+Part().geo(g).build("body_roof_scoop", body)
+g = Geo()
+for s in (1, -1):                                                # the side indicators
     p, n = on_side(-1.415, .545)
     m = Geo()
     m.lathe([(.0, .0245), (.005, .0235), (.007, .019)], "Trim", (0, 0, 0), (0, 0, 1), 16)
@@ -822,11 +846,14 @@ for s in (1, -1):                                                # the side indi
         bmesh.ops.reverse_faces(m.bm, faces=m.bm.faces[:])
     g.stamp(m)
     m.bm.free()
-    for y, x0, x1, zt, zb, le in ((AXF + RA + .012, .600, .800, .190, .085, .020), (1.612, .640, .862, .330, .100, .045)):
-        lo, hi = sorted((s * x0, s * x1))
-        g.prism([(y, zt), (y + .006, zt), (y + .006 + le, zb), (y + le, zb)], "Trim", (lo, 0, 0), (0, 1, 0), (0, 0, 1), hi - lo)
 P.geo(g)
 P.build("body_details", body)
+for nm, y, x0, x1, zt, zb, le in (("front", AXF + RA + .012, .600, .800, .190, .085, .020), ("rear", 1.612, .640, .862, .330, .100, .045)):      # flaps behind the wheels
+    g = Geo()
+    g.prism([(y, zt), (y + .006, zt), (y + .006 + le, zb), (y + le, zb)], "Trim", (x0, 0, 0), (0, 1, 0), (0, 0, 1), x1 - x0)
+    P = Part().geo(g)
+    P.build("body_fender_%s_L" % nm, body)
+    fit.mirror(Part, P).build("body_fender_%s_R" % nm, body)
 p, n = on_side(-1.415, .545)
 m = Geo()
 m.dome((0, 0, .0085), (0, 0, 1), .0195, .006, "LampShell", 16, 2)

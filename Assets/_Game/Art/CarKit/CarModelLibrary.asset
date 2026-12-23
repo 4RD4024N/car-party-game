@@ -2377,7 +2377,87 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: lip-circuit
+      slot: 1
+      model: {fileID: 919132149155446097, guid: 82e6fb16eebe98449839e6315e1124a0, type: 3}
+      without: 
+    - id: lip-safari
+      slot: 1
+      model: {fileID: 919132149155446097, guid: 3c465e98c5e3c5243ab7b325990ddfbf, type: 3}
+      without: 
+    - id: bonnet-carbon
+      slot: 2
+      model: {fileID: 919132149155446097, guid: bdb94de12cb85ed4c98e13d083af37d3, type: 3}
+      without: 
+    - id: bonnet-street
+      slot: 2
+      model: {fileID: 919132149155446097, guid: 2b1c241db651d5c48a9e4b087d76de29, type: 3}
+      without: 
+    - id: grille-chrome
+      slot: 3
+      model: {fileID: 919132149155446097, guid: e5647d18964735f45b00dd73287a9041, type: 3}
+      without: 
+    - id: headlamps-flush
+      slot: 4
+      model: {fileID: 919132149155446097, guid: 1827dcfe04b395d489e9a02de87860c9, type: 3}
+      without: 
+    - id: headlamps-popup
+      slot: 4
+      model: {fileID: 919132149155446097, guid: 4c3a7ec48226c874eb9d1ab3958d28db, type: 3}
+      without: 
+    - id: headlamps-rally
+      slot: 4
+      model: {fileID: 919132149155446097, guid: 7a25263ced6a1554c8a75039565d1fcf, type: 3}
+      without: 
+    - id: skirts-circuit
+      slot: 5
+      model: {fileID: 919132149155446097, guid: 31c3eb74b116ebd40ae4fe4232b40986, type: 3}
+      without: 
+    - id: fenders-circuit
+      slot: 6
+      model: {fileID: 919132149155446097, guid: 42e8be79ccd86f6478482cbc49844991, type: 3}
+      without: 
+    - id: fenders-none
+      slot: 6
+      model: {fileID: 919132149155446097, guid: 982054d0fa353c845b26708648072766, type: 3}
+      without: 
+    - id: fenders-rally
+      slot: 6
+      model: {fileID: 919132149155446097, guid: d7726c2f1ec209f4286e28e3d07d2800, type: 3}
+      without: 
+    - id: spoiler-circuit
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 68dfb4c50af04574795da91c714eb344, type: 3}
+      without: 
+    - id: spoiler-none
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 0184ca14403da6f49a6fb723ae57a02a, type: 3}
+      without: 
+    - id: spoiler-safari
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 8286c7908192f5042ba33f113d1d6aa2, type: 3}
+      without: 
+    - id: bumper_rear-diffuser
+      slot: 9
+      model: {fileID: 919132149155446097, guid: aca358cabe5af974182ffc69a1b10ac0, type: 3}
+      without: 
+    - id: exhaust-cannon
+      slot: 11
+      model: {fileID: 919132149155446097, guid: 0941e2cbe00442845ac6d023d67a32a2, type: 3}
+      without: 
+    - id: exhaust-quad
+      slot: 11
+      model: {fileID: 919132149155446097, guid: 38f8b7430131b7948947acd76aaf1f32, type: 3}
+      without: 
+    - id: roof-none
+      slot: 12
+      model: {fileID: 919132149155446097, guid: e3f84d4c3c515f14a8c38c07d7573a43, type: 3}
+      without: 
+    - id: roof-rally
+      slot: 12
+      model: {fileID: 919132149155446097, guid: b56cfeaefb617f84998d1b40c047649d, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.06500006}
     hullSize: {x: 1.6300004, y: 0.7, z: 3.6260002}
