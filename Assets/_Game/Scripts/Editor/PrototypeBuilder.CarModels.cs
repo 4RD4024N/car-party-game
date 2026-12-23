@@ -47,6 +47,7 @@ namespace CarParty.EditorTools
             ("coupe-g22", "Kunduz"),
             ("muscle-s197", "Doru"),
             ("rally-hatch", "Lodos"),
+            ("rally-wedge", "Samyeli"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -415,6 +416,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.V8, idlePitch = 0.6f, maxPitch = 2.0f, engineVolume = 1.15f,
                 engineRecording = "dodge-charger-1969",
                 wheelspin = 2.7f, turnHelp = 0.85f, turnRate = 1.0f, steerQuickness = 0.98f, throttleSlide = 2.1f, throttleSoftness = 0.18f, rearTyres = 1.08f,
+            },
+            "rally-wedge" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Ortadan motorlu, arkadan itişli, kısacık ralli kaması; altı silindiri devir ister. Yerinde döner gibi girer viraja, affetmez.",
+                launchPull = 0.84f, driveGrip = 1.40f, dragScale = 1.32f,
+                massScale = 0.90f, powerScale = 1.28f, gripScale = 0.99f, steerScale = 1.14f,
+                suspensionScale = 1.15f, centerOfMassOffset = -0.05f, frontDriveShare = 0f, topSpeedScale = 1.05f,
+                boostScale = 0.85f, handbrakeScale = 1.25f, downforceScale = 1.2f, gearCount = 5, shiftTime = 0.32f,
+                antiRollScale = 1.3f, bodyRollPerG = 1.7f, bodyPitchPerG = 1.1f,
+                engineSound = EngineSound.Sport, idlePitch = 0.85f, maxPitch = 2.6f, engineVolume = 1.1f,
+                engineRecording = "sport",
+                wheelspin = 1.9f, turnHelp = 0.85f, turnRate = 1.1f, steerQuickness = 1.2f, throttleSlide = 1.5f, throttleSoftness = 0.16f, rearTyres = 1.05f,
             },
             "rally-hatch" => new CarTuning
             {

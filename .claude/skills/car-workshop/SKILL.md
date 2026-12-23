@@ -25,7 +25,8 @@ tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.
 [references/ornek-saloon-80s.md](references/ornek-saloon-80s.md), gövdesine kutu çamurluk ve hava girişi eklenmiş araba için
 [references/ornek-s1-quattro.md](references/ornek-s1-quattro.md), kısa burunlu küçük beş kapılı için
 [references/ornek-yaris.md](references/ornek-yaris.md), geniş altıgen ızgaralı, baştan başa stoplu modern kupe ve resimden tasarım için
-[references/ornek-g22.md](references/ornek-g22.md), burunsuz minibüs, fotoğraftan ölçü çıkarma ve van arkasını pikaba çeviren parça için
+[references/ornek-g22.md](references/ornek-g22.md), keskin çizgili, ortadan motorlu kama için
+[references/ornek-rally-wedge.md](references/ornek-rally-wedge.md), burunsuz minibüs, fotoğraftan ölçü çıkarma ve van arkasını pikaba çeviren parça için
 [references/ornek-l300.md](references/ornek-l300.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 

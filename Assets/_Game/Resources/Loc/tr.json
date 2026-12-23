@@ -1766,6 +1766,8 @@
   "car.doru.summary": "Uzun burunlu, V8'li, arkadan itişli Amerikan kupesi. Düz yolda basar gider, virajda gaza erken basanı savurur.",
   "car.lodos": "Lodos",
   "car.lodos.summary": "Dört çeker küçük ralli canavarı. Küçük turbosu hemen dolar; dar virajda çevik, gevşek zeminde evindedir.",
+  "car.samyeli": "Samyeli",
+  "car.samyeli.summary": "Ortadan motorlu, arkadan itişli, kısacık ralli kaması. Viraja yerinde döner gibi girer; altı silindiri devir ister, hatayı affetmez.",
   "badge.flag": "BAYRAK",
   "badge.cut": "İZ YOK",
   "badge.derby": "%{a}",

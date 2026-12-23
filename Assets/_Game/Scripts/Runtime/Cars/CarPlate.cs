@@ -269,6 +269,7 @@ namespace CarParty.Cars
             ["coupe-g22"] = (0.152f, 0.606f, 1f, 1f),
             ["muscle-s197"] = (0.316f, 0.448f, 1f, 1f),
             ["rally-hatch"] = (0.170f, 0.505f, 0.8f, 1f),
+            ["rally-wedge"] = (0.205f, 0.380f, 0.8f, 1f),
         };
 
         // a modelled part with a place of its own for the rear plate

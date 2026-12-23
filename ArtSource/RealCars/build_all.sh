@@ -34,9 +34,10 @@ declare -A GEN=(
   [coupe-g22]=gen_coupe_g22.py
   [muscle-s197]=gen_muscle_s197.py
   [rally-hatch]=gen_rally_hatch.py
+  [rally-wedge]=gen_rally_wedge.py
 )
 NAMES=("$@")
-[ ${#NAMES[@]} -eq 0 ] && NAMES=(dodge-charger-1969 mercedes-w124 lada-niva lamborghini-countach lancia-delta-integrale mitsubishi-l300 fiat-126p-mavi sedan-sports hatchback-sports sedan suv truck van race-future race creature porsche-911 s13-coupe porsche-992 golf-mk5 rally-sedan saloon-80s s1-quattro yaris coupe-g22 muscle-s197 rally-hatch)
+[ ${#NAMES[@]} -eq 0 ] && NAMES=(dodge-charger-1969 mercedes-w124 lada-niva lamborghini-countach lancia-delta-integrale mitsubishi-l300 fiat-126p-mavi sedan-sports hatchback-sports sedan suv truck van race-future race creature porsche-911 s13-coupe porsche-992 golf-mk5 rally-sedan saloon-80s s1-quattro yaris coupe-g22 muscle-s197 rally-hatch rally-wedge)
 status=0
 cd "$HERE"
 for name in "${NAMES[@]}"; do
