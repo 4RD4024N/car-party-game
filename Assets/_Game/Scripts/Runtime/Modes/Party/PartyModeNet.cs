@@ -279,6 +279,22 @@ namespace CarParty.Modes
             if (IsServer && IsSpawned) MineBoomRpc(point, size);
         }
 
+        /// <summary>The minefield, on a driver's own machine: the squares of the mines near it, for its radar</summary>
+        public static event Action<ushort[]> MinesNear;
+
+        /// <summary>Host: the mines near a player, to that player alone</summary>
+        public void SendMinesNear(ulong client, ushort[] found)
+        {
+            if (IsServer && IsSpawned && found != null) MinesNearRpc(found, RpcTarget.Single(client, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        void MinesNearRpc(ushort[] found, RpcParams rpcParams)
+        {
+            if (found == null || found.Length > 512) return;
+            MinesNear?.Invoke(found);
+        }
+
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void MineBoomRpc(Vector3 point, float size)
         {

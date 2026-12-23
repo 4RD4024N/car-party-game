@@ -1,0 +1,334 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d414299f756d4497ca82b2c5161f4f62, type: 3}
+  m_Name: Biome_Front_Mountain
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
+  scatter:
+  - name: Pine (Pine0)
+    prefab: {fileID: 5108331130989926204, guid: a27a01e9c273c5047886efca7a6a66c6, type: 3}
+    scale: {x: 9, y: 15}
+    spacing: 8
+    density: 0.9
+    minBeyondBarrier: 5
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.5
+    patchScale: 140
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Pine (Pine1)
+    prefab: {fileID: 4980025285703583882, guid: 1739d4dfe69c2844da1bb40e52244ab0, type: 3}
+    scale: {x: 9, y: 15}
+    spacing: 8
+    density: 0.9
+    minBeyondBarrier: 5
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.5
+    patchScale: 140
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Pine (Pine2)
+    prefab: {fileID: 2473232135272156969, guid: 4db55f630901ade4295b53797663d6de, type: 3}
+    scale: {x: 9, y: 15}
+    spacing: 8
+    density: 0.9
+    minBeyondBarrier: 5
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.5
+    patchScale: 140
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Spruce (Spruce0)
+    prefab: {fileID: 4228688021564312457, guid: 16b1cb73da6619242a743186db19e1c7, type: 3}
+    scale: {x: 7, y: 12}
+    spacing: 7
+    density: 0.8
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.58
+    patchScale: 140
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Spruce (Spruce1)
+    prefab: {fileID: 2143354228969744834, guid: 25b56969b9d441a46a39eaf073501fdb, type: 3}
+    scale: {x: 7, y: 12}
+    spacing: 7
+    density: 0.8
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.58
+    patchScale: 140
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Rock large (Rock0_Base)
+    prefab: {fileID: 7700887927124278960, guid: 999cb7074201c41019a190ef6031171a, type: 3}
+    scale: {x: 1.6, y: 3.2}
+    spacing: 6.5
+    density: 0.35
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.5
+    patchScale: 70
+    keepOutOfSightlines: 0
+    bury: 0.35
+    slopeAffinity: 0.97
+    heightVariation: 1.4
+  - name: Rock large (Rock1_Dark)
+    prefab: {fileID: 551062414887696081, guid: f42b26ed169d4479b86956ce93da31f3, type: 3}
+    scale: {x: 1.6, y: 3.2}
+    spacing: 6.5
+    density: 0.35
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.5
+    patchScale: 70
+    keepOutOfSightlines: 0
+    bury: 0.35
+    slopeAffinity: 0.97
+    heightVariation: 1.4
+  - name: Rock large (Rock2_Base)
+    prefab: {fileID: 1612533014002113981, guid: 9942f5916556d4225bce479c99da5386, type: 3}
+    scale: {x: 1.6, y: 3.2}
+    spacing: 6.5
+    density: 0.35
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.5
+    patchScale: 70
+    keepOutOfSightlines: 0
+    bury: 0.35
+    slopeAffinity: 0.97
+    heightVariation: 1.4
+  - name: Rock medium (Rock0_Dark)
+    prefab: {fileID: 4388115726179501051, guid: c72449b0c08fd4275bdc00b50c416b41, type: 3}
+    scale: {x: 0.7, y: 1.4}
+    spacing: 4.5
+    density: 0.38
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 220
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.3
+    patchScale: 35
+    keepOutOfSightlines: 0
+    bury: 0.3
+    slopeAffinity: 0.97
+    heightVariation: 1.8
+  - name: Rock medium (Rock1_Base)
+    prefab: {fileID: 5218771142417564993, guid: b5fbb23492e1c4c1dabb086792b58dcb, type: 3}
+    scale: {x: 0.7, y: 1.4}
+    spacing: 4.5
+    density: 0.38
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 220
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.3
+    patchScale: 35
+    keepOutOfSightlines: 0
+    bury: 0.3
+    slopeAffinity: 0.97
+    heightVariation: 1.8
+  - name: Rock medium (Rock2_Moss)
+    prefab: {fileID: 2829969174451327224, guid: 5c3d9676c46e54a3bb497fe355b8f3e5, type: 3}
+    scale: {x: 0.7, y: 1.4}
+    spacing: 4.5
+    density: 0.38
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 220
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.3
+    patchScale: 35
+    keepOutOfSightlines: 0
+    bury: 0.3
+    slopeAffinity: 0.97
+    heightVariation: 1.8
+  - name: Rock small (Rock0_Moss)
+    prefab: {fileID: 4357787374936324177, guid: beefffffc1d414ed3872d57af1d9641d, type: 3}
+    scale: {x: 0.25, y: 0.6}
+    spacing: 2.2
+    density: 0.42
+    minBeyondBarrier: 2
+    maxBeyondBarrier: 140
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.25
+    patchScale: 18
+    keepOutOfSightlines: 0
+    bury: 0.25
+    slopeAffinity: 0.97
+    heightVariation: 2
+  - name: Rock small (Rock1_Base)
+    prefab: {fileID: 5218771142417564993, guid: b5fbb23492e1c4c1dabb086792b58dcb, type: 3}
+    scale: {x: 0.25, y: 0.6}
+    spacing: 2.2
+    density: 0.42
+    minBeyondBarrier: 2
+    maxBeyondBarrier: 140
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.25
+    patchScale: 18
+    keepOutOfSightlines: 0
+    bury: 0.25
+    slopeAffinity: 0.97
+    heightVariation: 2
+  - name: Rock small (Rock2_Dark)
+    prefab: {fileID: 4725981502986227490, guid: 756f30a7134784d149a3602aaaf5c738, type: 3}
+    scale: {x: 0.25, y: 0.6}
+    spacing: 2.2
+    density: 0.42
+    minBeyondBarrier: 2
+    maxBeyondBarrier: 140
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.25
+    patchScale: 18
+    keepOutOfSightlines: 0
+    bury: 0.25
+    slopeAffinity: 0.97
+    heightVariation: 2
+  terrainLayers: []
+  grassTexture: {fileID: 2800000, guid: 72bc8abe1025e4c04a2bd2d9df3411ea, type: 3}
+  grassHealthy: {r: 0.31, g: 0.45, b: 0.19, a: 1}
+  grassDry: {r: 0.47, g: 0.47, b: 0.25, a: 1}
+  grassDensity: 5
+  grassPatchiness: 0.38
+  venue:
+    enabled: 0
+    bands:
+      asphalt: {fileID: 0}
+      kerb: {fileID: 0}
+      runoff: {fileID: 0}
+      gravel: {fileID: 0}
+      grass: {fileID: 0}
+      edgeLine: {fileID: 0}
+      concreteWall: {fileID: 0}
+    floodlights:
+      enabled: 1
+      mast: {fileID: 0}
+      spacing: 60
+      gap: 5
+      bothSides: 1
+      realLights: 18
+      lampAt: {x: 26, y: 0.9}
+      colour: {r: 1, g: 0.94, b: 0.82, a: 1}
+      intensity: 900
+      range: 90
+      spotAngle: 95
+    pit:
+      garage: {fileID: 0}
+      garageEnd: {fileID: 0}
+      wallStand: {fileID: 0}
+      pitBox: {fileID: 0}
+      gantry: {fileID: 0}
+      bayWidth: 12
+      bays: 8
+      garageDepth: 20
+      teamColours: []
+      wallStandSpacing: 24
+      signFont: {fileID: 0}
+      signMaterial: {fileID: 0}
+    stands:
+      curved: 1
+      maxCount: 40
+      rows: 12
+      rowDepth: 0.85
+      rowRise: 0.5
+      frontHeight: 1.6
+      gap: 4
+      lead: 20
+      minLength: 30
+      maxLength: 260
+      aisleSpacing: 16
+      crowd: 0.75
+      roof: 1
+      bayWidth: 7
+      structure: {fileID: 0}
+      seat: {fileID: 0}
+      skin: {fileID: 0}
+      membrane: {fileID: 0}
+      steel: {fileID: 0}
+      fascia: {fileID: 0}
+      crowdColours: []
+      crowdCards: {fileID: 0}
+      module: {fileID: 0}
+      end: {fileID: 0}
+      moduleWidth: 12
+    city:
+      enabled: 1
+      low: []
+      mid: []
+      high: []
+      clearance: 70
+      midFrom: 170
+      highFrom: 330
+      lot: 48
+      density: 0.75
+      patchiness: 0.3
+      patchScale: 280
+      max: 260
+    fences:
+      enabled: 1
+      height: 3.2
+      postSpacing: 4
+      mesh: {fileID: 0}
+      posts: {fileID: 0}
+    surroundings:
+      water: 1
+      waterLevel: -1.5
+      waterMaterial: {fileID: 0}
+      waterSurface: 1
+      skyline: []
+      skylineCount: 18
+      yacht: {fileID: 0}
+      yachtCount: 14
+    atmosphere:
+      enabled: 1
+      sky: 3
+      sunAngles: {x: 6, y: -60, z: 0}
+      sunColour: {r: 1, g: 0.55, b: 0.32, a: 1}
+      sunIntensity: 0.55
+      fogColour: {r: 0.62, g: 0.42, b: 0.4, a: 1}
+      fogDensity: 0.0011
+      skyColour: {r: 0.42, g: 0.32, b: 0.42, a: 1}
+      ambientSky: {r: 0.42, g: 0.38, b: 0.55, a: 1}
+      ambientEquator: {r: 0.75, g: 0.5, b: 0.42, a: 1}
+      ambientGround: {r: 0.24, g: 0.2, b: 0.22, a: 1}
+      ambientIntensity: 1
+      glow: 0

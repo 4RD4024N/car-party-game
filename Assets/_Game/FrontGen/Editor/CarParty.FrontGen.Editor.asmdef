@@ -1,0 +1,16 @@
+{
+    "name": "CarParty.FrontGen.Editor",
+    "rootNamespace": "CarParty.FrontGen.EditorTools",
+    "references": [
+        "CarParty.FrontGen",
+        "CarParty.TrackGen",
+        "CarParty.Runtime",
+        "CarParty.TrackGen.Editor",
+        "CarParty.CombatGen",
+        "CarParty.CombatGen.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

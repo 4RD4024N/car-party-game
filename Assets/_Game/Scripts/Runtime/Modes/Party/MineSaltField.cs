@@ -250,11 +250,14 @@ namespace CarParty.Modes
             return mines;
         }
 
+        // the mines the bot being planned for knows of
+        HashSet<int> mined;
+
         // squares by the wall cost more, whatever is under them
         float SquareCost(int index, float untouchedCost)
         {
             byte state = CellState(index);
-            float cost = state == Untouched ? untouchedCost : state == Blown ? BlownCost : 0f;
+            float cost = state == Blown ? BlownCost : mined != null && mined.Contains(index) ? 40f : state == Untouched ? untouchedCost : 0f;
             float away = Mathf.Abs(sideways[index]);
             if (away > TightReach) cost += 30f;
             else if (away > CleanReach) cost += 2f;
@@ -262,8 +265,9 @@ namespace CarParty.Modes
         }
 
         /// <summary>Bot's next point over the fewest untouched squares through the next stretch; known: over safe squares, straight: room to boost</summary>
-        public void Plan(Vector3 position, float untouchedCost, out Vector3 aim, out bool known, out bool straight)
+        public void Plan(Vector3 position, float untouchedCost, HashSet<int> mined, out Vector3 aim, out bool known, out bool straight)
         {
+            this.mined = mined;
             known = false;
             straight = false;
             ProjectWorld(position, out float s, out float off);

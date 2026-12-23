@@ -3,21 +3,28 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The minefield's four maps: strip, square, Savana (Y-split), Tuz Gölü (S-curve)</summary>
+    /// <summary>The minefield's maps: four built in code (strip, square, Savana's Y-split, Tuz Gölü's S-curve), then one more for each of mapScenes (the front generator's)</summary>
     public partial class MineRaceMode
     {
-        const int Arenas = 4;
+        const int CodeArenas = 4;
+        int Arenas => CodeArenas + MapSceneCount;
         const int MineRetroIndex = 1, SavannaArena = 2, SaltArena = 3;
         static readonly string[] ArenaNames = { "Cephe Hattı", "Dev Mayın Avcısı", "Savana", "Tuz Gölü" };
         protected override int CodeMapCount => Arenas;
-        public override string MapOptionKey(int option) => "map.mine." + option;
+        public override string MapOptionKey(int option) => option < CodeArenas ? "map.mine." + option : "map." + MapSceneAt(option - CodeArenas);
+        protected override bool BuildsOverSceneFor(int choice) => Mathf.Abs(choice) % Arenas >= CodeArenas;
+        protected override int SceneIndexFor(int choice) => Mathf.Max(0, Mathf.Abs(choice) % Arenas - CodeArenas);
         int Arena => Mathf.Abs(MapChoice) % Arenas;
-        string ArenaName => ArenaNames[Arena];
+        string ArenaName => Generated ? MapSceneAt(Arena - CodeArenas) : ArenaNames[Arena];
         int lastArena = -1;
-        [Tooltip("Always this map (0 Cephe Hattı, 1 Dev Mayın Avcısı, 2 Savana, 3 Tuz Gölü), to try one out; -1: another each time.")]
+        [Tooltip("Always this map (0 Cephe Hattı, 1 Dev Mayın Avcısı, 2 Savana, 3 Tuz Gölü, 4+ the generated scenes in mapScenes order), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         bool Savanna => Arena == SavannaArena;
+        bool Generated => Arena >= CodeArenas;
+
+        // the generated map this round is on, null on the ones built in code
+        MineFront front;
 
         // scene's strip grid, replaced by other maps while up
         (Vector3 center, int columns, int rows, float cell)? stripGrid;
@@ -38,6 +45,11 @@ namespace CarParty.Modes
         {
             stripGrid ??= (center, columns, rows, cell);
             (center, columns, rows, cell) = stripGrid.Value;
+            if (Generated)
+            {
+                AttachFront();
+                return;
+            }
             switch (Arena)
             {
                 case MineRetroIndex: BuildMineRetro(); break;
@@ -45,6 +57,27 @@ namespace CarParty.Modes
                 case SaltArena: BuildSalt(); break;
                 default: BuildTrack(); break;
             }
+        }
+
+        // the scene brings the map; this side only draws on it. False while the scene is not up yet
+        bool AttachFront()
+        {
+            if (!MapShown || !MineFront.Current) return false;
+            front = MineFront.Current;
+            var lane = front.Lane;
+            (center, columns, rows, cell) = (front.transform.position, lane.columns, lane.rows, lane.cell);
+            root = ArenaKit.Root("MineFrontMarks");
+            BuildTyreTrails();
+            marks = new GameObject[CellCount];
+            shown = new byte[CellCount];
+            return true;
+        }
+
+        // under the land, or thrown over the wire: no way back in on its own
+        bool OffTheFront(Vector3 position)
+        {
+            float ground = front.Height(position);
+            return position.y < ground - 6f || front.Outside(position) > 1.5f && position.y < ground + 2f;
         }
 
         void BuildSavanna()
@@ -96,6 +129,7 @@ namespace CarParty.Modes
         Quaternion RespawnFacing(Vector3 position) =>
             MineRetroOn ? Quaternion.Euler(0f, 45f, 0f)
             : salt != null ? MineSaltField.Facing(position)
+            : front ? front.Lane.Facing(position.z - center.z)
             : Quaternion.identity;
     }
 }

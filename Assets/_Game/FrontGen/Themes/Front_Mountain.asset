@@ -1,0 +1,123 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f890bece998594da38f217779b8e6f0b, type: 3}
+  m_Name: Front_Mountain
+  m_EditorClassIdentifier: CarParty.FrontGen::CarParty.FrontGen.FrontTheme
+  country:
+    hillHeight: 88
+    hillRun: 205
+    hillScale: 200
+    ridges: 0.8
+    mesas: 0
+    erosion: 0.7
+    climb: 9
+    swell: 2.4
+    bumps: 1
+    rockSlope: 34
+    bareStrip: 0.72
+    trodden: 9
+  borders:
+  - kind: 3
+    weight: 1.3
+    length: {x: 38, y: 62}
+  - kind: 2
+    weight: 1.2
+    length: {x: 22, y: 42}
+  - kind: 0
+    weight: 1
+    length: {x: 22, y: 42}
+  - kind: 1
+    weight: 1
+    length: {x: 22, y: 42}
+  - kind: 5
+    weight: 0.8
+    length: {x: 22, y: 42}
+  - kind: 4
+    weight: 0.5
+    length: {x: 22, y: 42}
+  landmarks:
+  - prefab: {fileID: 2622349082353358771, guid: d83103efc54d44941acd812159d1aa17, type: 3}
+    count: 2
+    beyond: {x: 16, y: 45}
+    room: 9
+    scale: 1
+    facesStrip: 1
+    bury: 0
+  - prefab: {fileID: 8518259797782045905, guid: 4e7007313b33a4d2b81f90c60df1b836, type: 3}
+    count: 1
+    beyond: {x: 6, y: 18}
+    room: 5.5
+    scale: 1
+    facesStrip: 0
+    bury: 0
+  - prefab: {fileID: 8334533095264012015, guid: ea9f9b915d51343faa0325fe2800f868, type: 3}
+    count: 1
+    beyond: {x: 6, y: 18}
+    room: 5.5
+    scale: 1
+    facesStrip: 0
+    bury: 0
+  - prefab: {fileID: 5117532032695487001, guid: 6e7f2bbf98c4042a788522c81b637049, type: 3}
+    count: 3
+    beyond: {x: 5, y: 16}
+    room: 3.5
+    scale: 1
+    facesStrip: 0
+    bury: 0.12
+  - prefab: {fileID: 5491498021543169755, guid: 93ae6f93fbce54acd93a9dc4fcebd18d, type: 3}
+    count: 3
+    beyond: {x: 14, y: 50}
+    room: 6
+    scale: 1
+    facesStrip: 1
+    bury: 0
+  - prefab: {fileID: 7224990393902203627, guid: 8cb9d639b85034b7c94dcc9a4958f3cb, type: 3}
+    count: 2
+    beyond: {x: 20, y: 60}
+    room: 7
+    scale: 1
+    facesStrip: 1
+    bury: 0
+  stores:
+  - {fileID: 5468690530793921873, guid: 4d5796c9c04fd4f4caaa3ed2867545b5, type: 3}
+  - {fileID: 1035161362767765393, guid: bf381d04c5b314f77b4715904fe3e40b, type: 3}
+  - {fileID: 8034887011122751070, guid: 3a4e6d2cdae07448f87124265d183f04, type: 3}
+  - {fileID: 793081548309561449, guid: 10a77d81fb9fd44dc92782d84b12dd2a, type: 3}
+  storeHeaps: 26
+  shellHoles: 80
+  oldTrenches: 3
+  biome: {fileID: 11400000, guid: e35dff8a8248448c5a8259e0cc451427, type: 2}
+  land: {fileID: 2100000, guid: e0f9f2fb645fa421ea24b9b3d9842b95, type: 2}
+  sandbag: {fileID: 2100000, guid: 116e20d2fb4fc4ccfb6679387fac5e9a, type: 2}
+  sandbagAlt: {fileID: 2100000, guid: e71339cb11b2c4628b6806ac76088821, type: 2}
+  timber: {fileID: 2100000, guid: 86abe821b74ac4b2181f6b68219a182b, type: 2}
+  timberDark: {fileID: 2100000, guid: 2e6e5d82b6d1e4b10a29b5ea1546311c, type: 2}
+  steel: {fileID: 2100000, guid: dec839fa6fc5544f4b88c3cc4fedd5f4, type: 2}
+  wire: {fileID: 2100000, guid: b3c12a9c9abea443d82c309b4ed63e8d, type: 2}
+  rocks:
+  - {fileID: 7700887927124278960, guid: 999cb7074201c41019a190ef6031171a, type: 3}
+  - {fileID: 551062414887696081, guid: f42b26ed169d4479b86956ce93da31f3, type: 3}
+  - {fileID: 1612533014002113981, guid: 9942f5916556d4225bce479c99da5386, type: 3}
+  surface: {fileID: 11400000, guid: 258347cb3985a447fbb2f22d48609a35, type: 2}
+  trail: {r: 0.17, g: 0.12, b: 0.08, a: 1}
+  dust: {r: 0.55, g: 0.46, b: 0.35, a: 1}
+  light:
+    sunAngles: {x: 38, y: -52, z: 0}
+    sunColour: {r: 1, g: 0.95, b: 0.86, a: 1}
+    sunIntensity: 1.65
+    fogColour: {r: 0.72, g: 0.8, b: 0.87, a: 1}
+    fogDensity: 0.0013
+    skyColour: {r: 0.42, g: 0.62, b: 0.88, a: 1}
+    ambientSky: {r: 0.55, g: 0.7, b: 0.92, a: 1}
+    ambientEquator: {r: 0.76, g: 0.78, b: 0.74, a: 1}
+    ambientGround: {r: 0.33, g: 0.33, b: 0.28, a: 1}
+    skyStyle: 1

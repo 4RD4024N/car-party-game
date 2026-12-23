@@ -156,6 +156,7 @@ namespace CarParty.Audio
             ["map.stunt.0"] = Bed.Sky, ["map.stunt.1"] = Bed.Pool, ["map.stunt.2"] = Bed.City, ["map.stunt.3"] = Bed.Open, ["map.stunt.4"] = Bed.Garden,
             ["map.stunt.5"] = Bed.Sky,
             ["map.mine.0"] = Bed.Open, ["map.mine.1"] = Bed.Electric, ["map.mine.2"] = Bed.Desert, ["map.mine.3"] = Bed.Desert,
+            ["Map_Mine_Gen_Mountain"] = Bed.Mountain, ["Map_Mine_Gen_Desert"] = Bed.Desert,
             ["map.redlight.0"] = Bed.Countryside, ["map.redlight.1"] = Bed.Garden, ["map.redlight.2"] = Bed.City, ["map.redlight.3"] = Bed.Hall,
             ["map.maze.0"] = Bed.Countryside, ["map.maze.1"] = Bed.Countryside, ["map.maze.2"] = Bed.Jungle, ["map.maze.3"] = Bed.Hall,
             ["map.derby.0"] = Bed.Open, ["map.derby.1"] = Bed.Countryside, ["map.derby.2"] = Bed.Desert, ["map.derby.3"] = Bed.City,

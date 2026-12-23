@@ -23,6 +23,8 @@ Shader "CarParty/Race Terrain"
         _RockSmoothness ("Rock smoothness", Range(0, 1)) = 0.22
         _Relief ("Relief", Range(0, 1)) = 0.5
         _DetailFar ("Fine detail gone by (m)", Float) = 30
+        _Trodden ("Earth trodden hard: finer grain, single stones", Range(0, 1)) = 0
+        _Scorch ("Burnt ground where the fourth layer is painted", Range(0, 1)) = 0
 
         [HideInInspector] _Control ("Control (RGBA)", 2D) = "red" {}
         [HideInInspector] _TerrainHolesTexture ("Holes Map (RGB)", 2D) = "white" {}
@@ -43,7 +45,7 @@ Shader "CarParty/Race Terrain"
         CBUFFER_START(UnityPerMaterial)
             half4 _GrassLush, _GrassDry, _GrassDark, _FlowerColor, _DirtColor, _RockColor, _RockDark, _BaseColor;
             float4 _MainTex_ST;
-            float _DryAmount, _Flowers, _Strata, _Lichen, _SlopeRock, _Snow, _SnowLine, _GrassSmoothness, _RockSmoothness, _Relief, _DetailFar;
+            float _DryAmount, _Flowers, _Strata, _Lichen, _SlopeRock, _Snow, _SnowLine, _GrassSmoothness, _RockSmoothness, _Relief, _DetailFar, _Trodden, _Scorch;
         CBUFFER_END
 
         CBUFFER_START(_Terrain)
@@ -212,6 +214,24 @@ Shader "CarParty/Race Terrain"
                 return MapNoise(w * 0.8 + 1.3) * 0.65 + MapNoise(w * 3.3 + 4.1) * 0.35 * fine;
             }
 
+            // a field walked and driven over: soft shades, a fine grain, clods, and a stone here and there with its own shade side
+            float3 TroddenEarth(float2 w, float fine, float mid)
+            {
+                float3 c = _DirtColor.rgb * (0.82 + 0.36 * MapFbm(w * 0.22 + 3.0));
+                c *= 0.93 + 0.14 * lerp(0.5, MapNoise(w * 1.7 + 9.0), mid);
+                c *= 0.95 + 0.1 * lerp(0.5, MapNoise(w * 7.0 + 2.0), fine);
+                c *= 0.96 + 0.08 * lerp(0.5, MapNoise(w * 23.0), fine);
+                float2 cell = floor(w / 0.55), q = w / 0.55 - cell;
+                float3 dice = float3(MapHash22(cell), MapHash21(cell + 41.7));
+                float size = lerp(0.06, 0.17, dice.x * dice.x) * step(dice.z, 0.3);
+                float2 off = q - lerp(0.25, 0.75, dice.xy);
+                float bump = length(off * float2(1.0, 1.25)) + (MapNoise(w * 14.0) - 0.5) * 0.05;
+                float stone = smoothstep(size, size * 0.75, bump) * step(0.01, size) * fine;
+                float shade = smoothstep(size * 1.5, size * 0.9, length((off + float2(0.02, 0.03)) * float2(1.0, 1.25))) * step(0.01, size) * fine;
+                c *= 1.0 - 0.25 * shade;
+                return lerp(c, lerp(_DirtColor.rgb, _RockColor.rgb, 0.55) * (0.85 + 0.3 * saturate(0.5 + off.y * 4.0)), stone);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uvFog.xy;
@@ -227,7 +247,8 @@ Shader "CarParty/Race Terrain"
                 // the paint read through voronoi cells up to a texel aside: borders between grounds break into chunks, not bilinear blobs
                 float2 chunk = float2(MapVoronoiStep(p.xz * 0.45 + 1.3), MapVoronoiStep(p.xz * 0.45 + 7.9));
                 splatUV += chunk * _Control_TexelSize.xy * 0.8;
-                float3 paint = SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV).rgb;
+                float4 control = SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV);
+                float3 paint = control.rgb;
 
                 float fp = RaceFootprint(p);
                 float near = RaceNear(p, _DetailFar);
@@ -238,6 +259,7 @@ Shader "CarParty/Race Terrain"
                 float hg, hd, hr;
                 float3 grass = RaceGrassColour(w, fine, mid, hg);
                 float3 dirt = RaceDirtColour(w, fine, mid, hd);
+                if (_Trodden > 0.0) dirt = lerp(dirt, TroddenEarth(w, fine, mid), _Trodden);
                 float3 rock = RaceRockColour(p, n, fine, mid, hr);
 
                 // the paint is coarse (one texel is metres): a steep pixel shows rock whatever it says
@@ -251,6 +273,11 @@ Shader "CarParty/Race Terrain"
                 float3 albedo = grass * b.x + dirt * b.y + rock * b.z;
                 float smoothness = _GrassSmoothness * b.x + 0.12 * b.y + _RockSmoothness * b.z;
                 float occlusion = 1.0 - 0.35 * (1.0 - hr) * b.z - 0.15 * (1.0 - hg) * b.x * mid;
+
+                // soot, thinner on the high grains
+                float burnt = saturate(control.a * 1.35 - 0.3 * hd * control.a) * _Scorch;
+                albedo = lerp(albedo, albedo * float3(0.2, 0.18, 0.17), burnt);
+                smoothness = lerp(smoothness, 0.05, burnt);
 
                 float3 tu, tv;
                 RaceTangents(n, tu, tv);

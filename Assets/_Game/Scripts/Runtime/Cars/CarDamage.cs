@@ -657,6 +657,7 @@ namespace CarParty.Cars
         /// <summary>Back to the stock body: no dents, no scratches, no soot.</summary>
         public void Repair()
         {
+            PutOutBlast();
             foreach (var part in parts)
             {
                 if (!part.mesh) continue;
@@ -832,7 +833,11 @@ namespace CarParty.Cars
             return ps;
         }
 
-        void OnDestroy() => Release();
+        void OnDestroy()
+        {
+            Snuff(blastFire);
+            Release();
+        }
 
         void Release()
         {

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c78506af23464f25965fc2edab55230, type: 3}
+  m_Name: Front_Mountain
+  m_EditorClassIdentifier: CarParty.FrontGen::CarParty.FrontGen.FrontDefinition
+  seed: 4
+  theme: {fileID: 11400000, guid: 690abfebe825c4c4885d5b37dc1d271e, type: 2}
+  lane:
+    columns: 6
+    rows: 100
+    cell: 5
+    bend: 14
+    bendLength: 260
+    bendPhase: 0.6
+  land: {x: 640, y: 896}
+  resolution: 1025
+  verge: 0.9
+  bulge: 1.2
+  runUp: 32
+  runOut: 44

@@ -1639,14 +1639,18 @@ MonoBehaviour:
   roundTimeLimit: 180
   spawnPoints: []
   mapScene: 
-  mapScenes: []
+  mapScenes:
+  - Map_Mine_Gen_Mountain
+  - Map_Mine_Gen_Desert
   onlyArena: -1
+  radarRange: 10
+  radarSweep: 1
   center: {x: -2800, y: 300, z: 0}
   columns: 8
   rows: 100
   cell: 5
-  mineShare: 0.3
-  stallSeconds: 1.2
+  mineShare: 0.45
+  wreckSeconds: 2.6
   afterFirst: 20
 --- !u!114 &614448353
 MonoBehaviour:

@@ -25,6 +25,7 @@ namespace CarParty.UI
         PointsHud pointsHud;
         BombHud bombHud;
         DynoHud dynoHud;
+        MineRadar mineRadar;
 
         // -1 when the go word is not up
         float goSince = -1f;
@@ -180,6 +181,8 @@ namespace CarParty.UI
             hint = With(new GlyphText(), "hud-text", "hud-hint");
             bottom.Add(personal);
             bottom.Add(hint);
+            mineRadar = new MineRadar();
+            bottom.Add(mineRadar);
             hud.Add(bottom);
 
             speedo = With(new VisualElement(), "speedo");
@@ -720,6 +723,7 @@ namespace CarParty.UI
             pointsHud.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null);
             bombHud.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null, NetworkPlayer.Local);
             dynoHud.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null);
+            mineRadar.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null, NetworkPlayer.Local);
             if (!inMatch && !HudDemo.Active)
             {
                 centerEvents.Clear();
@@ -775,6 +779,7 @@ namespace CarParty.UI
             else if (playing && ModeIntro.IsNew(gm.Mode)) ModeIntro.MarkSeen(gm.Mode);
             if (inMatch && state == GameState.RoundEnd && gm.Mode) ModeIntro.MarkSeen(gm.Mode);
             Show(howTo, teach && !menuOpen);
+            howTo.EnableInClassList("how-to--raised", mineRadar.Shown);
 
             var car = NetworkPlayer.Local ? NetworkPlayer.Local.Car : offlineCar;
             if (car != bumpedCar)

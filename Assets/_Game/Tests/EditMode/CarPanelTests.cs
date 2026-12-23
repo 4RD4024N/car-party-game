@@ -81,6 +81,29 @@ namespace CarParty.Tests
             Assert.IsFalse(damage.PieceState(CarPiece.HeadlampLeft, out _, out _));
         }
 
+        [Test]
+        public void BlownApart_ComesBackWhole()
+        {
+            var (damage, body) = Car();
+            var shell = Box(body, "body", Vector3.zero, new Vector3(1.8f, 1.2f, 4.4f)).GetComponent<MeshFilter>();
+            var door = Box(body, "body_panel_door_L", new Vector3(-0.92f, 0f, 0f), new Vector3(0.06f, 0.8f, 1.1f));
+            damage.Bind(body, System.Array.Empty<string>());
+            bool partsComeOff = CarDamage.PartsComeOff;
+            CarDamage.PartsComeOff = false;   // the pieces fly over several frames of play; here only the shell burns
+            try { damage.BlowApart(); }
+            finally { CarDamage.PartsComeOff = partsComeOff; }
+            var soot = new List<Vector2>();
+            shell.sharedMesh.GetUVs(3, soot);
+            Assert.IsTrue(soot.Count > 0 && soot.TrueForAll(s => s.y > 0.5f), "burnt black");
+
+            damage.Repair();
+            shell.sharedMesh.GetUVs(3, soot);
+            Assert.IsTrue(soot.TrueForAll(s => s == Vector2.zero), "clean again");
+            Assert.IsTrue(door.gameObject.activeSelf);
+            Assert.IsFalse(damage.AnyPieceWorn);
+            Assert.AreEqual(1, damage.transform.childCount, "no fire left on it");
+        }
+
         (CarDamage damage, Transform body) Car()
         {
             var car = new GameObject("Car");

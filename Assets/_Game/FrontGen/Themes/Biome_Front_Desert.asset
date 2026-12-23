@@ -1,0 +1,247 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d414299f756d4497ca82b2c5161f4f62, type: 3}
+  m_Name: Biome_Front_Desert
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
+  scatter:
+  - name: Saguaro
+    prefab: {fileID: 8348861916203059720, guid: bfffd0eca18ba46a79c26f1e88c7727e, type: 3}
+    scale: {x: 2.688172, y: 5.376344}
+    spacing: 22
+    density: 0.35
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 25
+    maxRock: 0.2
+    patchiness: 0.35
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: SaguaroSmall
+    prefab: {fileID: 7233122812268206251, guid: 78db5420513174651abf4fa174ae67fe, type: 3}
+    scale: {x: 1.6129032, y: 3.2258065}
+    spacing: 12
+    density: 0.4
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 25
+    maxRock: 0.2
+    patchiness: 0.3
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: DryScrub
+    prefab: {fileID: 6336062482564599228, guid: 2049c1167f0f248be96bfe8194d2e879, type: 3}
+    scale: {x: 1.7677261, y: 3.5354521}
+    spacing: 5
+    density: 0.7
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 0
+    maxSlope: 30
+    maxRock: 0.2
+    patchiness: 0.2
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: DeadScrub
+    prefab: {fileID: 7930931572609141186, guid: 0c462cbaac90d4a0eb330a85762bd9e1, type: 3}
+    scale: {x: 1.3149763, y: 2.4655807}
+    spacing: 4.5
+    density: 0.65
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 0
+    maxSlope: 30
+    maxRock: 0.2
+    patchiness: 0.25
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: Boulder
+    prefab: {fileID: 2403470358476641717, guid: f5cd7a26b17c94c9a97cba4fe05d946f, type: 3}
+    scale: {x: 1.6, y: 3.4}
+    spacing: 11
+    density: 0.4
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 60
+    maxRock: 1
+    patchiness: 0.42
+    patchScale: 70
+    keepOutOfSightlines: 0
+    bury: 0.32
+    slopeAffinity: 0.35
+    heightVariation: 1.5
+  - name: Boulder flat
+    prefab: {fileID: 5314005468616220162, guid: dea9484955b2241498f6ff4144eb20b3, type: 3}
+    scale: {x: 1.4, y: 3}
+    spacing: 12
+    density: 0.35
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 60
+    maxRock: 1
+    patchiness: 0.42
+    patchScale: 70
+    keepOutOfSightlines: 0
+    bury: 0.32
+    slopeAffinity: 0.35
+    heightVariation: 1.5
+  - name: Stone
+    prefab: {fileID: 7334653393235166512, guid: ca206cc381d2b40d5ba7c4a01c8b2f1b, type: 3}
+    scale: {x: 0.5, y: 1.1}
+    spacing: 5
+    density: 0.4
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 200
+    maxSlope: 60
+    maxRock: 1
+    patchiness: 0.42
+    patchScale: 70
+    keepOutOfSightlines: 0
+    bury: 0.32
+    slopeAffinity: 0.35
+    heightVariation: 1.5
+  - name: Pebble
+    prefab: {fileID: 2403470358476641717, guid: f5cd7a26b17c94c9a97cba4fe05d946f, type: 3}
+    scale: {x: 0.2, y: 0.45}
+    spacing: 2.4
+    density: 0.35
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 90
+    maxSlope: 60
+    maxRock: 1
+    patchiness: 0.42
+    patchScale: 70
+    keepOutOfSightlines: 0
+    bury: 0.32
+    slopeAffinity: 0.35
+    heightVariation: 1.5
+  terrainLayers:
+  - {fileID: 8574412962073106934, guid: 87f5b146ee9eb8b4bb5061d70c439d69, type: 2}
+  - {fileID: 8574412962073106934, guid: a34ff93e1b5797845bce196ab38f046b, type: 2}
+  - {fileID: 8574412962073106934, guid: 6068d7becafe9544e9a4df3d08f24a88, type: 2}
+  grassTexture: {fileID: 2800000, guid: 1197274b10dfa4dcdb640f1b228661f0, type: 3}
+  grassHealthy: {r: 0.68, g: 0.57, b: 0.34, a: 1}
+  grassDry: {r: 0.6, g: 0.48, b: 0.3, a: 1}
+  grassDensity: 3
+  grassPatchiness: 0.56
+  venue:
+    enabled: 0
+    bands:
+      asphalt: {fileID: 0}
+      kerb: {fileID: 0}
+      runoff: {fileID: 0}
+      gravel: {fileID: 0}
+      grass: {fileID: 0}
+      edgeLine: {fileID: 0}
+      concreteWall: {fileID: 0}
+    floodlights:
+      enabled: 1
+      mast: {fileID: 0}
+      spacing: 60
+      gap: 5
+      bothSides: 1
+      realLights: 18
+      lampAt: {x: 26, y: 0.9}
+      colour: {r: 1, g: 0.94, b: 0.82, a: 1}
+      intensity: 60
+      range: 90
+      spotAngle: 95
+    pit:
+      garage: {fileID: 0}
+      garageEnd: {fileID: 0}
+      wallStand: {fileID: 0}
+      pitBox: {fileID: 0}
+      gantry: {fileID: 0}
+      bayWidth: 12
+      bays: 8
+      garageDepth: 20
+      teamColours: []
+      wallStandSpacing: 24
+      signFont: {fileID: 0}
+      signMaterial: {fileID: 0}
+    stands:
+      curved: 1
+      maxCount: 40
+      rows: 12
+      rowDepth: 0.85
+      rowRise: 0.5
+      frontHeight: 1.6
+      gap: 4
+      lead: 20
+      minLength: 30
+      maxLength: 260
+      aisleSpacing: 16
+      crowd: 0.75
+      roof: 1
+      bayWidth: 7
+      structure: {fileID: 0}
+      seat: {fileID: 0}
+      skin: {fileID: 0}
+      membrane: {fileID: 0}
+      steel: {fileID: 0}
+      fascia: {fileID: 0}
+      crowdColours: []
+      crowdCards: {fileID: 0}
+      module: {fileID: 0}
+      end: {fileID: 0}
+      moduleWidth: 12
+    city:
+      enabled: 1
+      low: []
+      mid: []
+      high: []
+      clearance: 70
+      midFrom: 170
+      highFrom: 330
+      lot: 48
+      density: 0.75
+      patchiness: 0.3
+      patchScale: 280
+      max: 260
+    fences:
+      enabled: 1
+      height: 3.2
+      postSpacing: 4
+      mesh: {fileID: 0}
+      posts: {fileID: 0}
+    surroundings:
+      water: 1
+      waterLevel: -1.5
+      waterMaterial: {fileID: 0}
+      waterSurface: 1
+      skyline: []
+      skylineCount: 18
+      yacht: {fileID: 0}
+      yachtCount: 14
+    atmosphere:
+      enabled: 1
+      sky: 3
+      sunAngles: {x: 6, y: -60, z: 0}
+      sunColour: {r: 1, g: 0.55, b: 0.32, a: 1}
+      sunIntensity: 0.55
+      fogColour: {r: 0.62, g: 0.42, b: 0.4, a: 1}
+      fogDensity: 0.0011
+      skyColour: {r: 0.42, g: 0.32, b: 0.42, a: 1}
+      ambientSky: {r: 0.42, g: 0.38, b: 0.55, a: 1}
+      ambientEquator: {r: 0.75, g: 0.5, b: 0.42, a: 1}
+      ambientGround: {r: 0.24, g: 0.2, b: 0.22, a: 1}
+      ambientIntensity: 1
+      glow: 0

@@ -176,5 +176,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Drift_Gen_Airport.unity
     guid: df019fa06a277425c8d9f63dabe25b0a
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Mine_Gen_Mountain.unity
+    guid: 445fb9ecc3c884c76a3ac91cca7aea55
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Mine_Gen_Desert.unity
+    guid: f1d3c2feea6174d4faa85a5dc221c74b
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

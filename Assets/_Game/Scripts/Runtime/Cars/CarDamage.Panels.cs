@@ -520,6 +520,12 @@ namespace CarParty.Cars
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             if (!car) car = GetComponent<CarController>();
             Vector3 carVelocity = car ? car.Velocity : Vector3.zero;
+            // a blast flings them wide and high
+            if (blastThrow > 0f)
+            {
+                throwOut = throwOut * (1f + 2.2f * blastThrow) + Vector3.up * (5f * blastThrow) + Random.insideUnitSphere * (2.5f * blastThrow);
+                spin *= 1f + 1.5f * blastThrow;
+            }
             rb.linearVelocity = carVelocity * 0.85f + throwOut;
             rb.angularVelocity = spin;
             foreach (var own in GetComponentsInChildren<Collider>())

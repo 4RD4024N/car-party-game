@@ -1,0 +1,22 @@
+{
+    "name": "CarParty.FrontGen.Tests",
+    "rootNamespace": "CarParty.FrontGen.Tests",
+    "references": [
+        "CarParty.FrontGen",
+        "CarParty.TrackGen",
+        "CarParty.Runtime",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

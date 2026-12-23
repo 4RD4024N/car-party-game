@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The minefield race: a walled dirt strip of squares with hidden mines, first car over the finish scores</summary>
+    /// <summary>The minefield race: a strip of squares with hidden mines, built in code or generated in a scene of its own (<see cref="MineFront"/>), first car over the finish scores</summary>
     public partial class MineRaceMode : GameMode
     {
         [Header("Track")]
@@ -20,14 +20,13 @@ namespace CarParty.Modes
 
         [Header("Rules")]
         [Tooltip("Share of the squares off the safe ways that hide a mine.")]
-        [SerializeField, Range(0f, 0.6f)] float mineShare = 0.3f;
-        [SerializeField] float stallSeconds = 1.2f;
+        [SerializeField, Range(0f, 0.6f)] float mineShare = 0.45f;
+        [Tooltip("Seconds a car that set off a mine lies burning before its driver starts over from the start line.")]
+        [SerializeField] float wreckSeconds = 2.6f;
         [Tooltip("Seconds the others get to finish once the first car is in.")]
         [SerializeField] float afterFirst = 20f;
 
         const byte Untouched = 0, Crossed = 1, Blown = 2;
-        // mines a car has set off itself: on fire from the fifth, blown apart and out of the round at the ninth
-        public const int BurnAt = 5, DeadAt = 9;
 
         static readonly Color Dirt = new(0.4f, 0.33f, 0.24f);
         static readonly Color Concrete = new(0.5f, 0.5f, 0.5f);
@@ -56,17 +55,19 @@ namespace CarParty.Modes
         int RiskSections => (rows + RiskRows - 1) / RiskRows;
 
         bool[] mines;
+        Vector3[] minePositions;
         readonly List<NetworkPlayer> finished = new();
         readonly Dictionary<NetworkPlayer, Vector3> lastSafe = new();
         readonly Dictionary<NetworkPlayer, Pose> previousPosition = new();
-        readonly Dictionary<NetworkPlayer, float> stalledUntil = new();
+        // blown apart and burning: when each starts over
+        readonly Dictionary<NetworkPlayer, float> wreckedUntil = new();
         readonly Dictionary<NetworkPlayer, int> blownUp = new();
-        readonly HashSet<NetworkPlayer> wrecked = new();
         bool playing;
 
         float HalfWidth => columns * cell * 0.5f;
         float HalfLength => rows * cell * 0.5f;
         int CellCount => columns * rows;
+        static int Seed => PartyModeNet.Instance ? PartyModeNet.Instance.MazeSeed : 1;
 
         public override string DisplayName => Loc.T("mode.mine.name");
         public override string Instructions => ArenaInstructions;
@@ -78,8 +79,7 @@ namespace CarParty.Modes
                 if (TimeRemaining <= 0f) return true;
                 if (!playing) return false;
                 var racing = (Players ?? new List<NetworkPlayer>()).Where(p => p && p.IsInWorld).ToList();
-                // everyone over the line or blown apart
-                return (racing.Count > 0 || wrecked.Count > 0) && racing.All(finished.Contains);
+                return racing.Count > 0 && racing.All(finished.Contains);
             }
         }
 
@@ -98,6 +98,8 @@ namespace CarParty.Modes
             if (root) Destroy(root.gameObject);
             root = null;
             salt = null;
+            front = null;
+            nearMines.Clear();
             marks = null;
             shown = null;
             if (sandMeshes != null) foreach (var mesh in sandMeshes) if (mesh) Destroy(mesh);
@@ -119,6 +121,7 @@ namespace CarParty.Modes
 
         Vector3 CellMiddle(int index)
         {
+            if (front) return center + front.Lane.Middle(index);
             int c = index % columns, r = index / columns;
             return center + new Vector3((c + 0.5f) * cell - HalfWidth, 0f, (r + 0.5f) * cell - HalfLength);
         }
@@ -127,6 +130,7 @@ namespace CarParty.Modes
         Vector3 MinePosition(int index)
         {
             if (MineRetroOn) return CellMiddle(index);
+            if (front) return front.MinePosition(index, Seed);
             uint seed = (uint)(PartyModeNet.Instance ? PartyModeNet.Instance.MazeSeed : 1);
             uint h = unchecked((uint)index * 747796405u + seed * 2891336453u + 277803737u);
             h ^= h >> 16; h *= 2246822519u; h ^= h >> 13;
@@ -169,6 +173,7 @@ namespace CarParty.Modes
         int CellAt(Vector3 position)
         {
             Vector3 local = position - center;
+            if (front) return front.Lane.CellAt(local);
             int c = Mathf.FloorToInt((local.x + HalfWidth) / cell), r = Mathf.FloorToInt((local.z + HalfLength) / cell);
             if (c < 0 || r < 0 || c >= columns || r >= rows) return -1;
             return r * columns + c;
@@ -223,13 +228,14 @@ namespace CarParty.Modes
 
         void Update()
         {
+            if (Generated && !front) AttachFront();
             if (marks == null) return;
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd
                         && net.CellCount == CellCount;
             bool[] dirty = null;
-            List<int> newCraters = null;
+            List<int> newCraters = null, filled = null;
             for (int i = 0; i < CellCount; i++)
             {
                 byte state = mine ? net.Cell(i) : Untouched;
@@ -237,12 +243,16 @@ namespace CarParty.Modes
                 if (state == Blown || shown[i] == Blown)
                 {
                     if (state == Blown) (newCraters ??= new List<int>()).Add(i);
-                    dirty ??= new bool[sandMeshes.Length];
-                    int chunk = (i / columns) / SandChunkRows;
-                    dirty[chunk] = true;
-                    // crater can cross a chunk boundary
-                    if (chunk > 0) dirty[chunk - 1] = true;
-                    if (chunk + 1 < dirty.Length) dirty[chunk + 1] = true;
+                    else (filled ??= new List<int>()).Add(i);
+                    if (sandMeshes != null)
+                    {
+                        dirty ??= new bool[sandMeshes.Length];
+                        int chunk = (i / columns) / SandChunkRows;
+                        dirty[chunk] = true;
+                        // crater can cross a chunk boundary
+                        if (chunk > 0) dirty[chunk - 1] = true;
+                        if (chunk + 1 < dirty.Length) dirty[chunk + 1] = true;
+                    }
                 }
                 shown[i] = state;
                 if (marks[i]) Destroy(marks[i]);
@@ -258,6 +268,11 @@ namespace CarParty.Modes
                 RefreshSand(dirty);
                 ReprojectTyreTrails(dirty, newCraters);
                 salt?.OnCells(shown, Blown, MinePosition, CraterRadius);
+            }
+            else if (front && (newCraters != null || filled != null))
+            {
+                front.Dig(newCraters ?? new List<int>(), filled ?? new List<int>(), Seed);
+                ReprojectTyreTrails(null, newCraters);
             }
             bool trailRound = mine && gm.State == GameState.Playing;
             if (trailRound && !wasTrailRound)
@@ -399,6 +414,7 @@ namespace CarParty.Modes
             if (!shader) return;
             tyreMaterial = new Material(shader) { name = "MineTyreTrace_Runtime" };
             if (salt != null) tyreMaterial.SetColor("_TraceColor", MineSaltArena.TrailColour);
+            if (front) tyreMaterial.SetColor("_TraceColor", front.Trail);
             var go = new GameObject("SandTyreTrails");
             go.transform.SetParent(root, false);
             tyreMesh = new Mesh { name = "SandTyreTrails" };
@@ -412,7 +428,7 @@ namespace CarParty.Modes
 
         void UpdateTrails()
         {
-            if (!tyreMesh || sandColliders == null) return;
+            if (!tyreMesh || sandColliders == null && !front) return;
             bool changed = false;
             activeTyres.Clear();
             foreach (var p in NetworkPlayer.All)
@@ -422,15 +438,9 @@ namespace CarParty.Modes
                 foreach (var wheel in car.Wheels)
                 {
                     if (wheel == null || !wheel.anchor || !wheel.grounded) continue;
-                    Vector3 origin = wheel.anchor.position;
-                    int chunk = Mathf.FloorToInt((origin.z - center.z + HalfLength) / (SandChunkRows * cell));
-                    if (chunk < 0 || chunk >= sandColliders.Length) continue;
-                    var ray = new Ray(origin, -car.transform.up);
-                    float reach = Mathf.Max(0.5f, wheel.suspensionLength + car.WheelRadius + 0.3f);
-                    if (!sandColliders[chunk].Raycast(ray, out var hit, reach)) continue;
+                    if (!UnderWheel(car, wheel, out var point, out var normal)) continue;
                     activeTyres.Add(wheel);
-                    Vector3 point = hit.point;
-                    EmitSand(car, wheel, hit);
+                    EmitSand(car, wheel, point, normal);
                     if (!tyreLast.TryGetValue(wheel, out var last))
                     {
                         tyreLast[wheel] = new TyreSample { center = point };
@@ -440,7 +450,7 @@ namespace CarParty.Modes
                     float length = delta.magnitude;
                     if (length < 0.35f) continue;
                     if (length > 3f) { tyreLast[wheel] = new TyreSample { center = point }; continue; }
-                    Vector3 side = Vector3.Cross(hit.normal, delta.normalized).normalized * 0.19f;
+                    Vector3 side = Vector3.Cross(normal, delta.normalized).normalized * 0.19f;
                     if (!SandPoint(point - side, out var left) || !SandPoint(point + side, out var right))
                     { tyreLast.Remove(wheel); continue; }
                     left += Vector3.up * TrailLift; right += Vector3.up * TrailLift;
@@ -466,10 +476,30 @@ namespace CarParty.Modes
             if (changed) RebuildTyreMesh();
         }
 
-        // one shared world-space system, to bound particle cost
-        void EmitSand(CarController car, CarController.Wheel wheel, RaycastHit hit)
+        // the strip's ground where a wheel stands on it
+        bool UnderWheel(CarController car, CarController.Wheel wheel, out Vector3 point, out Vector3 normal)
         {
-            Vector3 velocity = Vector3.ProjectOnPlane(car.Velocity, hit.normal);
+            Vector3 origin = wheel.anchor.position;
+            normal = Vector3.up;
+            if (front)
+            {
+                if (!SandPoint(origin - car.transform.up * (wheel.suspensionLength + car.WheelRadius), out point)) return false;
+                normal = front.Normal(point);
+                return true;
+            }
+            point = origin;
+            int chunk = Mathf.FloorToInt((origin.z - center.z + HalfLength) / (SandChunkRows * cell));
+            if (chunk < 0 || chunk >= sandColliders.Length) return false;
+            float reach = Mathf.Max(0.5f, wheel.suspensionLength + car.WheelRadius + 0.3f);
+            if (!sandColliders[chunk].Raycast(new Ray(origin, -car.transform.up), out var hit, reach)) return false;
+            (point, normal) = (hit.point, hit.normal);
+            return true;
+        }
+
+        // one shared world-space system, to bound particle cost
+        void EmitSand(CarController car, CarController.Wheel wheel, Vector3 point, Vector3 normal)
+        {
+            Vector3 velocity = Vector3.ProjectOnPlane(car.Velocity, normal);
             float speed = velocity.magnitude;
             float slip = Mathf.Max(wheel.slide, Mathf.Clamp01(Mathf.Abs(Vector3.Dot(car.transform.right, velocity)) / 6f));
             if (speed < 1.5f && slip < 0.15f) { sandEmission.Remove(wheel); return; }
@@ -511,18 +541,17 @@ namespace CarParty.Modes
             sandEmission[wheel] = Mathf.Min(1f, accumulated - count);
             if (count == 0) return;
             Vector3 backward = speed > 0.3f ? -velocity.normalized : -car.transform.forward;
+            Color dust = front ? front.Dust : salt != null ? MineSaltArena.DustColour : new Color(0.76f, 0.60f, 0.40f);
             for (int i = 0; i < count; i++)
             {
                 var puff = new ParticleSystem.EmitParams
                 {
-                    position = hit.point + hit.normal * 0.24f + backward * Random.Range(0.2f, 0.5f),
-                    velocity = backward * Random.Range(1.5f, 3.0f) + hit.normal * Random.Range(0.8f, 1.7f)
+                    position = point + normal * 0.24f + backward * Random.Range(0.2f, 0.5f),
+                    velocity = backward * Random.Range(1.5f, 3.0f) + normal * Random.Range(0.8f, 1.7f)
                                + car.transform.right * Random.Range(-0.55f, 0.55f),
                     startSize = Random.Range(0.4f, 0.65f) * Mathf.Lerp(0.85f, 1.25f, strength),
                     startLifetime = Random.Range(0.7f, 1.15f),
-                    startColor = salt != null
-                        ? new Color(MineSaltArena.DustColour.r, MineSaltArena.DustColour.g, MineSaltArena.DustColour.b, Mathf.Lerp(0.42f, 0.65f, strength))
-                        : new Color(0.76f, 0.60f, 0.40f, Mathf.Lerp(0.42f, 0.65f, strength)),
+                    startColor = new Color(dust.r, dust.g, dust.b, Mathf.Lerp(0.42f, 0.65f, strength)),
                     rotation = Random.Range(0f, 360f),
                 };
                 sandSpray.Emit(puff, 1);
@@ -533,6 +562,11 @@ namespace CarParty.Modes
         {
             ground = point;
             if (MineRetroOn) { ground.y = center.y; return true; }
+            if (front)
+            {
+                ground = front.OnGround(point);
+                return Mathf.Abs(point.z - center.z) <= HalfLength;
+            }
             if (sandColliders == null) return false;
             int chunk = Mathf.FloorToInt((point.z - center.z + HalfLength) / (SandChunkRows * cell));
             if (chunk < 0 || chunk >= sandColliders.Length) return false;
@@ -553,7 +587,14 @@ namespace CarParty.Modes
                 int first = Mathf.FloorToInt((Mathf.Min(segment.a.z, segment.b.z, segment.c.z, segment.d.z) - center.z + HalfLength) / (SandChunkRows * cell));
                 int last = Mathf.FloorToInt((Mathf.Max(segment.a.z, segment.b.z, segment.c.z, segment.d.z) - center.z + HalfLength) / (SandChunkRows * cell));
                 bool affected = false;
-                for (int k = Mathf.Max(0, first); k <= Mathf.Min(dirty.Length - 1, last); k++) affected |= dirty[k];
+                if (dirty != null)
+                    for (int k = Mathf.Max(0, first); k <= Mathf.Min(dirty.Length - 1, last); k++) affected |= dirty[k];
+                else if (newCraters != null)
+                    foreach (int index in newCraters)
+                    {
+                        Vector3 away = segment.center - MinePosition(index);
+                        affected |= away.x * away.x + away.z * away.z < 9f * 9f;
+                    }
                 if (!affected) { updated.Add(segment); continue; }
                 Vector3 start = (segment.a + segment.b) * 0.5f, end = (segment.c + segment.d) * 0.5f;
                 int parts = Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(start, end) / 0.5f), 1, 8);
@@ -613,12 +654,14 @@ namespace CarParty.Modes
         public override Pose GetSpawnPose(int slot)
         {
             if (MineRetroOn) return MineRetroSpawn(slot);
+            if (Generated && !front) AttachFront();
             if (Savanna) return MineSavannaArena.SpawnPose(center, slot);
             if (salt != null) return MineSaltField.SpawnPose(slot);
             int i = Mathf.Abs(slot);
             float x = ((i % columns) + 0.5f) * cell - HalfWidth;
             float z = -HalfLength - 8f - (i / columns) * 7f;
-            return new Pose(center + new Vector3(x, 0.6f, z), Quaternion.identity);
+            Vector3 at = center + new Vector3(x, 0f, z);
+            return new Pose((front ? front.OnGround(at) : at) + Vector3.up * 0.6f, Quaternion.identity);
         }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
@@ -627,19 +670,33 @@ namespace CarParty.Modes
             finished.Clear();
             lastSafe.Clear();
             previousPosition.Clear();
-            stalledUntil.Clear();
+            wreckedUntil.Clear();
             blownUp.Clear();
-            wrecked.Clear();
             playing = false;
+            ResetRadar();
+            if (Generated && !front && !AttachFront())
+            {
+                mines = null;
+                Debug.LogError("[CarParty] The minefield has no map: its scene has no FrontGenerator.");
+                return;
+            }
             var net = PartyModeNet.Instance;
             if (net) { net.SetMazeSeed(Random.Range(1, int.MaxValue)); net.ResetCells(CellCount); }
             LayMines();
+            minePositions = new Vector3[mines.Length];
+            for (int i = 0; i < mines.Length; i++) minePositions[i] = MinePosition(i);
         }
 
         // two winding safe ways, mines under a share of the rest (none in first and last rows)
         void LayMines()
         {
             if (MineRetroOn) { LayMineRetro(); return; }
+            if (front)
+            {
+                // drawn on the host alone: what the clients know of the round's seed must not give the mines away
+                mines = front.Lane.LayMines(mineShare, Random.Range(1, int.MaxValue));
+                return;
+            }
             if (salt != null)
             {
                 mines = salt.Field.LayMines(mineShare, RiskLevel, new System.Random(Random.Range(1, int.MaxValue)));
@@ -695,18 +752,19 @@ namespace CarParty.Modes
             base.Tick(deltaTime);
             var net = PartyModeNet.Instance;
             if (!playing || !net || net.CellCount != CellCount || mines == null) return;
+            TellMines();
             float now = Time.time;
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld) continue;
                 if (p.TeleportPending) { previousPosition.Remove(p); continue; }
-                if (stalledUntil.TryGetValue(p, out float until) && now >= until)
+                if (wreckedUntil.TryGetValue(p, out float until))
                 {
-                    stalledUntil.Remove(p);
-                    p.SetInputEnabled(true);
+                    if (now >= until) StartOver(p);
+                    continue;
                 }
                 Vector3 position = p.transform.position;
-                if (position.y < center.y - 10f)
+                if (front ? OffTheFront(position) : position.y < center.y - 10f)
                 {
                     Respawn(p);
                     continue;
@@ -724,9 +782,11 @@ namespace CarParty.Modes
                     if (finished.Count == 1) TimeRemaining = Mathf.Min(TimeRemaining, afterFirst);
                     continue;
                 }
+                // home: nothing on the field can send it back
+                if (finished.Contains(p)) continue;
                 int index = CellAt(position);
                 if (index < 0) { previousPosition.Remove(p); continue; }
-                if (!finished.Contains(p)) p.SetModeValue(Mathf.Max(p.ModeValue, ProgressAt(index, position)));
+                p.SetModeValue(Mathf.Max(p.ModeValue, ProgressAt(index, position)));
                 var current = new Pose(position, Quaternion.Euler(0f, p.transform.eulerAngles.y, 0f));
                 Pose previous = previousPosition.TryGetValue(p, out var old) ? old : current;
                 previousPosition[p] = current;
@@ -762,7 +822,7 @@ namespace CarParty.Modes
                 for (int i = 0; i < mines.Length; i++)
                 {
                     if (!mines[i]) continue;
-                    Vector3 m = MinePosition(i);
+                    Vector3 m = minePositions[i];
                     Vector2 a = new(previous.position.x, previous.position.z), b = new(current.position.x, current.position.z);
                     Vector2 q = new(m.x, m.z), ab = b - a;
                     float t = ab.sqrMagnitude > 0.001f ? Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude) : 0f;
@@ -804,7 +864,8 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             mines[index] = false;
             net.SetCell(index, Blown);
-            Vector3 point = MinePosition(index);
+            Vector3 point = minePositions[index];
+            if (front) point = front.OnGround(point);
             net.MineBoom(point + Vector3.up * 0.2f, 5f);
             foreach (var p in Players)
             {
@@ -815,30 +876,34 @@ namespace CarParty.Modes
                 if (share <= 0f) continue;
                 // nose-up under the nose, thrown aside by a flank
                 Blasts.Strike(p, point, 6f * share, 9f * share, Mathf.Lerp(1f, 0.15f, share));
+                // the wreck tumbles as it likes
+                if (p == victim) continue;
                 p.SettleAfterMine();
                 p.PlayHitEverywhere(p.transform.position + Vector3.up * 0.5f, 10f + 20f * share);
             }
-            int count = blownUp[victim] = blownUp.GetValueOrDefault(victim) + 1;
-            if (count >= DeadAt)
-            {
-                // the last one: the car goes up and is out of the round
-                victim.PlayExplosion();
-                victim.SetBurning(false);
-                stalledUntil.Remove(victim);
-                victim.SetInputEnabled(true);
-                victim.SetInWorld(false);
-                wrecked.Add(victim);
-                previousPosition.Remove(victim);
-                return;
-            }
-            if (count >= BurnAt) victim.SetBurning(true);
+            blownUp[victim] = blownUp.GetValueOrDefault(victim) + 1;
+            victim.BlowApart();
+            victim.SetBurning(true);
             victim.SetInputEnabled(false);
-            stalledUntil[victim] = Time.time + stallSeconds;
+            wreckedUntil[victim] = Time.time + wreckSeconds;
+        }
+
+        // one mine costs the whole way: a whole car again, back at the start line
+        void StartOver(NetworkPlayer p)
+        {
+            wreckedUntil.Remove(p);
+            lastSafe.Remove(p);
+            previousPosition.Remove(p);
+            p.SetBurning(false);
+            p.MakeWhole();
+            PlaceAtSpawn(p);
+            p.SetModeValue(0);
+            p.SetInputEnabled(true);
         }
 
         public override void OnRespawnRequested(NetworkPlayer player)
         {
-            if (playing && player.IsInWorld) Respawn(player);
+            if (playing && player.IsInWorld && !wreckedUntil.ContainsKey(player)) Respawn(player);
         }
 
         void Respawn(NetworkPlayer p)
@@ -852,20 +917,19 @@ namespace CarParty.Modes
             finished.Remove(player);
             lastSafe.Remove(player);
             previousPosition.Remove(player);
-            stalledUntil.Remove(player);
-            wrecked.Remove(player);
+            wreckedUntil.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
         {
             playing = false;
-            foreach (var p in stalledUntil.Keys.Where(p => p)) p.SetInputEnabled(true);
-            stalledUntil.Clear();
+            foreach (var p in wreckedUntil.Keys.Where(p => p)) p.SetInputEnabled(true);
+            wreckedUntil.Clear();
             var net = PartyModeNet.Instance;
             if (net) net.ResetCells(CellCount);
             if (finished.Count > 0) return new List<NetworkPlayer> { finished[0] };
-            // nobody over the line: the furthest of those still running, a wreck wins nothing
-            var all = (Players ?? new List<NetworkPlayer>()).Where(p => p && !wrecked.Contains(p)).ToList();
+            // nobody over the line: the furthest up the field
+            var all = (Players ?? new List<NetworkPlayer>()).Where(p => p).ToList();
             int best = all.Count > 0 ? all.Max(p => p.ModeValue) : 0;
             return best > 0 ? all.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
         }
@@ -874,13 +938,11 @@ namespace CarParty.Modes
         {
             int through = finished.IndexOf(player);
             if (through >= 0) return 1000f - through;
-            if (!player) return 0f;
-            // blown apart: behind everyone still running, in order of how far they got
-            return wrecked.Contains(player) ? player.ModeValue * 0.001f : player.ModeValue;
+            return player ? player.ModeValue : 0f;
         }
 
         const int PlanRows = 10;
-        const float BlownCost = 0.3f, SideStepCost = 1.2f;
+        const float MinedCost = 40f, BlownCost = 0.3f, SideStepCost = 1.2f;
         float untouchedCost = 5f;
         float[] planCost = System.Array.Empty<float>();
         int[] planFrom = System.Array.Empty<int>();
@@ -898,10 +960,11 @@ namespace CarParty.Modes
             if (salt != null)
             {
                 if (finished.Contains(bot)) return BotGoal.DriveTo(MineSaltField.RestSpot(bot.Slot), 0f).AvoidingCars();
-                salt.Field.Plan(bot.transform.position, untouchedCost, out var saltAim, out bool known, out bool straight);
-                // slower than the strip's 24 / 18: these are bends
-                return BotGoal.DriveTo(saltAim, known ? 20f : 15f, boost: known && straight).AvoidingCars();
+                var seen = BotRadar(bot);
+                salt.Field.Plan(bot.transform.position, untouchedCost, seen, out var saltAim, out bool sure, out bool straight);
+                return Threading(bot, saltAim, seen, sure, straight);
             }
+            var known = BotRadar(bot);
             Vector3 position = bot.transform.position;
             if (finished.Contains(bot))
             {
@@ -910,7 +973,7 @@ namespace CarParty.Modes
                 return BotGoal.DriveTo(center + new Vector3(lane, 0f, HalfLength + 28f), 0f).AvoidingCars();
             }
             Vector3 local = position - center;
-            int column = Mathf.Clamp(Mathf.FloorToInt((local.x + HalfWidth) / cell), 0, columns - 1);
+            int column = Mathf.Clamp(Mathf.FloorToInt((local.x - (front ? front.Lane.Shift(local.z) : 0f) + HalfWidth) / cell), 0, columns - 1);
             int here = CellAt(position);
             int row = here >= 0 ? here / columns : local.z < -HalfLength ? -1 : rows - 1;
             if (row >= rows - 1) return BotGoal.DriveTo(center + new Vector3(local.x, 0f, HalfLength + 20f), 14f).AvoidingCars();
@@ -933,7 +996,7 @@ namespace CarParty.Modes
                         float before = k == 0 ? (pc == column ? 0f : float.MaxValue) : planCost[(k - 1) * columns + pc];
                         if (before == float.MaxValue) continue;
                         // sidestep passes a corner over the safer of the two squares beside it
-                        float step = pc == c ? 0f : SideStepCost + Mathf.Min(SquareCost(net, r - 1, c), SquareCost(net, r, pc));
+                        float step = pc == c ? 0f : SideStepCost + Mathf.Min(SquareCost(net, known, r - 1, c), SquareCost(net, known, r, pc));
                         float total = before + step + (pc == column ? -0.01f : 0f); // ties: the way it already goes
                         if (total < best)
                         {
@@ -941,7 +1004,7 @@ namespace CarParty.Modes
                             from = pc;
                         }
                     }
-                    planCost[k * columns + c] = best == float.MaxValue ? best : best + SquareCost(net, r, c);
+                    planCost[k * columns + c] = best == float.MaxValue ? best : best + SquareCost(net, known, r, c);
                     planFrom[k * columns + c] = from;
                 }
             }
@@ -961,14 +1024,18 @@ namespace CarParty.Modes
             for (int k = 0; k <= ahead; k++) safe &= net.Cell((row + 1 + k) * columns + planPath[k]) != Untouched;
             Vector3 aim = CellMiddle(target * columns + aimColumn);
             if (target >= rows - 1) aim += Vector3.forward * 20f;
-            // risk is per square, not per second: no crawling
-            return BotGoal.DriveTo(aim, safe ? 24f : 18f, boost: safe && ahead == 1).AvoidingCars();
+            // a sidestep soon: down to a speed it can be steered at
+            bool onward = ahead == 1;
+            for (int k = 2; k < Mathf.Min(4, depth); k++) onward &= planPath[k] == column;
+            return Threading(bot, aim, known, safe, onward);
         }
 
-        float SquareCost(PartyModeNet net, int r, int c)
+        float SquareCost(PartyModeNet net, HashSet<int> known, int r, int c)
         {
             if (r < 0 || r >= rows || c < 0 || c >= columns) return 0f;
-            byte state = net.Cell(r * columns + c);
+            int index = r * columns + c;
+            byte state = net.Cell(index);
+            if (state != Blown && known.Contains(index)) return MinedCost;
             float extra = Savanna ? MineSavannaLayout.BotExtraCost(c, r, planPrefersRisk) : 0f;
             return extra + (state == Crossed ? 0f : state == Blown ? BlownCost : untouchedCost);
         }
@@ -980,8 +1047,6 @@ namespace CarParty.Modes
         int hudOrderFrame = -1;
         int hudBooms;
         float hudStalledAt = -1f;
-        // who was on the strip in the last look: one gone without crossing the line was blown apart
-        readonly HashSet<NetworkPlayer> hudRunning = new();
 
         public override HudArchetype HudLayout => HudArchetype.Race;
 
@@ -1008,7 +1073,6 @@ namespace CarParty.Modes
             {
                 hudBooms = 0;
                 hudStalledAt = -1f;
-                hudRunning.Clear();
             }
             var local = NetworkPlayer.Local;
             bool anyOver = NetworkPlayer.All.Any(p => hud.DoneAt(p) >= 0f);
@@ -1027,21 +1091,12 @@ namespace CarParty.Modes
                     anyOver = true;
                 }
                 hud.Changed(p, p.ModeValue, out _);
-                bool running = p.IsInWorld && !over;
-                if (!running && hudRunning.Remove(p) && !over && !quiet)
-                {
-                    HudEvents.Raise(HudEvent.Feed(HudIcon.Explosion, p));
-                    if (p == local) HudEvents.Raise(HudEvent.Center(new HudText("hud.mine.wrecked"), new HudText("hud.mine.wrecked.sub")));
-                }
-                if (running) hudRunning.Add(p);
                 if (!hud.Stalled(p) || quiet || !p.IsInWorld) continue;
                 HudEvents.Raise(HudEvent.Feed(HudIcon.Mine, p));
                 if (p != local) continue;
                 hudBooms++;
                 hudStalledAt = Time.time;
-                if (hudBooms == BurnAt)
-                    HudEvents.Raise(HudEvent.Center(new HudText("hud.mine.burning"), new HudText("hud.mine.burning.sub", DeadAt - hudBooms)));
-                else HudEvents.Raise(HudEvent.Center(new HudText("hud.mine.boom"), new HudText("hud.mine.boom.sub")));
+                HudEvents.Raise(HudEvent.Center(new HudText("hud.mine.wrecked"), new HudText("hud.mine.wrecked.sub")));
             }
             hud.TrackLocal(local);
         }
@@ -1084,10 +1139,10 @@ namespace CarParty.Modes
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
-            into.MapKey = "map.mine." + Arena;
+            into.MapKey = MapOptionKey(Arena);
             var local = NetworkPlayer.Local;
             if (local && hudBooms > 0)
-                into.Counters.Add(new HudCounter { Icon = HudIcon.Mine, Key = "hud.mine.booms", Value = hudBooms, Max = DeadAt, Team = -1 });
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Mine, Key = "hud.mine.booms", Value = hudBooms, Team = -1 });
             var gm = GameManager.Instance;
             if (gm && NetworkPlayer.All.Any(Over))
                 into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.race.closing", gm.RoundTimeRemaining));
@@ -1110,12 +1165,13 @@ namespace CarParty.Modes
             into.Trend = hud.Trend(rank);
             if (hud.StillFor > 3f) into.Hint = new HudText("hud.hint.safe");
             else if (MineRetroOn) into.Hint = new HudText("hud.mine.retro");
+            else if (HasRadar && local.ModeValue < 6) into.Hint = new HudText("hud.mine.radar.hint");
         }
 
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             if (!local || local.InputEnabled || hudStalledAt < 0f) return;
-            float left = 1f - (Time.time - hudStalledAt) / Mathf.Max(0.1f, stallSeconds);
+            float left = 1f - (Time.time - hudStalledAt) / Mathf.Max(0.1f, wreckSeconds);
             if (left <= 0f) return;
             var slot = HudSlot.Make(HudIcon.Mine, null, "hud.mine.boom");
             slot.Cooldown = Mathf.Clamp01(left);

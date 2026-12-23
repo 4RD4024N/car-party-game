@@ -898,6 +898,32 @@ namespace CarParty.Players
                 CameraShake.Add(IsOwner ? 0.9f : 0.5f);
         }
 
+        /// <summary>Server: the car goes up and comes apart on every machine; it stays where it is, a burning shell, until <see cref="MakeWhole"/>.</summary>
+        public void BlowApart()
+        {
+            if (!IsServer) return;
+            ExplosionFxRpc();
+            BlowApartRpc();
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void BlowApartRpc()
+        {
+            if (car && car.TryGetComponent(out CarDamage damage)) damage.BlowApart();
+        }
+
+        /// <summary>Server: the car as new on every machine, mid-round.</summary>
+        public void MakeWhole()
+        {
+            if (IsServer) MakeWholeRpc();
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void MakeWholeRpc()
+        {
+            if (car && car.TryGetComponent(out CarDamage damage)) damage.Repair();
+        }
+
         void OnSlotChanged(int previous, int current)
         {
             LookChanged();

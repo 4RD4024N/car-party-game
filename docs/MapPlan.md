@@ -31,7 +31,7 @@ The status column uses these labels:
 | 12 | DEMOLITION DERBY | Toprak Arena (K), Çiftlik Çamuru (R), Gladyatör Kolezyumu (N, replaces Liman), Kaykay Parkı (N) | code |
 | 13 | KRAL ARABASI | Turnuva Meydanı (T+R of Kale Bahçesi), Çöl Kalesi (R), Oyuncak Odası (N, replaces Buz Kalesi), Batık Atlantis (N) | code |
 | 14 | LABİRENT | Çit Labirenti (K), Mısır Tarlası (R), Antik Tapınak (R), Dev Kütüphane (N) | code (generator variants) |
-| 15 | MAYIN TARLASI | Cephe Hattı (K), Dev Mayın Avcısı (N), Savana (N), Tuz Gölü (N) | code |
+| 15 | MAYIN TARLASI | Cephe Hattı (K), Dev Mayın Avcısı (N), Savana (N), Tuz Gölü (N); Dağ Cephesi, Çöl Cephesi (docs/FrontGenerator.md) | code; generated scenes |
 | 16 | BOYA SAVAŞI | Boya Fabrikası (N), Buz Gölü (N) | scene (Blender) |
 | 17 | TRON | Sanal Izgara (K), Derin Okyanus Çukuru (N), Retrowave Gün Batımı (N), Aurora Taş Çemberi (N) | code |
 | 18 | GECE AVI | Lanetli Köy (K, one corner changed), Gece Hayvanat Bahçesi (N), Dev Mantar Ormanı (N), Sular Altındaki Kasaba (N) | code |
