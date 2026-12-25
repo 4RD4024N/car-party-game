@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Speed pad: pushes cars forward toward <see cref="TargetSpeed"/> (never slowing faster ones) and tops up boost. Each machine pushes its own simulated cars, nothing networked</summary>
+    /// <summary>Speed pad: pushes cars forward toward its speed (<see cref="TargetSpeed"/> unless told) (never slowing faster ones) and tops up boost. Each machine pushes its own simulated cars, nothing networked</summary>
     public class StuntBoostPad : MonoBehaviour
     {
         public const float TargetSpeed = 40f;
@@ -14,11 +14,13 @@ namespace CarParty.Modes
         Vector3 halfSize;
         Renderer[] glows;
         Material glow;
+        float target = TargetSpeed;
         static readonly Color Colour = new(0.15f, 0.95f, 1f);
         readonly System.Collections.Generic.HashSet<CarController> onPad = new();
 
-        public void Configure(float width, float length, Renderer[] chevrons, Material material)
+        public void Configure(float width, float length, Renderer[] chevrons, Material material, float speed = TargetSpeed)
         {
+            target = speed;
             halfSize = new Vector3(width * 0.5f, 1.6f, length * 0.5f);
             glows = chevrons;
             glow = material;
@@ -43,7 +45,7 @@ namespace CarParty.Modes
                     SoundBank.PlayAt(SoundBank.Launch, car.transform.position, 0.5f);
                 }
                 float along = Vector3.Dot(car.Body.linearVelocity, forward);
-                if (along < TargetSpeed) car.Body.AddForce(forward * Push, ForceMode.Acceleration);
+                if (along < target) car.Body.AddForce(forward * Push, ForceMode.Acceleration);
             }
         }
 

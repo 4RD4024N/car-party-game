@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d72cba0815fbe4dc1b7d0f3b5b24dec8, type: 3}
+  m_Name: StuntCourseLook
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.StuntCourseLook
+  asphalt: {fileID: 2100000, guid: 5ec19cee101f9714cb872596276fe477, type: 2}
+  line: {fileID: 2100000, guid: 0c4fead0266dd5d45a030551b4de622f, type: 2}
+  kerb: {fileID: 2100000, guid: d80762fb68975b4429cd7010268e69b5, type: 2}
+  water: {fileID: 2100000, guid: 89b7fdc145a925f4a9baae6e0ebcea12, type: 2}
+  rocks:
+  - {fileID: 7700887927124278960, guid: 999cb7074201c41019a190ef6031171a, type: 3}
+  - {fileID: 5218771142417564993, guid: b5fbb23492e1c4c1dabb086792b58dcb, type: 3}
+  - {fileID: 2829969174451327224, guid: 5c3d9676c46e54a3bb497fe355b8f3e5, type: 3}
+  trees:
+  - {fileID: 5108331130989926204, guid: a27a01e9c273c5047886efca7a6a66c6, type: 3}
+  - {fileID: 4980025285703583882, guid: 1739d4dfe69c2844da1bb40e52244ab0, type: 3}
+  - {fileID: 2473232135272156969, guid: 4db55f630901ade4295b53797663d6de, type: 3}
