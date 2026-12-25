@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Which loot bags lie on the streets (a bit per loot point) and whether the drop-off zones are lit; host-written, replicated</summary>
+    /// <summary>Which loot bags lie on the streets (a bit per loot point) and which getaway is open; host-written, replicated</summary>
     public class LootState : NetworkBehaviour
     {
         [SerializeField] GameObject[] loot = System.Array.Empty<GameObject>();
@@ -11,9 +11,9 @@ namespace CarParty.Modes
         [SerializeField] float spinSpeed = 90f;
 
         readonly NetworkVariable<int> lootMask = new();
-        readonly NetworkVariable<bool> zonesLit = new();
+        readonly NetworkVariable<sbyte> openZone = new(-1);
         int shownMask = -1;
-        int shownZones = -1;
+        int shownZone = int.MinValue;
 
         public int LootMask => lootMask.Value;
 
@@ -23,9 +23,13 @@ namespace CarParty.Modes
             if (IsServer && lootMask.Value != mask) lootMask.Value = mask;
         }
 
-        public void SetZonesLit(bool lit)
+        /// <summary>The getaway that is open (its place in the mode's drop zones), or -1.</summary>
+        public int OpenZone => IsSpawned ? openZone.Value : -1;
+
+        /// <summary>Host: opens a getaway, the only one lit; -1 for none.</summary>
+        public void SetOpenZone(int zone)
         {
-            if (IsServer && zonesLit.Value != lit) zonesLit.Value = lit;
+            if (IsServer && openZone.Value != zone) openZone.Value = (sbyte)zone;
         }
 
         void Update()
@@ -37,12 +41,12 @@ namespace CarParty.Modes
                 for (int i = 0; i < loot.Length; i++)
                     if (loot[i]) loot[i].SetActive((mask & (1 << i)) != 0);
             }
-            int zones = IsSpawned && zonesLit.Value ? 1 : 0;
-            if (zones != shownZones)
+            int open = OpenZone;
+            if (open != shownZone)
             {
-                shownZones = zones;
-                foreach (var zone in dropZones)
-                    if (zone) zone.SetActive(zones == 1);
+                shownZone = open;
+                for (int i = 0; i < dropZones.Length; i++)
+                    if (dropZones[i]) dropZones[i].SetActive(i == open);
             }
 
             // each bag bobs at its own pace, never in step

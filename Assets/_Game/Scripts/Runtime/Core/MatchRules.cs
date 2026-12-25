@@ -8,7 +8,7 @@ namespace CarParty.Core
     [Serializable]
     public struct MatchRules : INetworkSerializable, IEquatable<MatchRules>
     {
-        /// <summary>Cops in cops and robbers (0: half the players, rounded down).</summary>
+        /// <summary>Cops in cops and robbers (0: by the table in <see cref="Modes.CopsRules.Cops(int)"/>; always more of them than robbers).</summary>
         public byte Cops;
         /// <summary>Kırmızı's players in football (0: half, rounded up).</summary>
         public byte FootballRed;
@@ -210,7 +210,7 @@ namespace CarParty.Core
             return Mathf.Clamp(setting == 0 ? automatic : setting, 1, players - 1);
         }
 
-        public int CopCount(int players) => TeamSize(Cops, players, players / 2);
+        public int CopCount(int players) => Modes.CopsRules.Cops(Cops, players);
         public int FootballRedCount(int players) => TeamSize(FootballRed, players, (players + 1) / 2);
         public int FlagRedCount(int players) => TeamSize(FlagRed, players, (players + 1) / 2);
         public int SumoRedCount(int players) => TeamSize(SumoRed, players, (players + 1) / 2);

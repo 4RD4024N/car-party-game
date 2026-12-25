@@ -5,11 +5,9 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Shared party effects, local to each machine (sent by PartyModeNet.Boom/Splash): explosion fireball, bang, camera shake; zap, paint burst, spike strip</summary>
-    public sealed class PartyFx : MonoBehaviour
+    /// <summary>Shared party effects, local to each machine (sent by PartyModeNet.Boom/Splash): explosion fireball, bang, camera shake; zap, paint burst</summary>
+    public static class PartyFx
     {
-        float age, life, size;
-
         public static void Explosion(Vector3 point, float size)
         {
             // no library yet: heard and felt, nothing drawn
@@ -116,7 +114,7 @@ namespace CarParty.Modes
                     CameraShake.Rumble(0.35f * k, 0.6f);
                 }
             }
-            Destroy(root, 2.5f);
+            Object.Destroy(root, 2.5f);
         }
 
         static ParticleSystem MineParticles(Transform parent, string name, Material material, int limit, float gravity)
@@ -151,26 +149,10 @@ namespace CarParty.Modes
             return ps;
         }
 
-        // spike strip is the only look drawn here (explosion, zap, paint are FxBursts')
-        Transform strip;
-
-        /// <summary>Seconds a spike strip lies on the road, and the fade-out at the end</summary>
-        public const float SpikeLife = 20f, SpikeFade = 1.5f;
-        // one link of the folding strip (m), each with a staggered pair of spikes
-        const float SpikeLink = 0.42f;
-        static readonly Color SpikeBand = new(0.09f, 0.09f, 0.1f);
-        static readonly Color SpikeHinge = new(0.32f, 0.32f, 0.33f);
-        static readonly Color SpikeTooth = new(0.7f, 0.7f, 0.68f);
-
-        /// <summary>A PartyModeNet.Splash here: zap, paint burst (color is the slot colour), or spike strip (size is its length, color is reused as yaw degrees 0-359)</summary>
+        /// <summary>A PartyModeNet.Splash here: zap or paint burst (color is the slot colour)</summary>
         public static void Splash(byte kind, Vector3 point, float size, int color)
         {
             if (kind == PartyModeNet.SplashPing) return; // a map's own rig answers it (PartyModeNet.Splashed)
-            if (kind == PartyModeNet.SplashSpikes)
-            {
-                SpikeStrip(point, size, color);
-                return;
-            }
             bool zap = kind == PartyModeNet.SplashZap;
             var paint = NetworkPlayer.SlotColors[Mathf.Abs(color) % NetworkPlayer.SlotColors.Length];
             if (!(zap ? CarParty.Fx.FxBursts.Zap(point, size, new Color(0.7f, 0.85f, 1f)) : CarParty.Fx.FxBursts.Paint(point, size, paint)))
@@ -179,77 +161,6 @@ namespace CarParty.Modes
             if (zap) SoundBank.PlayBig(SoundBank.Thunder, point, 0.7f, 12f, 160f);
             var near = NetworkPlayer.Local;
             if (zap && near && Vector3.Distance(near.transform.position, point) < 6f) CameraShake.Hit(0.4f);
-        }
-
-        // flat dark band along the turned X axis with a row of teeth; lies SpikeLife s, fades over the last SpikeFade
-        static void SpikeStrip(Vector3 point, float length, int yaw)
-        {
-            var root = new GameObject("SpikeStrip");
-            root.transform.SetPositionAndRotation(point, Quaternion.Euler(0f, ((yaw % 360) + 360) % 360, 0f));
-            var fx = root.AddComponent<PartyFx>();
-            fx.life = SpikeLife;
-            fx.size = length;
-            // everything on a child so the end can sink it into the road
-            fx.strip = new GameObject("Strip").transform;
-            fx.strip.SetParent(root.transform, false);
-            fx.strip.localPosition = Vector3.up * 0.02f;
-
-            // folding strip: hinged dark links, each slightly off true (thrown, not laid), staggered spike pairs; lit for shadow
-            var band = ArenaKit.Lit(SpikeBand);
-            var hinge = ArenaKit.Lit(SpikeHinge);
-            var steel = ArenaKit.Lit(SpikeTooth);
-            int links = Mathf.Max(2, Mathf.RoundToInt(length / SpikeLink));
-            float step = length / links;
-            for (int i = 0; i < links; i++)
-            {
-                float x = (i + 0.5f) * step - length * 0.5f;
-                var link = new GameObject("Link").transform;
-                link.SetParent(fx.strip, false);
-                link.SetLocalPositionAndRotation(new Vector3(x, 0f, Random.Range(-0.03f, 0.03f)), Quaternion.Euler(0f, Random.Range(-4f, 4f), 0f));
-                SpikePart(link, "Body", new Vector3(0f, 0.035f, 0f), Quaternion.identity, new Vector3(step * 0.86f, 0.07f, 0.3f), band, true);
-                SpikePart(link, "Rib", new Vector3(0f, 0.075f, 0f), Quaternion.identity, new Vector3(step * 0.7f, 0.015f, 0.12f), band, false);
-                if (i < links - 1)
-                    SpikePart(link, "Hinge", new Vector3(step * 0.5f, 0.03f, 0f), Quaternion.identity, new Vector3(step * 0.16f, 0.05f, 0.2f), hinge, false);
-                for (int k = 0; k < 2; k++)
-                {
-                    float side = k == 0 ? -1f : 1f;
-                    var at = new Vector3(side * step * 0.22f + Random.Range(-0.02f, 0.02f), 0.13f, side * 0.06f);
-                    var lean = Quaternion.Euler(side * Random.Range(8f, 16f), Random.Range(0f, 90f), Random.Range(-6f, 6f));
-                    SpikePart(link, "Spike", at, lean * Quaternion.Euler(0f, 45f, 0f), new Vector3(0.035f, 0.17f, 0.035f) * Random.Range(0.9f, 1.1f), steel, false);
-                }
-            }
-            SoundBank.PlayAt(SoundBank.MineDrop, point, 0.7f);
-        }
-
-        static void SpikePart(Transform parent, string name, Vector3 position, Quaternion rotation, Vector3 scale, Material material, bool shadow)
-        {
-            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            DestroyImmediate(part.GetComponent<Collider>());
-            part.name = name;
-            part.transform.SetParent(parent, false);
-            part.transform.SetLocalPositionAndRotation(position, rotation);
-            part.transform.localScale = scale;
-            var renderer = part.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-
-        void Update()
-        {
-            age += Time.deltaTime;
-            float t = age / life;
-            if (t >= 1f)
-            {
-                Destroy(gameObject);
-                return;
-            }
-            // whole while it lies, then folds flat and sinks over the last SpikeFade s, spikes first
-            if (!strip) return;
-            float left = Mathf.Clamp01((life - age) / SpikeFade);
-            float gone = 1f - left;
-            gone = gone * gone * (3f - 2f * gone);
-            strip.localPosition = Vector3.up * (0.02f - 0.16f * gone);
-            strip.localScale = new Vector3(1f, Mathf.Max(0.05f, 1f - 0.85f * gone), 1f);
         }
     }
 }

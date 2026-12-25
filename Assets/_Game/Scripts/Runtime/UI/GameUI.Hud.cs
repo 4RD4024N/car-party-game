@@ -26,6 +26,9 @@ namespace CarParty.UI
         BombHud bombHud;
         DynoHud dynoHud;
         MineRadar mineRadar;
+        MiniMap miniMap;
+        BustGauge bustGauge;
+        VisualElement hudBottom;
 
         // -1 when the go word is not up
         float goSince = -1f;
@@ -173,7 +176,12 @@ namespace CarParty.UI
             Modes.Hud.HudEvents.Raised -= OnHudEvent;
             Modes.Hud.HudEvents.Raised += OnHudEvent;
 
-            var bottom = With(new VisualElement(), "hud-bottom");
+            miniMap = new MiniMap();
+            hud.Add(miniMap);
+            var bottom = hudBottom = With(new VisualElement(), "hud-bottom");
+            // on top of the column, which grows upwards: it moves nothing when it comes and goes
+            bustGauge = new BustGauge();
+            bottom.Add(bustGauge);
             popups = new HudPopups();
             bottom.Add(popups);
             bottom.Add(pointsHud.Combo);
@@ -725,6 +733,11 @@ namespace CarParty.UI
             bombHud.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null, NetworkPlayer.Local);
             dynoHud.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null);
             mineRadar.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null, NetworkPlayer.Local);
+            miniMap.Refresh(inMatch && state is GameState.Playing or GameState.Countdown && gm ? gm.Mode : null, NetworkPlayer.Local, chaseCamera ? chaseCamera.SpectatedPlayer : null);
+            bustGauge.Refresh(inMatch && state == GameState.Playing && gm ? gm.Mode : null, NetworkPlayer.Local);
+            // the bottom middle's lines wrap short of the map
+            float sideRoom = miniMap.Shown ? MiniMap.SideRoom : 0f;
+            if (hudBottom.style.marginLeft != sideRoom) hudBottom.style.marginLeft = hudBottom.style.marginRight = sideRoom;
             if (!inMatch && !HudDemo.Active)
             {
                 centerEvents.Clear();

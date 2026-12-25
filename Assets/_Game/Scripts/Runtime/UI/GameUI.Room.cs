@@ -802,7 +802,7 @@ namespace CarParty.UI
             }
             if (cops)
                 roomRules.Add(TeamRow(Loc.T("mode.cops.name"), Loc.T("ui.rules.team.police"), Loc.T("ui.rules.team.robber"), rules.Cops, rules.CopCount(players), players, host,
-                    v => { var r = GameManager.Instance.Rules; r.Cops = v; GameManager.Instance.SetRules(r); }));
+                    v => { var r = GameManager.Instance.Rules; r.Cops = v; GameManager.Instance.SetRules(r); }, Modes.CopsRules.FewestCops(players)));
             if (football)
             {
                 roomRules.Add(TeamRow(Loc.T("mode.football.name"), Loc.T("ui.rules.team.red"), Loc.T("ui.rules.team.blue"), rules.FootballRed, rules.FootballRedCount(players), players, host,
@@ -957,7 +957,7 @@ namespace CarParty.UI
                 setting == 0, () => set(0));
         }
 
-        static VisualElement TeamRow(string title, string first, string second, byte setting, int count, int players, bool host, Action<byte> set)
+        static VisualElement TeamRow(string title, string first, string second, byte setting, int count, int players, bool host, Action<byte> set, int fewest = 1)
         {
             var row = With(new VisualElement(), "rule-row");
             row.Add(Text(title, "rule-title"));
@@ -968,10 +968,10 @@ namespace CarParty.UI
                 row.Add(value);
                 return row;
             }
-            var less = Btn("−", () => set((byte)Mathf.Max(1, count - 1)), "btn-small", "stepper");
+            var less = Btn("−", () => set((byte)Mathf.Max(fewest, count - 1)), "btn-small", "stepper");
             var more = Btn("+", () => set((byte)Mathf.Min(players - 1, count + 1)), "btn-small", "stepper");
             var auto = Btn(Loc.T("ui.rules.auto"), () => set(0), "chip");
-            less.SetEnabled(players >= 2 && count > 1);
+            less.SetEnabled(players >= 2 && count > fewest);
             more.SetEnabled(players >= 2 && count < players - 1);
             auto.EnableInClassList("chip--active", setting == 0);
             row.Add(Row(less, value, more, auto));

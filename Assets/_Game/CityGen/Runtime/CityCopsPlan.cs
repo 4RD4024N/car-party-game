@@ -9,7 +9,8 @@ namespace CarParty.Cities
     /// <summary>Hırsız Polis' places in a planned city: where each side starts, the hideout, the ways out, the loot, and the road points bots drive by and cars are put back on.</summary>
     public sealed class CityCopsPlan
     {
-        public const int Starts = 8, Loot = 14, Escapes = 2;
+        /// <summary>Bags are a bit each of LootState's mask: 32 at the most.</summary>
+        public const int Starts = 8, Loot = 24, LeastLoot = 20, Escapes = 2;
 
         public readonly List<(Vector2 at, Vector2 front)> police = new(), robbers = new(), roads = new();
         public Vector2 hideout;
@@ -223,8 +224,8 @@ namespace CarParty.Cities
             }
             var alleys = plan.roads.Where(r => !r.outside && r.kind is RoadKind.Alley or RoadKind.Lane && !r.outside).Select(r => At(r.line, r.Length * 0.5f, out _)).Where(p => Far(p, 45f) && Room(p) > 1.5f).ToList();
             var streets = roads.Select(r => r.at).Where(p => Far(p, 55f) && Room(p) > 1.5f).ToList();
-            Pick(open, 6);
-            Pick(alleys, 9);
+            Pick(open, 10);
+            Pick(alleys, 16);
             Pick(streets, Loot);
         }
 
@@ -257,7 +258,7 @@ namespace CarParty.Cities
             if (police.Count < Starts) problems.Add($"{police.Count} police starts");
             if (robbers.Count < Starts) problems.Add($"{robbers.Count} robber starts");
             if (escapes.Count < Escapes) problems.Add($"{escapes.Count} ways out");
-            if (loot.Count < 10) problems.Add($"{loot.Count} loot points");
+            if (loot.Count < LeastLoot) problems.Add($"{loot.Count} loot points");
             float between = Vector2.Distance(hideout, Centroid(plan.blocks.Find(b => b.kind == BlockKind.Police).plot));
             if (between < 110f) problems.Add($"hideout {between:0} m from the police station");
             foreach (var (at, _) in police.Concat(robbers))

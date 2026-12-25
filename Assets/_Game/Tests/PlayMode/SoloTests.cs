@@ -525,12 +525,12 @@ namespace CarParty.Tests
         {
             yield return StartSolo(6);
             var rules = gm.Rules;
-            rules.Cops = 2;
+            rules.Cops = 5;
             gm.SetRules(rules);
             yield return null;
             yield return Play<CopsAndRobbersMode>();
-            Assert.AreEqual(2, NetworkPlayer.All.Count(p => p.Badge == CopsAndRobbersMode.CopBadge), "two cops");
-            Assert.AreEqual(5, NetworkPlayer.All.Count(p => p.Badge.StartsWith(CopsAndRobbersMode.RobberBadge)), "five robbers");
+            Assert.AreEqual(5, NetworkPlayer.All.Count(p => p.Badge == CopsAndRobbersMode.CopBadge), "five cops");
+            Assert.AreEqual(2, NetworkPlayer.All.Count(p => p.Badge.StartsWith(CopsAndRobbersMode.RobberBadge)), "two robbers");
         }
 
         [UnityTest]

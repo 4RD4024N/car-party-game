@@ -484,6 +484,18 @@ namespace CarParty.Modes
         /// <summary>Any machine: where <paramref name="local"/> should look (edge arrows, markers).</summary>
         public virtual void FillHudArrows(NetworkPlayer local, List<HudArrow> into) { }
 
+        /// <summary>Any machine: the minimap's marks, seen by <paramref name="local"/>'s side; false: this mode has no minimap.</summary>
+        public virtual bool FillHudMap(NetworkPlayer local, HudMap into) => false;
+
+        /// <summary>Any machine: an arrest gauge to show <paramref name="local"/> (0..1), its caption and whether it is the player's own; false: none.</summary>
+        public virtual bool HudBust(NetworkPlayer local, out float gauge, out HudText caption, out bool own)
+        {
+            gauge = 0f;
+            caption = default;
+            own = false;
+            return false;
+        }
+
         /// <summary>Any machine, while playing: the middle's big text and the line under it; empty leaves it clear.</summary>
         public virtual (HudText main, HudText sub) HudCenter(NetworkPlayer local) => default;
 

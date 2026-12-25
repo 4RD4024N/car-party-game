@@ -34,7 +34,6 @@ namespace CarParty.UI
                 "LabyrinthMode" => "maze",
                 "NightHuntMode" => "night",
                 "TronMode" => "tron",
-                "CopsAndRobbersMode" => "cops",
                 "DynoMode" => "dyno",
                 "StuntRaceMode" => "stunt",
                 _ => null,

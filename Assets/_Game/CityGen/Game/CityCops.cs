@@ -54,6 +54,9 @@ namespace CarParty.Cities.Game
 
             root = new GameObject(RootName).transform;
             root.SetParent(transform, false);
+            var streets = root.gameObject.AddComponent<StreetMap>();
+            foreach (var road in plan.roads)
+                if (!road.outside && RoadSizes.Drivable(road.kind)) streets.Add(road.line, road.Half);
             var cops = Points.police.Select((p, i) => Marker($"MK_SPAWN_COP_{i + 1:00}", p.at, p.front)).ToList();
             var robbers = Points.robbers.Select((p, i) => Marker($"MK_SPAWN_ROBBER_{i + 1:00}", p.at, p.front)).ToList();
             var respawns = Points.roads.Select((p, i) => Marker($"MK_RESPAWN_{i + 1:000}", p.at, p.front)).ToList();

@@ -65,11 +65,13 @@ namespace CarParty.Modes
         // rising lava's climb: how high the lava is, and what falls or has fallen on the road
         readonly NetworkVariable<LavaTide> lava = new();
         NetworkList<ClimbFall> falls;
-        // A small count per player slot, for the HUD (a cop's spike strips, a robber's paint bombs); -1 unset
+        // A small count per player slot, for the HUD; -1 unset
         NetworkList<sbyte> slotItems;
+        // a gauge per player slot in percent (a robber's arrest)
+        NetworkList<byte> slotGauges;
 
-        /// <summary>Kinds of Splash: zap, paint burst, spike strip (size is length, colour reused as yaw degrees), ping (a map rig's own effect, colour says which)</summary>
-        public const byte SplashZap = 0, SplashPaint = 1, SplashSpikes = 2, SplashPing = 3;
+        /// <summary>Kinds of Splash: zap, paint burst, ping (a map rig's own effect, colour says which)</summary>
+        public const byte SplashZap = 0, SplashPaint = 1, SplashPing = 3;
 
         public static event Action<byte, Vector3, float, int> Splashed;
 
@@ -97,6 +99,7 @@ namespace CarParty.Modes
             trail = new NetworkList<TrailPoint>();
             falls = new NetworkList<ClimbFall>();
             slotItems = new NetworkList<sbyte>();
+            slotGauges = new NetworkList<byte>();
             if (!GetComponent<ArenaHazardView>()) gameObject.AddComponent<ArenaHazardView>();
         }
 
@@ -163,6 +166,24 @@ namespace CarParty.Modes
         {
             if (!IsServer || !IsSpawned) return;
             slotItems.Clear();
+        }
+
+        /// <summary>A player's gauge, 0..1.</summary>
+        public float Gauge(int slot) => slotGauges != null && slot >= 0 && slot < slotGauges.Count ? slotGauges[slot] * 0.01f : 0f;
+
+        /// <summary>Host: a player's gauge, sent in steps of five percent.</summary>
+        public void SetGauge(int slot, float share)
+        {
+            if (!IsServer || !IsSpawned || slot < 0 || slot >= MaxSlots) return;
+            byte value = (byte)(Mathf.CeilToInt(Mathf.Clamp01(share) * 20f) * 5);
+            if (value == 0 && slot >= slotGauges.Count) return;
+            while (slotGauges.Count <= slot) slotGauges.Add(0);
+            if (slotGauges[slot] != value) slotGauges[slot] = value;
+        }
+
+        public void ClearGauges()
+        {
+            if (IsServer && IsSpawned && slotGauges.Count > 0) slotGauges.Clear();
         }
 
         const int MaxSlots = 16;

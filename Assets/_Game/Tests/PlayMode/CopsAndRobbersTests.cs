@@ -83,33 +83,35 @@ namespace CarParty.Tests
                 .FirstOrDefault(t => t.name.StartsWith("Loot_") && t.gameObject.activeSelf)?.gameObject;
 
         [UnityTest]
-        public IEnumerator Robber_PicksUpAndBanksLoot()
+        public IEnumerator Robber_GathersBagsAndGetsAway()
         {
             yield return StartCopsAndRobbers(host);
             Assert.AreEqual(CopsAndRobbersMode.RobberBadge, host.Badge, "alone, the host is a robber");
             Assert.AreEqual(4, host.Car.GroundedWheelCount, "starts on the ground at the hideout");
-            var vault = Counter("hud.cops.vault");
-            Assert.AreEqual(0f, vault.Value, "the vault is empty");
-            Assert.AreEqual(3f, vault.Max, "one robber: three bags to win");
+            var money = Counter("hud.cops.vault");
+            Assert.AreEqual(0f, money.Value, "nothing on board");
+            int bags = Mathf.RoundToInt(money.Max);
+            Assert.GreaterOrEqual(bags, 20, "every bag of the city is out and counted");
+            var loot = UnityEngine.Object.FindAnyObjectByType<LootState>();
+            Assert.AreEqual(-1, loot.OpenZone, "no getaway yet");
 
-            // three bags is the most a robber carries
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < bags; i++)
             {
                 var bag = ActiveLoot();
                 Assert.IsNotNull(bag, "bags lie in the city");
                 host.Teleport(bag.transform.position + Vector3.up * 0.6f, Quaternion.identity);
                 yield return WaitUntil(() => host.ModeValue == i + 1, 3f, $"pick up bag {i + 1}");
             }
-            Assert.AreEqual($"{CopsAndRobbersMode.RobberBadge} $3", host.Badge);
+            yield return WaitUntil(() => loot.OpenZone >= 0, 3f, "the getaway opens");
 
-            var hideout = GameObject.Find("DropZone_MK_HIDEOUT").transform;
-            host.Teleport(hideout.position + Vector3.up * 0.6f, Quaternion.identity);
-            yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "banked the loot");
-            Assert.AreEqual(GameManager.WinPoints, host.Score, "the robbers won the round");
+            var getaway = GameObject.Find("City").transform.Find("CopsAndRobbers").Cast<Transform>().Single(z => z.name.StartsWith("DropZone_") && z.gameObject.activeSelf);
+            host.Teleport(getaway.position + Vector3.up * 0.6f, Quaternion.identity);
+            yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "got away");
+            Assert.AreEqual(GameManager.WinPoints, host.Score, "the robber won the round");
         }
 
         [UnityTest]
-        public IEnumerator Cop_ArrestsRobberByRamming()
+        public IEnumerator Cop_ArrestsRobberByHoldingIt()
         {
             SessionManager.Instance.AddBot();
             yield return WaitUntil(() => NetworkPlayer.All.Count == 2, 2f, "second player");
@@ -118,38 +120,21 @@ namespace CarParty.Tests
 
             var cop = NetworkPlayer.All.First(p => p.Badge == CopsAndRobbersMode.CopBadge);
             var robber = NetworkPlayer.All.First(p => p.Badge.StartsWith(CopsAndRobbersMode.RobberBadge));
-
-            // names are hidden in this mode
-            var rows = new List<HudRankEntry>();
-            gm.Mode.HudRanks(gm.Players, rows);
-            bool hostIsCop = host.Badge == CopsAndRobbersMode.CopBadge;
-            Assert.AreEqual(1, rows.Count, "one car on each side: only the host's own row");
-            Assert.AreEqual(host, rows[0].Player);
-            Assert.AreEqual(hostIsCop, rows[0].Player.Badge == CopsAndRobbersMode.CopBadge);
             Assert.AreEqual(0, cop.DrivenModel, "the cop drives the police car");
-            Assert.IsTrue(cop.InputEnabled, "no waiting at the station");
-            Assert.IsTrue(robber.InputEnabled, "the robber drives off at once");
-
-            yield return new WaitForSeconds(0.3f);
             var bar = cop.transform.Find("Body/PoliceLightBar");
             Assert.IsNotNull(bar, "the police car has a light bar");
-            Assert.IsTrue(bar.gameObject.activeInHierarchy);
 
-            robber.Teleport(cop.transform.position + cop.transform.right * 3f, cop.transform.rotation);
-            yield return new WaitForSeconds(1f);
-            Assert.IsTrue(robber.IsInWorld, "a cop parked alongside arrests nobody");
-
-            // a hit arrests, driving alongside does not
-            Vector3 ahead = cop.transform.forward;
-            robber.Teleport(cop.transform.position + ahead * 9f, cop.transform.rotation);
-            yield return new WaitForSeconds(0.2f);
-            cop.Knock(ahead * 16f, 0f, 0f);
-            yield return WaitUntil(() => !robber.IsInWorld, 3f, "the arrest");
-            Assert.AreEqual(1, cop.ModeValue, "one arrest for the cop");
-            yield return WaitUntil(() => Counter("hud.cops.arrests").Value == 1f && Counter("hud.cops.arrests").Max == 2f, 1f, "the HUD counts the arrest");
-
-            yield return WaitUntil(() => robber.IsInWorld, 9f, "out of jail");
-            Assert.AreEqual(CopsAndRobbersMode.RobberBadge, robber.Badge);
+            // kept beside the cop: no single touch arrests, the gauge has to fill
+            float from = Time.time;
+            while (gm.State == GameState.Playing && Time.time - from < 12f)
+            {
+                if (Vector3.Distance(robber.transform.position, cop.transform.position) > 5f)
+                    robber.Teleport(cop.transform.position + cop.transform.right * 3f, cop.transform.rotation);
+                yield return null;
+            }
+            Assert.AreEqual(GameState.RoundEnd, gm.State, "the only robber arrested ends the round");
+            Assert.Greater(Time.time - from, CopsRules.BustSeconds - 0.5f, "not at once");
+            Assert.AreEqual(GameManager.WinPoints, cop.Score, "the cop won the round");
         }
 
         [UnityTest]

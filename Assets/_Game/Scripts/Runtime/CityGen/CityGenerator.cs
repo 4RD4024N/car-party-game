@@ -124,6 +124,9 @@ namespace CarParty.CityGen
         {
             var mode = new GameObject(ModeName).transform;
             mode.SetParent(root, false);
+            var streets = mode.gameObject.AddComponent<StreetMap>();
+            foreach (var edge in layout.edges)
+                if (!edge.removed) streets.Add(new[] { layout.nodes[edge.a], layout.nodes[edge.b] }, TrafficCity.RoadHalf);
             Vector3 origin = transform.position;
             Transform Marker(string name, Vector3 local, float yaw)
             {
