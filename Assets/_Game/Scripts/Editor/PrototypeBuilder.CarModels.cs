@@ -48,6 +48,7 @@ namespace CarParty.EditorTools
             ("muscle-s197", "Doru"),
             ("rally-hatch", "Lodos"),
             ("rally-wedge", "Samyeli"),
+            ("roadster-90s", "Meltem"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -429,6 +430,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Sport, idlePitch = 0.85f, maxPitch = 2.6f, engineVolume = 1.1f,
                 engineRecording = "sport",
                 wheelspin = 1.9f, turnHelp = 0.85f, turnRate = 1.1f, steerQuickness = 1.2f, throttleSlide = 1.5f, throttleSoftness = 0.16f, rearTyres = 1.05f,
+            },
+            "roadster-90s" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Üstü açık, tüy gibi hafif, arkadan itişli iki kişilik. Düz yolda geride kalır, virajda dengesiyle arayı kapatır.",
+                launchPull = 0.72f, driveGrip = 1.30f, dragScale = 1.34f,
+                massScale = 0.86f, powerScale = 1.14f, gripScale = 0.98f, steerScale = 1.13f,
+                suspensionScale = 1.05f, centerOfMassOffset = -0.04f, frontDriveShare = 0f, topSpeedScale = 1.0f,
+                boostScale = 0.9f, handbrakeScale = 1.2f, downforceScale = 1f, gearCount = 5, shiftTime = 0.28f,
+                antiRollScale = 1.1f, bodyRollPerG = 2.3f, bodyPitchPerG = 1.2f,
+                engineSound = EngineSound.Sport, idlePitch = 0.9f, maxPitch = 2.5f, engineVolume = 0.95f,
+                engineRecording = "hatchback-sports",
+                wheelspin = 1.6f, turnHelp = 0.95f, turnRate = 1.07f, steerQuickness = 1.16f, throttleSlide = 1.35f, throttleSoftness = 0.14f, rearTyres = 1.03f,
             },
             "rally-hatch" => new CarTuning
             {

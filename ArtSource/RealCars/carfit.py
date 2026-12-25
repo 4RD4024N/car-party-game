@@ -328,3 +328,44 @@ def absorb(dst, src):
         dst.mat.append(m)
         dst.smooth.append(s)
     dst.tex += src.tex
+
+
+# ---- outlines drawn by hand -------------------------------------------------------------------------------------------------
+def dense(pts, step):
+    """A closed outline with points at least every 'step'."""
+    out = []
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        k = max(1, int(math.ceil(math.dist(a, b) / step)))
+        out += [(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k) for i in range(k)]
+    return np.array(out)
+
+
+def soft(pts, radii, step=.04, n=4):
+    """A closed outline (anticlockwise) with rounded corners, points at least every 'step'."""
+    return dense([(p.x, p.y) for p in sk.round_poly(list(pts), radii if isinstance(radii, (list, tuple)) else [radii] * len(pts), n)], step)
+
+
+def oval(c, rx, rz, n=20):
+    """An ellipse round c, anticlockwise."""
+    return np.array([(c[0] + rx * math.cos(2 * math.pi * i / n), c[1] + rz * math.sin(2 * math.pi * i / n)) for i in range(n)])
+
+
+def drawn(st, part, L, mat, depth, inside=None):
+    """An opening of any drawn outline L in the seat's cells: each of its points is tied to the nearest corner of the border, in order all
+    the way round (the least sum of squares), so that no face of the strip between them reaches over the opening."""
+    area = lambda q: float(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - q[:, 1] * np.roll(q[:, 0], -1)))
+    assert area(L) * area(st.P) > 0, "the outline runs the other way round"
+    n, nb = len(L), len(st.P)
+    D = ((L[:, None, :] - st.P[None, :, :]) ** 2).sum(2)
+    k0 = int(np.argmin(D[0]))
+    D = D[:, [(k0 + j) % nb for j in range(nb)]]
+    cost, came = D[0] + 1e3 * (np.arange(nb) > 0), []
+    for i in range(1, n):
+        came.append([int(np.argmin(cost[:j + 1])) for j in range(nb)])
+        cost = np.minimum.accumulate(cost) + D[i]
+    j = int(np.argmin(cost))
+    tags = [j]
+    for row in came[::-1]:
+        j = row[j]
+        tags.append(j)
+    st.opening(part, L, [k0 + j for j in tags[::-1]], mat, depth=depth, inside=inside)

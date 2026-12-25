@@ -270,6 +270,7 @@ namespace CarParty.Cars
             ["muscle-s197"] = (0.316f, 0.448f, 1f, 1f),
             ["rally-hatch"] = (0.170f, 0.505f, 0.8f, 1f),
             ["rally-wedge"] = (0.205f, 0.380f, 0.8f, 1f),
+            ["roadster-90s"] = (0.276f, 0.468f, 0.8f, 1f),
         };
 
         // a modelled part with a place of its own for the rear plate
