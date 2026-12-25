@@ -1,4 +1,5 @@
 using CarParty.Core;
+using CarParty.Impact;
 using UnityEngine;
 
 namespace CarParty.CombatGen.Game

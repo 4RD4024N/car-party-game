@@ -110,6 +110,9 @@ namespace CarParty.UI
             hudTitle = Text("", "hud-text", "hud-title");
             hudStatus = Text("", "hud-text", "hud-status");
             hudTop.Add(hudTitle);
+            // right under the clock, so that lines coming and going below never move it
+            mineRadar = new MineRadar();
+            hudTop.Add(mineRadar);
             // hudStatus is only for modes not moved to HUD data yet
             header = new HudHeader();
             hudTop.Add(header);
@@ -181,8 +184,6 @@ namespace CarParty.UI
             hint = With(new GlyphText(), "hud-text", "hud-hint");
             bottom.Add(personal);
             bottom.Add(hint);
-            mineRadar = new MineRadar();
-            bottom.Add(mineRadar);
             hud.Add(bottom);
 
             speedo = With(new VisualElement(), "speedo");
@@ -779,7 +780,7 @@ namespace CarParty.UI
             else if (playing && ModeIntro.IsNew(gm.Mode)) ModeIntro.MarkSeen(gm.Mode);
             if (inMatch && state == GameState.RoundEnd && gm.Mode) ModeIntro.MarkSeen(gm.Mode);
             Show(howTo, teach && !menuOpen);
-            howTo.EnableInClassList("how-to--raised", mineRadar.Shown);
+            hudCenter.EnableInClassList("hud-center--lowered", mineRadar.Shown);
 
             var car = NetworkPlayer.Local ? NetworkPlayer.Local.Car : offlineCar;
             if (car != bumpedCar)

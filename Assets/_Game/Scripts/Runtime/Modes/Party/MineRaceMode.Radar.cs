@@ -11,7 +11,7 @@ namespace CarParty.Modes
         [Header("Mine radar")]
         [Tooltip("How far from the car's middle it reaches (m): short, so that a driver has to slow down to thread the mines.")]
         [SerializeField] float radarRange = 10f;
-        [Tooltip("Seconds between two ripples; a mine shows once a ripple has passed it.")]
+        [Tooltip("Seconds for one turn of the beam; a mine shows once the beam has passed it.")]
         [SerializeField] float radarSweep = 1f;
 
         const float TellEvery = 0.5f, BotLookEvery = 0.35f;

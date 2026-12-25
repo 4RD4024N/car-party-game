@@ -62,6 +62,9 @@ namespace CarParty.Modes
         NetworkList<byte> parkedCars;
         NetworkList<double> cellDeadlines;
         NetworkList<TrailPoint> trail;
+        // rising lava's climb: how high the lava is, and what falls or has fallen on the road
+        readonly NetworkVariable<LavaTide> lava = new();
+        NetworkList<ClimbFall> falls;
         // A small count per player slot, for the HUD (a cop's spike strips, a robber's paint bombs); -1 unset
         NetworkList<sbyte> slotItems;
 
@@ -92,6 +95,7 @@ namespace CarParty.Modes
             parkedCars = new NetworkList<byte>();
             cellDeadlines = new NetworkList<double>();
             trail = new NetworkList<TrailPoint>();
+            falls = new NetworkList<ClimbFall>();
             slotItems = new NetworkList<sbyte>();
             if (!GetComponent<ArenaHazardView>()) gameObject.AddComponent<ArenaHazardView>();
         }
@@ -194,6 +198,33 @@ namespace CarParty.Modes
         void TrafficRpc(double time, byte[] cars)
         {
             if (cars != null && cars.Length <= 4096) TrafficReceived?.Invoke(time, cars);
+        }
+
+        /// <summary>The climb's lava over the start, moving on by itself between the host's updates.</summary>
+        public float LavaLevel => lava.Value.At(ServerNow);
+
+        /// <summary>Host: the lava is this high now and rises this fast (m/s).</summary>
+        public void SetLava(float height, float speed)
+        {
+            if (IsServer) lava.Value = new LavaTide { Height = height, Speed = speed, Since = ServerNow };
+        }
+
+        public int FallCount => falls != null ? falls.Count : 0;
+        public ClimbFall Fall(int index) => falls[index];
+
+        public void AddFall(ClimbFall fall)
+        {
+            if (IsServer) falls.Add(fall);
+        }
+
+        public void RemoveFall(int index)
+        {
+            if (IsServer && index >= 0 && index < falls.Count) falls.RemoveAt(index);
+        }
+
+        public void ClearFalls()
+        {
+            if (IsServer && falls.Count > 0) falls.Clear();
         }
 
         public void ClearTrail()

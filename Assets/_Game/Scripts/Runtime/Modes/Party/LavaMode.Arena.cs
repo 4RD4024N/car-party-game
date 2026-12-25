@@ -33,7 +33,16 @@ namespace CarParty.Modes
 
         protected override void BuildMap()
         {
-            root = ArenaKit.Root("LavaCrater");
+            root = ArenaKit.Root(Climb ? "LavaClimb" : "LavaCrater");
+            if (Climb)
+            {
+                road = new LavaClimbRoad(root, center);
+                falling = new LavaClimbFalls(root, center, road.Rock);
+                RefreshClimb(LevelHere(0f));
+                BuildLava();
+                ClimbAir();
+                return;
+            }
             var registry = Surfaces.DriveSurfaces.Registry;
             void Ground(GameObject go, string surface)
             {
@@ -148,12 +157,12 @@ namespace CarParty.Modes
             var shader = Shader.Find("CarParty/Tron Caldera Edge");
             var go = new GameObject("LavaSheet");
             go.transform.SetParent(root, false);
-            go.transform.position = W(0f, LevelAt(0f), 0f);
+            go.transform.position = W(0f, LevelHere(0f), 0f);
             lavaSheet = go.transform;
 
             // one flat grid over the whole crater (corners and middle get their own vertices, so the fog reads right far off)
-            const int cells = 8;
-            float half = CraterHalf + 0.5f;
+            int cells = Climb ? 24 : 8;
+            float half = Climb ? ClimbSheet : CraterHalf + 0.5f;
             var vertices = new List<Vector3>();
             var uvs = new List<Vector2>();
             var colors = new List<Color>();
@@ -162,7 +171,7 @@ namespace CarParty.Modes
                 for (int x = 0; x <= cells; x++)
                 {
                     vertices.Add(new Vector3(Mathf.Lerp(-half, half, x / (float)cells), 0f, Mathf.Lerp(-half, half, z / (float)cells)));
-                    uvs.Add(new Vector2(0f, 0.8f));
+                    uvs.Add(new Vector2(0f, Climb ? 0.42f : 0.8f));
                     colors.Add(Color.white);
                 }
             for (int z = 0; z < cells; z++)
@@ -187,9 +196,9 @@ namespace CarParty.Modes
             if (shader)
             {
                 lavaMaterial = new Material(shader) { name = "LavaSheet" };
-                lavaMaterial.SetColor(HotId, LavaHot);
-                lavaMaterial.SetFloat(GlowId, 2.2f);
-                lavaMaterial.SetFloat(ScaleId, 3.2f);
+                lavaMaterial.SetColor(HotId, Climb ? new Color(1f, 0.3f, 0.03f) : LavaHot);
+                lavaMaterial.SetFloat(GlowId, Climb ? 0.95f : 2.2f);
+                lavaMaterial.SetFloat(ScaleId, Climb ? 9f : 3.2f);
                 lavaMaterial.SetFloat(SwirlId, 0.01f);
                 lavaMaterial.SetVector(CenterId, go.transform.position);
             }
@@ -214,6 +223,7 @@ namespace CarParty.Modes
 
         protected override void ClearMap()
         {
+            ClearClimb();
             foreach (var m in made)
                 if (m) Destroy(m);
             made.Clear();
@@ -232,13 +242,22 @@ namespace CarParty.Modes
             if (!lavaSheet) return;
             var gm = GameManager.Instance;
             bool live = gm && gm.IsSpawned && gm.Mode == this;
-            float level = live ? Level : LevelAt(0f);
+            float level = live ? Level : LevelHere(0f);
             var at = W(0f, level, 0f);
             lavaSheet.position = at;
+            if (road != null)
+            {
+                RefreshClimb(level);
+                // the mountain hides a light in the middle: it goes along under the camera
+                var eye = Camera.main;
+                if (lavaLight && eye) lavaLight.transform.position = new Vector3(eye.transform.position.x, at.y + 3f, eye.transform.position.z);
+            }
             if (lavaMaterial && lavaMaterial.HasProperty(CenterId)) lavaMaterial.SetVector(CenterId, at);
             // the lava beats brighter while it climbs
-            bool rising = live && NextRise(LavaSeconds(), out _, out bool r) && r;
+            bool rising = live && !Climb && NextRise(LavaSeconds(), out _, out bool r) && r || live && Climb && LavaSeconds() > LavaClimbPath.LavaWait;
             float glow = rising ? 2.6f + 0.4f * Mathf.Sin(Time.time * 5f) : 2.2f;
+            // by daylight, a sheet this wide washes out at the crater's glow
+            if (Climb) glow *= 0.43f;
             if (lavaMaterial && lavaMaterial.HasProperty(GlowId)) lavaMaterial.SetFloat(GlowId, glow);
             if (lavaLight) lavaLight.intensity = rising ? 4f : 3f;
             if (peakGlow) ArenaKit.SetGlow(peakGlow, new Color(TargetGreen.r, TargetGreen.g, TargetGreen.b, 0.5f + 0.15f * Mathf.Sin(Time.time * 3f)), 1.8f);

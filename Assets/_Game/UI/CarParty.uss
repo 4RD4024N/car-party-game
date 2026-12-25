@@ -4986,16 +4986,15 @@
     visibility: hidden;
 }
 
-/* the minefield's proximity display: last in the bottom column, so hints and slots stack above it */
+/* the minefield's proximity display: under the clock at the top middle; the centre's calls make room below it */
 .mine-radar {
-    width: 204px;
-    height: 176px;
-    margin-top: 8px;
-    margin-bottom: -8px;
+    width: 268px;
+    height: 232px;
+    margin-top: 10px;
 }
 
-.how-to.how-to--raised {
-    bottom: 212px;
+.hud-center.hud-center--lowered {
+    top: 41%;
 }
 
 .hud-popups {

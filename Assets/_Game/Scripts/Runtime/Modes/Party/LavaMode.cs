@@ -33,7 +33,7 @@ namespace CarParty.Modes
             new(88f, Tier1Top + 1f), new(98f, Tier2Top + 1f),
             new(118f, Tier2Top + 1f), new(130f, PeakTop + 1.5f),
         };
-        static float LavaTotal => Steps[^1].x + 60f;
+        float LavaTotal => Climb ? ClimbLava : Steps[^1].x + 60f;
 
         readonly List<NetworkPlayer> alive = new();
         readonly Dictionary<NetworkPlayer, float> aliveFor = new();
@@ -41,10 +41,10 @@ namespace CarParty.Modes
         bool playing;
 
         public override string DisplayName => Loc.T("mode.lava.name");
-        public override string Instructions => Loc.T("mode.lava.rules");
+        public override string Instructions => Loc.T(Climb ? "mode.lava.rules.climb" : "mode.lava.rules");
         public override bool AllowsMutators => false;
         public override bool BotsUseGrid => false;
-        public override string MapOptionKey(int option) => "map.lava.0";
+        public override string MapOptionKey(int option) => "map.lava." + Mathf.Abs(option) % 2;
         public override bool IsRoundOver => TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1);
 
         Vector3 W(float x, float y, float z) => center + new Vector3(x, y, z);
@@ -94,13 +94,16 @@ namespace CarParty.Modes
             return Mathf.Max(0f, LavaTotal - net.PhaseRemaining);
         }
 
-        public float Level => LevelAt(LavaSeconds());
+        public float Level => Climb && LavaSeconds() > 0f ? PartyModeNet.Instance.LavaLevel : LevelHere(LavaSeconds());
+
+        float LevelHere(float seconds) => Climb ? LavaClimbPath.LavaStart : LevelAt(seconds);
 
         public override Pose GetSpawnPose(int slot)
         {
             var players = NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot).ToList();
             int count = Mathf.Max(1, players.Count);
             int rank = Mathf.Max(0, players.FindIndex(p => p.Slot == slot));
+            if (Climb) return ClimbSpawn(rank);
             float angle = (rank + 0.5f) / count * Mathf.PI * 2f;
             // the first ramps run out along the axes: never put a car on one
             float offAxis = Mathf.Repeat(angle + Mathf.PI * 0.25f, Mathf.PI * 0.5f) - Mathf.PI * 0.25f;
@@ -115,8 +118,12 @@ namespace CarParty.Modes
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             base.BeginRound(players);
+            if (Climb) TimeRemaining = ClimbTime;
+            putBackAt.Clear();
+            botWay.Clear();
             alive.Clear();
             alive.AddRange(players.Where(p => p));
+            RestartClimb();
             aliveFor.Clear();
             startingPlayers = alive.Count;
             playing = false;
@@ -124,6 +131,8 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             if (!net) return;
             net.ResetCells(0);
+            net.ClearFalls();
+            net.SetLava(LavaClimbPath.LavaStart, 0f);
             net.ClearItems();
             net.SetPhase(0, 0f);
         }
@@ -140,6 +149,7 @@ namespace CarParty.Modes
             base.Tick(deltaTime);
             var net = PartyModeNet.Instance;
             if (!playing || !net) return;
+            if (Climb) RunClimb(net, deltaTime);
             float level = center.y + Level;
             for (int n = alive.Count - 1; n >= 0; n--)
             {
@@ -167,6 +177,8 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             playing = false;
+            // on the climb the highest one wins when time runs out
+            if (Climb && alive.Count > 1 && Highest() is { } highest) return new List<NetworkPlayer> { highest };
             // the last one up wins; several still up when time runs out (or none) is a draw
             return alive.Count == 1 && alive[0] ? new List<NetworkPlayer> { alive[0] } : new List<NetworkPlayer>();
         }
@@ -179,7 +191,7 @@ namespace CarParty.Modes
 
         // bots are on their way out: straight for the top
         public override BotGoal GetBotGoal(NetworkPlayer bot) =>
-            playing && alive.Contains(bot) ? BotGoal.DriveTo(W(0f, PeakTop, 0f), 12f) : BotGoal.None;
+            !playing || !alive.Contains(bot) ? BotGoal.None : Climb ? ClimbGoal(bot) : BotGoal.DriveTo(W(0f, PeakTop, 0f), 12f);
 
         public override string DescribeForPlayer(NetworkPlayer player) =>
             player && player.IsInWorld ? Loc.T("mode.lava.climb") : Loc.T("mode.lava.burnt");
@@ -201,10 +213,15 @@ namespace CarParty.Modes
             if (!quiet) RaceHudKit.RaiseFalls(hudFell);
             float seconds = LavaSeconds();
             int step = -1;
+            if (Climb)
+            {
+                if (seconds >= LavaClimbPath.LavaWait) step = 1;
+            }
+            else
             for (int i = 1; i < Steps.Length; i++)
                 if (Steps[i].y > Steps[i - 1].y && seconds >= Steps[i - 1].x) step = i;
             if (step != hudRiseShown && step >= 0 && !quiet)
-                HudEvents.Raise(HudEvent.Center(new HudText("hud.lava.rise"), new HudText("hud.lava.rise.sub")));
+                HudEvents.Raise(HudEvent.Center(new HudText("hud.lava.rise"), new HudText(Climb ? "hud.lava.rise.climb" : "hud.lava.rise.sub")));
             hudRiseShown = step;
         }
 
@@ -218,18 +235,23 @@ namespace CarParty.Modes
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
-            into.MapKey = "map.lava.0";
+            into.MapKey = MapOptionKey(MapChoice);
             into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.derby.left", Value = RaceHudKit.Standing, Team = -1 });
-            if (!NextRise(LavaSeconds(), out float wait, out bool rising)) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.lava.top"));
+            if (Climb) ClimbObjective(into);
+            else if (!NextRise(LavaSeconds(), out float wait, out bool rising)) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.lava.top"));
             else if (rising) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.lava.rising"));
             else into.Chips.Add(new HudChip(wait < 5f ? HudChipKind.Warning : HudChipKind.Event, "hud.lava.next", wait));
         }
 
-        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into) => hud.EliminationPlate(local, into);
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            hud.EliminationPlate(local, into);
+            if (Climb && local && local.IsInWorld) into.Sub = new HudText("hud.lava.under", Mathf.Max(0f, Mathf.Floor(OverLava(local))));
+        }
 
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
-            if (!local || !local.IsInWorld) return;
+            if (Climb || !local || !local.IsInWorld) return;
             into.Add(new HudArrow { Icon = HudIcon.Flag, Position = W(0f, PeakTop + 1f, 0f), Team = -1, Primary = true, OnScreen = true });
         }
     }

@@ -1,11 +1,12 @@
+using System;
 using CarParty.Cars;
-using CarParty.Impact;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
-namespace CarParty.CombatGen.Game
+namespace CarParty.Impact
 {
     // breaks via RailingSweep, not collision events: those come late at speed and never fire for remote kinematic cars
-    /// <summary>A railing stretch: solid to a scraping car, torn loose into a light prop by a hard hit; the round countdown puts it back (<see cref="CombatRoundReset"/>).</summary>
+    /// <summary>A railing stretch: solid to a scraping car, torn loose into a light prop by a hard hit; whoever built the map puts it back for the next round (<see cref="Restore"/>).</summary>
     [DisallowMultipleComponent]
     public class BreakableRailing : MonoBehaviour
     {
@@ -20,6 +21,9 @@ namespace CarParty.CombatGen.Game
         bool broken;
 
         public bool Broken => broken;
+
+        /// <summary>It has just been torn loose.</summary>
+        public event Action<BreakableRailing> TornLoose;
 
         void Awake()
         {
@@ -63,6 +67,16 @@ namespace CarParty.CombatGen.Game
             body.linearVelocity = push * 0.6f + Vector3.up * 2.5f;
             body.angularVelocity = new Vector3(Random.Range(-3f, 3f), Random.Range(-2f, 2f), Random.Range(-3f, 3f));
             gameObject.AddComponent<LightProp>();
+            TornLoose?.Invoke(this);
+        }
+
+        /// <summary>Whole again, and from now on here (a stretch used again further along).</summary>
+        public void Stand(Vector3 localPosition, Quaternion localRotation)
+        {
+            Restore();
+            homePosition = localPosition;
+            homeRotation = localRotation;
+            transform.SetLocalPositionAndRotation(localPosition, localRotation);
         }
 
         public void Restore()

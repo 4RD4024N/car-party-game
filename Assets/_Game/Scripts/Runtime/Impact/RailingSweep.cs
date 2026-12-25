@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using CarParty.Cars;
 using UnityEngine;
 
-namespace CarParty.CombatGen.Game
+namespace CarParty.Impact
 {
     /// <summary>Each physics step, sweeps every car's body along its travel and offers overlapped railings the car's speed, on every machine alike.</summary>
     [DisallowMultipleComponent]

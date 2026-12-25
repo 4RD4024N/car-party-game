@@ -6,25 +6,36 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>The minefield's proximity display, under the car at the bottom of the screen: the car from above, nose up and to scale, and the mines a few metres round it as green dots.
-    /// Only thin lines over the picture, no plate: two hexagons and a dashed cross that thins out. An unseen ripple runs out from the car over and over; a mine shows from the time it first passes, brightest right after.</summary>
+    /// <summary>The minefield's proximity display, at the top middle under the clock: the car from above, nose up and to scale, and the mines a few metres round it as green dots.
+    /// A beam turns round the car, one turn per <see cref="MineRaceMode.RadarSweep"/>, and the green it leaves behind fades until it comes again: bright ground is freshly scanned.
+    /// A mine shows from the time the beam first passes it, brightest right after. The beam turns against the ground, not the screen, so the trail stays true while the car steers.</summary>
     public sealed class MineRadar : VisualElement
     {
         static readonly Color Green = new(0.35f, 0.95f, 0.5f, 1f);
-        static readonly Color Car = new(1f, 1f, 1f, 0.92f);
+        static readonly Color Car = new(1f, 1f, 1f, 0.95f);
+        // behind it all: keeps the dots readable against a pale sky
+        static readonly Color Backing = new(0.05f, 0.08f, 0.12f, 0.66f);
+        // deeper than the dots, which have to stand out on it
+        static readonly Color Swept = new(0.1f, 0.6f, 0.32f, 1f);
 
-        const float Resting = 0.45f, DotMetres = 0.55f;
-        // the lines, and the breath of shadow under them that keeps them readable on pale sand
-        const float LineAlpha = 0.34f, ShadowAlpha = 0.16f;
+        const float Resting = 0.7f, DotMetres = 0.55f;
+        // the lines, and the breath of shadow under them
+        const float LineAlpha = 0.42f, ShadowAlpha = 0.16f;
         const float InnerHexagon = 0.53f, DashLong = 6f, DashGap = 5f;
+        const float TrailAlpha = 0.7f;
+        const int TrailSteps = 72;
+        const float Circle = Mathf.PI * 2f;
 
         readonly List<(int index, Vector3 at)> mines = new();
-        // when the ripple last passed each mine
-        readonly Dictionary<int, float> passedAt = new();
-        readonly List<(Vector2 at, float light)> dots = new();
+        // when each mine came into range, and those the beam has found since
+        readonly Dictionary<int, float> cameAt = new();
+        readonly HashSet<int> found = new();
+        readonly List<(Vector2 at, float light, float fresh)> dots = new();
         readonly List<int> gone = new();
-        // the ripple, 0 at the car .. 1 at the edge
-        float ripple;
+        // the beam against the ground, and on the display (radians clockwise from the top)
+        float beam, beamShown;
+        // how much of the first turn is done, 0..1: nothing is scanned ahead of the beam yet
+        float scanned;
         float reach = 10f;
         Vector2 car = new(1.8f, 4.3f);
 
@@ -46,8 +57,9 @@ namespace CarParty.UI.Hud
             style.display = Shown ? DisplayStyle.Flex : DisplayStyle.None;
             if (!Shown)
             {
-                passedAt.Clear();
-                ripple = 0f;
+                cameAt.Clear();
+                found.Clear();
+                scanned = 0f;
                 return;
             }
             if (local.Car)
@@ -58,32 +70,42 @@ namespace CarParty.UI.Hud
             Turn(local.transform.position, local.transform.forward, mines, field.RadarRange, field.RadarSweep, Time.time, Time.deltaTime);
         }
 
-        /// <summary>Runs the ripple on by <paramref name="delta"/> seconds and lights what it passes.</summary>
+        /// <summary>Turns the beam on by <paramref name="delta"/> seconds and lights what it passes.</summary>
         public void Turn(Vector3 from, Vector3 forward, List<(int index, Vector3 at)> around, float range, float sweep, float now, float delta)
         {
             reach = Mathf.Max(1f, range);
-            float before = ripple;
-            ripple += delta / Mathf.Max(0.2f, sweep);
+            sweep = Mathf.Max(0.2f, sweep);
             float heading = Mathf.Atan2(forward.x, forward.z);
+            // the first turn starts at the car's nose
+            if (scanned <= 0f) beam = heading;
+            beam = Mathf.Repeat(beam + delta / sweep * Circle, Circle);
+            scanned = Mathf.Min(1f, scanned + delta / sweep);
+            beamShown = beam - heading;
             dots.Clear();
             gone.Clear();
-            foreach (int index in passedAt.Keys) gone.Add(index);
+            foreach (int index in cameAt.Keys) gone.Add(index);
             foreach (var (index, at) in around)
             {
                 Vector3 to = at - from;
                 float share = new Vector2(to.x, to.z).magnitude / reach;
                 if (share > 1f) continue;
                 gone.Remove(index);
-                if (share >= before && share < ripple || ripple >= 1f && share < ripple - 1f) passedAt[index] = now;
-                if (!passedAt.TryGetValue(index, out float passed)) continue;
-                float fresh = Mathf.Clamp01(1f - (now - passed) / Mathf.Max(0.2f, sweep));
-                float a = Mathf.Atan2(to.x, to.z) - heading;
+                if (!cameAt.TryGetValue(index, out float came)) cameAt[index] = came = now - delta;
+                float angle = Mathf.Atan2(to.x, to.z);
+                // turns since the beam was there
+                float behind = Mathf.Repeat(beam - angle, Circle) / Circle;
+                if (behind * sweep <= now - came) found.Add(index);
+                if (!found.Contains(index)) continue;
+                float a = angle - heading, fresh = 1f - behind;
                 // fades in at the edge
                 float edge = Mathf.Clamp01((1f - share) / 0.2f);
-                dots.Add((new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * share, Mathf.Lerp(Resting, 1f, fresh) * edge));
+                dots.Add((new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * share, Mathf.Lerp(Resting, 1f, fresh) * edge, fresh * fresh * fresh * edge));
             }
-            foreach (int index in gone) passedAt.Remove(index);
-            ripple = Mathf.Repeat(ripple, 1f);
+            foreach (int index in gone)
+            {
+                cameAt.Remove(index);
+                found.Remove(index);
+            }
             MarkDirtyRepaint();
         }
 
@@ -97,7 +119,11 @@ namespace CarParty.UI.Hud
             painter.lineCap = LineCap.Butt;
             float metre = radius / reach;
 
-            Hexagon(painter, middle, wide, 0.6f);
+            HexagonPath(painter, middle, wide);
+            painter.fillColor = Backing;
+            painter.Fill();
+            Trail(context, middle, wide - 3f);
+            Hexagon(painter, middle, wide, 1f);
             Hexagon(painter, middle, wide * InnerHexagon, 1f);
             Dashes(painter, middle, Vector2.right, wide * 0.92f, 1.6f);
             Dashes(painter, middle, Vector2.up, radius * 0.72f, 1f);
@@ -105,11 +131,22 @@ namespace CarParty.UI.Hud
             Dashes(painter, middle, new Vector2(slant, slant), wide * 0.62f, 1f);
             Dashes(painter, middle, new Vector2(slant, -slant), wide * 0.62f, 1f);
 
-            foreach (var (at, light) in dots)
+            var tip = middle + Way(beamShown) * EdgeAt(beamShown, wide - 3f);
+            painter.lineWidth = 2.5f;
+            painter.strokeColor = Lit(0.95f);
+            painter.BeginPath();
+            painter.MoveTo(middle);
+            painter.LineTo(tip);
+            painter.Stroke();
+
+            foreach (var (at, light, fresh) in dots)
             {
                 var spot = middle + at * radius;
-                painter.fillColor = new Color(0f, 0f, 0f, 0.4f * light);
-                Disc(painter, spot, DotMetres * metre + 1.5f);
+                painter.fillColor = Lit(0.35f * fresh);
+                Disc(painter, spot, DotMetres * metre + 5f);
+                painter.Fill();
+                painter.fillColor = new Color(0f, 0f, 0f, 0.7f * light);
+                Disc(painter, spot, DotMetres * metre + 2f);
                 painter.Fill();
                 painter.fillColor = Lit(light);
                 Disc(painter, spot, DotMetres * metre);
@@ -125,18 +162,58 @@ namespace CarParty.UI.Hud
             painter.Fill();
         }
 
+        // what the beam has gone over, fading with the time since: one fan with coloured corners, so that no seams show
+        void Trail(MeshGenerationContext context, Vector2 middle, float wide)
+        {
+            int steps = Mathf.CeilToInt(TrailSteps * scanned);
+            if (steps < 1) return;
+            var mesh = context.Allocate((steps + 1) * 2, steps * 3);
+            for (int i = 0; i <= steps; i++)
+            {
+                float behind = Mathf.Min(scanned, i / (float)TrailSteps), a = beamShown - behind * Circle;
+                Color32 tint = new Color(Swept.r, Swept.g, Swept.b, TrailAlpha * Mathf.Pow(1f - behind, 1.7f));
+                mesh.SetNextVertex(new Vertex { position = At(middle), tint = tint });
+                mesh.SetNextVertex(new Vertex { position = At(middle + Way(a) * EdgeAt(a, wide)), tint = tint });
+            }
+            // the steps run anticlockwise: turned round, as only clockwise faces show
+            for (int i = 0; i < steps; i++)
+            {
+                mesh.SetNextIndex((ushort)(i * 2));
+                mesh.SetNextIndex((ushort)(i * 2 + 3));
+                mesh.SetNextIndex((ushort)(i * 2 + 1));
+            }
+        }
+
+        static Vector3 At(Vector2 p) => new(p.x, p.y, Vertex.nearZ);
+
+        static Vector2 Way(float angle) => new(Mathf.Sin(angle), -Mathf.Cos(angle));
+
+        // from the middle to the hexagon's side; flat sides lie at the top and every 60 degrees on
+        static float EdgeAt(float angle, float radius)
+        {
+            const float Side = Mathf.PI / 3f;
+            float off = Mathf.Repeat(angle + Side * 0.5f, Side) - Side * 0.5f;
+            // short of the rounded corners
+            return Mathf.Min(radius * 0.8660254f / Mathf.Cos(off), radius * 0.965f);
+        }
+
         // flat top and bottom, its corners rounded
+        static void HexagonPath(Painter2D painter, Vector2 middle, float radius)
+        {
+            painter.BeginPath();
+            painter.MoveTo((Corner(middle, radius, 5) + Corner(middle, radius, 0)) * 0.5f);
+            for (int i = 0; i < 6; i++)
+                painter.ArcTo(Corner(middle, radius, i), (Corner(middle, radius, i) + Corner(middle, radius, i + 1)) * 0.5f, radius * 0.16f);
+            painter.ClosePath();
+        }
+
         static void Hexagon(Painter2D painter, Vector2 middle, float radius, float strength)
         {
             for (int pass = 0; pass < 2; pass++)
             {
                 painter.lineWidth = pass == 0 ? 3f : 1.4f;
                 painter.strokeColor = pass == 0 ? new Color(0f, 0f, 0f, ShadowAlpha * strength) : new Color(1f, 1f, 1f, LineAlpha * strength);
-                painter.BeginPath();
-                painter.MoveTo((Corner(middle, radius, 5) + Corner(middle, radius, 0)) * 0.5f);
-                for (int i = 0; i < 6; i++)
-                    painter.ArcTo(Corner(middle, radius, i), (Corner(middle, radius, i) + Corner(middle, radius, i + 1)) * 0.5f, radius * 0.16f);
-                painter.ClosePath();
+                HexagonPath(painter, middle, radius);
                 painter.Stroke();
             }
         }

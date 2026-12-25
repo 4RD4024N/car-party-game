@@ -403,7 +403,7 @@ süspansiyonu mesafeyi değiştirir. Kullanıcı testinden sonra tek bir `jumpTu
   inen beton kiriş (yerden yükselen kısım boyunca, uçları yamaca girer). Korkuluklar bunun üstünde durur.
 - **Yıkılabilir korkuluk:** yerden yüksek kısım boyunca iki yanda 3 m'lik parçalar (direk + bariyer, TrackGen armco
   malzemesi, tek kutu collider). Araba ~7 m/s'den sert dik çarparsa (ya da 18 m/s üstü her açıyla) parça kopar, hafif
-  obje (`LightProp`) olarak uçar; raund geri sayımında yerine döner (`BreakableRailing`, `CombatRoundReset`). Her makine
+  obje (`LightProp`) olarak uçar; raund geri sayımında yerine döner (`Runtime/Impact/BreakableRailing`, `CombatRoundReset`). Her makine
   kendi simüle ettiği arabalar için kırar (koniler gibi).
 - `BridgeBuilder` yolun yerden yükseldiği kısma güverte ve ayak yapar. Vadi/göl tabanını kaplayan düşme kutusu: düşen
   son kapıya döner. Köprünün üstüne kutu konmaz.

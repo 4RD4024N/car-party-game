@@ -16,7 +16,8 @@
   hepsinin arkasındaki tek düz `Barrier` çarpışma şerididir.
 - **Mayınlar** haritaya değil tura aittir: `MineLane.LayMines` her turda yeniden döşer, iki güvenli yol hep kalır. Yerlerini yalnızca
   host bilir. Patlayan mayın araziyi gerçekten kazar (`MineFront.Dig`), yeni turda dolar.
-- **Radar** (`MineRaceMode.Radar`, çizimi `MineRadar`): ekranın altında, ortada; tepeden araba ve 10 m çevresindeki mayınlar, gerçek ölçekte.
+- **Radar** (`MineRaceMode.Radar`, çizimi `MineRadar`): ekranın üstünde, ortada, sürenin altında; tepeden araba ve 10 m çevresindeki mayınlar, gerçek ölçekte.
+  Dönen ışın bir yenilenmeyi gösterir, ardındaki yeşil iz soldukça tarama eskir; mayın ışın üstünden geçince belirir.
   Bilerek kısa: uzağı görürse oyuncu yavaşlamaz. Menzil ve yenilenme Playground'daki modun üzerinde. Host her sürücüye yalnızca yakınını söyler.
 - **Ceza**: tek mayın yeter. Araba parçalanır ve yanar (`CarDamage.BlowApart`), `Wreck Seconds` sonra sağlam halde başlangıç çizgisine döner, ilerlemesi sıfırlanır.
   Botlar bu yüzden mayın yanında yavaşlar (`MineRaceMode.Radar`, `Threading`); hızlarını artırmak bitiren bot sayısını sert düşürür.
