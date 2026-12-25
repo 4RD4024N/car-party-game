@@ -62,7 +62,7 @@ namespace CarParty.Cars
         [SerializeField] DriftV2Settings driftV2 = new();
         [SerializeField] SimCarProfile simProfile = new();
         // migrate saved profiles when handling defaults change, keeping their motor and tyre tuning
-        const int SimProfileVersion = 12;
+        const int SimProfileVersion = 13;
         [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
@@ -277,7 +277,9 @@ namespace CarParty.Cars
         public float StandInTreadSpeed { get; set; }
         /// <summary>Extra visual body pitch (x, deg) and roll (y, deg) while standing on dyno rollers.</summary>
         public Vector2 StandInBodyTilt { get; set; }
-        public void KickBodyLean(float pitchImpulse, float rollImpulse = 0f) => leanVelocity += new Vector2(pitchImpulse, rollImpulse);
+        public void KickBodyLean(float pitchImpulse, float rollImpulse = 0f) =>
+            // a slower body would swing further from the same kick: scaled so it sways as far as the base car
+            leanVelocity += new Vector2(pitchImpulse, rollImpulse) * (BodyRhythm.x / BaseSwayHz);
 
         /// <summary>On a hit (CarFx): body lags the blow (nose dips, rear squats, side rolls away), then sways back; looks only, none for weapon knocks</summary>
         public void KickFromImpact(in Impact.ImpactEvent e)
@@ -793,6 +795,8 @@ namespace CarParty.Cars
             }
             if (simProfileVersion < 12)
                 Up(ref simProfile.steerRateRise, 32f, new SimCarProfile().steerRateRise); // a quicker first answer to the key
+            if (simProfileVersion < 13)
+                Up(ref simProfile.pitchTransfer, 0.25f, new SimCarProfile().pitchTransfer); // braking and gas move more weight
             simProfileVersion = SimProfileVersion;
         }
 
@@ -1864,10 +1868,17 @@ namespace CarParty.Cars
             float launchLean = Mathf.Clamp(pitchPerG / 1.2f, 0.15f, 1f);
             target += StandInBodyTilt + launch.BodyLean * launchLean;
             target = Vector2.ClampMagnitude(target, maxBodyLean);
-            // lightly under-damped spring: settles with a hint of sway
-            float omega = 2f * Mathf.PI * 2f;
-            leanVelocity += ((target - lean) * omega * omega - leanVelocity * (2f * 0.8f * omega)) * Mathf.Min(dt, 0.05f);
-            lean += leanVelocity * Mathf.Min(dt, 0.05f);
+            // under-damped spring at the model's own rhythm; in short steps, as a stiff one blows up at a low frame rate
+            Vector2 rhythm = BodyRhythm;
+            float omega = 2f * Mathf.PI * rhythm.x;
+            float time = Mathf.Min(dt, 0.05f);
+            int steps = Mathf.CeilToInt(time / 0.01f);
+            float h = time / steps;
+            for (int i = 0; i < steps; i++)
+            {
+                leanVelocity += ((target - lean) * omega * omega - leanVelocity * (2f * rhythm.y * omega)) * h;
+                lean += leanVelocity * h;
+            }
 
             float shudder = launch.Shudder(Time.time) * launchLean;
             Quaternion tilt = Quaternion.Euler(lean.x + .65f * shudder, -2.6f * launch.tail, lean.y + .85f * shudder);
@@ -1876,6 +1887,23 @@ namespace CarParty.Cars
             leanBody.localRotation = tilt * leanBodyRotation;
             leanBody.localPosition = bodyLeanPivot + tilt * (leanBodyPosition - bodyLeanPivot);
         }
+
+        const float BaseSwayHz = 2f;
+
+        // how the body sways: x its frequency (Hz), y its damping. Heavy and soft: slow, swings back once (Van ~1.2 Hz);
+        // light and stiff: quick, sits at once (Formula ~3.5 Hz)
+        Vector2 BodyRhythm
+        {
+            get
+            {
+                if (tuning == null) return new Vector2(BaseSwayHz, SwayDamping(BaseSwayHz));
+                float hz = BaseSwayHz * Mathf.Pow(Mathf.Max(0.1f, tuning.suspensionScale), 1.4f) / Mathf.Sqrt(Mathf.Max(0.1f, tuning.massScale));
+                hz = Mathf.Clamp(hz, 1.1f, 3.6f);
+                return new Vector2(hz, SwayDamping(hz));
+            }
+        }
+
+        static float SwayDamping(float hz) => Mathf.Lerp(0.5f, 0.95f, Mathf.InverseLerp(1.2f, 3.5f, hz));
 
         // share of the body's lean that still leaves every tyre under its arch: the lean lowers the body over a wheel
         // that may already have risen into it (braking, a bend's outside), and together they get the arch's room

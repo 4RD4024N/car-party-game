@@ -31,7 +31,7 @@ namespace CarParty.Cars
         [Tooltip("Anti-roll bar stiffness, as a share of the springs'.")]
         public float antiRollStiffness = 0.4f;
         [Tooltip("1: drive/brake forces act at the ground (full dive and squat); 0: at the centre of mass.")]
-        [Range(0f, 1f)] public float pitchTransfer = 0.25f;
+        [Range(0f, 1f)] public float pitchTransfer = 0.45f;
         [Tooltip("1: cornering forces act at the ground (full lean); 0: at the centre of mass.")]
         [Range(0f, 1f)] public float rollTransfer = 1f;
 
@@ -115,6 +115,8 @@ namespace CarParty.Cars
         public float yawAssistLimit = 6f;
         [Tooltip("Share of lateral cornering acceleration added to help the car follow its line.")]
         [Range(0f, 1f)] public float corneringAssist = 0.45f;
+        [Tooltip("Share of the turning helps left when the front tyres carry nothing or have let go (1: the helps ignore the tyres).")]
+        [Range(0f, 1f)] public float looseFrontAssist = 0.35f;
         [Tooltip("Extra rear grip at road speed; handbrake turns this off.")]
         [Range(0f, 1f)] public float highSpeedRearGrip = 0.25f;
         [Tooltip("Rear grip reduction while accelerating out of a slow turn.")]

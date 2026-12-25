@@ -385,6 +385,19 @@ namespace CarParty.Cars
         // 0 gripping, 1 sliding flat out
         public float Slide { get; private set; }
 
+        /// <summary>Load now against its share of the car's weight, straight from this step's suspension.</summary>
+        public float CarriedShare => nominalLoad > 1f ? Load / nominalLoad : 0f;
+
+        /// <summary>1 while it grips sideways, down to 0 as it slides well past its peak.</summary>
+        public float Bite
+        {
+            get
+            {
+                float slip = Mathf.Abs(SlipAngle) / Mathf.Max(1f, PeakSlipAngleDeg);
+                return 1f - Mathf.InverseLerp(1.2f, 2.5f, slip);
+            }
+        }
+
         static float LongitudinalForce(float slipX, float slipY, float peak)
         {
             float total = Mathf.Sqrt(slipX * slipX + slipY * slipY);

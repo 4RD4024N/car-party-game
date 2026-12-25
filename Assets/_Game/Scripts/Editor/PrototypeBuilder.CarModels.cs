@@ -126,7 +126,7 @@ namespace CarParty.EditorTools
             "hatchback-sports" => new CarTuning
             {
                 summary = "Hafif ve çevik, önden çekişli; keskin döner.",
-                launchPull = 0.78f, driveGrip = 1.41f, dragScale = 1.25f, zeroToHundred = 4.96f,
+                launchPull = 0.78f, driveGrip = 1.52f, dragScale = 1.25f, zeroToHundred = 4.96f,
                 topSpeedKmh = 166f, skidpadKmh = 92.1f,
                 gripScale = 0.98f,
                 massScale = 0.88f, powerScale = 1.22f, steerScale = 1.15f, suspensionScale = 1.1f,
@@ -331,7 +331,7 @@ namespace CarParty.EditorTools
             {
                 // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
                 summary = "Turbo motorlu, önden çekişli beş kapılı; burnu virajın içine iner, çıkışta ön tekerler çeker.",
-                launchPull = 0.74f, driveGrip = 1.43f, dragScale = 1.32f,
+                launchPull = 0.74f, driveGrip = 1.54f, dragScale = 1.32f,
                 massScale = 0.98f, powerScale = 1.30f, gripScale = 1.02f, steerScale = 1.1f,
                 suspensionScale = 1.12f, centerOfMassOffset = -0.01f, frontDriveShare = 1f, topSpeedScale = 1.06f,
                 boostScale = 0.92f, handbrakeScale = 1.2f, gearCount = 6, shiftTime = 0.26f,
@@ -383,7 +383,7 @@ namespace CarParty.EditorTools
             {
                 // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
                 summary = "Önden çekişli küçük şehir arabası; motoru mütevazı, kendisi tüy gibi. Dar virajda herkesten önce döner.",
-                launchPull = 0.72f, driveGrip = 1.40f, dragScale = 1.36f,
+                launchPull = 0.72f, driveGrip = 1.51f, dragScale = 1.36f,
                 massScale = 0.86f, powerScale = 1.20f, gripScale = 1.02f, steerScale = 1.14f,
                 suspensionScale = 1f, centerOfMassOffset = 0f, frontDriveShare = 1f, topSpeedScale = 1f,
                 boostScale = 1.05f, handbrakeScale = 1.25f, gearCount = 5, shiftTime = 0.3f,

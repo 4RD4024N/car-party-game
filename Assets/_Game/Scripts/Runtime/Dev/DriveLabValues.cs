@@ -51,6 +51,7 @@ namespace CarParty.Dev
             P("Yardımlar", Target.Car, "steerQuickness", "Direksiyon çabukluğu", 0.4f, 1.8f, "Tuşa ne kadar çabuk cevap verir"),
             P("Yardımlar", Target.Car, "steerScale", "Hızlıyken direksiyon", 0.5f, 1.5f, ""),
             P("Yardımlar", Target.Base, "corneringAssist", "Viraj yardımı", 0f, 1f, "Virajın içine iten kuvvet (bütün arabalar)"),
+            P("Yardımlar", Target.Base, "looseFrontAssist", "Ön kayarken yardım", 0f, 1f, "Ön lastik boşalınca ya da kayınca kalan yardım; 1: eskisi gibi hep tam"),
             P("Yardımlar", Target.Base, "yawAssist", "Yön tutma", 0f, 10f, "Bütün arabalar"),
             P("Yardımlar", Target.Base, "sidewaysStability", "Yan kayma düzeltme", 0f, 8f, "Bütün arabalar"),
             P("Yardımlar", Target.Base, "highSpeedRearGrip", "Hızlıyken arka tutuş", 0f, 0.6f, "Bütün arabalar"),

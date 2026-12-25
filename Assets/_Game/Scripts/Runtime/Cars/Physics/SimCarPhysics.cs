@@ -26,6 +26,7 @@ namespace CarParty.Cars
 
         float steerSmoothed, steerTurnRate, steerVelocity;
         float easedThrottle, driftBlend;
+        float frontHold = 1f;
         readonly DriftHandlingV2 driftV2 = new();
         bool UseV2 => profile.drivingVersion == DrivingVersion.V2;
         bool held = true;
@@ -110,6 +111,7 @@ namespace CarParty.Cars
             driftV2.Reset();
             GroundedCount = 0;
             driftBlend = 0f;
+            frontHold = 1f;
             CancelLaunch();
             held = true;
             foreach (var wheel in wheels) wheel.ResetSpin();
@@ -296,6 +298,7 @@ namespace CarParty.Cars
                 if (wheel.IsGrounded) grounded++;
             }
             GroundedCount = grounded;
+            UpdateFrontHold(dt);
 
             ApplyAntiRollBars(massShare, hullUp);
             SplitDrive(drive, forwardSpeed, massShare);
@@ -346,6 +349,28 @@ namespace CarParty.Cars
             float slip = Mathf.Atan2(Mathf.Abs(Vector3.Dot(body.linearVelocity, right)), forwardSpeed) * Mathf.Rad2Deg;
             return slip > (driftBlend > 0.3f ? 8f : 13f);
         }
+
+        // 1 while the front tyres are loaded and bite, down to 0 as they go light (a crest, hard gas) or slide past their peak;
+        // smoothed over a moment, or a bump under one tyre would twitch the helps
+        void UpdateFrontHold(float dt)
+        {
+            float load = 0f, biting = 0f;
+            int count = 0;
+            foreach (var wheel in wheels)
+            {
+                if (!wheel.IsSteerable) continue;
+                count++;
+                if (!wheel.IsGrounded) continue;
+                float carried = wheel.CarriedShare;
+                load += carried;
+                biting += carried * wheel.Bite;
+            }
+            // the axle's load as a whole: in a bend the outer tyre carries what the inner one loses
+            float target = count == 0 ? 1f : load < 1e-3f ? 0f : Mathf.Clamp01(load / count) * (biting / load);
+            frontHold = Mathf.Lerp(frontHold, target, 1f - Mathf.Exp(-dt / FrontHoldTime));
+        }
+
+        const float FrontHoldTime = 0.08f;
 
         bool IsHoldingAxle(SimWheel wheel) => profile.frontDriveShare >= .65f ? !wheel.IsSteerable : wheel.IsSteerable;
 
@@ -404,6 +429,7 @@ namespace CarParty.Cars
             }
             if (handbrake) return;
             float help = profile.turnHelp * AssistScale;
+            float frontShare = Mathf.Lerp(profile.looseFrontAssist, 1f, frontHold);
             float stabilize = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 12f, slip)) * (1f - driftBlend);
             body.AddForce(-right * Mathf.Clamp(sideSpeed * profile.sidewaysStability, -5f, 5f) * help * stabilize * (1f - .7f * RearLaunchSlip),
                 ForceMode.Acceleration);
@@ -416,7 +442,9 @@ namespace CarParty.Cars
             {
                 float slideFade = 1f - Mathf.Clamp01(slip / 18f) * 0.85f * (1f - roadBlend);
                 float yawError = desiredYaw - Vector3.Dot(body.angularVelocity, up);
-                float yawAcceleration = Mathf.Clamp(yawError * profile.yawAssist * help * slideFade * (1f - driftBlend) * (1f - .7f * RearLaunchSlip),
+                // only turning in needs the front tyres; the help that stops a spin stays whole
+                float turnIn = yawError * desiredYaw > 0f ? frontShare : 1f;
+                float yawAcceleration = Mathf.Clamp(yawError * profile.yawAssist * help * turnIn * slideFade * (1f - driftBlend) * (1f - .7f * RearLaunchSlip),
                     -profile.yawAssistLimit, profile.yawAssistLimit);
                 body.AddTorque(up * yawAcceleration, ForceMode.Acceleration);
             }
@@ -426,7 +454,7 @@ namespace CarParty.Cars
             if (travel.sqrMagnitude < 1f) return;
             float slideBlend = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(10f, 30f, slip));
             float acceleration = Mathf.Min(rate * speed, profile.steerLateralAccel)
-                * profile.corneringAssist * profile.turnHelp * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7f, 20f, speed))
+                * profile.corneringAssist * profile.turnHelp * frontShare * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7f, 20f, speed))
                 * slideBlend * (1f - driftBlend);
             Vector3 inward = Vector3.Cross(up, travel.normalized) * (steerSmoothed * Mathf.Sign(forwardSpeed));
             body.AddForce(inward * acceleration, ForceMode.Acceleration);

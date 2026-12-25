@@ -171,7 +171,7 @@ MonoBehaviour:
       launchScale: 1
       launchPull: 0.78
       gripScale: 0.98
-      driveGrip: 1.41
+      driveGrip: 1.52
       steerScale: 1.15
       suspensionScale: 1.1
       centerOfMassOffset: 0
@@ -1508,7 +1508,7 @@ MonoBehaviour:
       launchScale: 1
       launchPull: 0.74
       gripScale: 1.02
-      driveGrip: 1.43
+      driveGrip: 1.54
       steerScale: 1.1
       suspensionScale: 1.12
       centerOfMassOffset: -0.01
@@ -1972,7 +1972,7 @@ MonoBehaviour:
       launchScale: 1
       launchPull: 0.72
       gripScale: 1.02
-      driveGrip: 1.4
+      driveGrip: 1.51
       steerScale: 1.14
       suspensionScale: 1
       centerOfMassOffset: 0
