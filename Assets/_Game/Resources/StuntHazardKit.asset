@@ -1,0 +1,387 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee840e5deef9c4945a580d5ea87b56c1, type: 3}
+  m_Name: StuntHazardKit
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.StuntHazardKit
+  parts:
+  - name: Ball
+    near: {fileID: 6935877506589290101, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 3183234133606030762, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+  - name: BallChute
+    near: {fileID: 3155998566563408509, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 6702273587339616825, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+  - name: Disc
+    near: {fileID: -7628182941106214636, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -4958833013857232097, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+  - name: DiscRim
+    near: {fileID: -3682771066396737234, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -3377123912029587522, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+  - name: DoorLamp
+    near: {fileID: 7382539190161710304, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 1043648747832955321, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+  - name: DoorLeaf
+    near: {fileID: -2680069256936596533, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -5694503704747397769, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+  - name: GateFrame
+    near: {fileID: -8679935647469344372, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 1508483332023228747, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+  - name: GateGo
+    near: {fileID: -5372089514220594746, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -5742860759503660318, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: f2dd2497115d44e14b0bbf7205dce67f, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: f2dd2497115d44e14b0bbf7205dce67f, type: 2}
+  - name: GateLamp
+    near: {fileID: -1899117035933504833, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 2052629284988537692, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+  - name: GateLeaf
+    near: {fileID: 5932213591190598829, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 6020256742339161620, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+  - name: GeyserCrown
+    near: {fileID: 2745012660388951540, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -2696045338648620648, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: 8a6b0b3ccd8e34198a7d3aeeae25abd9, type: 2}
+    - {fileID: 2100000, guid: 9f985eaaa37ab4e80904f0b5fc5adc58, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: 8a6b0b3ccd8e34198a7d3aeeae25abd9, type: 2}
+  - name: GeyserGrate
+    near: {fileID: 6085120304326635982, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -1811633508834322663, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+  - name: GeyserJet
+    near: {fileID: 6787100031652473412, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 4996385601211665590, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: 8a6b0b3ccd8e34198a7d3aeeae25abd9, type: 2}
+    - {fileID: 2100000, guid: 9f985eaaa37ab4e80904f0b5fc5adc58, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: 8a6b0b3ccd8e34198a7d3aeeae25abd9, type: 2}
+    - {fileID: 2100000, guid: 9f985eaaa37ab4e80904f0b5fc5adc58, type: 2}
+  - name: GeyserLamp
+    near: {fileID: 5689880944865332168, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 5062611692377451787, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+  - name: GeyserSplash
+    near: {fileID: 3127302899523257470, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -5137943022933157212, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: 8a6b0b3ccd8e34198a7d3aeeae25abd9, type: 2}
+    - {fileID: 2100000, guid: 9f985eaaa37ab4e80904f0b5fc5adc58, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: 8a6b0b3ccd8e34198a7d3aeeae25abd9, type: 2}
+    - {fileID: 2100000, guid: 9f985eaaa37ab4e80904f0b5fc5adc58, type: 2}
+  - name: HousingLamp
+    near: {fileID: 4998917990133742274, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -8044502144919553681, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+  - name: Mallet
+    near: {fileID: 1826519786555285484, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 878098642173639840, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+  - name: MalletFrame
+    near: {fileID: -4272213107381908459, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 6024560829915935181, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+  - name: Pendulum
+    near: {fileID: 7209441942889138295, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -1226981827927071183, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+  - name: PressFrame
+    near: {fileID: 7297455511866837205, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 8321912551567594982, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+  - name: PressHead
+    near: {fileID: 7669627332288579499, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 289960914976398600, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+  - name: PressLamp
+    near: {fileID: 78552441093695594, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -202830111929826635, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+  - name: PropRotor
+    near: {fileID: -4465040925594549703, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 5284236943416091001, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+  - name: PropTower
+    near: {fileID: 619555726564886910, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -1288110745902269245, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 4290d6115d68f499da242aff1ff3afb3, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 4290d6115d68f499da242aff1ff3afb3, type: 2}
+  - name: PunchBlock
+    near: {fileID: -759360592571040804, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 1646103875355854844, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+  - name: PunchGlove
+    near: {fileID: 6207366079408929895, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -4759082732898896456, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+  - name: PunchHousing
+    near: {fileID: 2847707115531248362, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -5669528925152350492, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 5ad007e951453464fa3505d6f78e8c2b, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+  - name: PunchLamp
+    near: {fileID: -4031921863319114210, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -6387032303633470472, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: b2f0858c7802f4778be624e3e5bf5774, type: 2}
+  - name: PunchWall
+    near: {fileID: 4100612477573804251, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: 8034913958274237215, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: 5218bf4b5e4b24e3792d2550da61e9b0, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+  - name: SweepArm
+    near: {fileID: 9107354978825528347, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -6403974024617871156, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    - {fileID: 2100000, guid: d927f7bb268b748fabfa2fd95ccb22fc, type: 2}
+  - name: SweepBase
+    near: {fileID: -5258803854542724975, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -2947643977407708802, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: fe586f7fef9154fe3aa3b6d0db204c54, type: 2}
+  - name: SweepHub
+    near: {fileID: 1160513702837501846, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    far: {fileID: -9024492240322585483, guid: 97439f381a62646a0b5813ec69786481, type: 3}
+    nearPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 4290d6115d68f499da242aff1ff3afb3, type: 2}
+    farPaints:
+    - {fileID: 2100000, guid: fa1518fc18e61427db56bc3c00b16a1e, type: 2}
+    - {fileID: 2100000, guid: 3c1c7ffb0478b4970841d445d7b1ce14, type: 2}
+    - {fileID: 2100000, guid: aa56d03ecb7254124a5ad5eda8fc0359, type: 2}
+    - {fileID: 2100000, guid: 4290d6115d68f499da242aff1ff3afb3, type: 2}

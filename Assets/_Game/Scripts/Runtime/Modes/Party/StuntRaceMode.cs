@@ -20,12 +20,15 @@ namespace CarParty.Modes
         [SerializeField] float afterFirst = 20f;
         [Tooltip("Put back at a checkpoint: this much flat road behind it to get up to speed on (m), where there is.")]
         [SerializeField] float respawnRunway = 26f;
-        [Tooltip("Always this map (0 Gökyüzü Pisti, 1 Aquapark Kaydırakları, 2 Saat Kulesi, 3 Rüzgâr Santrali, 4 Mini Bahçe, 5 Sürpriz Pist: put together anew each time), to try one out; -1: another each time.")]
+        [Tooltip("Always this map (0 Gökyüzü Pisti, 1 Aquapark Kaydırakları, 2 Saat Kulesi, 3 Rüzgâr Santrali, 4 Mini Bahçe, 5 Sürpriz Pist and 6 Cambaz Hattı: put together anew each time), to try one out; -1: another each time.")]
         [SerializeField] int onlyMap = -1;
 
-        static readonly string[] MapNames = { "Gökyüzü Pisti", "Aquapark Kaydırakları", "Saat Kulesi", "Rüzgâr Santrali", "Mini Bahçe", "Sürpriz Pist" };
+        static readonly string[] MapNames = { "Gökyüzü Pisti", "Aquapark Kaydırakları", "Saat Kulesi", "Rüzgâr Santrali", "Mini Bahçe", "Sürpriz Pist", "Cambaz Hattı" };
         // the map StuntTrackConstructor puts together; its seed rides in the map choice above the map number
         const int ConstructedMap = 5;
+        // the one of ready-shaped pieces (StuntAssembler, docs/StuntCourse.md), seeded the same way
+        const int CourseMap = 6;
+        static bool Seeded(int index) => index is ConstructedMap or CourseMap;
 
         // this round's track only: backdrops are far wider than mapSpacing
         StuntTrack shownTrack;
@@ -40,13 +43,13 @@ namespace CarParty.Modes
         /// <summary>This round's map, the same on every machine</summary>
         int MapIndex => Mathf.Abs(MapChoice) % MapNames.Length;
 
-        /// <summary>The constructed track's seed in a map choice (0 for the others)</summary>
+        /// <summary>A put-together track's seed in a map choice (0 for the others)</summary>
         static int SeedOf(int choice) => Mathf.Abs(choice) / MapNames.Length;
 
-        // a fresh seed each time the constructed track comes up, kept in the choice so every machine builds the same one
-        static int WithSeed(int index) => index == ConstructedMap ? index + MapNames.Length * Random.Range(1, 200000) : index;
+        // a fresh seed each time a put-together track comes up, kept in the choice so every machine builds the same one
+        static int WithSeed(int index) => Seeded(index) ? index + MapNames.Length * Random.Range(1, 200000) : index;
 
-        protected override string CodeMapVariant(int choice) => Mathf.Abs(choice) % MapNames.Length == ConstructedMap ? "~" + SeedOf(choice) : string.Empty;
+        protected override string CodeMapVariant(int choice) => Seeded(Mathf.Abs(choice) % MapNames.Length) ? "~" + SeedOf(choice) : string.Empty;
 
         public override int MapChoiceForOption(int option) => WithSeed(option);
 
@@ -97,6 +100,8 @@ namespace CarParty.Modes
                     var built = StuntTrackConstructor.Build("StuntMap_Built", start, SeedOf(MapChoice));
                     if (built != null) return built;
                     return BuildTrack(0);
+                case CourseMap:
+                    return StuntCourseRoad.Build("StuntMap_Course", start, SeedOf(MapChoice)) ?? BuildTrack(0);
                 default:
                     return new StuntTrack("StuntMap_Sky", start, Vector3.forward)
                         .Straight(55f).Hill(60f, 10f).Turn(90f, 35f, 35f).WallRide(70f, 80f, 1f).Straight(30f)
@@ -190,44 +195,23 @@ namespace CarParty.Modes
         {
             var track = Track;
             int done = Mathf.Clamp(reached.GetValueOrDefault(player), 0, Goal);
-            var checkpoint = track.Checkpoints[done];
             if (done == 0)
             {
                 PlaceAtSpawn(player);
                 return;
             }
-            // back along flat unbroken road, never over a jump gap or up a wall ride: a standstill start there could never make it
-            var line = track.Line;
-            int index = checkpoint.lineIndex;
-            int floor = Mathf.Max(0, track.Checkpoints[done - 1].lineIndex + 1);
-            float back = 0f;
-            while (index - 1 >= floor && index - 1 < track.LineUp.Count && back < respawnRunway)
-            {
-                float step = Vector3.Distance(line[index], line[index - 1]);
-                if (step > 4f || track.LineUp[index - 1].y < 0.98f || Mathf.Abs(line[index - 1].y - checkpoint.position.y) > 4f) break;
-                back += step;
-                index--;
-            }
-            Vector3 along = index + 1 < line.Count ? line[index + 1] - line[index] : checkpoint.rotation * Vector3.forward;
-            along.y = 0f;
-            var rotation = along.sqrMagnitude > 0.01f ? Quaternion.LookRotation(along.normalized) : checkpoint.rotation;
-            Vector3 forward = rotation * Vector3.forward;
-            Vector3 right = rotation * Vector3.right;
-            Vector3 origin = line[index] + Vector3.up * 0.6f;
-
-            // first free grid spot, own lane first, rows from the back of the free stretch toward the checkpoint
+            // the first free place, own lane first, rows from the back toward the checkpoint
+            var spots = track.PutBack(done, respawnRunway);
             int own = Mathf.Abs(player.Slot) % 4;
-            int rows = Mathf.Clamp(Mathf.FloorToInt(back / 5.5f) + 1, 1, 3);
-            Vector3 spawnPos = origin + right * ((own - 1.5f) * 2.4f);
-            for (int k = 0; k < rows * 4; k++)
+            var spot = spots[own];
+            for (int k = 0; k < spots.Count; k++)
             {
-                int lane = (own + k) % 4, row = k / 4;
-                Vector3 spot = origin + right * ((lane - 1.5f) * 2.4f) + forward * (row * 5.5f);
-                if (SpotTaken(player, spot)) continue;
-                spawnPos = spot;
+                var free = spots[k / 4 * 4 + (own + k) % 4];
+                if (SpotTaken(player, free.position)) continue;
+                spot = free;
                 break;
             }
-            player.Teleport(spawnPos, rotation, freshStart: true);
+            player.Teleport(spot.position, spot.rotation, freshStart: true);
         }
 
         bool SpotTaken(NetworkPlayer player, Vector3 spot)
@@ -350,6 +334,10 @@ namespace CarParty.Modes
                 wanted = Mathf.Min(wanted, Mathf.Sqrt(limit * limit + 2f * Braking * distance));
                 clear = Mathf.Min(clear, distance);
             }
+            // among moving obstacles: round them, by where they will be
+            foreach (var run in track.Runs)
+                if (run.Steer(position, speed, StuntClockDriver.Now, out var way, out float most))
+                    return BotGoal.DriveTo(way, Mathf.Min(wanted, most)).AvoidingCars();
             // boost for a long clear stretch, not before every bend
             return BotGoal.DriveTo(target, wanted, boost: wanted >= MaxSpeed - 0.5f && clear >= 50f).AvoidingCars();
         }
