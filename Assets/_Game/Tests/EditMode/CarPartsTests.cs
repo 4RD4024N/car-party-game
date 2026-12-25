@@ -58,6 +58,60 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void EveryRimStyleFitsItsSlot()
+        {
+            Assert.LessOrEqual(CarKit.RimStyleCount, 15, "four bits a slot");
+            for (int style = 0; style < CarKit.RimStyleCount; style++)
+            {
+                Assert.AreEqual(style, new CarKit(new CarKit().With(KitSlot.RimStyle, style).Packed).RimStyle);
+                Assert.IsTrue(Localization.Loc.Has(CarKit.SlotKey(KitSlot.RimStyle) + "." + style), "no name for rim style " + style);
+            }
+        }
+
+        [Test]
+        public void ModelledRimsStandClearOfTheCaliper([Values(0.11f, 0.2f, 0.36f)] float width)
+        {
+            const float R = 0.33f, rimR = 0.22f;
+            var caliper = new KitWheels.Caliper { has = true, uMin = 0.01f, uMax = 0.05f, rMin = 0.09f, rMax = 0.17f };
+            for (int style = KitRims.FirstModel; style < CarKit.RimStyleCount; style++)
+            {
+                var face = new KitMesh(KitWheels.SlotCount);
+                KitRims.Fit(face, style, 1f, 0.4f * width, rimR, caliper);
+                Assert.Greater(face.Vertices.Count, 500, "style " + style);
+                foreach (int slot in new[] { KitWheels.RimSlot, KitWheels.DarkSlot, KitWheels.ChromeSlot })
+                    foreach (int i in face.Triangles(slot))
+                    {
+                        Vector3 p = face.Vertices[i];
+                        float r = new Vector2(p.y, p.z).magnitude;
+                        Assert.Less(r, rimR + 0.015f, "style " + style);
+                        if (r > caliper.rMin && r < caliper.rMax) Assert.Greater(p.x, caliper.uMax, "style " + style);
+                    }
+            }
+        }
+
+        [Test]
+        public void TheFlagStreamsWithTheWindAndKeepsItsSize([Values(0f, 12f, 60f)] float speed)
+        {
+            var cloth = new FlagCloth();
+            Vector3 hoist = Vector3.down * FlagCloth.Height, wind = Vector3.back * speed + Vector3.right * 0.5f, middle = Vector3.zero;
+            for (int f = 0; f < 240; f++)
+            {
+                // a hard stop on the way
+                cloth.Advance(1f / 60f, hoist, wind, f is > 60 and < 70 ? Vector3.back * 50f : Vector3.zero);
+                for (int row = 0; row < FlagCloth.Down; row++)
+                    for (int i = 1; i < FlagCloth.Across; i++)
+                    {
+                        int k = row * FlagCloth.Across + i;
+                        float share = Vector3.Distance(cloth.Points[k], cloth.Points[k - 1]) / (FlagCloth.Width / (FlagCloth.Across - 1f));
+                        Assert.That(share, Is.InRange(0.3f, 1.6f), $"frame {f} point {k}");
+                    }
+                if (f >= 180) middle += cloth.Points[2 * FlagCloth.Across + FlagCloth.Across - 1] / 60f;
+            }
+            if (speed > 0f) Assert.Less(middle.z, -0.5f * FlagCloth.Width, "it streams back");
+            else Assert.Less(middle.y, -0.5f * FlagCloth.Height - 0.05f, "it hangs");
+        }
+
+        [Test]
         public void EveryPartGoesOnAndComesOff()
         {
             var library = Library;

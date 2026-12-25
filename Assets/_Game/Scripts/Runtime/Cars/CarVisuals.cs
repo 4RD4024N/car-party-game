@@ -122,6 +122,7 @@ namespace CarParty.Cars
             bool colorChanged = look.color != color, finishChanged = look.finish != finish;
             bool paint = build || colorChanged || finishChanged || newPearl != pearlTint || !material;
             bool rims = build || newRim != rimColor, hats = build || newHat != hat;
+            bool hatPicked = !build && newHat != hat, topperPicked = !build && oldKit.Topper != look.kit.Topper;
 
             model = newModel;
             rimColor = newRim;
@@ -139,8 +140,10 @@ namespace CarParty.Cars
             if (rims) PaintRims();
             if (hats) Dress();
             else if (colorChanged) TintHat();
+            if (hatPicked) PopHat();
             if (build || kitChanged) DressKit();
             else if (colorChanged || finishChanged) TintKit();
+            if (topperPicked) FlickAerial();
         }
 
         /// <summary>Writes on both number plates; the car is not rebuilt for it.</summary>
@@ -186,6 +189,7 @@ namespace CarParty.Cars
             if (index == hat) return;
             hat = index;
             Dress();
+            PopHat();
         }
 
         public void SetModel(int index)

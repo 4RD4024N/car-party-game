@@ -35,6 +35,12 @@ namespace CarParty.Cars
                 Dress();
             }
             DressKit();
+            if (old.Topper != value.Topper) FlickAerial();
+        }
+
+        void FlickAerial()
+        {
+            if (body && body.Find(AerialName) is { } aerial && aerial.TryGetComponent(out AerialSway sway)) sway.Flick();
         }
 
         void ClearKitMaterials()
@@ -272,6 +278,7 @@ namespace CarParty.Cars
         // ---------------------------------------------------------------- aerial
 
         const float AerialLength = 0.62f;
+        const int FlagTopper = 4;
 
         void Aerial(BodyShape s, CarModelLibrary.Entry entry, CarKit choice, Material[] materials)
         {
@@ -293,26 +300,29 @@ namespace CarParty.Cars
             foot.Tube(PartDark, Vector3.zero, new Vector3(0f, 0.035f, 0f), 0.022f, 0.016f, 10);
             Attach(root, "Foot", foot, materials);
 
-            var whip = new GameObject("Whip").transform;
-            whip.SetParent(root, false);
-            whip.localPosition = new Vector3(0f, 0.03f, 0f);
-            var rod = new KitMesh(PartSlots);
-            rod.Tube(PartDark, Vector3.zero, new Vector3(0f, AerialLength, 0f), 0.0075f, 0.0045f, 6);
-            Topper(rod, choice.Topper, new Vector3(0f, AerialLength, 0f));
-            Attach(whip, "Rod", rod, materials);
-            whip.gameObject.AddComponent<AerialSway>();
+            const float From = 0.03f, Thick = 0.0075f, Thin = 0.0045f;
+            var rod = Attach(root, "Rod", AerialSway.RodMesh(AerialLength, From, Thick, Thin), materials[PartDark]);
+            var topper = new KitMesh(PartSlots);
+            Topper(topper, choice.Topper, Vector3.zero);
+            var tip = Attach(root, "Topper", topper, materials);
+            var flag = choice.Topper == FlagTopper ? Attach(root, "Flag", AerialSway.FlagMesh(), materials[PartTopper]) : null;
+            root.gameObject.AddComponent<AerialSway>().Setup(choice.Topper, rod.sharedMesh, rod.GetComponent<MeshRenderer>(), tip.transform,
+                AerialLength, From, Thick, Thin, flag);
         }
 
-        static void Attach(Transform parent, string name, KitMesh g, Material[] materials)
+        static MeshFilter Attach(Transform parent, string name, KitMesh g, Material[] materials) => Attach(parent, name, g.ToMesh("Kit (" + name + ")"), materials);
+
+        static MeshFilter Attach(Transform parent, string name, Mesh mesh, params Material[] materials)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);
-            var mesh = g.ToMesh("Kit (" + name + ")");
-            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var filter = go.GetComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
             go.AddComponent<OwnedMesh>().mesh = mesh;
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.sharedMaterials = materials;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return filter;
         }
 
         static void Topper(KitMesh g, int topper, Vector3 tip)
@@ -358,8 +368,7 @@ namespace CarParty.Cars
                         g.Sphere(PartDark, b + new Vector3(side * 0.024f, 0.078f, 0.072f), Vector3.one * 0.0075f, 6, 4);
                     break;
                 }
-                case 4: // flag, trailing back
-                    g.Box(PartTopper, new Vector3(-0.003f, tip.y - 0.13f, -0.2f), new Vector3(0.003f, tip.y, 0f));
+                case FlagTopper: // the rod's knob; the flag itself is cloth (FlagCloth)
                     g.Sphere(PartAccent, tip + Vector3.up * 0.012f, Vector3.one * 0.014f, 8, 6);
                     break;
                 default: // dice

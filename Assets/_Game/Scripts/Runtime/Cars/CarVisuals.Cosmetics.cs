@@ -196,10 +196,15 @@ namespace CarParty.Cars
                 hatBackAt = -1f;
                 Dress();
                 hatSafeUntil = Time.time + HatGrace;
-                if (body && body.Find(HatName) is { } back && back.TryGetComponent(out HatJiggle jiggle)) jiggle.Pop();
+                PopHat();
                 return;
             }
             if (transform.up.y < -0.3f) KnockHat(transform.position + transform.up * 0.6f, 5f);
+        }
+
+        void PopHat()
+        {
+            if (body && body.Find(HatName) is { } worn && worn.TryGetComponent(out HatJiggle jiggle)) jiggle.Pop();
         }
 
         void KnockHat(Vector3 from, float strength)
@@ -412,14 +417,19 @@ namespace CarParty.Cars
     {
         const float IdleSpin = 240f, SpinPerMetre = 160f, MaxSpin = 2400f; // deg/s, deg/s per m/s, deg/s
 
+        // it winds up quicker than it runs down (s)
+        const float WindUp = 0.35f, RunDown = 1.3f;
+
         CarController car;
+        float spin = IdleSpin;
 
         void Awake() => car = GetComponentInParent<CarController>();
 
         void Update()
         {
             float speed = car ? car.Velocity.magnitude : 0f;
-            float spin = Mathf.Min(MaxSpin, IdleSpin + speed * SpinPerMetre);
+            float to = Mathf.Min(MaxSpin, IdleSpin + speed * SpinPerMetre);
+            spin = Mathf.Lerp(spin, to, 1f - Mathf.Exp(-Time.deltaTime / (to > spin ? WindUp : RunDown)));
             Vector3 axis = transform.parent ? transform.parent.up : Vector3.up;
             transform.Rotate(axis, spin * Time.deltaTime, Space.World);
         }
