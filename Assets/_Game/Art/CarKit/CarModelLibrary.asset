@@ -279,8 +279,8 @@ MonoBehaviour:
     ledLamps: 1
     parts: []
     ownChassis: 1
-    hullCenter: {x: 0.00000017881393, y: 0.65, z: 0.26625}
-    hullSize: {x: 1.719847, y: 0.7, z: 4.3075004}
+    hullCenter: {x: 0.00000017881393, y: 0.65, z: 0.2792703}
+    hullSize: {x: 1.719847, y: 0.7, z: 4.281461}
     wheelAnchors:
     - {x: -0.7931104, y: 0.45, z: 1.5120001}
     - {x: 0.7931106, y: 0.45, z: 1.5119998}

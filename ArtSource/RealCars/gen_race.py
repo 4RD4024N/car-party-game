@@ -168,7 +168,7 @@ for s in (1, -1):
     for z in (.30, .37):
         g.cyl(A(s * .07, S.Y_TIP - .03, z), A(s * .07, S.Y_TIP + .05, z), .010, "EngineBright", 8)
 # the roll hoop's face with the engine's air intake
-C0 = Vector((0, 0, .968 * SZ))
+C0 = Vector((0, 0, .952 * SZ))
 yb = UP[box][0].y
 arc = [Vector((-p.x, p.y, p.z)) for p in reversed(UP[box][1:CK1 + 1])] + UP[box][:CK1 + 1]
 nb = 6
@@ -192,19 +192,17 @@ def ray(a):
 loop = [ray(2 * math.pi * k / 40 + .01) for k in range(40)]
 
 
-def mouth(k, y, sx=.077, sz=.055):
-    out = []
-    for p in loop:
-        a = math.atan2(p.z - C0.z, p.x)
-        q = Vector((math.cos(a) * sx * (1 - .22 * max(0, -math.sin(a))), 0, C0.z + math.sin(a) * sz))
-        out.append(Vector((lerp(q.x, p.x, k), y, lerp(q.z, p.z, k))))
-    return out
+def mouth(k, y):
+    """The opening: the hoop's own outline drawn in toward its middle (k 1: the outline), so that it never comes through the skin."""
+    f = lerp(.70, 1, k)
+    return [Vector((p.x * f, y, C0.z + (p.z - C0.z) * f)) for p in loop]
 
 
 rings = [loop, mouth(.55, yb - .016), mouth(.20, yb - .022), mouth(.05, yb - .018), mouth(0, yb - .004)]
-fs = g.grid(rings, "CarPaint", (0, -1, 0), closed=True)
-g.grid([mouth(0, yb - .004), mouth(-.10, yb + .16)], "LampDark", lambda c: (-c.x, 0, C0.z - c.z), closed=True)
-g.poly(mouth(-.10, yb + .16), "LampDark", (0, -1, 0))
+g.grid(rings, "CarPaint", (0, -1, 0), closed=True)
+g.grid([[p + Vector((0, .006, 0)) for p in r] for r in rings[:3]], "LampDark", (0, 1, 0), closed=True)
+g.grid([mouth(0, yb - .004), mouth(-1.0, yb + .16)], "LampDark", lambda c: (-c.x, 0, C0.z - c.z), closed=True)
+g.poly(mouth(-1.0, yb + .16), "LampDark", (0, -1, 0))
 B.geo(g)
 B.build("body", root)
 bpy.data.objects.remove(body)
@@ -219,7 +217,7 @@ top = lambda y: float(S.KEY["K0"][1](y))
 fin = [(2.30, top(2.30) - .012), (2.62, .945), (2.90, .878), (3.10, .838), (3.20, .800), (3.20, top(3.20) - .012)] + [(y, top(y) - .012) for y in np.linspace(3.1, 2.4, 8)]
 loft(g, [[A(x, y, z) for y, z in fin] for x in (-.0075, .0075)], "CarPaint", 30)
 BOOT.geo(g)
-DOOR = {s: skin.panel(Z["door_" + s], "CarPaint", wall_mat="LampDark") for s in "LR"}
+DOOR = {s: skin.panel(Z["door_" + s], "CarPaint", wall_mat="LampDark", depth=.018, flange=.016) for s in "LR"}
 
 
 def on_pod(y, c):
@@ -336,18 +334,26 @@ def rear(y0, y1, z0, z1, sag):
     return line
 
 
-SPAN = [-2, -1.75, -1.5, -1.25, -1, -.8, -.55, -.28, 0, .28, .55, .8, 1, 1.25, 1.5, 1.75, 2]
-wing(g, SPAN, rear(3.36, 3.86, .945, .992, .030), .017, "Trim", .45)
-wing(g, SPAN, rear(3.82, 4.08, .985, 1.070, .006), .010, "CarPaint", .6)
-EP = [(3.30, .915), (3.36, .950), (3.80, .960), (4.08, .985), (4.155, .930), (4.125, .800), (4.070, .640), (4.030, .560), (3.850, .572), (3.640, .625), (3.520, .690), (3.440, .770), (3.360, .850)]
-XE = lambda z: lerp(.545, .628, sm((z - .55) / .30))
-both(g, lambda h: loft(h, [[A(XE(z) + d, y, z) for y, z in EP] for d in (-.006, .008)], "CarPaint", 35))
-for y0, y1, z0, z1 in ((3.62, 3.84, .455, .500), (3.80, 3.98, .505, .575)):       # the beam wing's two blades
+half_ = [0, .25, .5, .72, .88, 1, 1.17, 1.34, 1.5, 1.67, 1.84, 2]
+SPAN = [-k for k in reversed(half_[1:])] + half_
+MAIN, FLAP = (3.36, 3.86, .945, .985, .030), (3.835, 4.08, 1.000, 1.072, .006)
+wing(g, SPAN, rear(*MAIN), .017, "Trim", .45)
+wing(g, SPAN, rear(*FLAP), .010, "CarPaint", .6)
+# the end plate starts inside the planes' turned-down ends: one skin over the shoulder, no notch between
+XE = lambda z: lerp(.534, .603, sm((z - .49) / .24))
+ends = [(lerp(e[0], e[1], u), lerp(e[2], e[3], u ** 1.35) - e[4] * math.sin(math.pi * u) - RT - .022 + .016) for e, us in ((MAIN, (0, .15, .32, .5, .68, .85, .97)), (FLAP, (.25, .5, .75, 1))) for u in us]
+EP = [(3.335, ends[0][1] - .020)] + ends + [(4.108, ends[-1][1] - .012), (4.122, .880), (4.124, .800), (4.104, .720), (4.074, .640), (4.050, .560), (4.018, .505), (3.960, .484), (3.780, .478), (3.660, .488), (3.590, .530), (3.540, .610), (3.480, .690), (3.400, .765)]
+both(g, lambda h: loft(h, [[A(XE(z) + d, y, z) for y, z in EP] for d in (-.0088, .0088)], "CarPaint", 35))
+for y0, y1, z0, z1 in ((3.62, 3.84, .455, .498), (3.80, 3.98, .508, .575)):       # the beam wing's two blades
     def beam(s, u, y0=y0, y1=y1, z0=z0, z1=z1):
-        return A(s * .538, lerp(y0, y1, u), lerp(z0, z1, u ** 1.3) + .06 * s * s), Vector((0, 0, 1))
-    wing(g, [-1, -.7, -.35, 0, .35, .7, 1], beam, .009, "Trim")
+        return A(s * lerp(.532, .562, (z0 - .455) / .053 * .8), lerp(y0, y1, u), lerp(z0, z1, u ** 1.3) + .06 * s * s), Vector((0, 0, 1))
+    wing(g, [-1, -.8, -.6, -.4, -.2, 0, .2, .4, .6, .8, 1], beam, .009, "Trim")
 SW = [(3.30, .47), (3.27, .62), (3.255, .78), (3.265, .92), (3.310, 1.000), (3.385, 1.030), (3.460, 1.015), (3.520, .965)]      # the posts, over the wing's front edge
 wid = [.090, .085, .078, .072, .068, .066, .060, .050]
+_t, _s = np.linspace(0, len(SW) - 1, 22), cg.Spline(range(len(SW)), SW)         # a curve through them
+SW, wid = [tuple(_s(t)) for t in _t], [float(np.interp(t, range(len(wid)), wid)) for t in _t]
+
+
 def post(h):
     rings = []
     for i, (y, z) in enumerate(SW):
@@ -358,11 +364,11 @@ def post(h):
         rings.append([c + n * (wid[i] / 2 * v) + Vector((w * .0085, 0, 0)) for w, v in ((0, 1), (.8, .55), (1, 0), (.7, -.7), (0, -1), (-.7, -.7), (-1, 0), (-.8, .55))])
     loft(h, rings, "Trim", 50)
 both(g, post)
-g.rbox(tuple(A(-.022, 3.62, .985)), tuple(A(.022, 3.86, 1.035)), "Trim", .008, 2)                                        # the flap's actuator
+g.rbox(tuple(A(-.022, 3.62, .950)), tuple(A(.022, 3.86, 1.035)), "Trim", .008, 2)                                        # the flap's actuator
 RW.geo(g)
 for s, sx in (("L", 1), ("R", -1)):                                  # a strip of light down each end plate's rear edge
     h = Geo()
-    edge = [(4.158, .925), (4.128, .800), (4.074, .640)]
+    edge = [(4.124, .905), (4.124, .800), (4.074, .640)]
     for a, b, ks, tile, nm in ((edge[0], edge[1], (.10, .98), "turn", "TurnRear_"), (edge[1], edge[2], (.0, .97), "tail", "Brake_")):
         pt = lambda k, w, d: A(sx * (XE(lerp(a[1], b[1], k)) + w), lerp(a[0], b[0], k) + d, lerp(a[1], b[1], k))
         k0, k1 = ks
@@ -451,7 +457,7 @@ cp.side_pair(h, "body_panel_mirror", body)
 it = Geo()
 edge = [UP[r][CK1] for r in range(ck, box + 1)]
 rows = []
-for d, z in ((0.0, .004), (-.010, .010), (-.020, .002), (-.024, -.020)):
+for d, z in ((.004, -.008), (-.008, .009), (-.020, .002), (-.024, -.020)):
     rows.append([Vector((max(.02, p.x + d), p.y, p.z + z)) for p in edge])
 rows.append([Vector((max(.02, p.x - .024) * (.96), p.y, .34)) for p in edge])
 hh = Geo()
@@ -511,17 +517,14 @@ def floor(h):
     for a_, b_ in ((top_, und),):
         h.grid([[r[-1] for r in a_], [r[-1] for r in b_]], "Trim", (1, 0, 0), smooth=False)
         h.grid([a_[-1], b_[-1]], "Trim", (0, 1, 0), smooth=False)
-    skirt = [y for y in FY if y <= 1.75]                                # the mouth's outer wall
-    h.grid([[A(W_(y) - .012, y, floor_z(W_(y) - .10, y)) for y in skirt], [A(W_(y) - .004, y, ZF - .035) for y in skirt]], "Trim", (1, 0, 0))
-    h.grid([[A(W_(y) - .020, y, floor_z(W_(y) - .10, y)) for y in skirt], [A(W_(y) - .012, y, ZF - .035) for y in skirt]], "Trim", (-1, 0, 0))
+    h.grid([und[0], top_[0]], "Trim", (0, -1, 0), smooth=False)
+    loft(h, [[A(W_(y) + d, y, z) for d, z in ((-.020, floor_z(W_(y) - .10, y)), (-.008, floor_z(W_(y) - .10, y)), (-.002, ZF - .035), (-.014, ZF - .035))] for y in FY if y <= 1.75], "Trim", 30)      # the mouth's outer wall
     for i, x in enumerate((.26, .38, .49)):                             # fences in the mouth, each a little further back
         y0 = .585 + .045 * i
         q = [(y0 + .02, .115), (y0, .20), (y0 + .02, floor_z(x, y0 + .06) - .006), (1.05, floor_z(x + .05, 1.05) - .006), (1.05, .095)]
         loft(h, [[A(x + d + .10 * (y - y0), y, z) for y, z in q] for d in (-.004, .004)], "Trim", 30)
     edge_ = [1.30, 1.7, 2.1, 2.5, 2.80]                                 # the edge's own little wing
-    h.grid([[A(W_(y) + d, y, z) for y in edge_] for d, z in ((-.02, ZF + .030), (.030, ZF + .034))], "Trim", (0, 0, 1))
-    h.grid([[A(W_(y) + d, y, z) for y in edge_] for d, z in ((-.02, ZF + .024), (.030, ZF + .028))], "Trim", (0, 0, -1))
-    h.grid([[A(W_(y) + .030, y, z) for y in edge_] for z in (ZF + .028, ZF + .034)], "Trim", (1, 0, 0), smooth=False)
+    loft(h, [[A(W_(y) + d, y, z) for d, z in ((-.02, ZF + .024), (.030, ZF + .028), (.030, ZF + .034), (-.02, ZF + .030))] for y in edge_], "Trim", 30)
     for y in (1.45, 1.95, 2.45):
         h.box(tuple(A(W_(y) - .030, y, ZF)), tuple(A(W_(y) - .024, y + .05, ZF + .032)), "Trim")
     for x in (.17, .34):                                                # the diffuser's fences and side walls

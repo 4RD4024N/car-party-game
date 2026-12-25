@@ -13,6 +13,7 @@ Hepsi gerçekten oyunda ya da karşılaştırmada çıktı; her arabada tekrarla
 | Modelde var, yanmayan lamba | `LampRig`'de karşılığı yok | Kabuk ekle; yan sinyal `TurnSide_L/R`, ön sinyale katma |
 | Cam köşesi eksik, direk kenarında camsız üçgen | Cam sabit aralıklı dik şeritlerle bölünmüş; şerit eğik kenarı kestirmeden geçiyor | `ladder(..., exact=True)`: dış çizginin her noktasında şerit biter (`skin.window` açık gelir) |
 | Alev ya da duman borunun yanından, eski yerden çıkıyor | Parçada `ExhaustMouth` işareti yok ya da eksik | `cp.exhaust_mouth` / `pipes()`; `--mouths` ile bak |
+| Oyunda bir yüz yok, içi ya da arkası görünüyor (kanat plakası, giriş ağzı) | Yüz ters bakıyor ya da içerideki parça kabuğu deliyor; oyun arka yüzü çizmez | `scripts/backfaces.py`: çevreden ışın atar, ters yüzleri malzeme ve yeriyle yazar. Yüzü aşan sayı deliktir |
 | Petek düz siyah leke gibi | Delikler boyalı, arkada derinlik yok | `LampMesh` ile del, arkasına koyu boşluk ve radyatör koy |
 | Delikli malzeme Unity'de dolu görünüyor | FBX, `RealCarPostprocessor` derlenmeden önce içe alınmış | FBX'i yeniden içe al (Reimport) |
 | Derz ve fitil kesik kesik | 4 mm derz, 10 mm fitil bir pikselden ince | 7 mm derz, 15 mm fitil. Uzakta kalan kırıklık MSAA kapalıysa her arabada olur |
