@@ -17,8 +17,9 @@ namespace CarParty.Cars
 
         // garage order
         public static readonly string[] TopperIds = { "ball", "star", "heart", "duck", "flag", "dice" };
-        // five-spoke, multi-spoke, mesh, deep dish, steel, turbine, aero disc
-        public const int RimStyleCount = 7;
+        // drawn in code (KitWheels): five-spoke, multi-spoke, mesh, deep dish, steel, turbine, aero disc; then the modelled ones.
+        // Four bits a slot: 15 in all, so this is full
+        public static readonly int RimStyleCount = KitRims.FirstModel + KitRims.Ids.Length;
         // road, whitewall, off-road, slick, red line
         public const int TyreCount = 5;
 

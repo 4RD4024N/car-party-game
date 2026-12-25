@@ -203,6 +203,12 @@ namespace CarParty.Cars
         {
             float k = R / 0.33f;
             float hw = W * 0.5f, af = 0.80f * hw;
+            if (KitRims.Has(style))
+            {
+                float back = KitRims.Fit(g, style, k, af, rimR, cal);
+                Backing(g, k, af, back, cal);
+                return;
+            }
             float lip = 0.012f * k, drop = 0.026f * k;
             // barrel: outer lip, the well, the inner lip (carwheels._rim)
             var barrel = new List<Vector2>
@@ -223,11 +229,7 @@ namespace CarParty.Cars
             // the face's front: just inside the lip, or further out when the caliper needs the room behind it
             float front = af - 0.008f * k;
             if (cal.has) front = Mathf.Max(front, cal.uMax + margin + dish + t);
-            // a dark wall behind the face so nothing shows through; clear of the caliper
-            float backA = -0.5f * af;
-            if (cal.has) backA = Mathf.Max(-af + 0.004f * k, Mathf.Min(backA, cal.uMin - 0.008f * k));
-            g.Lathe(DarkSlot, new List<Vector2> { new(backA, inner), new(backA, 0f) }, 28, Vector3.zero, true);
-            if (cal.has) Disc(g, cal, k, inner);
+            Backing(g, k, af, inner, cal);
 
             float hub = 0.22f * inner;
             switch (style)
@@ -320,6 +322,15 @@ namespace CarParty.Cars
                 cap.Add(new Vector2(hubFront + 0.004f * k + Mathf.Sin(ang) * capH, Mathf.Cos(ang) * capR));
             }
             g.Lathe(ChromeSlot, cap, 20, Vector3.zero, false);
+        }
+
+        // a dark wall behind the face so nothing shows through, clear of the caliper, and the caliper's disc
+        static void Backing(KitMesh g, float k, float af, float inner, Caliper cal)
+        {
+            float backA = -0.5f * af;
+            if (cal.has) backA = Mathf.Max(-af + 0.004f * k, Mathf.Min(backA, cal.uMin - 0.008f * k));
+            g.Lathe(DarkSlot, new List<Vector2> { new(backA, inner), new(backA, 0f) }, 28, Vector3.zero, true);
+            if (cal.has) Disc(g, cal, k, inner);
         }
 
         // a spoke between (r0, ang0) and (r1, ang1) in the face, its front at a0 (inner end) to a1 (outer end), t deep

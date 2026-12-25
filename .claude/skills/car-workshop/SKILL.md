@@ -41,6 +41,7 @@ yöntemi al, sayıyı alma.
 | `caratlas.py` | Arabanın tek dokusu: düz renk kareleri ve çizilmiş karolar |
 | `carparts.py`, `carwheels.py` | Koltuk, direksiyon, silecek, ayna, egzoz, motor; teker ve jant |
 | `cartuning.py` | Modifiye parçaları: her araba için |
+| `gen_rims.py` | Garajın modellenmiş jantları (`rims.blend` → `Resources/Rims/rims.fbx`); oyunda her tekere `KitRims.cs` uydurur. Yenisi `KitRims.Ids`'in sonuna |
 | `new_car.py` | Yeni arabayı çalışan bir iskeletle başlatır |
 | `<ad>_shell.py`, `gen_<ad>.py`, `gen_<ad>_parts.py` | Arabanın kendisi: ölçüler; bölgeler, lambalar, iç; parçalar |
 

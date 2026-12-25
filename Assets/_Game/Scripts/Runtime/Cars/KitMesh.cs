@@ -48,6 +48,14 @@ namespace CarParty.Cars
             t.Add(i); t.Add(k); t.Add(l);
         }
 
+        /// <summary>A modelled mesh's vertices and triangles as they are (normals made unit length).</summary>
+        public void Add(int slot, IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> normals, IReadOnlyList<int> triangles)
+        {
+            int start = Vertices.Count;
+            for (int i = 0; i < points.Count; i++) Vert(points[i], normals[i].normalized, Vector2.zero);
+            foreach (int i in triangles) slots[slot].Add(start + i);
+        }
+
         /// <summary>A flat triangle facing <paramref name="toward"/>.</summary>
         public void Facing(int slot, Vector3 a, Vector3 b, Vector3 c, Vector3 toward)
         {
