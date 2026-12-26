@@ -478,8 +478,8 @@ namespace CarParty.TrackGen
                     renderMode = DetailRenderMode.GrassBillboard,
                     healthyColor = biome.grassHealthy,
                     dryColor = biome.grassDry,
-                    minWidth = 0.4f, maxWidth = 0.8f,
-                    minHeight = 0.12f, maxHeight = 0.28f,
+                    minWidth = 0.45f, maxWidth = 0.9f,
+                    minHeight = 0.14f, maxHeight = 0.3f,
                     noiseSpread = 0.4f,
                 },
                 new DetailPrototype
@@ -488,8 +488,8 @@ namespace CarParty.TrackGen
                     renderMode = DetailRenderMode.GrassBillboard,
                     healthyColor = biome.grassHealthy,
                     dryColor = biome.grassDry,
-                    minWidth = 0.5f, maxWidth = 1.1f,
-                    minHeight = 0.35f, maxHeight = 0.8f,
+                    minWidth = 0.7f, maxWidth = 1.25f,
+                    minHeight = 0.32f, maxHeight = 0.66f,
                     noiseSpread = 0.4f,
                 },
             };

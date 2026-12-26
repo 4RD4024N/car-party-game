@@ -186,7 +186,7 @@ MonoBehaviour:
   edgeLineMaterial: {fileID: 2100000, guid: 61e8faf0dc0ade54d91708cbac6197b7, type: 2}
   kerbMaterial: {fileID: 2100000, guid: 77e90f8875f7fba48a929f5be0a303bb, type: 2}
   grassMaterial: {fileID: 2100000, guid: 39c6596211f758344a8239fca19d89d9, type: 2}
-  gravelMaterial: {fileID: 2100000, guid: 08be6f4f7d6aacd47a5bf3dcf4252933, type: 2}
+  gravelMaterial: {fileID: 2100000, guid: 1872d55dafdb40feae653b9b9e32ab56, type: 2}
   runoffMaterial: {fileID: 2100000, guid: a9dd7a1adec82104483ff1d0c43b0452, type: 2}
   tyreWallMaterial: {fileID: 2100000, guid: 8fecbd3c9ed2b44edad45a8625c066c7, type: 2}
   armcoMaterial: {fileID: 2100000, guid: 4a7f2329a54f3ab47b05712089204da1, type: 2}

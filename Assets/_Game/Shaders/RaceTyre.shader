@@ -30,6 +30,7 @@ Shader "CarParty/Race Tyre"
         CBUFFER_END
 
         #define CARPARTY_RACE_DEPTH_PASSES
+        #define CARPARTY_RACE_SOFT_RIM
         #include "RaceShared.hlsl"
         ENDHLSL
 

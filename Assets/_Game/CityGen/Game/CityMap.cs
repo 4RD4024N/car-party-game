@@ -128,12 +128,12 @@ namespace CarParty.Cities.Game
 
         const int MostClumps = 1400;
 
-        /// <summary>Grass clumps dotted over a piece of grass, in one mesh (light and deep blades); none drawn beyond about 45 m. Only for the eye:
+        /// <summary>Grass clumps dotted over a piece of grass, in one mesh; none drawn beyond about 45 m. Only for the eye:
         /// no box, and the same on every machine anyway (seeded by the piece).</summary>
         void GrassOn(Transform ground, Mesh mesh)
         {
             var kit = definition.kit;
-            if (!kit.grassClump || kit.grassMaterials.Length < 2 || kit.grassDensity <= 0f) return;
+            if (!kit.grassClump || kit.grassMaterials.Length < 1 || kit.grassDensity <= 0f) return;
             var v = mesh.vertices;
             var t = mesh.triangles;
             var area = new float[t.Length / 3];
@@ -149,9 +149,15 @@ namespace CarParty.Cities.Game
             int count = Mathf.Min(MostClumps, Mathf.RoundToInt(total * kit.grassDensity));
             if (count == 0) return;
             var cv = kit.grassClump.vertices;
-            var parts = new[] { kit.grassClump.GetTriangles(0), kit.grassClump.GetTriangles(1) };
+            var part = kit.grassClump.GetTriangles(0);
+            Vector3[] cn = kit.grassClump.normals;
+            var cuv = kit.grassClump.uv;
+            var cc = kit.grassClump.colors32;
+            var normals = new List<Vector3>(count * cv.Length);
+            var uvs = new List<Vector2>(count * cv.Length);
+            var colours = new List<Color32>(count * cv.Length);
             var vertices = new List<Vector3>(count * cv.Length);
-            var tris = new[] { new List<int>(), new List<int>() };
+            var tris = new List<int>(count * part.Length);
             var random = new System.Random(ground.name.GetHashCode() ^ definition.seed);
             float pick = 0f;
             int tri = 0;
@@ -169,21 +175,23 @@ namespace CarParty.Cities.Game
                 float size = 0.75f + 0.6f * (float)random.NextDouble();
                 int first = vertices.Count;
                 foreach (var p in cv) vertices.Add(at + turn * (p * size));
-                for (int s = 0; s < 2; s++)
-                    foreach (int i in parts[s]) tris[s].Add(first + i);
+                foreach (var n in cn) normals.Add(turn * n);
+                uvs.AddRange(cuv);
+                colours.AddRange(cc);
+                foreach (int i in part) tris.Add(first + i);
             }
             var clumps = new Mesh { name = "CityGrass", indexFormat = vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             clumps.SetVertices(vertices);
-            clumps.subMeshCount = 2;
-            clumps.SetTriangles(tris[0], 0);
-            clumps.SetTriangles(tris[1], 1);
-            clumps.RecalculateNormals();
+            if (normals.Count == vertices.Count) clumps.SetNormals(normals);
+            if (uvs.Count == vertices.Count) clumps.SetUVs(0, uvs);
+            if (colours.Count == vertices.Count) clumps.SetColors(colours);
+            clumps.SetTriangles(tris, 0);
             clumps.RecalculateBounds();
             owned.Add(clumps);
             var go = Child(ground, "Grass").gameObject;
             go.AddComponent<MeshFilter>().sharedMesh = clumps;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterials = kit.grassMaterials;
+            r.sharedMaterial = kit.grassMaterials[0];
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             // measured to the patch's middle: about 45 m past its edge
             float across = Mathf.Max(clumps.bounds.size.x, clumps.bounds.size.z);

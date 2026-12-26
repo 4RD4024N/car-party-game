@@ -28,7 +28,39 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _DirtNrm:
+        m_Texture: {fileID: 2800000, guid: 61d0cc6493df9481f84301dbc9362b44, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DirtTex:
+        m_Texture: {fileID: 2800000, guid: e28b9d10d033e4790b1b3f32c62cb958, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassNrm:
+        m_Texture: {fileID: 2800000, guid: 65275d48b41bc4309bf6640405b62283, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassTex:
+        m_Texture: {fileID: 2800000, guid: f512c305da6b14760ae6e5c71261fd41, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockNrm:
+        m_Texture: {fileID: 2800000, guid: 3b9f91992b0f0421e8a632595823f30f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockTex:
+        m_Texture: {fileID: 2800000, guid: dbd94a43d4e1b4ee2808bc5146e3307e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowNrm:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowTex:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
@@ -42,21 +74,28 @@ Material:
     - _DryAmount: 0.6
     - _Flowers: 0
     - _GrassSmoothness: 0.1
+    - _GroundMix: 1
     - _Lichen: 0.4
     - _Relief: 0.5
     - _RockSmoothness: 0.22
+    - _Scorch: 0
     - _SlopeRock: 0.8
     - _Snow: 0
     - _SnowLine: 40
     - _Strata: 0.6
+    - _Trodden: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _DirtColor: {r: 0.72156864, g: 0.5764706, b: 0.37254903, a: 1}
+    - _DirtSet: {r: 3, g: 0.2977, b: 0.1317, a: 0}
     - _FlowerColor: {r: 0.8039216, g: 0.6745098, b: 0.45490196, a: 1}
     - _GrassDark: {r: 0.72156864, g: 0.5764706, b: 0.36078432, a: 1}
     - _GrassDry: {r: 0.8509804, g: 0.7490196, b: 0.54901963, a: 1}
     - _GrassLush: {r: 0.8039216, g: 0.6745098, b: 0.45490196, a: 1}
+    - _GrassSet: {r: 4, g: 0.2998, b: 0.1006, a: 0}
     - _RockColor: {r: 0.65882355, g: 0.47058824, b: 0.3137255, a: 1}
     - _RockDark: {r: 0.45490196, g: 0.29803923, b: 0.20784314, a: 1}
+    - _RockSet: {r: 6, g: 0.2533, b: 0.1519, a: 1}
+    - _SnowSet: {r: 4, g: 0.3, b: 0.1, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -14,6 +14,20 @@ Shader "CarParty/Worn Road"
         _Relief("Relief from the texture", Range(0,2)) = 0.6
         _Smoothness("Smoothness", Range(0,1)) = 0.25
 
+        [Header(Asphalt texture set (Art Roads))]
+        _AsphaltMix("Texture set on the drawn asphalt", Range(0,1)) = 0
+        [NoScaleOffset] _AsphaltTex("Albedo, smoothness in A", 2D) = "white" {}
+        [NoScaleOffset] [Normal] _AsphaltNrm("Normal", 2D) = "bump" {}
+        _AsphaltTile("Tile size (m)", Float) = 3
+        _AsphaltFar("Five-times-larger read from (m)", Float) = 28
+        _AsphaltKeep("Contrast given back far off", Range(0,2)) = 0.8
+        _AsphaltMean("Texture's mean albedo (linear)", Float) = 0.18
+        _AsphaltSmooth("Texture's mean smoothness", Float) = 0.25
+        [NoScaleOffset] _WearMap("Wear (R tone, G height, B gloss, A crack; linear)", 2D) = "grey" {}
+        _WearAmount("Wear map strength", Range(0,1)) = 0
+        _WearSize("Wear map tile (m)", Float) = 24
+        _WearDepth("Crack depth (m)", Range(0,0.05)) = 0.012
+
         [Header(Age)]
         _Fade("Faded, oxidised asphalt", Range(0,1)) = 0.4
         _FadeColor("Faded colour", Color) = (0.6,0.59,0.56,1)
@@ -50,16 +64,21 @@ Shader "CarParty/Worn Road"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_DirtMap); SAMPLER(sampler_DirtMap);
+        TEXTURE2D(_AsphaltTex); SAMPLER(sampler_AsphaltTex);
+        TEXTURE2D(_AsphaltNrm); SAMPLER(sampler_AsphaltNrm);
+        TEXTURE2D(_WearMap); SAMPLER(sampler_WearMap);
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _DirtMap_ST;
             half4 _BaseColor, _FadeColor, _PatchColor, _LineColor, _DirtColor, _LineGlow, _Asphalt, _AsphaltAged;
             float _Drawn, _Tiling, _Relief, _Smoothness, _Fade, _Patches, _Cracks, _CrackWidth, _EdgeCracks, _Dust;
             float _CentreLine, _EdgeLines, _LineWidth, _EdgeLineInset, _Dash, _Gap, _LineWear;
             float _DirtTiling, _EdgeEarth, _EdgeRagged;
+            float _AsphaltMix, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean, _AsphaltSmooth, _WearAmount, _WearSize, _WearDepth;
         CBUFFER_END
 
         #define CARPARTY_MAP_DEPTH_PASSES
         #include "Assets/_Game/Shaders/MapShared.hlsl"
+        #include "Assets/_Game/Shaders/RoadTexture.hlsl"
 
         float Hash(float2 p) { return MapHash21(p); }
 
@@ -117,10 +136,12 @@ Shader "CarParty/Worn Road"
             half3 albedo;
             half smoothness;
             half3 emission;
+            float2 lean;        // the stones' slope along the world's x and z
+            float2 wearLean;    // the cracks' slope across and along the road
         };
 
         // lateral, along: metres from the centre line; edge: metres in from the nearest edge; middle: metres from the true middle
-        Road Surface(float lateral, float along, float edge, float middle, float tidy, float2 w)
+        Road Surface(float lateral, float along, float edge, float middle, float tidy, float2 w, float camDist)
         {
             float2 m = float2(lateral, along);
             // derivatives up here, out of the branch below
@@ -134,10 +155,29 @@ Shader "CarParty/Worn Road"
             float mottle = MapNoise(w * 0.9 + 2.3);
             half3 drawn = lerp(_Asphalt.rgb, _AsphaltAged.rgb, saturate(MapFbm(float2(along * 0.012, lateral * 0.05) + 3.1) * 1.4 - 0.35) * 0.6);
             drawn *= (0.93 + 0.14 * mottle) * (1 + (stone - 0.5) * 0.3);
-            asphalt = _Drawn > 0.5 ? drawn : asphalt;
             Road road;
             road.smoothness = _Smoothness;
             road.emission = 0;
+            road.lean = 0;
+            road.wearLean = 0;
+            float3 stones = 1;
+            float4 worn = float4(0.5, 1, 0.5, 0);
+            if (_AsphaltMix > 0)
+            {
+                RoadStones set = RoadStonesAt(TEXTURE2D_ARGS(_AsphaltTex, sampler_AsphaltTex), TEXTURE2D_ARGS(_AsphaltNrm, sampler_AsphaltNrm),
+                    w, camDist, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean);
+                stones = lerp(1, set.ratio, _AsphaltMix);
+                road.lean = set.lean * _AsphaltMix;
+                road.smoothness *= lerp(1, set.gloss / max(_AsphaltSmooth, 1e-3), 0.8 * _AsphaltMix);
+                // the wear lies from the road's true middle, so its lanes are where the lanes are
+                float2 metres = float2(middle, along), mx = ddx(metres), my = ddy(metres);
+                worn = RoadWearAt(TEXTURE2D_ARGS(_WearMap, sampler_WearMap), metres, mx, my, _WearSize, 1);
+                road.wearLean = RoadWearLean(TEXTURE2D_ARGS(_WearMap, sampler_WearMap), worn.g, metres, mx, my, _WearSize, 1, _WearDepth * _WearAmount, camDist);
+                worn = lerp(float4(0.5, 1, 0.5, 0), worn, _WearAmount);
+                drawn *= stones * worn.r * 2;
+                road.smoothness += (worn.b - 0.5) * 0.6;
+            }
+            asphalt = _Drawn > 0.5 ? drawn : asphalt;
 
             float fade = saturate(Fbm(m * 0.045) * 1.6 - 0.35) * _Fade;
             float grain = dot(asphalt, float3(0.333, 0.333, 0.333));
@@ -163,14 +203,14 @@ Shader "CarParty/Worn Road"
             float crack = 0;
             float crackNear = 1 - smoothstep(28.0, 40.0, length(w - _WorldSpaceCameraPos.xz));
             UNITY_BRANCH
-            if (crackNear > 0)
+            if (crackNear > 0 && _Cracks + _EdgeCracks > 0)
             {
                 float border = CellBorder(m * float2(0.45, 0.32));
                 // fwidth(border) from the metres a pixel spans (border runs about one unit per cell unit)
                 float pixel = max(fm.x * 0.45, fm.y * 0.32);
                 float width = max(_CrackWidth, pixel * 1.5);
                 float web = (1 - smoothstep(0, width, border)) * saturate(_CrackWidth / width + 0.25);
-                web *= smoothstep(0.62 - _Cracks * 0.3, 0.75 - _Cracks * 0.3, Fbm(m * 0.06 + 31.7)) * (1 - repair);
+                web *= smoothstep(0.62 - _Cracks * 0.3, 0.75 - _Cracks * 0.3, Fbm(m * 0.06 + 31.7)) * (1 - repair) * saturate(_Cracks * 20);
                 float wobble = (Fbm(float2(along * 0.08, middle > 0 ? 5 : 9)) - 0.5) * 0.9;
                 float along1 = abs(edge - 0.9 - wobble);
                 float lengthWidth = max(_CrackWidth * 1.6, fEdge * 1.5);
@@ -192,7 +232,7 @@ Shader "CarParty/Worn Road"
             float centre = Cover(middle, -halfWidth, halfWidth, fMiddle) * dash * _CentreLine;
             float edgeLine = Cover(edge - _EdgeLineInset, -halfWidth, halfWidth, fEdge) * _EdgeLines;
             float paint = saturate(max(centre, edgeLine)) * keep * (1 - crack);
-            asphalt = lerp(asphalt, _LineColor.rgb * (0.85 + 0.15 * wear), paint * 0.9);
+            asphalt = lerp(asphalt, _LineColor.rgb * (0.85 + 0.15 * wear) * lerp(1, stones, 0.35), paint * 0.9);
             road.emission = _LineGlow.rgb * paint;
             road.smoothness = lerp(road.smoothness, 0.35, paint);
 
@@ -211,6 +251,8 @@ Shader "CarParty/Worn Road"
             earthy *= 1 - saturate(tidy);
             road.albedo = lerp(asphalt, earth, earthy);
             road.smoothness = lerp(road.smoothness, 0.08, earthy);
+            road.lean *= 1 - 0.7 * earthy;
+            road.wearLean *= 1 - earthy;
             return road;
         }
         ENDHLSL
@@ -256,7 +298,7 @@ Shader "CarParty/Worn Road"
             }
             half4 Frag(V v):SV_Target
             {
-                Road road = Surface(v.road.x, v.road.y, v.road.z, v.road.w, v.tidy, v.positionWS.xz);
+                Road road = Surface(v.road.x, v.road.y, v.road.z, v.road.w, v.tidy, v.positionWS.xz, distance(_WorldSpaceCameraPos, v.positionWS));
                 float3 n = normalize(v.normalWS);
                 // relief from the albedo's brightness, as the parking floor does: no tangents needed
                 float luminance = dot(road.albedo, float3(0.2126, 0.7152, 0.0722));
@@ -264,7 +306,21 @@ Shader "CarParty/Worn Road"
                 float3 r1 = cross(dpdy, n), r2 = cross(n, dpdx);
                 float det = dot(dpdx, r1);
                 float3 grad = sign(det) * (ddx(luminance) * r1 + ddy(luminance) * r2);
-                n = normalize(abs(det) * n - _Relief * (_Drawn > 0.5 ? 0.06 : 0.24) * grad + 1e-10 * n);
+                n = normalize(abs(det) * n - _Relief * (_Drawn > 0.5 ? 0.06 * (1 - _AsphaltMix) : 0.24) * grad + 1e-10 * n);
+
+                if (_AsphaltMix > 0)
+                {
+                    // the road's across and along in the world, from what its metres do over the screen
+                    float2 mx = ddx(v.road.wy), my = ddy(v.road.wy);
+                    float turn = mx.x * my.y - mx.y * my.x;
+                    float3 bent = n + float3(road.lean.x, 0, road.lean.y);
+                    if (abs(turn) > 1e-10)
+                    {
+                        float3 across = normalize((dpdx * my.y - dpdy * mx.y) / turn + 1e-6), down = normalize((dpdy * mx.x - dpdx * my.x) / turn + 1e-6);
+                        bent += across * road.wearLean.x + down * road.wearLean.y;
+                    }
+                    n = normalize(bent);
+                }
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = v.positionWS;

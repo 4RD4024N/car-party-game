@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a38d88705cd924920b47ec3644e0e7a2, type: 3}
   m_Name: Kit_Mahalle
   m_EditorClassIdentifier: CarParty.CityGen::CarParty.Cities.CityKit
-  palette: {fileID: 2100000, guid: 2e9edf8bc37814c0a829f131a12ca499, type: 2}
+  palette: {fileID: 2100000, guid: 501901304316c4cb1a3ef6058fdd3837, type: 2}
   water: {fileID: 2100000, guid: 90906556f2b10ea43844714995980d87, type: 2}
   glass: {fileID: 2100000, guid: 65581487dbed04663a18a27320207b61, type: 2}
   buildings:
@@ -384,23 +384,19 @@ MonoBehaviour:
   - {fileID: 6110661627277667252, guid: 4dd7ac033ec164747b4cb1a7a8bffa21, type: 3}
   - {fileID: 3341986741864231041, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
   hedges:
-  - {fileID: 4300000, guid: 1a102d7cdffa9457398dc49002e572a3, type: 2}
-  - {fileID: 4300000, guid: ed7981859042c48aabfdf05dec6222d7, type: 2}
-  - {fileID: 4300000, guid: 253c70d23c65846009da79230b164da0, type: 2}
+  - {fileID: 2889064182455524029, guid: 253c87a7d85b742d0a2b2aba7aa24c2c, type: 3}
+  - {fileID: 2889064182455524029, guid: d257da410b0ce45e3abe6f470a9c67e1, type: 3}
+  - {fileID: 2889064182455524029, guid: c4fd0c67fd1444f26b392b87f1660e6e, type: 3}
   hedgeLengths:
   - 4
   - 3
   - 2
   floraMaterials:
-  - {fileID: 2100000, guid: 2e9edf8bc37814c0a829f131a12ca499, type: 2}
-  - {fileID: 2100000, guid: 93ec99abf3d4841b8b7da18356fa76bf, type: 2}
-  - {fileID: 2100000, guid: 235a8e59c667246849f9b265e429e517, type: 2}
-  - {fileID: 2100000, guid: e400067aebd134ce9afe14e6b052506d, type: 2}
-  grassClump: {fileID: 4300000, guid: 1cd600e80021446da92d7c5692ecb1c3, type: 2}
+  - {fileID: 2100000, guid: 87d0de75d0f5c4db88841ea1becc1bf8, type: 2}
+  grassClump: {fileID: 2889064182455524029, guid: 3e229917dfcd54e73b936e59e359c67e, type: 3}
   grassMaterials:
-  - {fileID: 2100000, guid: ba2b82b577c4d4423abac0fe5373370f, type: 2}
-  - {fileID: 2100000, guid: 466aae9922f1d4a718de7ee6ce3c5bc7, type: 2}
-  grassDensity: 0.12
+  - {fileID: 2100000, guid: cbd0976471b904a2493a1d7223187fee, type: 2}
+  grassDensity: 0.22
   rocks:
   - {fileID: 3654015193318239779, guid: 32cfb2019fd61134c92573888e5fe088, type: 3}
   - {fileID: 8821945079349762068, guid: edb1f2b1a8297d84a8b4c102549a5974, type: 3}

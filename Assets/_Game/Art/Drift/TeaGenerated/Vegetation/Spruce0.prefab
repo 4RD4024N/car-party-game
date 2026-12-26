@@ -42,13 +42,13 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4228688021564312457}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0.002644077, y: 0.5, z: -0.0013332814}
+  m_LocalReferencePoint: {x: 0.004511595, y: 0.5, z: -0.0021116063}
   m_Size: 1
   m_FadeMode: 1
   m_AnimateCrossFading: 1
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0.188902
+  - screenRelativeHeight: 0.377804
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 8650353933650253455}
@@ -98,7 +98,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8843927620157859668}
-  m_Mesh: {fileID: 4300000, guid: ccce2dd145f11b54e990883f7ac10825, type: 2}
+  m_Mesh: {fileID: 2889064182455524029, guid: 6e8f85072544248b99473aeb03cf5eac, type: 3}
 --- !u!23 &8650353933650253455
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -124,8 +124,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 061f7083a9b09a143af29001391a2de3, type: 2}
-  - {fileID: 2100000, guid: 9f699cc0007c0404bb3cd4462cb20a00, type: 2}
+  - {fileID: 2100000, guid: 9f1fd8cb7a9a1404c95f12694c39903e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -189,7 +188,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9219411035828778608}
-  m_Mesh: {fileID: 4300000, guid: 8b6cba54c521f344c863fd9494d00e72, type: 2}
+  m_Mesh: {fileID: -4692974500367576214, guid: 6e8f85072544248b99473aeb03cf5eac, type: 3}
 --- !u!23 &4156901981264312716
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -215,8 +214,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 061f7083a9b09a143af29001391a2de3, type: 2}
-  - {fileID: 2100000, guid: 9f699cc0007c0404bb3cd4462cb20a00, type: 2}
+  - {fileID: 2100000, guid: 9f1fd8cb7a9a1404c95f12694c39903e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

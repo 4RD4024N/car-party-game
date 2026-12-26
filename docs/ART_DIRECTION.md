@@ -62,8 +62,16 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 - Yol boyaları (damalı, grid, ok) ince mesh'tir, decal projector değil: yarış shader'ları decal almaz.
 
 ### Ağaç ve kaya
-- Ağaç: `Art/Drift/PassGenerated/Vegetation/Pine0-2`, `Art/Drift/TeaGenerated/Vegetation/Spruce0-1`. Keskin yüzlü, koyu yeşil
-  çamlar. Yuvarlak "lolipop" ağaç modellenmez. Temanın kendi bitkisi (palmiye, kaktüs, orman ağacı) aynı keskin yüzlü biçimle olur.
+- Pist kenarı tek settendir (`Art/TrackKit`, `TrackKitBuilder`, `Car Party/Maps/Apply Track Kit`): çelik bariyer, beton duvar, tel çit, gözetmen
+  kulübesi, fren levhası, tribün. Elle kurulan haritada `Art/TrackKit/Prefabs` kullanılır. Tribünün dört yapısı vardır (`StandStyle`): beton ve
+  çadır, ahşap ve tente, çöl taşı ve gölge yelkeni, iskele ve branda; harita temasına uyanı seçer. Tahta, sac, taş ve kumaş `CarParty/Kit Surface`
+  ile, metre cinsinden UV'den çizilir. Seyirci kişi başı tek karttır ve kameraya döner; çizimleri `ArtSource/TrackKit/make_crowd.py` üretir.
+- Ağaç, çalı, palmiye, eğrelti, çit ve çim öbeği tek settendir (`Art/Flora`, `FloraKit`): stilize ama **yaprağı, iğnesi tek tek seçilen**
+  bitkiler. Çam: `Art/Drift/PassGenerated/Vegetation/Pine0-2`, `Art/Drift/TeaGenerated/Vegetation/Spruce0-1`; geniş yapraklı: aynı yerdeki
+  `Kit*`, şehirde `Art/Flora/StreetTree_*`; temanınkiler `Art/Flora/Plants`. Düz yüzlü koni ya da çokgen top ağaç yapılmaz.
+- Malzeme `CarParty/Flora`: yaprak dokusu renk taşımaz (ton, parlaklık, kesim), yeşiller malzemededir. Renk `FloraKit.Looks` tablosunda değişir,
+  sonra **Car Party → Maps → Apply Flora** çalıştırılır. Doku ve model `ArtSource/Flora` betiklerinden çıkar (önce doku, sonra Blender); elle düzeltilmez.
+- Taç normali yuvarlaktır, yapraklar onu yalnızca kıpırdatır; tacın içinde koyu bir öbek durur ki arkası görünmesin.
 - Kaya: `TrackGen/Biomes/Rocks`.
 - Boyları karışık ve dönüşleri rastgele konur; asker gibi dizilmez. Karlı haritada karlı çam olabilir (Kayak Merkezi).
 
@@ -102,6 +110,23 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
   haritaya taşınmaz. Liman drift sahasının asfaltında da yarış çizgisi yerine süpürülmüş kayma izleri ve lastikle cilalanmış
   taşlar vardır (`Race Asphalt` `_Drift`, sahibinin isteği, 2026-12-21). Zemini Blender'da pişirilmiş gerçek asfalt
   dokusudur (`_AsphaltMix`, `ArtSource/Textures/_build/asphalt_bake.py`, sahibinin isteği, 2026-12-21); başka haritaya kendiliğinden taşınmaz.
+- Üretilen haritaların yolu (yarış, savaş yarışı, drift, Hırsız Polis, akrobasi) `Art/Roads` altındaki doku setlerini okur (sahibinin isteği,
+  2026-12-26): albedo, normal, pürüzlülük ve uzakta da okunan 24 m'lik aşınma haritası. Set haritanın tarzına göredir: `Circuit` (bakımlı pist),
+  `Mountain` (iri taşlı dağ ve köy yolu), `Desert` (kum dolmuş), `Street` (şehir), `Earth` ve `Sand` (toprak yol). Renk materyalde kalır, set
+  yalnızca deseni verir. Shader'da hesaplanan gürültü yatık açıda birkaç metrede ortalamasına inip yolu düz gri bırakıyordu; yolun uzaktaki
+  dokusu bu yüzden gerçek dokudan gelir (aniso 16, `RoadTexture.hlsl`). Üretimi `ArtSource/RoadTextures/make_road_textures.py`, bağlaması
+  `Car Party/Roads/Apply Road Textures` (`RoadLook.cs`). Yeni yol materyali oradaki tabloya eklenir. Ters dönen yolda `_OnRoad` açılır.
+- Aynı haritaların arazisi de doku seti okur (sahibinin isteği, 2026-12-26): `Art/Ground` altında `Turf` (çim), `Dune` (rüzgâr izli kum, kar),
+  `Cliff` (kırık kaya), `Beds` (katmanlı kumtaşı), `Gravel` (çakıl havuzu), `Paving` (taş döşeme); çıplak toprak `Art/Roads`'un `Earth` ve
+  `Sand` setidir, yol kenarıyla birleşsin diye. Renk, kuru alan ve koyu öbek yine materyalden ve `RaceGround.hlsl`'den gelir. `Race Terrain`,
+  `Race Ground Strip` ve `Map Track Palette` çimi `_GroundMix` ile açar (0 iken eski çizim). Üretimi
+  `ArtSource/RoadTextures/make_ground_textures.py`, bağlaması `Car Party/Roads/Apply Ground Textures` (`LandLook.cs`). Arazi materyali yeniden
+  kurulursa menü bir daha çalıştırılır.
+- İki zemin cetvelle çizilmiş gibi bitişmez (sahibinin isteği, 2026-12-26): çim çakılın üstüne düzensiz girer, arada ince bir toprak
+  kalır; asfalt kaçışın çim kenarında toprak birikir. Yol mesh'i sınıra uzaklığı UV2'de taşır (`RoadMeshBuilder.Seam`), kenarı `Race Ground
+  Strip` ve `Race Asphalt` çizer (`RaceRagged`). 1,2 m'den dar kaçış şeridi çime döner, iğne gibi uç kalmaz (`BandAssigner.MinOuter`).
+- Unity arazisi gökyüzü yansıması almaz. Araziyle birleşen mat zemin shader'ı da almamalı (`_ENVIRONMENTREFLECTIONS_OFF`), yoksa yatık
+  açıda sınır düz bir çizgi olarak görünür.
 
 ### Yüzey detayı: nasıl eklenir
 Oyun stilizedir ama yüzeyleri çıplak değildir (sahibinin kararı, 2026-12-21). Asfaltta agrega, yama, lastik izi ve bilye; betonda derz;

@@ -8,6 +8,8 @@ namespace CarParty.TrackGen
     /// Track surface as chunks of vertex columns across each sample, one submesh per <see cref="BandType"/>.
     /// A zero-width band collapses to zero-area triangles so the topology stays constant round the lap.
     /// UV0 is metres (x across from centre, y along); UV1 is x normalised to the road, y 0..1 over the lap.
+    /// UV2 (tracks with bands): metres past the seam between verge and outer band (negative on the verge), metres in from the outer
+    /// band's far edge, and what lies beyond the seam (0 nothing or no verge, 1 gravel, 2 paved), for the ragged edges the shaders draw.
     /// Normals come from the banked samples, not the triangles, so seams don't crease.
     /// </summary>
     public static class RoadMeshBuilder
@@ -258,6 +260,7 @@ namespace CarParty.TrackGen
                 var normals = new Vector3[vertexCount];
                 var uv0 = new Vector2[vertexCount];
                 var uv1 = new Vector2[vertexCount];
+                var seams = Banded ? new Vector3[vertexCount] : null;
                 var lateral = new float[columns];
                 var lift = new float[columns];
                 var slope = new float[columns];
@@ -279,6 +282,7 @@ namespace CarParty.TrackGen
                         normals[v] = slope[c] == 0f ? s.up : (s.up - s.right * slope[c]).normalized;
                         uv0[v] = new Vector2(lateral[c], distance);
                         uv1[v] = new Vector2((lateral[c] + s.widthLeft) / roadWidth, totalLength > 0f ? distance / totalLength : 0f);
+                        if (seams != null) seams[v] = Seam(si, lateral[c]);
                     }
                 }
 
@@ -315,11 +319,21 @@ namespace CarParty.TrackGen
                 mesh.normals = normals;
                 mesh.uv = uv0;
                 mesh.uv2 = uv1;
+                if (seams != null) mesh.SetUVs(2, seams);
                 mesh.subMeshCount = submeshes;
                 for (int i = 0; i < submeshes; i++) mesh.SetTriangles(triangles[i], i, false);
                 mesh.RecalculateTangents();
                 mesh.RecalculateBounds();
                 return mesh;
+            }
+
+            Vector3 Seam(int sampleIndex, float x)
+            {
+                bool right = x >= 0f;
+                var side = sections[sampleIndex].Side(right);
+                float past = Mathf.Abs(x) - (right ? samples[sampleIndex].widthRight : samples[sampleIndex].widthLeft) - side.kerb - side.grass;
+                float kind = !HasOuter(side) || side.grass < 0.3f ? 0f : side.outerType == BandType.Gravel ? 1f : 2f;
+                return new Vector3(past, side.outer - past, kind);
             }
 
             float Width(int sampleIndex, int c)

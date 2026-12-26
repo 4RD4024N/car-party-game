@@ -25,7 +25,7 @@ Shader "CarParty/Race Asphalt"
         _Drift ("Drift yard (slide marks, polish)", Range(0, 1)) = 0
         _Stones ("Sharp stones (close-up aggregate)", Range(0, 1)) = 0
         _Gloss ("Gloss (scales all of the smoothness)", Range(0, 1)) = 1
-        [Header(Real asphalt texture (ArtSource Textures _build asphalt_bake.py))]
+        [Header(Asphalt texture set from Art Roads)]
         _AsphaltMix ("Real asphalt texture", Range(0, 1)) = 0
         [NoScaleOffset] _AsphaltTex ("Albedo, smoothness in A", 2D) = "white" {}
         [NoScaleOffset] [Normal] _AsphaltNrm ("Normal", 2D) = "bump" {}
@@ -38,6 +38,8 @@ Shader "CarParty/Race Asphalt"
         _CrackAmount ("Cracks map strength", Range(0, 1)) = 0
         _CrackSize ("Cracks map tile (m)", Float) = 8
         _CrackDepth ("Crack depth (m)", Range(0, 0.05)) = 0.015
+        _CrackVary ("Second, mirrored read of the map by stretches", Range(0, 1)) = 0
+        [ToggleUI] _OnRoad ("Texture laid on the road's own metres (loops, walls), not the world's", Float) = 0
     }
 
     SubShader
@@ -52,11 +54,13 @@ Shader "CarParty/Race Asphalt"
             half4 _Color, _ColorAged, _DustColor, _PatchColor, _PaintColor;
             float _Aged, _Grain, _Rubber, _Streaks, _Dust, _Patches, _Cracks, _Smoothness, _Paint, _Chips, _DetailFar, _Drift, _Stones, _Gloss;
             float _AsphaltMix, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean, _AsphaltSmooth;
-            float _CrackAmount, _CrackSize, _CrackDepth;
+            float _CrackAmount, _CrackSize, _CrackDepth, _CrackVary, _OnRoad;
         CBUFFER_END
         TEXTURE2D(_CrackMap); SAMPLER(sampler_CrackMap);
         #define CARPARTY_RACE_DEPTH_PASSES
+        #define CARPARTY_RACE_SEAM
         #include "RaceShared.hlsl"
+        #include "RoadTexture.hlsl"
         ENDHLSL
 
         Pass
@@ -170,46 +174,26 @@ Shader "CarParty/Race Asphalt"
                 float drift = MapFbm(float2(along * 0.012, across * 0.05) + w * 0.01 + 3.1);
                 float3 albedo = lerp(_Color.rgb, _ColorAged.rgb, saturate(drift * 1.4 - 0.35) * _Aged);
                 float mottle = lerp(0.5, MapNoise(w * 0.9 + 2.3), mid);
-                float stone = lerp(0.5, MapNoise(w * 15.0), fine);
-                float pale = smoothstep(0.7, 0.85, MapNoise(w * 15.0 + 31.0)) * fine;
-                // the real asphalt (baked in Blender): its stones, binder and pores carry the road's tone, which the drifts,
-                // marks and wet still shade; a second sample turned and scaled, laid in by big patches, hides the 2 m repeat
+                // the drawn stones, only where no texture set lies (the drift yard's polish still reads them)
+                float stone = 0.5, pale = 0.0;
+                [branch] if (_AsphaltMix < 0.5 || _Drift > 0.0)
+                {
+                    stone = lerp(0.5, MapNoise(w * 15.0), fine);
+                    pale = smoothstep(0.7, 0.85, MapNoise(w * 15.0 + 31.0)) * fine;
+                }
+                // the asphalt set's stones, binder and pores carry the road's tone, which the drifts, marks and wet still shade
                 float texW = _AsphaltMix;
-                float4 tex = float4(1, 1, 1, 1);
-                float3 texN = float3(0, 0, 1);
+                float camDist = distance(_WorldSpaceCameraPos, p);
+                RoadStones set;
+                set.ratio = 1.0;
+                set.gloss = _AsphaltSmooth;
+                set.lean = 0.0;
+                float2 texAt = _OnRoad > 0.5 ? float2(across, along) : w;
                 if (texW > 0.0)
                 {
-                    float2 uvA = w / _AsphaltTile;
-                    float2 uvB = float2(w.x * 0.8 - w.y * 0.6, w.x * 0.6 + w.y * 0.8) / (_AsphaltTile * 1.37) + 0.31;
-                    float ab = smoothstep(0.35, 0.65, MapNoise(w * 0.21 + 1.7));
-                    // far down the road the 2 m tile's millimetre stones fall into its mips and the road goes flat grey: there the
-                    // same asphalt is read five times larger (turned once more), so the far road keeps a grain the eye can see
-                    float camDist = distance(_WorldSpaceCameraPos, p);
-                    float farW = smoothstep(_AsphaltFar * 0.35, _AsphaltFar, camDist);
-                    if (farW < 1.0)
-                    {
-                        tex = lerp(SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvA), SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvB), ab);
-                        float3 na = UnpackNormal(SAMPLE_TEXTURE2D(_AsphaltNrm, sampler_AsphaltNrm, uvA));
-                        float3 nb = UnpackNormal(SAMPLE_TEXTURE2D(_AsphaltNrm, sampler_AsphaltNrm, uvB));
-                        nb.xy = float2(nb.x * 0.8 + nb.y * 0.6, -nb.x * 0.6 + nb.y * 0.8); // back from the turned sample's frame
-                        texN = lerp(na, nb, ab);
-                    }
-                    if (farW > 0.0)
-                    {
-                        float2 uvF = float2(w.x * 0.6 + w.y * 0.8, -w.x * 0.8 + w.y * 0.6) / (_AsphaltTile * 5.0) + 0.57;
-                        float4 texF = SAMPLE_TEXTURE2D(_AsphaltTex, sampler_AsphaltTex, uvF);
-                        float3 nF = UnpackNormal(SAMPLE_TEXTURE2D(_AsphaltNrm, sampler_AsphaltNrm, uvF));
-                        nF.xy = float2(nF.x * 0.6 - nF.y * 0.8, nF.x * 0.8 + nF.y * 0.6);
-                        tex = lerp(tex, texF, farW);
-                        texN = lerp(texN, nF, farW);
-                    }
-                    // the mips average stone and binder together and the far road loses its contrast: given back with distance
-                    // (the tone stays, only the difference from it grows), and the bumps the mips flattened stand up again
-                    float keep = 1.0 + _AsphaltKeep * smoothstep(6.0, 60.0, camDist);
-                    float3 ratio = max(1.0 + (tex.rgb / max(_AsphaltMean, 1e-3) - 1.0) * keep, 0.0);
-                    texN.xy *= 1.0 + (keep - 1.0) * 0.6;
-                    texN = normalize(texN);
-                    albedo *= lerp(1.0, ratio, texW);
+                    set = RoadStonesAt(TEXTURE2D_ARGS(_AsphaltTex, sampler_AsphaltTex), TEXTURE2D_ARGS(_AsphaltNrm, sampler_AsphaltNrm),
+                        texAt, camDist, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean);
+                    albedo *= lerp(1.0, set.ratio, texW);
                 }
                 float blobs = _Grain * (1.0 - 0.75 * _Stones) * (1.0 - texW);
                 albedo *= (0.9 + 0.2 * mottle) * (1.0 + (stone - 0.5) * 0.4 * blobs);
@@ -230,8 +214,12 @@ Shader "CarParty/Race Asphalt"
                 float seam = saturate(repair - inner) * small;
                 albedo = lerp(albedo, _PatchColor.rgb * (0.9 + 0.2 * mottle) * (1.0 + (stone - 0.5) * 0.25), inner);
 
-                float crackZone = smoothstep(0.5, 0.7, MapFbm(w * 0.03 + 17.0)) * _Cracks * (1.0 - inner);
-                float crack = (1.0 - smoothstep(0.0, 0.035, MapCrack(w * 0.4 + 5.0))) * crackZone * small;
+                float crack = 0.0;
+                [branch] if (_Cracks > 0.0)
+                {
+                    float crackZone = smoothstep(0.5, 0.7, MapFbm(w * 0.03 + 17.0)) * _Cracks * (1.0 - inner);
+                    crack = (1.0 - smoothstep(0.0, 0.035, MapCrack(w * 0.4 + 5.0))) * crackZone * small;
+                }
 
                 // the racing line wanders across the road; two darker wheel tracks
                 float lineAt = 0.5 + (MapNoise(float2(along * 0.012, 1.7)) - 0.5) * 0.75 + (MapNoise(float2(along * 0.045, 4.3)) - 0.5) * 0.12;
@@ -242,7 +230,9 @@ Shader "CarParty/Race Asphalt"
                 float brake = 0.6 + 0.8 * MapFbm(float2(along * 0.02, 8.0));
                 float rubber = saturate((onLine * 0.55 + wheels * 0.45) * brake) * _Rubber * (1.0 - 0.7 * _Drift);
                 float streak = MapNoise(float2(across * 7.0, along * 0.05)) * MapNoise(float2(across * 2.3 + 4.0, along * 0.11));
-                streak = lerp(0.22, smoothstep(0.25, 0.6, streak), small) * _Streaks * (0.4 + 0.6 * onLine);
+                // they run along the road: far off a pixel is long but still narrow, and the texture sets keep them there
+                float narrow = lerp(small, RaceKeep(fwidth(across), 0.3), texW);
+                streak = lerp(0.22, smoothstep(0.25, 0.6, streak), narrow) * _Streaks * (0.4 + 0.6 * onLine);
                 albedo *= 1.0 - 0.45 * rubber - 0.25 * streak;
 
                 // off line: dust towards the edges, marbles just outside the line
@@ -267,21 +257,21 @@ Shader "CarParty/Race Asphalt"
                     albedo = lerp(albedo, grit, chipKeep);
                 }
 
-                float marble = lerp(0.12, step(0.8, MapNoise(w * 22.0)), fine) * marbleZone * _Rubber;
+                float marble = lerp(0.12, step(0.8, MapNoise(w * 22.0)), fine) * marbleZone * _Rubber * (1.0 - 0.8 * texW);
                 albedo *= 1.0 - 0.5 * marble;
 
                 float smoothness = _Smoothness * (0.85 + 0.3 * mottle) + 0.1 * rubber - 0.12 * dusty;
                 // stone crowns smoother than the binder and its pores
-                smoothness *= lerp(1.0, tex.a / max(_AsphaltSmooth, 1e-3), texW * 0.8);
+                smoothness *= lerp(1.0, set.gloss / max(_AsphaltSmooth, 1e-3), texW * 0.8);
 
                 // cracks from a map laid on the track's own metres, so the long fissures follow the road (_CrackMap, made by
                 // ArtSource/RoadCracks/make_road_cracks.py): darker and rougher in the crack, tar sealant dark and a little glossy.
                 // The map's mips average it out with distance
-                float2 crackUv = float2(across, along) / max(_CrackSize, 0.1);
+                float2 metres = float2(across, along), metresX = ddx(metres), metresY = ddy(metres);
                 float4 crackMap = float4(0.5, 1.0, 0.5, 0.0);
                 if (_CrackAmount > 0.0)
                 {
-                    crackMap = SAMPLE_TEXTURE2D(_CrackMap, sampler_CrackMap, crackUv);
+                    crackMap = RoadWearAt(TEXTURE2D_ARGS(_CrackMap, sampler_CrackMap), metres, metresX, metresY, max(_CrackSize, 0.1), _CrackVary);
                     albedo *= lerp(1.0, crackMap.r * 2.0, _CrackAmount);
                     smoothness += (crackMap.b - 0.5) * 0.6 * _CrackAmount;
                 }
@@ -308,10 +298,20 @@ Shader "CarParty/Race Asphalt"
                     chip = lerp(1.0 - saturate(worn * 0.45), chip, small);
                     float3 paint = _PaintColor.rgb * (0.92 + 0.16 * mottle) * (1.0 + (stone - 0.5) * 0.15);
                     paint *= 1.0 - 0.35 * rubber - 0.2 * streak;
+                    // paint takes the shape of the stones under it, and wears with the road
+                    paint *= lerp(1.0, set.ratio, 0.4 * texW) * lerp(1.0, crackMap.r * 2.0, _CrackAmount * texW * 0.8);
                     paint = lerp(paint, _DustColor.rgb * 1.2, dusty * 0.3);
                     albedo = lerp(albedo, paint, chip);
                     smoothness = lerp(smoothness, 0.42 - 0.1 * rubber, chip);
                     crack *= 0.5;
+                }
+
+                // a paved run-off beside turf: earth washed over its edge, thinning out between the stones
+                [branch] if (input.seam.z > 1.5 && input.seam.x > 0.0 && input.seam.x < 1.0)
+                {
+                    float washed = smoothstep(0.08, -0.1, input.seam.x - 0.55 * RaceRagged(w) + (set.ratio.g - 1.0) * 0.12) * _Paint;
+                    albedo = lerp(albedo, _DustColor.rgb * 0.75 * lerp(1.0, set.ratio, 0.6), washed * 0.65);
+                    smoothness = lerp(smoothness, 0.12, washed);
                 }
 
                 // a stone's crown is smoother than the binder round it
@@ -322,11 +322,14 @@ Shader "CarParty/Race Asphalt"
                 // stones stand proud of the binder a little
                 float3 tu, tv;
                 RaceTangents(n, tu, tv);
-                const float stride = 0.02;
-                float h0 = AggregateHeight(w, fine);
-                float hu = AggregateHeight(w + tu.xz * stride, fine);
-                float hv = AggregateHeight(w + tv.xz * stride, fine);
-                n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.02 * _Grain * fine * (1.0 - 0.8 * _Stones) * (1.0 - texW));
+                [branch] if (texW < 0.5)
+                {
+                    const float stride = 0.02;
+                    float h0 = AggregateHeight(w, fine);
+                    float hu = AggregateHeight(w + tu.xz * stride, fine);
+                    float hv = AggregateHeight(w + tv.xz * stride, fine);
+                    n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.02 * _Grain * fine * (1.0 - 0.8 * _Stones) * (1.0 - texW));
+                }
                 if (chipKeep > 0.0)
                 {
                     // each chip's own crown: the edge of every stone catches the light
@@ -339,29 +342,31 @@ Shader "CarParty/Race Asphalt"
 
                 if (texW > 0.0)
                 {
-                    // the texture's u is world x, v world z (tv and tu on level ground)
+                    // the texture's u is world x, v world z (tv and tu on level ground); on the road's metres, across and along
                     RaceTangents(n, tu, tv);
-                    n = normalize(n + (tv * texN.x + tu * texN.y) * (texW / max(texN.z, 0.2)));
+                    if (_OnRoad > 0.5)
+                    {
+                        tu = normalize(input.tangentWS.xyz - n * dot(input.tangentWS.xyz, n) + 1e-6);
+                        tv = cross(n, tu);
+                    }
+                    n = normalize(n + (tv * set.lean.x + tu * set.lean.y) * texW);
                 }
 
                 if (_CrackAmount > 0.0)
                 {
                     // the crack's shoulders bend the normal: the map's height read along the road's own across and along
                     // directions in the world (from the UV's screen derivatives, flat over each triangle, so no blocks)
-                    float2 uvM = float2(across, along);
-                    float2 uvX = ddx(uvM), uvY = ddy(uvM);
                     float3 pX = ddx(p), pY = ddy(p);
-                    float det = uvX.x * uvY.y - uvX.y * uvY.x;
+                    float det = metresX.x * metresY.y - metresX.y * metresY.x;
                     if (abs(det) > 1e-10)
                     {
-                        float3 dU = (pX * uvY.y - pY * uvX.y) / det;
-                        float3 dV = (pY * uvX.x - pX * uvY.x) / det;
+                        float3 dU = (pX * metresY.y - pY * metresX.y) / det;
+                        float3 dV = (pY * metresX.x - pX * metresY.x) / det;
                         float3 cu = normalize(dU - n * dot(dU, n) + 1e-6);
                         float3 cv = normalize(dV - n * dot(dV, n) + 1e-6);
-                        float crackStep = _CrackSize / 1024.0;
-                        float hu = SAMPLE_TEXTURE2D(_CrackMap, sampler_CrackMap, crackUv + float2(1.0 / 1024.0, 0.0)).g;
-                        float hv = SAMPLE_TEXTURE2D(_CrackMap, sampler_CrackMap, crackUv + float2(0.0, 1.0 / 1024.0)).g;
-                        n = RaceBend(n, cu, cv, crackMap.g, hu, hv, crackStep, _CrackDepth * _CrackAmount);
+                        float2 lean = RoadWearLean(TEXTURE2D_ARGS(_CrackMap, sampler_CrackMap), crackMap.g, metres, metresX, metresY,
+                            max(_CrackSize, 0.1), _CrackVary, _CrackDepth * _CrackAmount, camDist);
+                        n = normalize(n + cu * lean.x + cv * lean.y);
                     }
                 }
 

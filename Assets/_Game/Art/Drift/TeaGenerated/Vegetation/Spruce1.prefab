@@ -42,13 +42,13 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2143354228969744834}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0.0013018847, y: 0.5, z: -0.0000022649765}
+  m_LocalReferencePoint: {x: -0.010955423, y: 0.5, z: 0.0012528002}
   m_Size: 1
   m_FadeMode: 1
   m_AnimateCrossFading: 1
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0.188902
+  - screenRelativeHeight: 0.377804
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 3489346875734778871}
@@ -98,7 +98,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8057886136531209807}
-  m_Mesh: {fileID: 4300000, guid: 60f72afda64d26f40bc4e1acfce8ec16, type: 2}
+  m_Mesh: {fileID: -4692974500367576214, guid: 18b54094f40be46d4a9fb442ee9a5465, type: 3}
 --- !u!23 &6674065219675516887
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -124,8 +124,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 061f7083a9b09a143af29001391a2de3, type: 2}
-  - {fileID: 2100000, guid: 9f699cc0007c0404bb3cd4462cb20a00, type: 2}
+  - {fileID: 2100000, guid: 9f1fd8cb7a9a1404c95f12694c39903e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -189,7 +188,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8076547412324788458}
-  m_Mesh: {fileID: 4300000, guid: a3b5831cfad0b85408d1d3485a0f69ff, type: 2}
+  m_Mesh: {fileID: 2889064182455524029, guid: 18b54094f40be46d4a9fb442ee9a5465, type: 3}
 --- !u!23 &3489346875734778871
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -215,8 +214,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 061f7083a9b09a143af29001391a2de3, type: 2}
-  - {fileID: 2100000, guid: 9f699cc0007c0404bb3cd4462cb20a00, type: 2}
+  - {fileID: 2100000, guid: 9f1fd8cb7a9a1404c95f12694c39903e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

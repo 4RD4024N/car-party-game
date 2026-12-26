@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3769041334684442759}
-  m_Mesh: {fileID: 4300000, guid: a3cb38d403e72be4f86d4557bdab0bc0, type: 2}
+  m_Mesh: {fileID: -4692974500367576214, guid: 371f961d6da2d4cc393446ce5b8a42c0, type: 3}
 --- !u!23 &8730464946232893825
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -66,7 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2e9edf8bc37814c0a829f131a12ca499, type: 2}
+  - {fileID: 2100000, guid: 53c66af94909748bba73b97e3970f9a7, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -130,7 +130,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4754729135865709117}
-  m_Mesh: {fileID: 4300000, guid: 514a723e0775a0f4d8fd101b6d867094, type: 2}
+  m_Mesh: {fileID: 2889064182455524029, guid: 371f961d6da2d4cc393446ce5b8a42c0, type: 3}
 --- !u!23 &5444149975194225842
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -156,7 +156,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2e9edf8bc37814c0a829f131a12ca499, type: 2}
+  - {fileID: 2100000, guid: 53c66af94909748bba73b97e3970f9a7, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -222,17 +222,17 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9117702174304236419}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 1.8, z: 0}
-  m_Size: 4.2
+  m_LocalReferencePoint: {x: -0.023735404, y: 1.6823105, z: 0.065274715}
+  m_Size: 3.8353794
   m_FadeMode: 1
   m_AnimateCrossFading: 1
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0.07933884
+  - screenRelativeHeight: 0.14490218
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 5444149975194225842}
-  - screenRelativeHeight: 0.011636364
+  - screenRelativeHeight: 0.010626161
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 8730464946232893825}

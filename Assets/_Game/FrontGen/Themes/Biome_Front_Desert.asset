@@ -44,8 +44,8 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: DryScrub
-    prefab: {fileID: 6336062482564599228, guid: 2049c1167f0f248be96bfe8194d2e879, type: 3}
-    scale: {x: 1.7677261, y: 3.5354521}
+    prefab: {fileID: 9028037719593247913, guid: 6d28c07d70f3c402180a65009af51b34, type: 3}
+    scale: {x: 0.98059803, y: 1.9611961}
     spacing: 5
     density: 0.7
     minBeyondBarrier: 4
@@ -59,8 +59,8 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: DeadScrub
-    prefab: {fileID: 7930931572609141186, guid: 0c462cbaac90d4a0eb330a85762bd9e1, type: 3}
-    scale: {x: 1.3149763, y: 2.4655807}
+    prefab: {fileID: 434042847430177777, guid: 628db5e2c80e34ecf8e13612f28eafa9, type: 3}
+    scale: {x: 0.9845158, y: 1.845967}
     spacing: 4.5
     density: 0.65
     minBeyondBarrier: 4
@@ -74,7 +74,7 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: Boulder
-    prefab: {fileID: 2403470358476641717, guid: f5cd7a26b17c94c9a97cba4fe05d946f, type: 3}
+    prefab: {fileID: 2818831493569591357, guid: 4590e33a2bfd54521a24850588d08098, type: 3}
     scale: {x: 1.6, y: 3.4}
     spacing: 11
     density: 0.4
@@ -89,7 +89,7 @@ MonoBehaviour:
     slopeAffinity: 0.35
     heightVariation: 1.5
   - name: Boulder flat
-    prefab: {fileID: 5314005468616220162, guid: dea9484955b2241498f6ff4144eb20b3, type: 3}
+    prefab: {fileID: 879617899829649358, guid: eef8c5f2160c94ff990487644bb99eb1, type: 3}
     scale: {x: 1.4, y: 3}
     spacing: 12
     density: 0.35
@@ -104,7 +104,7 @@ MonoBehaviour:
     slopeAffinity: 0.35
     heightVariation: 1.5
   - name: Stone
-    prefab: {fileID: 7334653393235166512, guid: ca206cc381d2b40d5ba7c4a01c8b2f1b, type: 3}
+    prefab: {fileID: 459012143958139305, guid: 68201899d56ba47a581386c7679a7c83, type: 3}
     scale: {x: 0.5, y: 1.1}
     spacing: 5
     density: 0.4
@@ -119,7 +119,7 @@ MonoBehaviour:
     slopeAffinity: 0.35
     heightVariation: 1.5
   - name: Pebble
-    prefab: {fileID: 2403470358476641717, guid: f5cd7a26b17c94c9a97cba4fe05d946f, type: 3}
+    prefab: {fileID: 2818831493569591357, guid: 4590e33a2bfd54521a24850588d08098, type: 3}
     scale: {x: 0.2, y: 0.45}
     spacing: 2.4
     density: 0.35

@@ -135,7 +135,6 @@ namespace CarParty.FrontGen.EditorTools
                     name = name, prefab = stones[which], scale = new Vector2(small, big), spacing = spacing, density = density, minBeyondBarrier = 7f, maxBeyondBarrier = reach,
                     maxSlope = 60f, maxRock = 1f, patchiness = 0.42f, patchScale = 70f, keepOutOfSightlines = false, bury = 0.32f, slopeAffinity = 0.35f, heightVariation = 1.5f,
                 };
-                foreach (var scrub in b.scatter.Where(r => r.name.EndsWith("Scrub"))) scrub.prefab = Tinted(scrub.prefab, new Color(0.5f, 0.42f, 0.3f));
                 b.scatter.Add(Stone("Boulder", 0, 1.6f, 3.4f, 11f, 0.4f, 0f));
                 b.scatter.Add(Stone("Boulder flat", 1, 1.4f, 3f, 12f, 0.35f, 0f));
                 b.scatter.Add(Stone("Stone", 2, 0.5f, 1.1f, 5f, 0.4f, 200f));
@@ -255,28 +254,6 @@ namespace CarParty.FrontGen.EditorTools
                 }
                 made.Add(rock);
             }
-            return made;
-        }
-
-        // a plant's own copy in another colour
-        static GameObject Tinted(GameObject plant, Color colour)
-        {
-            string path = $"{Root}/Themes/{plant.name}_Dry.prefab";
-            var made = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (made) return made;
-            var copy = Object.Instantiate(plant);
-            var tinted = new Dictionary<Material, Material>();
-            foreach (var renderer in copy.GetComponentsInChildren<Renderer>(true))
-                renderer.sharedMaterials = renderer.sharedMaterials.Select(m =>
-                {
-                    if (!m || tinted.TryGetValue(m, out var done)) return m ? tinted[m] : m;
-                    done = new Material(m);
-                    done.SetColor("_BaseColor", colour);
-                    AssetDatabase.CreateAsset(done, $"{Root}/Materials/M_Front_{plant.name}_Dry{tinted.Count}.mat");
-                    return tinted[m] = done;
-                }).ToArray();
-            made = PrefabUtility.SaveAsPrefabAsset(copy, path);
-            Object.DestroyImmediate(copy);
             return made;
         }
 

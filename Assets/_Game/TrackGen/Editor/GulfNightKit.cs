@@ -362,6 +362,7 @@ namespace CarParty.TrackGen.EditorTools
             st.rows = 7;
             st.lead = 0f;
             st.crowd = 0.5f;
+            TrackKitBuilder.DressVenue(v, StandStyle.Timber);
             if (fresh) AssetDatabase.CreateAsset(kit, CircuitKitPath);
             EditorUtility.SetDirty(kit);
             AssetDatabase.SaveAssets();
@@ -433,12 +434,12 @@ namespace CarParty.TrackGen.EditorTools
         {
             biome.scatter = new List<ScatterRule>
             {
-                Palm("Palm (tall)", "GV_Palm1", 13f, 0.9f),
-                Palm("Palm", "GV_Palm0", 10f, 0.9f),
-                Palm("Palm (short)", "GV_Palm2", 9f, 0.75f),
+                Palm("Palm (tall)", "ShorePalmTall", 13f, 0.9f),
+                Palm("Palm", "ShorePalm", 10f, 0.9f),
+                Palm("Palm (short)", "ShorePalmShort", 9f, 0.75f),
                 new()
                 {
-                    name = "Shrub", prefab = Model("GV_Shrub"), scale = new Vector2(0.8f, 1.6f), spacing = 5f, density = 0.6f,
+                    name = "Shrub", prefab = FloraKit.Plant("ShoreShrub"), scale = new Vector2(0.65f, 1.25f), spacing = 5f, density = 0.6f,
                     minBeyondBarrier = 3f, maxSlope = 30f, maxRock = 1f, patchiness = 0.4f, patchScale = 60f, keepOutOfSightlines = false,
                 },
             };
@@ -478,14 +479,12 @@ namespace CarParty.TrackGen.EditorTools
             stands.steel = materials["GV_Steel"];
             stands.fascia = materials["GV_SignGlow"];
             stands.crowdColours = new[] { materials["GV_CrowdA"], materials["GV_CrowdB"], materials["GV_CrowdC"], materials["GV_CrowdD"], materials["GV_CrowdE"] };
-            stands.crowdCards = CrowdCards(stands);
             venue.city.enabled = true;
             venue.city.low = new[] { Model("GV_Villa"), Model("GV_Shops"), Model("GV_Villa") };
             venue.city.mid = new[] { Model("GV_Block0"), Model("GV_Block1"), Model("GV_Hotel"), Model("GV_Block0") };
             venue.city.high = new[] { Model("GV_Tower0"), Model("GV_Tower1"), Model("GV_Tower2"), Model("GV_Block1") };
             venue.fences.enabled = true;
-            venue.fences.mesh = FenceMaterial();
-            venue.fences.posts = materials["GV_Steel"];
+            TrackKitBuilder.DressVenue(venue, StandStyle.Stadium);
             venue.stands.module = Model("GV_StandModule");
             venue.stands.end = Model("GV_StandEnd");
             venue.surroundings.skyline = new[] { Model("GV_Tower0"), Model("GV_Tower1"), Model("GV_Tower2") };
@@ -619,7 +618,7 @@ namespace CarParty.TrackGen.EditorTools
 
         static ScatterRule Palm(string name, string model, float spacing, float density) => new()
         {
-            name = name, prefab = Model(model), scale = new Vector2(0.85f, 1.25f), spacing = spacing, density = density,
+            name = name, prefab = FloraKit.Plant(model), scale = new Vector2(0.85f, 1.25f), spacing = spacing, density = density,
             minBeyondBarrier = 3f, maxSlope = 25f, maxRock = 1f, patchiness = 0.35f, patchScale = 120f, keepOutOfSightlines = true,
         };
 
@@ -690,48 +689,6 @@ namespace CarParty.TrackGen.EditorTools
             material.SetFloat("_Foam", 0.5f);
 
             if (fresh) AssetDatabase.CreateAsset(material, path);
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
-        /// <summary>Diamond wire mesh, cut out; seen from both sides. UVs are metres.</summary>
-        /// <summary>The fans' far cards: one material in all their clothes' colours.</summary>
-        public static Material CrowdCards(VenueStands stands)
-        {
-            string path = $"{MaterialsFolder}/GV_CrowdCards.mat";
-            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m)
-            {
-                m = new Material(Shader.Find("CarParty/Race Crowd")) { name = "GV_CrowdCards" };
-                AssetDatabase.CreateAsset(m, path);
-            }
-            for (int i = 0; i < 5; i++)
-                if (i < stands.crowdColours.Length && stands.crowdColours[i]) m.SetColor("_Color" + "ABCDE"[i], stands.crowdColours[i].GetColor("_BaseColor"));
-            if (stands.skin) m.SetColor("_Skin", stands.skin.GetColor("_BaseColor"));
-            if (stands.seat) m.SetColor("_Seat", stands.seat.GetColor("_BaseColor"));
-            EditorUtility.SetDirty(m);
-            return m;
-        }
-
-        static Material FenceMaterial()
-        {
-            var texture = SaveTexture("T_GV_Fence", 64, (x, y, size) =>
-            {
-                // 64 px a metre, wires 6 cm apart on the diagonals... every 16 px
-                bool wire = (x + y) % 16 < 2 || (x - y + 64) % 16 < 2;
-                bool rail = y < 2; // a horizontal tension wire every metre
-                return wire || rail ? new Color32(150, 155, 160, 255) : new Color32(150, 155, 160, 0);
-            });
-            var material = Lit("GV_Fence", Color.white, 0.3f, 0f, Color.black);
-            material.SetTexture("_BaseMap", texture);
-            FenceLook(material);
-            material.SetTextureScale("_BaseMap", Vector2.one);
-            material.SetFloat("_AlphaClip", 1f);
-            material.SetFloat("_Cutoff", 0.5f);
-            material.EnableKeyword("_ALPHATEST_ON");
-            material.SetOverrideTag("RenderType", "TransparentCutout");
-            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
-            material.SetFloat("_Cull", 0f);
             EditorUtility.SetDirty(material);
             return material;
         }

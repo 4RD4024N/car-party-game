@@ -215,180 +215,383 @@ namespace CarParty.TrackGen
     }
 
     /// <summary>
-    /// A curved stand's mesh: front wall with a lit fascia, rows of benches climbing back, aisles, a back wall, end walls,
-    /// and a tent roof of peaked bays on masts. Submeshes: structure, seat, skin (none here), membrane, steel, fascia. The
-    /// fans are a mesh of their own (skin, then one per crowd colour), as they cast no shadow; from afar each is a card of
-    /// CarParty/Race Crowd in the stand's seventh submesh, benches included.
+    /// A curved stand's mesh in one of four builds (<see cref="StandStyle"/>): rows climbing back, seats or benches, aisles with
+    /// steps and rails, walls and a roof. Submeshes: structure, seat, walls, membrane, steel, fascia. The fans are a mesh of
+    /// their own, one card each, turned to the camera by CarParty/Race Crowd near and far alike.
+    /// UVs are metres; UV1 is for the seats' shader (part, row) and the fans'.
     /// </summary>
     public static class CurvedStandBuilder
     {
-        public const int CardSubmesh = 6;
+        const int Structure = 0, Seat = 1, Walls = 2, Membrane = 3, Steel = 4, Fascia = 5;
         const float Below = 1.5f;
 
-        /// <param name="startCap">Close the first station with an end wall.</param>
-        /// <param name="detail">Modelled benches; from afar they and the fans are cards.</param>
-        /// <param name="cards">Crowd colours of the far view's cards; 0: none.</param>
-        public static Mesh Build(CurvedStand stand, VenueStands s, int seed, string name, bool startCap = true,
-            bool endCap = true, bool detail = true, int cards = 0)
+        /// <summary>The stand while it is being built: its stations, and points on it.</summary>
+        class Site
         {
-            var m = new MeshData();
-            int n = stand.front.Count;
-            var along = new float[n];
-            for (int i = 1; i < n; i++) along[i] = along[i - 1] + Vector3.Distance(stand.front[i - 1], stand.front[i]);
-            float total = along[n - 1];
-            float depth = s.rows * s.rowDepth;
-            float top = s.frontHeight + s.rows * s.rowRise;
+            public MeshData m;
+            public CurvedStand stand;
+            public VenueStands s;
+            public float[] along;
+            public float depth, top;
+            public int Last => along.Length - 1;
+            public float Total => along[^1];
 
-            Vector3 At(int i, float d, float y) => stand.front[i] + stand.outward[i] * d + Vector3.up * y;
+            public Vector3 At(int i, float d, float y) => stand.front[i] + stand.outward[i] * d + Vector3.up * y;
 
-            for (int i = 0; i < n - 1; i++)
+            public Vector3 Point(float a, float d, float y)
             {
-                // front wall and its lit band
-                Wall(m, 0, At(i, 0f, -Below), At(i + 1, 0f, -Below), At(i + 1, 0f, s.frontHeight), At(i, 0f, s.frontHeight), stand, i, -1f);
-                Wall(m, 5, At(i, -0.03f, s.frontHeight - 0.7f), At(i + 1, -0.03f, s.frontHeight - 0.7f), At(i + 1, -0.03f, s.frontHeight - 0.2f),
-                    At(i, -0.03f, s.frontHeight - 0.2f), stand, i, -1f);
-                bool aisle = Aisle(along[i], s.aisleSpacing) || Aisle(along[i + 1], s.aisleSpacing);
+                Find(a, out int i, out float t);
+                return Vector3.LerpUnclamped(stand.front[i], stand.front[i + 1], t) + Vector3.Lerp(stand.outward[i], stand.outward[i + 1], t).normalized * d + Vector3.up * y;
+            }
+
+            public Vector3 Outward(float a)
+            {
+                Find(a, out int i, out float t);
+                return Vector3.Lerp(stand.outward[i], stand.outward[i + 1], t).normalized;
+            }
+
+            /// <summary>An aisle takes the whole stretch from a station to the next: the first one past every aisle spacing.</summary>
+            public bool Aisle(int i) => Mathf.FloorToInt(along[i] / s.aisleSpacing) != Mathf.FloorToInt((i > 0 ? along[i - 1] : -1f) / s.aisleSpacing);
+
+            public bool InAisle(float a)
+            {
+                Find(a, out int i, out _);
+                return Aisle(i);
+            }
+
+            void Find(float a, out int i, out float t)
+            {
+                i = 0;
+                while (i < Last - 1 && along[i + 1] < a) i++;
+                t = (a - along[i]) / Mathf.Max(along[i + 1] - along[i], 1e-4f);
+            }
+
+            /// <summary>A face of the stand's section from (d0, y0) to (d1, y1), stations i to j; it faces up, or as asked.</summary>
+            public void Strip(int submesh, int i, int j, float d0, float y0, float d1, float y1, float facing = 0f, Vector2 v = default, Vector2 extra = default)
+            {
+                var o = (stand.outward[i] + stand.outward[j]).normalized;
+                var normal = (o * (y0 - y1) + Vector3.up * (d1 - d0)).normalized;
+                if (facing != 0f && Vector3.Dot(normal, o) * facing < 0f || facing == 0f && normal.y < 0f) normal = -normal;
+                if (v == default) v = new Vector2(0f, new Vector2(d1 - d0, y1 - y0).magnitude);
+                m.Submesh(submesh);
+                int n = m.vertices.Count;
+                m.Add(At(i, d0, y0), normal, new Vector2(along[i], v.x), extra);
+                m.Add(At(j, d0, y0), normal, new Vector2(along[j], v.x), extra);
+                m.Add(At(j, d1, y1), normal, new Vector2(along[j], v.y), extra);
+                m.Add(At(i, d1, y1), normal, new Vector2(along[i], v.y), extra);
+                m.Quad(n, n + 1, n + 2, n + 3);
+            }
+
+            public void Bar(int submesh, float a0, float d0, float y0, float a1, float d1, float y1, float wide, float deep)
+            {
+                m.Submesh(submesh);
+                Vector3 a = Point(a0, d0, y0), b = Point(a1, d1, y1);
+                if ((b - a).sqrMagnitude < 1e-4f) return;
+                var o = Outward(a0);
+                var side = Vector3.Cross(Vector3.up, o);
+                if (Mathf.Abs(Vector3.Dot((b - a).normalized, side)) > 0.9f) side = o;
+                VenueMeshBuilder.Beam(m, a, b, side, wide, deep);
+            }
+        }
+
+        static Site On(CurvedStand stand, VenueStands s) => new()
+        {
+            m = new MeshData(), stand = stand, s = s, along = BarrierMeshBuilder.Along(stand.front.ToArray()), depth = s.rows * s.rowDepth,
+            top = s.frontHeight + s.rows * s.rowRise,
+        };
+
+        /// <param name="startCap">Close the first station with an end wall.</param>
+        /// <param name="detail">Seats modelled, rails and steps; from afar a sheet a row.</param>
+        public static Mesh Build(CurvedStand stand, VenueStands s, string name, bool startCap = true, bool endCap = true, bool detail = true)
+        {
+            var on = On(stand, s);
+            var m = on.m;
+            bool scaffold = s.style == StandStyle.Scaffold, timber = s.style == StandStyle.Timber;
+            float back = on.top + 1.2f;
+            int n = on.Last;
+            int stride = detail ? 1 : 2;
+            for (int i = 0; i < n; i++)
+            {
+                bool aisle = on.Aisle(i);
                 for (int r = 0; r < s.rows; r++)
                 {
-                    float d0 = r * s.rowDepth, d1 = d0 + s.rowDepth;
-                    float y0 = s.frontHeight + r * s.rowRise, y1 = y0 + s.rowRise;
-                    Flat(m, 0, At(i, d0, y1), At(i + 1, d0, y1), At(i + 1, d1, y1), At(i, d1, y1));
-                    Wall(m, 0, At(i, d0, y0), At(i + 1, d0, y0), At(i + 1, d0, y1), At(i, d0, y1), stand, i, -1f);
-                    if (aisle) continue;
-                    if (!detail)
+                    float d0 = r * s.rowDepth, d1 = d0 + s.rowDepth, y0 = s.frontHeight + r * s.rowRise, y1 = y0 + s.rowRise;
+                    on.Strip(Structure, i, i + 1, d0, y1, d1, y1);
+                    on.Strip(Structure, i, i + 1, d0, y0, d0, y1, -1f);
+                    if (aisle)
                     {
-                        // a bench seen from afar is its front and back as one sheet, leaning back
-                        if (cards > 0)
-                            Card(m, At(i, d0 + 0.3f, y1), At(i + 1, d0 + 0.3f, y1), At(i + 1, d0 + 0.72f, y1 + 0.9f), At(i, d0 + 0.72f, y1 + 0.9f),
-                                Facing(stand, i), 0f, 0.9f, -1f, 0f);
+                        if (!detail) continue;
+                        // a step half way up to each row, its edge painted
+                        if (r > 0)
+                        {
+                            on.Strip(Structure, i, i + 1, d0 - 0.36f, y0 + s.rowRise * 0.5f, d0, y0 + s.rowRise * 0.5f);
+                            on.Strip(Structure, i, i + 1, d0 - 0.36f, y0, d0 - 0.36f, y0 + s.rowRise * 0.5f, -1f);
+                            on.Strip(Walls, i, i + 1, d0 - 0.365f, y0 + s.rowRise * 0.5f + 0.004f, d0 - 0.29f, y0 + s.rowRise * 0.5f + 0.004f);
+                        }
+                        on.Strip(Walls, i, i + 1, d0 - 0.005f, y1 + 0.004f, d0 + 0.07f, y1 + 0.004f);
                         continue;
                     }
-                    // bench: seat, its front, the backrest
-                    Flat(m, 1, At(i, d0 + 0.3f, y1 + 0.42f), At(i + 1, d0 + 0.3f, y1 + 0.42f), At(i + 1, d0 + 0.7f, y1 + 0.42f), At(i, d0 + 0.7f, y1 + 0.42f));
-                    Wall(m, 1, At(i, d0 + 0.3f, y1), At(i + 1, d0 + 0.3f, y1), At(i + 1, d0 + 0.3f, y1 + 0.42f), At(i, d0 + 0.3f, y1 + 0.42f), stand, i, -1f);
-                    Wall(m, 1, At(i, d0 + 0.72f, y1 + 0.42f), At(i + 1, d0 + 0.72f, y1 + 0.42f), At(i + 1, d0 + 0.72f, y1 + 0.9f),
-                        At(i, d0 + 0.72f, y1 + 0.9f), stand, i, -1f);
+                    if (!detail) on.Strip(Seat, i, i + 1, d0 + 0.32f, y1 + 0.12f, d0 + 0.76f, y1 + 0.88f, -1f, new Vector2(0f, 1f), new Vector2(1f, r));
+                    else if (timber)
+                    {
+                        // a thick plank to sit on, one to lean on
+                        on.Strip(Seat, i, i + 1, d0 + 0.32f, y1 + 0.43f, d0 + 0.7f, y1 + 0.43f);
+                        on.Strip(Seat, i, i + 1, d0 + 0.32f, y1 + 0.35f, d0 + 0.32f, y1 + 0.43f, -1f);
+                        on.Strip(Seat, i, i + 1, d0 + 0.74f, y1 + 0.62f, d0 + 0.79f, y1 + 0.88f, -1f);
+                        on.Strip(Seat, i, i + 1, d0 + 0.79f, y1 + 0.88f, d0 + 0.84f, y1 + 0.88f);
+                    }
+                    else
+                    {
+                        on.Strip(Seat, i, i + 1, d0 + 0.3f, y1 + 0.44f, d0 + 0.7f, y1 + 0.4f, 0f, new Vector2(0f, 1f), new Vector2(0f, r));
+                        on.Strip(Seat, i, i + 1, d0 + 0.68f, y1 + 0.36f, d0 + 0.8f, y1 + 0.86f, -1f, new Vector2(0f, 1f), new Vector2(1f, r));
+                    }
                 }
-                // back wall, both faces
-                Wall(m, 0, At(i, depth, -Below), At(i + 1, depth, -Below), At(i + 1, depth, top + 1.2f), At(i, depth, top + 1.2f), stand, i, 1f);
-                Wall(m, 0, At(i, depth, -Below), At(i + 1, depth, -Below), At(i + 1, depth, top + 1.2f), At(i, depth, top + 1.2f), stand, i, -1f);
-                Flat(m, 0, At(i, depth - 0.01f, top + 1.2f), At(i + 1, depth - 0.01f, top + 1.2f), At(i + 1, depth + 0.3f, top + 1.2f), At(i, depth + 0.3f, top + 1.2f));
             }
-            // end walls: the rake's profile
-            foreach (int i in new[] { 0, n - 1 })
+            for (int i = 0; i < n; i += stride)
+            {
+                int j = Mathf.Min(i + stride, n);
+                // front wall with its coping; back wall, both faces
+                int front = scaffold ? Fascia : timber ? Walls : Structure;
+                on.Strip(front, i, j, 0f, -Below, 0f, s.frontHeight, -1f, new Vector2(-Below, s.frontHeight));
+                if (s.style == StandStyle.Stadium) on.Strip(Fascia, i, j, -0.03f, s.frontHeight - 0.7f, -0.03f, s.frontHeight - 0.2f, -1f, new Vector2(0f, 1f));
+                else if (!scaffold)
+                {
+                    // a band standing proud of the wall
+                    on.Strip(Fascia, i, j, -0.06f, s.frontHeight - 0.34f, -0.06f, s.frontHeight + 0.04f, -1f);
+                    on.Strip(Fascia, i, j, -0.06f, s.frontHeight + 0.04f, 0.06f, s.frontHeight + 0.04f);
+                }
+                foreach (float facing in new[] { 1f, -1f })
+                    on.Strip(scaffold ? Fascia : timber ? Walls : Structure, i, j, on.depth, -Below, on.depth, back, facing, new Vector2(-Below, back));
+                on.Strip(timber || scaffold ? Steel : Structure, i, j, on.depth - 0.06f, back, on.depth + 0.2f, back);
+            }
+            foreach (int i in new[] { 0, n })
             {
                 if (i == 0 ? !startCap : !endCap) continue;
-                var tangent = (stand.front[Mathf.Min(i + 1, n - 1)] - stand.front[Mathf.Max(i - 1, 0)]).normalized;
-                var normal = i == 0 ? -tangent : tangent;
-                int v = m.vertices.Count;
-                m.Add(At(i, 0f, -Below), normal, Vector2.zero);
-                m.Add(At(i, 0f, s.frontHeight + 0.3f), normal, Vector2.zero);
-                m.Add(At(i, depth, top + 1.2f), normal, Vector2.zero);
-                m.Add(At(i, depth, -Below), normal, Vector2.zero);
-                m.Submesh(0);
-                m.Quad(v, v + 1, v + 2, v + 3);
+                EndWall(on, i, scaffold ? Fascia : timber ? Walls : Structure, back);
             }
-
-            if (!detail && cards > 0) Crowd(m, stand, s, along, cards, seed, true);
-            if (s.roof) Roof(m, stand, s, along, depth, top);
+            if (detail) Rails(on, startCap, endCap);
+            if (scaffold || timber) Frame(on, back, detail, startCap, endCap);
+            if (s.roof)
+            {
+                if (s.style == StandStyle.Stadium) Tent(on);
+                else if (s.style == StandStyle.Desert) Sails(on, detail);
+                else Shed(on, detail, scaffold);
+            }
             return m.ToMesh(name);
         }
 
-        /// <summary>The fans as modelled for close by: submesh 0 skin, then one per crowd colour. Null without any.</summary>
+        /// <summary>The fans, a card each, the same near and far. Null without any.</summary>
         public static Mesh Fans(CurvedStand stand, VenueStands s, int crowdColours, int seed, string name)
         {
-            var m = new MeshData();
-            var along = new float[stand.front.Count];
-            for (int i = 1; i < along.Length; i++) along[i] = along[i - 1] + Vector3.Distance(stand.front[i - 1], stand.front[i]);
-            Crowd(m, stand, s, along, crowdColours, seed, false);
-            return m.Empty ? null : m.ToMesh(name);
+            var on = On(stand, s);
+            Crowd(on, crowdColours, seed);
+            return on.m.Empty ? null : on.m.ToMesh(name);
         }
 
-        // towards the road and up a little: a seated crowd catches the sky
-        static Vector3 Facing(CurvedStand stand, int i) => (-stand.outward[i] + Vector3.up * 0.45f).normalized;
-
-        static void Card(MeshData m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal, float half, float height, float pick, float shoulder)
+        // UV0: metres from the fan's middle and up from the feet; UV1: the shirt, and 1 for standing plus a number of their own
+        static void Crowd(Site on, int colours, int seed)
         {
-            int v = m.vertices.Count;
-            var extra = new Vector2(pick, shoulder);
-            m.Submesh(CardSubmesh);
-            m.Add(a, normal, new Vector2(-half, 0f), extra);
-            m.Add(b, normal, new Vector2(half, 0f), extra);
-            m.Add(c, normal, new Vector2(half, height), extra);
-            m.Add(d, normal, new Vector2(-half, height), extra);
-            m.Quad(v, v + 1, v + 2, v + 3);
-        }
-
-        static bool Aisle(float along, float spacing) => Mathf.Repeat(along, spacing) < 1.3f;
-
-        // the same seed gives the same fans in the same seats, boxes or cards
-        static void Crowd(MeshData m, CurvedStand stand, VenueStands s, float[] along, int colours, int seed, bool cards)
-        {
+            var s = on.s;
             if (colours <= 0 || s.crowd <= 0f) return;
             var random = new System.Random(seed);
-            int n = stand.front.Count;
-            float total = along[n - 1];
+            const float Half = 0.55f;
             for (int r = 0; r < s.rows; r++)
             {
-                float y1 = s.frontHeight + (r + 1) * s.rowRise;
-                for (float a = 0.6f; a < total - 0.6f; a += 0.58f)
+                float y = s.frontHeight + (r + 1) * s.rowRise;
+                for (float a = 0.6f; a < on.Total - 0.6f; a += 0.58f)
                 {
-                    double keep = random.NextDouble(), stand_ = random.NextDouble(), pick = random.NextDouble(), jitter = random.NextDouble();
-                    if (keep > s.crowd || Aisle(a, s.aisleSpacing) || Aisle(a + 0.3f, s.aisleSpacing)) continue;
-                    int i = 0;
-                    while (i < n - 2 && along[i + 1] < a) i++;
-                    float t = Mathf.InverseLerp(along[i], along[i + 1], a);
-                    var foot = Vector3.Lerp(stand.front[i], stand.front[i + 1], t);
-                    var outward = Vector3.Lerp(stand.outward[i], stand.outward[i + 1], t).normalized;
-                    var tangent = (stand.front[i + 1] - stand.front[i]).normalized;
-                    bool up = stand_ < 0.22;
-                    float d = r * s.rowDepth + (up ? 0.45f : 0.52f);
-                    float h = up ? 0.62f : 0.48f;
-                    var body = foot + outward * d + Vector3.up * (y1 + (up ? 0f : 0.42f)) + tangent * (float)(jitter - 0.5) * 0.12f;
-                    int clothes = (int)(pick * colours) % colours;
-                    if (cards)
-                    {
-                        // the shader finds a fan's middle from this: across is up × the way it faces
-                        var across = Vector3.Cross(Vector3.up, -stand.outward[i]).normalized * 0.19f;
-                        var up_ = Vector3.up * (h + 0.24f);
-                        var front = body - outward * 0.13f;
-                        Card(m, front - across, front + across, front + across + up_, front - across + up_, Facing(stand, i), 0.19f, h + 0.24f, clothes, h);
-                        continue;
-                    }
-                    m.Submesh(1 + clothes);
-                    // nobody sees their backs: the stand's own wall is behind them
-                    m.Box(body, tangent, outward, new Vector3(0.38f, h, 0.26f), back: false);
-                    m.Submesh(0);
-                    m.Box(body + Vector3.up * (h + 0.02f), tangent, outward, new Vector3(0.2f, 0.22f, 0.2f), back: false);
+                    double keep = random.NextDouble(), standing = random.NextDouble(), pick = random.NextDouble(), key = random.NextDouble();
+                    // friends sit together: the share taken goes up and down along the row
+                    float party = Mathf.PerlinNoise(a * 0.23f + r * 7.3f + seed % 97, r * 0.41f) * 1.1f + 0.45f;
+                    if (keep > s.crowd * party || on.InAisle(a - 0.25f) || on.InAisle(a + 0.25f)) continue;
+                    bool up = standing < 0.22;
+                    var o = on.Outward(a);
+                    var facing = (-o + Vector3.up * 0.45f).normalized;
+                    // the shader finds a fan's middle from this: across is up × the way it faces
+                    var across = Vector3.Cross(Vector3.up, -o).normalized * Half;
+                    var foot = on.Point(a, r * s.rowDepth + (up ? 0.16f : 0.27f), y);
+                    var high = Vector3.up * (up ? 2.08f : 1.76f);
+                    var extra = new Vector2((int)(pick * colours) % colours, (up ? 1f : 0f) + 0.01f + (float)key * 0.97f);
+                    int v = on.m.vertices.Count;
+                    on.m.Add(foot - across, facing, new Vector2(-Half, 0f), extra);
+                    on.m.Add(foot + across, facing, new Vector2(Half, 0f), extra);
+                    on.m.Add(foot + across + high, facing, new Vector2(Half, high.y), extra);
+                    on.m.Add(foot - across + high, facing, new Vector2(-Half, high.y), extra);
+                    on.m.Quad(v, v + 1, v + 2, v + 3);
                 }
             }
         }
 
-        static void Roof(MeshData m, CurvedStand stand, VenueStands s, float[] along, float depth, float top)
+        static void EndWall(Site on, int i, int submesh, float back)
         {
-            int n = stand.front.Count;
-            float total = along[n - 1];
-            int bays = Mathf.Max(1, Mathf.RoundToInt(total / s.bayWidth));
-            float edge = top + 3f, peak = top + 7f;
-            const int Grid = 6;
-            const float FrontReach = -1.8f;
-            float backReach = depth + 0.8f;
-
-            Vector3 Point(float a, float d, float y)
+            var stand = on.stand;
+            int inner = i == 0 ? 1 : i - 1;
+            var normal = Vector3.ProjectOnPlane(stand.front[i] - stand.front[inner], Vector3.up).normalized;
+            var m = on.m;
+            m.Submesh(submesh);
+            // the rake's profile, a parapet over the seats
+            var profile = new[] { new Vector2(0f, -Below), new Vector2(0f, on.s.frontHeight + 0.95f), new Vector2(on.depth, back), new Vector2(on.depth, -Below) };
+            foreach (float side in new[] { 1f, -1f })
             {
-                int i = 0;
-                while (i < n - 2 && along[i + 1] < a) i++;
-                float t = Mathf.InverseLerp(along[i], along[i + 1], a);
-                var outward = Vector3.Lerp(stand.outward[i], stand.outward[i + 1], t).normalized;
-                return Vector3.Lerp(stand.front[i], stand.front[i + 1], t) + outward * d + Vector3.up * y;
+                int v = m.vertices.Count;
+                foreach (var p in profile) m.Add(on.At(i, p.x, p.y), normal * side, p);
+                m.Quad(v, v + 1, v + 2, v + 3);
             }
+            float a = i == 0 ? 0f : on.Total;
+            on.Bar(Steel, a, -0.04f, on.s.frontHeight + 0.97f, a, on.depth, back + 0.02f, 0.14f, 0.08f);
+        }
 
+        // a rail along the front and one up the middle of every aisle
+        static void Rails(Site on, bool startCap, bool endCap)
+        {
+            var s = on.s;
+            float y = s.frontHeight + s.rowRise, wide = s.style == StandStyle.Timber ? 0.08f : 0.05f;
+            int posts = Mathf.Max(1, Mathf.RoundToInt(on.Total / 2.2f));
+            for (int p = 0; p <= posts; p++)
+            {
+                float a = on.Total * p / posts;
+                if (p < posts || endCap) on.Bar(Steel, a, 0.05f, y, a, 0.05f, y + 0.6f, wide, wide);
+                if (p == posts) break;
+                float b = on.Total * (p + 1) / posts;
+                on.Bar(Steel, a, 0.05f, y + 0.6f, b, 0.05f, y + 0.6f, wide * 1.2f, wide * 1.2f);
+                on.Bar(Steel, a, 0.05f, y + 0.3f, b, 0.05f, y + 0.3f, wide * 0.7f, wide * 0.7f);
+            }
+            for (int i = 1; i < on.Last; i++)
+            {
+                if (!on.Aisle(i)) continue;
+                float a = (on.along[i] + on.along[i + 1]) * 0.5f;
+                float d0 = s.rowDepth * 0.9f, d1 = on.depth - 0.4f, slope = s.rowRise / s.rowDepth;
+                on.Bar(Steel, a, d0, y + d0 * slope + 0.75f, a, d1, y + d1 * slope + 0.75f, wide * 1.2f, wide * 1.2f);
+                for (float d = d0; d <= d1; d += s.rowDepth * 2f) on.Bar(Steel, a, d, y + d * slope - s.rowRise, a, d, y + d * slope + 0.75f, wide, wide);
+            }
+        }
+
+        // posts and braces standing outside the walls, so boards or sheets read as hung on a frame
+        static void Frame(Site on, float back, bool detail, bool startCap, bool endCap)
+        {
+            var s = on.s;
+            bool scaffold = s.style == StandStyle.Scaffold;
+            float wide = scaffold ? 0.08f : 0.18f;
+            int bays = Mathf.Max(1, Mathf.RoundToInt(on.Total / (scaffold ? 2.6f : s.bayWidth * 0.5f)));
+            for (int b = 0; b <= bays; b++)
+            {
+                float a = on.Total * b / bays;
+                on.Bar(Steel, a, on.depth + 0.12f, -Below, a, on.depth + 0.12f, back, wide, wide);
+                on.Bar(Steel, a, -0.09f, -Below, a, -0.09f, s.frontHeight - (scaffold ? 0f : 0.34f), wide, wide);
+                if (!detail || b == bays) continue;
+                float next = on.Total * (b + 1) / bays;
+                bool odd = b % 2 == 1;
+                if (scaffold) on.Bar(Steel, odd ? next : a, on.depth + 0.14f, 0.1f, odd ? a : next, on.depth + 0.14f, back - 0.3f, 0.05f, 0.05f);
+                foreach (float y in scaffold ? new[] { 0.1f, back * 0.5f } : new[] { back * 0.55f })
+                    on.Bar(Steel, a, on.depth + 0.12f, y, next, on.depth + 0.12f, y, wide * 0.8f, wide * 0.8f);
+            }
+            if (!detail) return;
+            foreach (bool end in new[] { false, true })
+            {
+                if (end ? !endCap : !startCap) continue;
+                float a = end ? on.Total + 0.08f : -0.08f;
+                for (float d = s.rowDepth * 2f; d < on.depth - 0.5f; d += s.rowDepth * 2f)
+                {
+                    float y = Mathf.Lerp(s.frontHeight + 0.95f, back, d / on.depth);
+                    on.Bar(Steel, a, d, -Below, a, d, y, wide * 0.8f, wide * 0.8f);
+                }
+            }
+        }
+
+        /// <summary>A roof leaning up towards the track on posts and rafters; a hanging edge in front, on scaffolds a truss.</summary>
+        static void Shed(Site on, bool detail, bool scaffold)
+        {
+            var s = on.s;
+            float front = -1.1f, back = on.depth + 0.7f, yBack = on.top + 2.5f, yFront = yBack + (scaffold ? 0.5f : 1.5f);
+            float Y(float d) => Mathf.Lerp(yFront, yBack, (d - front) / (back - front));
+            int stride = detail ? 1 : 2;
+            for (int i = 0; i < on.Last; i += stride)
+            {
+                int j = Mathf.Min(i + stride, on.Last);
+                on.Strip(Membrane, i, j, front, yFront + 0.12f, back, yBack + 0.12f);
+                // the underside, seen from the road
+                on.Strip(Membrane, i, j, front, yFront, back, yBack, -1f);
+                on.Strip(Steel, i, j, back, yBack - 0.08f, back, yBack + 0.14f, 1f);
+                if (scaffold) on.Strip(Fascia, i, j, front - 0.02f, yFront - 0.5f, front - 0.02f, yFront + 0.16f, -1f);
+                else on.Strip(Fascia, i, j, front - 0.02f, yFront - 0.62f, front - 0.02f, yFront + 0.16f, -1f, new Vector2(0f, 0.78f), new Vector2(1f, 0f));
+            }
+            int bays = Mathf.Max(1, Mathf.RoundToInt(on.Total / s.bayWidth));
+            float wide = scaffold ? 0.12f : 0.2f;
+            for (int b = 0; b <= bays; b++)
+            {
+                float a = on.Total * b / bays;
+                on.Bar(Steel, a, on.depth + 0.12f, on.top, a, on.depth + 0.12f, Y(on.depth), wide, wide);
+                on.Bar(Steel, a, -0.12f, s.frontHeight - 0.3f, a, -0.12f, Y(0f) - 0.05f, wide, wide);
+                on.Bar(Steel, a, front + 0.05f, yFront - 0.13f, a, back - 0.05f, yBack - 0.13f, wide * 0.8f, 0.24f);
+                if (!detail) continue;
+                // knees under the rafter
+                on.Bar(Steel, a, -0.12f, Y(0f) - 1.3f, a, 1.1f, Y(1.1f) - 0.2f, wide * 0.7f, wide * 0.7f);
+                on.Bar(Steel, a, on.depth + 0.1f, Y(on.depth) - 1.3f, a, on.depth - 1.1f, Y(on.depth - 1.1f) - 0.2f, wide * 0.7f, wide * 0.7f);
+            }
+        }
+
+        /// <summary>Shade sails: a cloth a bay, two opposite corners high and two low, its edges hollow; every other one of the second cloth.</summary>
+        static void Sails(Site on, bool detail)
+        {
+            var s = on.s;
+            int bays = Mathf.Max(1, Mathf.RoundToInt(on.Total / s.bayWidth)), grid = detail ? 6 : 3;
+            float low = on.top + 2.1f, high = on.top + 4.3f, front = -1.4f, back = on.depth + 0.9f;
+            float High(int b, bool behind) => (b % 2 == 0) == behind ? low : high;
             for (int b = 0; b < bays; b++)
             {
-                float a0 = total * b / bays, a1 = total * (b + 1) / bays;
+                float a0 = on.Total * b / bays, a1 = on.Total * (b + 1) / bays;
+                Vector3 Cloth(float u, float v)
+                {
+                    // each edge drawn in towards the middle
+                    float x = 2f * u - 1f, z = 2f * v - 1f;
+                    float uu = 0.5f + 0.5f * x * (1f - 0.13f * (1f - z * z)), vv = 0.5f + 0.5f * z * (1f - 0.13f * (1f - x * x));
+                    float y = Mathf.Lerp(Mathf.Lerp(High(b, false), High(b + 1, false), u), Mathf.Lerp(High(b, true), High(b + 1, true), u), v);
+                    return on.Point(Mathf.Lerp(a0 + 0.12f, a1 - 0.12f, uu), Mathf.Lerp(front, back, vv), y);
+                }
+                foreach (float side in new[] { 1f, -1f })
+                {
+                    on.m.Submesh(b % 2 == 0 ? Membrane : Fascia);
+                    int first = on.m.vertices.Count;
+                    for (int i = 0; i <= grid; i++)
+                    for (int j = 0; j <= grid; j++)
+                    {
+                        float u = (float)i / grid, v = (float)j / grid;
+                        var normal = Vector3.Cross(Cloth(u, v + 0.02f) - Cloth(u, v - 0.02f), Cloth(u + 0.02f, v) - Cloth(u - 0.02f, v)).normalized;
+                        if (normal.y < 0f) normal = -normal;
+                        on.m.Add(Cloth(u, v), normal * side, new Vector2(u * (a1 - a0), v * (back - front)));
+                    }
+                    for (int i = 0; i < grid; i++)
+                    for (int j = 0; j < grid; j++)
+                    {
+                        int k = first + i * (grid + 1) + j;
+                        on.m.Quad(k, k + grid + 1, k + grid + 2, k + 1);
+                    }
+                }
+            }
+            for (int b = 0; b <= bays; b++)
+            {
+                float a = on.Total * b / bays;
+                // masts lean out against the pull
+                on.Bar(Steel, a, back + 0.1f, -Below, a, back + 0.45f, High(b, true) + 0.35f, 0.2f, 0.2f);
+                on.Bar(Steel, a, -0.35f, -Below, a, front - 0.1f, High(b, false) + 0.35f, 0.16f, 0.16f);
+            }
+        }
+
+        /// <summary>A white tent of peaked bays on masts.</summary>
+        static void Tent(Site on)
+        {
+            var s = on.s;
+            int bays = Mathf.Max(1, Mathf.RoundToInt(on.Total / s.bayWidth));
+            float edge = on.top + 3f, peak = on.top + 7f;
+            const int Grid = 6;
+            const float FrontReach = -1.8f;
+            float backReach = on.depth + 0.8f;
+            for (int b = 0; b < bays; b++)
+            {
+                float a0 = on.Total * b / bays, a1 = on.Total * (b + 1) / bays;
                 foreach (float sideUp in new[] { 1f, -1f })
                 {
-                    int first = m.vertices.Count;
+                    int first = on.m.vertices.Count;
                     for (int i = 0; i <= Grid; i++)
                     for (int j = 0; j <= Grid; j++)
                     {
@@ -396,58 +599,25 @@ namespace CarParty.TrackGen
                         float uu = 2f * u - 1f, vv = 2f * v - 1f;
                         float r = Mathf.Min(1f, Mathf.Sqrt(uu * uu + vv * vv) / Mathf.Sqrt(2f));
                         float y = edge - 0.55f * (1f - uu * uu * vv * vv) + (peak - edge + 0.55f) * Mathf.Pow(1f - r, 2.4f);
-                        m.Add(Point(Mathf.Lerp(a0, a1, u), Mathf.Lerp(FrontReach, backReach, v), y), Vector3.up * sideUp, new Vector2(u, v));
+                        on.m.Add(on.Point(Mathf.Lerp(a0, a1, u), Mathf.Lerp(FrontReach, backReach, v), y), Vector3.up * sideUp, new Vector2(u, v));
                     }
-                    m.Submesh(3);
+                    on.m.Submesh(Membrane);
                     for (int i = 0; i < Grid; i++)
                     for (int j = 0; j < Grid; j++)
                     {
                         int v00 = first + i * (Grid + 1) + j;
-                        m.Quad(v00, v00 + Grid + 1, v00 + Grid + 2, v00 + 1);
+                        on.m.Quad(v00, v00 + Grid + 1, v00 + Grid + 2, v00 + 1);
                     }
                 }
-                // a mast at the back of each bay's edge, a slim column at its front, the peak's tip
-                m.Submesh(4);
-                var back = Point(a0, backReach + 0.2f, -Below);
-                var forward = Point(a0 + 0.01f, 0f, 0f) - Point(a0, 0f, 0f);
-                var right = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.right;
-                var outward = Vector3.Cross(right, Vector3.up).normalized;
-                m.Box(back, right, outward, new Vector3(0.35f, edge + 0.6f + Below, 0.35f));
-                m.Box(Point(a0, FrontReach + 0.2f, s.frontHeight), right, outward, new Vector3(0.14f, edge - s.frontHeight - 0.4f, 0.14f));
-                m.Box(Point((a0 + a1) * 0.5f, (FrontReach + backReach) * 0.5f, peak - 0.3f), right, outward, new Vector3(0.12f, 1.8f, 0.12f));
+                float middle = (a0 + a1) * 0.5f, across = (FrontReach + backReach) * 0.5f;
+                on.Bar(Steel, middle, across, peak - 0.3f, middle, across, peak + 1.5f, 0.12f, 0.12f);
             }
+            for (int b = 0; b <= bays; b++)
             {
-                float a = total;
-                var forward = Point(a, 0f, 0f) - Point(a - 0.01f, 0f, 0f);
-                var right = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.right;
-                var outward = Vector3.Cross(right, Vector3.up).normalized;
-                m.Box(Point(a, backReach + 0.2f, -Below), right, outward, new Vector3(0.35f, edge + 0.6f + Below, 0.35f));
-                m.Box(Point(a, FrontReach + 0.2f, s.frontHeight), right, outward, new Vector3(0.14f, edge - s.frontHeight - 0.4f, 0.14f));
+                float a = on.Total * b / bays;
+                on.Bar(Steel, a, backReach + 0.2f, -Below, a, backReach + 0.2f, edge + 0.6f, 0.35f, 0.35f);
+                on.Bar(Steel, a, FrontReach + 0.2f, s.frontHeight, a, FrontReach + 0.2f, edge - 0.4f, 0.14f, 0.14f);
             }
-        }
-
-        // a quad facing towards (+1) or away from (-1) the stand's outward direction at station i
-        static void Wall(MeshData m, int submesh, Vector3 a, Vector3 b, Vector3 c, Vector3 d, CurvedStand stand, int i, float facing)
-        {
-            var normal = Vector3.Lerp(stand.outward[i], stand.outward[i + 1], 0.5f).normalized * facing;
-            int v = m.vertices.Count;
-            m.Submesh(submesh);
-            m.Add(a, normal, new Vector2(0f, 0f));
-            m.Add(b, normal, new Vector2(1f, 0f));
-            m.Add(c, normal, new Vector2(1f, 1f));
-            m.Add(d, normal, new Vector2(0f, 1f));
-            m.Quad(v, v + 1, v + 2, v + 3);
-        }
-
-        static void Flat(MeshData m, int submesh, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
-        {
-            int v = m.vertices.Count;
-            m.Submesh(submesh);
-            m.Add(a, Vector3.up, new Vector2(0f, 0f));
-            m.Add(b, Vector3.up, new Vector2(1f, 0f));
-            m.Add(c, Vector3.up, new Vector2(1f, 1f));
-            m.Add(d, Vector3.up, new Vector2(0f, 1f));
-            m.Quad(v, v + 1, v + 2, v + 3);
         }
     }
 }

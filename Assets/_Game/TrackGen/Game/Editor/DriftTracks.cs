@@ -196,7 +196,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                 armcoHeight = 0.85f,
             };
             d.debris = new TrackDebrisSettings { intensity = 0.6f, driftArcs = true, dirtTracks = false, gravelSpill = false, marbles = false };
-            d.circuit = Stands();
+            d.circuit = map.DefinitionPath.Contains("Desert") ? TrackKitBuilder.DesertStands() : Stands();
             d.pit = new TrackPitSettings { enabled = false };
             d.trackside = new TracksideSettings { grandstandBelowSpeed = 60f, startGrandstandLength = 42f, brakeBoardMinDrop = 40f, marshalSpacing = 420f };
             map.Configure(d);

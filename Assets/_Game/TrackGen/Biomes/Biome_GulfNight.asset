@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
   scatter:
   - name: Palm (tall)
-    prefab: {fileID: 8505600902412791012, guid: ae77db28790734cd7acd98109fe402b4, type: 3}
-    scale: {x: 0.85, y: 1.25}
+    prefab: {fileID: 765479324558636168, guid: b5cd25ab2b0944110b207d4b1391f4be, type: 3}
+    scale: {x: 0.8350213, y: 1.2258824}
     spacing: 13
     density: 0.9
     minBeyondBarrier: 3
@@ -29,8 +29,8 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: Palm
-    prefab: {fileID: 1958222485167419687, guid: 16ee64e1a421945f68fffe712065581a, type: 3}
-    scale: {x: 0.85, y: 1.25}
+    prefab: {fileID: 3697015529764295802, guid: 2ce4081eac7494915a60863fcda9609c, type: 3}
+    scale: {x: 0.82706016, y: 1.2244786}
     spacing: 10
     density: 0.9
     minBeyondBarrier: 3
@@ -44,8 +44,8 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: Palm (short)
-    prefab: {fileID: 6560233439296333412, guid: a6a2c69c2cc8f4f4ba7a62f4619cd2b8, type: 3}
-    scale: {x: 0.85, y: 1.25}
+    prefab: {fileID: 5488670815933790619, guid: d4f71ea4a2f3c45ff9cdd927563223e9, type: 3}
+    scale: {x: 0.82748127, y: 1.2286843}
     spacing: 9
     density: 0.75
     minBeyondBarrier: 3
@@ -59,8 +59,8 @@ MonoBehaviour:
     slopeAffinity: 0
     heightVariation: 1
   - name: Shrub
-    prefab: {fileID: 8028903274683050017, guid: 92f8198e5a437485dad5063e8647cccd, type: 3}
-    scale: {x: 0.8, y: 1.6}
+    prefab: {fileID: 1685108691705775396, guid: e1b1905e7cb974ad59af6b5d1d0792a2, type: 3}
+    scale: {x: 0.6561272, y: 1.2393515}
     spacing: 5
     density: 0.6
     minBeyondBarrier: 3
@@ -126,6 +126,7 @@ MonoBehaviour:
       signFont: {fileID: 12800000, guid: 89dbdd6d59477ef46a1326b7da2feccb, type: 3}
       signMaterial: {fileID: 2100000, guid: 944c7273b71c842bf996189d5e115d64, type: 2}
     stands:
+      style: 0
       curved: 1
       maxCount: 40
       rows: 12
@@ -140,19 +141,20 @@ MonoBehaviour:
       crowd: 0.75
       roof: 1
       bayWidth: 7
-      structure: {fileID: 2100000, guid: a026d08a6ed5a4776a90160d9a0c93ce, type: 2}
-      seat: {fileID: 2100000, guid: 80653d2a09a5e4aecb440c3779b13817, type: 2}
+      structure: {fileID: 2100000, guid: 3a4a130e8b9f24ab29757b57a3f3e820, type: 2}
+      seat: {fileID: 2100000, guid: 7f5a7c5868bb84ab99fdf63dc017b484, type: 2}
       skin: {fileID: 2100000, guid: d995cac7120aa4b25962029aa8a93991, type: 2}
       membrane: {fileID: 2100000, guid: 12cb0b2422def41e9801d9bdab29c444, type: 2}
-      steel: {fileID: 2100000, guid: cbf7822a712b14b27a0409c0b465ed63, type: 2}
+      steel: {fileID: 2100000, guid: a64fee8e1e1c44a699d803a85f2b07b6, type: 2}
       fascia: {fileID: 2100000, guid: c00ba00c1ccec4fa88ab2b000eb9db64, type: 2}
+      walls: {fileID: 2100000, guid: 7857911ee7b414ecda4551dfc64ab19b, type: 2}
       crowdColours:
       - {fileID: 2100000, guid: eedd9f20ab74945b3a1aaa2cc885c8cf, type: 2}
       - {fileID: 2100000, guid: 9597a694ed83140dbbc907c4e475703c, type: 2}
       - {fileID: 2100000, guid: 9c45a9eea54c44f38bebab58971bb10e, type: 2}
       - {fileID: 2100000, guid: c3b57f738e7ab4070b0732645786766d, type: 2}
       - {fileID: 2100000, guid: bdfeaccc646474ae8a7c03e0039d28a1, type: 2}
-      crowdCards: {fileID: 2100000, guid: 6262005e8ab5e4cedbeba9a6bd9243a3, type: 2}
+      crowdCards: {fileID: 2100000, guid: 6f81ad8cc5edc49c1a45d9998367794e, type: 2}
       module: {fileID: 919132149155446097, guid: 041076d33f6c04333ad9666c3dd37cfa, type: 3}
       end: {fileID: 919132149155446097, guid: f973efe0c8af6409685b72b672e6f270, type: 3}
       moduleWidth: 12
@@ -184,8 +186,8 @@ MonoBehaviour:
       enabled: 1
       height: 3.2
       postSpacing: 4
-      mesh: {fileID: 2100000, guid: 3a687eff1b5da483cab8d141aafa3c78, type: 2}
-      posts: {fileID: 2100000, guid: cbf7822a712b14b27a0409c0b465ed63, type: 2}
+      mesh: {fileID: 2100000, guid: b7cae3919656249efab7ceca4da78b5f, type: 2}
+      posts: {fileID: 2100000, guid: a64fee8e1e1c44a699d803a85f2b07b6, type: 2}
     surroundings:
       water: 1
       waterLevel: -1.5

@@ -1,6 +1,6 @@
 // the combat race's dirt roads (Map_Combat_Gen_*), in the race tracks' family (RaceShared, RaceGround): calm earth in broad drifts,
 // two lanes of packed, paler wheel ruts wandering down the road, loose stones between and beside them, and a ragged edge in the very
-// earth the land is painted with, so road, shoulder and terrain meet without a line. No texture: nothing to tile.
+// earth the land is painted with, so road, shoulder and terrain meet without a line. An earth set of Art/Roads gives the ground its clods, grit and pebbles (RoadTexture.hlsl).
 // UV0 = (m across, m along), UV2 = (m in from the nearest edge, m across from the true middle), written by CombatGen.
 // Shoulder: the land's earth alone. Seam: the skin of dirt carried over asphalt, its vertex alpha broken up into crumbs.
 Shader "CarParty/Combat Dirt"
@@ -19,6 +19,18 @@ Shader "CarParty/Combat Dirt"
         [ToggleUI] _Shoulder ("Shoulder", Float) = 0
         [ToggleUI] _Seam ("Seam over asphalt", Float) = 0
         _DetailFar ("Fine detail gone by (m)", Float) = 32
+        [Header(Earth texture set (Art Roads))]
+        _AsphaltMix ("Texture set", Range(0, 1)) = 0
+        [NoScaleOffset] _AsphaltTex ("Albedo, smoothness in A", 2D) = "white" {}
+        [NoScaleOffset] [Normal] _AsphaltNrm ("Normal", 2D) = "bump" {}
+        _AsphaltTile ("Tile size (m)", Float) = 3
+        _AsphaltFar ("Five-times-larger read from (m)", Float) = 28
+        _AsphaltKeep ("Contrast given back far off", Range(0, 2)) = 0.8
+        _AsphaltMean ("Texture's mean albedo (linear)", Float) = 0.25
+        [NoScaleOffset] _WearMap ("Wear (R tone, G height, B gloss; linear)", 2D) = "grey" {}
+        _WearAmount ("Wear map strength", Range(0, 1)) = 0
+        _WearSize ("Wear map tile (m)", Float) = 24
+        _WearDepth ("Wear relief (m)", Range(0, 0.1)) = 0.03
         [HideInInspector] _SrcBlend ("", Float) = 1
         [HideInInspector] _DstBlend ("", Float) = 0
         [HideInInspector] _ZWrite ("", Float) = 1
@@ -30,12 +42,19 @@ Shader "CarParty/Combat Dirt"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        // Unity gives a terrain no sky reflection: ground that meets it goes without too, or the border shows as a straight line at a low angle
+        #define _ENVIRONMENTREFLECTIONS_OFF
+        #define _GlossyEnvironmentColor half4(0, 0, 0, 0)
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
             half4 _Earth, _EarthDark, _Packed, _DirtColor, _RockColor;
             float _Ruts, _Stones, _Relief, _EdgeReach, _Shoulder, _Seam, _DetailFar;
+            float _AsphaltMix, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean, _WearAmount, _WearSize, _WearDepth;
         CBUFFER_END
+        TEXTURE2D(_AsphaltTex); SAMPLER(sampler_AsphaltTex);
+        TEXTURE2D(_AsphaltNrm); SAMPLER(sampler_AsphaltNrm);
+        TEXTURE2D(_WearMap); SAMPLER(sampler_WearMap);
 
         #define _GrassLush half4(0, 0, 0, 1)
         #define _GrassDry half4(0, 0, 0, 1)
@@ -51,6 +70,7 @@ Shader "CarParty/Combat Dirt"
         #define CARPARTY_RACE_DEPTH_PASSES
         #include "Assets/_Game/Shaders/RaceShared.hlsl"
         #include "Assets/_Game/Shaders/RaceGround.hlsl"
+        #include "Assets/_Game/Shaders/RoadTexture.hlsl"
 
         float Packing(float middle, float along, float halfWidth, out float rut, out float lane)
         {
@@ -161,8 +181,9 @@ Shader "CarParty/Combat Dirt"
                 albedo *= (0.92 + 0.16 * clump) * (0.94 + 0.12 * grain);
 
                 float loose = (1.0 - packed) * (0.35 + 0.65 * smoothstep(halfWidth * 0.5, 0.0, edge)) * smoothstep(0.35, 0.6, MapFbm(w * 0.09 + 21.0));
-                float toneA, toneB;
-                float stones = max(Pebble(w, 0.36, 0.3 * loose, toneA), Pebble(w + 3.7, 0.17, 0.55 * loose, toneB) * 0.7) * small * _Stones * 2.0;
+                // the drawn pebbles and bumps, only where no texture set gives the ground its own
+                float toneA = 0.0, toneB = 0.0, stones = 0.0;
+                [branch] if (_AsphaltMix < 0.5) stones = max(Pebble(w, 0.36, 0.3 * loose, toneA), Pebble(w + 3.7, 0.17, 0.55 * loose, toneB) * 0.7) * small * _Stones * 2.0;
                 stones = saturate(stones);
                 albedo = lerp(albedo, _RockColor.rgb * (0.72 + 0.4 * toneA), stones * 0.7);
 
@@ -173,6 +194,21 @@ Shader "CarParty/Combat Dirt"
                 in01 = _Shoulder > 0.5 ? 0.0 : _Seam > 0.5 ? 1.0 : in01;
                 albedo = lerp(land, albedo, in01);
                 packed *= in01;
+                float2 lean = 0.0, wearLean = 0.0;
+                if (_AsphaltMix > 0.0)
+                {
+                    // clods, grit and pressed-in pebbles, smoother where wheels packed it; at the rim the land's own earth takes over
+                    float camDist = distance(_WorldSpaceCameraPos, p);
+                    float hold = _AsphaltMix * lerp(0.35, 1.0, in01);
+                    RoadStones set = RoadStonesAt(TEXTURE2D_ARGS(_AsphaltTex, sampler_AsphaltTex), TEXTURE2D_ARGS(_AsphaltNrm, sampler_AsphaltNrm),
+                        w, camDist, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean);
+                    albedo *= lerp(1.0, set.ratio, hold * (1.0 - 0.35 * packed));
+                    lean = set.lean * hold * (1.0 - 0.5 * packed);
+                    float2 metres = float2(middle, along), mx = ddx(metres), my = ddy(metres);
+                    float4 worn = RoadWearAt(TEXTURE2D_ARGS(_WearMap, sampler_WearMap), metres, mx, my, _WearSize, 1.0);
+                    albedo *= lerp(1.0, worn.r * 2.0, _WearAmount * in01);
+                    wearLean = RoadWearLean(TEXTURE2D_ARGS(_WearMap, sampler_WearMap), worn.g, metres, mx, my, _WearSize, 1.0, _WearDepth * _WearAmount * in01, camDist);
+                }
 
                 float smoothness = lerp(0.08, 0.2, packed);
                 float occlusion = 1.0 - 0.2 * wall * in01 - 0.12 * stones;
@@ -181,8 +217,21 @@ Shader "CarParty/Combat Dirt"
                 RaceTangents(n, tu, tv);
                 const float stride = 0.06;
                 #define DIRT_HEIGHT(q) (MapNoise((q) * 1.6 + 2.3) * 0.6 + MapNoise((q) * 6.3 + 8.0) * 0.4 * small)
-                float h0 = DIRT_HEIGHT(w), hu = DIRT_HEIGHT(w + tu.xz * stride), hv = DIRT_HEIGHT(w + tv.xz * stride);
-                n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.07 * _Relief * mid * (1.0 - 0.6 * packed));
+                [branch] if (_AsphaltMix < 0.5)
+                {
+                    float h0 = DIRT_HEIGHT(w), hu = DIRT_HEIGHT(w + tu.xz * stride), hv = DIRT_HEIGHT(w + tv.xz * stride);
+                    n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.07 * _Relief * mid * (1.0 - 0.6 * packed));
+                }
+                if (_AsphaltMix > 0.0)
+                {
+                    float2 mx = ddx(input.road.wy), my = ddy(input.road.wy);
+                    float3 pX = ddx(p), pY = ddy(p);
+                    float turn = mx.x * my.y - mx.y * my.x;
+                    float3 bent = n + float3(lean.x, 0.0, lean.y);
+                    if (abs(turn) > 1e-10)
+                        bent += normalize((pX * my.y - pY * mx.y) / turn + 1e-6) * wearLean.x + normalize((pY * mx.x - pX * my.x) / turn + 1e-6) * wearLean.y;
+                    n = normalize(bent);
+                }
 
                 float alpha = 1.0;
                 if (_Seam > 0.5)

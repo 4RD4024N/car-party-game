@@ -80,7 +80,7 @@ Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçül�
 - **Terrain'e serpilen bitki de üç kademelidir** (`TrackGen/Editor/TreeLook.cs`, tema kurulurken kendiliğinden): yakında model, sonra iki çapraz
   kartta çekilmiş görüntüsü, sonra hiç; mesafe boya göre. Terrain'in billboard ayarı yalnızca SpeedTree ağacında işler, bizimkilerde değil.
   Jungle'da bakış başına bitki üçgeni 5,5 milyon → 15 bin.
-  Kendi iki seviyesi olan ortak çam ve kayalara mesafeyi `ScatterLods` verir (ağaç 110 m / 750 m, kaya boyuna göre 10–50 m / 40–200 m);
+  Kendi iki seviyesi olan ortak çam ve kayalara mesafeyi `ScatterLods` verir (ağaç 55 m / 750 m, kaya boyuna göre 10–50 m / 40–200 m);
   eşik prefab'a elle yazılmaz, editör açılınca biome'lardaki en büyük boya göre yeniden hesaplanır.
 - **Lastik `CarParty/Race Tyre` ile çizilir** (`TyreStacks`): ayrıntı shader'da, mesh'te yalnızca dış hat. Lastik yığını yeniden modellenmez;
   boya mesh'in UV1'indedir. Uzun parçanın LOD'u ortasına göre ölçülür: duvar ve tribün `NearWithin` ile yakın ucuna göre ayarlanır.

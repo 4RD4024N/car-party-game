@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CarParty.Fx;
 using CarParty.Modes;
+using CarParty.TrackGen.EditorTools;
 using UnityEditor;
 using UnityEngine;
 
@@ -87,6 +88,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                 venue.enabled = true;
                 venue.bands = new VenueBandLook();
                 venue.stands = JsonUtility.FromJson<VenueStands>(JsonUtility.ToJson(Stands().venue.stands));
+                TrackKitBuilder.DressVenue(venue, StandStyle.Scaffold);
                 venue.fences.enabled = false;
                 venue.atmosphere.enabled = false;
                 venue.floodlights.spacing = 80f;

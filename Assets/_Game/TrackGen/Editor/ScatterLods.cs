@@ -22,7 +22,7 @@ namespace CarParty.TrackGen.EditorTools
             EditorApplication.delayCall += Run;
         }
 
-        static void Run()
+        internal static void Run()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
@@ -61,7 +61,7 @@ namespace CarParty.TrackGen.EditorTools
 
         // the model as far as its shadow matters, its light copy (shadowless) out to where it is a speck, then nothing;
         // for the tallest the biomes plant: smaller ones (a pebble from the same rock) switch and go sooner, as they should
-        const float TreeNear = 110f, TreeGone = 750f, RockShadowTall = 1f;
+        const float TreeNear = 55f, TreeGone = 750f, RockShadowTall = 1f;
 
         // terrain trees are no scene objects: Fx.LodFade's sweep never meets them, so the prefab itself asks to dither
         static void Fade(LODGroup group)

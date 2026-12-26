@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1965123651183025299}
-  m_Mesh: {fileID: 4300000, guid: 8f7f5b6461b20417a9ae8c6cfb49065a, type: 2}
+  m_Mesh: {fileID: 2889064182455524029, guid: 4b66d112cb3bb4205a26dbdd794ecc11, type: 3}
 --- !u!23 &1066858455414981832
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -66,10 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2e9edf8bc37814c0a829f131a12ca499, type: 2}
-  - {fileID: 2100000, guid: 93ec99abf3d4841b8b7da18356fa76bf, type: 2}
-  - {fileID: 2100000, guid: 235a8e59c667246849f9b265e429e517, type: 2}
-  - {fileID: 2100000, guid: e400067aebd134ce9afe14e6b052506d, type: 2}
+  - {fileID: 2100000, guid: 2cbba0edafbd54031a6859f1b285c281, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -133,7 +130,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5564776765278376058}
-  m_Mesh: {fileID: 4300000, guid: d0372674f9cf04692a0c1cbba05c5011, type: 2}
+  m_Mesh: {fileID: -4692974500367576214, guid: 4b66d112cb3bb4205a26dbdd794ecc11, type: 3}
 --- !u!23 &5493392180935594450
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -159,10 +156,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2e9edf8bc37814c0a829f131a12ca499, type: 2}
-  - {fileID: 2100000, guid: 93ec99abf3d4841b8b7da18356fa76bf, type: 2}
-  - {fileID: 2100000, guid: 235a8e59c667246849f9b265e429e517, type: 2}
-  - {fileID: 2100000, guid: e400067aebd134ce9afe14e6b052506d, type: 2}
+  - {fileID: 2100000, guid: 2cbba0edafbd54031a6859f1b285c281, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -228,8 +222,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8416285110018347078}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0.111686885, y: 0.6524137, z: 0.013566852}
-  m_Size: 1.9449793
+  m_LocalReferencePoint: {x: -0.010482013, y: 0.6141575, z: 0.057066202}
+  m_Size: 1.7820537
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0

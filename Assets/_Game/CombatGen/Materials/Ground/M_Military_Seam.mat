@@ -26,9 +26,26 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _AsphaltNrm:
+        m_Texture: {fileID: 2800000, guid: 61d0cc6493df9481f84301dbc9362b44, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _AsphaltTex:
+        m_Texture: {fileID: 2800000, guid: e28b9d10d033e4790b1b3f32c62cb958, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WearMap:
+        m_Texture: {fileID: 2800000, guid: 5573ae7dc771640afa7bb2b36c5ee34f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AsphaltFar: 28
+    - _AsphaltKeep: 0.8
+    - _AsphaltMean: 0.2977
+    - _AsphaltMix: 1
+    - _AsphaltTile: 3
     - _DetailFar: 32
     - _DstBlend: 10
     - _EdgeReach: 1.6
@@ -38,6 +55,9 @@ Material:
     - _Shoulder: 0
     - _SrcBlend: 5
     - _Stones: 0.6
+    - _WearAmount: 0.7
+    - _WearDepth: 0.03
+    - _WearSize: 24
     - _ZWrite: 0
     m_Colors:
     - _DirtColor: {r: 0.72156864, g: 0.5764706, b: 0.37254903, a: 1}

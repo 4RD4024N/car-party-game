@@ -71,6 +71,42 @@ namespace CarParty.TrackGen.Tests
         }
 
         [Test]
+        public void Runoff_KeepsItsKindToItsTip_AndEndsWithoutANeedle()
+        {
+            foreach (var (radius, kind) in new[] { (160f, BandType.Runoff), (25f, BandType.Gravel) })
+            {
+                var b = Build(Corner(radius, -90f), false);
+                int with = 0;
+                for (int i = 0; i < b.sections.Length; i++)
+                    foreach (var side in new[] { b.sections[i].left, b.sections[i].right })
+                    {
+                        if (side.outer <= 0f) continue;
+                        with++;
+                        Assert.That(side.outerType, Is.EqualTo(kind), $"radius {radius} sample {i}, {side.outer:0.0} m wide");
+                        Assert.That(side.outer, Is.GreaterThan(1f), $"radius {radius} sample {i}: a sliver");
+                    }
+                Assert.That(with, Is.GreaterThan(5));
+            }
+        }
+
+        [Test]
+        public void Mesh_KnowsHowFarTheSeamIs([Values] bool landAsVerge)
+        {
+            var b = Build(Corner(25f, -90f), false);
+            var heights = new RoadMeshBuilder.BandHeights { kerb = 0.03f, gravel = 0.06f, skipGrass = landAsVerge };
+            var mesh = RoadMeshBuilder.BuildSingle(b.samples, b.sections, heights, false, b.line.length, 4);
+            var seams = new List<Vector3>();
+            mesh.GetUVs(2, seams);
+            Assert.That(seams.Count, Is.EqualTo(mesh.vertexCount));
+            int columns = mesh.vertexCount / b.samples.Length, row = b.analysis.corners[0].apex;
+            var side = b.sections[row].right;
+            var ofRow = seams.GetRange(row * columns, columns);
+            Assert.That(ofRow.Exists(s => Mathf.Abs(s.x) < 1e-3f && Mathf.Abs(s.y - side.outer) < 1e-3f && s.z == 1f), "0 on the seam, gravel beyond it");
+            Assert.That(ofRow.Exists(s => Mathf.Abs(s.y) < 1e-3f && Mathf.Abs(s.x - side.outer) < 1e-3f), "0 at the trap's far edge");
+            Object.DestroyImmediate(mesh);
+        }
+
+        [Test]
         public void InsideOfATightBend_StaysWithinItsRadius()
         {
             var settings = new TrackBandSettings();

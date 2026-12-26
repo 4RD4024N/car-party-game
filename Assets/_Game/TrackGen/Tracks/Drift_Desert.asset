@@ -957,7 +957,7 @@ MonoBehaviour:
     bridgeAbove: 2.5
     pierSpacing: 14
   biome: {fileID: 11400000, guid: f73dcd646b9dc438785f60a5ba5d8ca5, type: 2}
-  circuit: {fileID: 11400000, guid: 48c13df0920a3441096b7c5839cababb, type: 2}
+  circuit: {fileID: 11400000, guid: 43bc79d409ea24afb90e91f9b403c305, type: 2}
   trackside:
     enabled: 1
     grandstandBelowSpeed: 60

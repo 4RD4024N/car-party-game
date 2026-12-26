@@ -1,6 +1,7 @@
-// the countryside race tracks' walls. Concrete: world-projected mottled cast concrete, rain streaks, moss and grime on the tops.
-// Metal on: galvanised armco with zinc spangle near, oxidised patches, rust from the post bolts, bright scrapes where cars hit.
-// UV0 on barriers is metres along (x) and up the face (y)
+// the tracks' walls and rails. Concrete: smooth cast panels in broad tones, a painted cap, joints and drain slots.
+// Metal on: galvanised rail, lapped and bolted at every post, a few bright scrapes where cars hit, rust only at some bolts.
+// The kit's meshes (BarrierMeshBuilder) say so with UV1.x = 1 and give UV0 = (metres along, metres up from the ground), UV1.y =
+// how open the spot lies; any other model takes the plain material, world-projected
 Shader "CarParty/Race Barrier"
 {
     Properties
@@ -16,6 +17,10 @@ Shader "CarParty/Race Barrier"
         _RustColor ("Rust colour", Color) = (0.36, 0.17, 0.07, 1)
         _PostSpacing ("Post spacing (m)", Float) = 4
         _Scrapes ("Scrapes", Range(0, 1)) = 0.5
+        _CapColor ("Painted cap (A: how much)", Color) = (0.93, 0.92, 0.88, 0)
+        _CapFrom ("Cap from (m up)", Float) = 0.82
+        _CapBlock ("Cap's second colour every (m), 0 none", Float) = 0
+        _CapSecond ("Cap's second colour", Color) = (0.8, 0.09, 0.07, 1)
         _DetailFar ("Fine detail gone by (m)", Float) = 26
     }
 
@@ -28,8 +33,8 @@ Shader "CarParty/Race Barrier"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _Color, _Dark, _MossColor, _RustColor;
-            float _Metal, _Smoothness, _Streaks, _Moss, _Rust, _PostSpacing, _Scrapes, _DetailFar;
+            half4 _Color, _Dark, _MossColor, _RustColor, _CapColor, _CapSecond;
+            float _Metal, _Smoothness, _Streaks, _Moss, _Rust, _PostSpacing, _Scrapes, _CapFrom, _CapBlock, _DetailFar;
         CBUFFER_END
 
         #define CARPARTY_RACE_DEPTH_PASSES
@@ -68,71 +73,74 @@ Shader "CarParty/Race Barrier"
                 float small = RaceKeep(fp, 0.25) * near;
                 float mid = RaceKeep(fp, 1.0);
 
-                // world-projected so any model takes the same weathering
-                float3 tu, tv;
-                RaceTangents(n, tu, tv);
-                float upright = 1.0 - abs(n.y);
                 float3 level = normalize(float3(-n.z, 0.0, n.x) + float3(1e-4, 0.0, 0.0));
+                float upright = saturate(1.4 - abs(n.y) * 1.6);
                 float run = dot(p, level);
-                float2 face = upright > 0.3 ? float2(run, p.y) : p.xz;
+                float2 face = abs(n.y) < 0.7 ? float2(run, p.y) : p.xz;
+                float kit = step(0.5, input.uv.z);
+                float open = lerp(1.0, input.uv.w, kit);
+                float along = input.uv.x, up = input.uv.y;
+                // metres from the nearest post or panel joint
+                float bay = max(_PostSpacing, 0.5);
+                float dx = (frac(along / bay + 0.5) - 0.5) * bay, number = floor(along / bay + 0.5);
 
-                float tone = MapFbm(face * 0.6 + 1.7);
-                float pores = lerp(0.5, MapNoise(face * 14.0), fine);
-                float streak = MapNoise(float2(run * 4.0, p.y * 0.35)) * MapNoise(float2(run * 1.3 + 3.0, p.y * 0.8));
-                streak = lerp(0.18, smoothstep(0.2, 0.5, streak), small) * upright * _Streaks;
+                float tone = MapNoise(face * 0.35 + 1.7);
+                float grain = lerp(0.5, MapNoise(face * 11.0), fine);
+                // rain runs: few, soft and as long as the face
+                float streak = smoothstep(0.62, 0.9, MapNoise(float2(run * 1.7, p.y * 0.25 + 3.0))) * upright * _Streaks * mid;
 
                 float3 albedo;
-                float metallic, smoothness;
+                float metallic, smoothness, occlusion = open;
                 if (_Metal > 0.5)
                 {
-                    float along = input.uv.x;
-                    // spangle: zinc crystals catch the light one by one near, an even sheen far
-                    float spangle = lerp(0.5, MapHash21(floor(face * 30.0)), fine);
-                    float oxide = smoothstep(0.45, 0.7, tone + (MapNoise(face * 3.0) - 0.5) * 0.3);
-                    albedo = lerp(_Color.rgb, _Dark.rgb * 1.5, oxide * 0.5) * (0.95 + 0.1 * spangle);
-                    metallic = lerp(0.9, 0.45, oxide);
-                    smoothness = lerp(_Smoothness + (spangle - 0.5) * 0.25, 0.25, oxide);
+                    float oxide = smoothstep(0.45, 0.8, tone);
+                    albedo = lerp(_Color.rgb, _Dark.rgb * 1.25, oxide * 0.3) * (0.97 + 0.06 * grain) * (1.0 - 0.18 * streak);
+                    metallic = 0.55;
+                    smoothness = lerp(_Smoothness, 0.32, oxide * 0.6);
 
-                    // rust weeping from each post's bolts
-                    float post = along / max(_PostSpacing, 0.5);
-                    float dx = (frac(post + 0.5) - 0.5) * max(_PostSpacing, 0.5);
-                    float wet = MapNoise(float2(dx * 5.0, p.y * 1.5 + floor(post + 0.5) * 3.1));
-                    float rust = exp(-dx * dx * 30.0) * smoothstep(0.35, 0.7, wet) * lerp(0.5, 1.0, small);
-                    rust = saturate(rust + smoothstep(0.75, 0.85, MapNoise(face * 4.0 + 7.0)) * 0.6 * small) * _Rust;
-                    albedo = lerp(albedo, _RustColor.rgb * (0.8 + 0.4 * pores), rust);
-                    metallic = lerp(metallic, 0.1, rust);
-                    smoothness = lerp(smoothness, 0.15, rust);
+                    // lengths of rail lap over each other at the post, eight bolts through both
+                    float lap = RaceBox(dx, 0.155, 0.167, fp) * small * kit;
+                    float2 bolt = float2(abs(abs(dx) - 0.09), abs(frac(up / 0.17 + 0.21) - 0.5) * 0.17);
+                    float head = saturate((0.014 - length(bolt)) / max(fp, 0.002) + 0.5) * fine * kit;
+                    float ring = saturate((0.024 - length(bolt)) / max(fp, 0.002) + 0.5) * fine * kit - head;
+                    albedo *= 1.0 - 0.55 * max(lap, saturate(ring));
+                    float rust = exp(-dx * dx * 60.0) * step(0.62, MapHash21(float2(number, 3.0))) * smoothstep(0.4, 0.7, MapNoise(float2(dx * 9.0, up * 2.5 + number))) * _Rust * small * kit;
+                    albedo = lerp(albedo, _RustColor.rgb, rust);
+                    metallic *= 1.0 - rust;
 
-                    // scrapes where cars ran into the rail: bare steel and black rubber
-                    float scrapeZone = smoothstep(0.6, 0.8, MapNoise(float2(along * 0.08, 2.0))) * _Scrapes;
-                    float scratch = MapNoise(float2(along * 0.6, p.y * 60.0));
-                    scratch = lerp(0.3, smoothstep(0.55, 0.75, scratch), small) * scrapeZone;
-                    float rubber = smoothstep(0.65, 0.8, MapNoise(float2(along * 0.9, p.y * 8.0 + 1.0))) * scrapeZone * small;
-                    albedo = lerp(albedo, float3(0.75, 0.76, 0.78), scratch * 0.6);
-                    smoothness = lerp(smoothness, 0.7, scratch * 0.6);
-                    albedo *= 1.0 - 0.7 * rubber;
-                    metallic = lerp(metallic, 0.0, rubber);
-                    albedo *= 1.0 - 0.25 * streak;
+                    // a car went along it here: bright steel in long lines, some rubber
+                    float zone = smoothstep(0.66, 0.8, MapNoise(float2(along * 0.06 + number * 0.0, 2.0))) * _Scrapes * kit;
+                    float rubbed = smoothstep(0.6, 0.75, MapNoise(float2(along * 0.45, up * 34.0))) * small * open;
+                    albedo = lerp(albedo, float3(0.8, 0.81, 0.82), rubbed * zone * 0.55);
+                    albedo *= 1.0 - 0.55 * smoothstep(0.66, 0.8, MapNoise(float2(along * 0.7, up * 6.0 + 1.0))) * zone * small;
                 }
                 else
                 {
-                    albedo = lerp(_Dark.rgb, _Color.rgb, saturate(tone * 1.2 - 0.05)) * (0.92 + 0.16 * pores);
-                    albedo *= 1.0 - 0.35 * streak;
+                    albedo = lerp(_Color.rgb, _Dark.rgb, smoothstep(0.35, 0.95, tone) * 0.4) * (0.96 + 0.08 * grain);
+                    // every panel was cast on another day
+                    albedo *= lerp(1.0, 0.94 + 0.12 * MapHash21(float2(floor(along / bay), 7.0)), kit);
+                    albedo *= 1.0 - 0.2 * streak;
                     metallic = 0.0;
-                    smoothness = _Smoothness * (0.8 + 0.4 * pores);
-                    // moss and grime on what faces up
-                    float moss = smoothstep(0.55, 0.9, n.y) * smoothstep(0.4, 0.65, MapFbm(p.xz * 0.5 + 4.0) + (pores - 0.5) * 0.3) * _Moss;
-                    albedo = lerp(albedo, _MossColor.rgb * (0.8 + 0.4 * pores), moss);
-                    smoothness *= 1.0 - 0.5 * moss;
+                    smoothness = _Smoothness;
+                    float worn = MapNoise(float2(along * 1.3, up * 5.0));
+                    float cap = smoothstep(_CapFrom - fp, _CapFrom + fp, up) * _CapColor.a * kit;
+                    cap *= 1.0 - smoothstep(0.7, 0.78, worn) * small * 0.8;
+                    float3 paint = _CapColor.rgb;
+                    if (_CapBlock > 0.05) paint = lerp(paint, _CapSecond.rgb, RaceStripe(along / (_CapBlock * 2.0), fwidth(along) / (_CapBlock * 2.0)));
+                    albedo = lerp(albedo, paint * (0.95 + 0.1 * grain), cap);
+                    // joints between the panels, the slots water drains through, soil at the foot
+                    float joint = RaceBox(abs(dx), -1.0, 0.012, fp) * RaceKeep(fp, 0.09) * kit;
+                    float half_ = abs(abs(dx) - bay * 0.25);
+                    float slot = saturate((0.045 - length(float2(max(half_ - 0.2, 0.0), up - 0.045))) / max(fp, 0.004) + 0.5) * small * kit;
+                    float dark = max(joint * 0.75, slot * 0.85);
+                    albedo *= 1.0 - dark;
+                    occlusion *= 1.0 - 0.5 * dark;
+                    albedo *= 1.0 - 0.22 * exp(-max(up, 0.0) * 7.0) * kit;
+                    float moss = smoothstep(0.55, 0.9, n.y) * smoothstep(0.5, 0.75, MapNoise(p.xz * 0.6 + 4.0) + (grain - 0.5) * 0.3) * _Moss * (1.0 - cap);
+                    albedo = lerp(albedo, _MossColor.rgb, moss * 0.6);
                 }
 
-                const float stride = 0.02;
-                float h0 = MapNoise(face * 14.0);
-                float hu = MapNoise((face + float2(stride, 0.0)) * 14.0);
-                float hv = MapNoise((face + float2(0.0, stride)) * 14.0);
-                n = RaceBend(n, tu, tv, h0, hu, hv, stride, 0.015 * fine * (1.0 - _Metal * 0.7));
-
-                half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, (half)metallic, (half)saturate(smoothness), (half)(1.0 - 0.15 * streak));
+                half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, (half)metallic, (half)saturate(smoothness), (half)occlusion);
                 return half4(colour, 1);
             }
             ENDHLSL

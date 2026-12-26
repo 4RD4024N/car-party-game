@@ -144,7 +144,7 @@ namespace CarParty.Cities.EditorTools
             CityKit.Building Building(string name, float x, float y, float z, float weight, params BlockKind[] rows) =>
                 new() { model = Model(name), size = new Vector3(x, y, z), weight = weight, rows = rows };
             const BlockKind home = BlockKind.Housing, shop = BlockKind.Market, centre = BlockKind.Centre, far = BlockKind.Outside, villa = BlockKind.Villas;
-            k.palette = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Arenas/Palette_Track.mat");
+            k.palette = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/CityGen/Cities/City_Palette.mat");
             k.water = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Arenas/ParkFerry_Water.mat");
             k.buildings = new List<CityKit.Building>
             {
@@ -212,15 +212,15 @@ namespace CarParty.Cities.EditorTools
             Loose(PropKind.Simit, 3f, 50f, 1, pieces: 4);
             k.trees = new[] { "Pine0", "Pine1", "Pine2" }.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>(Pines + n + ".prefab")).Where(t => t).ToArray();
             k.treeModelHeights = k.trees.Select(t => t.GetComponentsInChildren<Renderer>(true).Max(r => r.bounds.max.y)).ToArray();
-            // the street trees, bushes and hedges are the stylized ones made in code (CityFlora), kept for any map in Art/Flora
+            // the street trees, bushes and hedges are the plants every generated map shares (CityFlora, Art/Flora)
             var (hedges, grass) = CityFlora.Make();
             k.hedges = hedges;
             k.hedgeLengths = CityFlora.HedgeLengths.ToArray();
             k.floraMaterials = CityFlora.Materials();
             k.grassClump = grass;
             k.grassMaterials = CityFlora.GrassMaterials();
-            // a clump every eight square metres or so: dotted, not a lawn of geometry
-            k.grassDensity = 0.12f;
+            // a clump every five square metres or so: dotted, not a lawn of geometry
+            k.grassDensity = 0.22f;
             k.streetTrees = CityFlora.StreetTrees.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>($"{CityFlora.Folder}/{n}.prefab")).Where(t => t).ToArray();
             k.streetTreeModelHeights = k.streetTrees.Select(t => t.GetComponentsInChildren<MeshFilter>(true).Max(f => f.sharedMesh.bounds.max.y)).ToArray();
             k.bushes = CityFlora.Bushes.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>($"{CityFlora.Folder}/{n}.prefab")).Where(t => t).ToArray();

@@ -63,6 +63,7 @@ MonoBehaviour:
       signFont: {fileID: 12800000, guid: 89dbdd6d59477ef46a1326b7da2feccb, type: 3}
       signMaterial: {fileID: 2100000, guid: 944c7273b71c842bf996189d5e115d64, type: 2}
     stands:
+      style: 1
       curved: 1
       maxCount: 4
       rows: 7
@@ -76,20 +77,21 @@ MonoBehaviour:
       aisleSpacing: 16
       crowd: 0.5
       roof: 1
-      bayWidth: 7
-      structure: {fileID: 2100000, guid: a026d08a6ed5a4776a90160d9a0c93ce, type: 2}
-      seat: {fileID: 2100000, guid: 80653d2a09a5e4aecb440c3779b13817, type: 2}
+      bayWidth: 6
+      structure: {fileID: 2100000, guid: feae03f07b10a4927a48c508587d67e7, type: 2}
+      seat: {fileID: 2100000, guid: cdda42c9b53a54eafadfa8ca9d399215, type: 2}
       skin: {fileID: 2100000, guid: d995cac7120aa4b25962029aa8a93991, type: 2}
-      membrane: {fileID: 2100000, guid: 12cb0b2422def41e9801d9bdab29c444, type: 2}
-      steel: {fileID: 2100000, guid: cbf7822a712b14b27a0409c0b465ed63, type: 2}
-      fascia: {fileID: 2100000, guid: c00ba00c1ccec4fa88ab2b000eb9db64, type: 2}
+      membrane: {fileID: 2100000, guid: bed6dbbd128584dd2944dc2523a4dd58, type: 2}
+      steel: {fileID: 2100000, guid: b822fc8c041534810a7729e6f78fd7d3, type: 2}
+      fascia: {fileID: 2100000, guid: a9a1fd991bb0243609fafb8e7660f561, type: 2}
+      walls: {fileID: 2100000, guid: 6af8bf2b6e6c84f21ab77d6529d9807a, type: 2}
       crowdColours:
       - {fileID: 2100000, guid: eedd9f20ab74945b3a1aaa2cc885c8cf, type: 2}
       - {fileID: 2100000, guid: 9597a694ed83140dbbc907c4e475703c, type: 2}
       - {fileID: 2100000, guid: 9c45a9eea54c44f38bebab58971bb10e, type: 2}
       - {fileID: 2100000, guid: c3b57f738e7ab4070b0732645786766d, type: 2}
       - {fileID: 2100000, guid: bdfeaccc646474ae8a7c03e0039d28a1, type: 2}
-      crowdCards: {fileID: 2100000, guid: 6262005e8ab5e4cedbeba9a6bd9243a3, type: 2}
+      crowdCards: {fileID: 2100000, guid: 6f81ad8cc5edc49c1a45d9998367794e, type: 2}
       module: {fileID: 919132149155446097, guid: 041076d33f6c04333ad9666c3dd37cfa, type: 3}
       end: {fileID: 919132149155446097, guid: f973efe0c8af6409685b72b672e6f270, type: 3}
       moduleWidth: 12
@@ -123,8 +125,8 @@ MonoBehaviour:
       enabled: 1
       height: 3.2
       postSpacing: 4
-      mesh: {fileID: 2100000, guid: 3a687eff1b5da483cab8d141aafa3c78, type: 2}
-      posts: {fileID: 2100000, guid: cbf7822a712b14b27a0409c0b465ed63, type: 2}
+      mesh: {fileID: 2100000, guid: b7cae3919656249efab7ceca4da78b5f, type: 2}
+      posts: {fileID: 2100000, guid: a64fee8e1e1c44a699d803a85f2b07b6, type: 2}
     surroundings:
       water: 0
       waterLevel: -1.5
@@ -150,3 +152,4 @@ MonoBehaviour:
       ambientEquator: {r: 0.75, g: 0.5, b: 0.42, a: 1}
       ambientGround: {r: 0.24, g: 0.2, b: 0.22, a: 1}
       ambientIntensity: 1
+      glow: 0

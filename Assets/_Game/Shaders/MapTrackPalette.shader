@@ -13,10 +13,28 @@ Shader "CarParty/Map Track Palette"
         _Drift ("Asphalt drifts", Range(0, 1)) = 0.35
         _Patches ("Model's own asphalt tones kept", Range(0, 1)) = 0.4
         _Grain ("Asphalt grain", Range(0, 1)) = 0.3
+        [Header(Asphalt texture set from Art Roads)]
+        _AsphaltMix ("Texture set on asphalt", Range(0, 1)) = 0
+        [NoScaleOffset] _AsphaltTex ("Albedo, smoothness in A", 2D) = "white" {}
+        [NoScaleOffset] [Normal] _AsphaltNrm ("Normal", 2D) = "bump" {}
+        _AsphaltTile ("Tile size (m)", Float) = 3
+        _AsphaltFar ("Five-times-larger read from (m)", Float) = 28
+        _AsphaltKeep ("Contrast given back far off", Range(0, 2)) = 0.8
+        _AsphaltMean ("Texture's mean albedo (linear)", Float) = 0.18
+        _AsphaltSmooth ("Texture's mean smoothness", Float) = 0.25
+        [NoScaleOffset] _WearMap ("Wear (R tone, G height, B gloss, A crack; linear)", 2D) = "grey" {}
+        _WearAmount ("Wear map strength", Range(0, 1)) = 0
+        _WearSize ("Wear map tile (m)", Float) = 24
+        _WearDepth ("Crack depth (m)", Range(0, 0.05)) = 0.012
         _GrassLush ("Grass lush", Color) = (0.35, 0.6, 0.15, 1)
         _GrassDry ("Grass dry", Color) = (0.66, 0.64, 0.36, 1)
         _GrassDark ("Grass dark patches", Color) = (0.2, 0.4, 0.1, 1)
         [Enum(Painted, 0, By the palette cell, 1, Everywhere level, 2)] _Grass ("Grass", Float) = 1
+        [Header(Texture sets (Art Ground))] // a set: tile m, mean albedo, mean smoothness, 1 = laid straight
+        _GroundMix ("Texture sets over the drawn ground", Range(0, 1.5)) = 0
+        [NoScaleOffset] _GrassTex ("Grass: albedo, smoothness in A", 2D) = "white" {}
+        [NoScaleOffset] [Normal] _GrassNrm ("Grass: normal", 2D) = "bump" {}
+        _GrassSet ("Grass set", Vector) = (3, 0.169, 0.19, 0)
         _DryAmount ("Dry drifts", Range(0, 1)) = 0.2
         _FlowerColor ("Flowers", Color) = (1, 0.86, 0.25, 1)
         _Flowers ("Flower fields", Range(0, 1)) = 0
@@ -53,10 +71,16 @@ Shader "CarParty/Map Track Palette"
             float4 _BaseMap_ST;
             half4 _BaseColor, _Asphalt, _AsphaltAged, _GrassLush, _GrassDry, _GrassDark, _FlowerColor, _DirtColor, _RockColor, _RockDark;
             float _Drift, _Patches, _Grain, _Grass, _DryAmount, _Flowers, _Mottle, _Smoothness, _DetailFar, _CellDetail;
+            float _AsphaltMix, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean, _AsphaltSmooth, _WearAmount, _WearSize, _WearDepth;
+            float4 _GrassSet;
+            float _GroundMix;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_SurfaceIds);
+        TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
+        TEXTURE2D(_GrassNrm);
+        #define CARPARTY_GROUND_TEXTURES
         TEXTURE2D(_ConcreteMap); SAMPLER(sampler_ConcreteMap);
         TEXTURE2D(_BrickMap);
         TEXTURE2D(_WoodMap);
@@ -64,6 +88,9 @@ Shader "CarParty/Map Track Palette"
         TEXTURE2D(_CorrugatedMap);
         TEXTURE2D(_StoneMap);
         TEXTURE2D(_ConcreteNormal); TEXTURE2D(_BrickNormal); TEXTURE2D(_WoodNormal); TEXTURE2D(_MetalNormal); TEXTURE2D(_CorrugatedNormal); TEXTURE2D(_StoneNormal);
+        TEXTURE2D(_AsphaltTex); SAMPLER(sampler_AsphaltTex);
+        TEXTURE2D(_AsphaltNrm);
+        TEXTURE2D(_WearMap);
         float _MapPaintDetailOff;
 
         // the race terrain's rock beds and snow are not drawn here
@@ -75,6 +102,7 @@ Shader "CarParty/Map Track Palette"
         #include "RaceShared.hlsl"
         #include "RaceGround.hlsl"
         #include "MapDetail.hlsl"
+        #include "RoadTexture.hlsl"
         ENDHLSL
 
         Pass
@@ -186,7 +214,22 @@ Shader "CarParty/Map Track Palette"
                 smoothness = lerp(smoothness, 0.85, step(3.5, id.b) * step(id.b, 4.5));
                 smoothness = lerp(smoothness, 0.12, step(4.5, id.b) * step(id.b, 5.5));
 
-                if (asphalt > 0.5)
+                if (asphalt > 0.5 && _AsphaltMix > 0.0)
+                {
+                    float tone = clamp(pow(max(lum, 1e-4) / 0.027, _Patches), 0.82, 1.2);
+                    float camDist = distance(_WorldSpaceCameraPos, p);
+                    RoadStones set = RoadStonesAt(TEXTURE2D_ARGS(_AsphaltTex, sampler_AsphaltTex), TEXTURE2D_ARGS(_AsphaltNrm, sampler_AsphaltTex),
+                        w, camDist, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean);
+                    float2 wx = pdx.xz, wy = pdy.xz;
+                    float4 worn = RoadWearAt(TEXTURE2D_ARGS(_WearMap, sampler_AsphaltTex), w, wx, wy, _WearSize, 1.0);
+                    float2 lean = set.lean * _AsphaltMix + RoadWearLean(TEXTURE2D_ARGS(_WearMap, sampler_AsphaltTex), worn.g, w, wx, wy, _WearSize, 1.0, _WearDepth * _WearAmount, camDist);
+                    // newer and older streets in broad drifts
+                    float age = saturate(MapFbm(w * 0.02 + 3.1) * 1.4 - 0.35) * max(_Drift, 0.5);
+                    albedo = lerp(_Asphalt.rgb, _AsphaltAged.rgb, age) * lerp(1.0, set.ratio, _AsphaltMix) * lerp(1.0, worn.r * 2.0, _WearAmount) * tone;
+                    smoothness = 0.24 * lerp(1.0, set.gloss / max(_AsphaltSmooth, 1e-3), 0.8) + (worn.b - 0.5) * 0.6 * _WearAmount;
+                    n = normalize(n + float3(lean.x, 0.0, lean.y));
+                }
+                else if (asphalt > 0.5)
                 {
                     // the model's own patches stay, pulled round the tracks' slate
                     float tone = clamp(pow(max(lum, 1e-4) / 0.027, _Patches), 0.82, 1.2);
@@ -199,8 +242,15 @@ Shader "CarParty/Map Track Palette"
                 {
                     float hg;
                     float tone = _Grass > 1.5 ? 1.0 : clamp(lum / 0.1, 0.72, 1.12);
-                    albedo = RaceGrassColour(w, fine, mid, hg) * tone;
                     smoothness = 0.1;
+                    [branch] if (_GroundMix > 0.0)
+                    {
+                        GroundLayer g = GroundGrass(w, pdx.xz, pdy.xz, distance(_WorldSpaceCameraPos, p), fine, mid);
+                        albedo = g.colour * tone;
+                        smoothness *= g.gloss;
+                        n = normalize(n + g.lean);
+                    }
+                    else albedo = RaceGrassColour(w, fine, mid, hg) * tone;
                 }
                 else if (_CellDetail > 0.01 && _MapPaintDetailOff < 0.5)
                 {

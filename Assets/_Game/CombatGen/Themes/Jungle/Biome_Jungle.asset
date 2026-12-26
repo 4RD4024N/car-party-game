@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Biome_Jungle
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
   scatter:
-  - name: SpleefGreenhousePalm
-    prefab: {fileID: 4554575568137215253, guid: 758e5756ed3b641c3a21cddcbc09acf2, type: 3}
-    scale: {x: 0.6164383, y: 1.0273973}
+  - name: JunglePalm
+    prefab: {fileID: 7447968176416537663, guid: 178b95b25683b4099b541bab775b5461, type: 3}
+    scale: {x: 1.0030077, y: 1.6298873}
     spacing: 8
     density: 0.8
     minBeyondBarrier: 7
@@ -28,9 +28,9 @@ MonoBehaviour:
     bury: 0
     slopeAffinity: 0
     heightVariation: 1
-  - name: CtfForestTree
-    prefab: {fileID: 9103296997757321576, guid: fd0ccc0cb1e924c0cbaaa44f1d367eef, type: 3}
-    scale: {x: 0.90909094, y: 1.3636364}
+  - name: JungleKapok
+    prefab: {fileID: 7257355766714444835, guid: e0cc9ce49c6dc4bf484976102bbc2c86, type: 3}
+    scale: {x: 0.7692743, y: 1.1888785}
     spacing: 10
     density: 0.6
     minBeyondBarrier: 8
@@ -43,9 +43,9 @@ MonoBehaviour:
     bury: 0
     slopeAffinity: 0
     heightVariation: 1
-  - name: StuntAquaPalm
-    prefab: {fileID: 9051537964497439443, guid: 806f44ceabb164e43b6040d213cb9b3c, type: 3}
-    scale: {x: 0.5625, y: 0.875}
+  - name: JunglePalmTall
+    prefab: {fileID: 8296364585032780198, guid: 4d63afcfc82e74d3baf11b2ef2df25fa, type: 3}
+    scale: {x: 0.97715265, y: 1.4213129}
     spacing: 12
     density: 0.5
     minBeyondBarrier: 8
@@ -58,11 +58,11 @@ MonoBehaviour:
     bury: 0
     slopeAffinity: 0
     heightVariation: 1
-  - name: SpleefGreenhouseFern
-    prefab: {fileID: 736546467170612156, guid: 212b4372aad7e4609b2886edfa034241, type: 3}
-    scale: {x: 0.65217394, y: 1.0869565}
+  - name: JungleFern
+    prefab: {fileID: 3484558545030090857, guid: 762e516fad6fd438b83bab74c49b7bdf, type: 3}
+    scale: {x: 0.5249304, y: 0.9332097}
     spacing: 3.5
-    density: 0.35
+    density: 0.24
     minBeyondBarrier: 4
     maxBeyondBarrier: 0
     maxSlope: 35
@@ -73,9 +73,9 @@ MonoBehaviour:
     bury: 0
     slopeAffinity: 0
     heightVariation: 1
-  - name: NumberPondReeds
-    prefab: {fileID: 1504068361351831355, guid: 4f5c7073c0f8a433e99a255c9388005a, type: 3}
-    scale: {x: 0.5, y: 0.8333333}
+  - name: JungleReeds
+    prefab: {fileID: 3861342425813504638, guid: cc8fe8877200942d280b3515094aeea4, type: 3}
+    scale: {x: 0.590636, y: 0.98439336}
     spacing: 6
     density: 0.3
     minBeyondBarrier: 4
@@ -88,9 +88,9 @@ MonoBehaviour:
     bury: 0
     slopeAffinity: 0
     heightVariation: 1
-  - name: HauntTallGrass
-    prefab: {fileID: 3904332666073763883, guid: dce12b49732274d5e88c3a2d75716085, type: 3}
-    scale: {x: 0.5555556, y: 0.88888896}
+  - name: JungleGrass
+    prefab: {fileID: 3490692287778850626, guid: 7e6cb9c3d95e54633a92a2fa33fa19bc, type: 3}
+    scale: {x: 0.64623314, y: 1.0770552}
     spacing: 5
     density: 0.4
     minBeyondBarrier: 4
@@ -184,6 +184,7 @@ MonoBehaviour:
       steel: {fileID: 0}
       fascia: {fileID: 0}
       crowdColours: []
+      crowdCards: {fileID: 0}
       module: {fileID: 0}
       end: {fileID: 0}
       moduleWidth: 12
@@ -228,3 +229,4 @@ MonoBehaviour:
       ambientEquator: {r: 0.75, g: 0.5, b: 0.42, a: 1}
       ambientGround: {r: 0.24, g: 0.2, b: 0.22, a: 1}
       ambientIntensity: 1
+      glow: 0

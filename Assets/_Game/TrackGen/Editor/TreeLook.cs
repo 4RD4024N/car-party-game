@@ -21,8 +21,8 @@ namespace CarParty.TrackGen.EditorTools
         // a plant or rock is seen further the taller it stands (a 5 m cactus marks the desert, a tuft is a speck by 90 m)
         static (float near, float far) Reach(Kind kind, float tall) => kind switch
         {
-            Kind.Tree => (70f, 900f),
-            Kind.Plant => (Mathf.Clamp(tall * 8f, 15f, 40f), Mathf.Clamp(tall * 50f, 90f, 300f)),
+            Kind.Tree => (50f, 900f),
+            Kind.Plant => (Mathf.Clamp(tall * 8f, 12f, 40f), Mathf.Clamp(tall * 50f, 90f, 300f)),
             _ => (45f, Mathf.Clamp(tall * 60f, 120f, 250f)),
         };
         const float TreeTall = 6f, ShadowTall = 3f;

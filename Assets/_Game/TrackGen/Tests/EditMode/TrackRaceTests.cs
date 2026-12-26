@@ -163,7 +163,7 @@ namespace CarParty.TrackGen.Tests
         }
 
         [Test]
-        public void GrandstandFans_AreTheSameCrowdNearAndFar()
+        public void GrandstandFans_AreACardEachInTheirSeats_AndEveryStyleHasALighterFarLevel()
         {
             var stand = new CurvedStand();
             for (int i = 0; i <= 20; i++)
@@ -171,16 +171,26 @@ namespace CarParty.TrackGen.Tests
                 stand.front.Add(new Vector3(i * 1.5f, 0f, 0f));
                 stand.outward.Add(Vector3.forward);
             }
-            var look = new VenueStands { rows = 6, roof = false };
-            var fans = CurvedStandBuilder.Fans(stand, look, 5, 7, "Fans");
-            var far = CurvedStandBuilder.Build(stand, look, 7, "Far", detail: false, cards: 5);
-            int seats = 0, cards = 0;
-            foreach (var v in far.uv2) if (v.y > 0f) cards++;
-            for (int s = 1; s < fans.subMeshCount; s++) seats += (int)fans.GetIndexCount(s);
-            // a body without its back is four faces, a card is four corners
-            Assert.That(cards / 4, Is.EqualTo(seats / (4 * 6)).And.GreaterThan(50));
-            Object.DestroyImmediate(fans);
-            Object.DestroyImmediate(far);
+            foreach (StandStyle style in System.Enum.GetValues(typeof(StandStyle)))
+            {
+                var look = new VenueStands { rows = 6, style = style };
+                var fans = CurvedStandBuilder.Fans(stand, look, 5, 7, "Fans");
+                Assert.That(fans.vertexCount / 4, Is.GreaterThan(50));
+                Assert.That(fans.bounds.min.y, Is.EqualTo(look.frontHeight + look.rowRise).Within(1e-3f), "feet on the first row");
+                foreach (var v in fans.uv2)
+                {
+                    Assert.That(v.x, Is.InRange(0f, 4f), "one of the shirts");
+                    Assert.That(v.y, Is.GreaterThan(0f).And.LessThan(2f), "sitting or standing, and a number");
+                }
+                var near = CurvedStandBuilder.Build(stand, look, "Near");
+                var far = CurvedStandBuilder.Build(stand, look, "Far", detail: false);
+                Assert.That(near.subMeshCount, Is.LessThanOrEqualTo(6));
+                Assert.That(far.triangles.Length, Is.LessThan(near.triangles.Length), style.ToString());
+                Assert.That(far.bounds.max.y, Is.EqualTo(near.bounds.max.y).Within(0.3f), "as tall near as far");
+                Object.DestroyImmediate(fans);
+                Object.DestroyImmediate(near);
+                Object.DestroyImmediate(far);
+            }
         }
 
         [Test]

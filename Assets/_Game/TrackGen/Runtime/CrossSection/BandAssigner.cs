@@ -9,6 +9,8 @@ namespace CarParty.TrackGen
     /// </summary>
     public static class BandAssigner
     {
+        const float MinOuter = 1.2f;
+
         public static CrossSection[] Assign(TrackLine line, TrackAnalysis analysis, TrackBandSettings settings)
         {
             int n = line.Count;
@@ -55,11 +57,14 @@ namespace CarParty.TrackGen
                 }
             }
 
+            var stamped = new[] { System.Array.ConvertAll(outer[0], w => w > 0f), System.Array.ConvertAll(outer[1], w => w > 0f) };
+
             // kerbs blend over a few metres, the rest over blendLength
             for (int s = 0; s < 2; s++)
             {
                 kerb[s] = line.Smooth(kerb[s], Mathf.Min(4f, settings.blendLength));
                 outer[s] = line.Smooth(outer[s], settings.blendLength);
+                ExtendKind(line, outer[s], stamped[s], outerAsphalt[s]);
             }
 
             var smoothCurvature = analysis?.smoothedCurvature;
@@ -80,6 +85,14 @@ namespace CarParty.TrackGen
                     side.outerType = side.outer <= 0f ? BandType.None
                         : outerAsphalt[s][i] ? BandType.Runoff : BandType.Gravel;
 
+                    // a run-off narrower than this is a long needle beside the verge: the verge takes its room, the barrier stays put
+                    if (settings.pavedApron <= 0f && side.outer > 0f && side.outer < MinOuter)
+                    {
+                        side.grass += side.outer;
+                        side.outer = 0f;
+                        side.outerType = BandType.None;
+                    }
+
                     // inside of a bend: keep everything within a share of the radius
                     bool isInside = (s == 1 && k > 0f) || (s == 0 && k < 0f);
                     if (isInside && Mathf.Abs(k) > 1e-5f)
@@ -96,6 +109,24 @@ namespace CarParty.TrackGen
 
             ResolveNeighbours(line, sections);
             return sections;
+        }
+
+        /// <summary>Smoothing carries a run-off's end past where it was stamped: that tail is of the same kind as the run-off it belongs to.</summary>
+        static void ExtendKind(TrackLine line, float[] width, bool[] stamped, bool[] asphalt)
+        {
+            int n = line.Count;
+            for (int i = 0; i < n; i++)
+            {
+                if (stamped[i] || width[i] <= 0f) continue;
+                for (int k = 1; k < n; k++)
+                {
+                    int ahead = line.closed ? line.Wrap(i + k) : Mathf.Min(i + k, n - 1), behind = line.closed ? line.Wrap(i - k) : Mathf.Max(i - k, 0);
+                    int from = stamped[ahead] ? ahead : stamped[behind] ? behind : -1;
+                    if (from < 0) continue;
+                    asphalt[i] = asphalt[from];
+                    break;
+                }
+            }
         }
 
         /// <summary>

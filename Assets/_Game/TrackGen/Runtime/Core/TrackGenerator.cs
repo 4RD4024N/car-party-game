@@ -697,11 +697,18 @@ namespace CarParty.TrackGen
             var structure = GetBarrierMaterial(BarrierType.Concrete);
             int index = 0;
             var stands = Venue?.stands;
+            var kit = TrackKit.Instance;
             foreach (var prop in props)
             {
                 if (prop.kind == TracksideKind.Grandstand && stands != null && stands.module)
                 {
                     BuildStand(parent, prop, stands, $"Grandstand_{index++:00}");
+                    continue;
+                }
+                var model = kit ? kit.Model(prop) : null;
+                if (model)
+                {
+                    PlaceModel(model, parent, prop.pose.position, prop.pose.rotation).name = $"{prop.kind}_{index++:00}";
                     continue;
                 }
                 Mesh mesh;
@@ -918,10 +925,7 @@ namespace CarParty.TrackGen
                 standsRoot.SetParent(parent, false);
                 var st = venue.stands;
                 var crowd = st.crowdColours != null ? System.Array.FindAll(st.crowdColours, c => c) : System.Array.Empty<Material>();
-                var materials = new List<Material> { st.structure, st.seat, st.skin, st.membrane, st.steel, st.fascia };
-                var fanMaterials = new List<Material> { st.skin };
-                fanMaterials.AddRange(crowd);
-                var farMaterials = new List<Material>(materials) { st.crowdCards };
+                var materials = new List<Material> { st.structure, st.seat, st.walls ? st.walls : st.structure, st.membrane, st.steel, st.fascia };
                 for (int k = 0; k < result.stands.Count; k++)
                 {
                     var stand = result.stands[k];
@@ -937,33 +941,28 @@ namespace CarParty.TrackGen
                         var piece = stand.Slice(from, to);
                         string name = $"Grandstand_{k:00}_{p:00}";
                         int fanSeed = seed * 101 + k * 31 + p;
-                        var near = CurvedStandBuilder.Build(piece, st, fanSeed, name, p == 0, p == pieces - 1);
-                        var fans = crowd.Length > 0 ? CurvedStandBuilder.Fans(piece, st, crowd.Length, fanSeed, name + "_Fans") : null;
-                        var far = CurvedStandBuilder.Build(piece, st, fanSeed, name + "_Far", p == 0, p == pieces - 1, detail: false,
-                            cards: st.crowdCards ? crowd.Length : 0);
+                        var near = CurvedStandBuilder.Build(piece, st, name, p == 0, p == pieces - 1);
+                        var fans = st.crowdCards ? CurvedStandBuilder.Fans(piece, st, crowd.Length, fanSeed, name + "_Fans") : null;
+                        var far = CurvedStandBuilder.Build(piece, st, name + "_Far", p == 0, p == pieces - 1, detail: false);
                         var go = new GameObject(name);
                         go.transform.SetParent(standGo, false);
                         MarkStatic(go);
                         var nearRenderer = Part(go.transform, "Near", near, null);
                         nearRenderer.sharedMaterials = materials.GetRange(0, Mathf.Min(materials.Count, near.subMeshCount)).ToArray();
-                        var close = new List<Renderer> { nearRenderer };
                         if (fans)
                         {
-                            // the fans sit in the roof's shadow: theirs would be drawn for nothing
+                            // cards near and far, so they belong to no level; they sit in the roof's shadow: theirs would be drawn for nothing
                             var fanRenderer = Part(go.transform, "Fans", fans, null);
-                            fanRenderer.sharedMaterials = fanMaterials.GetRange(0, Mathf.Min(fanMaterials.Count, fans.subMeshCount)).ToArray();
+                            fanRenderer.sharedMaterial = st.crowdCards;
                             fanRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                            close.Add(fanRenderer);
                         }
                         var farRenderer = Part(go.transform, "Far", far, null);
-                        farRenderer.sharedMaterials = farMaterials.GetRange(0, Mathf.Min(farMaterials.Count, far.subMeshCount)).ToArray();
+                        farRenderer.sharedMaterials = materials.GetRange(0, Mathf.Min(materials.Count, far.subMeshCount)).ToArray();
                         farRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                         var group = go.AddComponent<LODGroup>();
-                        group.SetLODs(new[] { new LOD(0.5f, close.ToArray()), new LOD(0f, new Renderer[] { farRenderer }) });
+                        group.SetLODs(new[] { new LOD(0.5f, new Renderer[] { nearRenderer }), new LOD(0f, new Renderer[] { farRenderer }) });
                         group.RecalculateBounds();
-                        // the cards hold from about 55 m off the piece's nearer end; without them the fans must not vanish in view
-                        if (st.crowdCards) NearWithin(group, 55f);
-                        else NearShare(group, 0.12f);
+                        NearWithin(group, 45f);
                         group.fadeMode = LODFadeMode.CrossFade;
                         group.animateCrossFading = true;
                     }

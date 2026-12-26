@@ -29,7 +29,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             changed |= Band(generator, BandType.EdgeLine, Line(look, meadow));
             changed |= Band(generator, BandType.Kerb, Kerb(look, meadow));
             changed |= Band(generator, BandType.Grass, Verge(key));
-            changed |= Band(generator, BandType.Gravel, Gravel(look, meadow));
+            changed |= Band(generator, BandType.Gravel, Gravel(key));
             changed |= Band(generator, BandType.Runoff, Runoff(look, meadow));
             changed |= Barrier(generator, BarrierType.Armco, Armco());
             changed |= Barrier(generator, BarrierType.Concrete, Concrete());
@@ -123,8 +123,12 @@ namespace CarParty.TrackGen.Game.EditorTools
             Set(m, "_Dirt", meadow ? 0.35f : 0.45f);
         });
 
-        static Material Gravel(string look, bool meadow) => Make($"M_Race_{look}_Gravel", "CarParty/Race Ground Strip", m =>
+        static Material Gravel(string key) => Make($"M_Race_{key}_Gravel", "CarParty/Race Ground Strip", m =>
         {
+            // the track's own turf creeps over the trap's edges
+            var verge = Verge(key);
+            if (verge) m.CopyPropertiesFromMaterial(verge);
+            bool meadow = key == "Meadow";
             Set(m, "_Gravel", 1f);
             Set(m, "_GravelColor", meadow ? C(0.8f, 0.75f, 0.66f) : C(0.72f, 0.71f, 0.69f));
             Set(m, "_GravelDark", meadow ? C(0.56f, 0.52f, 0.45f) : C(0.48f, 0.48f, 0.48f));

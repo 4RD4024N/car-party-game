@@ -24,6 +24,14 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _AsphaltNrm:
+        m_Texture: {fileID: 2800000, guid: ac224bab7f0044cdeb40e0ab51c3f13f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _AsphaltTex:
+        m_Texture: {fileID: 2800000, guid: 10dc842fb374e40e398100f4da3aab4f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _BaseMap:
         m_Texture: {fileID: 2800000, guid: 73753b5592d75f54a81e4cc52479915b, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -32,16 +40,26 @@ Material:
         m_Texture: {fileID: 2800000, guid: f3a2cef0d96f34e10ab5a65b489551dc, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _WearMap:
+        m_Texture: {fileID: 2800000, guid: 2210e6435e1354c92b205836c7edc7a5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AsphaltFar: 28
+    - _AsphaltKeep: 0.8
+    - _AsphaltMean: 0.1905
+    - _AsphaltMix: 0.75
+    - _AsphaltSmooth: 0.2292
+    - _AsphaltTile: 3
     - _CentreLine: 1
     - _CrackWidth: 0.035
-    - _Cracks: 0.2
+    - _Cracks: 0
     - _Dash: 3
     - _DirtTiling: 0.125
     - _Drawn: 1
     - _Dust: 0.25
-    - _EdgeCracks: 0.5
+    - _EdgeCracks: 0
     - _EdgeEarth: 0.8
     - _EdgeLineInset: 0.35
     - _EdgeLines: 1
@@ -54,6 +72,9 @@ Material:
     - _Relief: 0.6
     - _Smoothness: 0.25
     - _Tiling: 0.125
+    - _WearAmount: 1
+    - _WearDepth: 0.012
+    - _WearSize: 24
     m_Colors:
     - _Asphalt: {r: 0.23499995, g: 0.23999995, b: 0.25999996, a: 1}
     - _AsphaltAged: {r: 0.37999994, g: 0.37999994, b: 0.38499996, a: 1}

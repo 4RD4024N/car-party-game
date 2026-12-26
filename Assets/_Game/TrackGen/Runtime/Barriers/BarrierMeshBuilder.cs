@@ -69,8 +69,8 @@ namespace CarParty.TrackGen
                 var collider = new MeshData();
                 switch (run.type)
                 {
-                    case BarrierType.Concrete: Concrete(visual, feet, outward, start, end, settings.concreteHeight); break;
-                    case BarrierType.Armco: Armco(visual, feet, outward, along, start, end, settings); break;
+                    case BarrierType.Concrete: Concrete(visual, feet, outward, along, start, end, settings.concreteHeight, 0.3f, start == 0, end == indices.Count - 1); break;
+                    case BarrierType.Armco: Armco(visual, feet, outward, along, start, end, settings, start == 0, end == indices.Count - 1); break;
                 }
                 CollisionStrip(collider, feet, outward, start, end, Thickness(run.type, settings), settings.colliderHeight);
                 string pieceName = $"{name}_{pieces.Count:00}";
@@ -131,24 +131,146 @@ namespace CarParty.TrackGen
             _ => settings.tyreRadius * 2f + (settings.tyreRows - 1) * settings.tyreRadius * 1.8f,
         };
 
-        static void Concrete(MeshData m, Vector3[] feet, Vector3[] outward, int from, int to, float height)
+        /// <summary>A length to place by hand (prefabs): what the generator builds, along the given foot line.</summary>
+        public static (Mesh visual, Mesh collider) Module(BarrierType type, Vector3[] feet, Vector3[] outward, TrackBarrierSettings settings,
+            string name, bool startCap, bool endCap)
         {
-            var profile = new[] { new Vector2(0f, 0f), new Vector2(0.08f, height), new Vector2(0.33f, height), new Vector2(0.45f, 0f) };
-            for (int f = 0; f < profile.Length - 1; f++) ExtrudeFace(m, feet, outward, from, to, profile[f], profile[f + 1]);
+            var visual = new MeshData();
+            var collider = new MeshData();
+            var along = Along(feet);
+            int last = feet.Length - 1;
+            if (type == BarrierType.Concrete) Concrete(visual, feet, outward, along, 0, last, settings.concreteHeight, 0.05f, startCap, endCap);
+            else if (type == BarrierType.Armco) Armco(visual, feet, outward, along, 0, last, settings, startCap, endCap);
+            else Tyres(visual, feet, outward, along, 0, last, settings, _ => TyreStacks.Alternate);
+            CollisionStrip(collider, feet, outward, 0, last, Thickness(type, settings), settings.colliderHeight);
+            return (visual.ToMesh(name), collider.ToMesh(name + "_Collider"));
         }
 
-        static void Armco(MeshData m, Vector3[] feet, Vector3[] outward, float[] along, int from, int to, TrackBarrierSettings settings)
+        internal static float[] Along(Vector3[] feet)
         {
-            float top = settings.armcoHeight, bottom = settings.armcoHeight - 0.32f;
-            ExtrudeFace(m, feet, outward, from, to, new Vector2(0.08f, bottom), new Vector2(0.08f, top));
-            ExtrudeFace(m, feet, outward, from, to, new Vector2(0.08f, top), new Vector2(0.14f, top));
-            ExtrudeFace(m, feet, outward, from, to, new Vector2(0.14f, top), new Vector2(0.14f, bottom));
-            ExtrudeFace(m, feet, outward, from, to, new Vector2(0.14f, bottom), new Vector2(0.08f, bottom));
+            var along = new float[feet.Length];
+            for (int k = 1; k < feet.Length; k++) along[k] = along[k - 1] + Vector3.Distance(feet[k - 1], feet[k]);
+            return along;
+        }
+
+        // concrete: a foot, a slope a tyre climbs a little, an upright face, rounded edges at the top, a straight back
+        static Vector2[] WallProfile(float height, float below) => new[]
+        {
+            new Vector2(0f, -below), new Vector2(0f, 0.12f), new Vector2(0.1f, 0.3f), new Vector2(0.13f, height - 0.04f), new Vector2(0.17f, height),
+            new Vector2(0.33f, height), new Vector2(0.37f, height - 0.04f), new Vector2(0.45f, -below),
+        };
+
+        internal static void Concrete(MeshData m, Vector3[] feet, Vector3[] outward, float[] along, int from, int to, float height, float below,
+            bool startCap, bool endCap)
+        {
+            var profile = WallProfile(height, below);
+            var kept = Kept(feet, outward, from, to);
+            for (int f = 0; f < profile.Length - 1; f++) Sweep(m, feet, outward, along, kept, profile[f], profile[f + 1], f == 1 ? 0.92f : 1f);
+            if (startCap) Cap(m, feet[from], outward[from], feet[from] - feet[from + 1], profile);
+            if (endCap) Cap(m, feet[to], outward[to], feet[to] - feet[to - 1], profile);
+        }
+
+        const float RailHeight = 0.31f, RailPitch = 0.33f;
+        // across a W rail: how far behind the barrier's face, metres up, how open to the sky, the normal's lean up
+        static readonly (float back, float up, float open, float lean)[] Rail =
+        {
+            (0.1f, 0f, 0.8f, -0.75f), (0.03f, 0.05f, 1f, -0.35f), (0.03f, 0.1f, 1f, 0.35f), (0.095f, 0.155f, 0.55f, 0f),
+            (0.03f, 0.21f, 1f, -0.35f), (0.03f, 0.26f, 1f, 0.35f), (0.1f, RailHeight, 0.95f, 0.75f),
+        };
+
+        /// <summary>Two W rails lapped at the posts, on blocks before them.</summary>
+        static void Armco(MeshData m, Vector3[] feet, Vector3[] outward, float[] along, int from, int to, TrackBarrierSettings settings,
+            bool startCap, bool endCap)
+        {
+            var kept = Kept(feet, outward, from, to);
+            float lowest = settings.armcoHeight - RailPitch - RailHeight;
+            for (int rail = 0; rail < 2; rail++)
+            {
+                float y = lowest + rail * RailPitch, v = rail * RailPitch;
+                int first = m.vertices.Count;
+                foreach (int k in kept)
+                    foreach (var (back, up, open, lean) in Rail)
+                        m.Add(feet[k] + outward[k] * back + Vector3.up * (y + up), (Vector3.up * lean - outward[k]).normalized,
+                            new Vector2(along[k], v + up), new Vector2(1f, open));
+                int ring = Rail.Length;
+                for (int k = 0; k < kept.Count - 1; k++)
+                for (int j = 0; j < ring - 1; j++)
+                {
+                    int i = first + k * ring + j;
+                    m.Quad(i, i + 1, i + ring + 1, i + ring);
+                }
+                Sweep(m, feet, outward, along, kept, new Vector2(0.105f, y + RailHeight), new Vector2(0.105f, y), 0.6f);
+                // the rail ends in a rounded shoe
+                if (startCap) Shoe(from, from + 1, y);
+                if (endCap) Shoe(to, to - 1, y);
+            }
             for (float d = Mathf.Ceil(along[from] / settings.armcoPostSpacing) * settings.armcoPostSpacing; d <= along[to]; d += settings.armcoPostSpacing)
             {
                 At(feet, outward, along, from, to, d, out var foot, out var o, out var forward);
-                m.Box(foot + o * 0.22f, o, forward, new Vector3(0.12f, top - 0.05f, 0.12f));
+                m.Box(foot + o * 0.25f + Vector3.down * 0.2f, forward, o, new Vector3(0.1f, settings.armcoHeight + 0.24f, 0.13f));
+                m.Box(foot + o * 0.145f + Vector3.up * (lowest + 0.06f), forward, o, new Vector3(0.15f, RailPitch + RailHeight - 0.12f, 0.08f), true, false);
             }
+
+            void Shoe(int k, int inner, float y)
+            {
+                var ahead = Vector3.ProjectOnPlane(feet[k] - feet[inner], Vector3.up).normalized;
+                m.Box(feet[k] + outward[k] * 0.07f + ahead * 0.03f + Vector3.up * (y - 0.005f), ahead, outward[k], new Vector3(0.14f, RailHeight + 0.01f, 0.1f), true);
+            }
+        }
+
+        /// <summary>The stations a swept piece needs: straight stretches keep only their ends (within 1.5 cm).</summary>
+        internal static List<int> Kept(Vector3[] feet, Vector3[] outward, int from, int to)
+        {
+            var kept = new List<int> { from };
+            int a = from;
+            while (a < to)
+            {
+                int b = a + 1;
+                while (b < to && b - a < 24 && Fits(a, b + 1)) b++;
+                kept.Add(b);
+                a = b;
+            }
+            return kept;
+
+            bool Fits(int i, int j)
+            {
+                if (Vector3.Dot(outward[i], outward[j]) < 0.9994f) return false;
+                var way = feet[j] - feet[i];
+                float square = Mathf.Max(way.sqrMagnitude, 1e-6f);
+                for (int k = i + 1; k < j; k++)
+                {
+                    var off = feet[k] - feet[i];
+                    if ((off - way * (Vector3.Dot(off, way) / square)).sqrMagnitude > 0.015f * 0.015f) return false;
+                }
+                return true;
+            }
+        }
+
+        /// <summary>One face of a profile (outward, up) along the kept stations. UV0: metres along the run and up from the foot;
+        /// UV1: 1 (a barrier of the kit), how open it lies.</summary>
+        internal static void Sweep(MeshData m, Vector3[] feet, Vector3[] outward, float[] along, List<int> kept, Vector2 a, Vector2 b, float open = 1f)
+        {
+            Vector2 n2 = new Vector2(a.y - b.y, b.x - a.x).normalized;
+            int first = m.vertices.Count;
+            foreach (int k in kept)
+            {
+                var normal = (outward[k] * n2.x + Vector3.up * n2.y).normalized;
+                m.Add(feet[k] + outward[k] * a.x + Vector3.up * a.y, normal, new Vector2(along[k], a.y), new Vector2(1f, open));
+                m.Add(feet[k] + outward[k] * b.x + Vector3.up * b.y, normal, new Vector2(along[k], b.y), new Vector2(1f, open));
+            }
+            for (int k = 0; k < kept.Count - 1; k++)
+            {
+                int i = first + 2 * k;
+                m.Quad(i, i + 1, i + 3, i + 2);
+            }
+        }
+
+        static void Cap(MeshData m, Vector3 foot, Vector3 outward, Vector3 facing, Vector2[] profile)
+        {
+            var normal = Vector3.ProjectOnPlane(facing, Vector3.up).normalized;
+            int first = m.vertices.Count;
+            foreach (var p in profile) m.Add(foot + outward * p.x + Vector3.up * p.y, normal, new Vector2(1f + p.x, p.y), new Vector2(1f, 1f));
+            for (int i = 1; i < profile.Length - 1; i++) m.Tri(first, first + i, first + i + 1);
         }
 
         static void Tyres(MeshData m, Vector3[] feet, Vector3[] outward, float[] along, int from, int to, TrackBarrierSettings settings,
@@ -239,7 +361,7 @@ namespace CarParty.TrackGen
             ExtrudeFace(m, feet, outward, from, to, new Vector2(thickness, height), new Vector2(thickness, below));
         }
 
-        static void At(Vector3[] feet, Vector3[] outward, float[] along, int from, int to, float d, out Vector3 foot,
+        internal static void At(Vector3[] feet, Vector3[] outward, float[] along, int from, int to, float d, out Vector3 foot,
             out Vector3 o, out Vector3 forward)
         {
             int k = from;

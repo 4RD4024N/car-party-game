@@ -23,19 +23,45 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _AsphaltNrm:
+        m_Texture: {fileID: 2800000, guid: ac224bab7f0044cdeb40e0ab51c3f13f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _AsphaltTex:
+        m_Texture: {fileID: 2800000, guid: 10dc842fb374e40e398100f4da3aab4f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CrackMap:
+        m_Texture: {fileID: 2800000, guid: 2210e6435e1354c92b205836c7edc7a5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Aged: 0.35
+    - _AsphaltFar: 28
+    - _AsphaltKeep: 0.8
+    - _AsphaltMean: 0.1905
+    - _AsphaltMix: 0.75
+    - _AsphaltSmooth: 0.2292
+    - _AsphaltTile: 3
     - _Chips: 0.3
-    - _Cracks: 0.15
+    - _CrackAmount: 0.8
+    - _CrackDepth: 0.012
+    - _CrackSize: 24
+    - _CrackVary: 1
+    - _Cracks: 0
     - _DetailFar: 26
+    - _Drift: 0
     - _Dust: 0.12
+    - _Gloss: 1
     - _Grain: 0.7
+    - _OnRoad: 0
     - _Paint: 0
     - _Patches: 0.2
     - _Rubber: 0.7
     - _Smoothness: 0.3
+    - _Stones: 0
     - _Streaks: 0.55
     m_Colors:
     - _Color: {r: 0.21176471, g: 0.22352941, b: 0.24705882, a: 1}

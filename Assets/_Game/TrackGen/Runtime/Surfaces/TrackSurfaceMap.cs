@@ -92,7 +92,8 @@ namespace CarParty.TrackGen
             a -= road;
             if (a <= side.kerb) return BandType.Kerb;
             a -= side.kerb;
-            if (a <= side.grass) return BandType.Grass;
+            // the turf creeps this far over a gravel trap's edge (Race Ground Strip draws it so)
+            if (a <= side.grass + (side.outerType == BandType.Gravel && side.grass > 0.3f ? 0.4f : 0f)) return BandType.Grass;
             a -= side.grass;
             if (a <= side.outer) return side.outerType == BandType.None ? BandType.Grass : side.outerType;
             return BandType.None;

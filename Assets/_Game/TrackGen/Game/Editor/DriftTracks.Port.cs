@@ -4,6 +4,7 @@ using System.Linq;
 using CarParty.Fx;
 using CarParty.Modes;
 using CarParty.Surfaces;
+using CarParty.TrackGen.EditorTools;
 using UnityEditor;
 using UnityEngine;
 
@@ -73,6 +74,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                 venue.enabled = true;
                 venue.bands = new VenueBandLook(); // the generator's own
                 venue.stands = JsonUtility.FromJson<VenueStands>(JsonUtility.ToJson(Stands().venue.stands));
+                TrackKitBuilder.DressVenue(venue, StandStyle.Scaffold);
                 venue.fences.enabled = false;
                 venue.atmosphere.enabled = false; // day and night are HarbourNight's
                 venue.floodlights.spacing = 72f;

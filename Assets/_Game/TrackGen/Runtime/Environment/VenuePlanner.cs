@@ -497,7 +497,14 @@ namespace CarParty.TrackGen
                 if (to <= from) continue;
                 // never inside the track's barrier line: it takes over from the barrier where that ends
                 float At(int k) => Mathf.Max(plan.outer[k] + 0.05f, plan.barrierLine[k]);
-                WallStrip(look, line, plan, from, to, At, Thick, -Below, height, true);
+                var feet = new Vector3[to - from + 1];
+                var outward = new Vector3[feet.Length];
+                for (int k = from; k <= to; k++)
+                {
+                    feet[k - from] = plan.Point(line, k, At(k));
+                    outward[k - from] = Vector3.ProjectOnPlane(plan.Outward(line.samples[plan.samples[k]]), Vector3.up).normalized;
+                }
+                BarrierMeshBuilder.Concrete(look, feet, outward, BarrierMeshBuilder.Along(feet), 0, feet.Length - 1, height, Below, true, true);
                 WallStrip(solid, line, plan, from, to, At, Thick, -Below, colliderHeight, true);
             }
             // in front of the garages: a car can drive into its box, not through the building
@@ -538,40 +545,88 @@ namespace CarParty.TrackGen
             m.Quad(v, v + 1, v + 2, v + 3);
         }
 
-        /// <summary>A catch fence on top of a barrier run: posts (submesh 0) and the mesh between them (submesh 1, UVs in metres).</summary>
+        /// <summary>A catch fence on top of a barrier run, its top leaning over the track: posts, base plates and the top tube
+        /// (submesh 0) and the mesh between them (submesh 1, UVs in metres).</summary>
         public static Mesh Fence(TrackLine line, CrossSection[] sections, BarrierRun run, TrackBarrierSettings barriers, float gravelDepth,
             VenueFences fences, string name)
         {
-            var m = new MeshData();
-            float wallTop = run.type == BarrierType.Concrete ? barriers.concreteHeight : barriers.armcoHeight;
-            float travelled = 0f, nextPost = 0f;
-            bool first = true;
+            var feet = new List<Vector3>();
+            var outward = new List<Vector3>();
             for (int i = run.from; ; i = line.Wrap(i + 1))
             {
                 var s = line.samples[i];
-                var outward = Vector3.ProjectOnPlane(run.right ? s.right : -s.right, Vector3.up).normalized;
-                var foot = BarrierPlanner.FootAt(s, sections[i], run.right, gravelDepth) + outward * 0.3f;
-                var bottom = foot + Vector3.up * wallTop;
-                m.Submesh(1);
-                m.Add(bottom, -outward, new Vector2(travelled, 0f));
-                m.Add(bottom + Vector3.up * fences.height, -outward, new Vector2(travelled, fences.height));
-                if (!first)
-                {
-                    int v = m.vertices.Count - 4;
-                    m.Quad(v, v + 2, v + 3, v + 1);
-                }
-                if (travelled >= nextPost || i == run.to)
-                {
-                    m.Submesh(0);
-                    var tangent = Vector3.ProjectOnPlane(s.tangent, Vector3.up).normalized;
-                    m.Box(foot, tangent, outward, new Vector3(0.12f, wallTop + fences.height + 0.1f, 0.12f));
-                    nextPost = travelled + fences.postSpacing;
-                }
-                first = false;
-                if (i == run.to) break;
-                travelled += line.Gap(i);
+                feet.Add(BarrierPlanner.FootAt(s, sections[i], run.right, gravelDepth));
+                outward.Add(Vector3.ProjectOnPlane(run.right ? s.right : -s.right, Vector3.up).normalized);
+                if (i == run.to || feet.Count > line.Count) break;
+            }
+            return Fence(feet.ToArray(), outward.ToArray(), run.type == BarrierType.Concrete ? barriers.concreteHeight : barriers.armcoHeight, fences.height,
+                fences.postSpacing, run.type == BarrierType.Concrete, name);
+        }
+
+        /// <summary>The fence over a barrier's foot line; <paramref name="onWall"/>: bolted on a wall's top, else posts of its own from the ground.</summary>
+        public static Mesh Fence(Vector3[] feet, Vector3[] outward, float wallTop, float height, float postSpacing, bool onWall, string name)
+        {
+            const float Stand = 0.25f, Lean = 0.45f;
+            var m = new MeshData();
+            m.Submesh(1);
+            var along = BarrierMeshBuilder.Along(feet);
+            int last = feet.Length - 1;
+            var kept = BarrierMeshBuilder.Kept(feet, outward, 0, last);
+            float knee = height * 0.8f;
+            var profile = new[] { new Vector2(Stand - 0.05f, wallTop), new Vector2(Stand - 0.05f, wallTop + knee), new Vector2(Stand - 0.05f - Lean, wallTop + height) };
+            // the net: metres up along itself
+            int first = m.vertices.Count;
+            float over = Vector2.Distance(profile[1], profile[2]);
+            foreach (int k in kept)
+                for (int j = 0; j < 3; j++)
+                    m.Add(feet[k] + outward[k] * profile[j].x + Vector3.up * profile[j].y, -outward[k], new Vector2(along[k], j == 0 ? 0f : j == 1 ? knee : knee + over));
+            for (int k = 0; k < kept.Count - 1; k++)
+            for (int j = 0; j < 2; j++)
+            {
+                int i = first + k * 3 + j;
+                m.Quad(i, i + 1, i + 4, i + 3);
+            }
+            m.Submesh(0);
+            // the tube along the top: a three-sided strip is round enough
+            var tip = profile[2];
+            foreach (var (a, b) in new[] { (new Vector2(-0.035f, -0.02f), new Vector2(0f, 0.04f)), (new Vector2(0f, 0.04f), new Vector2(0.035f, -0.02f)), (new Vector2(0.035f, -0.02f), new Vector2(-0.035f, -0.02f)) })
+                BarrierMeshBuilder.Sweep(m, feet, outward, along, kept, tip + a, tip + b);
+            int posts = Mathf.Max(1, Mathf.RoundToInt(along[last] / postSpacing));
+            for (int p = 0; p <= posts; p++)
+            {
+                BarrierMeshBuilder.At(feet, outward, along, 0, last, along[last] * p / posts, out var foot, out var o, out var forward);
+                Vector3 P(float back, float y) => foot + o * back + Vector3.up * y;
+                Beam(m, P(Stand, onWall ? wallTop : -0.2f), P(Stand, wallTop + knee + 0.03f), forward, 0.07f, 0.12f);
+                Beam(m, P(Stand, wallTop + knee), P(Stand - Lean, wallTop + height), forward, 0.06f, 0.09f);
+                if (onWall) m.Box(P(Stand, wallTop - 0.005f), forward, o, new Vector3(0.2f, 0.035f, 0.17f));
             }
             return m.ToMesh(name);
+        }
+
+        /// <summary>A square bar from a to b: <paramref name="wide"/> across <paramref name="side"/>, <paramref name="deep"/> the other way, its far end closed.</summary>
+        internal static void Beam(MeshData m, Vector3 a, Vector3 b, Vector3 side, float wide, float deep)
+        {
+            var way = (b - a).normalized;
+            side = Vector3.ProjectOnPlane(side, way).normalized;
+            var other = Vector3.Cross(way, side);
+            Vector3 x = side * wide * 0.5f, y = other * deep * 0.5f;
+            float length = Vector3.Distance(a, b);
+            foreach (var (n, u, size) in new[] { (x, y, deep), (-x, y, deep), (y, x, wide), (-y, x, wide) })
+            {
+                int v = m.vertices.Count;
+                var normal = n.normalized;
+                m.Add(a + n - u, normal, new Vector2(0f, 0f));
+                m.Add(a + n + u, normal, new Vector2(0f, size));
+                m.Add(b + n + u, normal, new Vector2(length, size));
+                m.Add(b + n - u, normal, new Vector2(length, 0f));
+                m.Quad(v, v + 1, v + 2, v + 3);
+            }
+            int c = m.vertices.Count;
+            m.Add(b - x - y, way, Vector2.zero);
+            m.Add(b - x + y, way, new Vector2(0f, deep));
+            m.Add(b + x + y, way, new Vector2(wide, deep));
+            m.Add(b + x - y, way, new Vector2(wide, 0f));
+            m.Quad(c, c + 1, c + 2, c + 3);
         }
 
         /// <summary>A subdivided square of water, <paramref name="size"/> across, its corner at the origin, so vertex swell and fog animate smoothly.</summary>

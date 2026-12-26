@@ -71,6 +71,10 @@ namespace CarParty.TrackGen
     [Serializable]
     public class VenueStands
     {
+        [Tooltip("How it is built: concrete under a white tent, timber under a pitched roof, desert masonry under shade sails, or a " +
+                 "scaffold with printed sheets. Its materials below go with it (Car Party/Maps/Apply Track Kit).")]
+        public StandStyle style = StandStyle.Stadium;
+
         [Tooltip("Stands built along the barrier's curve, round the outside of each slow corner and down the start straight. " +
                  "Off: straight stands of the modules below.")]
         public bool curved = true;
@@ -99,9 +103,11 @@ namespace CarParty.TrackGen
         [Header("Curved: materials")]
         public Material structure;
         public Material seat, skin, membrane, steel, fascia;
+        [Tooltip("Boarded walls and the painted edges of steps; none: the structure's.")]
+        public Material walls;
         [Tooltip("The fans' clothes, picked at random.")]
         public Material[] crowdColours = Array.Empty<Material>();
-        [Tooltip("CarParty/Race Crowd: the fans from afar, a card each in the clothes above. None: the modelled fans stay to the horizon.")]
+        [Tooltip("CarParty/Race Crowd: the fans, a card each turned to the camera, in the clothes above. None: empty seats.")]
         public Material crowdCards;
 
         [Header("Modules (when not curved)")]
@@ -135,6 +141,9 @@ namespace CarParty.TrackGen
         [Range(60f, 1000f)] public float patchScale = 280f;
         [Range(0, 600)] public int max = 260;
     }
+
+    /// <summary>How the curved grandstands are built.</summary>
+    public enum StandStyle : byte { Stadium, Timber, Desert, Scaffold }
 
     /// <summary>Catch fences on top of the concrete walls and the armco.</summary>
     [Serializable]

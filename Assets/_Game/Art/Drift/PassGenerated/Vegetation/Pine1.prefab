@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3160974744773393055}
-  m_Mesh: {fileID: 4300000, guid: cb2fd7c3ed2d94944b6ad2af31d0acc5, type: 2}
+  m_Mesh: {fileID: 2889064182455524029, guid: 19b992dc29ca24e0483d0e37f60f19e0, type: 3}
 --- !u!23 &3529903567497282752
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -66,8 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 6c30b1e39a4881747ae5463db407a299, type: 2}
-  - {fileID: 2100000, guid: 17df05dbc48b15341a9728078d21f4a2, type: 2}
+  - {fileID: 2100000, guid: 9ae9408f4bcc5419191a8e295c2e4ff0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -131,7 +130,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3886034920920478117}
-  m_Mesh: {fileID: 4300000, guid: e28a145a992af9046b2abe3e5135d28d, type: 2}
+  m_Mesh: {fileID: -4692974500367576214, guid: 19b992dc29ca24e0483d0e37f60f19e0, type: 3}
 --- !u!23 &434707201518829037
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -157,8 +156,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 6c30b1e39a4881747ae5463db407a299, type: 2}
-  - {fileID: 2100000, guid: 17df05dbc48b15341a9728078d21f4a2, type: 2}
+  - {fileID: 2100000, guid: 9ae9408f4bcc5419191a8e295c2e4ff0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -224,17 +222,17 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4980025285703583882}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0.0014954507, y: 0.5, z: 0.007966131}
-  m_Size: 1
+  m_LocalReferencePoint: {x: -0.0027473047, y: 0.48022044, z: -0.005695343}
+  m_Size: 1.0395591
   m_FadeMode: 1
   m_AnimateCrossFading: 1
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0.23612751
+  - screenRelativeHeight: 0.49093702
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 3529903567497282752}
-  - screenRelativeHeight: 0.034632035
+  - screenRelativeHeight: 0.036002047
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 434707201518829037}

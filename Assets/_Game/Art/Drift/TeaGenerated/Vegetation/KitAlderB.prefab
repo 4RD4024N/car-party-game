@@ -42,17 +42,17 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1191572026629030728}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: -0.00000023841858, y: 4.75, z: 0.00000011920929}
-  m_Size: 9.5
+  m_LocalReferencePoint: {x: 0.08314514, y: 4.6464806, z: -0.09590685}
+  m_Size: 9.707039
   m_FadeMode: 1
   m_AnimateCrossFading: 1
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0.17197955
+  - screenRelativeHeight: 0.35145518
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 5617163303159933567}
-  - screenRelativeHeight: 0.025223667
+  - screenRelativeHeight: 0.02577338
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 3693540346974765076}
@@ -98,7 +98,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3310608363036808049}
-  m_Mesh: {fileID: 4300000, guid: d5b05977ad08f5748a2588546a17f6af, type: 2}
+  m_Mesh: {fileID: -4692974500367576214, guid: c614220eba60b45188532f69274db5c0, type: 3}
 --- !u!23 &3693540346974765076
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -124,7 +124,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2e9edf8bc37814c0a829f131a12ca499, type: 2}
+  - {fileID: 2100000, guid: 8096cfca99ac64c08b1e7d3ae12dfbc5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -188,7 +188,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5724140445945664798}
-  m_Mesh: {fileID: 4300000, guid: 12eb68a3c4e902a4d878b02878873122, type: 2}
+  m_Mesh: {fileID: 2889064182455524029, guid: c614220eba60b45188532f69274db5c0, type: 3}
 --- !u!23 &5617163303159933567
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -214,7 +214,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2e9edf8bc37814c0a829f131a12ca499, type: 2}
+  - {fileID: 2100000, guid: 8096cfca99ac64c08b1e7d3ae12dfbc5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

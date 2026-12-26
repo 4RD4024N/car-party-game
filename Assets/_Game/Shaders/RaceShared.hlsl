@@ -21,6 +21,9 @@ struct RaceAttributes
     float4 tangentOS : TANGENT;
     float2 uv : TEXCOORD0;
     float2 uv2 : TEXCOORD1;
+#ifdef CARPARTY_RACE_SEAM
+    float3 seam : TEXCOORD2;
+#endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -32,6 +35,9 @@ struct RaceVaryings
     float4 uv : TEXCOORD2;          // xy: UV0 (the track's metres: across, along), zw: UV1 (across the road 0..1, lap 0..1)
     float4 tangentWS : TEXCOORD3;
     float4 pivotFog : TEXCOORD4;    // xyz: the object's origin in the world (a rock's own tint), w: fog
+#ifdef CARPARTY_RACE_SEAM
+    float3 seam : TEXCOORD5;        // the track's seam between verge and outer band (RoadMeshBuilder): m past it, m in from the band's far edge, kind
+#endif
 };
 
 RaceVaryings RaceVert(RaceAttributes input)
@@ -44,6 +50,9 @@ RaceVaryings RaceVert(RaceAttributes input)
     o.positionCS = TransformWorldToHClip(o.positionWS);
     o.uv = float4(input.uv, input.uv2);
     o.pivotFog = float4(TransformObjectToWorld(float3(0.0, 0.0, 0.0)), ComputeFogFactor(o.positionCS.z));
+    #ifdef CARPARTY_RACE_SEAM
+        o.seam = input.seam;
+    #endif
     return o;
 }
 
@@ -51,6 +60,13 @@ RaceVaryings RaceVert(RaceAttributes input)
 float RaceFootprint(float3 p)
 {
     return max(length(ddx(p)), length(ddy(p)));
+}
+
+// how far a ragged edge wanders from its line, 0..1 of its reach: bays metres long, nibbled at a hand's scale
+float RaceRagged(float2 w)
+{
+    float bays = smoothstep(0.2, 0.8, MapNoise(w * 0.42 + 13.7) * 0.65 + MapNoise(w * 1.1 + 4.9) * 0.35);
+    return saturate(bays * 0.8 + 0.1 + (MapNoise(w * 3.1 + 2.2) - 0.5) * 0.35 + MapVoronoiStep(w * 2.3 + 6.4) * 0.08);
 }
 
 // share of a feature `size` metres across a pixel can hold: 1 from six pixels, 0 by two; none past `far`
@@ -222,6 +238,9 @@ half3 RaceSunTone(half3 colour, float3 positionWS, float3 n, float4 shadowCoord)
 half3 RaceRim(float3 n, float3 view)
 {
     half rim = pow(1.0 - saturate(dot(n, view)), 4.0) * (1.0 - smoothstep(0.45, 0.85, n.y));
+    #ifdef CARPARTY_RACE_SOFT_RIM
+        rim *= 0.2; // round black things (tyres) would wear it as a white outline
+    #endif
     return rim * _MapRim * _MapRimColour.rgb;
 }
 
