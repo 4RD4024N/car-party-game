@@ -186,8 +186,8 @@ namespace CarParty.Modes
             at.transform.SetParent(art, false);
             at.transform.position = center;
             at.AddComponent<Fx.DriftAtmosphere>().Within(400f).ClearToSky()
-                .Configure(new Vector3(13f, 24f, 0f), new Color(1f, 0.6f, 0.34f), 0.85f, new Color(0.6f, 0.43f, 0.47f), 0.0028f,
-                    new Color(0.56f, 0.4f, 0.5f), new Color(0.42f, 0.4f, 0.6f), new Color(0.62f, 0.46f, 0.42f), new Color(0.22f, 0.2f, 0.24f), 1f);
+                .Configure(new Vector3(17f, 24f, 0f), new Color(1f, 0.74f, 0.45f), 1.6f, new Color(0.86f, 0.66f, 0.5f), 0.0022f,
+                    new Color(0.7f, 0.62f, 0.6f), new Color(0.5f, 0.56f, 0.7f), new Color(0.66f, 0.56f, 0.48f), new Color(0.34f, 0.29f, 0.26f), 1f);
         }
 
         // ArenaKit labels draw over everything (name-tag shader): fine for the board, wrong for shop signs, so these sit behind what stands in front
@@ -418,6 +418,9 @@ namespace CarParty.Modes
                 foreach (int s in new[] { -1, 1 })
                     Lamp(center, s * 4.4f, z, s, true);
             foreach (int s in new[] { -1, 1 }) Lamp(center, s * 10.5f, 13f, s, false);
+            // strings of bulbs over the street, high enough to pass over every line of sight to the board
+            foreach (float z in new[] { -21f, -15.5f, -10f, -4.5f })
+                DynoDress.Bulbs(art, center + new Vector3(-6.6f, 6.6f, z), center + new Vector3(6.6f, 6.6f, z + 1.6f), 0.7f, 0.8f, new Color(1f, 0.74f, 0.36f), 1.5f);
             foreach (int s in new[] { -1, 1 })
                 foreach (float z in new[] { -4.6f, -18f })
                     Dress(art, "Bunting", center + new Vector3(s * 6.42f, 4.93f, z), new Vector3(0.02f, 0.849f, 13.4f), new Color(0.84f, 0.16f, 0.16f), null, "DynoSanayiBunting");

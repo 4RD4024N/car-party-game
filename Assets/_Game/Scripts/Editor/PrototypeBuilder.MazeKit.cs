@@ -8,11 +8,10 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>Labyrinth kits (docs/MazeKitSpec.md): URP Lit material per MZ_* slot, importers, FBX remaps; redone when report, piece or texture changes</summary>
+    /// <summary>Labyrinth kits (docs/MazeKitSpec.md): a "CarParty/Maze Kit" material per MZ_* slot, importers, FBX remaps; redone when report, piece or texture changes</summary>
     public static partial class PrototypeBuilder
     {
-        const int MazeKitVersion = 2;
-        const float MazeKitSmoothness = 0.3f;
+        const int MazeKitVersion = 3;
         const string MazeKitReportFolder = "ArtSource/Maze/_build";
         static readonly string[] MazeKitThemes = { "Garden", "Corn", "Temple", "Library" };
 
@@ -199,22 +198,58 @@ namespace CarParty.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        class MazeKitLook
+        {
+            public float metallic, smoothness = 0.25f, relief = 0.8f, drift = 0.5f, foot = 0.5f, soil, sway, backlight;
+            public Color earth = new(0.62f, 0.52f, 0.42f);
+        }
+
+        static readonly Dictionary<string, MazeKitLook> MazeKitLooks = new()
+        {
+            ["MZ_CRN_Corn"] = new() { smoothness = 0.04f, relief = 1f, drift = 0.8f, foot = 0.8f, backlight = 0.12f },
+            ["MZ_CRN_Corn_Cut"] = new() { smoothness = 0.14f, relief = 0.7f, drift = 0.8f, foot = 0.5f, sway = 1f, backlight = 0.5f },
+            ["MZ_CRN_Dirt"] = new() { smoothness = 0.08f, relief = 1.3f, drift = 0.7f, foot = 0f, soil = 1f },
+            ["MZ_CRN_Props"] = new() { smoothness = 0.15f, relief = 0.9f },
+            ["MZ_GDN_Hedge"] = new() { smoothness = 0.04f, relief = 1f, drift = 0.9f, foot = 0.6f, backlight = 0.08f },
+            ["MZ_GDN_HedgeCut"] = new() { smoothness = 0.1f, relief = 0.5f, drift = 0.9f, foot = 0.4f, sway = 0.45f, backlight = 0.35f },
+            ["MZ_GDN_Gravel"] = new() { smoothness = 0.12f, relief = 1.1f, drift = 0.6f, foot = 0f, soil = 0.35f },
+            ["MZ_GDN_Stone"] = new() { smoothness = 0.18f, relief = 1f, drift = 0.6f, earth = new Color(0.55f, 0.6f, 0.45f) },
+            ["MZ_TPL_Stone"] = new() { smoothness = 0.14f, relief = 1.2f, drift = 0.9f, foot = 0.7f, earth = new Color(0.7f, 0.58f, 0.46f) },
+            ["MZ_TPL_Carve"] = new() { smoothness = 0.16f, relief = 1.3f, drift = 0.6f, foot = 0.6f, earth = new Color(0.7f, 0.58f, 0.46f) },
+            ["MZ_TPL_Floor"] = new() { smoothness = 0.24f, relief = 1.1f, drift = 0.9f, foot = 0f },
+            ["MZ_TPL_Metal"] = new() { metallic = 0.7f, smoothness = 0.5f, relief = 0.5f, foot = 0f },
+            ["MZ_LIB_Floor"] = new() { smoothness = 0.42f, relief = 0.5f, drift = 0.6f, foot = 0f },
+            ["MZ_LIB_Wood"] = new() { smoothness = 0.38f, relief = 0.7f, drift = 0.4f, foot = 0.2f },
+            ["MZ_LIB_Books"] = new() { smoothness = 0.22f, relief = 1f, drift = 0.3f, foot = 0.2f },
+            ["MZ_LIB_Brass"] = new() { metallic = 0.75f, smoothness = 0.55f, relief = 0.4f, drift = 0.2f, foot = 0f },
+        };
+
         static Material MazeKitMaterial(string theme, MazeKitSlot slot)
         {
             bool water = string.Equals(slot.shader, "MapWater", StringComparison.OrdinalIgnoreCase) || slot.slot.EndsWith("_Water", StringComparison.Ordinal);
-            if (water) return MapWaterMaterial($"MazeKit_{slot.slot}", flow: false);
+            if (water)
+            {
+                // the pools' models bring no foam painted in their vertices: read as white, it was foam all over
+                var pool = MapWaterMaterial($"MazeKit_{slot.slot}", flow: false);
+                pool.SetFloat("_VertexFoam", 0f);
+                // a hand deep: foam by depth covered it whole, and the bed showed through
+                pool.SetFloat("_FoamWidth", 0.01f);
+                pool.SetFloat("_FoamStrength", 0.15f);
+                pool.SetFloat("_DepthFade", 0.12f);
+                pool.SetFloat("_Clarity", 0.12f);
+                pool.SetFloat("_Reflection", 0.35f);
+                EditorUtility.SetDirty(pool);
+                return pool;
+            }
 
             bool cut = slot.alphaClip || slot.slot.EndsWith("Cut", StringComparison.Ordinal);
             var baseMap = MazeKitTexture(theme, slot.baseColor, coverage: cut);
 
             string path = $"{MazeKitMaterialFolder(theme)}/{slot.slot}.mat";
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            var shader = Shader.Find("CarParty/Maze Kit");
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material && material.shader != shader)
-            {
-                AssetDatabase.DeleteAsset(path);
-                material = null;
-            }
+            // the same asset on another shader keeps its id: the models' remaps stay
+            if (material && material.shader != shader) material.shader = shader;
             if (!material)
             {
                 material = new Material(shader) { name = slot.slot };
@@ -223,18 +258,18 @@ namespace CarParty.EditorTools
 
             material.SetTexture("_BaseMap", baseMap);
             material.SetColor("_BaseColor", Color.white);
-            // clean paint (docs/ART_DIRECTION.md): colour only, no normal or metallic map
-            material.SetTexture("_BumpMap", null);
-            material.SetFloat("_BumpScale", 1f);
-            CoreUtils.SetKeyword(material, "_NORMALMAP", false);
-            material.SetTexture("_MetallicGlossMap", null);
-            CoreUtils.SetKeyword(material, "_METALLICSPECGLOSSMAP", false);
-            material.SetFloat("_SmoothnessTextureChannel", 0f);
-            material.SetFloat("_Metallic", 0f);
-            material.SetFloat("_Smoothness", MazeKitSmoothness);
+            var look = MazeKitLooks.TryGetValue(slot.slot, out var found) ? found : new MazeKitLook();
+            // colour only: the shader takes the relief from the paint, no normal or metallic map
+            material.SetFloat("_Metallic", look.metallic);
+            material.SetFloat("_Smoothness", look.smoothness);
+            material.SetFloat("_Relief", look.relief);
+            material.SetFloat("_Drift", look.drift);
+            material.SetFloat("_Foot", look.foot);
+            material.SetColor("_FootColor", look.earth);
+            material.SetFloat("_Soil", look.soil);
+            material.SetFloat("_Sway", look.sway);
+            material.SetFloat("_Backlight", look.backlight);
 
-            material.SetFloat("_Surface", 0f);
-            material.SetFloat("_AlphaClip", cut ? 1f : 0f);
             material.SetFloat("_Cutoff", 0.5f);
             CoreUtils.SetKeyword(material, "_ALPHATEST_ON", cut);
             material.SetFloat("_Cull", cut ? (float)CullMode.Off : (float)CullMode.Back);
@@ -246,8 +281,6 @@ namespace CarParty.EditorTools
                 : Color.black;
             bool glows = glow.maxColorComponent > 0f || slot.slot.EndsWith("Glow", StringComparison.Ordinal);
             if (glows && glow.maxColorComponent <= 0f) glow = Color.white;
-            CoreUtils.SetKeyword(material, "_EMISSION", glows);
-            material.SetTexture("_EmissionMap", glows ? baseMap : null);
             material.SetColor("_EmissionColor", glows ? glow : Color.black);
             material.globalIlluminationFlags = glows ? MaterialGlobalIlluminationFlags.RealtimeEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
 

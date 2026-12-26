@@ -15,7 +15,8 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Modes
 {
-    /// <summary>Dyno quick-time event: right key in time raises power, three misses end a run; clients report to the host, which trusts them.</summary>
+    /// <summary>Dyno quick-time event: right key in time raises power, the third miss of the round blows the engine and its player is out. Last one running wins,
+    /// else the highest power among those still running; clients report to the host, which trusts them.</summary>
     public class DynoMode : GameMode
     {
         [Header("Dyno hall")]
@@ -83,6 +84,7 @@ namespace CarParty.Modes
         }
 
         [Header("Rules")]
+        [Tooltip("Misses in a round that blow the engine: out.")]
         [SerializeField] int lives = 3;
         [Tooltip("Seconds for the first key; each right key leaves a little less.")]
         [SerializeField] float firstWindow = 1.6f;
@@ -90,7 +92,6 @@ namespace CarParty.Modes
         [Tooltip("Each right key multiplies the time for the next by this.")]
         [SerializeField] float speedUp = 0.955f;
         [SerializeField] int powerPerKey = 12;
-        [SerializeField] float stallSeconds = 2.2f;
 
         const int DriveKeyCount = 4;
         const int ShiftKey = 4;
@@ -108,9 +109,12 @@ namespace CarParty.Modes
         public enum ShiftGrade { None, Perfect, Early, Late }
         ShiftGrade lastShift;
 
-        // overheating (owner, 2026-12-16: it used to wipe the run): half the power and two gears go, and a shorter cool-down
-        float StallTime => stallSeconds * 0.6f;
-        const int OverheatGearDrop = 2;
+        // a blown engine is final (owner, 2026-12-26). Everyone hears of it in the player's mode value: power while running, -(best + 1) once blown
+        static bool Blown(NetworkPlayer p) => p && p.ModeValue < 0;
+        static int LivePower(NetworkPlayer p) => p ? Mathf.Max(0, p.ModeValue) : 0;
+        static int BestPower(NetworkPlayer p) => !p ? 0 : p.ModeValue < 0 ? -p.ModeValue - 1 : p.ModeValue;
+        // the round goes on this long after the blast that decides it
+        const float LastBlastTime = 2.4f;
 
         float ShiftWindow => Mathf.Max(localWindow * 1.25f, 0.85f);
 
@@ -140,12 +144,13 @@ namespace CarParty.Modes
         }
         readonly Dictionary<NetworkPlayer, Run> runs = new();
         bool playing;
+        float decidedAt = -1f;
 
         readonly List<int> queue = new();
         System.Random localRandom;
-        float localWindow, localDeadline, localStallUntil;
+        float localWindow, localDeadline;
         int localPower, localPeakPower, localMisses, localStreak, localGear = 1, localGearHits;
-        bool localActive, localStarted, localDone;
+        bool localActive, localStarted, localDone, localBlown;
         float flashGood, flashBad, flashShift;
         GameState lastState = GameState.Lobby;
 
@@ -168,7 +173,11 @@ namespace CarParty.Modes
             public ulong owner = ulong.MaxValue;
             public int power;
             public int peakPower;
-            public float revs, blip, nextPuff, nextSpark, misfireFlash, overheatUntil;
+            public float revs, blip, nextPuff, nextSpark, nextFume, misfireFlash = -10f;
+            // misses as seen here (its power fell), and the blast
+            public int hurt;
+            public bool blown;
+            public CarController wreck;
             public ParticleSystem smoke;
             public ParticleSystem glow;
             public TextMesh nameLabel;
@@ -195,6 +204,7 @@ namespace CarParty.Modes
         public override bool AllowsMutators => false; // on the rollers: the car does not drive
         public override string RecordKey => "dyno";
         public override string RecordName => Loc.T("mode.dyno.record");
+        public override int RecordValue(NetworkPlayer player) => BestPower(player);
         public override string RecordUnit => Loc.T("mode.dyno.record.unit");
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
@@ -206,7 +216,7 @@ namespace CarParty.Modes
         public override bool ShowNameTags => false;
 
         public override bool BotsUseGrid => false;
-        public override bool IsRoundOver => TimeRemaining <= 0f || (playing && runs.Count > 0 && runs.Values.All(r => r.done));
+        public override bool IsRoundOver => TimeRemaining <= 0f || (playing && decidedAt >= 0f && Time.time - decidedAt >= LastBlastTime);
 
         // ShowMap may precede the additive scene load; binding retries until MapLinks supplies it
         protected override bool BuildsMap => true;
@@ -255,6 +265,7 @@ namespace CarParty.Modes
             ReleaseCars(clearAll: true);
             foreach (var b in bays)
             {
+                Mend(b);
                 if (b.smoke) Destroy(b.smoke.gameObject);
                 if (b.glow) Destroy(b.glow.gameObject);
             }
@@ -405,8 +416,8 @@ namespace CarParty.Modes
             for (int i = 0; i < builtBayCount; i++)
             {
                 var p = PlayerInBay(i);
-                int live = p ? p.ModeValue : 0;
-                if (state == GameState.Countdown) bays[i].peakPower = 0;
+                int live = BestPower(p);
+                if (state is GameState.Countdown or GameState.Lobby) Mend(bays[i]);
                 bays[i].peakPower = Mathf.Max(bays[i].peakPower, live);
                 if (bays[i].peakPower > topPeakPower) topPeakPower = bays[i].peakPower;
             }
@@ -418,7 +429,7 @@ namespace CarParty.Modes
                 var car = player ? player.Car : null;
                 float tread = 0f;
                 float revs = 0f;
-                int power = player ? player.ModeValue : 0;
+                int power = LivePower(player);
                 if (car && car.IsInWorld && InBay(car, bay))
                 {
                     if (b.owner != player.NetworkObjectId)
@@ -427,40 +438,42 @@ namespace CarParty.Modes
                         b.power = power;
                         b.peakPower = power;
                         b.revs = b.blip = 0f;
+                        b.hurt = 0;
                     }
+                    if (state is GameState.Playing or GameState.RoundEnd && Blown(player) && !b.blown) BlowUp(b, player, car);
                     bool gainedPower = power > b.power;
                     bool lostPower = power < b.power;
                     if (gainedPower) b.blip = Mathf.Min(0.22f, b.blip + 0.085f);
                     if (lostPower)
                     {
                         b.blip = 0f;
-                        if (power == 0 && b.power > 0)
-                            b.overheatUntil = Time.time + StallTime;
+                        if (running && !b.blown) b.hurt = Mathf.Min(lives - 1, b.hurt + 1);
                     }
+                    if (running && player == NetworkPlayer.Local) b.hurt = Mathf.Min(lives - 1, localMisses);
                     b.power = power;
                     b.blip = Mathf.MoveTowards(b.blip, 0f, dt * 0.32f);
 
-                    bool bayOverheated = Time.time < b.overheatUntil;
                     float target = !running ? 0f
-                        : bayOverheated ? 0.02f
+                        : b.blown ? 0f
                         : DynoIdleRevs + (DynoTopRevs - DynoIdleRevs) * (1f - Mathf.Exp(-power / RevsPower));
-                    float revRate = bayOverheated ? 0.75f : (target < b.revs ? 0.48f : RevsClimb);
+                    float revRate = b.blown ? 1.4f : (target < b.revs ? 0.48f : RevsClimb);
                     b.revs = Mathf.MoveTowards(b.revs, target, dt * revRate);
                     revs = Mathf.Clamp01(b.revs + b.blip);
 
                     if (running || revs > 0.01f)
                     {
                         var audio = car.GetComponent<CarAudio>();
-                        float throttleLoad = (!running || bayOverheated) ? 0f : 0.6f + 2f * b.blip;
+                        float throttleLoad = (!running || b.blown) ? 0f : 0.6f + 2f * b.blip;
                         if (audio) audio.HoldEngine(revs, throttleLoad);
-                        tread = running ? (bayOverheated ? revs * TopTreadSpeed * 0.5f : Mathf.Max(revs, 0.05f) * TopTreadSpeed) : revs * TopTreadSpeed;
+                        tread = running && !b.blown ? Mathf.Max(revs, 0.05f) * TopTreadSpeed : revs * TopTreadSpeed;
                         car.StandInTreadSpeed = tread;
 
                         float squatPitch = -(revs * 1.9f + b.blip * 8.5f);
-                        float engineRock = Mathf.Sin(Time.time * (18f + revs * 24f) + bay * 1.3f) * (0.25f + revs * 0.95f);
-                        car.StandInBodyTilt = running ? new Vector2(squatPitch, engineRock) : Vector2.zero;
+                        // a hurt engine runs rough
+                        float engineRock = Mathf.Sin(Time.time * (18f + revs * 24f) + bay * 1.3f) * (0.25f + revs * 0.95f) * (1f + b.hurt * 0.6f);
+                        car.StandInBodyTilt = running && !b.blown ? new Vector2(squatPitch, engineRock) : Vector2.zero;
 
-                        if (gainedPower && running)
+                        if (gainedPower && running && !b.blown)
                         {
                             car.KickBodyLean(-24f - revs * 12f, Random.Range(-14f, 14f));
                             Smoke(b, car, revs, burst: true);
@@ -471,7 +484,8 @@ namespace CarParty.Modes
                         stillOnRollers.Add(car);
                     }
                     PlaceRollers(bay, car);
-                    if (running)
+                    if (b.blown || running && b.hurt > 0) Fumes(b, car);
+                    if (running && !b.blown)
                     {
                         Smoke(b, car, revs, burst: false);
                         EmitHighLoadFx(b, car, revs);
@@ -483,11 +497,9 @@ namespace CarParty.Modes
                     foreach (Transform drum in rollers[bay * 2 + axle])
                         drum.Rotate(Vector3.right, tread / (RollerDiameter * 0.5f) * Mathf.Rad2Deg * dt, Space.Self);
 
-                // turbo speed while cooling an overheated engine
                 if (bay < fanRotors.Count && fanRotors[bay])
                 {
-                    bool coolingOverheat = Time.time < b.overheatUntil;
-                    float fanDegPerSec = coolingOverheat ? 1480f : (player ? 180f : 45f) + revs * 960f;
+                    float fanDegPerSec = b.blown ? 1480f : (player ? 180f : 45f) + revs * 960f;
                     fanRotors[bay].Rotate(Vector3.forward, fanDegPerSec * dt, Space.Self);
                 }
 
@@ -513,7 +525,8 @@ namespace CarParty.Modes
                 {
                     string shortName = ClipName(player.DisplayName, 9);
                     b.nameLabel.text = isLocal ? Loc.T("mode.dyno.bay.you", ("player", shortName)) : shortName;
-                    b.nameLabel.color = isLeader ? new Color(1f, 0.88f, 0.35f)
+                    b.nameLabel.color = b.blown ? new Color(1f, 0.36f, 0.3f)
+                        : isLeader ? new Color(1f, 0.88f, 0.35f)
                         : isLocal ? new Color(0.45f, 0.95f, 1f)
                         : new Color(0.85f, 0.89f, 0.95f);
                 }
@@ -526,8 +539,9 @@ namespace CarParty.Modes
             int shownPeak = Mathf.Max(b.peakPower, power);
             if (b.hpLabel)
             {
-                b.hpLabel.text = player ? Loc.T("mode.dyno.bay.hp", ("a", shownPeak)) : "—";
-                b.hpLabel.color = isLeader ? new Color(1f, 0.92f, 0.45f)
+                b.hpLabel.text = !player ? "—" : b.blown ? Loc.T("mode.dyno.bay.blown") : Loc.T("mode.dyno.bay.hp", ("a", shownPeak));
+                b.hpLabel.color = b.blown ? new Color(1f, 0.36f, 0.3f)
+                    : isLeader ? new Color(1f, 0.92f, 0.45f)
                     : revs > 0.72f ? new Color(1f, 0.42f, 0.28f)
                     : player ? Color.white : new Color(0.42f, 0.46f, 0.54f);
             }
@@ -562,10 +576,10 @@ namespace CarParty.Modes
                 if (b.peakRenderer) b.peakRenderer.sharedMaterial = ArenaKit.Lit(peakColor);
             }
 
-            bool overheated = Time.time < b.overheatUntil;
-            bool misfiring = Time.time - b.misfireFlash < 0.35f || overheated;
-            Color stripColor = overheated
-                ? Color.Lerp(new Color(1f, 0.14f, 0.10f), new Color(1f, 0.58f, 0.12f), 0.5f + 0.5f * Mathf.Sin(Time.time * 18f))
+            bool lastTry = !b.blown && b.hurt >= lives - 1;
+            bool misfiring = Time.time - b.misfireFlash < 0.35f;
+            Color stripColor = b.blown ? new Color(0.32f, 0.03f, 0.03f)
+                : lastTry ? Color.Lerp(new Color(1f, 0.14f, 0.10f), new Color(1f, 0.58f, 0.12f), 0.5f + 0.5f * Mathf.Sin(Time.time * 18f))
                 : misfiring ? new Color(1f, 0.18f, 0.14f) : barColor;
             var stripMat = ArenaKit.Lit(stripColor);
             if (b.stripLeft) b.stripLeft.sharedMaterial = stripMat;
@@ -725,7 +739,7 @@ namespace CarParty.Modes
             Smoke(b, car, Mathf.Max(0.55f, b.revs), burst: true);
         }
 
-        void TriggerLocalMisfire(bool overheated)
+        void TriggerLocalMisfire()
         {
             int bayIndex = LocalBayIndex();
             if (bayIndex < 0) return;
@@ -734,31 +748,23 @@ namespace CarParty.Modes
             if (!car) return;
 
             b.misfireFlash = Time.time;
-            if (overheated)
-            {
-                b.overheatUntil = Time.time + StallTime;
-                b.revs = Mathf.Min(b.revs, 0.14f);
-            }
-            else
-            {
-                b.revs = Mathf.Max(DynoIdleRevs, b.revs - 0.12f);
-            }
+            b.revs = Mathf.Max(DynoIdleRevs, b.revs - 0.12f);
             b.blip = 0f;
-            car.KickBodyLean(overheated ? 46f : 34f, Random.Range(-28f, 28f));
-            SoundBank.PlayImpact(car.transform.position, overheated ? 20f : 14f);
+            car.KickBodyLean(34f, Random.Range(-28f, 28f));
+            SoundBank.PlayImpact(car.transform.position, 14f);
 
             if (!b.smoke) b.smoke = CreateSmoke(car);
             if (b.smoke)
             {
                 Vector3 exhaustPos = car.transform.position - car.transform.forward * 2.0f + Vector3.up * 0.55f;
-                int sootCount = overheated ? 26 : 14;
+                const int sootCount = 14;
                 for (int i = 0; i < sootCount; i++)
                 {
                     var soot = new ParticleSystem.EmitParams
                     {
                         position = exhaustPos + Random.insideUnitSphere * 0.35f,
                         velocity = -car.transform.forward * Random.Range(2.5f, 6.5f) + Vector3.up * Random.Range(1.2f, 3.4f) + Random.insideUnitSphere * 1.4f,
-                        startSize = Random.Range(0.85f, overheated ? 1.85f : 1.55f),
+                        startSize = Random.Range(0.85f, 1.55f),
                         startLifetime = Random.Range(1.1f, 2.0f),
                         startColor = new Color(0.11f, 0.11f, 0.13f, 0.90f),
                     };
@@ -769,7 +775,7 @@ namespace CarParty.Modes
             if (b.glow)
             {
                 Vector3 exhaustPos = car.transform.position - car.transform.forward * 2.0f + Vector3.up * 0.45f;
-                int popCount = overheated ? 20 : 12;
+                const int popCount = 12;
                 for (int i = 0; i < popCount; i++)
                 {
                     var pop = new ParticleSystem.EmitParams
@@ -783,6 +789,49 @@ namespace CarParty.Modes
                     b.glow.Emit(pop, 1);
                 }
             }
+        }
+
+        /// <summary>Every machine: a player's third miss. The engine goes off under the bonnet, which flies; the car stands there burning.</summary>
+        void BlowUp(Bay b, NetworkPlayer player, CarController car)
+        {
+            b.blown = true;
+            b.wreck = car;
+            b.blip = 0f;
+            Vector3 engine = car.transform.position + car.transform.forward * 1.3f + Vector3.up * 0.75f;
+            PartyFx.Explosion(engine, 3.4f);
+            CarParty.Fx.FxBursts.Flame(engine, 2f);
+            car.KickBodyLean(60f, Random.Range(-40f, 40f));
+            if (car.TryGetComponent(out CarDamage damage)) damage.BlowEngine();
+            HudEvents.Raise(HudEvent.Feed(HudIcon.Explosion, player));
+        }
+
+        // before the next round: the wreck is whole again on every machine
+        static void Mend(Bay b)
+        {
+            b.peakPower = 0;
+            b.hurt = 0;
+            b.blown = false;
+            if (b.wreck && b.wreck.TryGetComponent(out CarDamage damage)) damage.Repair();
+            b.wreck = null;
+        }
+
+        // out from under the bonnet: a thin grey wisp after one miss, dark and thick on the last try, black once blown
+        void Fumes(Bay b, CarController car)
+        {
+            if (Time.time < b.nextFume) return;
+            float bad = b.blown ? 1f : Mathf.Clamp01(b.hurt / (float)Mathf.Max(1, lives - 1)) * 0.7f;
+            b.nextFume = Time.time + Mathf.Lerp(0.22f, 0.07f, bad);
+            if (!b.smoke) b.smoke = CreateSmoke(car);
+            if (!b.smoke) return;
+            float shade = Mathf.Lerp(0.72f, 0.09f, bad);
+            b.smoke.Emit(new ParticleSystem.EmitParams
+            {
+                position = car.transform.position + car.transform.forward * 1.5f + Vector3.up * 0.9f + car.transform.right * Random.Range(-0.5f, 0.5f),
+                velocity = Vector3.up * Random.Range(1.1f, 2.2f) + Random.insideUnitSphere * 0.4f,
+                startSize = Mathf.Lerp(0.45f, 1.3f, bad) * Random.Range(0.8f, 1.2f),
+                startLifetime = Random.Range(1.1f, 2f),
+                startColor = new Color(shade, shade, shade * 1.03f, Mathf.Lerp(0.35f, 0.85f, bad)),
+            }, 1);
         }
 
         ParticleSystem CreateSmoke(CarController car)
@@ -899,8 +948,7 @@ namespace CarParty.Modes
             localPower = localPeakPower = localMisses = localStreak = localGearHits = 0;
             localGear = 1;
             lastShift = ShiftGrade.None;
-            localStallUntil = 0f;
-            localStarted = localDone = false;
+            localStarted = localDone = localBlown = false;
             slideTime = 0f;
             trace.Clear();
             nextTraceAt = 0f;
@@ -909,20 +957,19 @@ namespace CarParty.Modes
         void PlayLocal()
         {
             var local = NetworkPlayer.Local;
-            if (!local || localDone || CarInput.Blocked) return;
+            if (!local || localDone) return;
+            if (LastRunning(local))
+            {
+                // everyone else is out: won, no more to press
+                localDone = true;
+                return;
+            }
+            if (CarInput.Blocked) return;
             if (!localStarted)
             {
                 // first key's clock starts with the round, not the countdown
                 localStarted = true;
                 localStartedAt = Time.time;
-                localDeadline = Time.time + localWindow;
-            }
-
-            if ( localStallUntil > 0f )
-            {
-                if (Time.time < localStallUntil) return;
-                localStallUntil = 0f;
-                localMisses = 0;
                 localDeadline = Time.time + localWindow;
             }
 
@@ -936,6 +983,18 @@ namespace CarParty.Modes
             {
                 Miss();
             }
+        }
+
+        static bool LastRunning(NetworkPlayer local)
+        {
+            int others = 0;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p || p == local || !p.IsInWorld) continue;
+                if (!Blown(p)) return false;
+                others++;
+            }
+            return others > 0;
         }
 
         static int PressedKey()
@@ -986,7 +1045,7 @@ namespace CarParty.Modes
             }
             localPeakPower = Mathf.Max(localPeakPower, localPower);
             localDeadline = Time.time + (queue[0] == ShiftKey ? Mathf.Max(localWindow * 1.25f, 0.85f) : localWindow);
-            NetworkPlayer.Local.ReportToMode(localPower, Mathf.Min(localMisses, lives - 1));
+            NetworkPlayer.Local.ReportToMode(localPower, localMisses);
         }
 
         void Miss()
@@ -995,27 +1054,14 @@ namespace CarParty.Modes
             localGearHits = 0;
             localMisses++;
             flashBad = Time.time;
-            bool overheated = localMisses >= lives;
-            CameraShake.Hit(overheated ? 0.38f : 0.25f);
-            TriggerLocalMisfire(overheated);
+            localBlown = localDone = localMisses >= lives;
+            CameraShake.Hit(localBlown ? 0.5f : 0.25f);
+            // the blast itself comes with the host's word, to every machine alike (see BlowUp)
+            TriggerLocalMisfire();
             Next();
-            if (overheated)
-            {
-                localPower /= 2;
-                localGear = Mathf.Max(1, localGear - OverheatGearDrop);
-                localGearHits = 0;
-                for (int i = 0; i < queue.Count; i++)
-                    if (queue[i] == ShiftKey) queue[i] = NextDriveKey();
-                localStallUntil = Time.time + StallTime;
-                localWindow = firstWindow;
-                localDeadline = localStallUntil + localWindow;
-            }
-            else
-            {
-                localPower = Mathf.Max(0, localPower - (15 + localGear * 6));
-                localDeadline = Time.time + (queue[0] == ShiftKey ? Mathf.Max(localWindow * 1.25f, 0.85f) : localWindow);
-            }
-            NetworkPlayer.Local.ReportToMode(localPower, Mathf.Min(localMisses, lives - 1));
+            localPower = Mathf.Max(0, localPower - (15 + localGear * 6));
+            localDeadline = Time.time + (queue[0] == ShiftKey ? Mathf.Max(localWindow * 1.25f, 0.85f) : localWindow);
+            NetworkPlayer.Local.ReportToMode(localPower, localMisses);
         }
 
         void Next()
@@ -1097,7 +1143,7 @@ namespace CarParty.Modes
             trace.Add(new Vector2(Mathf.Clamp01(gone / total), localPower));
         }
 
-        public enum DynoPhase { Ready, Running, Cooling, Done }
+        public enum DynoPhase { Ready, Running, Blown, Done }
 
         /// <summary>Console state from the local run, never the host.</summary>
         public struct DynoConsole
@@ -1105,7 +1151,7 @@ namespace CarParty.Modes
             public DynoPhase Phase;
             /// <summary>Keys to come, first is the one to press (0..3 WASD, 4 shift).</summary>
             public IReadOnlyList<int> Keys;
-            /// <summary>0..1 of the key's time left; while cooling, 0..1 of the cooling left.</summary>
+            /// <summary>0..1 of the key's time left.</summary>
             public float Left;
             public int HeatLeft, Heat, Streak, StreakTop, Gear, MaxGear, Power, Peak;
             public float GearShare;
@@ -1129,20 +1175,18 @@ namespace CarParty.Modes
 
         bool HudConsole(out DynoConsole view, GameState state)
         {
-            bool cooling = localStallUntil > Time.time;
             bool shifting = queue.Count > 0 && queue[0] == ShiftKey;
             float window = shifting ? Mathf.Max(localWindow * 1.25f, 0.85f) : localWindow;
             view = new DynoConsole
             {
-                Phase = state == GameState.RoundEnd || localDone ? DynoPhase.Done
+                Phase = localBlown ? DynoPhase.Blown
+                    : state == GameState.RoundEnd || localDone ? DynoPhase.Done
                     : !localActive || state != GameState.Playing ? DynoPhase.Ready
-                    : cooling ? DynoPhase.Cooling
                     : DynoPhase.Running,
                 Keys = queue,
-                Left = cooling ? Mathf.Clamp01((localStallUntil - Time.time) / Mathf.Max(0.1f, StallTime))
-                    : localStarted ? Mathf.Clamp01((localDeadline - Time.time) / Mathf.Max(0.05f, window)) : 1f,
+                Left = localStarted ? Mathf.Clamp01((localDeadline - Time.time) / Mathf.Max(0.05f, window)) : 1f,
                 Heat = lives,
-                HeatLeft = cooling ? 0 : Mathf.Clamp(lives - localMisses, 0, lives),
+                HeatLeft = Mathf.Clamp(lives - localMisses, 0, lives),
                 Streak = localStreak,
                 StreakTop = 20,
                 Gear = localGear,
@@ -1153,7 +1197,7 @@ namespace CarParty.Modes
                 SinceGood = Time.time - flashGood,
                 SinceBad = Time.time - flashBad,
                 SinceShift = Time.time - flashShift,
-                ShiftAt = shifting && !cooling && localStarted && state == GameState.Playing ? ShiftProgress : -1f,
+                ShiftAt = shifting && !localDone && localStarted && state == GameState.Playing ? ShiftProgress : -1f,
                 LastShift = lastShift,
                 Slide = slideTime > 0f ? Mathf.Clamp01((Time.time - slideStart) / slideTime) : 1f,
                 Trace = trace,
@@ -1177,9 +1221,9 @@ namespace CarParty.Modes
             {
                 if (hudKit.FreshRound) hudPeaks.Clear();
                 foreach (var o in NetworkPlayer.All)
-                    if (o) hudPeaks[o.NetworkObjectId] = Mathf.Max(hudPeaks.GetValueOrDefault(o.NetworkObjectId), o.ModeValue);
+                    if (o) hudPeaks[o.NetworkObjectId] = Mathf.Max(hudPeaks.GetValueOrDefault(o.NetworkObjectId), BestPower(o));
             }
-            int seen = Mathf.Max(hudPeaks.GetValueOrDefault(p.NetworkObjectId), p.ModeValue);
+            int seen = Mathf.Max(hudPeaks.GetValueOrDefault(p.NetworkObjectId), BestPower(p));
             return p == NetworkPlayer.Local && localActive ? Mathf.Max(seen, localPeakPower) : seen;
         }
 
@@ -1188,11 +1232,13 @@ namespace CarParty.Modes
             var entry = HudRankEntry.For(player);
             if (!player) return entry;
             int peak = HudPeak(player);
+            bool blown = Blown(player);
             int rank = 1;
             foreach (var o in NetworkPlayer.All)
-                if (o && o != player && HudPeak(o) > peak) rank++;
+                if (o && o != player && (Blown(o) == blown ? HudPeak(o) > peak : blown)) rank++;
             entry.Rank = rank;
-            entry.State = HudRankState.Playing;
+            entry.State = blown ? HudRankState.Out : HudRankState.Playing;
+            if (blown) entry.Badge = HudIcon.Skull;
             entry.Kind = HudValueKind.Count;
             entry.Value = peak;
             return entry;
@@ -1209,8 +1255,15 @@ namespace CarParty.Modes
         public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
         {
             if (!local) return;
+            if (Blown(local))
+            {
+                into.Main = new HudText("hud.dyno.blown");
+                into.Sub = new HudText("hud.dyno.peak", HudPeak(local));
+                into.Done = true;
+                return;
+            }
             into.Main = new HudText("hud.dyno.peak", HudPeak(local));
-            into.Sub = new HudText("hud.dyno.now", local == NetworkPlayer.Local && localActive ? localPower : local.ModeValue);
+            into.Sub = new HudText("hud.dyno.now", local == NetworkPlayer.Local && localActive ? localPower : LivePower(local));
         }
 
         public override bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
@@ -1324,6 +1377,7 @@ namespace CarParty.Modes
             base.BeginRound(players);
             runs.Clear();
             playing = false;
+            decidedAt = -1f;
             foreach (var p in players)
             {
                 runs[p] = new Run { window = firstWindow, gear = 1 };
@@ -1342,16 +1396,33 @@ namespace CarParty.Modes
 
         public override void OnPlayerReport(NetworkPlayer player, int power, int misses)
         {
-            if (!playing || !runs.TryGetValue(player, out var run) || run.done || player.IsBot) return;
+            if (!playing || decidedAt >= 0f || !runs.TryGetValue(player, out var run) || run.done || player.IsBot) return;
             // each report adds at most MaxKeyPower, and no faster than hands press (a bunched report is made up later)
             float now = Time.time;
             int keys = Mathf.Clamp(Mathf.FloorToInt((now - run.reportedAt) / MinKeyGap), 0, 4);
             run.reportedAt = now;
             run.power = Mathf.Clamp(power, 0, run.power + MaxKeyPower * keys);
             run.peak = Mathf.Max(run.peak, run.power);
-            run.misses = Mathf.Clamp(misses, 0, lives);
+            // a miss is never taken back
+            run.misses = Mathf.Clamp(misses, run.misses, lives);
+            Show(player, run);
+        }
+
+        // host: the player's power, or its blown engine, to everyone
+        void Show(NetworkPlayer player, Run run)
+        {
             run.done = run.misses >= lives;
-            player.SetModeValue(run.power);
+            player.SetModeValue(run.done ? -run.peak - 1 : run.power);
+            if (run.done) Debug.Log($"[CarParty] Dyno: {player.DisplayName} blew the engine at {run.peak} HP");
+        }
+
+        // one left of several, or nobody at all
+        bool Decided()
+        {
+            int running = 0;
+            foreach (var pair in runs)
+                if (pair.Key && !pair.Value.done) running++;
+            return runs.Count > 0 && running <= (runs.Count > 1 ? 1 : 0);
         }
 
         public override void Tick(float deltaTime)
@@ -1363,6 +1434,8 @@ namespace CarParty.Modes
                     if (p && p.IsInWorld && Fell(p, center.y - 10f)) PlaceAtSpawn(p);
             if (!playing) return;
             float now = Time.time;
+            if (decidedAt < 0f && Decided()) decidedAt = now;
+            if (decidedAt >= 0f) return;
             foreach (var pair in runs)
             {
                 var bot = pair.Key;
@@ -1370,7 +1443,7 @@ namespace CarParty.Modes
                 if (!bot || !bot.IsBot || run.done || now < run.nextAt) continue;
                 // bolder bots press quicker and slip more often
                 float temper = Aggression(bot);
-                float chance = Mathf.Lerp(0.64f, 0.96f, Mathf.InverseLerp(fastestWindow, firstWindow, run.window)) - temper * 0.05f;
+                float chance = Mathf.Lerp(0.9f, 0.995f, Mathf.InverseLerp(fastestWindow, firstWindow, run.window)) - temper * 0.02f;
                 if (Random.value < chance)
                 {
                     run.streak++;
@@ -1396,21 +1469,10 @@ namespace CarParty.Modes
                 {
                     run.streak = 0;
                     run.misses++;
-                    if (run.misses >= lives)
-                    {
-                        run.misses = 0;
-                        run.power /= 2;
-                        run.gear = Mathf.Max(1, run.gear - OverheatGearDrop);
-                        run.window = firstWindow;
-                        run.nextAt = now + StallTime + run.window * 0.6f;
-                    }
-                    else
-                    {
-                        run.power = Mathf.Max(0, run.power - (15 + run.gear * 6));
-                        run.nextAt = now + run.window * Random.Range(0.55f, 0.95f);
-                    }
+                    run.power = Mathf.Max(0, run.power - (15 + run.gear * 6));
+                    run.nextAt = now + run.window * Random.Range(0.55f, 0.95f);
                 }
-                bot.SetModeValue(run.power);
+                Show(bot, run);
             }
         }
 
@@ -1420,12 +1482,20 @@ namespace CarParty.Modes
         {
             playing = false;
             foreach (var pair in runs)
-                if (pair.Key) pair.Key.SetModeValue(pair.Value.peak);
-            int best = runs.Count > 0 ? runs.Values.Max(r => r.peak) : 0;
-            if (best <= 0) return new List<NetworkPlayer>();
-            return runs.Where(r => r.Key && r.Value.peak == best).Select(r => r.Key).ToList();
+                if (pair.Key) pair.Key.SetModeValue(pair.Value.done ? -pair.Value.peak - 1 : pair.Value.peak);
+            // an engine still running beats any blown one, whatever it had made
+            var field = runs.Where(r => r.Key && !r.Value.done).ToList();
+            bool alone = field.Count == 1 && runs.Count > 1;
+            if (field.Count == 0) field = runs.Where(r => r.Key).ToList();
+            int best = field.Count > 0 ? field.Max(r => r.Value.peak) : 0;
+            if (best <= 0 && !alone) return new List<NetworkPlayer>();
+            return field.Where(r => r.Value.peak == best).Select(r => r.Key).ToList();
         }
 
-        public override float Placing(NetworkPlayer player) => player ? player.ModeValue : 0f;
+        public override float Placing(NetworkPlayer player) =>
+            !player ? 0f : !runs.TryGetValue(player, out var run) ? BestPower(player) : run.done ? run.peak : run.peak + StillRunning;
+
+        // above any power a round can make
+        const float StillRunning = 100000f;
     }
 }

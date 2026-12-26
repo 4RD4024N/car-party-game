@@ -15,7 +15,7 @@ namespace CarParty.Modes
     public partial class LabyrinthMode
     {
         const int LibraryArena = 3;
-        const float LibraryWallHeight = 4f, LibraryCameraHeight = 3.85f, LibraryCameraFov = 118f;
+        const float LibraryWallHeight = 4f, LibraryCameraHeight = 3.85f, LibraryCameraFov = 124f;
         // m: clear width between two walls, a wall's face from a cell's middle
         const float LibraryFace = 3f;
         const float SlabWidth = 5.9f, SlabHeight = 3.9f, SlabThick = 0.5f, HingeInset = 2.65f;
@@ -38,7 +38,7 @@ namespace CarParty.Modes
         string MazeLibraryInstructions => IsLibrary ? " " + Loc.T("mode.maze.tip.library") : string.Empty;
 
         static Color MazeLibraryWallColor => new(0.3f, 0.2f, 0.13f);
-        (Color colour, float start, float end) MazeLibraryFog => (new Color(0.07f, 0.06f, 0.1f), fogStart - 1f, fogEnd - 3f);
+        static Color MazeLibraryFog => new(0.2f, 0.17f, 0.25f);
 
         /// <summary>Switches the numbers that differ on this map on, or back to the mode's own</summary>
         void ApplyMazeLibraryProfile()
@@ -197,10 +197,10 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(wallRoot, false);
             air.transform.position = center;
-            var fog = MazeLibraryFog.colour;
+            var fog = MazeLibraryFog;
             air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky().Sky(Fx.SkyStyle.Indoor)
-                .Configure(new Vector3(58f, -30f, 0f), new Color(0.6f, 0.68f, 1f), 0.38f, fog, 0.002f, fog,
-                    new Color(0.26f, 0.28f, 0.42f), new Color(0.38f, 0.3f, 0.22f), new Color(0.18f, 0.13f, 0.1f), 1f);
+                .Configure(new Vector3(58f, -30f, 0f), new Color(0.66f, 0.74f, 1f), 0.75f, fog, 0.002f, fog,
+                    new Color(0.42f, 0.44f, 0.6f), new Color(0.62f, 0.5f, 0.38f), new Color(0.32f, 0.24f, 0.18f), 1.15f);
         }
 
         // one pivot in one region: a holder at the wall's middle facing the way it opens, hinge inside it, slab on the hinge;

@@ -314,15 +314,19 @@ namespace CarParty.Modes
                 var light = t.gameObject.AddComponent<Light>();
                 light.type = LightType.Point;
                 light.range = 42f;
-                light.intensity = 1.5f;
+                light.intensity = 1.1f;
                 light.color = new Color(0.96f, 0.98f, 1f);
                 light.shadows = LightShadows.None;
             }
+            // rings of light over the bays and round the hall: they part the white ceiling from the white walls
+            Vector3 high = root.position + Vector3.up * (DynoLabLayout.HallHeight - 2.6f);
+            DynoDress.Ring(root, high, DynoLabLayout.Radius, 0.5f, new Color(1f, 0.93f, 0.8f), 2.2f);
+            DynoDress.Ring(root, high + Vector3.up * 0.5f, 25f, 0.35f, new Color(0.35f, 0.85f, 1f), 1.8f);
             // sun from the bays' side so the drum's shadow falls on the far half
             root.gameObject.AddComponent<DriftAtmosphere>().Within(120f).ClearToSky().Sky(Fx.SkyStyle.Indoor).Configure(
-                new Vector3(68f, 18f, 0f), new Color(1f, 0.99f, 0.97f), 1.0f,
-                new Color(0.9f, 0.93f, 0.97f), 0.0012f, new Color(0.9f, 0.93f, 0.97f),
-                new Color(0.86f, 0.9f, 0.97f), new Color(0.82f, 0.85f, 0.9f), new Color(0.6f, 0.63f, 0.7f), 1.15f);
+                new Vector3(62f, 18f, 0f), new Color(1f, 0.95f, 0.86f), 0.8f,
+                new Color(0.62f, 0.7f, 0.8f), 0.0012f, new Color(0.62f, 0.7f, 0.8f),
+                new Color(0.4f, 0.47f, 0.6f), new Color(0.42f, 0.47f, 0.56f), new Color(0.3f, 0.33f, 0.4f), 1f);
         }
     }
 }

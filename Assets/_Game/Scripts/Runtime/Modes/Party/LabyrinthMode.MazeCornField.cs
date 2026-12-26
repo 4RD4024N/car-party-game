@@ -223,10 +223,10 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(wallRoot, false);
             air.transform.position = center;
-            var fog = ThemeFog.colour;
+            var fog = ThemeFog;
             air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky()
-                .Configure(new Vector3(24f, -60f, 0f), new Color(1f, 0.82f, 0.58f), 1.55f, fog, 0.002f, fog,
-                    new Color(0.62f, 0.66f, 0.82f), new Color(1f, 0.82f, 0.62f), new Color(0.6f, 0.5f, 0.36f), 1.05f);
+                .Configure(new Vector3(47f, -62f, 0f), new Color(1f, 0.85f, 0.62f), 1.7f, fog, 0.002f, fog,
+                    new Color(0.66f, 0.74f, 0.9f), new Color(0.92f, 0.84f, 0.66f), new Color(0.56f, 0.48f, 0.34f), 1.1f);
         }
 
         // crop circle size and height; scarecrow's; the post a car can hit (the model has no collider)

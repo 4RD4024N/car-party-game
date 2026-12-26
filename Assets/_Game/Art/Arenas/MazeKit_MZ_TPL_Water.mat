@@ -35,22 +35,24 @@ Material:
     m_Floats:
     - _BedTint: 0.5
     - _Caustics: 0.5
-    - _Clarity: 1.5
+    - _Clarity: 0.12
     - _CrestFoam: 0
-    - _DepthFade: 1.2
+    - _DepthFade: 0.12
     - _Flow: 0
     - _FlowFoam: 0.6
     - _FlowSpeed: 1.2
-    - _FoamStrength: 1
-    - _FoamWidth: 0.25
+    - _FoamStrength: 0.15
+    - _FoamWidth: 0.01
     - _Glint: 2
     - _Gloss: 400
-    - _Reflection: 0.6
+    - _Reflection: 0.35
     - _Refraction: 0.04
     - _RippleSize: 6
     - _RippleSpeed: 0.25
     - _RippleStrength: 0.35
-    - _VertexFoam: 1
+    - _ShoreLines: 0
+    - _ShoreReach: 0.6
+    - _VertexFoam: 0
     - _WaveHeight: 0
     - _WaveLength: 26
     - _WaveSpeed: 1

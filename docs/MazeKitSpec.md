@@ -32,26 +32,31 @@ The maze is grown in code each round from a seed. You are building a **modular k
 
 | | GDN / CRN / TPL | LIB |
 |---|---|---|
-| Camera height over floor | 10.0 m (below the 14 m wall tops) | 3.85 m (below the 4 m tops) |
-| Pitch | 78° below horizon, north up, never rotates | 78° |
-| Vertical FOV (16:9) | 72° (horizontal ≈ 104°) | 118° (horizontal ≈ 142°, very wide) |
-| Floor visible | ≈ 11 m ahead, ≈ 4.5 m behind | ≈ 11 m ahead, ≈ 4 m behind |
-| Highest wall point ever seen in play | ≈ 8.5 m (side walls near the car) | ≈ 3.85 m (all of the face except the top 0.15 m) |
+| Camera height over floor, from above | 13.0 m (below the 14 m wall tops) | 3.85 m (below the 4 m tops) |
+| Pitch | 87° below horizon | 87° |
+| Vertical FOV | 80° | 124° (very wide) |
+| Sight circle round the car, clear to / nothing past | 7.5 m / 11.5 m | 5.5 m / 9 m |
 
-Linear fog, colour as RGB 0–1, start–end in metres:
+Since 2026-12-26 the player picks one of three views with the camera key (`LabyrinthMode.View.cs`): from above with north
+up, from above turning with the car, from behind the car (5.2 m back, 2.5 m up, FOV 66°, kept in the corridor by a cast).
+**No view may show more than another:** every camera stays below the wall tops, and `Fx.MazeSight` paints solid mist past the
+sight circle, measured from the car, whatever the camera, aspect ratio or graphics settings. The engine's own fog is
+pushed out of the way. A new view must keep both rules.
 
-| Theme | Fog colour | Start–end |
-|---|---|---|
-| GDN | (0.52, 0.55, 0.60) cool grey | 6–24 |
-| CRN | (0.86, 0.74, 0.52) warm gold | 8–28 |
-| TPL | (0.16, 0.11, 0.07) dark brown | 5–22 |
-| LIB | (0.07, 0.06, 0.10) night blue-black | 5–21 |
+Mist colour as sRGB 0–1:
+
+| Theme | Mist |
+|---|---|
+| GDN | (0.68, 0.74, 0.74) cool grey |
+| CRN | (0.84, 0.78, 0.65) pale straw |
+| TPL | (0.50, 0.42, 0.33) sandstone dust |
+| LIB | (0.20, 0.17, 0.25) night violet |
 
 What this means for the art:
 
 - **Most of the screen is wall faces and corridor floor.** You look down into a 6 m trench. Floor fills the middle of the screen and wall faces fill the sides, steeply foreshortened. Spend detail, texture resolution and polygons there.
-- **The detail zone is the 0–8.5 m band** of 14 m walls, or the whole face of library walls. The 8.5–14 m band is never seen in play: model it simply, keeping the same silhouette and materials, for spectator and overview shots. Wall tops are never seen from inside: a plain cap is enough.
-- Beyond about 20 m everything is fog, and anything past the next wall is hidden. Nothing outside the rim is ever seen, so build no backdrop.
+- **The detail zone is the 0–8.5 m band** of 14 m walls, or the whole face of library walls. The 8.5–14 m band is only seen steeply from above: model it simply, keeping the same silhouette and materials. Wall tops are never seen from inside: a plain cap is enough.
+- Past the sight circle everything is mist, and anything past the next wall is hidden. Nothing outside the rim is ever seen, so build no backdrop.
 - **Readability.** The corridor floor must contrast clearly in value with the wall bases. The floor must stay low in contrast and calm so that cars, the green exit and the HUD arrows read. No busy high-frequency patterns.
 - There is no lightmapping, because everything is built at runtime. Bake ambient occlusion and contact darkening into the textures, especially at wall bases.
 
@@ -100,17 +105,17 @@ For example: `Assets/_Game/Art/Resources/MazeKit/Garden/MZ_GDN_WallA.fbx`.
 
 - Run Blender headless: `"D:\Steam\steamapps\common\Blender\blender.exe" -b --factory-startup --python ArtSource/Maze/_build/MazeKit_<Folder>.py`.
 - Do not run Unity, and do not touch C# or any other theme's files. Materials, prefabs and Unity importer settings are made by the integration step.
-- Optionally, make **one** mock render from the game camera to check the mood: from 10 m up (3.85 m for LIB), pitch 78°, FOV 72° (118° for LIB), over a small layout of segments, nodes and floor. Do not iterate on renders.
+- Optionally, make **one** mock render from the game camera to check the mood: from 13 m up (3.85 m for LIB), pitch 87°, FOV 80° (124° for LIB), over a small layout of segments, nodes and floor. Do not iterate on renders.
 - No readable text, logos or brand marks anywhere: book spines, plaques, signs or crates.
 
 ### Materials and textures
 - **The kit uses its own materials, not the city palette.** Today `ArenaKit` puts the shared `CityPalette` material on every model. The integration step turns that off for `MZ_` keys.
-- **Material slot names:** `MZ_<CODE>_<Slot>`, for example `MZ_GDN_Hedge`. Use at most **8 slots per theme** and at most **3 slots on any one piece**. The integration step builds one Unity material per slot, **URP Lit** with GPU instancing on, and remaps the FBX slots to it by name.
+- **Material slot names:** `MZ_<CODE>_<Slot>`, for example `MZ_GDN_Hedge`. Use at most **8 slots per theme** and at most **3 slots on any one piece**. The integration step builds one Unity material per slot, **`CarParty/Maze Kit`** with GPU instancing on (relief from the paint's own brightness, tone drift, earth at the wall's foot, wind and light through `_Cut` leaves; per-slot numbers in `MazeKitLooks`), and remaps the FBX slots to it by name.
 - **Slot suffixes** tell the integration step which shader settings to use:
   - `..._Cut`: alpha clipping, threshold 0.5, two-sided. BaseColor alpha is coverage. Use it for leaf and corn cards.
   - `..._Glow`: emission. BaseColor × the emission colour and intensity given in the report. Use it for lamps, exit marks, embers and bulbs.
   - `..._Water`: becomes the project's `CarParty/Map Water` shader (ripples and foam come from the project). Use it for the temple pool only. UV0 in metres, flat surface.
-  - Anything else: opaque URP Lit.
+  - Anything else: opaque `CarParty/Maze Kit`.
 - **Maps per slot** (PNG):
   - `_BaseColor`: sRGB, RGB colour, A = coverage for `_Cut` slots. Bake ambient occlusion into it.
   - `_Normal`: linear, OpenGL convention (+Y green), as Blender bakes it.

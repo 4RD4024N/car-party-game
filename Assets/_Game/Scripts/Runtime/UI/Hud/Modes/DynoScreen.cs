@@ -156,7 +156,7 @@ namespace CarParty.UI.Hud
             if (console == null) return;
             var phase = v.Phase;
             console.EnableInClassList("dyno-console--ready", phase == DynoMode.DynoPhase.Ready);
-            console.EnableInClassList("dyno-console--cooling", phase == DynoMode.DynoPhase.Cooling);
+            console.EnableInClassList("dyno-console--blown", phase == DynoMode.DynoPhase.Blown || LastTry(v) && Mathf.Repeat(Time.time * 1.6f, 1f) < 0.35f);
             console.EnableInClassList("dyno-console--done", phase == DynoMode.DynoPhase.Done);
 
             while (heats.Count < v.Heat)
@@ -187,7 +187,7 @@ namespace CarParty.UI.Hud
             switch (phase)
             {
                 case DynoMode.DynoPhase.Ready: bigWord = "hud.dyno.ready"; break;
-                case DynoMode.DynoPhase.Cooling: bigWord = "hud.dyno.overheat"; word = "hud.dyno.cooling"; break;
+                case DynoMode.DynoPhase.Blown: bigWord = "hud.dyno.blown"; word = "hud.dyno.out"; break;
                 case DynoMode.DynoPhase.Done: bigWord = "hud.dyno.done"; break;
                 default:
                     if (v.SinceShift < 0.7f)
@@ -203,6 +203,8 @@ namespace CarParty.UI.Hud
                         green = v.LastShift == DynoMode.ShiftGrade.Perfect;
                     }
                     else if (shifting && (InGreen(v.ShiftAt) || Mathf.Repeat(Time.time * 4f, 1f) < 0.6f)) word = "hud.dyno.shift";
+                    // nothing else to say: one more miss and the engine goes
+                    else if (LastTry(v)) word = "hud.dyno.last";
                     break;
             }
             Set(status, word != null ? Loc.T(word) : string.Empty);
@@ -236,16 +238,17 @@ namespace CarParty.UI.Hud
             float left = phase switch
             {
                 DynoMode.DynoPhase.Ready => 1f,
-                DynoMode.DynoPhase.Done => 0f,
+                DynoMode.DynoPhase.Done or DynoMode.DynoPhase.Blown => 0f,
                 _ => v.Left,
             };
             barFill.style.width = Length.Percent(Mathf.Clamp01(left) * 100f);
-            barFill.EnableInClassList("dyno-bar-fill--cool", phase == DynoMode.DynoPhase.Cooling);
             barFill.EnableInClassList("dyno-bar-fill--shift", shifting);
             barFill.EnableInClassList("dyno-bar-fill--low", running && !shifting && left < 0.3f);
 
             curve.Set(v.Trace, v.Peak);
         }
+
+        static bool LastTry(in DynoMode.DynoConsole v) => v.Phase == DynoMode.DynoPhase.Running && v.HeatLeft == 1;
 
         static bool InGreen(float at) => at >= DynoMode.ShiftGreenFrom && at <= DynoMode.ShiftGreenTo;
 

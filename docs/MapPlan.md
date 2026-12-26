@@ -68,7 +68,7 @@ float at y = 300 in the sky, each at its own XZ, so the arenas never overlap.
 | Bayrak Kapma | CaptureTheFlagMode(.Arenas).cs | Sky meadow, Forest camp, Mars: same layout (140 x 76) | Two bases, symmetric, middle and flank cover, ramps. | y < centre - 8: flag dropped, respawn. |
 | Derby | DerbyMode(.Arenas).cs | Dirt arena, Farm mud, Harbour quay at night: same oval | A walled bowl, a repair kit near the middle, room to build speed. | `Fell(centre - 10)`. |
 | Kral Arabası | KingCarMode(.Arenas).cs | Castle garden, Desert kasbah, Ice castle (fields differ a little, castles in the same place) | A castle at each end (king spawns), bot castle roads (`ArenaRoadPoints`). | y < centre - 10, then back to spawn. |
-| Labirent | LabyrinthMode(.Themes).cs | Hedge, Corn, Temple: same generator | 8 symmetric regions, `quadrantCells`, fog, top-down camera below wall height, a breakable wall. | y < centre - 10. |
+| Labirent | LabyrinthMode(.Themes).cs | Hedge, Corn, Temple: same generator | 8 symmetric regions, `quadrantCells`, mist past a sight circle, three camera views below wall height, a breakable wall. | y < centre - 10. |
 | Mayın Tarlası | MineRaceMode.cs | 1: walled dirt strip | Cell rows, hidden mines, crossed / blown cell marks, a path always exists. | y < centre - 10. |
 | Boya Savaşı | PaintMode.cs | 1: square floor in the sky, low rim (1.4 m) | 48 x 48 paint cells on one texture quad, bombs fall onto it. | `Fell(centre - fallDepth)`, but the rim is only 1.4 m: a car can be launched over it. |
 | Tron | TronMode.cs | 1: dark square in the sky (half 90 m) | Flat floor (trails judged in 2D), an edge that shrinks to `minHalf`, a solid outer wall. | `Fell(centre - 8)`. |
@@ -76,7 +76,7 @@ float at y = 300 in the sky, each at its own XZ, so the arenas never overlap.
 | Trafikte Saklambaç | TrafficHuntMode.cs, TrafficCity | 1: downtown grid | A lane graph for TrafficSim (right-hand, one lane each way), a nav graph, a police station. | y < centre - 10, then respawn. |
 | Hırsız Polis | CopsAndRobbersMode.cs | Map_Cops_Gen_* (CityGen) | Police station, hideout, escape zones, gold spawns, `Soaked` water put-back. | `fallHeight` or Soaked, then put back. |
 | Park Ustası | ParkingMode.cs | 1: Map_Parking (mall garage, baked light) | Rows of bays (target cells), parked-car slots, pillars. | Scene walls. No kill plane in code. |
-| Dyno | DynoMode.cs | 1 workshop, baked per player count (Map_Dyno_01..07) | 1-8 bays on rollers, a shared camera, a megascreen. | n/a (cars are fixed). |
+| Dyno | DynoMode.cs | 1 workshop, baked per player count (Map_Dyno_01..07) | 1-8 bays on rollers, a shared camera, a megascreen; the third miss blows the engine: out. | n/a (cars are fixed). |
 | Akrobasi | StuntRaceMode.cs, StuntTrack | 5 tracks, all sky: Sky, Walls, Tower, Flight, Snake | Pieces: straights, banks, spirals, wall rides, loops, kickers; checkpoints at the piece ends. | killY under the track, then the last checkpoint. |
 
 Theme collisions today:
@@ -1126,7 +1126,7 @@ symmetry is untouched.
 - **Mısır Tarlası (R):** a "long corridors" profile (the growth biased to straight runs), plus 2 **crop-circle
   clearings** per region and scarecrow landmarks.
 - **Antik Tapınak (R):** a "chambers" profile: 2 x 2 rooms, and **sliding stone doors** that close and open on a
-  host timer, the same in all regions.
+  host timer, the same in all regions. Four doors a region (owner, 2026-12-26); the other doorways are plain gaps.
 - **Dev Kütüphane (N):**
   - **Theme / mood:** a grand old library at night. Bookshelf walls 4 m high, green reading lamps, rolling ladders,
     floating dust.

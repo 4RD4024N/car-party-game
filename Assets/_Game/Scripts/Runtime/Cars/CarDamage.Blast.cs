@@ -31,6 +31,20 @@ namespace CarParty.Cars
             blowing = StartCoroutine(ComeApart());
         }
 
+        /// <summary>On every machine: the engine alone blows (a dyno pull too many). The bonnet flies off, the nose is sooted and burns.</summary>
+        public void BlowEngine()
+        {
+            PutOutBlast();
+            var nose = transform.TransformPoint(localCentre + new Vector3(0f, localExtents.y * 0.3f, localExtents.z * 0.6f));
+            blastFire = FxEmitters.SmokeColumn(transform, nose, 0.9f);
+            Soot(nose, localExtents.z * 0.8f, 0.9f);
+            var bonnet = panels.Find(p => p.piece == CarPiece.Bonnet);
+            if (!PartsComeOff || Wrecking == MatchRules.WreckLevel.Off || !isActiveAndEnabled || bonnet == null || bonnet.off) return;
+            blastThrow = 0.8f;
+            TearOff(bonnet, ImpactEvent.Legacy(nose + Vector3.down * 0.4f, ImpactEvent.WreckFrom + 4f));
+            blastThrow = 0f;
+        }
+
         IEnumerator ComeApart()
         {
             // crushes the shell from below and both flanks, cracks the glass, and shakes the small parts loose (CarBreakaway); a frame

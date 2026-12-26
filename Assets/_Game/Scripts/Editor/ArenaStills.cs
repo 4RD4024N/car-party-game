@@ -53,7 +53,17 @@ namespace CarParty.EditorTools
             var mode = objects.SelectMany(g => g.GetComponentsInChildren<GameMode>(true)).First(m => m.GetType().Name.StartsWith(name, StringComparison.OrdinalIgnoreCase));
             mode.SetMapChoice(map);
             var before = new HashSet<Renderer>(UnityEngine.Object.FindObjectsByType<Renderer>());
+            // a maze stands only once its seed is known
+            if (mode is LabyrinthMode) mode.GetType().GetMethod("Grow", Any).Invoke(mode, new object[] { int.Parse(Argument("-seed") ?? "7") });
             mode.ShowMap();
+            // the hall as for four players
+            if (mode is DynoMode) 
+            {
+                // its hall is built as it wakes, which the editor doesn't do by itself
+                foreach (var hall in UnityEngine.Object.FindObjectsByType<DynoUnderHall>())
+                    if (hall.transform.childCount == 0) typeof(DynoUnderHall).GetMethod("Awake", Any).Invoke(hall, null);
+                mode.GetType().GetMethod("EnsureHallCount", Any).Invoke(mode, new object[] { 4 });
+            }
             var renderers = UnityEngine.Object.FindObjectsByType<Renderer>().Where(r => !before.Contains(r) && r.enabled).ToList();
             long triangles = 0;
             foreach (var r in renderers)
@@ -82,6 +92,13 @@ namespace CarParty.EditorTools
 
             var views = Argument("-views");
             var shots = new List<(string, Vector3, Vector3, float)>();
+            if (mode is LabyrinthMode && views == null)
+            {
+                Maze(mode, Path.Combine(folder, $"{name}{map}"), tag);
+                return;
+            }
+            if (mode is DynoMode && views == null) shots.AddRange(DynoViews(mode));
+            else
             if (night)
             {
                 // one work site as it stands in a round, half done
@@ -127,6 +144,41 @@ namespace CarParty.EditorTools
             }
             foreach (var (view, from, to, fov) in shots)
                 MapStill.Shoot(Path.Combine(folder, $"{name}{map}_{view}_{tag}.jpg"), from, to, fov, 1280, 720);
+        }
+
+        // the mode's own views from a car on the way out, its mist on
+        static void Maze(GameMode mode, string stem, string tag)
+        {
+            Physics.SyncTransforms();
+            object Get(string field) => mode.GetType().GetField(field, Any).GetValue(mode);
+            var path = (List<Vector2Int>)Get("templatePath");
+            Vector3 Cell(int i) => (Vector3)mode.GetType().GetMethod("CellWorld", Any).Invoke(mode,
+                new[] { mode.GetType().GetMethod("MapCell", Any).Invoke(mode, new object[] { path[Mathf.Min(i, path.Count - 1)], 0 }) });
+            var car = new GameObject("at").transform;
+            foreach (var (i, view) in new[] { (3, 0), (3, 2), (12, 1), (12, 2), (22, 0), (22, 2) })
+            {
+                car.SetPositionAndRotation(Cell(i) + Vector3.up * 0.1f, Quaternion.LookRotation(Cell(i + 1) - Cell(i)));
+                mode.GetType().GetField("view", Any).SetValue(mode, Enum.ToObject(typeof(LabyrinthMode.MazeView), view));
+                mode.GetType().GetField("viewRead", Any).SetValue(mode, true);
+                mode.GetType().GetField("viewOf", Any).SetValue(mode, null);
+                if (!mode.CameraPose(car, out var p, out var r, out float fov)) continue;
+                MapStill.Shoot($"{stem}_{(view == 0 ? "top" : view == 1 ? "turn" : "car")}{i}_{tag}.jpg", p, p + r * Vector3.forward * 10f, fov, 1280, 720);
+            }
+            MazeSight.Hide();
+        }
+
+        static List<(string, Vector3, Vector3, float)> DynoViews(GameMode mode)
+        {
+            var shots = new List<(string, Vector3, Vector3, float)>();
+            // the pose at the end of the sweep and at its start
+            foreach (var (name, time) in new[] { ("seat", 99f), ("wide", 0f) })
+            {
+                mode.GetType().GetField("cameraIntroTime", Any).SetValue(mode, time);
+                var at = new GameObject("at").transform;
+                at.position = mode.GetSpawnPose(1).position;
+                if (mode.CameraPose(at, out var p, out var r, out float fov)) shots.Add((name, p, p + r * Vector3.forward * 10f, fov));
+            }
+            return shots;
         }
 
         // four water crowns side by side, a fifth of their life apart

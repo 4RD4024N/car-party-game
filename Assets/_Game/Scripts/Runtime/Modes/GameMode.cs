@@ -515,6 +515,11 @@ namespace CarParty.Modes
             return false;
         }
 
+        /// <summary>Any machine, the camera key while <see cref="CameraPose"/> holds the camera: on to the mode's next view; false: it has one only</summary>
+        public virtual bool NextCameraView() => false;
+        /// <summary>The view's name for the key hints; null: the mode has one only</summary>
+        public virtual string CameraViewName => null;
+
         /// <summary>Any machine: the player may shut the exhaust in this mode (Muffle key: quiet, held to 40 km/h)</summary>
         public virtual bool AllowsMuffle(NetworkPlayer player) => false;
 
