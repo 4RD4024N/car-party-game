@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4f96f1be68250941a73d52a8fa91ddc, type: 3}
   m_Name: MapOccluders
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Fx.MapOccluders
-  stamp: v2|6c885bc5cd61e64e2e2f84657f074b68
+  stamp: v2|9415dff193c315c408a2934c3b66d92a
   keys:
   - BombBridgeDeck|202|450,25,1000
   - BombCrane|3620|1700,1160,200
@@ -287,33 +287,6 @@ MonoBehaviour:
   - SpleefTempleRim25|3744|8410,3172,7283
   - SpleefTempleRim29|4320|9680,3172,8383
   - SpleefTempleStatue|1224|300,650,250
-  - StuntAquaIsland|1112|1700,715,1675
-  - StuntAquaPool|236|200,640,2000
-  - StuntAquaSign|200|2400,900,150
-  - StuntAquaSlide|2352|1600,2200,1600
-  - StuntAquaTower|1440|1550,4100,1350
-  - StuntClockFace|2652|13500,18000,3000
-  - StuntClockHand|174|450,5000,30
-  - StuntClockTower|1888|1400,8500,1400
-  - StuntGardenCan|1238|1380,1990,3430
-  - StuntGardenFence|182|3000,5500,150
-  - StuntGardenGnome|1544|738,1425,700
-  - StuntGardenHose|768|780,800,600
-  - StuntGardenHouse|1056|35000,16100,1750
-  - StuntGardenLeaf|1132|1300,325,3500
-  - StuntGardenMushroom|780|700,900,700
-  - StuntGardenPebble|140|1445,600,1460
-  - StuntGardenPot|1256|1900,2400,1900
-  - StuntGardenSnail|1360|250,325,550
-  - StuntGardenSunflower|2998|2780,6110,2725
-  - StuntGardenTuft|548|1450,1320,1500
-  - StuntWindCliffB|846|1500,3535,1700
-  - StuntWindCliff|912|1500,3535,1700
-  - StuntWindFan|532|1100,200,1100
-  - StuntWindHeadland|522|8500,4000,16000
-  - StuntWindPlatform|1014|1300,1400,1300
-  - StuntWindSea|9384|51000,60,70000
-  - StuntWindTurbine|856|400,4625,600
   - TrafficApartment_0|1600|500,800,1100
   - TrafficApartment_1|1600|500,800,1100
   - TrafficApartment_2|1600|500,800,1100
@@ -970,60 +943,6 @@ MonoBehaviour:
     m_Extent: {x: 44.76977, y: 30.535313, z: 70.20833}
   - m_Center: {x: 0, y: -0.40625, z: 0}
     m_Extent: {x: 1.3875, y: 5.85, z: 0.84375}
-  - m_Center: {x: 0, y: -6.25625, z: 0}
-    m_Extent: {x: 12.1125, y: 0.625625, z: 9.840625}
-  - m_Center: {x: -1.875, y: -0.39999962, z: 0}
-    m_Extent: {x: 0.049999997, y: 4.96, z: 14.25}
-  - m_Center: {x: 0, y: 2.8125, z: 0}
-    m_Extent: {x: 23.1, y: 5.85, z: 0.50625}
-  - m_Center: {x: 0, y: -2.75, z: 0}
-    m_Extent: {x: 1.4, y: 18.425, z: 1.4}
-  - m_Center: {x: 0.96875, y: -5.125, z: 0}
-    m_Extent: {x: 10.075, y: 34.3375, z: 7.93125}
-  - m_Center: {x: 0, y: -11.25, z: 1.875}
-    m_Extent: {x: 129.9375, y: 162, z: 27}
-  - m_Center: {x: 0, y: -6.25, z: 0}
-    m_Extent: {x: 1.51875, y: 41.875, z: 0.17625}
-  - m_Center: {x: 0, y: -10.625, z: 0}
-    m_Extent: {x: 8.225, y: 71.1875, z: 8.225}
-  - m_Center: {x: 0, y: -6.21875, z: 15.006248}
-    m_Extent: {x: 8.1075, y: 12.934999, z: 9.4325}
-  - m_Center: {x: -18.75, y: -3.4375, z: 0.46875}
-    m_Extent: {x: 10.125, y: 49.5, z: 0.975}
-  - m_Center: {x: 0, y: -2.671875, z: 0}
-    m_Extent: {x: 2.4890625, y: 7.48125, z: 1.4875}
-  - m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 4.5825, y: 5.7, z: 5.775}
-  - m_Center: {x: 0, y: 0, z: -13.125}
-    m_Extent: {x: 336.875, y: 154.9625, z: 3.71875}
-  - m_Center: {x: 0, y: 0.203125, z: 0}
-    m_Extent: {x: 9.2625, y: 0.08125, z: 16.1875}
-  - m_Center: {x: 0, y: 1.125, z: 0}
-    m_Extent: {x: 4.9875, y: 0.7875, z: 4.9875}
-  - m_Center: {x: 0, y: -2.625, z: 0}
-    m_Extent: {x: 8.489375, y: 3.15, z: 8.5775}
-  - m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 8.7875, y: 23.1, z: 8.7875}
-  - m_Center: {x: 0, y: 0.40625, z: 1.03125}
-    m_Extent: {x: 1.15625, y: 1.909375, z: 1.5125}
-  - m_Center: {x: -0.00000047683716, y: -30.55, z: -5.109375}
-    m_Extent: {x: 2.4325, y: 28.258749, z: 0.68125}
-  - m_Center: {x: 0, y: -12.375, z: 0}
-    m_Extent: {x: 6.70625, y: 0.32999998, z: 8.8125}
-  - m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 6.9375, y: 34.024372, z: 7.8625}
-  - m_Center: {x: 0.9375, y: -2.2093735, z: 0}
-    m_Extent: {x: 7.875, y: 31.815, z: 7.8625}
-  - m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 7.8375, y: 1.925, z: 7.8375}
-  - m_Center: {x: 0, y: -37.5, z: 0}
-    m_Extent: {x: 60.5625, y: 1, z: 134}
-  - m_Center: {x: 0, y: 0.875, z: 0}
-    m_Extent: {x: 12.5125, y: 0.34999996, z: 12.5125}
-  - m_Center: {x: 0, y: 0.037500016, z: -43.75}
-    m_Extent: {x: 363.375, y: 0.09, z: 542.5}
-  - m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0.85, y: 44.515625, z: 1.275}
   - m_Center: {x: 0, y: -0.5, z: 0.6875}
     m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
   - m_Center: {x: 0, y: -0.5, z: 0.6875}

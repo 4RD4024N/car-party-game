@@ -44,11 +44,11 @@ namespace CarParty.Tests
             var modes = gm.Modes.ToList();
             int index = modes.FindIndex(m => m is StuntRaceMode);
             var mode = stunt = (StuntRaceMode)modes[index];
-            var onlyField = typeof(StuntRaceMode).GetField("onlyMap", BindingFlags.Instance | BindingFlags.NonPublic);
+            var onlyField = typeof(StuntRaceMode).GetField("onlySeed", BindingFlags.Instance | BindingFlags.NonPublic);
             int rounds = int.TryParse(Environment.GetEnvironmentVariable("HOP_ROUNDS"), out int r) ? r : 3;
             for (int round = 0; round < rounds; round++)
             {
-                onlyField?.SetValue(mode, (round + (int.TryParse(Environment.GetEnvironmentVariable("HOP_FIRST"), out int first) ? first : 0)) % 6);
+                onlyField?.SetValue(mode, round + (int.TryParse(Environment.GetEnvironmentVariable("HOP_FIRST"), out int first) ? first : 1));
                 while (!(gm.State == GameState.Lobby && !gm.LobbyLoading)) yield return null;
                 gm.SelectMode(index);
                 yield return null;

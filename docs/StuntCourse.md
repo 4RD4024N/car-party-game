@@ -1,14 +1,16 @@
 # Akrobasi Yarışı: parçalardan kurulan pist
 
-Durum: **aşama 1 (çekirdek) ve 2 (Wipeout engelleri) yazıldı, oyunda sürülmedi.** Sonuçlar 9. ve 10. bölümdedir. Sayılar kodda `StuntPieceKit` ve `StuntAssembler`
+Durum: **modun tek haritası budur.** Aşama 1 (çekirdek) ve 2 (Wipeout engelleri) yazıldı, oyunda sürülmedi. Sonuçlar 9. ve 10. bölümdedir. Sayılar kodda `StuntPieceKit` ve `StuntAssembler`
 başındadır.
 
 ## 1. Neden yeni bir sistem
-Modda beş elle yapılmış pist ve bir "Sürpriz Pist" (`StuntTrackConstructor`) var. Sürpriz Pist parçaları seed ile dizer, ama `StuntTrack`'e bağlıdır:
-kesit hep 12 m düz yol ve iki korkuluktur (tüp olamaz), parçalar koda gömülü çağrılardır, viraj ve loop'ta eğrilik bir anda başlar, görünüşü düz renkli
-kutulardır. Ondan **alınan:** rastgele parça çekme, geri alma, seed'in harita numarasında taşınması, `StuntSurface` ve hız şeridi.
-**Yeni olan:** kesiti değişebilen parça, yumuşak başlayan eğrilik, hıza göre hesaplanan atlayış, TrackGen malzemeleri. Eski haritaların hiçbiri
-değişmez ya da silinmez; bu pist yanlarına 7. seçenek (`map.stunt.6`, "Cambaz Hattı") olarak eklenir.
+Modda beş elle yapılmış pist ve bir "Sürpriz Pist" vardı. Sürpriz Pist parçaları seed ile dizerdi ama kesiti hep 12 m düz yol ve iki korkuluktu (tüp
+olamazdı), viraj ve loop'ta eğrilik bir anda başlardı, görünüşü düz renkli kutulardı. Bu sistemde kesit değişebilir, eğrilik yumuşak başlar, atlayış
+hıza göre hesaplanır, malzemeler TrackGen'dendir.
+
+**2026-12-26'da sahibi eski altı haritayı iptal etti** (Gökyüzü, Aquapark, Saat Kulesi, Rüzgâr Santrali, Mini Bahçe, Sürpriz Pist); kodları ve
+modelleri silindi, `f5264a98` commit'inde durur. `StuntAquaPalm` kaldı: savaş yarışının orman teması onu diker.
+Mod her turda yeni bir pist kurar (`map.stunt`, "Cambaz Hattı"); denemek için `StuntRaceMode.onlySeed`.
 
 ## 2. İki sözün okunuşu
 - **"Wipeout gibi şeyler":** engel parkuru yarışması olarak okundu (dönen kollar, itici duvarlar, sarkaçlar, toplar). Neden: modda zaten süpürücü
@@ -74,8 +76,8 @@ takılır. Dar ya da yatık uçlu parça eklenirse kural bunu kendisi ayırır.
 - **Zemin:** collider'lar `DriveSurfaceTag` ile `Asphalt` alır.
 
 ## 6. Ağ
-- Seed harita numarasında taşınır (`WithSeed`); ek mesaj yok, geç katılan da aynı pisti kurar.
-- Hareketli engeller `StuntClockDriver.Now` saatinden hesaplanır.
+- Harita numarası seed'in kendisidir (`PickMapChoice`); ek mesaj yok, geç katılan da aynı pisti kurar.
+- Hareketli engeller `StuntClock.Now` saatinden hesaplanır.
 - **Açık risk:** işlemciler arasında kayan nokta farkı, sınırdaki bir "sığar mı" kararını değiştirebilir. Aşama 4'te pistin parmak izi host'unkiyle
   karşılaştırılır; tutmazsa parça listesi gönderilir.
 
@@ -125,8 +127,7 @@ Sahibi ilk, kodla çizilmiş engelleri basit buldu; 2026-12-25'te verdiği iki r
   gelişlerin en az %20'si 28 m/s'de hiç yavaşlamaz (sahibi engelleri kolay bulunca %70'ten indirildi).
 - **Üstüne inen engel arabayı ezmez:** kinematik gövde arabayı yolun içinden aşağı basıyordu. `Squeeze` ezici ya da top indiği anda çarpışmayı
   kapatır ve arabayı altından dışarı iter. Yukarıdan inen her yeni engel bunu kullanmalı (`StandingCars_AreShoved_NotFiredOff` yakalar).
-- **Botlar:** `StuntHazardRun.Way` önündeki engellerin geleceğine bakıp şerit seçer; yol yoksa yavaşlar. Elle yapılmış pistlerin eski engellerini
-  botlar hâlâ görmez.
+- **Botlar:** `StuntHazardRun.Way` önündeki engellerin geleceğine bakıp şerit seçer; yol yoksa yavaşlar.
 - **Yeni engel türü:** `StuntHazard.Sort`'a ekle, `Blocks` ve hareketini yaz, `StuntHazardMover.At` ve `StuntHazardShape.Stand` içinde kur,
   `StuntPieceKit.One`'da hızını, `ObstacleNames`'te adını ver. `Hazards_BlockWhereTheirBodiesAre` gövde ile hesabın ayrılmasını yakalar.
 - **Kapı arabayı sıkıştırmaz:** kanat ile orta direk arasında kalan araba da `Squeeze` ile kapıdan dışarı itilir; yan duran arabanın genişliği hesaba katılır.

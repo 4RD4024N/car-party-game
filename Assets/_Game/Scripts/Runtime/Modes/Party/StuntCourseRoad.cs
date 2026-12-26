@@ -46,7 +46,7 @@ namespace CarParty.Modes
         public static StuntTrack Build(string name, Vector3 start, StuntCourse course)
         {
             var track = new StuntTrack(name, start, Vector3.forward);
-            var made = track.Root.gameObject.AddComponent<StuntGardenCleanup>();
+            var made = track.Root.gameObject.AddComponent<StuntCleanup>();
             var root = new GameObject("Course").transform;
             root.SetParent(track.Root, false);
             root.position = start;
@@ -106,11 +106,11 @@ namespace CarParty.Modes
         /// <summary>The look's materials, one set for all pieces of a colour.</summary>
         sealed class Paints
         {
-            readonly StuntGardenCleanup made;
+            readonly StuntCleanup made;
             readonly Dictionary<Color, Material> caps = new();
             readonly Material[] shared = new Material[StuntCourseShape.Skins];
 
-            public Paints(StuntGardenCleanup made)
+            public Paints(StuntCleanup made)
             {
                 this.made = made;
                 var look = StuntCourseLook.Instance;
@@ -149,7 +149,7 @@ namespace CarParty.Modes
             }
         }
 
-        static MeshRenderer Show(Transform parent, string name, Mesh mesh, StuntGardenCleanup made, params Material[] with)
+        static MeshRenderer Show(Transform parent, string name, Mesh mesh, StuntCleanup made, params Material[] with)
         {
             made.Add(mesh);
             var go = new GameObject(name);
@@ -160,7 +160,7 @@ namespace CarParty.Modes
             return shown;
         }
 
-        static void Solidify(Transform root, List<Mesh> solids, StuntGardenCleanup made)
+        static void Solidify(Transform root, List<Mesh> solids, StuntCleanup made)
         {
             var ids = new NativeArray<EntityId>(solids.Count, Allocator.TempJob);
             for (int i = 0; i < solids.Count; i++) ids[i] = solids[i].GetEntityId();
@@ -179,7 +179,7 @@ namespace CarParty.Modes
             }
         }
 
-        static void AddPad(Transform root, StuntCourse.Placed placed, StuntPiece.Pad pad, StuntGardenCleanup made)
+        static void AddPad(Transform root, StuntCourse.Placed placed, StuntPiece.Pad pad, StuntCleanup made)
         {
             var spot = placed.At(pad.at);
             var go = new GameObject("BoostPad");
@@ -257,7 +257,7 @@ namespace CarParty.Modes
             }
         }
 
-        static void Pylons(Transform root, StuntCourse course, float sea, StuntGardenCleanup made, Paints paints)
+        static void Pylons(Transform root, StuntCourse course, float sea, StuntCleanup made, Paints paints)
         {
             var look = new StuntCourseShape.Builder(StuntCourseShape.Skins);
             float since = PylonEvery;
@@ -291,7 +291,7 @@ namespace CarParty.Modes
             return false;
         }
 
-        static void Sea(Transform root, StuntCourse course, float sea, StuntGardenCleanup made)
+        static void Sea(Transform root, StuntCourse course, float sea, StuntCleanup made)
         {
             var look = StuntCourseLook.Instance;
             Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;

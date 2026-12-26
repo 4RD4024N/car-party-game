@@ -124,7 +124,7 @@ namespace CarParty.Modes
         void FixedUpdate()
         {
             if (hazard == null) return;
-            double now = StuntClockDriver.Now;
+            double now = StuntClock.Now;
             Move(now);
             Push(now);
             Sound(now);

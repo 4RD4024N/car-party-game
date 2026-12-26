@@ -1656,11 +1656,11 @@ Modes: Drift (Rize re-theme, Havalimanı), Yarış (İskoç), Savaş Yarışı (
 | 89 | Dyno | Mahalle Sanayisi | Turkish small-shop industrial estate |
 | 90 | Dyno | Ar-Ge Laboratuvarı | clean R&D lab |
 | 91 | Dyno | Yeraltı Tuning Garajı | underground tuning basement |
-| 92 | Akrobasi | Gökyüzü Pisti | open sky / clouds |
-| 93 | Akrobasi | Aquapark Kaydırakları | water park |
-| 94 | Akrobasi | Saat Kulesi | clockwork / steampunk |
-| 95 | Akrobasi | Rüzgâr Santrali | wind turbines / sea cliffs |
-| 96 | Akrobasi | Mini Bahçe | miniature garden |
+| 92 | Akrobasi | Gökyüzü Pisti | open sky / clouds (removed 2026-12-26: the mode builds its course, `StuntCourse.md`) |
+| 93 | Akrobasi | Aquapark Kaydırakları | water park (removed 2026-12-26: the mode builds its course, `StuntCourse.md`) |
+| 94 | Akrobasi | Saat Kulesi | clockwork / steampunk (removed 2026-12-26: the mode builds its course, `StuntCourse.md`) |
+| 95 | Akrobasi | Rüzgâr Santrali | wind turbines / sea cliffs (removed 2026-12-26: the mode builds its course, `StuntCourse.md`) |
+| 96 | Akrobasi | Mini Bahçe | miniature garden (removed 2026-12-26: the mode builds its course, `StuntCourse.md`) |
 
 The duplicate check was done by family. The close calls, kept on purpose and kept apart in dressing:
 - **Yörünge İstasyonu vs Mars Üssü:** orbit, black and white, versus a red planet surface. The user asked for a space
