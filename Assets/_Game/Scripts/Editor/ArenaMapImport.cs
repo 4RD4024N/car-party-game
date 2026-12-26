@@ -6,6 +6,18 @@ namespace CarParty.EditorTools
     /// <summary>Slope, roughness and mask pictures of the party arenas (ArtSource/Maps/_build/SpleefTempleMaps.py): data, not colour.</summary>
     class ArenaMapImport : AssetPostprocessor
     {
+        // the bomb arenas' lands: their Col_ meshes become colliders as the map is built, so they stay readable
+        void OnPreprocessModel()
+        {
+            if (!assetPath.Replace('\\', '/').Contains("/Resources/Party/BombLand_")) return;
+            var importer = (ModelImporter)assetImporter;
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            importer.importAnimation = false;
+            importer.animationType = ModelImporterAnimationType.None;
+            importer.importCameras = importer.importLights = false;
+            importer.isReadable = true;
+        }
+
         void OnPreprocessTexture()
         {
             string path = assetPath.Replace('\\', '/');

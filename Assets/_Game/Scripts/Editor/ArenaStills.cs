@@ -82,7 +82,8 @@ namespace CarParty.EditorTools
 
             if (tag.Contains("splash")) Crowns(mode);
 
-            var middle = mode.GetType().GetField("center", Any)?.GetValue(mode) is Vector3 c ? c : Vector3.zero;
+            var middle = mode.GetType().GetField("center", Any)?.GetValue(mode) is Vector3 c ? c
+                : mode.GetType().GetProperty("center", Any)?.GetValue(mode) is Vector3 own ? own : Vector3.zero;
             bool night = mode is NightHuntMode;
             var air = UnityEngine.Object.FindObjectsByType<DriftAtmosphere>().FirstOrDefault(a => !night);
             MapStill.Set(air, name);

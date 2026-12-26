@@ -782,49 +782,19 @@ Wave-1 first task: run ZAudit on the factory, scrapyard and quarry, and fix the 
 Then verify that `FallY` holds against a car boosted off the kickers into the walls. The walls next to the west
 kickers go to 3.5 m.
 
-**1. Bomba Fabrikası (K):** a plaza with four avenues.
-**2. Hurdalık (K):** a crusher, car mazes, a magnet crane.
-**3. Taş Ocağı (K):** a pit with a bench, a crusher on legs, boulders.
+**Built December 2026:** every arena has its own outline; none is a square yard any more. The land of each is one
+model (`Resources/Party/BombLand_*.fbx` from `ArtSource/Maps/_build/BombLands.py`: `Look_*` drawn, `Dirt_*` earth, `Glow_*`
+lamps, `Col_<surface>_*` collision only); code adds what moves, hurts or lights. `BombArenaTests` checks walls,
+starts, container drops and the bots' roads.
 
-The three bomb maps are already distinct in layout.
-
-**4. Metro İstasyonu (N)**
-- **Theme / mood:** a big open-cut metro interchange under a city at late night:
-  - tiled walls, fluorescent strips;
-  - departure boards;
-  - a glass roof on high girders: no collider, the camera sees through it.
-- **Layout:** 140 x 140.
-  - Two **track trenches** cross the yard on X, 2.5 m deep with sloped ends.
-  - Cars cross them on 3 level crossings per trench, or drive down into the trench.
-  - Platforms in between, with stair ramps up onto a **mezzanine** (+3.5 m, north and south) and kiosks for cover.
-  - The ticket hall in the centre is the start ring.
-  ```
-   [mezz N ======================]
-   ---platform--------------------
-   ==TRACK====x=========x=======x==   <- trains
-   ---platform--( HALL )----------
-   ==TRACK====x=========x=======x==
-   ---platform--------------------
-   [mezz S ======================]
-  ```
-- **Twist:** **trains** run through each trench every 25-35 s (host-timed). Warning bells and red lights 3 s before.
-  A train in the trench shoves any car out to the platform. This is a moving SOLID; nobody is crushed.
-- **Set pieces & animation:** split-flap boards flip, escalators scroll, pigeons.
-- **New parts:**
-  - `BombMetroTrain` (3 x 40 x 4, 2 cars)
-  - `BombMetroPlatform` (10 m pieces)
-  - `BombMetroCrossing` (8 x 10 x 0.3, ramped ends)
-  - `BombMetroStair` (6 x 8 x 3.5)
-  - `BombMetroKiosk` (3 x 3 x 3)
-  - `BombMetroGirder`: roof, no collider
-  - `BombMetroBoard` (6 x 0.4 x 1.5)
-  - `BombMetroWall` (10 m tiled, 4 m high)
-- **Edge:**
-  - Walls 4 m.
-  - The trench ends are walled.
-  - The mezzanine has railings 1.2 m plus invisible 3 m.
-  - Ceiling collider at +20 m.
-  - `FallY` as now.
+- **1. Bomba Fabrikası:** a round yard (radius 70) with halls all round, two of them open to drive through, a bent
+  overpass in the west and a ring conveyor that carries bombs round the middle.
+- **2. Hurdalık:** two round lots joined by a neck with the crusher in it (an eight); a hill under the magnet crane, a deck
+  of cars with ramps, walls of crushed cars.
+- **3. Taş Ocağı:** an uneven pit going down in three steps of 4 m, four slopes between them, a stone belt and boulders
+  rolling across the floor.
+- **4. Metro İstasyonu:** a long vaulted hall by day, two side platforms and an island between two train trenches with three
+  crossings each, and a half-round concourse 4 m up at each end, reached by stairs. Trains push cars along, nobody is crushed.
 
 ### 3.8 ÇÖKEN ZEMİN (code; wave 2)
 The three current themes go. The football volcano takes lava, the football fjord takes ice, and stunt takes sky. The

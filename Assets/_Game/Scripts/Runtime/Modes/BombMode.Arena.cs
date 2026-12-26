@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The bomb's factory arena, built in code (nothing networked): a walled yard 140 m across in the sky, a raised plaza with a giant bomb, four avenues, container yards, two open sheds</summary>
+    /// <summary>The bomb's code-built arenas (nothing networked): picking one, its hazards, its bots' roads, and the things they share</summary>
     public partial class BombMode
     {
         [Header("Arena (the bomb factory)")]
@@ -11,8 +11,8 @@ namespace CarParty.Modes
         [SerializeField] Vector3 factoryCenter = new(1800f, 300f, 2400f);
         Vector3 center => Arena == MetroArena ? MetroCenter : Modelled ? FisekhaneCenter : factoryCenter;
 
+        // the modelled arenas' half side; the code-built ones have outlines of their own (InYard)
         const float Half = 70f;
-        const float PlazaHalf = 12f, PlazaHeight = 1.2f;
 
         static readonly Color Asphalt = new(0.17f, 0.17f, 0.19f);
         static readonly Color Concrete = new(0.56f, 0.55f, 0.52f);
@@ -94,83 +94,18 @@ namespace CarParty.Modes
         public override Pose GetSpawnPose(int slot)
         {
             if (Arena == MetroArena) return MetroSpawnPose(slot);
+            if (Arena == ScrapyardArena) return ScrapSpawnPose(slot);
             int i = Mathf.Abs(slot);
             int ring = i / 12;
             float angle = (i % 12) * 30f + ring * 15f;
-            float radius = 26f + ring * 8f;
+            float radius = 26f + ring * (Arena == QuarryArena ? -4.5f : 8f);
             Vector3 offset = Quaternion.Euler(0f, angle, 0f) * Vector3.forward * radius;
             Vector3 along = Quaternion.Euler(0f, angle + 90f, 0f) * Vector3.forward;
             return new Pose(center + offset + Vector3.up * 0.6f, Quaternion.LookRotation(along));
         }
 
-        void BuildFactory()
+        void GiantBombStatue()
         {
-            arenaRoot = ArenaKit.Root("BombFactory");
-            var marks = new FlatMarks();
-
-            ArenaKit.Box(arenaRoot, "Floor", At(0f, 0f, -0.5f), new Vector3(Half * 2f + 4f, 1f, Half * 2f + 4f), Asphalt, art: "BombFloor");
-            OuterWalls(marks);
-            Plaza(marks);
-            Markings(marks);
-            ContainerYard(1f);
-            ContainerYard(-1f);
-            Depot();
-            Factory();
-            FuelDepot();
-            Crane();
-            Bridge();
-            Kickers();
-            Floodlights();
-            marks.Build(arenaRoot);
-
-            foreach (var r in arenaRoot.GetComponentsInChildren<Renderer>())
-                if (r.bounds.size.y < 0.2f) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-
-        void OuterWalls(FlatMarks marks)
-        {
-            for (int side = 0; side < 4; side++)
-            {
-                var turn = Quaternion.Euler(0f, side * 90f, 0f);
-                Vector3 outward = turn * Vector3.forward;
-                Vector3 middle = center + outward * (Half + 0.75f);
-                var along = turn * Quaternion.Euler(0f, 90f, 0f);
-                // two sides run through the corners, the others stop at their inner faces: no shared faces
-                float length = side % 2 == 0 ? Half * 2f + 3f : Half * 2f;
-                ArenaKit.Box(arenaRoot, "Wall", middle + Vector3.up * 1.6f, new Vector3(1.5f, 3.2f, length), DarkConcrete, along, art: "BombWall");
-                if (!ArenaKit.HasModel("BombWall"))
-                    ArenaKit.Box(arenaRoot, "WallCap", middle + Vector3.up * 3.3f, new Vector3(1.7f, 0.2f, length), Hazard, along, collider: false);
-                // an unseen guard on top takes the west wall to 4.5 m so no boosted jump clears it
-                if (side == 3)
-                {
-                    var guard = ArenaKit.Box(arenaRoot, "WallGuard", middle + Vector3.up * 3.85f, new Vector3(1.5f, 1.3f, length), DarkConcrete, along);
-                    guard.GetComponent<Renderer>().enabled = false;
-                }
-                float yaw = side * 90f + 90f;
-                for (float s = -Half + 1f; s < Half; s += 2f)
-                {
-                    Vector3 sideways = turn * Vector3.right * s;
-                    marks.Add(((int)((s + Half) / 2f)) % 2 == 0 ? Hazard : HazardDark,
-                        // two sides' bands sit 0.5 cm higher so one shows where they cross
-                        center + outward * (Half - 1f) + sideways + Vector3.up * (side % 2 == 0 ? 0.02f : 0.025f), 1.6f, 2f, yaw);
-                }
-            }
-        }
-
-        void Plaza(FlatMarks marks)
-        {
-            ArenaKit.Box(arenaRoot, "Plaza", At(0f, 0f, PlazaHeight * 0.5f), new Vector3(PlazaHalf * 2f, PlazaHeight, PlazaHalf * 2f), Concrete,
-                art: "BombPlaza");
-            for (int side = 0; side < 4; side++)
-            {
-                var turn = Quaternion.Euler(0f, side * 90f, 0f);
-                Vector3 out1 = turn * Vector3.forward;
-                Ramp(center + out1 * (PlazaHalf + 8.5f), center + out1 * PlazaHalf + Vector3.up * PlazaHeight, 8f, DarkConcrete, "BombRamp");
-                Vector3 right = turn * Vector3.right;
-                foreach (float s in new[] { -1f, 1f })
-                    marks.Add(Hazard, center + out1 * (PlazaHalf - 0.3f) + right * s * 8f + Vector3.up * (PlazaHeight + 0.02f), 0.5f, 8f, side * 90f + 90f);
-            }
-
             float top = PlazaHeight;
             ArenaKit.Box(arenaRoot, "Pedestal", At(0f, 0f, top + 0.75f), new Vector3(6f, 1.5f, 6f), DarkConcrete, art: "BombPedestal");
             if (!ArenaKit.HasModel("BombPedestal"))
@@ -213,125 +148,10 @@ namespace CarParty.Modes
             ArenaKit.Box(arenaRoot, "Ramp", middle, new Vector3(width, 0.5f, along.magnitude + 1f), color, turn, art: art);
         }
 
-        void Markings(FlatMarks marks)
-        {
-            const float lane = 65f;
-            for (float s = -lane; s < lane; s += 6f)
-            {
-                marks.Add(Line, At(s + 1.5f, lane, 0.02f), 3f, 0.3f);
-                marks.Add(Line, At(s + 1.5f, -lane, 0.02f), 3f, 0.3f);
-                marks.Add(Line, At(lane, s + 1.5f, 0.02f), 0.3f, 3f);
-                marks.Add(Line, At(-lane, s + 1.5f, 0.02f), 0.3f, 3f);
-            }
-            foreach (var (radius, color) in new[] { (22f, Hazard), (30f, Line) })
-            {
-                int dashes = Mathf.RoundToInt(radius * 2f * Mathf.PI / 4f);
-                for (int k = 0; k < dashes; k++)
-                {
-                    float a = k * 360f / dashes;
-                    Vector3 p = Quaternion.Euler(0f, a, 0f) * Vector3.forward * radius;
-                    marks.Add(color, center + p + Vector3.up * 0.02f, 0.35f, 2f, a + 90f);
-                }
-            }
-            for (float r = 34f; r < 60f; r += 5f)
-            {
-                marks.Add(Line, At(0f, r, 0.02f), 0.3f, 2.5f);
-                marks.Add(Line, At(0f, -r, 0.02f), 0.3f, 2.5f);
-                marks.Add(Line, At(r, 0f, 0.02f), 2.5f, 0.3f);
-                marks.Add(Line, At(-r, 0f, 0.02f), 2.5f, 0.3f);
-            }
-        }
-
-        void ContainerYard(float side)
-        {
-            var random = new System.Random(side > 0f ? 31 : 47);
-            float[] rows = { 38f, 46f, 54f };
-            float[] spots = { 39.5f, 55.5f };
-            bool[,] present = { { true, true }, { true, false }, { true, true } };
-            bool[,] stacked = { { false, true }, { false, false }, { true, false } };
-            for (int r = 0; r < rows.Length; r++)
-            for (int c = 0; c < spots.Length; c++)
-            {
-                if (!present[r, c]) continue;
-                float x = side > 0f ? spots[c] : -rows[r];
-                float z = side > 0f ? rows[r] : -spots[c];
-                bool alongX = side > 0f;
-                Container(x, z, alongX, 0, random);
-                if (stacked[r, c]) Container(x, z, alongX, 1, random);
-            }
-            float px = side * 33f, pz = side * 33f;
-            ArenaKit.Box(arenaRoot, "Pallet", At(px, pz, 0.6f), new Vector3(2.2f, 1.2f, 2.2f), new Color(0.6f, 0.44f, 0.25f), art: "BombPallet");
-        }
-
         public static readonly string[] ContainerKeys =
         {
             "BombContainerRed", "BombContainerBlue", "BombContainerGreen", "BombContainerOrange", "BombContainerGrey", "BombContainerYellow",
         };
-
-        void Container(float x, float z, bool alongX, int level, System.Random random)
-        {
-            int pick = random.Next(ContainerColors.Length);
-            var color = ContainerColors[pick];
-            var turn = alongX ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
-            float y = 1.3f + level * 2.62f;
-            ArenaKit.Box(arenaRoot, "Container", At(x, z, y), new Vector3(2.45f, 2.6f, 12.2f), color, turn, art: ContainerKeys[pick]);
-            if (ArenaKit.HasModel(ContainerKeys[pick])) return;
-            var dark = color * 0.7f;
-            dark.a = 1f;
-            for (int k = -2; k <= 2; k++)
-            {
-                Vector3 along = turn * Vector3.forward * (k * 2.4f);
-                ArenaKit.Box(arenaRoot, "Rib", At(x, z, y) + along, new Vector3(2.55f, 2.4f, 0.18f), dark, turn, collider: false);
-            }
-            ArenaKit.Box(arenaRoot, "Doors", At(x, z, y) + turn * Vector3.forward * 6.12f, new Vector3(2.3f, 2.4f, 0.06f), dark, turn, collider: false);
-        }
-
-        void Depot()
-        {
-            Shed(-46f, 46f, "DEPO");
-            foreach (float x in new[] { -51f, -41f })
-            {
-                ArenaKit.Box(arenaRoot, "Rack", At(x, 44f, 1.75f), new Vector3(1.6f, 3.5f, 12f), SafetyOrange, art: "BombRack");
-                if (ArenaKit.HasModel("BombRack")) continue;
-                for (int k = 0; k < 3; k++)
-                    ArenaKit.Box(arenaRoot, "Boxes", At(x, 40f + k * 4f, 3.9f), new Vector3(1.4f, 0.8f, 2.6f), new Color(0.62f, 0.48f, 0.3f), collider: false);
-            }
-            Barrels(-34f, 56f, 4);
-        }
-
-        void Factory()
-        {
-            Shed(46f, -46f, "FABRİKA");
-            bool modelled = ArenaKit.HasModel("BombConveyor");
-            foreach (float z in new[] { -41f, -51f })
-            {
-                ArenaKit.LongBox(arenaRoot, "Conveyor", At(42f, z, 0.5f), new Vector3(8f, 1f, 1.8f), Steel, "BombConveyor");
-                if (!modelled) ArenaKit.Box(arenaRoot, "Belt", At(42f, z, 1.03f), new Vector3(8f, 0.06f, 1.5f), HazardDark, collider: false);
-            }
-            ArenaKit.LongBox(arenaRoot, "Conveyor", At(52f, -46f, 0.5f), new Vector3(6f, 1f, 1.8f), Steel, "BombConveyor");
-            ArenaKit.Cylinder(arenaRoot, "Boiler", At(55f, -55f, 3f), 4f, 6f, SafetyOrange, collider: true, art: "BombBoiler");
-            ArenaKit.Cylinder(arenaRoot, "Chimney", At(55f, -55f, 9f), 1f, 6f, DarkConcrete, art: "BombChimney");
-        }
-
-        // 26 x 24 m under a roof 7 m up, on six pillars; the two sides along the outside lane walled, a door in each.
-        void Shed(float x, float z, string name)
-        {
-            float sx = Mathf.Sign(x), sz = Mathf.Sign(z);
-            const float halfX = 13f, halfZ = 12f, height = 7f;
-            ArenaKit.Box(arenaRoot, "ShedRoof", At(x, z, height + 0.2f), new Vector3(halfX * 2f + 1f, 0.4f, halfZ * 2f + 1f), Roof,
-                collider: false, art: "BombShedRoof");
-            foreach (float px in new[] { -halfX, 0f, halfX })
-            foreach (float pz in new[] { -halfZ, halfZ })
-                ArenaKit.Box(arenaRoot, "Pillar", At(x + px, z + pz, height * 0.5f + 0.1f), new Vector3(0.8f, height + 0.2f, 0.8f), Steel, art: "BombShedPillar");
-            foreach (float d in new[] { -1f, 1f })
-            {
-                float zWall = z + sz * halfZ, xWall = x + sx * halfX;
-                ArenaKit.LongBox(arenaRoot, "ShedWall", At(x + d * (halfX * 0.5f + 2f), zWall, height * 0.5f), new Vector3(halfX - 4f, height, 0.6f),
-                    DarkConcrete, "BombShedWall");
-                ArenaKit.LongBox(arenaRoot, "ShedWall", At(xWall, z + d * (halfZ * 0.5f + 2f), height * 0.5f), new Vector3(0.6f, height, halfZ - 4f),
-                    DarkConcrete, "BombShedWall");
-            }
-        }
 
         void Barrels(float x, float z, int count)
         {
@@ -346,105 +166,36 @@ namespace CarParty.Modes
 
         void FuelDepot()
         {
-            var chassis = ArenaKit.Box(arenaRoot, "TankerChassis", At(0f, 48f, 0.9f), new Vector3(14f, 0.8f, 2.6f), HazardDark);
-            var tank = ArenaKit.Cylinder(arenaRoot, "Tank", At(0f, 48f, 2.9f), 3f, 13f, new Color(0.8f, 0.8f, 0.82f), collider: true);
+            var chassis = ArenaKit.Box(arenaRoot, "TankerChassis", At(-7f, 47f, 0.9f), new Vector3(14f, 0.8f, 2.6f), HazardDark);
+            var tank = ArenaKit.Cylinder(arenaRoot, "Tank", At(-7f, 47f, 2.9f), 3f, 13f, new Color(0.8f, 0.8f, 0.82f), collider: true);
             tank.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
             // plain shapes stay for the colliders, out of sight
             var tanker = ArenaKit.Model(arenaRoot, "BombTanker");
             if (tanker)
             {
-                tanker.transform.position = At(0f, 48f, 2.2f);
+                tanker.transform.position = At(-7f, 47f, 2.2f);
                 chassis.GetComponent<Renderer>().enabled = false;
                 tank.GetComponent<Renderer>().enabled = false;
             }
-            else ArenaKit.Box(arenaRoot, "TankStripe", At(0f, 48f, 2.9f), new Vector3(13.1f, 0.6f, 3.08f), new Color(0.8f, 0.15f, 0.1f), collider: false);
-            Barrels(-14f, 42f, 5);
-            Barrels(15f, 56f, 5);
-            Barrels(20f, 38f, 3);
+            else ArenaKit.Box(arenaRoot, "TankStripe", At(-7f, 47f, 2.9f), new Vector3(13.1f, 0.6f, 3.08f), new Color(0.8f, 0.15f, 0.1f), collider: false);
+            Barrels(-20f, 41f, 5);
+            Barrels(7f, 53f, 5);
+            Barrels(5f, 41f, 3);
         }
 
+        // its foot is among the halls to the south, the jib reaches in over the ring road
         void Crane()
         {
-            bool striped = !ArenaKit.HasModel("BombJersey");
-            foreach (var (x, z, yaw) in new[] { (-16f, -38f, 30f), (0f, -40f, -30f), (16f, -38f, 30f), (-8f, -50f, -30f), (8f, -50f, 30f) })
-            {
-                var turn = Quaternion.Euler(0f, yaw + 90f, 0f);
-                ArenaKit.Box(arenaRoot, "Barrier", At(x, z, 0.5f), new Vector3(0.8f, 1f, 6f), Concrete, turn, art: "BombJersey");
-                if (striped)
-                    ArenaKit.Box(arenaRoot, "BarrierStripe", At(x, z, 0.75f), new Vector3(0.82f, 0.2f, 6.02f), new Color(0.8f, 0.15f, 0.1f), turn, collider: false);
-            }
-            // tower at x 24, jib 25 m out over the slalom (to x -1) and 9 m back; 23.2 m to the jib top
-            const float height = 22f, tower = 24f;
-            var craneBase = ArenaKit.Box(arenaRoot, "CraneBase", At(tower, -58f, 0.5f), new Vector3(4f, 1f, 4f), DarkConcrete);
-            var craneTower = ArenaKit.Box(arenaRoot, "CraneTower", At(tower, -58f, height * 0.5f), new Vector3(1.8f, height, 1.8f), Hazard);
-            var crane = ArenaKit.Model(arenaRoot, "BombCrane");
-            if (crane)
-            {
-                crane.transform.position = At(tower - 8f, -58f, 11.6f);
-                craneBase.GetComponent<Renderer>().enabled = false;
-                craneTower.GetComponent<Renderer>().enabled = false;
-            }
-            else
-            {
-                ArenaKit.Box(arenaRoot, "CraneJib", At(tower - 8f, -58f, height + 0.6f), new Vector3(34f, 1.2f, 1.2f), Hazard, collider: false);
-                ArenaKit.Box(arenaRoot, "CraneWeight", At(tower + 7.5f, -58f, height - 0.4f), new Vector3(3f, 2f, 2f), DarkConcrete, collider: false);
-                ArenaKit.Box(arenaRoot, "CraneCab", At(tower + 1.6f, -58f, height - 1.2f), new Vector3(1.6f, 1.6f, 1.6f), Steel, collider: false);
-            }
-            ArenaKit.Box(arenaRoot, "Cable", At(4f, -58f, height - 4f), new Vector3(0.14f, 8f, 0.14f), HazardDark, collider: false);
-            ArenaKit.Box(arenaRoot, "HungLoad", At(4f, -58f, height - 9.3f), new Vector3(2.45f, 2.6f, 12.2f), ContainerColors[1],
+            var crane = ArenaKit.Place(arenaRoot, "BombCrane", At(10f, -69f, 11.6f), Quaternion.Euler(0f, 90f, 0f));
+            if (!crane) return;
+            ArenaKit.Box(arenaRoot, "Cable", At(10f, -56.5f, 18f), new Vector3(0.14f, 8f, 0.14f), HazardDark, collider: false);
+            ArenaKit.Box(arenaRoot, "HungLoad", At(10f, -56.5f, 12.7f), new Vector3(2.45f, 2.6f, 12.2f), ContainerColors[1],
                 Quaternion.Euler(0f, 90f, 0f), collider: false, art: ContainerKeys[1]);
-        }
-
-        void Bridge()
-        {
-            const float x = 48f, deck = 4.2f, halfDeck = 10f, width = 9f;
-            ArenaKit.Box(arenaRoot, "BridgeDeck", At(x, 0f, deck - 0.25f), new Vector3(width, 0.5f, halfDeck * 2f), Concrete, art: "BombBridgeDeck");
-            Ramp(At(x, 26f), At(x, halfDeck, deck), width - 0.06f, DarkConcrete, "BombRamp");
-            Ramp(At(x, -26f), At(x, -halfDeck, deck), width - 0.06f, DarkConcrete, "BombRamp");
-            foreach (float px in new[] { -width * 0.5f + 0.5f, width * 0.5f - 0.5f })
-            {
-                foreach (float pz in new[] { -halfDeck + 0.6f, halfDeck - 0.6f })
-                    ArenaKit.Box(arenaRoot, "BridgePillar", At(x + px, pz, (deck - 0.5f) * 0.5f), new Vector3(0.9f, deck - 0.5f, 0.9f), Steel,
-                        art: "BombBridgePillar");
-                ArenaKit.Box(arenaRoot, "BridgeRail", At(x + px * 1.02f, 0f, deck + 0.45f), new Vector3(0.25f, 0.9f, halfDeck * 2f), Hazard,
-                    art: "BombBridgeRail");
-            }
-            if (!ArenaKit.HasModel("BombBridgeDeck"))
-                foreach (float s in new[] { -1f, 1f })
-                    ArenaKit.Box(arenaRoot, "BridgeEdge", At(x, s * (halfDeck - 0.05f), deck - 0.25f), new Vector3(width, 0.5f, 0.12f), Hazard, collider: false);
-        }
-
-        void Kickers()
-        {
-            Ramp(At(-48f, -24f), At(-48f, -15f, 1.6f), 6f, Hazard, "BombKicker");
-            Ramp(At(-40f, 24f), At(-40f, 15f, 1.6f), 6f, Hazard, "BombKicker");
-            for (int k = 0; k < 4; k++)
-                ArenaKit.Cylinder(arenaRoot, "Tyres", At(-44f, 0f, 0.3f + k * 0.6f), 2.2f, 0.6f, HazardDark, collider: true, art: "BombTyre");
-        }
-
-        void Floodlights()
-        {
-            foreach (float sx in new[] { -1f, 1f })
-            foreach (float sz in new[] { -1f, 1f })
-            {
-                var foot = At(sx * 67.5f, sz * 67.5f);
-                ArenaKit.Box(arenaRoot, "LightMast", foot + Vector3.up * 8f, new Vector3(0.7f, 16f, 0.7f), Steel, art: "BombLightMast");
-                var face = Quaternion.LookRotation(new Vector3(-sx, 0f, -sz));
-                var head = ArenaKit.Box(arenaRoot, "LightHead", foot + Vector3.up * 16.5f, new Vector3(4f, 1.6f, 0.6f), new Color(1f, 0.95f, 0.75f), face,
-                    collider: false, art: "BombLightHead");
-                foreach (var r in head.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
         }
 
         // every 20-30 s a container drops on an open spot (3 s warning, red ring) and stays as a wall until the next;
         // whoever is under it when it lands is thrown
         readonly HazardClock crane = new(new Vector2(20f, 30f));
-        static readonly Vector2[] DropSpots =
-        {
-            new(0f, 26f), new(18f, 18f), new(26f, 0f), new(18f, -18f), new(0f, -26f), new(-18f, -18f), new(-26f, 0f), new(-18f, 18f),
-            new(0f, 38f), new(-20f, 36f), new(0f, -34f), new(-24f, -30f), new(36f, 24f), new(-34f, 6f), new(-34f, -16f),
-            new(30f, 65f), new(-30f, 65f), new(30f, -65f), new(-30f, -65f), new(65f, 32f), new(-65f, 30f), new(65f, -30f), new(-65f, -30f),
-        };
         const float DropWarn = 3f, DropFall = 0.9f, DropRadius = 6.5f;
         int lastSpot = -1;
         double landsAt = double.MaxValue;
@@ -502,7 +253,7 @@ namespace CarParty.Modes
             var local = spots[lastSpot];
             Vector3 at = At(local.x, local.y);
             // on the outside lane it lands along the lane, elsewhere any way round
-            float yaw = Mathf.Abs(local.x) >= 60f ? 0f : Mathf.Abs(local.y) >= 60f ? 90f : Random.Range(0, 4) * 90f;
+            float yaw = Arena == FactoryArena && local.magnitude >= 58f ? Mathf.Atan2(local.x, local.y) * Mathf.Rad2Deg + 90f : Random.Range(0, 4) * 90f;
             var hazard = crane.Start(new ArenaHazard
             {
                 Kind = ArenaHazard.Drop, Warn = DropWarn, Duration = DropFall, B = at, Size = DropRadius,
@@ -528,26 +279,7 @@ namespace CarParty.Modes
                 Physics.SyncTransforms();
                 if (Arena == MetroArena) return navigation = MetroNavigation();
                 if (Modelled) return navigation = ModelledNavigation();
-                if (Arena != FactoryArena) return navigation = new BotNavGraph(Arena == ScrapyardArena ? ScrapyardNav() : QuarryNav());
-                var points = new List<Vector3>();
-                for (int k = 0; k < 8; k++)
-                {
-                    Vector3 p = Quaternion.Euler(0f, k * 45f + 22.5f, 0f) * Vector3.forward * 26f;
-                    points.Add(At(p.x, p.z, 0.5f));
-                }
-                foreach (var (x, z) in new[]
-                         {
-                             (65f, 65f), (65f, -65f), (-65f, 65f), (-65f, -65f), (65f, 0f), (-65f, 0f), (0f, 65f), (0f, -65f),
-                             (65f, 30f), (65f, -30f), (-65f, 30f), (-65f, -30f), (30f, 65f), (-30f, 65f), (30f, -65f), (-30f, -65f),
-                             (0f, 36f), (-18f, 47f), (18f, 47f), (0f, 59f), (0f, -32f), (-24f, -44f), (24f, -44f), (0f, -58f),
-                             (48f, 0f), (37f, 18f), (59f, 18f), (37f, -18f), (59f, -18f), (-36f, 0f), (-56f, 0f), (-54f, 18f), (-34f, -18f),
-                             (36f, 42f), (58f, 42f), (36f, 50f), (58f, 50f), (47.5f, 46f),
-                             (-42f, -36f), (-42f, -58f), (-50f, -36f), (-50f, -58f), (-46f, -47.5f),
-                             (-46f, 38f), (-46f, 52f), (-36f, 46f), (-59f, 46f), (-46f, 58f),
-                             (46f, -36f), (38f, -46f), (46f, -46f), (59f, -46f), (46f, -58f),
-                         })
-                    points.Add(At(x, z, 0.5f));
-                return navigation = new BotNavGraph(points);
+                return navigation = new BotNavGraph(Arena == ScrapyardArena ? ScrapyardNav() : Arena == QuarryArena ? QuarryNav() : FactoryNav(), 30f);
             }
         }
     }

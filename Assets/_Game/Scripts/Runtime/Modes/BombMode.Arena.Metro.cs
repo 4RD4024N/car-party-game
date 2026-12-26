@@ -1,35 +1,27 @@
 using System.Collections.Generic;
+using CarParty.Fx;
 using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The bomb's fourth arena, built in code: Metro Istasyonu, an open-cut interchange 140 m across at <see cref="MetroCenter"/>. The twist is the trains (<see cref="BombMetroRig"/>)</summary>
+    /// <summary>
+    /// The bomb's fourth arena: Metro Istasyonu, a long vaulted station hall by day round <see cref="MetroCenter"/>. Three platforms with two
+    /// tracks between, at each end a round concourse 4 m up over the tracks, reached by broad stairs. The land is BombLand_Metro
+    /// (ArtSource/Maps/_build/BombLands.py); the twist is the trains (<see cref="BombMetroRig"/>).
+    /// </summary>
     public partial class BombMode
     {
         public static readonly Vector3 MetroCenter = new(3000f, 300f, 2400f);
 
-        // local metres from the middle, ground 0: trenches z 20..30 either side (car lane 20..25 at -2.5, train lane 25..30),
-        // hall z -16..16, platforms to z 49, mezzanine z 50..70 at +3.5
-        const float MetroTrenchIn = 20f, MetroTrenchOut = 30f, MetroLaneSplit = 25f, MetroDepth = 2.5f, MetroBed = 3.1f;
-        const float MetroMezzEdge = 50f, MetroMezzHeight = 3.5f, MetroRampLow = 35f, MetroRampX = 24f;
-        const float MetroGirderY = 12f;
-        static readonly float[] MetroCrossingX = { -40f, 0f, 40f };
+        // local metres from the middle, platforms at 0: island z -14..14, trenches to 24 (car lane to 19 at -2.5, then the rails), side platforms
+        // to 38; the hall is 116 m long, the concourses half-round beyond it
+        const float MetroHall = 58f, MetroEnd = 46f, MetroSide = 38f, MetroUp = 4f;
+        const float MetroTrenchIn = 14f, MetroTrenchOut = 24f, MetroDepth = 2.5f;
+        static readonly float[] MetroCrossingX = { -26f, 0f, 26f };
 
-        static readonly Color MetroHallFloor = new(0.74f, 0.71f, 0.64f);
-        static readonly Color MetroPave = new(0.65f, 0.68f, 0.72f);
-        static readonly Color MetroPanel = new(0.9f, 0.9f, 0.92f);
-        static readonly Color MetroConcrete = new(0.48f, 0.49f, 0.45f);
-        static readonly Color MetroLane = new(0.56f, 0.55f, 0.53f);
-        static readonly Color MetroGravel = new(0.55f, 0.5f, 0.42f);
-        static readonly Color MetroTile = new(0.94f, 0.93f, 0.88f);
-        static readonly Color MetroNavy = new(0.18f, 0.27f, 0.41f);
-        // Gece Laciverti (#161E2E), in place of black
         static readonly Color MetroDark = new(0.086f, 0.118f, 0.18f);
         static readonly Color MetroSteel = new(0.19f, 0.28f, 0.36f);
-        static readonly Color MetroYellow = new(0.96f, 0.8f, 0.1f);
-        static readonly Color MetroBlue = new(0.2f, 0.5f, 0.75f);
-        static readonly Color MetroRetaining = new(0.42f, 0.42f, 0.44f);
-        static readonly Color MetroStreet = new(0.17f, 0.17f, 0.18f);
+        static readonly Color MetroRed = new(0.78f, 0.25f, 0.23f);
 
         readonly HazardClock metroTrains = new(new Vector2(2.5f, 7f));
         bool metroClockSet;
@@ -61,110 +53,29 @@ namespace CarParty.Modes
             return model ? holder : null;
         }
 
-        GameObject MetroRamp(Vector3 low, Vector3 high, float width, Color color, bool shown = true)
-        {
-            Vector3 along = high - low;
-            var turn = Quaternion.LookRotation(along.normalized, Vector3.up);
-            Vector3 middle = (low + high) * 0.5f - turn * Vector3.up * 0.25f;
-            var go = ArenaKit.Box(arenaRoot, "Ramp", middle, new Vector3(width, 0.5f, along.magnitude), color, turn);
-            if (!shown) go.GetComponent<Renderer>().enabled = false;
-            return go;
-        }
-
         void BuildMetro()
         {
             arenaRoot = ArenaKit.Root("BombMetro");
             metroClockSet = false;
             metroLastTrench = -1;
-            var marks = new FlatMarks();
             metroRig = arenaRoot.gameObject.AddComponent<BombMetroRig>();
             metroRig.Begin(MetroCenter);
 
-            MetroFloors(marks);
-            for (int t = -1; t <= 1; t += 2) MetroTrench(t, marks);
-            MetroWalls();
-            MetroMezzanines();
-            MetroPlatforms();
-            MetroHall(marks);
-            MetroRoof();
+            Land("Metro", new Color(0.8f, 0.92f, 1f), 1.25f);
+            foreach (int t in new[] { -1, 1 }) MetroTrench(t);
+            MetroThings();
             MetroLights();
-            MetroCity();
-            MetroShell();
-            MetroAtmosphere();
-            marks.Build(arenaRoot);
-
-            foreach (var r in arenaRoot.GetComponentsInChildren<Renderer>())
-                if (r.bounds.size.y < 0.2f) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            FlatThingsThrowNoShade();
+            // morning sun down the skylight, along the island
+            Air(new Vector3(58f, 78f, 0f), new Color(1f, 0.9f, 0.74f), 1.15f, new Color(0.88f, 0.84f, 0.76f), 0.0022f, new Color(0.5f, 0.72f, 0.95f),
+                new Color(0.66f, 0.66f, 0.64f), new Color(0.72f, 0.66f, 0.58f), new Color(0.5f, 0.45f, 0.4f), SkyStyle.Day);
         }
 
-        void MetroFloors(FlatMarks marks)
+        void MetroTrench(int t)
         {
-            MBox("HallFloor", 0f, 0f, -0.5f, new Vector3(140f, 1f, 32f), MetroHallFloor);
-            foreach (float t in new[] { -1f, 1f })
-                MBox("PlatformFloor", 0f, t * 41.5f, -0.5f, new Vector3(140f, 1f, 15f), MetroPave);
-
-            bool modelled = ArenaKit.HasModel("BombMetroPlatform");
-            foreach (float t in new[] { -1f, 1f })
-                foreach (var (z, toward) in new[] { (t * (MetroTrenchIn - 2f), t), (t * (MetroTrenchOut + 2f), -t) })
-                    for (int k = 0; k < 14; k++)
-                    {
-                        float x = -65f + k * 10f;
-                        MBox("PlatformEdge", x, z, -MetroBed * 0.5f, new Vector3(4f, MetroBed, 10f), MetroPave,
-                            MetroFacing(new Vector3(0f, 0f, toward)), art: "BombMetroPlatform");
-                        if (!modelled)
-                            marks.Add(MetroYellow, MAt(x, z + toward * 1.3f, 0.02f), 10f, 0.25f);
-                    }
-        }
-
-        void MetroTrench(int t, FlatMarks marks)
-        {
-            float laneMid = t * (MetroTrenchIn + MetroLaneSplit) * 0.5f;
-            float trainMid = t * (MetroLaneSplit + MetroTrenchOut) * 0.5f;
-            MBox("CarLane", 0f, laneMid, -MetroDepth - 0.5f, new Vector3(104f, 1f, 5f), MetroLane);
+            float trainMid = t * BombMetroRig.LaneMid;
             foreach (float s in new[] { -1f, 1f })
-            {
-                MetroRamp(MAt(s * 52f, laneMid, -MetroDepth), MAt(s * 64f, laneMid, 0f), 5f, MetroLane);
-                for (int k = 0; k < 4; k++)
-                {
-                    float x0 = 52f + k * 3f, top = -MetroDepth + MetroDepth * (k * 3f) / 12f;
-                    if (k == 0) continue;
-                    float h = top + MetroDepth + 0.5f;
-                    MBox("RampFill", s * (x0 + 1.5f), laneMid, -MetroDepth - 0.5f + h * 0.5f, new Vector3(3f, h, 5f), MetroConcrete);
-                }
-                MBox("LaneEnd", s * 67f, laneMid, -1.75f, new Vector3(6f, 3.5f, 5f), MetroPave);
-                marks.Add(MetroYellow, MAt(s * 67f, laneMid + t * 2.3f, 0.02f), 6f, 0.3f);
-            }
-            for (float x = -50f; x < 50f; x += 4f)
-                marks.Add(MetroYellow, MAt(x + 1f, t * (MetroLaneSplit - 0.25f), -MetroDepth + 0.02f), 2f, 0.2f);
-            for (float x = -48f; x <= 48f; x += 24f)
-                marks.Add(Color.white, MAt(x, laneMid, -MetroDepth + 0.02f), 3f, 0.25f, 45f);
-
-            var bed = MBox("TrackBed", 0f, trainMid, -MetroDepth - 0.3f, new Vector3(140f, 0.6f, 5f), MetroGravel);
-            if (ArenaKit.HasModel("BombMetroTrack"))
-            {
-                bed.GetComponent<Renderer>().enabled = false;
-                for (int k = 0; k < 14; k++)
-                    MetroPlace("BombMetroTrack", MAt(-65f + k * 10f, trainMid, -MetroDepth - 0.15f), Quaternion.Euler(0f, 90f, 0f), Vector3.zero);
-            }
-
-            foreach (float s in new[] { -1f, 1f })
-            {
-                Vector3 face = MAt(s * 70f, t * 25f, -MetroBed);
-                var turn = MetroFacing(new Vector3(-s, 0f, 0f));
-                bool mirror = Vector3.Dot(turn * Vector3.forward, new Vector3(0f, 0f, t)) < 0f;
-                var portal = MetroPlace("BombMetroPortal", face, turn, new Vector3(-2.725f, 3.55f, 0f), mirror);
-                // solid: car-lane half to the top plus the lintel; the opening is plugged
-                MetroSolid("PortalWall", MAt(s * 70.5f, laneMid, -MetroBed + 3.55f), new Vector3(1f, 7.1f, 5f));
-                MetroSolid("PortalLintel", MAt(s * 70.5f, trainMid, (2.1f + 4f) * 0.5f), new Vector3(1f, 1.9f, 5f));
-                MetroSolid("PortalPlug", MAt(s * 70.5f, trainMid, (-MetroBed + 2.1f) * 0.5f), new Vector3(1f, 2.1f + MetroBed, 5f));
-                if (!portal)
-                {
-                    MBox("PortalLook", s * 70.5f, laneMid, -MetroBed + 3.55f, new Vector3(1f, 7.1f, 5f), MetroConcrete, collider: false);
-                    MBox("PortalLook", s * 70.5f, trainMid, 3.05f, new Vector3(1f, 1.9f, 5f), MetroYellow, collider: false);
-                    MBox("PortalDark", s * 71.5f, trainMid, -0.5f, new Vector3(1f, 4.6f, 4.2f), MetroDark, collider: false);
-                }
-                metroRig.AddPortal(t, portal, face, turn, mirror);
-            }
+                metroRig.AddPortal(t, MAt(s * (MetroHall - 0.5f), trainMid - 0.75f, 3.25f), MAt(s * (MetroHall - 0.5f), trainMid + 0.75f, 3.25f));
 
             foreach (float cx in MetroCrossingX)
             {
@@ -175,29 +86,20 @@ namespace CarParty.Modes
                     new Color(0.25f, 0.25f, 0.27f), pivot.rotation, art: "BombMetroCrossing");
                 metroRig.AddDeck(t, pivot, deck);
 
-                foreach (var (sx, sz, along) in new[] { (cx + 4.8f, t * 17.4f, -1f), (cx - 4.8f, t * 32.6f, 1f) })
+                foreach (var (sx, sz, along) in new[] { (cx + 4.8f, t * 12.4f, -1f), (cx - 4.8f, t * 25.6f, 1f) })
                 {
-                    var post = MetroPlace("BombMetroSignal", MAt(sx, sz), Quaternion.identity, new Vector3(0f, 1.8f, 0f));
+                    MetroPlace("BombMetroSignal", MAt(sx, sz), Quaternion.identity, new Vector3(0f, 1.8f, 0f));
                     MetroSolid("SignalPost", MAt(sx, sz, 1.6f), new Vector3(0.3f, 3.2f, 0.3f));
-                    if (!post)
-                    {
-                        MBox("SignalPole", sx, sz, 1.6f, new Vector3(0.15f, 3.2f, 0.15f), Color.white, collider: false);
-                        MBox("SignalBar", sx, sz, 2.23f, new Vector3(1.3f, 0.45f, 0.24f), MetroDark, collider: false);
-                    }
                     var lampPositions = new List<Vector3>();
                     foreach (float lx in new[] { -0.45f, 0.45f })
                         foreach (float lz in new[] { -0.17f, 0.17f })
                             lampPositions.Add(MAt(sx + lx, sz + lz, 2.23f));
                     var arm = new GameObject("GateArm").transform;
                     arm.SetParent(arenaRoot, false);
-                    arm.SetPositionAndRotation(MAt(sx, sz + (Mathf.Abs(sz) < 25f ? -t : t) * 0.45f, 1.05f), Quaternion.LookRotation(new Vector3(along, 0f, 0f)));
-                    if (!MetroPlace("BombMetroGateArm", arm.position, arm.rotation, new Vector3(0f, 0f, 3.0f), parent: arm))
-                        ArenaKit.Box(arm, "GateBar", arm.TransformPoint(new Vector3(0f, 0f, 3.5f)), new Vector3(0.14f, 0.14f, 6.5f), new Color(0.8f, 0.12f, 0.1f),
-                            arm.rotation, collider: false);
+                    arm.SetPositionAndRotation(MAt(sx, sz + (Mathf.Abs(sz) < 19f ? -t : t) * 0.45f, 1.05f), Quaternion.LookRotation(new Vector3(along, 0f, 0f)));
+                    MetroPlace("BombMetroGateArm", arm.position, arm.rotation, new Vector3(0f, 0f, 3.0f), parent: arm);
                     metroRig.AddCrossingSignal(t, MAt(sx, sz, 2.2f), lampPositions, arm);
                 }
-                marks.Add(MetroYellow, MAt(cx, t * (MetroTrenchIn - 0.5f), 0.02f), 8f, 0.4f);
-                marks.Add(MetroYellow, MAt(cx, t * (MetroTrenchOut + 0.5f), 0.02f), 8f, 0.4f);
             }
 
             var train = new GameObject(t > 0 ? "TrainNorth" : "TrainSouth");
@@ -212,156 +114,34 @@ namespace CarParty.Modes
             metroRig.AddTrain(t, body, MetroCenter.z + trainMid, MetroCenter.y - MetroDepth + 2f);
         }
 
-        void MetroWalls()
+        void MetroThings()
         {
-            bool modelled = ArenaKit.HasModel("BombMetroWall");
+            void Kiosk(float x, float z, float y, float yaw) =>
+                MBox("Kiosk", x, z, y + 1.5f, new Vector3(3f, 3f, 3f), MetroRed, Quaternion.Euler(0f, yaw, 0f), art: "BombMetroKiosk");
             foreach (float t in new[] { -1f, 1f })
-                for (int k = 0; k < 14; k++)
-                    MBox("Wall", -65f + k * 10f, t * 70.5f, MetroMezzHeight + 2f, new Vector3(1f, 4f, 10f), MetroTile,
-                        MetroFacing(new Vector3(0f, 0f, -t)), art: "BombMetroWall");
-            float[] middles = { -65f, -55f, -45f, -35f, -15f, -5f, 5f, 15f, 35f, 45f, 55f, 65f };
-            foreach (float s in new[] { -1f, 1f })
-                foreach (float z in middles)
-                {
-                    float foot = Mathf.Abs(z) > MetroMezzEdge ? MetroMezzHeight : 0f;
-                    MBox("Wall", s * 70.5f, z, foot + 2f, new Vector3(1f, 4f, 10f), MetroTile, MetroFacing(new Vector3(-s, 0f, 0f)), art: "BombMetroWall");
-                }
-            foreach (float s in new[] { -1f, 1f })
-                foreach (float t in new[] { -1f, 1f })
-                    MBox("WallCorner", s * 70.5f, t * 70.5f, MetroMezzHeight + 2.1f, new Vector3(1f, 4.2f, 1f), MetroSteel);
-            if (!modelled)
-                foreach (float t in new[] { -1f, 1f })
-                    MBox("WallBand", 0f, t * 69.98f, MetroMezzHeight + 1.3f, new Vector3(140f, 0.2f, 0.02f), MetroBlue, collider: false);
-        }
+            {
+                float inward = t > 0f ? 180f : 0f;
+                Kiosk(t * 20f, t * 35.6f, 0f, inward);
+                Kiosk(-t * 66f, t * 20f, MetroUp, inward);
+                Kiosk(t * 90f, t * 17f, MetroUp, inward + 40f);
+                foreach (float x in new[] { -25f, -4f, 8f })
+                    MBox("Bench", x, t * 36.4f, 0.45f, new Vector3(0.67f, 0.9f, 3f), MetroSteel, Quaternion.Euler(0f, t > 0f ? -90f : 90f, 0f), art: "BombMetroBench");
 
-        void MetroMezzanines()
-        {
-            foreach (int t in new[] { -1, 1 })
-            {
-                MBox("Mezzanine", 0f, t * 60.5f, MetroMezzHeight * 0.5f, new Vector3(142f, MetroMezzHeight, 21f), MetroPanel);
-                for (int k = 0; k < 14; k++)
-                    MBox("MezzFace", -65f + k * 10f, t * 49.5f, MetroMezzHeight * 0.5f, new Vector3(1f, MetroMezzHeight, 10f), MetroTile,
-                        MetroFacing(new Vector3(0f, 0f, -t)), art: "BombMetroWall");
-                float railZ = t * 50.15f;
-                float runStart = float.NaN;
-                for (int k = 0; k <= 28; k++)
-                {
-                    float x = -67.5f + k * 5f;
-                    bool open = k == 28 || (Mathf.Abs(x) - 2.5f < MetroRampX + 4.8f && Mathf.Abs(x) + 2.5f > MetroRampX - 4.8f);
-                    if (!open)
-                    {
-                        MBox("Railing", x, railZ, MetroMezzHeight + 0.6f, new Vector3(0.3f, 1.2f, 5f), MetroSteel, Quaternion.Euler(0f, 90f, 0f),
-                            art: "BombMetroRailing");
-                        if (float.IsNaN(runStart)) runStart = x - 2.5f;
-                    }
-                    if ((open || k == 27) && !float.IsNaN(runStart))
-                    {
-                        float runEnd = open ? x - 2.5f : x + 2.5f;
-                        MetroSolid("RailingGuard", MAt((runStart + runEnd) * 0.5f, railZ, MetroMezzHeight + 1.5f), new Vector3(runEnd - runStart, 3f, 0.3f));
-                        runStart = float.NaN;
-                    }
-                }
-                foreach (float s in new[] { -1f, 1f })
-                    MetroStair(s * MetroRampX, t);
-                foreach (float x in t > 0 ? new[] { -38f, 38f } : new[] { -8f, 52f })
-                    MBox("Kiosk", x, t * 63f, MetroMezzHeight + 1.5f, new Vector3(3f, 3f, 3f), new Color(0.78f, 0.25f, 0.23f),
-                        Quaternion.Euler(0f, t > 0 ? 180f : 0f, 0f), art: "BombMetroKiosk");
-                foreach (float x in new[] { -56f, -20f, 8f, 30f, 62f })
-                    MBox("Bench", x, t * 68.6f, MetroMezzHeight + 0.45f, new Vector3(0.67f, 0.9f, 3f), MetroSteel,
-                        Quaternion.Euler(0f, t > 0 ? -90f : 90f, 0f), art: "BombMetroBench");
-                foreach (float x in new[] { -46f, 18f })
-                    MetroBoard(MAt(x, t * 69.75f, MetroMezzHeight + 2.6f), t > 0 ? 180f : 0f, false);
-            }
-        }
+                // over the foot of the island's stairs, hung from the vault
+                MetroBoard(MAt(t * 57f, 0f, 8.6f), 90f, true);
+                foreach (float z in new[] { -2.4f, 2.4f })
+                    MBox("BoardRod", t * 57f, z, 14.4f, new Vector3(0.16f, 10.2f, 0.16f), MetroSteel, collider: false);
+                MetroBoard(MAt(t * 21f, 0f, 4.3f), 90f, true);
+                foreach (float z in new[] { -2.6f, 2.6f })
+                    MBox("BoardPost", t * 21f, z, 2f, new Vector3(0.24f, 4f, 0.24f), MetroSteel);
 
-        void MetroStair(float x, int t)
-        {
-            float low = t * MetroRampLow, high = t * (MetroMezzEdge - 1f);
-            float mid = (low + high) * 0.5f;
-            var turn = Quaternion.Euler(0f, t > 0 ? 0f : 180f, 0f);
-            bool modelled = MetroPlace("BombMetroStair", MAt(x, mid), turn, new Vector3(0f, 2.385f, 0f));
-            MetroRamp(MAt(x, low), MAt(x, high, MetroMezzHeight), 5.2f, new Color(0.69f, 0.69f, 0.66f), shown: !modelled);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                var wall = MetroRamp(MAt(x + s * 2.8f, low, 1f), MAt(x + s * 2.8f, high, MetroMezzHeight + 1f), 0.4f, MetroNavy, shown: !modelled);
-                wall.transform.localScale = new Vector3(0.4f, 1.5f, wall.transform.localScale.z);
+                metroRig.AddPigeons(MAt(t * 30f, -t * 6f), 5, arenaRoot);
+                metroRig.AddPigeons(MAt(t * 72f, t * 11f, MetroUp), 5, arenaRoot);
+                metroRig.AddPerch(MAt(t * 21f, 0f, 5.06f));
+                metroRig.AddPerch(MAt(t * 57f, 0f, 9.36f));
+                foreach (float z in new[] { -16f, 16f }) metroRig.AddPerch(MAt(t * 58.3f, z, MetroUp + 1.15f));
+                metroRig.AddPerch(MAt(t * 20f, t * 35.6f, 3.02f));
             }
-            for (int k = 1; k < 4; k++)
-            {
-                float h = MetroMezzHeight * k / 4f;
-                float z0 = low + t * 3.5f * k, z1 = low + t * 3.5f * (k + 1);
-                MetroSolid("StairFill", MAt(x, (z0 + z1) * 0.5f, h * 0.5f), new Vector3(6f, h, 3.5f));
-            }
-            foreach (float s in new[] { -1f, 1f })
-            {
-                float ex = x + s * 3.9f;
-                bool esc = MetroPlace("BombMetroEscalator", MAt(ex, mid), turn, new Vector3(0f, 2.3425f, 0f));
-                MetroRamp(MAt(ex, low + t * 1.4f, 0.1f), MAt(ex, high - t * 1.4f, MetroMezzHeight + 0.1f), 1.8f, MetroSteel, shown: !esc);
-                metroRig.AddEscalator(MAt(ex, low + t * 1.4f, 0.13f), MAt(ex, high - t * 1.4f, MetroMezzHeight + 0.13f), s > 0 ? 1f : -1f, arenaRoot);
-            }
-        }
-
-        void MetroPlatforms()
-        {
-            foreach (int t in new[] { -1, 1 })
-            {
-                for (int k = 0; k < 9; k++)
-                    MBox("Column", -64f + k * 16f, t * 42f, 6f, new Vector3(1.2f, 12f, 1.24f), MetroSteel, art: "BombMetroColumn");
-                foreach (float x in t > 0 ? new[] { -56f, -8f, 56f } : new[] { -56f, 8f, 56f })
-                    MBox("Kiosk", x, t * 42f, 1.5f, new Vector3(3f, 3f, 3f), new Color(0.78f, 0.25f, 0.23f), Quaternion.Euler(0f, t > 0 ? 180f : 0f, 0f),
-                        art: "BombMetroKiosk");
-                foreach (float x in new[] { -36f, 40f })
-                    MBox("Bench", x, t * 45f, 0.45f, new Vector3(0.67f, 0.9f, 3f), MetroSteel, Quaternion.Euler(0f, 90f, 0f), art: "BombMetroBench");
-            }
-        }
-
-        void MetroHall(FlatMarks marks)
-        {
-            var booth = MBox("TicketHall", 0f, 0f, 2.75f, new Vector3(8f, 5.5f, 8f), MetroNavy, collider: false, art: "BombMetroTicketHall");
-            if (!ArenaKit.HasModel("BombMetroTicketHall")) booth.transform.localScale = new Vector3(5f, 3.2f, 5f);
-            MetroSolid("Booth", MAt(0f, 0f, 1.6f), new Vector3(4.6f, 3.2f, 4.6f));
-            MetroSolid("Booth", MAt(0f, 0f, 1.6f), new Vector3(4.6f, 3.2f, 4.6f), Quaternion.Euler(0f, 45f, 0f));
-            foreach (var (rx, rz, color) in new[] { (15f, 9f, MetroYellow), (26f, 13f, MetroBlue) })
-            {
-                int dashes = 48;
-                for (int k = 0; k < dashes; k++)
-                {
-                    float a = k * Mathf.PI * 2f / dashes;
-                    Vector3 p = new(Mathf.Sin(a) * rx, 0f, Mathf.Cos(a) * rz);
-                    Vector3 tangent = new(Mathf.Cos(a) * rx, 0f, -Mathf.Sin(a) * rz);
-                    marks.Add(color, MAt(p.x, p.z, 0.02f), 0.35f, 1.6f, Mathf.Atan2(tangent.x, tangent.z) * Mathf.Rad2Deg);
-                }
-            }
-            for (int k = 0; k < 8; k++)
-            {
-                float yaw = k * 45f;
-                Vector3 p = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 6f;
-                marks.Add(k % 2 == 0 ? MetroNavy : MetroBlue, MAt(p.x, p.z, 0.025f), 0.6f, 3f, yaw);
-            }
-            for (float x = -68f; x < 68f; x += 2f)
-                foreach (float t in new[] { -1f, 1f })
-                    marks.Add(((int)((x + 68f) / 2f)) % 2 == 0 ? MetroNavy : MetroTile, MAt(x + 1f, t * 15.2f, 0.02f), 2f, 0.6f);
-            metroRig.AddPigeons(MAt(-30f, -5f), 6, arenaRoot);
-            metroRig.AddPigeons(MAt(32f, 6f), 5, arenaRoot);
-            metroRig.AddPigeons(MAt(8f, 60f, MetroMezzHeight), 5, arenaRoot);
-            metroRig.AddPigeons(MAt(-28f, -62f, MetroMezzHeight), 5, arenaRoot);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                foreach (float z in new[] { -10f, 0f, 10f, 40f, -40f }) metroRig.AddPerch(MAt(s * 70.5f, z, 4.02f));
-                foreach (float x in new[] { -50f, -5f, 45f }) metroRig.AddPerch(MAt(x, s * 50.15f, MetroMezzHeight + 1.22f));
-                metroRig.AddPerch(MAt(s * 2.5f, s * 2f, 3.62f));
-                metroRig.AddPerch(MAt(s * 46f, s * 6f, 3.02f));
-            }
-            MBox("Kiosk", 46f, 6f, 1.5f, new Vector3(3f, 3f, 3f), new Color(0.78f, 0.25f, 0.23f), Quaternion.Euler(0f, -90f, 0f), art: "BombMetroKiosk");
-            MBox("Kiosk", -46f, -6f, 1.5f, new Vector3(3f, 3f, 3f), new Color(0.78f, 0.25f, 0.23f), Quaternion.Euler(0f, 90f, 0f), art: "BombMetroKiosk");
-            foreach (float sx in new[] { -1f, 1f })
-                foreach (float t in new[] { -1f, 1f })
-                {
-                    float x = sx * 22f, z = t * 13f;
-                    foreach (float px in new[] { -2.6f, 2.6f })
-                        MBox("BoardPost", x + px, z, 2.0f, new Vector3(0.18f, 4f, 0.18f), MetroSteel);
-                    MetroBoard(MAt(x, z, 4.3f), 0f, true);
-                }
         }
 
         void MetroBoard(Vector3 middle, float yaw, bool twoFaced)
@@ -371,102 +151,36 @@ namespace CarParty.Modes
             metroRig.AddBoard(middle, turn, twoFaced, arenaRoot);
         }
 
-        void MetroRoof()
-        {
-            for (int k = 0; k < 9; k++)
-                MBox("Girder", -64f + k * 16f, 0f, MetroGirderY + 2.48f, new Vector3(1.2f, 4.96f, 144f), MetroSteel, collider: false, art: "BombMetroGirder");
-            metroRig.BuildGlassRoof(arenaRoot, MetroGirderY);
-        }
-
         void MetroLights()
         {
-            var tube = ArenaKit.Glow(new Color(0.85f, 0.95f, 1f), 3.2f);
-            foreach (var (z, y) in new[] { (12f, 6.5f), (-12f, 6.5f), (38f, 6.5f), (-38f, 6.5f), (60f, 8.5f), (-60f, 8.5f) })
-                for (float x = -60f; x <= 60f; x += 8f)
+            foreach (float x in new[] { -80f, -30f, 30f, 80f })
+                foreach (float z in Mathf.Abs(x) > MetroHall ? new[] { 0f } : new[] { -26f, 26f })
                 {
-                    MBox("Fixture", x, z, y + 0.1f, new Vector3(3.2f, 0.14f, 0.36f), MetroSteel, collider: false);
-                    var glow = MBox("Tube", x, z, y - 0.02f, new Vector3(3f, 0.08f, 0.22f), Color.white, collider: false);
-                    glow.GetComponent<Renderer>().sharedMaterial = tube;
-                    glow.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    foreach (float px in new[] { -1.3f, 1.3f })
-                        MBox("Rod", x + px, z, (y + MetroGirderY) * 0.5f, new Vector3(0.14f, MetroGirderY - y, 0.14f), MetroSteel, collider: false);
-                }
-            foreach (float x in new[] { -48f, -16f, 16f, 48f })
-                foreach (float z in new[] { -30f, 30f })
-                {
-                    var spot = new GameObject("RoofLight").AddComponent<Light>();
+                    var spot = new GameObject("HallLight").AddComponent<Light>();
                     spot.transform.SetParent(arenaRoot, false);
-                    spot.transform.SetPositionAndRotation(MAt(x, z, 15f), Quaternion.LookRotation(Vector3.down + new Vector3(0f, 0f, -z * 0.01f)));
+                    spot.transform.SetPositionAndRotation(MAt(x, z, 14.5f), Quaternion.LookRotation(Vector3.down + new Vector3(0f, 0f, 0.01f)));
                     spot.type = LightType.Spot;
-                    spot.spotAngle = 115f;
-                    spot.innerSpotAngle = 70f;
+                    spot.spotAngle = 130f;
+                    spot.innerSpotAngle = 60f;
                     spot.range = 45f;
-                    spot.intensity = 700f;
-                    spot.color = new Color(0.85f, 0.92f, 1f);
+                    spot.intensity = 200f;
+                    spot.color = new Color(1f, 0.86f, 0.66f);
                     spot.shadows = LightShadows.None;
                 }
-        }
-
-        void MetroCity()
-        {
-            foreach (float s in new[] { -1f, 1f })
-            {
-                MBox("Retaining", s * 72.5f, 0f, 8f, new Vector3(3f, 8f, 148f), MetroRetaining, collider: false);
-                MBox("Retaining", 0f, s * 72.5f, 9.75f, new Vector3(142f, 4.5f, 3f), MetroRetaining, collider: false);
-                MBox("Street", s * 167f, 0f, 11.5f, new Vector3(186f, 1f, 520f), MetroStreet, collider: false);
-                MBox("Street", 0f, s * 167f, 11.5f, new Vector3(148f, 1f, 186f), MetroStreet, collider: false);
-                MBox("Kerb", s * 74.2f, 0f, 12.6f, new Vector3(0.4f, 1.2f, 148f), MetroSteel, collider: false);
-                MBox("Kerb", 0f, s * 74.2f, 12.6f, new Vector3(148f, 1.2f, 0.4f), MetroSteel, collider: false);
-            }
-            foreach (float s in new[] { -1f, 1f })
-            {
-                foreach (float z in new[] { -36f, -8f, 8f, 36f })
-                    MBox("Ad", s * 70.85f, z, 6.2f, new Vector3(6f, 3f, 0.3f), new Color(0.35f, 0.65f, 0.72f), Quaternion.LookRotation(new Vector3(-s, 0f, 0f)),
-                        collider: false, art: "BombMetroAd");
-                foreach (float x in new[] { -50f, -10f, 30f })
-                    MBox("Ad", x, s * 70.85f, 9.6f, new Vector3(6f, 3f, 0.3f), new Color(0.35f, 0.65f, 0.72f), Quaternion.LookRotation(new Vector3(0f, 0f, -s)),
-                        collider: false, art: "BombMetroAd");
-            }
-            var random = new System.Random(91);
-            for (int k = 0; k < 22; k++)
-            {
-                float a = k * Mathf.PI * 2f / 22f + (float)random.NextDouble() * 0.12f;
-                float r = 105f + (float)random.NextDouble() * 110f;
-                bool tall = k % 2 == 0;
-                float scale = 0.8f + (float)random.NextDouble() * 0.6f;
-                Vector3 size = tall ? new Vector3(24f, 70f * scale, 24f) : new Vector3(18f, 46f * scale, 30f);
-                MBox("Tower", Mathf.Sin(a) * r, Mathf.Cos(a) * r, 12f + size.y * 0.5f, size, new Color(0.3f, 0.3f, 0.33f),
-                    Quaternion.Euler(0f, (float)random.NextDouble() * 90f, 0f), collider: false, art: tall ? "BombMetroTowerA" : "BombMetroTowerB");
-            }
-        }
-
-        void MetroShell()
-        {
-            foreach (float s in new[] { -1f, 1f })
-            {
-                MetroSolid("Shell", MAt(s * 72f, 0f, 8f), new Vector3(2f, 24f, 148f));
-                MetroSolid("Shell", MAt(0f, s * 72f, 8f), new Vector3(146f, 24f, 2f));
-            }
-            MetroSolid("Ceiling", MAt(0f, 0f, 20.5f), new Vector3(146f, 1f, 146f));
-        }
-
-        void MetroAtmosphere()
-        {
-            var at = new GameObject("Atmosphere");
-            at.transform.SetParent(arenaRoot, false);
-            at.transform.position = MetroCenter;
-            // cold moon, navy sky, fog fading the far towers, ambient kept up under the strips
-            at.AddComponent<Fx.DriftAtmosphere>().Within(500f).ClearToSky()
-                .Configure(new Vector3(58f, -35f, 0f), new Color(0.62f, 0.7f, 1f), 0.45f, new Color(0.035f, 0.045f, 0.08f), 0.0045f,
-                    new Color(0.015f, 0.02f, 0.05f), new Color(0.34f, 0.38f, 0.52f), new Color(0.3f, 0.3f, 0.34f), new Color(0.12f, 0.12f, 0.14f), 1.05f);
         }
 
         public Pose MetroSpawnPose(int slot)
         {
             int i = Mathf.Abs(slot);
-            int ring = (i / 12) % 2;
-            float a = ((i % 12) * 30f + ring * 15f) * Mathf.Deg2Rad;
-            float rx = ring == 0 ? 15f : 26f, rz = ring == 0 ? 9f : 13f;
+            if (i % 24 >= 12)
+            {
+                // the side platforms
+                int k = i % 24 - 12;
+                float t = k % 2 == 0 ? 1f : -1f;
+                return new Pose(MetroCenter + new Vector3(-30f + (k / 2) * 12f, 0.6f, t * 30f), Quaternion.Euler(0f, t * 90f, 0f));
+            }
+            float a = (i * 30f + 15f) * Mathf.Deg2Rad;
+            const float rx = 27f, rz = 8.6f;
             Vector3 p = new(Mathf.Sin(a) * rx, 0f, Mathf.Cos(a) * rz);
             Vector3 tangent = new(Mathf.Cos(a) * rx, 0f, -Mathf.Sin(a) * rz);
             return new Pose(MetroCenter + p + Vector3.up * 0.6f, Quaternion.LookRotation(tangent.normalized));
@@ -474,8 +188,7 @@ namespace CarParty.Modes
 
         static ScreenGrade MetroGrade => new()
         {
-            Temperature = -14f, Tint = 2f, Saturation = 4f, Contrast = 14f, Exposure = 0.15f, Vignette = 0.12f,
-            Filter = new Color(0.9f, 0.96f, 1.06f),
+            Temperature = 8f, Tint = 0f, Saturation = 10f, Contrast = 12f, Exposure = 0.05f, Vignette = 0.08f, Filter = new Color(1.03f, 0.99f, 0.95f),
         };
 
         void StartMetroHazards()
@@ -484,7 +197,7 @@ namespace CarParty.Modes
             metroLastTrench = -1;
         }
 
-        /// <summary>Host, every Tick on the metro: a train through one trench, then the other, every 12-18 s.</summary>
+        /// <summary>Host, every Tick on the metro: a train through one trench, then the other.</summary>
         void TickMetroHazards()
         {
             var net = PartyModeNet.Instance;
@@ -513,35 +226,43 @@ namespace CarParty.Modes
             for (int k = 0; k < 8; k++)
             {
                 float a = (k * 45f + 22.5f) * Mathf.Deg2Rad;
-                P(Mathf.Sin(a) * 8f, Mathf.Cos(a) * 6.5f);
+                P(Mathf.Sin(a) * 8f, Mathf.Cos(a) * 7f);
             }
-            foreach (float x in new[] { -62f, -45f, -30f, -15f, 0f, 15f, 30f, 45f, 62f })
-                foreach (float z in new[] { -11f, 0f, 11f })
-                    if (!(Mathf.Abs(x) < 1f && Mathf.Abs(z) < 1f)) P(x, z);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                foreach (float x in new[] { 17f, 27f, 36f })
+                    foreach (float z in new[] { -8f, 0f, 8f }) P(s * x, z);
+                foreach (float z in new[] { -10.5f, 10.5f }) P(s * 48f, z);
+                foreach (float z in new[] { -31f, 0f, 31f })
+                {
+                    P(s * 38.5f, z);
+                    P(s * 48.5f, z, MetroUp * 0.5f);
+                    P(s * 60f, z, MetroUp);
+                }
+                foreach (float b in new[] { -80f, -50f, -20f, 20f, 50f, 80f })
+                {
+                    float a = b * Mathf.Deg2Rad;
+                    P(s * (MetroHall + Mathf.Cos(a) * MetroEnd * 0.82f), Mathf.Sin(a) * MetroSide * 0.82f, MetroUp);
+                    P(s * (MetroHall + 4f + Mathf.Cos(a) * MetroEnd * 0.4f), Mathf.Sin(a) * MetroSide * 0.45f, MetroUp);
+                }
+            }
             foreach (float t in new[] { -1f, 1f })
             {
-                foreach (float cx in MetroCrossingX) P(cx, t * 25f);
-                foreach (float x in new[] { -48f, -32f, -16f, 0f, 16f, 32f, 48f }) P(x, t * 22.5f, -MetroDepth);
-                foreach (float s in new[] { -1f, 1f })
+                foreach (float cx in MetroCrossingX) P(cx, t * 19f);
+                foreach (float x in new[] { -34f, -18f, 0f, 18f, 34f })
                 {
-                    P(s * 58f, t * 22.5f, -MetroDepth * 0.5f);
-                    P(s * 67f, t * 22.5f);
+                    P(x, t * 16.5f, -MetroDepth);
+                    P(x, t * BombMetroRig.LaneMid, -MetroDepth);
                 }
-                foreach (float x in new[] { -60f, -30f, 0f, 30f, 60f }) P(x, t * 27.5f, -MetroDepth);
-                foreach (float x in new[] { -62f, -44f, -34f, -12f, 0f, 12f, 34f, 44f, 62f })
+                foreach (float x in new[] { -34f, -20f, -8f, 0f, 8f, 20f, 34f })
                 {
-                    P(x, t * 37f);
-                    P(x, t * 46.5f);
+                    P(x, t * 28f);
+                    if (Mathf.Abs(x) != 20f) P(x, t * 32.5f);
                 }
                 foreach (float s in new[] { -1f, 1f })
                 {
-                    P(s * MetroRampX, t * 36.5f, 0.4f);
-                    P(s * MetroRampX, t * 47.5f, 3.1f);
-                }
-                foreach (float x in new[] { -60f, -45f, -30f, -15f, 0f, 15f, 30f, 45f, 60f })
-                {
-                    P(x, t * 55f, MetroMezzHeight);
-                    P(x, t * 64f, MetroMezzHeight);
+                    P(s * 42f, t * 16.5f, -MetroDepth * 0.5f);
+                    P(s * 52f, t * 16f);
                 }
             }
             // short links only: a long one would run straight over a trench

@@ -38,10 +38,10 @@ Material:
     - _Stones: 0
     - _ZWrite: 1
     m_Colors:
-    - _DirtColor: {r: 0.47, g: 0.36, b: 0.24, a: 1}
-    - _Earth: {r: 0.54, g: 0.39, b: 0.25, a: 1}
-    - _EarthDark: {r: 0.38, g: 0.26, b: 0.16, a: 1}
-    - _Packed: {r: 0.7, g: 0.54, b: 0.36, a: 1}
+    - _DirtColor: {r: 0.46, g: 0.39, b: 0.31, a: 1}
+    - _Earth: {r: 0.52, g: 0.43, b: 0.33, a: 1}
+    - _EarthDark: {r: 0.37, g: 0.3, b: 0.23, a: 1}
+    - _Packed: {r: 0.66, g: 0.57, b: 0.45, a: 1}
     - _RockColor: {r: 0.64, g: 0.61, b: 0.56, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
