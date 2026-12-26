@@ -48,6 +48,7 @@ namespace CarParty.UI
             Show(loadingStage, shown);
             Show(loadingHowTo, shown);
             Show(loadingReady, shown);
+            ListenForReady(shown);
             if (!shown)
             {
                 Show(loadingModeKeys, false);
@@ -78,8 +79,14 @@ namespace CarParty.UI
             loadingModeKeys.Key = ModeIntro.KeysKey(mode);
             Show(loadingModeKeys, !loadingModeKeys.IsEmpty);
 
+            if (readyToken != token)
+            {
+                // another map: its rules are to be read too
+                readyToken = token;
+                readyPressed = false;
+            }
             bool meReady = local && gm.IsReadyToPlay(local);
-            if (!meReady && local && PressedReady()) gm.PressReadyToPlay();
+            if (!meReady && local) SendReady(gm);
 
             int waiting = 0;
             foreach (var p in stagePlayers) if (!p.ready) waiting++;
@@ -100,13 +107,47 @@ namespace CarParty.UI
                 : new Scale(Vector2.one * (1f + 0.035f * Mathf.Sin(Time.unscaledTime * 4f)));
         }
 
-        bool PressedReady()
+        // a key press as the input system hears it, not as a frame happens to find it: loading has frames long enough for the key to go
+        // down and up in one of them
+        InputAction readyKey;
+        bool readyPressed, readyScreen;
+        int readyToken = -1;
+        float nextReadySend;
+        const float ReadyResend = 0.4f;
+
+        void ListenForReady(bool on)
         {
-            if (!Application.isFocused || CarInput.Blocked || menuOpen) return false;
-            var keys = Keyboard.current;
-            if (keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame)) return true;
-            var pad = Gamepad.current;
-            return pad != null && pad.buttonSouth.wasPressedThisFrame;
+            if (on == readyScreen) return;
+            readyScreen = on;
+            readyPressed = false;
+            nextReadySend = 0f;
+            if (!on)
+            {
+                readyKey?.Disable();
+                return;
+            }
+            // a cursor left in one of the room's text boxes would take every ENTER here
+            if (ChatFocused) CloseChat();
+            if (PlateFocused) ClosePlateField();
+            if (ModeSearchFocused) CloseModeSearch();
+            if (readyKey == null)
+            {
+                readyKey = new InputAction("ReadyToPlay", InputActionType.Button);
+                readyKey.AddBinding("<Keyboard>/enter");
+                readyKey.AddBinding("<Keyboard>/numpadEnter");
+                readyKey.AddBinding("<Gamepad>/buttonSouth");
+                // over the pause menu it is that menu's own key
+                readyKey.performed += _ => readyPressed |= !menuOpen && Application.isFocused;
+            }
+            readyKey.Enable();
+        }
+
+        // said again until the host's list has this player: one that comes before the host is on this map is not counted
+        void SendReady(GameManager gm)
+        {
+            if (!readyPressed || Time.unscaledTime < nextReadySend) return;
+            nextReadySend = Time.unscaledTime + ReadyResend;
+            gm.PressReadyToPlay();
         }
     }
 }
