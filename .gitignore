@@ -84,9 +84,7 @@ __pycache__/
 /ArtSource/**/backup/
 /ArtSource/**/reports/
 /ArtSource/**/_prev_*/
-/ArtSource/CarKit_backup/
-/ArtSource/CarFix/out/
-# Every model-fix pass writes its results to <pass>/out (CarFix2, ZFix2 ...); the kept ones are copied into place
+# Every model-fix pass writes its results to <pass>/out (ZFix2 ...); the kept ones are copied into place
 /ArtSource/**/out/
 /ArtSource/**/_rt_*
 /ArtSource/**/_tmp*

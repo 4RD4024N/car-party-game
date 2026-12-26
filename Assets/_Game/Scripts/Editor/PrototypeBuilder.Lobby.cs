@@ -27,7 +27,6 @@ namespace CarParty.EditorTools
         const string DriftPrefabs = Root + "/Art/Drift/Prefabs/";
         const string Vegetation = Root + "/Art/Drift/";
         const string PartyProps = Root + "/Art/Resources/Party/";
-        const string TownCars = Root + "/Art/ImportedVehicles/AssetsvilleTown/";
 
         enum PropUse { Loose, Fixed, Scenery, Tree }
 
@@ -94,8 +93,6 @@ namespace CarParty.EditorTools
             ["roadbarrier"] = Fixed(PartyProps + "ParkBarrier.fbx"),
             ["worksign"] = Fixed(DriftProps + "ChevronBoard.prefab"),
             ["cone"] = Loose(DriftProps + "TrafficCone.prefab", 4f),
-            ["parkedcar"] = new PropSpec(new[] { TownCars + "SK_veh_Sedan_01.FBX", TownCars + "SK_veh_SUV_01.FBX", TownCars + "SK_veh_Pickup_01.FBX",
-                TownCars + "SK_veh_PickupOld_01.FBX", TownCars + "SK_veh_SportClassic_01.FBX" }, PropUse.Loose, 380f).Yaw(90f),
             // houses on the plot block the way, those beyond are looked at
             ["house_a"] = Fixed(PartyProps + "TrafficIstHouse.fbx").Front(),
             ["house_b"] = Fixed(PartyProps + "TrafficIstHouseB.fbx").Front(),

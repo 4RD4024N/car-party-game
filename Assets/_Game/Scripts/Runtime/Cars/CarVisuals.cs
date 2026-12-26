@@ -303,8 +303,6 @@ namespace CarParty.Cars
         {
             if (!body || !entry.model) return null;
             if (entry.hullOutline != null && entry.hullOutline.Length >= 4) return entry.hullOutline;
-            // skinned: MeshFilters hold only lamp overlays, use the chassis box
-            if (body.GetComponent<ImportedLampTest>()) return null;
             var key = ((Object)entry.model, entry.scale, entry.localPosition);
             if (Outlines.TryGetValue(key, out var cached)) return cached;
 
@@ -562,8 +560,6 @@ namespace CarParty.Cars
         {
             var entry = library[modelIndex];
             var instance = Instantiate(entry.model, parent);
-            var previewLamps = instance.GetComponent<ImportedLampTest>();
-            if (previewLamps) previewLamps.enabled = false;
             instance.name = BodyName;
             var body = instance.transform;
             body.localPosition = entry.localPosition;

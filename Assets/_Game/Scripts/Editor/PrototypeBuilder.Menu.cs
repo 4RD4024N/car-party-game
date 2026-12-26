@@ -70,14 +70,13 @@ namespace CarParty.EditorTools
             RebakeCarBodies();
         }
 
-        /// <summary>After car model changes: re-fits, writes tunings and lamp rigs, re-bakes bodies</summary>
+        /// <summary>After car model changes: re-fits, writes tunings, re-bakes bodies</summary>
         [MenuItem("Car Party/Cars/Rebuild Cars", priority = 1)]
         public static void RebuildCars()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             BuildCarModelLibrary();
             ApplyCarTunings();
-            ApplyCarLampRigs();
             RebakeCarBodies();
         }
 

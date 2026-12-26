@@ -82,7 +82,7 @@ namespace CarParty.EditorTools
             if (CarPartsOutOfDate(library)) return true;
             var names = held.Select(m => m.name).ToHashSet();
             return AllCarModels().Any(m => !names.Contains(m.file)
-                && (AssetImporter.GetAtPath($"{RealCarsPath}/{m.file}/{m.file}.fbx") || AssetImporter.GetAtPath($"{CarKitPath}/Models/{m.file}.fbx")));
+                && AssetImporter.GetAtPath($"{RealCarsPath}/{m.file}/{m.file}.fbx"));
         }
 
         static readonly HashSet<string> ModeOnlyModels = new() { "creature", "patrol-sedan", "interceptor" };
@@ -553,17 +553,15 @@ namespace CarParty.EditorTools
             var entries = new List<CarModelLibrary.Entry>();
             foreach (var (file, name) in AllCarModels())
             {
-                string realPath = $"{RealCarsPath}/{file}/{file}.fbx";
-                bool real = AssetImporter.GetAtPath(realPath);
-                string path = real ? realPath : $"{CarKitPath}/Models/{file}.fbx";
-                ConfigureModelImporter(path, real);
+                string path = $"{RealCarsPath}/{file}/{file}.fbx";
+                ConfigureModelImporter(path, true);
                 var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (!asset)
                 {
                     Debug.LogError($"[CarParty] Missing car model {path}");
                     continue;
                 }
-                entries.Add(FitModel(asset, name, colormap, real, file));
+                entries.Add(FitModel(asset, name, colormap, true, file));
             }
 
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -625,7 +623,7 @@ namespace CarParty.EditorTools
         {
             foreach (var (file, _) in CarModels)
             {
-                var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Models/{file}.fbx");
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{RealCarsPath}/{file}/{file}.fbx");
                 if (!asset) continue;
                 var temp = (GameObject)Object.Instantiate(asset);
                 try
@@ -674,11 +672,10 @@ namespace CarParty.EditorTools
             {
                 foreach (var (file, _) in CarModels)
                 {
-                    var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Models/{file}.fbx");
+                    var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{RealCarsPath}/{file}/{file}.fbx");
                     if (!asset) continue;
                     var temp = (GameObject)Object.Instantiate(asset);
                     temp.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                    if (library) foreach (var r in temp.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
                     foreach (var (name, direction) in views)
                     {
                         Vector3 center = new(0f, 0.7f, 0f);
@@ -910,8 +907,7 @@ namespace CarParty.EditorTools
 
                 // own-material models carry Body/LampRig (CarLights looks for it); others get one built from lenses
                 var lampRig = ownMaterials
-                    ? foreign != null ? BuildLampRig(asset, file, foreign) : null
-                    : AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Lamps/{asset.name}-lamps.fbx");
+                    && foreign != null ? BuildLampRig(asset, file, foreign) : null;
                 Vector3 hoodCamera = FindHoodCamera(temp, position, rotation, scale);
 
                 var entry = new CarModelLibrary.Entry
@@ -1035,31 +1031,6 @@ namespace CarParty.EditorTools
                 Object.DestroyImmediate(model);
                 Object.DestroyImmediate(rig);
             }
-        }
-
-        public static void ApplyCarLampRigs()
-        {
-            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
-            if (!library) { Debug.LogError("[CarParty] Car model library missing"); return; }
-            for (int i = 0; i < library.Count; i++)
-            {
-                var entry = library[i];
-                if (entry.ownMaterials) continue;
-                string path = $"{CarKitPath}/Lamps/{entry.model.name}-lamps.fbx";
-                var importer = AssetImporter.GetAtPath(path) as ModelImporter;
-                if (importer && (!Mathf.Approximately(importer.globalScale, 100f) || !importer.isReadable))
-                {
-                    // Blender FBX export is in centimetres
-                    importer.globalScale = 100f;
-                    importer.isReadable = true; // dented with the body (CarDamage)
-                    importer.SaveAndReimport();
-                }
-                entry.lampRig = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (!entry.lampRig) Debug.LogError($"[CarParty] Lamp rig missing: {path}");
-            }
-            EditorUtility.SetDirty(library);
-            AssetDatabase.SaveAssets();
-            Debug.Log("[CarParty] Assigned model-specific lamp rigs");
         }
 
         public static void ValidateCarLampRigs()

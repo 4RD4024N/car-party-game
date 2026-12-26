@@ -101,7 +101,6 @@ namespace CarParty.EditorTools
                     if (!news && !CarLibraryOutOfDate()) return;
                     BuildCarModelLibrary();
                     ApplyCarTunings();
-                    ApplyCarLampRigs();
                     RebakeCarPrefab();
                     Debug.Log("[CarParty] Car library updated from Art/RealCars.");
                 });
@@ -157,7 +156,6 @@ namespace CarParty.EditorTools
         {
             BuildCarModelLibrary();
             ApplyCarTunings();
-            ApplyCarLampRigs();
             RebakeCarPrefab();
             ValidateCarLampRigs();
             BuildCarLodsIfOutOfDate();
