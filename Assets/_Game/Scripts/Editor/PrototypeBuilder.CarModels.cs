@@ -52,6 +52,9 @@ namespace CarParty.EditorTools
             ("patrol-sedan", "Devriye"),
             ("interceptor", "Atmaca"),
             ("pony-60s", "Yağız"),
+            ("coupe-fd", "Eşekarısı"),
+            ("coupe-r34", "Şimşek"),
+            ("coupe-a80", "Pars"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -407,6 +410,45 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Sport, turbo = true, turboVoice = TurboVoice.SmallSingle, idlePitch = 0.8f, maxPitch = 2.3f, engineVolume = 1f,
                 engineRecording = "sport",
                 wheelspin = 1.9f, turnHelp = 0.95f, turnRate = 1.03f, steerQuickness = 1.08f, throttleSlide = 1.4f, throttleSoftness = 0.15f, rearTyres = 1.07f,
+            },
+            "coupe-fd" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Alçak, hafif, döner pistonlu ve çift turbolu kupe; arkadan itişli. Devir çevirmeyi sever, virajda dengeli ve çeviktir.",
+                launchPull = 0.76f, driveGrip = 1.38f, dragScale = 1.28f,
+                massScale = 0.95f, powerScale = 1.34f, gripScale = 1.02f, steerScale = 1.14f,
+                suspensionScale = 1.12f, centerOfMassOffset = -0.04f, frontDriveShare = 0f, topSpeedScale = 1.07f,
+                boostScale = 0.88f, handbrakeScale = 1.2f, downforceScale = 1f, gearCount = 5, shiftTime = 0.3f,
+                antiRollScale = 1.2f, bodyRollPerG = 1.7f, bodyPitchPerG = 1.1f,
+                engineSound = EngineSound.Sport, turbo = true, turboVoice = TurboVoice.SmallSingle, idlePitch = 0.85f, maxPitch = 2.6f, engineVolume = 1f,
+                engineRecording = "hatchback-sports",
+                wheelspin = 1.7f, turnHelp = 0.9f, turnRate = 1.03f, steerQuickness = 1.12f, throttleSlide = 1.2f, throttleSoftness = 0.15f, rearTyres = 1.05f,
+            },
+            "coupe-r34" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Çift turbolu sıra altılı, arkaya ağırlık veren dört çeker kupe. Kalkışta yere yapışır, hızlı virajda oturaklıdır; ağırlığını frende hissettirir.",
+                launchPull = 0.76f, driveGrip = 1.43f, dragScale = 1.36f,
+                massScale = 1.06f, powerScale = 1.40f, gripScale = 1.04f, steerScale = 1.06f,
+                suspensionScale = 1.17f, centerOfMassOffset = -0.03f, frontDriveShare = 0.32f, topSpeedScale = 1.07f,
+                boostScale = 0.92f, handbrakeScale = 1.12f, downforceScale = 1.2f, gearCount = 6, shiftTime = 0.3f,
+                antiRollScale = 1.28f, bodyRollPerG = 1.7f, bodyPitchPerG = 1f,
+                engineSound = EngineSound.Sport, turbo = true, turboVoice = TurboVoice.Generic, idlePitch = 0.78f, maxPitch = 2.3f, engineVolume = 1.05f,
+                engineRecording = "sport",
+                wheelspin = 1.2f, turnHelp = 0.97f, turnRate = 1.03f, steerQuickness = 1.09f, throttleSlide = 0.8f, throttleSoftness = 0.12f, rearTyres = 1.03f,
+            },
+            "coupe-a80" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Uzun kaputlu, çift turbolu sıra altılı kupe; arkadan itişli. Düzlükte çok güçlü, virajda ağırbaşlı; gaza erken basınca kuyruğu gelir.",
+                launchPull = 0.75f, driveGrip = 1.33f, dragScale = 1.32f,
+                massScale = 1.05f, powerScale = 1.38f, gripScale = 0.99f, steerScale = 1.04f,
+                suspensionScale = 1.12f, centerOfMassOffset = -0.03f, frontDriveShare = 0f, topSpeedScale = 1.08f,
+                boostScale = 0.85f, handbrakeScale = 1.15f, downforceScale = 1.25f, gearCount = 6, shiftTime = 0.32f,
+                antiRollScale = 1.2f, bodyRollPerG = 1.9f, bodyPitchPerG = 1.1f,
+                engineSound = EngineSound.Sport, turbo = true, turboVoice = TurboVoice.BigSingle, idlePitch = 0.78f, maxPitch = 2.25f, engineVolume = 1.05f,
+                engineRecording = "sport",
+                wheelspin = 2.1f, turnHelp = 0.9f, turnRate = 1.01f, steerQuickness = 1.05f, throttleSlide = 1.6f, throttleSoftness = 0.15f, rearTyres = 1.07f,
             },
             "pony-60s" => new CarTuning
             {

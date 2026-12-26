@@ -274,6 +274,9 @@ namespace CarParty.Cars
             ["patrol-sedan"] = (0.275f, 0.615f, 1f, 1f),
             ["interceptor"] = (0.357f, 0.387f, 1f, 1f),
             ["pony-60s"] = (0.290f, 0.310f, 1f, 1f),
+            ["coupe-fd"] = (0.308f, 0.264f, 0.8f, 1f),
+            ["coupe-r34"] = (0.255f, 0.368f, 1f, 0.75f),
+            ["coupe-a80"] = (0.340f, 0.445f, 0.8f, 1f),
         };
 
         // a modelled part with a place of its own for the rear plate

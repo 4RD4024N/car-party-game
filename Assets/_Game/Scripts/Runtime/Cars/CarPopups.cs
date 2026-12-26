@@ -17,6 +17,7 @@ namespace CarParty.Cars
         static readonly Dictionary<string, Hinge> Hinges = new()
         {
             ["roadster-90s"] = new Hinge { height = 0.68103f, along = -1.41322f, open = 45f },
+            ["coupe-fd"] = new Hinge { height = 0.69276f, along = -1.67314f, open = 30f },
         };
 
         // headlamp parts that stand at another angle; 0 has no lids to move
