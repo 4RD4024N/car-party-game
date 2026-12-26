@@ -1,3 +1,4 @@
+using CarParty.TrackGen.EditorTools;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -16,19 +17,21 @@ namespace CarParty.CombatGen.EditorTools
             public string key, style;
             public string earth, dark, packed, land, stone;             // the road, and the earth the land shares with its edge
             public string lush, dry, shade, rock, rockDark, flower;     // the land
+            public Color straw = new(0.8f, 0.68f, 0.36f, 0f);          // the blades' own colour, alpha: how much of the ground's it replaces
             public float dryAmount, flowers, stones = 0.5f, cracks = 0.2f;
         }
 
         static readonly Ground[] Grounds =
         {
             new() { key = "Meadow", style = Styles + "Country.asset", earth = "86684A", dark = "664A32", packed = "9C7D5A", land = "735A3F", stone = "958877",
-                lush = "589630", dry = "A8A35C", shade = "33661A", rock = "A39C8F", rockDark = "5E5952", flower = "FFDB40", dryAmount = 0.35f, flowers = 0.6f },
+                lush = "4F8430", dry = "A39C58", shade = "32601F", rock = "A39C8F", rockDark = "5E5952", flower = "FFDB40", dryAmount = 0.35f, flowers = 0.6f },
             new() { key = "Summit", style = Styles + "Paved.asset", earth = "86694C", dark = "5E4832", packed = "A98D69", land = "6B5C47", stone = "9E9E9E",
                 lush = "4C7E2E", dry = "948F5C", shade = "294C1F", rock = "9E9E9E", rockDark = "4F4F54", flower = "B88FEB", dryAmount = 0.5f, flowers = 0.15f },
             new() { key = "Jungle", style = Themes + "Jungle/RoadStyle_Jungle.asset", earth = "74503A", dark = "523725", packed = "8A654A", land = "5F4431", stone = "857B6C",
-                lush = "3F8A2B", dry = "7C9A3E", shade = "1D5420", rock = "7E8674", rockDark = "3E4A3A", flower = "F2703D", dryAmount = 0.3f, flowers = 0.12f, stones = 0.35f },
+                lush = "3C7A30", dry = "7F9244", shade = "1F5024", rock = "7E8674", rockDark = "3E4A3A", flower = "F2703D", dryAmount = 0.3f, flowers = 0.12f, stones = 0.35f },
             new() { key = "Military", style = Themes + "Military/RoadStyle_Military.asset", earth = "AD8658", dark = "8C693F", packed = "C2A071", land = "B8935F", stone = "A58C6E",
-                lush = "CDAC74", dry = "D9BF8C", shade = "B8935C", rock = "A87850", rockDark = "744C35", flower = "CDAC74", dryAmount = 0.6f, flowers = 0f, stones = 0.6f },
+                lush = "CDAC74", dry = "D9BF8C", shade = "B8935C", rock = "A87850", rockDark = "744C35", flower = "CDAC74", dryAmount = 0.6f, flowers = 0f, stones = 0.6f,
+                straw = new Color(0.8f, 0.67f, 0.33f, 0.9f) },
         };
 
         [MenuItem("Car Party/Combat Track Generator/Apply Ground Look")]
@@ -60,13 +63,18 @@ namespace CarParty.CombatGen.EditorTools
             EditorUtility.SetDirty(style);
 
             var land = Land(g);
+            var grass = GrassKit.For($"Combat_{g.key}", land, g.straw);
+            var dressing = TracksideKit.For($"Combat_{g.key}");
             var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var generator in root.GetComponentsInChildren<CombatTrackGenerator>(true))
                 {
                     var so = new SerializedObject(generator);
                     var slot = so.FindProperty("terrainMaterial");
-                    if (slot.objectReferenceValue == land) continue;
+                    if (slot.objectReferenceValue == land && System.Linq.Enumerable.SequenceEqual(generator.GrassTufts, grass) && generator.Dressing == dressing) continue;
+                    generator.GrassTufts = grass;
+                    generator.Dressing = dressing;
+                    so.Update();
                     slot.objectReferenceValue = land;
                     so.ApplyModifiedPropertiesWithoutUndo();
                     EditorSceneManager.MarkSceneDirty(scene);

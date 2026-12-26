@@ -13,29 +13,44 @@ MonoBehaviour:
   m_Name: Biome_Jungle
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
   scatter:
-  - name: SpleefGreenhousePalm
-    prefab: {fileID: 4554575568137215253, guid: 758e5756ed3b641c3a21cddcbc09acf2, type: 3}
-    scale: {x: 0.6164383, y: 1.0273973}
-    spacing: 8
-    density: 0.8
-    minBeyondBarrier: 7
+  - name: KitChestnut
+    prefab: {fileID: 3714727955400782878, guid: 8df4f4841a5d8e54ea3c10b2dc13daec, type: 3}
+    scale: {x: 1.0833334, y: 1.5833334}
+    spacing: 15
+    density: 0.7
+    minBeyondBarrier: 8
     maxBeyondBarrier: 0
-    maxSlope: 32
+    maxSlope: 30
     maxRock: 0.2
-    patchiness: 0.15
+    patchiness: 0.2
     patchScale: 160
     keepOutOfSightlines: 0
     bury: 0
     slopeAffinity: 0
     heightVariation: 1
-  - name: CtfForestTree
-    prefab: {fileID: 9103296997757321576, guid: fd0ccc0cb1e924c0cbaaa44f1d367eef, type: 3}
-    scale: {x: 0.90909094, y: 1.3636364}
-    spacing: 10
+  - name: GV_Palm1
+    prefab: {fileID: 6677621693744433328, guid: 97b1ed5e599116440a3e0637e83d6d15, type: 3}
+    scale: {x: 1.0162143, y: 1.4781299}
+    spacing: 9
     density: 0.6
-    minBeyondBarrier: 8
+    minBeyondBarrier: 6
     maxBeyondBarrier: 0
-    maxSlope: 30
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.2
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: GV_Palm0
+    prefab: {fileID: 2400850901916156091, guid: 0fe50591c5215a344953ee3535a45670, type: 3}
+    scale: {x: 0.8984268, y: 1.4599435}
+    spacing: 8
+    density: 0.6
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 32
     maxRock: 0.2
     patchiness: 0.25
     patchScale: 160
@@ -43,14 +58,29 @@ MonoBehaviour:
     bury: 0
     slopeAffinity: 0
     heightVariation: 1
-  - name: StuntAquaPalm
-    prefab: {fileID: 9051537964497439443, guid: 806f44ceabb164e43b6040d213cb9b3c, type: 3}
-    scale: {x: 0.5625, y: 0.875}
-    spacing: 12
+  - name: KitAlderA
+    prefab: {fileID: 4964926656571555755, guid: d38f8131cd636f94b9bc555c362bd1ec, type: 3}
+    scale: {x: 0.6923077, y: 1.0769231}
+    spacing: 8
     density: 0.5
-    minBeyondBarrier: 8
+    minBeyondBarrier: 7
     maxBeyondBarrier: 0
-    maxSlope: 28
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.4
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: GV_Palm2
+    prefab: {fileID: 1367647492205080547, guid: f771a77a5acb94f458cba37830e3a4d5, type: 3}
+    scale: {x: 0.5421604, y: 0.94878066}
+    spacing: 7
+    density: 0.5
+    minBeyondBarrier: 5
+    maxBeyondBarrier: 0
+    maxSlope: 32
     maxRock: 0.2
     patchiness: 0.3
     patchScale: 160
@@ -58,46 +88,31 @@ MonoBehaviour:
     bury: 0
     slopeAffinity: 0
     heightVariation: 1
-  - name: SpleefGreenhouseFern
-    prefab: {fileID: 736546467170612156, guid: 212b4372aad7e4609b2886edfa034241, type: 3}
+  - name: KitHazel
+    prefab: {fileID: 3083710558996637855, guid: 1192d222817669d4dbd246050a51619e, type: 3}
+    scale: {x: 0.5555556, y: 1}
+    spacing: 5
+    density: 0.5
+    minBeyondBarrier: 5
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.35
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: JungleFern
+    prefab: {fileID: 5188133387619079451, guid: 9c89877b1edc5744796cc09bb056b0e6, type: 3}
     scale: {x: 0.65217394, y: 1.0869565}
-    spacing: 3.5
+    spacing: 3.6
     density: 0.35
     minBeyondBarrier: 4
     maxBeyondBarrier: 0
     maxSlope: 35
     maxRock: 0.2
-    patchiness: 0
-    patchScale: 160
-    keepOutOfSightlines: 0
-    bury: 0
-    slopeAffinity: 0
-    heightVariation: 1
-  - name: NumberPondReeds
-    prefab: {fileID: 1504068361351831355, guid: 4f5c7073c0f8a433e99a255c9388005a, type: 3}
-    scale: {x: 0.5, y: 0.8333333}
-    spacing: 6
-    density: 0.3
-    minBeyondBarrier: 4
-    maxBeyondBarrier: 0
-    maxSlope: 20
-    maxRock: 0.2
-    patchiness: 0.5
-    patchScale: 160
-    keepOutOfSightlines: 0
-    bury: 0
-    slopeAffinity: 0
-    heightVariation: 1
-  - name: HauntTallGrass
-    prefab: {fileID: 3904332666073763883, guid: dce12b49732274d5e88c3a2d75716085, type: 3}
-    scale: {x: 0.5555556, y: 0.88888896}
-    spacing: 5
-    density: 0.4
-    minBeyondBarrier: 4
-    maxBeyondBarrier: 0
-    maxSlope: 30
-    maxRock: 0.2
-    patchiness: 0.3
+    patchiness: 0.2
     patchScale: 160
     keepOutOfSightlines: 0
     bury: 0
@@ -184,6 +199,7 @@ MonoBehaviour:
       steel: {fileID: 0}
       fascia: {fileID: 0}
       crowdColours: []
+      crowdCards: {fileID: 0}
       module: {fileID: 0}
       end: {fileID: 0}
       moduleWidth: 12
@@ -228,3 +244,4 @@ MonoBehaviour:
       ambientEquator: {r: 0.75, g: 0.5, b: 0.42, a: 1}
       ambientGround: {r: 0.24, g: 0.2, b: 0.22, a: 1}
       ambientIntensity: 1
+      glow: 0

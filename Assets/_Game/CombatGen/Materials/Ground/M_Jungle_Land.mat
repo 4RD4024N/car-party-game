@@ -45,17 +45,19 @@ Material:
     - _Lichen: 0.4
     - _Relief: 0.5
     - _RockSmoothness: 0.22
+    - _Scorch: 0
     - _SlopeRock: 0.8
     - _Snow: 0
     - _SnowLine: 40
     - _Strata: 0.6
+    - _Trodden: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _DirtColor: {r: 0.37254903, g: 0.26666668, b: 0.19215687, a: 1}
     - _FlowerColor: {r: 0.9490196, g: 0.4392157, b: 0.23921569, a: 1}
-    - _GrassDark: {r: 0.11372549, g: 0.32941177, b: 0.1254902, a: 1}
-    - _GrassDry: {r: 0.4862745, g: 0.6039216, b: 0.24313726, a: 1}
-    - _GrassLush: {r: 0.24705882, g: 0.5411765, b: 0.16862746, a: 1}
+    - _GrassDark: {r: 0.12156863, g: 0.3137255, b: 0.14117648, a: 1}
+    - _GrassDry: {r: 0.49803922, g: 0.57254905, b: 0.26666668, a: 1}
+    - _GrassLush: {r: 0.23529412, g: 0.47843137, b: 0.1882353, a: 1}
     - _RockColor: {r: 0.49411765, g: 0.5254902, b: 0.45490196, a: 1}
     - _RockDark: {r: 0.24313726, g: 0.2901961, b: 0.22745098, a: 1}
   m_BuildTextureStacks: []

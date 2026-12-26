@@ -45,10 +45,12 @@ Material:
     - _Lichen: 0.4
     - _Relief: 0.5
     - _RockSmoothness: 0.22
+    - _Scorch: 0
     - _SlopeRock: 0.8
     - _Snow: 0
     - _SnowLine: 40
     - _Strata: 0.6
+    - _Trodden: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _DirtColor: {r: 0.72156864, g: 0.5764706, b: 0.37254903, a: 1}

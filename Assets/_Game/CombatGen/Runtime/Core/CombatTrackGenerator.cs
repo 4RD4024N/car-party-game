@@ -20,6 +20,23 @@ namespace CarParty.CombatGen
         [SerializeField] Material seamMaterial;
         [Tooltip("URP Terrain/Lit for the land (the default terrain material is editor-only).")]
         [SerializeField] Material terrainMaterial;
+        [Tooltip("The land's grass: mown, tall and flowering tufts (GrassKit). Empty: the biome's billboard blades.")]
+        [SerializeField] GameObject[] grassTufts = System.Array.Empty<GameObject>();
+        [Tooltip("What stands beside the road (TracksideKit).")]
+        [SerializeField] TrackDressing dressing;
+
+        public TrackDressing Dressing
+        {
+            get => dressing;
+            set => dressing = value;
+        }
+
+        public GameObject[] GrassTufts
+        {
+            get => grassTufts;
+            set => grassTufts = value;
+        }
+
         [Tooltip("Build the map when its scene loads and never save what is built: the scene keeps only this component and " +
                  "its definition. In the editor it is built as a preview when the scene opens.")]
         [SerializeField] bool buildOnLoad;
@@ -318,6 +335,12 @@ namespace CarParty.CombatGen
             Landmarks.Place(build, definition.landmarks,
                 p => NearOtherRoad(land, p) || InWater(plan, p, land.GroundAt(p.x, p.y)));
 
+            var dressed = DressingPlanner.Plan(plan.line, plan.analysis, plan.sections, land, dressing, plan.ShoulderDepth, plan.seed,
+                build.occupancy, p => NearOtherRoad(land, p) || InWater(plan, p, land.GroundAt(p.x, p.y)));
+            var dressingRoot = new GameObject("Dressing").transform;
+            dressingRoot.SetParent(build.root, false);
+            DressingPlanner.Build(dressingRoot, dressed);
+
             var biome = definition.biome;
             var rules = Rules(biome);
             // the edges' own things first (tree belts), so the biome's scatter leaves them room
@@ -346,7 +369,7 @@ namespace CarParty.CombatGen
                 ? biome.terrainLayers
                 : definition.terrain.layers;
             using (BuildClock.Step("Terrain data")) land.Apply(data, layers);
-            using (BuildClock.Step("Vegetation")) land.ApplyVegetation(data, biome, scatter);
+            using (BuildClock.Step("Vegetation")) land.ApplyVegetation(data, biome, scatter, null, grassTufts);
 
             GameObject go;
             using (BuildClock.Step("Terrain object")) go = Terrain.CreateTerrainGameObject(data);
@@ -368,7 +391,7 @@ namespace CarParty.CombatGen
             build.terrain.treeDistance = 1500f;
             build.terrain.treeBillboardDistance = 180f;
             build.terrain.treeCrossFadeLength = 30f;
-            build.terrain.detailObjectDistance = 120f;
+            build.terrain.detailObjectDistance = grassTufts.Length > 0 ? 88f : 120f;
 
             var bridgeRoot = new GameObject(BridgeRootName).transform;
             bridgeRoot.SetParent(build.root, false);

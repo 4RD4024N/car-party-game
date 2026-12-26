@@ -2,11 +2,13 @@ using UnityEngine;
 
 namespace CarParty.CombatGen
 {
-    /// <summary>A wide, nearly straight stretch where the pack spreads out and shots fly; rock cover off the racing line breaks line of sight.</summary>
+    /// <summary>A wide, nearly straight stretch where the pack spreads out and shots fly. The road itself stays clear: rocks (a theme's tanks, logs) stand beside it, past the verge.</summary>
     [CombatPiece("combat-zone")]
     public class CombatZonePiece : ICombatPiece, IPieceRaceData
     {
         const float Blend = 40f;
+        /// <summary>From the verge's end to the middle of what stands beside the road (m): a long tank turned across still clears the road.</summary>
+        const float OffRoad = 6f;
 
         public float Length(System.Random random, Vector2 wish) => random.Range(wish.x, wish.y);
 
@@ -43,16 +45,28 @@ namespace CarParty.CombatGen
                 float along = span.from + 15f + usable * (k + random.Range(0.25f, 0.75f)) / count;
                 int i = plan.SampleAt(along);
                 var s = plan.samples[i];
-                float line = plan.analysis?.racingLineOffset != null ? plan.analysis.racingLineOffset[i] : 0f;
-                float lateral = line + side * random.Range(4f, 7f);
-                float room = (lateral > 0f ? s.widthRight : s.widthLeft) - 3f;
-                lateral = Mathf.Clamp(lateral, -room, room);
-                // still off the line after the clamp, or it moves to the other side
-                if (Mathf.Abs(lateral - line) < 3.5f) lateral = Mathf.Clamp(line - side * 5f, -room, room);
-                CombatProps.Outcrop(build, CombatRoles.Cover, random, s.PointAt(lateral), s.up, s.tangent, random.Range(4.2f, 5.2f),
-                    random.Range(2.2f, 2.8f), "Cover");
+                bool right = side > 0f;
+                var edge = right ? plan.right[i] : plan.left[i];
+                float lateral = side * ((right ? s.widthRight : s.widthLeft) + edge.shoulder + edge.verge + random.Range(OffRoad, OffRoad + 5f));
                 side = -side;
+                var at = s.PointAt(lateral);
+                if (build.land == null || build.land.SlopeAt(at.x, at.z) > 26f || !build.occupancy.Free(new Vector2(at.x, at.z), 3f) || NearRoad(plan, at)) continue;
+                at.y = build.land.GroundAt(at.x, at.z);
+                CombatProps.Outcrop(build, CombatRoles.Cover, random, at, Vector3.up, s.tangent, random.Range(4.2f, 5.2f),
+                    random.Range(2.2f, 2.8f), "Cover");
+                build.occupancy.Add(new Vector2(at.x, at.z), 5f);
             }
+        }
+
+        // a rock put beside one stretch may land on another
+        static bool NearRoad(CombatPlan plan, Vector3 p)
+        {
+            foreach (var s in plan.samples)
+            {
+                float x = p.x - s.position.x, z = p.z - s.position.z, clear = Mathf.Max(s.widthLeft, s.widthRight) + 4.5f;
+                if (x * x + z * z < clear * clear) return true;
+            }
+            return false;
         }
 
         public void Contribute(CombatPlan plan, PieceSpan span, RaceExtras into)

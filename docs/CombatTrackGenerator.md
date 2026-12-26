@@ -300,7 +300,7 @@ Sıralı bir **istek listesi**. Her satır: parça tipi, uzunluk aralığı, par
 Örnek, "Dağ Geçidi" tarifi:
 ```
 1. Start         düzlük 180–220 m, geniş (grid için)
-2. CombatZone    120–160 m, siper 3–5
+2. CombatZone    120–160 m, yol boş, yanında siper 3–5
 3. Canyon        180–260 m, kıvrımlı
 4. CrestJump     1 adet, kalkış hızı ≥ 25 m/s
 5. Fork          kısa: GapJump + Chokepoint / uzun: Valley (kutulu)
@@ -341,10 +341,10 @@ Yeni bir parça eklemek bir dosya demek.
 #### CombatZone (çatışma alanı)
 - 100–160 m, yarı genişlik 12–18 m, hafif kavisli ya da düz.
 - **Siperler:** 3–5 adet kaya sütunu ya da kütük yığını, 2–4 m genişliğinde.
-  - Yarış çizgisinin üstünde değil, ondan 3–6 m yana.
-  - Aralarından geçiş en az 6 m.
+  - **Yolda değil** (kullanıcı kararı, Aralık 2026): kenar şeridinin en az 6 m dışında, araziye oturur. Yolun hiçbir yerinde
+    engel yoktur; `cover-off-line` kuralı bunu denetler.
   - Görünüşü skin'den (nötr skin: kaya sütunu, kütük yığını, konteyner) ama kontrastlı: yolda kaybolmamalı.
-- Rol: Geniş alanda füze ve silah isabet eder. Siper, görüş hattını kırarak kaçış imkânı verir. Kutu sırası burada
+- Rol: Geniş alanda füze ve silah isabet eder. Yanda duran siper yoldan çıkana saklanacak yer verir. Kutu sırası burada
   3–5 kutu geniş.
 
 #### Canyon (dağ geçidi)
@@ -689,7 +689,7 @@ TrackGen'in `TrackValidator`'ı (eğim, katlanma) önce çalışır. Ardından s
 | Görüş hattı açık oranı | %40–60 | Uyarı |
 | En uzun açık bölüm | ≤ 7 sn | Uyarı |
 | Parça arası nefes | ≥ 60 m | Uyarı |
-| Siper yarış çizgisinde | yok | Hata |
+| Siper yolun üstünde | yok | Hata |
 
 Hata varsa üretim durur (seed'le üretimde otomatik seed + 1, elle düzenlemede editörde kırmızı).
 
@@ -702,7 +702,7 @@ Hata varsa üretim durur (seed'le üretimde otomatik seed + 1, elle düzenlemede
   (≥ tarifin nefes mesafesi, uyarı), `box-gap` (açık yolda ≤ 270 m, uyarı). Önceden: `lap-length`, `min-width`.
 - **Kurulum kuralları** (`ICombatBuildRule`, `Rules/BuildRules.cs`): `sight-line` (her noktadan göz hizasında 80 m
   ilerisi araziye, ağaç/kayaya ve siperlere karşı; açık oran %40–60, en uzun açık ≤ 7 sn, en az 2 kapalı bölüm;
-  uyarı), `cover-off-line` (siper yarış çizgisine 2,5 m'den yakın değil, hata).
+  uyarı), `cover-off-line` (siper yolun üstünde değil, kenarından en az 1 m dışarıda, hata).
 - **Köşe kesme** (`Rules/CornerCuts.cs`): lap üstünde 40–320 m aralı iki nokta arasındaki düz çizgi koridorda, ≤ 24°,
   yol yüksekliğine ±2,5 m yakın ve ağaç/kaya yoksa ve yolun ~%62 hızıyla bile %3 kazandırıyorsa açık sayılır; ortasına
   kaya öbekleri konur (rapor edilir).

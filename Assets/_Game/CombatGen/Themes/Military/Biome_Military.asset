@@ -16,8 +16,8 @@ MonoBehaviour:
   - name: Saguaro
     prefab: {fileID: 8348861916203059720, guid: bfffd0eca18ba46a79c26f1e88c7727e, type: 3}
     scale: {x: 2.688172, y: 5.376344}
-    spacing: 22
-    density: 0.35
+    spacing: 20
+    density: 0.4
     minBeyondBarrier: 7
     maxBeyondBarrier: 0
     maxSlope: 25
@@ -43,16 +43,61 @@ MonoBehaviour:
     bury: 0
     slopeAffinity: 0
     heightVariation: 1
+  - name: Boulder0
+    prefab: {fileID: 4391463806858264228, guid: aa595189e2c62e849a4716c395a96f86, type: 3}
+    scale: {x: 3.4362261, y: 7.6360583}
+    spacing: 24
+    density: 0.4
+    minBeyondBarrier: 9
+    maxBeyondBarrier: 0
+    maxSlope: 40
+    maxRock: 1
+    patchiness: 0.3
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0.3
+    slopeAffinity: 0.4
+    heightVariation: 1.6
+  - name: Boulder1
+    prefab: {fileID: 1869387798153475109, guid: 5583f824e34435d4da3a5bffab88ef77, type: 3}
+    scale: {x: 1.6332263, y: 3.593098}
+    spacing: 13
+    density: 0.4
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 40
+    maxRock: 1
+    patchiness: 0.35
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0.3
+    slopeAffinity: 0.4
+    heightVariation: 1.6
+  - name: Boulder2
+    prefab: {fileID: 1480880394562984284, guid: 74ed7fa1139711d488255e6ad250c848, type: 3}
+    scale: {x: 0.7357691, y: 1.618692}
+    spacing: 7
+    density: 0.4
+    minBeyondBarrier: 5
+    maxBeyondBarrier: 0
+    maxSlope: 40
+    maxRock: 1
+    patchiness: 0.4
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0.3
+    slopeAffinity: 0
+    heightVariation: 1.6
   - name: DryScrub
     prefab: {fileID: 9028037719593247913, guid: 6d28c07d70f3c402180a65009af51b34, type: 3}
     scale: {x: 1.7677261, y: 3.5354521}
-    spacing: 5
-    density: 0.7
+    spacing: 5.5
+    density: 0.6
     minBeyondBarrier: 4
     maxBeyondBarrier: 0
     maxSlope: 30
     maxRock: 0.2
-    patchiness: 0.2
+    patchiness: 0.3
     patchScale: 160
     keepOutOfSightlines: 0
     bury: 0
@@ -61,103 +106,13 @@ MonoBehaviour:
   - name: DeadScrub
     prefab: {fileID: 434042847430177777, guid: 628db5e2c80e34ecf8e13612f28eafa9, type: 3}
     scale: {x: 1.3149763, y: 2.4655807}
-    spacing: 4.5
-    density: 0.65
-    minBeyondBarrier: 4
-    maxBeyondBarrier: 0
-    maxSlope: 30
-    maxRock: 0.2
-    patchiness: 0.25
-    patchScale: 160
-    keepOutOfSightlines: 0
-    bury: 0
-    slopeAffinity: 0
-    heightVariation: 1
-  - name: DryBush
-    prefab: {fileID: 365862701693741369, guid: 83997115a60964e5989aa075a103a22e, type: 3}
-    scale: {x: 0.58823526, y: 1.0588235}
-    spacing: 9
-    density: 0.4
-    minBeyondBarrier: 6
-    maxBeyondBarrier: 0
-    maxSlope: 25
-    maxRock: 0.2
-    patchiness: 0.4
-    patchScale: 160
-    keepOutOfSightlines: 0
-    bury: 0
-    slopeAffinity: 0
-    heightVariation: 1
-  - name: StrawWeed
-    prefab: {fileID: 1699148572616963341, guid: 6ec078707dc31486d87258a8d869b0cc, type: 3}
-    scale: {x: 0.88888896, y: 1.5555556}
-    spacing: 6
-    density: 0.4
+    spacing: 5
+    density: 0.55
     minBeyondBarrier: 4
     maxBeyondBarrier: 0
     maxSlope: 30
     maxRock: 0.2
     patchiness: 0.35
-    patchScale: 160
-    keepOutOfSightlines: 0
-    bury: 0
-    slopeAffinity: 0
-    heightVariation: 1
-  - name: StrawTuft
-    prefab: {fileID: 941316559243062155, guid: bb11b5f14b09a45699721a9325460d54, type: 3}
-    scale: {x: 0.6666667, y: 1.1111112}
-    spacing: 5
-    density: 0.4
-    minBeyondBarrier: 4
-    maxBeyondBarrier: 0
-    maxSlope: 30
-    maxRock: 0.2
-    patchiness: 0.4
-    patchScale: 160
-    keepOutOfSightlines: 0
-    bury: 0
-    slopeAffinity: 0
-    heightVariation: 1
-  - name: KingDesertWadiRock
-    prefab: {fileID: 5573594576511134305, guid: 4c2b4e1c5a0024e759c20233dc626925, type: 3}
-    scale: {x: 0.5769231, y: 1.1538461}
-    spacing: 10
-    density: 0.5
-    minBeyondBarrier: 7
-    maxBeyondBarrier: 0
-    maxSlope: 40
-    maxRock: 1
-    patchiness: 0
-    patchScale: 160
-    keepOutOfSightlines: 0
-    bury: 0.3
-    slopeAffinity: 0.4
-    heightVariation: 1.6
-  - name: MineSavannaBoulder
-    prefab: {fileID: 576647739955995248, guid: 2f0b1d2381f0d41c7b89a56e23d927ed, type: 3}
-    scale: {x: 0.71428573, y: 1.25}
-    spacing: 16
-    density: 0.35
-    minBeyondBarrier: 8
-    maxBeyondBarrier: 0
-    maxSlope: 35
-    maxRock: 1
-    patchiness: 0
-    patchScale: 160
-    keepOutOfSightlines: 0
-    bury: 0.35
-    slopeAffinity: 0
-    heightVariation: 1.6
-  - name: HauntTree
-    prefab: {fileID: 5197140737640129972, guid: 26551c43d1862426494ecc92bf3af035, type: 3}
-    scale: {x: 0.4, y: 0.6}
-    spacing: 40
-    density: 0.25
-    minBeyondBarrier: 10
-    maxBeyondBarrier: 0
-    maxSlope: 20
-    maxRock: 0.2
-    patchiness: 0.5
     patchScale: 160
     keepOutOfSightlines: 0
     bury: 0
@@ -229,6 +184,7 @@ MonoBehaviour:
       steel: {fileID: 0}
       fascia: {fileID: 0}
       crowdColours: []
+      crowdCards: {fileID: 0}
       module: {fileID: 0}
       end: {fileID: 0}
       moduleWidth: 12
@@ -273,3 +229,4 @@ MonoBehaviour:
       ambientEquator: {r: 0.75, g: 0.5, b: 0.42, a: 1}
       ambientGround: {r: 0.24, g: 0.2, b: 0.22, a: 1}
       ambientIntensity: 1
+      glow: 0

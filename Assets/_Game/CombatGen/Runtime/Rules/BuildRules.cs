@@ -133,25 +133,24 @@ namespace CarParty.CombatGen
         }
     }
 
-    /// <summary>Cover stands off the racing line: on it, it is a wall to drive into, not a place to hide behind.</summary>
+    /// <summary>Nothing stands on the road (owner's decision, 2026-12-26): what breaks the view stands beside it.</summary>
     [CombatBuildRule("cover-off-line")]
     public class CoverOffLineRule : ICombatBuildRule
     {
-        const float Clearance = 2.5f;
+        const float Clearance = 1f;
 
         public void Check(CombatBuild build, List<TrackIssue> issues)
         {
             var plan = build.plan;
-            var line = plan.analysis?.racingLinePoints;
-            if (line == null) return;
             foreach (var (thing, role) in build.props)
             {
-                if (!thing || role != CombatRoles.Cover || !thing.name.StartsWith("Cover_")) continue;
+                if (!thing || role != CombatRoles.Cover) continue;
                 var p = build.root.InverseTransformPoint(thing.transform.position);
                 int i = plan.SampleAt(RaceExtrasPlanner.Along(plan, p));
-                var d = line[i] - p;
-                if (d.x * d.x + d.z * d.z >= Clearance * Clearance) continue;
-                issues.Add(new TrackIssue(TrackIssueSeverity.Error, i, i, $"Cover on the racing line at {plan.samples[i].distance:0} m."));
+                var s = plan.samples[i];
+                float lateral = Vector3.Dot(p - s.position, s.right);
+                if (lateral > s.widthRight + Clearance || lateral < -s.widthLeft - Clearance) continue;
+                issues.Add(new TrackIssue(TrackIssueSeverity.Error, i, i, $"{thing.name} on the road at {s.distance:0} m."));
             }
         }
     }

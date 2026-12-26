@@ -55,24 +55,7 @@ namespace CarParty.CombatGen.EditorTools
             var weed = ThemeKit.Extract(poligon, Scene("Poligon"), new[] { "DECO_CombatPoligonWeed" }, kit, "Weed");
             var flag = ThemeKit.Extract(poligon, Scene("Poligon"), new[] { "DECO_CombatPoligon_flagpole", "DECO_CombatPoligonFlag" }, kit, "Flag");
 
-            var biome = Biome(key, new[]
-                {
-                    Layer("Art/Drift/CanyonGenerated/Sand"), Layer("Art/Drift/CanyonGenerated/Dirt"), Layer("Art/Drift/CanyonGenerated/RedRock"),
-                },
-                // straw, not green: a dry range in high summer
-                new Color(0.86f, 0.72f, 0.38f), new Color(0.74f, 0.6f, 0.34f), 3, 0.45f,
-                Rule(Recoloured(Model(Vegetation + "Cactus0.prefab"), kit, "Saguaro", new Color(0.36f, 0.5f, 0.28f)), 2.5f, 5f, 22f, 0.35f, 7f, 25f, patch: 0.35f),
-                Rule(Recoloured(Model(Vegetation + "Cactus1.prefab"), kit, "SaguaroSmall", new Color(0.4f, 0.52f, 0.3f)), 1.5f, 3f, 12f, 0.4f, 6f, 25f, patch: 0.3f),
-                Rule(Recoloured(Model(Vegetation + "Scrub0.prefab"), kit, "DryScrub", new Color(0.95f, 0.8f, 0.36f)), 1f, 2f, 5f, 0.7f, 4f, 30f, patch: 0.2f),
-                Rule(Recoloured(Model(Vegetation + "Scrub1.prefab"), kit, "DeadScrub", new Color(0.8f, 0.66f, 0.34f)), 0.8f, 1.5f, 4.5f, 0.65f, 4f, 30f, patch: 0.25f),
-                Rule(Recoloured(Model(Party + "HauntBush.fbx"), kit, "DryBush", new Color(1.25f, 1.05f, 0.55f)), 1f, 1.8f, 9f, 0.4f, 6f, 25f, patch: 0.4f),
-                Rule(Recoloured(weed, kit, "StrawWeed", new Color(1.5f, 1.2f, 0.45f)), 0.8f, 1.4f, 6f, 0.4f, 4f, 30f, patch: 0.35f),
-                Rule(Recoloured(Model(Arenas + "DriftAirWeeds.fbx"), kit, "StrawTuft", new Color(1.5f, 1.2f, 0.45f)), 0.6f, 1f, 5f, 0.4f, 4f, 30f, patch: 0.4f),
-                Rule(Model(Party + "KingDesertWadiRock.fbx"), 1.5f, 3f, 10f, 0.5f, 7f, 40f, bury: 0.3f, slopeAffinity: 0.4f, maxRock: 1f),
-                Rule(Model(Party + "MineSavannaBoulder.fbx"), 2f, 3.5f, 16f, 0.35f, 8f, 35f, bury: 0.35f, maxRock: 1f),
-                Rule(Model(Party + "HauntTree.fbx"), 4f, 6f, 40f, 0.25f, 10f, 20f, patch: 0.5f));
-            biome.grassTexture = GreyGrass();
-            EditorUtility.SetDirty(biome);
+            var biome = MilitaryLand();
             var skin = Skin(key,
                 (CombatRoles.Cover, true, new[] { tank1, tank2, tank3, Model(Party + "BombJersey.fbx"), Model("Assets/_Game/Art/Drift/Prefabs/Individual/ConcreteBarrier.prefab") }),
                 (CombatRoles.ChokeGate, true, new[] { bunker, Model(Party + "BombContainerGrey.fbx"), Model(Party + "BombContainerGreen.fbx") }),
@@ -107,19 +90,7 @@ namespace CarParty.CombatGen.EditorTools
                 "DECO_CombatDinoBrachioLegFR", "DECO_CombatDinoBrachioLegBL", "DECO_CombatDinoBrachioLegBR",
             }, kit, "Brachiosaurus", keepOne: false); // one beast in seven parts: keeping one piece kept its body alone
 
-            var biome = Biome(key, new[]
-                {
-                    Layer("Art/Drift/TeaGenerated/Grass"), Layer("Art/Drift/TeaGenerated/Soil"), Layer("Art/Drift/TeaGenerated/MossyStone"),
-                },
-                new Color(0.28f, 0.55f, 0.18f), new Color(0.42f, 0.6f, 0.22f), 8, 0.25f,
-                Rule(ThemeKit.StandOnTrunk(Model(Party + "SpleefGreenhousePalm.fbx")), 9f, 15f, 8f, 0.8f, 7f, 32f, patch: 0.15f),
-                Rule(Model(Party + "CtfForestTree.fbx"), 10f, 15f, 10f, 0.6f, 8f, 30f, patch: 0.25f),
-                Rule(ThemeKit.StandOnTrunk(Model(Party + "StuntAquaPalm.fbx")), 9f, 14f, 12f, 0.5f, 8f, 28f, patch: 0.3f),
-                // half as many as at first: 24 thousand ferns were most of the map's triangles
-                Rule(Model(Party + "SpleefGreenhouseFern.fbx"), 1.5f, 2.5f, 3.5f, 0.35f, 4f, 35f),
-                Rule(Model(Party + "NumberPondReeds.fbx"), 1.5f, 2.5f, 6f, 0.3f, 4f, 20f, patch: 0.5f),
-                Rule(Model(Party + "HauntTallGrass.fbx"), 1f, 1.6f, 5f, 0.4f, 4f, 30f, patch: 0.3f),
-                Rule(Model("Assets/_Game/TrackGen/Biomes/Rocks/Rock1_Moss.prefab"), 1.5f, 3f, 12f, 0.35f, 7f, 45f, bury: 0.35f, slopeAffinity: 0.5f, maxRock: 1f));
+            var biome = JungleLand();
             var skin = Skin(key,
                 (CombatRoles.Cover, true, new[] { Model(Party + "NumberBayouLog.fbx"), log, Model(Party + "HazardBoulder.fbx") }),
                 (CombatRoles.ChokeGate, false, new[] { Model("Assets/_Game/TrackGen/Biomes/Rocks/Rock0_Moss.prefab"), Model("Assets/_Game/TrackGen/Biomes/Rocks/Rock2_Moss.prefab") }),
@@ -134,6 +105,67 @@ namespace CarParty.CombatGen.EditorTools
                     new Color(0.7f, 0.82f, 0.76f), new Color(0.58f, 0.74f, 0.66f), new Color(0.74f, 0.8f, 0.6f), new Color(0.24f, 0.3f, 0.2f), 1f));
         }
 
+
+        /// <summary>The two themes' plants alone, on maps that stand already (their scenes and seeds stay).</summary>
+        [MenuItem("Car Party/Combat Generator/Theme Maps/Replant Military and Jungle")]
+        public static void Replant()
+        {
+            MilitaryLand();
+            JungleLand();
+            AssetDatabase.SaveAssets();
+        }
+
+        const string TeaPlants = "Assets/_Game/Art/Drift/TeaGenerated/Vegetation/", CanyonPlants = "Assets/_Game/Art/Drift/CanyonGenerated/Vegetation/";
+
+        static GameObject Asset(string path)
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (!go) Debug.LogWarning($"[CombatGen] Themes: no {path}.");
+            return go;
+        }
+
+        static TrackBiome MilitaryLand()
+        {
+            const string key = "Military";
+            string kit = Folder(key);
+            var biome = Biome(key, new[]
+                {
+                    Layer("Art/Drift/CanyonGenerated/Sand"), Layer("Art/Drift/CanyonGenerated/Dirt"), Layer("Art/Drift/CanyonGenerated/RedRock"),
+                },
+                // straw, not green: a dry range in high summer
+                new Color(0.86f, 0.72f, 0.38f), new Color(0.74f, 0.6f, 0.34f), 3, 0.45f,
+                Rule(Recoloured(Model(Vegetation + "Cactus0.prefab"), kit, "Saguaro", new Color(0.36f, 0.5f, 0.28f)), 2.5f, 5f, 20f, 0.4f, 7f, 25f, patch: 0.35f),
+                Rule(Recoloured(Model(Vegetation + "Cactus1.prefab"), kit, "SaguaroSmall", new Color(0.4f, 0.52f, 0.3f)), 1.5f, 3f, 12f, 0.4f, 6f, 25f, patch: 0.3f),
+                Rule(Asset(CanyonPlants + "Boulder0.prefab"), 1.8f, 4f, 24f, 0.4f, 9f, 40f, bury: 0.3f, slopeAffinity: 0.4f, patch: 0.3f, maxRock: 1f),
+                Rule(Asset(CanyonPlants + "Boulder1.prefab"), 1f, 2.2f, 13f, 0.4f, 7f, 40f, bury: 0.3f, slopeAffinity: 0.4f, patch: 0.35f, maxRock: 1f),
+                Rule(Asset(CanyonPlants + "Boulder2.prefab"), 0.5f, 1.1f, 7f, 0.4f, 5f, 40f, bury: 0.3f, patch: 0.4f, maxRock: 1f),
+                Rule(Recoloured(Model(Vegetation + "Scrub0.prefab"), kit, "DryScrub", new Color(0.62f, 0.6f, 0.3f)), 1f, 2f, 5.5f, 0.6f, 4f, 30f, patch: 0.3f),
+                Rule(Recoloured(Model(Vegetation + "Scrub1.prefab"), kit, "DeadScrub", new Color(0.74f, 0.58f, 0.34f)), 0.8f, 1.5f, 5f, 0.55f, 4f, 30f, patch: 0.35f));
+            biome.grassTexture = GreyGrass();
+            EditorUtility.SetDirty(biome);
+            return biome;
+        }
+
+        static TrackBiome JungleLand()
+        {
+            const string key = "Jungle", gulf = "Assets/_Game/TrackGen/Biomes/GulfNight/";
+            string kit = Folder(key);
+            return Biome(key, new[]
+                {
+                    Layer("Art/Drift/TeaGenerated/Grass"), Layer("Art/Drift/TeaGenerated/Soil"), Layer("Art/Drift/TeaGenerated/MossyStone"),
+                },
+                new Color(0.28f, 0.55f, 0.18f), new Color(0.42f, 0.6f, 0.22f), 8, 0.25f,
+                // the canopy: broad crowns over the palms, no pines in a jungle
+                Rule(Asset(TeaPlants + "KitChestnut.prefab"), 13f, 19f, 15f, 0.7f, 8f, 30f, patch: 0.2f),
+                Rule(Asset(gulf + "Models/GV_Palm1.fbx"), 11f, 16f, 9f, 0.6f, 6f, 32f, patch: 0.2f),
+                Rule(Asset(gulf + "Models/GV_Palm0.fbx"), 8f, 13f, 8f, 0.6f, 6f, 32f, patch: 0.25f),
+                Rule(Asset(TeaPlants + "KitAlderA.prefab"), 9f, 14f, 8f, 0.5f, 7f, 32f, patch: 0.4f),
+                Rule(Asset(gulf + "Models/GV_Palm2.fbx"), 4f, 7f, 7f, 0.5f, 5f, 32f, patch: 0.3f),
+                Rule(Asset(TeaPlants + "KitHazel.prefab"), 2f, 3.6f, 5f, 0.5f, 5f, 32f, patch: 0.35f),
+                // half as many as at first: 24 thousand ferns were most of the map's triangles
+                Rule(Recoloured(Model(Party + "SpleefGreenhouseFern.fbx"), kit, "JungleFern", new Color(0.72f, 0.82f, 0.62f)), 1.5f, 2.5f, 3.6f, 0.35f, 4f, 35f, patch: 0.2f),
+                Rule(Model("Assets/_Game/TrackGen/Biomes/Rocks/Rock1_Moss.prefab"), 1.5f, 3f, 12f, 0.35f, 7f, 45f, bury: 0.35f, slopeAffinity: 0.5f, maxRock: 1f));
+        }
 
         static void Map(string key, string shownName, TrackBiome biome, CombatSkin skin, CombatRoadStyle style, CombatRecipe recipe,
             BridgeLook bridge, Material water, int landmarks, (float amplitude, float scale, float rockSlope, float offset) terrain,
