@@ -60,6 +60,11 @@ namespace CarParty.Core
         public static readonly Setting VSync = new("gfx.vsync", "vsync", 1,
             new Option("gfx.off", 0), new Option("gfx.on", 1));
 
+        /// <summary>On: no frame waits for a busy graphics card, so steering shows a frame sooner, but processor and card work in
+        /// turns and their times add up. Off: side by side, a frame takes only as long as the slower of the two.</summary>
+        public static readonly Setting LowLatency = new("gfx.lowlatency", "lowLatency", 0,
+            new Option("gfx.off", 0), new Option("gfx.on", 1));
+
         public static readonly Setting RenderScale = new("gfx.renderscale", "renderScale", 4,
             new Option("%50", 0.5f), new Option("%67", 0.67f), new Option("%75", 0.75f), new Option("%85", 0.85f), new Option("%100", 1f),
             new Option("%125", 1.25f), new Option("%150", 1.5f));
@@ -116,7 +121,7 @@ namespace CarParty.Core
         public static readonly Setting Textures = new("gfx.textures", "textures", 0,
             new Option("gfx.full", 0f), new Option("gfx.half", 1f), new Option("gfx.quarter", 2f));
 
-        public static readonly Setting[] All = { FrameCap, VSync, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, MotionBlur, Ambient, Reflections, Grass };
+        public static readonly Setting[] All = { FrameCap, VSync, LowLatency, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, MotionBlur, Ambient, Reflections, Grass };
 
         public static readonly string[] PresetNames = { "gfx.low", "gfx.medium", "gfx.high", "gfx.ultra" };
 
@@ -181,9 +186,32 @@ namespace CarParty.Core
 
         static readonly int MapPaintDetailOff = Shader.PropertyToID("_MapPaintDetailOff");
 
+        // a machine that never chose any picture setting starts on the preset its graphics card can carry
+        static void PickFirstPreset()
+        {
+            const string Picked = Prefix + "picked";
+            if (PlayerPrefs.HasKey(Picked)) return;
+            PlayerPrefs.SetInt(Picked, 1);
+            foreach (var setting in PresetSettings)
+                if (PlayerPrefs.HasKey(setting.Key)) return;
+            int preset = PresetFor(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize);
+            for (int i = 0; i < PresetSettings.Length; i++) PresetSettings[i].Store(Presets[preset][i]);
+            PlayerPrefs.Save();
+            Debug.Log($"[CarParty] First start: graphics preset {PresetNames[preset]} for {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsMemorySize} MB");
+        }
+
+        /// <summary>The preset (index) for a graphics card: low for those built into the processor and under 3 GB, medium under 6 GB, else high.</summary>
+        public static int PresetFor(string card, int megabytes)
+        {
+            string name = (card ?? "").ToLowerInvariant();
+            bool builtIn = name.Contains("intel") && !name.Contains("arc") || name.Contains("radeon") && name.Contains("graphics") && !name.Contains(" rx ");
+            return builtIn || megabytes < 3000 ? 0 : megabytes < 5900 ? 1 : 2;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         public static void Apply()
         {
+            if (!Application.isEditor) PickFirstPreset();
             var pipeline = (QualitySettings.renderPipeline ? QualitySettings.renderPipeline : GraphicsSettings.defaultRenderPipeline)
                 as UniversalRenderPipelineAsset;
             Remember(pipeline);
@@ -191,8 +219,7 @@ namespace CarParty.Core
             bool vsync = VSync.Value > 0f;
             QualitySettings.vSyncCount = vsync ? 1 : 0;
             Application.targetFrameRate = vsync || FrameCap.Value <= 0f ? -1 : (int)FrameCap.Value;
-            // no second frame waiting for a busy graphics card: steering is on the screen a frame sooner
-            QualitySettings.maxQueuedFrames = 1;
+            QualitySettings.maxQueuedFrames = LowLatency.Value > 0f ? 1 : 2;
             QualitySettings.lodBias = Detail.Value;
             QualitySettings.globalTextureMipmapLimit = (int)Textures.Value;
             // low detail drops the map surfaces' detail maps (CarParty/Map Painted)

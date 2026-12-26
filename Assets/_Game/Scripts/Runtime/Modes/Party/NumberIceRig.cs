@@ -147,7 +147,11 @@ namespace CarParty.Modes
             drift.y = new ParticleSystem.MinMaxCurve(-1.6f, -1.1f);
             drift.z = new ParticleSystem.MinMaxCurve(-0.5f, 0.5f);
             flake = ArenaKit.Fade(new Color(0.85f, 0.93f, 1f, 0.8f));
-            if (!FxLibrary.Dress(snow, FxKind.Blob)) snow.GetComponent<ParticleSystemRenderer>().sharedMaterial = flake;
+            var drawn = snow.GetComponent<ParticleSystemRenderer>();
+            if (!FxLibrary.Dress(snow, FxKind.Blob)) drawn.sharedMaterial = flake;
+            // the library's sphere with its shadows cost over 4 million triangles a frame
+            else if (drawn.renderMode == ParticleSystemRenderMode.Mesh) drawn.mesh = ArenaWeather.Flake;
+            drawn.shadowCastingMode = ShadowCastingMode.Off;
             snow.Play();
         }
 

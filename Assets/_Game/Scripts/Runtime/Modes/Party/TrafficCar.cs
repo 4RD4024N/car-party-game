@@ -40,8 +40,10 @@ namespace CarParty.Modes
         public static TrafficCar Of(Collider collider) =>
             collider && collider.attachedRigidbody ? collider.attachedRigidbody.GetComponent<TrafficCar>() : null;
 
-        /// <summary>Puts a bare body of model in color under root, lowest point on the root's ground; returns its box (for a collider)</summary>
-        public static Bounds Dress(Transform root, CarModelLibrary library, int model, Color color, out Transform[] wheels, out Material material)
+        /// <summary>Puts a bare body of model in color under root, lowest point on the root's ground; returns its box (for a collider).
+        /// drives: its wheels turn; else it only stands there.</summary>
+        public static Bounds Dress(Transform root, CarModelLibrary library, int model, Color color, out Transform[] wheels, out Material material,
+            bool drives = false)
         {
             var chassis = new GameObject("Chassis").transform;
             chassis.SetParent(root, false);
@@ -78,13 +80,43 @@ namespace CarParty.Modes
             float lift = -bounds.min.y;
             chassis.localPosition = Vector3.up * lift;
             bounds.center += Vector3.up * lift;
+            Lighten(chassis, drives);
             return bounds;
+        }
+
+        // m, corner to corner: what is smaller (mirrors, calipers, lamps) throws no shadow of its own
+        const float ShadowFrom = 0.9f;
+
+        // there can be a hundred of them: fewer triangles the further off, no shadows from the small parts, the unseen inside undrawn
+        static void Lighten(Transform chassis, bool drives)
+        {
+            CarLodTable.Apply(chassis);
+            bool split = false;
+            foreach (var node in chassis.GetComponentsInChildren<Transform>(true))
+                split |= node.name.StartsWith(CarDamage.PanelPrefix, System.StringComparison.OrdinalIgnoreCase);
+            foreach (var renderer in chassis.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (Vector3.Scale(renderer.localBounds.size, renderer.transform.lossyScale).magnitude < ShadowFrom)
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // under the panels, which never come off here; its shadow still closes the gaps
+                else if (split && UnderInner(renderer.transform, chassis)) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            }
+            if (drives) return;
+            // keeps a caliper still on a turning wheel, every frame
+            foreach (var part in chassis.GetComponentsInChildren<WheelFixedPart>(true)) Destroy(part);
+        }
+
+        static bool UnderInner(Transform t, Transform root)
+        {
+            for (; t && t != root; t = t.parent)
+                if (t.name.StartsWith(CarDamage.InnerPrefix, System.StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
         }
 
         public void Setup(int index, CarModelLibrary library, int model, Color color)
         {
             Index = index;
-            var bounds = Dress(transform, library, model, color, out wheels, out paint);
+            var bounds = Dress(transform, library, model, color, out wheels, out paint, drives: true);
             chassis = transform.Find("Chassis");
             wheelRest = new Quaternion[wheels.Length];
             wheelRadius = new float[wheels.Length];

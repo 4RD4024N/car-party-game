@@ -134,8 +134,8 @@ namespace CarParty.Fx
 
         static Mesh flake;
 
-        // once-divided icosahedron, radius 0.5 like the built-in sphere it stands in for
-        static Mesh Flake
+        /// <summary>Once-divided icosahedron (80 triangles), radius 0.5 like the built-in sphere it stands in for</summary>
+        public static Mesh Flake
         {
             get
             {

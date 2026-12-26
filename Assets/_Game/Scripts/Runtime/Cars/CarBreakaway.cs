@@ -290,6 +290,14 @@ namespace CarParty.Cars
         {
             verts = null;
             if (!h.filter || h.filter.sharedMesh != h.mesh) return null;
+            // what CarDamage did not copy for this car is shared (the police light bar is Unity's own cube): cut a copy of it,
+            // or the hole shows on everything else in the game drawn with that mesh
+            if (!damage.Owns(h.mesh) && !(h.filter.TryGetComponent(out OwnedMesh mine) && mine.mesh == h.mesh))
+            {
+                h.mesh = Instantiate(h.mesh);
+                h.filter.sharedMesh = h.mesh;
+                h.filter.gameObject.AddComponent<OwnedMesh>().mesh = h.mesh;
+            }
             var piece = h.shells.pieces[index];
             var mesh = h.mesh;
             verts = mesh.vertices;

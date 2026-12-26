@@ -571,9 +571,8 @@ namespace CarParty.Cities.Game
                 int model = library.Selectable(random.Next(library.Count));
                 var bounds = TrafficCar.Dress(root, library, model, TrafficSim.Palette[random.Next(TrafficSim.Palette.Length)], out _, out var material);
                 if (material) owned.Add(material);
-                CarLodTable.Apply(root);
                 foreach (var r in root.GetComponentsInChildren<Renderer>())
-                    if (r.bounds.size.magnitude < 2.5f) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    if (r.bounds.size.magnitude < 2.5f && r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var box = root.gameObject.AddComponent<BoxCollider>();
                 box.center = bounds.center;
                 box.size = bounds.size;

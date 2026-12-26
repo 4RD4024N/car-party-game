@@ -173,7 +173,6 @@ namespace CarParty.Modes
             car.SetPositionAndRotation(bay.middle + bay.right * (float)(random.NextDouble() - 0.5) * 0.4f,
                 Quaternion.LookRotation(reversed ? -bay.into : bay.into) * Quaternion.Euler(0f, skew, 0f));
             var bounds = TrafficCar.Dress(car, library, model, TrafficSim.Palette[random.Next(TrafficSim.Palette.Length)], out _, out material);
-            CarLodTable.Apply(car);
             var box = car.gameObject.AddComponent<BoxCollider>();
             box.center = bounds.center;
             box.size = bounds.size;

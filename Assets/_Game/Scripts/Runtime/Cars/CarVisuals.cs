@@ -231,7 +231,9 @@ namespace CarParty.Cars
         }
 
         static readonly Unity.Profiling.ProfilerMarker BuildMarker = new("Car build"), KitMarker = new("Car build: kit"),
-            OutlineMarker = new("Car build: outline"), ShapeMarker = new("Car build: shape"), WheelPlanMarker = new("Car build: wheel mesh");
+            OutlineMarker = new("Car build: outline"), ShapeMarker = new("Car build: shape"), WheelPlanMarker = new("Car build: wheel mesh"),
+            ModelMarker = new("Car build: model"), PartsMarker = new("Car build: parts"), TrimMarker = new("Car build: trim"), BindMarker = new("Car build: bind"),
+            PlatesMarker = new("Car build: plates"), TyresMarker = new("Car build: tyres");
 
         public void Build()
         {
@@ -254,6 +256,7 @@ namespace CarParty.Cars
             if (!library || library.Count == 0) return;
 
             var entry = library[model];
+            ModelMarker.Begin();
             var instance = Instantiate(entry.model, transform);
             instance.name = BodyName;
             body = instance.transform;
@@ -269,18 +272,22 @@ namespace CarParty.Cars
                 lampRig.transform.localRotation = Quaternion.identity;
                 lampRig.transform.localScale = Vector3.one;
             }
-            FitParts(entry);
+            ModelMarker.End();
+            using (PartsMarker.Auto()) FitParts(entry);
             foreach (var c in instance.GetComponentsInChildren<Collider>()) DestroySafe(c);
             if (!entry.ownMaterials)
                 foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
             // own hull and wheel spots; play only, prefab keeps the shared chassis
             if (Application.isPlaying) GetComponent<CarController>().SetChassis(ChassisOf(entry));
             // before BindWheels: CarDamage takes the glass it finds there as the whole pane
-            DressTrim(entry);
-            FitPlates(entry);
+            using (TrimMarker.Auto())
+            {
+                DressTrim(entry);
+                using (PlatesMarker.Auto()) FitPlates(entry);
+            }
             // the kit's rims and tyres, and every caliper fitted inside its rim; before BindWheels measures the wheels
             DressWheels(entry);
-            BindWheels();
+            using (BindMarker.Auto()) BindWheels();
             if (Application.isPlaying) GetComponent<CarController>().SetHullShape(OutlineOf(entry));
         }
 
@@ -306,6 +313,13 @@ namespace CarParty.Cars
             var outline = OutlineFrom(points);
             Outlines[key] = outline;
             return outline;
+        }
+
+        /// <summary>The outline a car of this model gets, for PrototypeBuilder to keep in the library; none for skinned models.</summary>
+        public static Vector3[] StockOutline(CarModelLibrary.Entry entry)
+        {
+            if (!entry.model || entry.model.GetComponentInChildren<SkinnedMeshRenderer>(true)) return System.Array.Empty<Vector3>();
+            return OutlineFrom(StockPoints(entry, StockWheels(entry))) ?? System.Array.Empty<Vector3>();
         }
 
         const float OutlineInset = 0.04f;
@@ -391,7 +405,7 @@ namespace CarParty.Cars
             var car = GetComponent<CarController>();
             car.BindBody(body);
             if (Application.isPlaying && TryGetComponent(out CarDamage damage)) damage.Bind(body, entry.wheelNodes);
-            if (visuals.TrueForAll(v => v)) car.BindWheelVisuals(visuals);
+            if (visuals.TrueForAll(v => v)) car.BindWheelVisuals(visuals, ((Object)entry.model, parts, Kit.RimStyle, Kit.Tyre));
             if (Application.isPlaying) car.ApplyTuning(entry.tuning);
         }
 

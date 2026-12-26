@@ -97,6 +97,7 @@ namespace CarParty.Cars
         Renderer[] headlights, frontSignals, sideSignals; // sideSignals: repeaters on the wings, not on every car
         Renderer[] rearBrake, rearSignal, reverseLights;
         CarBeams beams;
+        readonly CarPopups popups = new();
         readonly Vector3[] lampPoints = new Vector3[4];
         readonly bool[] lampKnown = new bool[4];
 
@@ -255,7 +256,8 @@ namespace CarParty.Cars
                 return;
             }
 
-            Filament(ref headlightGlow, HeadlightsOn);
+            popups.Step(HeadlightsOn || headlightGlow > 0.02f, Time.deltaTime);
+            Filament(ref headlightGlow, HeadlightsOn && popups.Clear);
             Filament(ref brakeGlow, state.Burnout || CarController.IsServiceBraking(state.Throttle, car.ForwardSpeed));
 
             bool headlightsActive = headlightGlow > 0.005f;
@@ -395,7 +397,9 @@ namespace CarParty.Cars
                 if (!rearSignal[side]) rearSignal[side] = rearBrake[side];
 
             var visuals = GetComponent<CarVisuals>();
-            led = visuals && visuals.Library && visuals.Library[visuals.Model].ledLamps;
+            var entry = visuals && visuals.Library ? visuals.Library[visuals.Model] : null;
+            led = entry != null && entry.ledLamps;
+            popups.Bind(rig.parent, entry, visuals ? visuals.Parts : default, HeadlightsOn);
 
             Material glow = LampMaterial(fx ? fx.GlowMaterial : null);
             foreach (var renderer in rig.GetComponentsInChildren<Renderer>(true))
@@ -595,21 +599,38 @@ namespace CarParty.Cars
             }
             var nodes = damage ? damage.PieceNodes(piece) : null;
             if (nodes == null) return;
-            var near = PanelPoints(nodes);
-            if (near.Count == 0) return;
+            // only the panel's points round a lamp are of use, and most panels have no lamp near
+            var close = new List<(Renderer lamp, Bounds box)>();
             foreach (var lamps in new[] { headlights, frontSignals, sideSignals, rearBrake, rearSignal, reverseLights })
             {
                 if (lamps == null) continue;
                 foreach (var lamp in lamps)
-                    if (lamp && !goneLamps.Contains(lamp) && OnPanel(lamp, near)) goneLamps.Add(lamp);
+                    if (lamp && !goneLamps.Contains(lamp) && lamp.TryGetComponent(out MeshFilter filter) && filter.sharedMesh)
+                        close.Add((lamp, WorldBox(filter)));
             }
+            var near = PanelPoints(nodes, close);
+            if (near.Count == 0) return;
+            foreach (var (lamp, _) in close)
+                if (OnPanel(lamp, near)) goneLamps.Add(lamp);
         }
 
         // m: a shell lies 4-5 mm off its lens; with the cells either side a point within about 3 cm counts, a lamp beside the panel does not
         const float LampOnPanel = 0.015f;
 
-        // the panel's points in world space, hashed into cells of LampOnPanel
-        static HashSet<Vector3Int> PanelPoints(IReadOnlyList<Transform> nodes)
+        // a mesh's box in world space with the cells OnPanel looks into round it; right for a hidden node too
+        static Bounds WorldBox(MeshFilter filter)
+        {
+            var b = filter.sharedMesh.bounds;
+            var m = filter.transform.localToWorldMatrix;
+            var box = new Bounds(m.MultiplyPoint3x4(b.center), Vector3.zero);
+            for (int k = 0; k < 8; k++)
+                box.Encapsulate(m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1))));
+            box.Expand(LampOnPanel * 4f);
+            return box;
+        }
+
+        // the panel's points near the lamps in world space, hashed into cells of LampOnPanel
+        static HashSet<Vector3Int> PanelPoints(IReadOnlyList<Transform> nodes, List<(Renderer lamp, Bounds box)> lamps)
         {
             var cells = new HashSet<Vector3Int>();
             foreach (var node in nodes)
@@ -619,8 +640,22 @@ namespace CarParty.Cars
                 {
                     var mesh = filter.sharedMesh;
                     if (!mesh || !mesh.isReadable) continue;
+                    var own = WorldBox(filter);
+                    var reach = new Bounds();
+                    bool any = false;
+                    foreach (var (_, box) in lamps)
+                    {
+                        if (!box.Intersects(own)) continue;
+                        if (!any) reach = box; else reach.Encapsulate(box);
+                        any = true;
+                    }
+                    if (!any) continue;
                     var m = filter.transform.localToWorldMatrix;
-                    foreach (var v in mesh.vertices) cells.Add(Cell(m.MultiplyPoint3x4(v)));
+                    foreach (var v in mesh.vertices)
+                    {
+                        var p = m.MultiplyPoint3x4(v);
+                        if (reach.Contains(p)) cells.Add(Cell(p));
+                    }
                 }
             }
             return cells;

@@ -121,7 +121,13 @@ namespace CarParty.Networking
 
         static void LogRendezvous()
         {
-            steamLog ??= (type, message) => Debug.Log("[SteamNet] " + message);
+            steamLog ??= (type, message) =>
+            {
+                // relay statistics of a closed session, several a second for the rest of the evening
+                string text = message.ToString();
+                if (text.StartsWith("Received StatsPNPRouterToClient", System.StringComparison.Ordinal)) return;
+                Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null, "[SteamNet] {0}", text);
+            };
             SteamNetworkingUtils.SetDebugOutputFunction(ESteamNetworkingSocketsDebugOutputType.k_ESteamNetworkingSocketsDebugOutputType_Verbose, steamLog);
             SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_LogLevel_P2PRendezvous,
                 (int)ESteamNetworkingSocketsDebugOutputType.k_ESteamNetworkingSocketsDebugOutputType_Verbose);

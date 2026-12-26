@@ -577,7 +577,7 @@ class Skin:
         st.ladder(pane_, st.inset(L, width - .005 + band), n, rows, "Glass", lambda q, e, x, f: -.0016, exact=True)
         return st
 
-    def lamp_unit(self, H, L_, cells, radii, go, depth, floor, flutes, lens, lean=0.0, split=None):
+    def lamp_unit(self, H, L_, cells, radii, go, depth, floor, flutes, lens, lean=0.0, split=None, exact=False):
         """One unit into the housing H and the lens L_: plate round it, seal, fluted housing, crowned lens."""
         st = self.seat(cells, self.along)
         L, tags = st.rounded(.0022, radii)
@@ -604,7 +604,7 @@ class Skin:
             return st, N, level, None
         x0, x1 = (N[:, 0] - lean * (N[:, 1] - N[:, 1].mean())).min(), (N[:, 0] - lean * (N[:, 1] - N[:, 1].mean())).max()
         cut = x0 + split * (x1 - x0)
-        args = dict(lean=lean, stops=(cut - .0013, cut + .0013))
+        args = dict(lean=lean, stops=(cut - .0013, cut + .0013), exact=exact)
         st.ladder(L_, N, 7, [0, .12, .88, 1], lens, level, keep=lambda x, f: x < cut - .0013, **args)
         rib = level
         st.ladder(H, N, 7, [0, .12, .88, 1], "amber", level, keep=lambda x, f: x > cut + .0013, uv=lambda a, f: Part.atlas.uv("amber", a, f), **args)

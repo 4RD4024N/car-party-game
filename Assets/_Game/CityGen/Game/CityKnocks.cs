@@ -38,12 +38,20 @@ namespace CarParty.Cities.Game
             sound = knock;
             look = shown;
             pieces = parts ?? System.Array.Empty<GameObject>();
+            // in a map built while playing, Awake has been and gone
+            RememberPieces();
         }
 
         void Awake()
         {
             homePosition = transform.localPosition;
             homeRotation = transform.localRotation;
+            RememberPieces();
+        }
+
+        void RememberPieces()
+        {
+            pieceHomes.Clear();
             foreach (var piece in pieces)
                 if (piece) pieceHomes.Add((piece.transform, piece.transform.localPosition, piece.transform.localRotation));
         }

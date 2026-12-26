@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Mesh LOD copies of the car models (PrototypeBuilder.CarLods.cs) for parked cars; driven cars keep their own meshes</summary>
+    /// <summary>Mesh LOD copies of the car models (PrototypeBuilder.CarLods.cs) for parked and street cars (TrafficCar.Dress); players' cars keep their own meshes</summary>
     public sealed class CarLodTable : ScriptableObject
     {
         public const string ResourceName = "CarLods";

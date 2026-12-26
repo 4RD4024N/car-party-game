@@ -211,7 +211,9 @@ namespace CarParty.Modes
                 Destroy(go);
                 return;
             }
-            go.GetComponent<ParticleSystemRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var drawn = go.GetComponent<ParticleSystemRenderer>();
+            drawn.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (drawn.renderMode == ParticleSystemRenderMode.Mesh) drawn.mesh = ArenaWeather.Flake;
             var main = ps.main;
             main.playOnAwake = false;
             main.loop = true;

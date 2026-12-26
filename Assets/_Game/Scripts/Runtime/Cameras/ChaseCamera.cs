@@ -54,6 +54,7 @@ namespace CarParty.Cameras
         float transitionProgress = 1f;
         CarCameraMode transitionFromMode = CarCameraMode.Follow;
         CameraCarShell shell;
+        System.Threading.Tasks.Task<CameraCarShell> shellWork;
         CarController shellCar;
         int shellVersion;
 
@@ -218,9 +219,18 @@ namespace CarParty.Cameras
             if (hoodShare >= 0.999f) return;
             if (shellCar != targetCar || shellVersion != targetCar.BodyVersion)
             {
+                // the same car in a new body keeps the old shell for the few frames the new one takes
+                if (shellCar != targetCar) shell = null;
                 shellCar = targetCar;
                 shellVersion = targetCar.BodyVersion;
-                shell = CameraCarShell.Build(targetCar, Mathf.Max(0.25f, lens.nearClipPlane * 1.35f));
+                shellWork = CameraCarShell.Build(targetCar, Mathf.Max(0.25f, lens.nearClipPlane * 1.35f));
+                if (shellWork == null) shell = null;
+            }
+            if (shellWork is { IsCompleted: true })
+            {
+                if (shellWork.IsFaulted) Debug.LogException(shellWork.Exception);
+                shell = shellWork.IsCompletedSuccessfully ? shellWork.Result : null;
+                shellWork = null;
             }
             if (shell == null) return;
             bool up = Vector3.Dot(target.up, cameraUp) >= 0f;

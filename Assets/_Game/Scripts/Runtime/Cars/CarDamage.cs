@@ -33,8 +33,10 @@ namespace CarParty.Cars
             public Mesh mesh;
             public Vector3[] stock, moved, offsets;
             public List<Vector2> mask; // per vertex: x scratches, y soot (UV3)
+            public volatile Vector2[] grain; // Grain of the stock vertices, null until worked out
             public float scale;
             public Bounds reach; // box of the stock vertices: a hit clear of it skips the part
+            public bool bent, marked; // moved / mask changed, not on the mesh yet (ShowDamage)
             public bool gone; // a split panel lying in the road: hidden on the car, takes no dents till mended
         }
 
@@ -110,8 +112,13 @@ namespace CarParty.Cars
         /// <summary>How battered the car is, 0..1 (every hit at full depth).</summary>
         public float Amount { get; private set; }
 
+        /// <summary>The mesh is this car's own copy, free to be bent and cut.</summary>
+        public bool Owns(Mesh mesh) => parts.Exists(p => p.mesh == mesh);
+
         /// <summary>Takes the freshly built body (CarVisuals): drops old copies, prepares new parts.</summary>
-        static readonly Unity.Profiling.ProfilerMarker BindMarker = new("Car build: damage");
+        static readonly Unity.Profiling.ProfilerMarker BindMarker = new("Car build: damage"),
+            DentMarker = new("Car damage: dent"), TearMarker = new("Car damage: tear off"),
+            ShowMarker = new("Car damage: show");
 
         public void Bind(Transform bodyRoot, IEnumerable<string> wheelNodes)
         {
@@ -180,6 +187,12 @@ namespace CarParty.Cars
             scratchColorStrength = 0f;
             FindGlass();
             FindPanels(wheels);
+            if (!Application.isPlaying) return;
+            var fresh = parts.ToArray();
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                foreach (var part in fresh) part.grain = Grain(part.stock, part.scale);
+            });
         }
 
         void FindGlass()
@@ -403,9 +416,13 @@ namespace CarParty.Cars
             return texture;
         }
 
+        // always zeros: what a new mask is filled from
+        static Vector2[] noMarks = Array.Empty<Vector2>();
+
         static Part NewPart(Transform space, Mesh mesh, Vector3[] stock, float[] bodyWeight)
         {
-            var mask = new List<Vector2>(new Vector2[stock.Length]);
+            if (noMarks.Length < stock.Length) noMarks = new Vector2[stock.Length];
+            var mask = new List<Vector2>(new ArraySegment<Vector2>(noMarks, 0, stock.Length));
             mesh.SetUVs(3, mask); // clean mask: whatever UV3 held is not damage
             var reach = BoxOf(stock, Matrix4x4.identity);
             return new Part
@@ -466,11 +483,63 @@ namespace CarParty.Cars
             finally { HitTaken?.Invoke(e); }
         }
 
+        // the hit is reckoned at once; the meshes follow over the next frames, so a crash (or a pile-up) doesn't hitch
+        const float ShowBudget = 0.002f;   // s a frame, all cars together; every car shows at least one part
+        static int showFrame;
+        static float showSpent;
+        int showNext;
+
+        void LateUpdate()
+        {
+            if (showFrame != Time.frameCount)
+            {
+                showFrame = Time.frameCount;
+                showSpent = 0f;
+            }
+            bool any = false;
+            for (int n = parts.Count; n > 0; n--)
+            {
+                if (showNext >= parts.Count) showNext = 0;
+                var part = parts[showNext];
+                if (part.bent || part.marked)
+                {
+                    if (any && showSpent >= ShowBudget) return;
+                    float from = Time.realtimeSinceStartup;
+                    Show(part);
+                    showSpent += Time.realtimeSinceStartup - from;
+                    any = true;
+                }
+                showNext++;
+            }
+        }
+
+        static void Show(Part part)
+        {
+            if (part.mesh && (part.bent || part.marked))
+            {
+                using var _ = ShowMarker.Auto();
+                if (part.bent)
+                {
+                    part.mesh.vertices = part.moved;
+                    part.mesh.RecalculateNormals();
+                    part.mesh.RecalculateBounds();
+                }
+                if (part.marked && part.mask != null) part.mesh.SetUVs(3, part.mask);
+            }
+            part.bent = part.marked = false;
+        }
+
+        void ShowAll()
+        {
+            foreach (var part in parts) Show(part);
+        }
+
         static MatchRules.WreckLevel Wrecking => GameManager.Instance ? GameManager.Instance.Rules.Wrecking : MatchRules.WreckLevel.Full;
 
         void Dent(in ImpactEvent e)
         {
             if (Wrecking == MatchRules.WreckLevel.Off) return;
+            using var _ = DentMarker.Auto();
             Vector3 point = e.point;
             var shape = ShapeOf(e, Settings);
             // past the dent list's end the body still dents (only DentAt stops counting)
@@ -501,18 +570,17 @@ namespace CarParty.Cars
                 Vector3 push = space.InverseTransformDirection(inward) * ((dentIt ? shape.depth : 0f) / part.scale);
                 Vector3 localAlong = space.InverseTransformDirection(along).normalized;
                 bool changed = Deform(part.stock, part.offsets, part.moved, part.bodyWeight, local, push, localAlong,
-                    shape.radius / part.scale, shape.stretch, maxDent / part.scale, crumple, part.scale, dentIt);
+                    shape.radius / part.scale, shape.stretch, maxDent / part.scale, crumple, part.scale, dentIt, part.grain);
                 bool scratched = Scratch(part.stock, part.mask, part.bodyWeight, local, localAlong, shape.scratchRadius / part.scale,
                     shape.scratchStretch, shape.scratch, 0f);
                 if (changed)
                 {
-                    part.mesh.vertices = part.moved;
-                    part.mesh.RecalculateNormals();
-                    part.mesh.RecalculateBounds();
+                    part.bent = true;
                     dented = true;
                 }
-                if (scratched) part.mesh.SetUVs(3, part.mask);
+                part.marked |= scratched;
             }
+            if (!Application.isPlaying) ShowAll();
             if (shape.scratch > 0f) TakeScratchColour(e, shape.scratch);
             if (!dented) return;
             Amount = Mathf.Min(1f, Amount + shape.depth / maxDent * 0.25f);
@@ -550,13 +618,32 @@ namespace CarParty.Cars
 
         /// <summary>Pushes vertices around local by push, falling off within radius and stretched along; deterministic, false when nothing moved</summary>
         public static bool Deform(Vector3[] stock, Vector3[] offsets, Vector3[] moved, float[] bodyWeight, Vector3 local, Vector3 push,
-            Vector3 along, float radius, float stretch, float limit, float crumple, float scale, bool dent = true)
+            Vector3 along, float radius, float stretch, float limit, float crumple, float scale, bool dent = true, Vector2[] grain = null)
         {
             if (!dent || push.sqrMagnitude <= 0f || radius <= 0f) return false;
+            if (stock.Length <= DeformChunk)
+                return Deform(stock, offsets, moved, bodyWeight, local, push, along, radius, stretch, limit, crumple, scale, grain, 0, stock.Length);
+            // every vertex on its own: the order and the thread make no difference to the result
+            int changed = 0;
+            System.Threading.Tasks.Parallel.For(0, (stock.Length + DeformChunk - 1) / DeformChunk, k =>
+            {
+                int from = k * DeformChunk;
+                if (Deform(stock, offsets, moved, bodyWeight, local, push, along, radius, stretch, limit, crumple, scale, grain,
+                        from, Mathf.Min(stock.Length, from + DeformChunk)))
+                    System.Threading.Interlocked.Exchange(ref changed, 1);
+            });
+            return changed != 0;
+        }
+
+        const int DeformChunk = 2048;
+
+        static bool Deform(Vector3[] stock, Vector3[] offsets, Vector3[] moved, float[] bodyWeight, Vector3 local, Vector3 push,
+            Vector3 along, float radius, float stretch, float limit, float crumple, float scale, Vector2[] grain, int from, int to)
+        {
             float r2 = radius * radius;
             float squash = 1f / Mathf.Max(1f, stretch);
             bool changed = false;
-            for (int i = 0; i < stock.Length; i++)
+            for (int i = from; i < to; i++)
             {
                 Vector3 v = stock[i];
                 float d2 = Ellipse(v - local, along, squash);
@@ -567,9 +654,10 @@ namespace CarParty.Cars
                 if (falloff <= 0f) continue;
                 // crumple: a smooth ripple from the vertex's own position, so seam copies (and every machine) move alike and no seams
                 // open; broad (about 3 per m) so the panel buckles in waves, not spikes from one vertex to the next
-                float ripple = 1f + crumple * (SmoothNoise(v * (3f * scale)) * 2f - 1f);
+                Vector2 g = grain != null ? grain[i] : GrainAt(v, scale);
+                float ripple = 1f + crumple * (g.x * 2f - 1f);
                 Vector3 offset = offsets[i] + push * (falloff * ripple);
-                offsets[i] = Saturate(offset, limit * VertexLimit(v, crumple, scale));
+                offsets[i] = Saturate(offset, limit * (1f - crumple * 0.8f + crumple * 1.6f * g.y));
                 moved[i] = v + offsets[i];
                 changed = true;
             }
@@ -600,9 +688,18 @@ namespace CarParty.Cars
             return changed;
         }
 
-        // per-vertex push limit from its own position so a battered panel stays crumpled
-        static float VertexLimit(Vector3 v, float crumple, float scale) =>
-            1f - crumple * 0.8f + crumple * 1.6f * SmoothNoise(v * (4f * scale) + new Vector3(3.1f, 1.7f, 5.3f));
+        // the noise a vertex crumples by, from its own position: x the ripple, y its push limit (a battered panel stays crumpled).
+        // Most of a dent's cost, and the same for every hit: worked out once, in the background, when the car is built
+        static Vector2 GrainAt(Vector3 v, float scale) =>
+            new(SmoothNoise(v * (3f * scale)), SmoothNoise(v * (4f * scale) + new Vector3(3.1f, 1.7f, 5.3f)));
+
+        /// <summary><see cref="GrainAt"/> for every vertex, for <see cref="Deform(Vector3[],Vector3[],Vector3[],float[],Vector3,Vector3,Vector3,float,float,float,float,float,bool,Vector2[])"/>.</summary>
+        public static Vector2[] Grain(Vector3[] stock, float scale)
+        {
+            var grain = new Vector2[stock.Length];
+            for (int i = 0; i < grain.Length; i++) grain[i] = GrainAt(stock[i], scale);
+            return grain;
+        }
 
         // eases the offset's length towards limit instead of cutting: free to 60 %, then each push counts less
         static Vector3 Saturate(Vector3 offset, float limit)
@@ -661,6 +758,7 @@ namespace CarParty.Cars
             foreach (var part in parts)
             {
                 if (!part.mesh) continue;
+                part.bent = part.marked = false;
                 Array.Clear(part.offsets, 0, part.offsets.Length);
                 Array.Copy(part.stock, part.moved, part.stock.Length);
                 part.mesh.vertices = part.stock;

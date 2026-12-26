@@ -336,8 +336,12 @@ namespace CarParty.Cars
         // the panel comes off as a loose piece that falls and tumbles: a split model's own nodes, else the body's faces there
         void TearOff(Panel panel, in ImpactEvent e)
         {
+            using var _ = TearMarker.Auto();
             panel.off = true;
             CountLoss(false);
+            // the piece is copied from the meshes: they must have the last dents
+            foreach (var part in parts)
+                if (panel.nodes == null || part.space && Under(part.space, panel.nodes)) Show(part);
             var world = transform.TransformPoint(panel.region.center);
             var piece = panel.nodes != null ? CopyNodes(panel, world) : CutPiece(panel, world);
             ShowInners();
@@ -399,7 +403,12 @@ namespace CarParty.Cars
                 if (!node || !node.gameObject.activeSelf) continue;
                 var copy = Instantiate(node.gameObject, piece.transform, true);
                 copy.name = node.name;
-                foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>(true)) Destroy(behaviour);
+                foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    // copied, it still names the car's own mesh, and would take that with it
+                    if (behaviour is OwnedMesh owned) owned.mesh = null;
+                    Destroy(behaviour);
+                }
                 foreach (var c in copy.GetComponentsInChildren<Collider>(true)) Destroy(c);
                 // its own meshes: the car's go back to stock when it is mended
                 foreach (var filter in copy.GetComponentsInChildren<MeshFilter>(true))

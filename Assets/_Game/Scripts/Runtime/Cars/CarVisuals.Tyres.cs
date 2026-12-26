@@ -11,7 +11,7 @@ namespace CarParty.Cars
         // by the library model's name; any other car is on road tyres
         static readonly Dictionary<string, TyreKind> ModelTyres = new()
         {
-            ["sedan"] = TyreKind.Touring, ["mercedes-w124"] = TyreKind.Touring, ["saloon-80s"] = TyreKind.Touring,
+            ["sedan"] = TyreKind.Touring, ["mercedes-w124"] = TyreKind.Touring, ["saloon-80s"] = TyreKind.Touring, ["patrol-sedan"] = TyreKind.Touring, ["interceptor"] = TyreKind.Sport,
             ["van"] = TyreKind.Touring, ["mitsubishi-l300"] = TyreKind.Touring,
             ["sedan-sports"] = TyreKind.Sport, ["hatchback-sports"] = TyreKind.Sport, ["race-future"] = TyreKind.Sport,
             ["lamborghini-countach"] = TyreKind.Sport, ["porsche-911"] = TyreKind.Sport, ["porsche-992"] = TyreKind.Sport,
@@ -30,6 +30,17 @@ namespace CarParty.Cars
         static readonly int TreadMapId = Shader.PropertyToID("_TreadMap"), WallMapId = Shader.PropertyToID("_WallMap"), ShapeId = Shader.PropertyToID("_Shape"),
             PhaseId = Shader.PropertyToID("_Phase");
         static readonly Dictionary<string, Texture2D> TyreMaps = new();
+        struct TyreShape
+        {
+            public TyreKind kind;
+            public float half, bead, turn;
+        }
+        // measured once for each tyre mesh: every car of the model wears the same four
+        static readonly Dictionary<(Mesh mesh, int slot, TyreKind asked, bool flipped), TyreShape> TyreShapes = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetTyreShapes() => TyreShapes.Clear();
+
         static readonly List<Vector3> TyreVertices = new();
         static readonly List<int> TyreIndices = new();
 
@@ -43,37 +54,18 @@ namespace CarParty.Cars
 
         static void WearTyre(Material tyre, Mesh mesh, int slot, TyreKind kind, Transform wheel, Vector3 carRight)
         {
+            using var _ = TyresMarker.Auto();
             Vector4 hub = tyre.GetVector(HubId);
             if (!mesh || !mesh.isReadable || slot >= mesh.subMeshCount || hub.w <= 0f) return;
             Vector3 axle = tyre.GetVector(AxleId), centre = hub;
             // both sides' axles point to the car's right: the arrows of the tread then turn the same way
-            if (Vector3.Dot(wheel.TransformDirection(axle), carRight) < 0f) axle = -axle;
-
-            // half width and bead from the tyre itself, and whether grooves are cut into it
-            mesh.GetVertices(TyreVertices);
-            mesh.GetIndices(TyreIndices, slot);
-            float half = 0f, bead = hub.w;
-            foreach (int i in TyreIndices)
-            {
-                Vector3 from = TyreVertices[i] - centre;
-                float a = Vector3.Dot(from, axle);
-                half = Mathf.Max(half, Mathf.Abs(a));
-                bead = Mathf.Min(bead, (from - axle * a).magnitude);
-            }
-            if (half <= 0f) return;
-            bool middle = false, pairs = false;
-            foreach (int i in TyreIndices)
-            {
-                Vector3 from = TyreVertices[i] - centre;
-                float a = Vector3.Dot(from, axle), r = (from - axle * a).magnitude / hub.w;
-                if (r > 0.988f || r < 0.93f) continue;
-                float x = Mathf.Abs(a) / half;
-                middle |= x < 0.085f;
-                pairs |= x > 0.085f && x < 0.24f;
-            }
-            // drawn grooves lie on the cut ones: three (one in the middle) or four
-            if (middle && kind is (TyreKind.Sport or TyreKind.Touring)) kind = TyreKind.Road;
-            else if (!middle && pairs && kind is (TyreKind.Road or TyreKind.Classic)) kind = TyreKind.Touring;
+            bool flipped = Vector3.Dot(wheel.TransformDirection(axle), carRight) < 0f;
+            if (flipped) axle = -axle;
+            var key = (mesh, slot, kind, flipped);
+            if (!TyreShapes.TryGetValue(key, out var shape)) TyreShapes[key] = shape = MeasureTyre(mesh, slot, kind, axle, centre, hub.w);
+            if (shape.half <= 0f) return;
+            kind = shape.kind;
+            float half = shape.half, bead = shape.bead;
 
             var wall = kind switch
             {
@@ -92,7 +84,37 @@ namespace CarParty.Cars
             bool blocks = kind == TyreKind.Terrain;
             tyre.SetVector(ShapeId, new Vector4(half, bead / hub.w, blocks ? TerrainTiles : TreadTiles, blocks || kind == TyreKind.Slick ? 0f : 1f));
             // in the drawing the outer side's gap is a quarter tile on
-            tyre.SetFloat(PhaseId, blocks ? GapTurn(axle, centre, half, hub.w) - 0.25f / TerrainTiles : 0f);
+            tyre.SetFloat(PhaseId, blocks ? shape.turn - 0.25f / TerrainTiles : 0f);
+        }
+
+        // half width and bead from the tyre itself, and whether grooves are cut into it
+        static TyreShape MeasureTyre(Mesh mesh, int slot, TyreKind kind, Vector3 axle, Vector3 centre, float radius)
+        {
+            mesh.GetVertices(TyreVertices);
+            mesh.GetIndices(TyreIndices, slot);
+            float half = 0f, bead = radius;
+            foreach (int i in TyreIndices)
+            {
+                Vector3 from = TyreVertices[i] - centre;
+                float a = Vector3.Dot(from, axle);
+                half = Mathf.Max(half, Mathf.Abs(a));
+                bead = Mathf.Min(bead, (from - axle * a).magnitude);
+            }
+            if (half <= 0f) return default;
+            bool middle = false, pairs = false;
+            foreach (int i in TyreIndices)
+            {
+                Vector3 from = TyreVertices[i] - centre;
+                float a = Vector3.Dot(from, axle), r = (from - axle * a).magnitude / radius;
+                if (r > 0.988f || r < 0.93f) continue;
+                float x = Mathf.Abs(a) / half;
+                middle |= x < 0.085f;
+                pairs |= x > 0.085f && x < 0.24f;
+            }
+            // drawn grooves lie on the cut ones: three (one in the middle) or four
+            if (middle && kind is (TyreKind.Sport or TyreKind.Touring)) kind = TyreKind.Road;
+            else if (!middle && pairs && kind is (TyreKind.Road or TyreKind.Classic)) kind = TyreKind.Touring;
+            return new TyreShape { kind = kind, half = half, bead = bead, turn = kind == TyreKind.Terrain ? GapTurn(axle, centre, half, radius) : 0f };
         }
 
         // where round the axle (turns, as CarTyre.shader counts them) a gap between the + side's modelled blocks is; 0 without any

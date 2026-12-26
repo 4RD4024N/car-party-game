@@ -29,7 +29,8 @@ tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.
 [references/ornek-rally-wedge.md](references/ornek-rally-wedge.md), üstü açık, açılır farlı araba için
 [references/ornek-roadster-90s.md](references/ornek-roadster-90s.md), takma çamurluklu geniş kama için [references/ornek-countach.md](references/ornek-countach.md), açık tekerli formula için
 [references/ornek-race.md](references/ornek-race.md), burunsuz minibüs, fotoğraftan ölçü çıkarma ve van arkasını pikaba çeviren parça için
-[references/ornek-l300.md](references/ornek-l300.md). Oradaki ölçüler **o arabanındır**;
+[references/ornek-l300.md](references/ornek-l300.md), sayı tablosundan kurulan sedan ve polis donanımı için
+[references/ornek-polis.md](references/ornek-polis.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 
 **Dosyalar** (`ArtSource/RealCars/`)
@@ -40,6 +41,7 @@ yöntemi al, sayıyı alma.
 | `carfit.py` | Yuvaya oturan birimler: yuvarlak açıklık, fitil, cam, muhafaza |
 | `caratlas.py` | Arabanın tek dokusu: düz renk kareleri ve çizilmiş karolar |
 | `carparts.py`, `carwheels.py` | Koltuk, direksiyon, silecek, ayna, egzoz, motor; teker ve jant |
+| `sedan_grid.py`, `police_kit.py` | Dört kapılı sedan ızgarası (yalnız tablo ister); polis arabalarının ortak kurucusu |
 | `cartuning.py` | Modifiye parçaları: her araba için |
 | `gen_rims.py` | Garajın modellenmiş jantları (`rims.blend` → `Resources/Rims/rims.fbx`); oyunda her tekere `KitRims.cs` uydurur. Yenisi `KitRims.Ids`'in sonuna |
 | `new_car.py` | Yeni arabayı çalışan bir iskeletle başlatır |

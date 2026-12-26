@@ -199,6 +199,12 @@ namespace CarParty.Cars
                 if (neon) neon.Set(-1, null, default);
                 return;
             }
+            if (choice.Topper < 0 && choice.Neon < 0)
+            {
+                // nothing to place: the body need not be measured
+                if (neon) neon.Set(-1, null, default);
+                return;
+            }
             var entry = library[model];
             var shape = ShapeOf(entry);
             if (shape == null)

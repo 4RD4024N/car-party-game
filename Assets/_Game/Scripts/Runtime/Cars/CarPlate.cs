@@ -271,6 +271,8 @@ namespace CarParty.Cars
             ["rally-hatch"] = (0.170f, 0.505f, 0.8f, 1f),
             ["rally-wedge"] = (0.205f, 0.380f, 0.8f, 1f),
             ["roadster-90s"] = (0.276f, 0.468f, 0.8f, 1f),
+            ["patrol-sedan"] = (0.275f, 0.615f, 1f, 1f),
+            ["interceptor"] = (0.357f, 0.387f, 1f, 1f),
         };
 
         // a modelled part with a place of its own for the rear plate
@@ -280,7 +282,8 @@ namespace CarParty.Cars
             [("mitsubishi-l300", "body-pickup")] = 0.425f,
         };
 
-        struct Spot
+        [System.Serializable]
+        public struct Spot
         {
             public bool found;
             public Vector3 position;    // in the body's own space
@@ -295,11 +298,13 @@ namespace CarParty.Cars
         public static void Fit(Transform body, CarModelLibrary.Entry entry, string parts, string text, Material wear, List<MeshFilter> made = null)
         {
             // the night hunt's creature has none
-            if (!body || !entry.model || !entry.selectable || !wear) return;
+            if (!body || !entry.model || !Wears(entry) || !wear) return;
             foreach (bool front in new[] { true, false })
             {
                 var key = ((Object)entry.model, parts ?? "", front);
-                if (!Spots.TryGetValue(key, out var spot)) Spots[key] = spot = Find(body, entry, parts, front);
+                if (!Spots.TryGetValue(key, out var spot))
+                    Spots[key] = spot = string.IsNullOrEmpty(parts) && entry.plateSpots is { Length: 2 }
+                        ? entry.plateSpots[front ? 0 : 1] : Find(body, entry, parts, front);
                 if (!spot.found) continue;
                 var plate = new GameObject(front ? FrontName : RearName) { layer = body.gameObject.layer };
                 var t = plate.transform;
@@ -307,12 +312,31 @@ namespace CarParty.Cars
                 t.localPosition = spot.position;
                 t.localRotation = spot.rotation;
                 t.localScale = Vector3.one * spot.size;
-                var panel = spot.node != null ? NodeOf(body, spot.node) : null;
+                var panel = !string.IsNullOrEmpty(spot.node) ? NodeOf(body, spot.node) : null;
                 if (panel) t.SetParent(panel, true);
                 var filter = plate.AddComponent<MeshFilter>();
                 filter.sharedMesh = MeshOf(text);
                 plate.AddComponent<MeshRenderer>().sharedMaterial = wear;
                 made?.Add(filter);
+            }
+        }
+
+        /// <summary>Every car a player picks, and the police cars, which only a mode gives out.</summary>
+        public static bool Wears(CarModelLibrary.Entry entry) => entry.selectable || entry.model && Heights.ContainsKey(entry.model.name);
+
+        /// <summary>Front and rear on the stock body, looked for on a copy of the model: PrototypeBuilder keeps them in the library, as the search reads
+        /// every triangle of the car.</summary>
+        public static Spot[] SpotsOf(CarModelLibrary.Entry entry)
+        {
+            if (!entry.model || !Wears(entry)) return System.Array.Empty<Spot>();
+            var body = Object.Instantiate(entry.model);
+            try
+            {
+                return new[] { Find(body.transform, entry, "", true), Find(body.transform, entry, "", false) };
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
             }
         }
 

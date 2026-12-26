@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CarParty.Cars;
 using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
@@ -32,11 +33,22 @@ namespace CarParty.Modes
         [SerializeField] float spawnLift = 0.4f;
 
         [Header("Police car")]
-        [Tooltip("Car model the cops drive (index in the car library).")]
+        [Tooltip("Police car of the other modes with police in them (index in the car library); here the cops get the two in PoliceCars.")]
         [SerializeField] int policeCarModel;
 
         /// <summary>The police car (its index in the car library), for other modes with police in them.</summary>
         public int PoliceCarModel => policeCarModel;
+
+        /// <summary>The cops' cars, by model name: nobody can pick them, every cop gets one of them at random each round.</summary>
+        public static readonly string[] PoliceCars = { "patrol-sedan", "interceptor" };
+
+        int RandomPoliceCar(NetworkPlayer cop)
+        {
+            var library = cop.TryGetComponent(out CarVisuals visuals) ? visuals.Library : null;
+            if (!library) return policeCarModel;
+            var found = Enumerable.Range(0, library.Count).Where(i => library[i].model && System.Array.IndexOf(PoliceCars, library[i].model.name) >= 0).ToList();
+            return found.Count > 0 ? found[Random.Range(0, found.Count)] : policeCarModel;
+        }
 
         [Header("Rules")]
         [SerializeField] float pickupRadius = 4f;
@@ -364,7 +376,7 @@ namespace CarParty.Modes
             for (int i = 0; i < cops.Count; i++)
             {
                 var cop = cops[i];
-                cop.SetModelOverride(policeCarModel);
+                cop.SetModelOverride(RandomPoliceCar(cop));
                 cop.SetTeamColor(PoliceBlue);
                 cop.SetBadge(CopBadge);
                 Place(cop, copSpawns, i);

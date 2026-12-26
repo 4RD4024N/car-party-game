@@ -389,7 +389,12 @@ namespace CarParty.Players
         void Update()
         {
             if (!IsSpawned) return;
-            if (lookDue) ApplyLook();
+            // one car a frame: a body takes 25 ms and more to build
+            if (lookDue && lastLookFrame != Time.frameCount)
+            {
+                lastLookFrame = Time.frameCount;
+                ApplyLook();
+            }
             UpdateRespawnGhost();
 
             if (IsServer && Time.unscaledTime >= pingRefreshAt)
@@ -975,13 +980,19 @@ namespace CarParty.Players
 
         void OnLookChanged<T>(T previous, T current) => LookChanged();
 
-        // a mode's model or team colour: the mode goes on with the car as it now is
-        void OnModeLookChanged<T>(T previous, T current) => ApplyLook();
+        // a mode's model or team colour: the host and the driver go on with the car as it now is; the others' cars, which all change
+        // in the same moment, are built a frame apart
+        void OnModeLookChanged<T>(T previous, T current)
+        {
+            if (IsServer || IsOwner) ApplyLook();
+            else LookChanged();
+        }
 
         bool lookDue;
+        static int lastLookFrame = -1;
 
         // the choices come one by one (model, paint, rims, hat, kit), each with its own change: the car is built once for all of
-        // them, in Update of the same frame
+        // them, in Update of the same frame (the next ones when other cars are due too)
         void LookChanged()
         {
             if (isActiveAndEnabled) lookDue = true;

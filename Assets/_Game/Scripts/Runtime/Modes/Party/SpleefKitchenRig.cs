@@ -76,6 +76,8 @@ namespace CarParty.Modes
             drops = Particles("MeltDrops", meltKind, 400);
             if (drops)
             {
+                // up to 400 round drops: their shadows cost more than the drops
+                drops.GetComponent<ParticleSystemRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var main = drops.main;
                 main.gravityModifier = 1.6f;
             }
