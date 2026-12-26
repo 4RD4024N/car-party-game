@@ -332,6 +332,7 @@ namespace CarParty.Core
         public override void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            MapPrep.Release();
             base.OnDestroy();
         }
 
@@ -351,6 +352,7 @@ namespace CarParty.Core
         public override void OnNetworkDespawn()
         {
             DailyChallenge.End();
+            MapPrep.Release();
             state.OnValueChanged -= OnStateChanged;
             map.OnValueChanged -= OnMapChanged;
             NetworkPlayer.Despawned -= OnPlayerDespawned;
@@ -370,6 +372,8 @@ namespace CarParty.Core
         void Update()
         {
             if (!IsSpawned) return;
+            MapPrep.Tick();
+            WarmRoundCars();
             ReportMapReady();
             TrackLoadProgress();
             CountForStats();
@@ -1094,9 +1098,12 @@ namespace CarParty.Core
             {
                 assetsMapKey = key;
                 if (PartyArt.Instance) PartyArt.Instance.ReleaseModels();
+                Cars.CarLodTable.Release();
+                Cars.CarVisuals.ForgetWheels();
                 freeAssetsDue = true;
             }
             if (mode) mode.ShowMap();
+            MapPrep.Begin(mode ? mode.MapScene : lobbyScene);
             reportToken = state.Token;
         }
 
@@ -1130,6 +1137,25 @@ namespace CarParty.Core
             if (freeingAssets != null) return;
             reportToken = -1;
             MapReadyRpc(state.Token);
+        }
+
+        int[] roundCars;
+        int roundCarsToken = -1;
+
+        // the wheels of the cars the round will put players in, while the loading screen is still up
+        void WarmRoundCars()
+        {
+            if (State != GameState.Loading || reportToken >= 0) return;
+            if (roundCarsToken != map.Value.Token)
+            {
+                roundCarsToken = map.Value.Token;
+                roundCars = Mode ? Mode.RoundCars.ToArray() : Array.Empty<int>();
+            }
+            if (roundCars.Length == 0) return;
+            foreach (var p in Players)
+                foreach (int car in roundCars)
+                    if (p && !p.WarmModel(car)) return;
+            roundCars = Array.Empty<int>();
         }
 
         [Rpc(SendTo.Server)]

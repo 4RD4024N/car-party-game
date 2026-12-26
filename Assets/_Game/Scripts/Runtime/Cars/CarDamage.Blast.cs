@@ -86,7 +86,8 @@ namespace CarParty.Cars
         {
             foreach (var part in parts)
             {
-                if (!part.mesh || part.mask == null) continue;
+                if (!part.mesh) continue;
+                part.Touch();
                 for (int i = 0; i < part.mask.Count && i < part.moved.Length; i++)
                 {
                     var at = part.moved[i] * part.scale * 2.2f;

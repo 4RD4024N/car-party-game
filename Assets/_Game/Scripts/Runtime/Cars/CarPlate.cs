@@ -273,6 +273,7 @@ namespace CarParty.Cars
             ["roadster-90s"] = (0.276f, 0.468f, 0.8f, 1f),
             ["patrol-sedan"] = (0.275f, 0.615f, 1f, 1f),
             ["interceptor"] = (0.357f, 0.387f, 1f, 1f),
+            ["pony-60s"] = (0.290f, 0.310f, 1f, 1f),
         };
 
         // a modelled part with a place of its own for the rear plate

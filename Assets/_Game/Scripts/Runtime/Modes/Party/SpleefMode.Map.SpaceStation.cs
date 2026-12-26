@@ -3,6 +3,7 @@ using CarParty.Audio;
 using CarParty.Core;
 using CarParty.Fx;
 using CarParty.Modes.Hud;
+using CarParty.Players;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -30,10 +31,13 @@ namespace CarParty.Modes
             const float CoreOut = 44f, CoreY = 4f;
             const float WingY = 7f, WingTilt = 25f;
             const float TrussLength = 32f, TrussWidth = 4f;
-            // the planet stands off below and to the north (its middle this way, this far), big enough that its limb rises over the deck's horizon
-            // there and it fills the view down through a hole; the ring of air stands this far from the arena, just behind the limb
-            const float EarthAway = 2000f, EarthRadius = 1766f, AirReach = 1.06f;
-            static readonly Vector3 ToEarth = new(0f, -0.766f, 0.6428f);
+            // the black hole stands off below and to the north, this far, its own radius this big; the ball it is drawn on reaches this many of them.
+            // Its disc is seen a little from above and leans, so one side of it rises over the deck's horizon
+            const float HoleAway = 1430f, HoleRadius = 140f, HoleReach = 9f, HoleOpen = 13f, HoleRoll = 24f;
+            static readonly Vector3 ToHole = new(-0.2f, -0.39f, 0.9f);
+            // what falls off the deck is drawn to it (m/s2) and is out this far down
+            static readonly Vector3 FallWay = new(-0.12f, -0.8f, 0.59f);
+            const float HolePull = 13f, HoleDepth = 60f;
 
             // sizes as the script's report gives them (Blender x, z, y)
             static readonly Vector3 ModuleSize = new(30f, 12f, 12f), SolarSize = new(24f, 1f, 60f);
@@ -43,10 +47,12 @@ namespace CarParty.Modes
             const float ArmFootBack = 11.1f;
             static readonly Vector3 ArmGrip = new(0f, -1.06f, 12.81f), ArmReach = new(0f, -0.759f, 0.651f);
 
+            static readonly Vector3 RingShipSize = new(68.8f, 24f, 65.87f);
+
             static readonly Vector3 SunAngles = new(38f, -35f, 0f);
             static readonly Vector3 MoonWay = new(-0.7f, 0.33f, 0.62f);
 
-            static readonly Color PlateA = new(0.42f, 0.47f, 0.56f), PlateB = new(0.45f, 0.5f, 0.59f);
+            static readonly Color PlateA = new(0.3f, 0.34f, 0.43f), PlateB = new(0.34f, 0.385f, 0.475f);
             static readonly Color Hull = new(0.79f, 0.8f, 0.82f), Steel = new(0.56f, 0.59f, 0.62f), Night = new(0.12f, 0.18f, 0.32f);
             static readonly Color Rock = new(0.23f, 0.2f, 0.17f), Hot = new(1f, 0.45f, 0.12f);
             static readonly Color HazardYellow = new(0.95f, 0.76f, 0.19f), LampCyan = new(0.2f, 0.95f, 1f);
@@ -73,6 +79,7 @@ namespace CarParty.Modes
 
             public override FloorPlan Layout => Mode.Hexagons;
             public override string Ground => "Metal";
+            public override float FallDepth => HoleDepth;
             public override Color CellColor(int x, int z) => (x + z) % 2 == 0 ? PlateA : PlateB;
             public override string TipKey => "mode.spleef.tip.station";
 
@@ -162,9 +169,9 @@ namespace CarParty.Modes
                 DeepSpace(s, c, half);
                 BuildMeteors(s);
 
-                // black space, a hard white sun, earthshine from below
+                // black space, a hard white sun, the disc's glow from below
                 Mode.Air(SunAngles, new Color(1f, 0.97f, 0.92f), 1.9f, new Color(0.01f, 0.012f, 0.02f), 0.0002f, new Color(0.004f, 0.005f, 0.012f),
-                    new Color(0.22f, 0.25f, 0.38f), new Color(0.17f, 0.2f, 0.32f), new Color(0.14f, 0.28f, 0.48f), 1f);
+                    new Color(0.22f, 0.25f, 0.38f), new Color(0.24f, 0.2f, 0.24f), new Color(0.5f, 0.27f, 0.13f), 1f);
                 var air = Mode.root.GetComponentInChildren<DriftAtmosphere>();
                 if (air) air.Sky(SkyStyle.Space);
             }
@@ -256,65 +263,32 @@ namespace CarParty.Modes
                     Quaternion.FromToRotation(Vector3.up, -reach), "SpleefStationCapsule"), hullLook);
             }
 
-            // far things: the planet's cap (the model's top is its clouds over the point nearest the arena), the air past its limb, the moon, a disc for the sun (the space sky draws none)
+            // far things: the black hole, the ring ship, the moon, a disc for the sun (the space sky draws none)
             void Heavens(Transform s, Vector3 c)
             {
-                var tilt = Quaternion.FromToRotation(Vector3.up, -ToEarth);
-                Vector3 middle = c + ToEarth * EarthAway;
-                var earthLook = Look("CarParty/Spleef Station Earth", "SpleefStationEarth");
-                if (earthLook) Globe(s, "Earth", middle, tilt, EarthRadius, 34f, earthLook);
-                // the air reaches this much past the planet
-                var airLook = Look("CarParty/Spleef Station Air", "SpleefStationAir");
-                if (airLook)
+                var hole = Look("CarParty/Spleef Station Hole", "SpleefStationHole");
+                if (hole)
                 {
-                    airLook.SetFloat("_Radius", 1f / AirReach);
-                    Globe(s, "EarthAir", middle, tilt, EarthRadius * AirReach, 40f, airLook);
+                    hole.SetFloat("_Reach", HoleReach);
+                    var ball = Ball(s, "BlackHole", hole, HoleRadius * HoleReach * 2f);
+                    ball.position = c + ToHole.normalized * HoleAway;
+                    var facing = Quaternion.LookRotation(-ToHole);
+                    ball.rotation = facing * Quaternion.Euler(0f, 0f, HoleRoll) * Quaternion.Euler(HoleOpen, 0f, 0f);
+                }
+                // the ring ship keeps its distance and turns
+                if (ArenaKit.HasModel("SpleefStationRingShip"))
+                {
+                    float half = Mode.Half;
+                    var ship = Far(Mode.Prop(s, "RingShip", c + new Vector3(half + 70f, 40f, half + 75f), RingShipSize * 1.25f, Hull,
+                        Quaternion.FromToRotation(Vector3.up, new Vector3(-0.35f, 0.25f, -0.9f)), "SpleefStationRingShip", false));
+                    Wear(ship, hullLook);
+                    ship.AddComponent<DriftSpin>().Configure(Vector3.up, 7f, 0f);
                 }
                 if (ArenaKit.HasModel("SpleefStationMoon"))
                     Far(Mode.Prop(s, "Moon", c + MoonWay.normalized * 1050f, Vector3.one * 90f, Steel, null, "SpleefStationMoon", false));
 
                 var sun = Ball(s, "Sun", Mode.Material(ArenaKit.Glow(new Color(1f, 0.97f, 0.9f, 1f), 7f)), 75f);
                 sun.position = c - Quaternion.Euler(SunAngles) * Vector3.forward * 1250f;
-            }
-
-            // part of a ball round the up axis, smooth, its middle at the object's origin
-            void Globe(Transform s, string name, Vector3 middle, Quaternion turn, float radius, float degrees, Material look)
-            {
-                var go = new GameObject(name);
-                go.transform.SetParent(s, false);
-                go.transform.SetPositionAndRotation(middle, turn);
-                go.transform.localScale = Vector3.one * radius;
-                go.AddComponent<MeshFilter>().sharedMesh = Cap(degrees);
-                var r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = look;
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.receiveShadows = false;
-            }
-
-            static readonly Dictionary<float, Mesh> caps = new();
-
-            static Mesh Cap(float degrees)
-            {
-                if (caps.TryGetValue(degrees, out var kept) && kept) return kept;
-                const int Round = 128, Rows = 14;
-                var vertices = new List<Vector3> { Vector3.up };
-                var triangles = new List<int>();
-                for (int row = 1; row <= Rows; row++)
-                    for (int i = 0; i < Round; i++)
-                    {
-                        float down = degrees * Mathf.Deg2Rad * row / Rows, a = i * Mathf.PI * 2f / Round;
-                        vertices.Add(new Vector3(Mathf.Sin(down) * Mathf.Sin(a), Mathf.Cos(down), Mathf.Sin(down) * Mathf.Cos(a)));
-                        int here = 1 + (row - 1) * Round + i, next = 1 + (row - 1) * Round + (i + 1) % Round;
-                        if (row == 1) triangles.AddRange(new[] { 0, here, next });
-                        else triangles.AddRange(new[] { here - Round, here, next, here - Round, next, next - Round });
-                    }
-                var mesh = new Mesh { name = "PlanetCap", hideFlags = HideFlags.DontSave };
-                mesh.SetVertices(vertices);
-                mesh.SetNormals(vertices);
-                mesh.SetTriangles(triangles, 0);
-                mesh.SetUVs(0, new Vector2[vertices.Count]);
-                mesh.RecalculateBounds();
-                return caps[degrees] = mesh;
             }
 
             // everything the station does not own: stars and a ringed planet that ride with the camera, rocks and traffic going by
@@ -438,6 +412,17 @@ namespace CarParty.Modes
                     r.sharedMaterial = look;
                     r.shadowCastingMode = ShadowCastingMode.Off;
                     r.receiveShadows = false;
+                }
+            }
+
+            // each machine its own cars: what is off the deck and under it goes to the hole
+            void DrawIn()
+            {
+                foreach (var p in NetworkPlayer.All)
+                {
+                    if (!p || !p.IsInWorld || !p.Car || !p.Car.Simulate || !p.Car.Body) continue;
+                    float under = Mode.center.y - 3f - p.transform.position.y;
+                    if (under > 0f && under < HoleDepth + 20f) p.Car.Body.linearVelocity += FallWay * (HolePull * Mathf.Clamp01(under / 6f) * Time.deltaTime);
                 }
             }
 
@@ -602,6 +587,7 @@ namespace CarParty.Modes
             {
                 if (meteors[0] == null) return;
                 Wander();
+                DrawIn();
                 var gm = GameManager.Instance;
                 bool playing = gm && gm.State == GameState.Playing;
                 nextHit = 0;

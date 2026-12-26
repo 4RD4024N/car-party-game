@@ -8,6 +8,7 @@ namespace CarParty.Modes
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int ColorId = Shader.PropertyToID("_Color");
+        static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly Dictionary<Color32, Material> lit = new();
         static Material fadeTemplate;
         static Font font;
@@ -24,6 +25,27 @@ namespace CarParty.Modes
                 if (!Application.isPlaying && EditorArt) return EditorArt;
 #endif
                 return PartyArt.Instance;
+            }
+        }
+
+        /// <summary>The material the arena models are drawn with, or null</summary>
+        public static Material Palette
+        {
+            get
+            {
+                var source = Art;
+                return source ? source.Palette : null;
+            }
+        }
+
+        /// <summary>Its colour sheet, or null</summary>
+        public static Texture PaletteSheet
+        {
+            get
+            {
+                var m = Palette;
+                if (!m) return null;
+                return m.HasProperty(BaseMapId) ? m.GetTexture(BaseMapId) : m.mainTexture;
             }
         }
 

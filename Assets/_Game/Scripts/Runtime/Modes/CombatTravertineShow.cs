@@ -218,6 +218,7 @@ namespace CarParty.Modes
 
         void Splash(Vector3 at, float surface)
         {
+            if (CarParty.Fx.FxBursts.Water(new Vector3(at.x, surface + 0.1f, at.z), 3f)) return;
             if (splashes.Length == 0) return;
             at.y = surface + 0.2f;
             for (int k = 0; k < 3; k++)

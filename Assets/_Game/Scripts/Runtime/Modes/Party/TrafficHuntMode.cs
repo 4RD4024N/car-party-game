@@ -199,6 +199,7 @@ namespace CarParty.Modes
             hadHunters = hunters.Count > 0;
             if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f);
             int police = PoliceModel();
+            var streetCars = StreetCars();
             foreach (var p in players)
             {
                 if (hunters.Contains(p))
@@ -212,6 +213,13 @@ namespace CarParty.Modes
                     // a paint the street cars wear too
                     p.SetBadge(HiderBadge);
                     p.SetTeamColor(TrafficSim.Palette[Random.Range(0, TrafficSim.Palette.Length)]);
+                    // and a street car's body: the others know a player's own
+                    if (streetCars.Count > 0)
+                    {
+                        int pick = Random.Range(0, streetCars.Count);
+                        p.SetModelOverride(streetCars[pick]);
+                        if (streetCars.Count > 1) streetCars.RemoveAt(pick);
+                    }
                     hiding.Add(p);
                 }
             }
@@ -225,6 +233,22 @@ namespace CarParty.Modes
                 StartTraffic(seed);
                 var keepClear = players.Select(p => GetSpawnPose(p.Slot).position).ToList();
                 traffic.Place(keepClear);
+            }
+        }
+
+        // the bodies the traffic is made of (TrafficSim)
+        static List<int> StreetCars()
+        {
+            var library = Library;
+            return library ? Enumerable.Range(0, library.Count).Where(library.IsSelectable).ToList() : new List<int>();
+        }
+
+        public override IEnumerable<int> RoundCars
+        {
+            get
+            {
+                int police = PoliceModel();
+                if (police >= 0) yield return police;
             }
         }
 

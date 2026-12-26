@@ -48,9 +48,10 @@ namespace CarParty.CombatGen.EditorTools
             foreach (string map in maps)
             {
                 EditorSceneManager.OpenScene(MapFolder + map + ".unity", OpenSceneMode.Single);
-                // the second build: the first also pays for the JIT and for reading prefabs
-                foreach (int pass in new[] { 1, 2 })
+                // the third as in the game, its sums worked out before on another core. The second build: the first also pays for the JIT and for reading prefabs
+                foreach (int pass in new[] { 1, 2, 3 })
                 {
+                    double ahead = pass == 3 ? WorkAhead() : 0.0;
                     BuildClock.Clear();
                     var watch = System.Diagnostics.Stopwatch.StartNew();
                     Transform root = null;
@@ -62,7 +63,7 @@ namespace CarParty.CombatGen.EditorTools
                             if (g.BuildOnLoad) { g.Generate(); root = g.transform.Find(CombatTrackGenerator.GeneratedRootName); }
                     }
                     double ms = watch.Elapsed.TotalMilliseconds;
-                    text.AppendLine($"== {map} pass {pass}  {ms:0} ms");
+                    text.AppendLine($"== {map} pass {pass}  {ms:0} ms" + (pass == 3 ? $", ahead {ahead:0} ms" : ""));
                     if (pass == 1 || !root) continue;
                     foreach (var (step, took) in BuildClock.Steps.OrderByDescending(s => s.ms))
                         if (took >= 5) text.AppendLine($"   {took,7:0} ms  {step}");
@@ -71,6 +72,17 @@ namespace CarParty.CombatGen.EditorTools
                 File.WriteAllText(file, text.ToString());
             }
             Debug.Log("[MapLoadBench] " + file);
+        }
+
+        static double WorkAhead()
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var go in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+            {
+                foreach (var g in go.GetComponentsInChildren<TrackGenerator>(true)) if (g.BuildOnLoad) TrackGenerator.WorkAhead(g.Definition).Wait();
+                foreach (var g in go.GetComponentsInChildren<CombatTrackGenerator>(true)) if (g.BuildOnLoad) CombatTrackGenerator.WorkAhead(g.Definition).Wait();
+            }
+            return watch.Elapsed.TotalMilliseconds;
         }
 
         /// <summary>One number per kind of thing built, the same whenever the map is.</summary>

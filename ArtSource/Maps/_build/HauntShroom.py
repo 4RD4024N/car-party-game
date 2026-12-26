@@ -350,6 +350,9 @@ def ramp(mb):
         if d0 < ARCH_FROM:
             if h1 > 0.05:
                 mb.face([q0 + (0.0,), q1 + (0.0,), q1 + (h1,), q0 + (h0,)], BARK[0], hint=out)
+                # seen from under the ramp too: through the arch one looks right in here
+                mb.face([q0 + (0.0,), q1 + (0.0,), q1 + (h1,), q0 + (h0,)], BARK[2], hint=(-out[0], -out[1], 0))
+                mb.face([q0 + (h0 - 0.05,), q1 + (h1 - 0.05,), polar(R_IN, d1) + (h1 - 0.05,), polar(R_IN, d0) + (h0 - 0.05,)], BARK[2], hint=(0, 0, -1))
         else:
             mb.face([q0 + (h0 - 0.5,), q1 + (h1 - 0.5,), q1 + (h1,), q0 + (h0,)], BARK[0], hint=out)
             mb.face([q0 + (h0 - 0.5,), q1 + (h1 - 0.5,), polar(R_IN, d1) + (h1 - 0.5,), polar(R_IN, d0) + (h0 - 0.5,)], BARK[2], hint=(0, 0, -1))
@@ -357,8 +360,7 @@ def ramp(mb):
         inward = (-math.cos(mid), -math.sin(mid), 0)
         if h1 > 0.05:
             mb.face([a0 + (0.0,), a1 + (0.0,), a1 + (h1,), a0 + (h0,)], BARK[0], hint=inward)
-            if d0 >= ARCH_FROM:
-                mb.face([a0 + (0.0,), a1 + (0.0,), a1 + (h1,), a0 + (h0,)], BARK[0], hint=out)
+            mb.face([a0 + (0.0,), a1 + (0.0,), a1 + (h1,), a0 + (h0,)], BARK[0], hint=out)
     w, inset = 0.7, 0.15
     for d in range(20, int(ARCH_FROM) - 5, 28):
         h = rise(d) - 0.1

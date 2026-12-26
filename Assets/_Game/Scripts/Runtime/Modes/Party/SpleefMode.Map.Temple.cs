@@ -253,6 +253,7 @@ namespace CarParty.Modes
                     float flicker = 1f + 0.22f * eyeHeat * Mathf.Sin(Time.time * 31f);
                     ArenaKit.SetGlow(eyeLook, Color.Lerp(EyeIdle, EyeHot, eyeHeat), Mathf.Lerp(0.7f, 3.4f, eyeHeat) * flicker);
                 }
+                Wake(now);
                 // the floor's glyphs and the jade on the stonework wake with them
                 if (flareShown != eyeHeat) SetFlare(flareShown = eyeHeat);
             }
@@ -276,6 +277,8 @@ namespace CarParty.Modes
             public override void Dispose()
             {
                 eyeLook = null;
+                colossusHead = colossusArm = null;
+                colossusEyes = null;
                 Shader.SetGlobalVector(HazeAbyssId, Vector4.zero);
                 birds.Clear();
                 perches.Clear();
@@ -300,6 +303,7 @@ namespace CarParty.Modes
                 float rim = half + Gap;
                 Pyramid(s, rim, k);
                 Court(s, rim, k, rng);
+                Colossus(s, rim);
                 Jungle(s, rim);
                 Parrots(s, rim, k, rng);
                 TrapDust(s);
@@ -349,6 +353,71 @@ namespace CarParty.Modes
                 }
             }
 
+            // the seated giant in the jungle past one side of the court; its joints where SpleefTempleColossus.py has them
+            const int ColossusSide = 5;
+            const float ColossusScale = 1.15f, WakeEvery = 27f, WakeLasts = 11f, WakeFirst = 9f;
+            static readonly Vector3 Neck = new(0f, 26.2f, -2.6f), Shoulder = new(8.7f, 24.2f, -2.3f);
+            static readonly Color GiantEye = new(1f, 0.52f, 0.12f);
+            Transform colossusHead, colossusArm;
+            Material colossusEyes;
+            int wakeHeard = -1;
+
+            void Colossus(Transform s, float rim)
+            {
+                if (!ArenaKit.HasModel("SpleefTempleColossusBody")) return;
+                Vector3 outward = Quaternion.Euler(0f, ColossusSide * 60f, 0f) * Vector3.back;
+                var hub = new GameObject("Colossus").transform;
+                hub.SetParent(s, false);
+                hub.SetPositionAndRotation(Mode.center + outward * (rim + Terrace + 15f) + Vector3.down * 1.5f, Quaternion.LookRotation(-outward));
+                hub.localScale = Vector3.one * ColossusScale;
+                Transform Joint(string key, Vector3 at)
+                {
+                    var joint = new GameObject(key).transform;
+                    joint.SetParent(hub, false);
+                    joint.localPosition = at;
+                    var model = ArenaKit.Place(joint, key, joint.position, joint.rotation);
+                    if (model) Wear(model, RuinLook(false));
+                    return joint;
+                }
+                Joint("SpleefTempleColossusBody", Vector3.zero);
+                colossusHead = Joint("SpleefTempleColossusHead", Neck);
+                colossusArm = Joint("SpleefTempleColossusArm", Shoulder);
+                var eyes = ArenaKit.Place(colossusHead, "SpleefTempleColossusEyes", colossusHead.position, colossusHead.rotation);
+                colossusEyes = Mode.Material(ArenaKit.Glow(GiantEye, 0.12f));
+                if (eyes)
+                    foreach (var r in eyes.GetComponentsInChildren<Renderer>())
+                    {
+                        r.sharedMaterial = colossusEyes;
+                        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    }
+                wakeHeard = -1;
+                Wake(0);
+            }
+
+            // by the shared clock, so everybody sees it wake at once: the eyes first, then the head looks over the court and the hand comes off the knee
+            void Wake(double now)
+            {
+                if (!colossusHead) return;
+                double t = now + WakeEvery - WakeFirst;
+                int turn = (int)(t / WakeEvery);
+                float at = (float)(t - turn * (double)WakeEvery);
+                bool awake = turn > 0 && at < WakeLasts;
+                float Rise(float from, float to, float back, float end) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, at)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(back, end, at)));
+                float eyes = awake ? Rise(0f, 1.2f, WakeLasts - 1.6f, WakeLasts) : 0f;
+                float moved = awake ? Rise(0.8f, 3.6f, 7.2f, WakeLasts - 0.6f) : 0f;
+                float side = Mode.Hash(turn, 5) < 0.5f ? -1f : 1f;
+                // looks to one side, then slowly across
+                float look = side * Mathf.Lerp(1f, -0.7f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3.8f, 6.8f, at)));
+                // stone on stone: it shudders while it moves
+                float grind = moved > 0.02f && moved < 0.98f ? Mathf.Sin(at * 47f) * 0.12f : 0f;
+                colossusHead.localRotation = Quaternion.Euler(14f * moved, 26f * look * moved + grind, 0f);
+                colossusArm.localRotation = Quaternion.Euler(-34f * moved + grind, 0f, 5f * moved);
+                ArenaKit.SetGlow(colossusEyes, GiantEye, Mathf.Lerp(0.12f, 2.6f + 0.3f * Mathf.Sin(at * 9f), eyes));
+                if (!awake || wakeHeard == turn) return;
+                wakeHeard = turn;
+                if (at < 1f) SoundBank.PlayBig(SoundBank.Crunch, colossusHead.position, 0.7f, 50f, 320f);
+            }
+
             // columns and guardians along the pit's rim; the gate on the -Z side, the way out of the jungle behind it
             void Court(Transform s, float rim, float k, System.Random rng)
             {
@@ -369,6 +438,7 @@ namespace CarParty.Modes
                         // clear of the pyramid and of the gate
                         if (foot.z > c.z + rim - 8f && Mathf.Abs(foot.x - c.x) < 70.8f * k + 6f) continue;
                         if (side == 0 && Mathf.Abs(a) < gate.x * 0.5f + 5f) continue;
+                        if (side == ColossusSide && Mathf.Abs(a) < 15f) continue;
                         var spin = Quaternion.Euler(0f, roll * 360f, 0f);
                         if (i == 0) Guardian(s, foot, Quaternion.LookRotation(ArenaKit.Flat(c - foot) * Vector3.forward), 0.95f);
                         else if (roll < 0.5f)

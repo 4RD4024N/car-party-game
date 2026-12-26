@@ -135,8 +135,11 @@ Shader "CarParty/Spleef Foundry"
                     float bar = max(smoothstep(0.45 - aa * 0.4, 0.45, f.x), smoothstep(0.455 - aa * 0.4, 0.46, f.y));
                     bar = max(bar, smoothstep(0.476, 0.48, abs(frac(x / 13.0) - 0.5)));
                     float dirt = MapFbm(float2(x * 0.09, p.y * 0.025)), lit = lerp(0.6, 1.0, MapHash21(floor(pane))) * lerp(0.75, 1.1, dirt);
+                    // sheets four metres wide, each its own tone, screwed along their seams
+                    float2 sheet = float2(x / 4.0, p.y / 9.0 + 0.5);
+                    float seam = 1.0 - smoothstep(0.03, 0.05 + aa, (0.5 - abs(frac(sheet.x) - 0.5)) * 4.0);
                     n = normalize(n + tu * rib * 0.3 * near_ * (1.0 - window));
-                    albedo = _BaseColor.rgb * lerp(0.8, 1.15, dirt);
+                    albedo = _BaseColor.rgb * lerp(0.8, 1.15, dirt) * lerp(0.86, 1.12, MapHash21(floor(sheet))) * lerp(1.0, 0.7, seam * saturate(1.5 - aa));
                     // soot climbs from the floor, sheets overlap every nine metres
                     albedo *= lerp(1.0, 0.8, smoothstep(0.12 + aa, 0.0, abs(frac(p.y / 9.0) - 0.5) * 9.0));
                     albedo = lerp(albedo, _BaseColor.rgb * 0.5, window * bar);

@@ -216,15 +216,14 @@ namespace CarParty.TrackGen
         Material Road => Venue?.bands?.asphalt ? Venue.bands.asphalt : roadMaterial;
 
         /// <summary>The biome's venue if it has one switched on, else the circuit kit's.</summary>
-        public TrackVenue Venue
+        public TrackVenue Venue => VenueOf(definition);
+
+        static TrackVenue VenueOf(TrackDefinition definition)
         {
-            get
-            {
-                if (!definition) return null;
-                var own = definition.biome ? definition.biome.Venue : null;
-                if (own != null) return own;
-                return definition.circuit ? definition.circuit.Venue : null;
-            }
+            if (!definition) return null;
+            var own = definition.biome ? definition.biome.Venue : null;
+            if (own != null) return own;
+            return definition.circuit ? definition.circuit.Venue : null;
         }
 
         public void SetBandMaterial(BandType band, Material material)
@@ -297,7 +296,23 @@ namespace CarParty.TrackGen
         public TrackBuildResult LastResult { get; private set; }
 
         /// <summary>No meshes. Without <paramref name="driving"/> it is cheap enough to run on every handle drag.</summary>
-        public TrackBuildResult Analyse(bool driving = true)
+        public TrackBuildResult Analyse(bool driving = true) => LastResult = Analyse(definition, validation, driving);
+
+        /// <summary>The land round a track, worked out off the main thread while its scene is read; the scene's own shaper has its say in <see cref="BuildTerrain"/>.</summary>
+        public static System.Threading.Tasks.Task WorkAhead(TrackDefinition definition) => MapAhead.Start(definition, () =>
+        {
+            var result = Analyse(definition, new TrackValidationLimits(), true);
+            if (result.sections == null || definition.terrain == null || !definition.terrain.enabled) return null;
+            var settings = LandSettings(definition, result.pit);
+            settings.shaper = null;
+            return new TrackTerrainBuilder(new TrackLine(result.samples, definition.closed, result.length), result.sections, settings);
+        });
+
+        // the pit's ground is levelled with the straight
+        static TrackTerrainSettings LandSettings(TrackDefinition definition, PitPlan pit) =>
+            definition.terrain.WithFlatZones(pit != null ? pit.zones : System.Array.Empty<TerrainFlatZone>());
+
+        static TrackBuildResult Analyse(TrackDefinition definition, TrackValidationLimits validation, bool driving)
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
             var result = new TrackBuildResult();
@@ -305,7 +320,6 @@ namespace CarParty.TrackGen
             {
                 result.issues.Add(new TrackIssue(TrackIssueSeverity.Error, 0, 0,
                     definition ? $"Needs at least {definition.MinimumPoints} control points." : "No track definition."));
-                LastResult = result;
                 return result;
             }
 
@@ -326,7 +340,7 @@ namespace CarParty.TrackGen
                 definition.race ??= new RaceLayoutSettings();
                 // the pit lane opens the wall at its entry and exit
                 definition.pit ??= new TrackPitSettings();
-                var venuePit = Venue?.pit;
+                var venuePit = VenueOf(definition)?.pit;
                 bool buildings = venuePit != null && venuePit.garage;
                 result.pit = VenuePlanner.PlanPit(line, result.sections, definition.pit, buildings ? PitRowLength(venuePit) : 30f, result.issues);
                 VenuePlanner.ClearKerbs(result.pit, result.sections);
@@ -336,7 +350,6 @@ namespace CarParty.TrackGen
                 result.race = RaceLayoutPlanner.Plan(line, result.analysis, result.sections, definition.race, result.issues);
             }
             result.milliseconds = watch.Elapsed.TotalMilliseconds;
-            LastResult = result;
             return result;
         }
 
@@ -596,11 +609,14 @@ namespace CarParty.TrackGen
             var line = new TrackLine(result.samples, definition.closed, result.length);
             var venue = Venue;
             // a component beside the generator may carve the land (mesas round a desert track)
-            definition.terrain.shaper = GetComponent<ITerrainShaper>();
-            // the pit's ground is levelled with the straight
-            var terrainSettings = result.pit != null ? definition.terrain.WithFlatZones(result.pit.zones) : definition.terrain;
+            var shaper = definition.terrain.shaper = GetComponent<ITerrainShaper>();
             TrackTerrainBuilder land;
-            using (BuildClock.Step("Land")) land = new TrackTerrainBuilder(line, result.sections, terrainSettings);
+            using (BuildClock.Step("Land"))
+            {
+                land = MapAhead.Take<TrackTerrainBuilder>(definition);
+                if (land == null) land = new TrackTerrainBuilder(line, result.sections, LandSettings(definition, result.pit));
+                else if (shaper != null) land.Shape(shaper);
+            }
 
             // trackside things need particular spots, so they go first
             definition.trackside ??= new TracksideSettings();

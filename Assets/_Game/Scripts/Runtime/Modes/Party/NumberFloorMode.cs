@@ -97,6 +97,7 @@ namespace CarParty.Modes
             if (fadeMaterials != null) foreach (var m in fadeMaterials) if (m) Destroy(m);
             DisposeScenery();
             cellObjects = null;
+            fallers.Clear();
         }
 
         void BuildFloor()
@@ -112,17 +113,16 @@ namespace CarParty.Modes
             for (int i = 0; i < CellCount; i++)
             {
                 Vector3 c = CellCenter(i);
-                Quaternion tilt = CellTilt(i);
-                var cell = Floor.Lay(root, $"Cell_{i}", c - tilt * Vector3.up * 0.5f, 1f, CellColor, CellTurn(i), CellArt(i));
+                var cell = Floor.Lay(root, $"Cell_{i}", c + Vector3.down * 0.5f, 1f, CellColor, CellTurn, CellArt(i));
                 cellObjects[i] = cell;
                 cellRenderers[i] = ArenaKit.Look(cell);
                 cellMaterials[i] = cellRenderers[i].sharedMaterial;
-                cellLabels[i] = ArenaKit.Label(root, $"Number_{i}", c + tilt * Vector3.up * 0.06f, DigitTurn(i) * Quaternion.Euler(90f, 0f, 0f), "", 0.19f, Color.white);
+                cellLabels[i] = ArenaKit.Label(root, $"Number_{i}", c + Vector3.up * 0.06f, CellTurn * Quaternion.Euler(90f, 0f, 0f), "", 0.19f, Color.white);
                 cellLabels[i].fontSize = 128;
                 flickerOffset[i] = (float)random.NextDouble() * 10f;
             }
             // tyre sound, marks and feel of what the floor is made of
-            string ground = Arena switch { StudioArena => "Wood", LakeArena => "Wood", HiveArena => "Honey", IceArena => "LakeIce", _ => "Asphalt" };
+            string ground = Arena switch { LakeArena => "Wood", IceArena => "LakeIce", _ => "Asphalt" };
             if (Surfaces.DriveSurfaces.Registry.Find(ground) is { } kind) Surfaces.DriveSurfaceTag.Set(root.gameObject, kind);
             else Debug.LogError($"[CarParty] Number floor: no drive surface named {ground}.");
             BuildScenery();
@@ -135,6 +135,7 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State != GameState.Lobby && net.CellCount == CellCount;
+            LetFallersThrough();
             int netPhase = mine ? net.Phase : Idle;
             float remaining = mine ? net.PhaseRemaining : 0f;
             for (int i = 0; i < CellCount; i++)
@@ -145,6 +146,7 @@ namespace CarParty.Modes
                 if (cellObjects[i].activeSelf != present)
                 {
                     cellObjects[i].SetActive(present);
+                    fallersDue |= present;
                     cellLabels[i].gameObject.SetActive(present);
                 }
                 if (!present) continue;
@@ -180,6 +182,46 @@ namespace CarParty.Modes
                 {
                     cellRenderers[i].sharedMaterial = cellMaterials[i];
                 }
+            }
+        }
+
+        // a car already dropping through a hole when the cells come back would be shut in among them: the floor lets it fall on
+        const float FallerBelow = 0.35f;
+        readonly HashSet<NetworkPlayer> fallers = new();
+        readonly List<NetworkPlayer> landed = new();
+        bool fallersDue;
+
+        void LetFallersThrough()
+        {
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p || !p.Car) continue;
+                Vector3 at = p.transform.position;
+                bool under = p.IsInWorld && OverFloor(at) && at.y < CellCenter(CellAt(at)).y - FallerBelow;
+                if (under && (fallers.Add(p) || fallersDue)) PassFloor(p, true);
+            }
+            fallersDue = false;
+            if (fallers.Count == 0) return;
+            landed.Clear();
+            foreach (var p in fallers)
+                if (!p || !p.Car || !p.IsInWorld || p.transform.position.y > center.y) landed.Add(p);
+            foreach (var p in landed)
+            {
+                fallers.Remove(p);
+                if (p && p.Car) PassFloor(p, false);
+            }
+        }
+
+        // ignored pairs are forgotten when a collider is switched off, so they are set again whenever cells return
+        void PassFloor(NetworkPlayer player, bool pass)
+        {
+            var hull = player.Car.GetComponentsInChildren<Collider>();
+            foreach (var cell in cellObjects)
+            {
+                if (!cell || !cell.activeInHierarchy) continue;
+                foreach (var floorPart in cell.GetComponentsInChildren<Collider>())
+                    foreach (var part in hull)
+                        if (part.enabled && floorPart.enabled) Physics.IgnoreCollision(part, floorPart, pass);
             }
         }
 

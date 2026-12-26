@@ -8,7 +8,8 @@ namespace CarParty.TrackGen
     {
         public readonly TrackDistanceField field;
         public readonly float[,] heights;  // [z, x] local y
-        public readonly float minHeight, maxHeight;
+        public float minHeight { get; private set; }
+        public float maxHeight { get; private set; }
         readonly TrackTerrainSettings settings;
         readonly float meanTrackY;
         readonly float noiseOffsetX, noiseOffsetZ;
@@ -58,7 +59,13 @@ namespace CarParty.TrackGen
                 });
             using (BuildClock.Step("Smoothing and rain")) SmoothBanks();
             using (BuildClock.Step("Flat zones")) ApplyFlatZones();
-            using (BuildClock.Step("Land shaper")) settings.shaper?.Shape(field, heights, Hills);
+            Shape(settings.shaper);
+        }
+
+        /// <summary>A last hand on the heights (<see cref="ITerrainShaper"/>; null: none), and how low and high the land then goes.</summary>
+        public void Shape(ITerrainShaper shaper)
+        {
+            using (BuildClock.Step("Land shaper")) shaper?.Shape(field, heights, Hills);
 
             minHeight = float.MaxValue;
             maxHeight = float.MinValue;

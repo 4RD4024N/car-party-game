@@ -30,7 +30,11 @@ namespace CarParty.Modes
         /// <summary>A block's own outline, going round, from its middle</summary>
         public readonly Vector2[] BlockOutline;
 
-        public PieceFloor(CellFloor blocks, int split)
+        readonly bool[] missing;
+        readonly int[] lack;
+
+        /// <param name="stands">The floor's own outline (points from its middle): pieces whose middle is not in it are never there. Null: all are</param>
+        public PieceFloor(CellFloor blocks, int split, System.Func<Vector3, bool> stands = null)
         {
             Blocks = blocks;
             Split = split;
@@ -80,7 +84,23 @@ namespace CarParty.Modes
                 if (!first.TryGetValue(place, out int block)) first[place] = block = BlockOf(i);
                 owners[i] = block;
             }
+            lack = new int[blocks.Count];
+            missing = new bool[Count];
+            if (stands == null) return;
+            for (int i = 0; i < missing.Length; i++)
+            {
+                // by its whole centimetres: the parts of a cut one agree, and so do the machines
+                var cm = Centimetres(i);
+                if (stands(new Vector3(cm.x * 0.01f, 0f, cm.y * 0.01f))) continue;
+                missing[i] = true;
+                lack[BlockOf(i)]++;
+            }
         }
+
+        /// <summary>Not part of this floor: past its outline</summary>
+        public bool Missing(int piece) => missing[piece];
+        /// <summary>How many of a block's pieces the outline leaves out</summary>
+        public int Lack(int block) => lack[block];
 
         readonly int[] owners;
         readonly Vector3 origin;

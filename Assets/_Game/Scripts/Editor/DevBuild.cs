@@ -14,6 +14,7 @@ namespace CarParty.EditorTools
         [MenuItem("Car Party/Build Windows", priority = 60)]
         public static void BuildWindows()
         {
+            MapOccluderBaker.BakeIfOutOfDate();
             var args = System.Environment.GetCommandLineArgs();
             int index = System.Array.IndexOf(args, "-buildPath");
             string folder = index >= 0 && index + 1 < args.Length ? args[index + 1] : DefaultFolder;
@@ -38,6 +39,7 @@ namespace CarParty.EditorTools
         [MenuItem("Car Party/Build For Play", priority = 61)]
         public static void BuildForPlay()
         {
+            MapOccluderBaker.BakeIfOutOfDate();
             // a clean folder: files of an older build must not ride along
             if (Directory.Exists(PlayFolder)) Directory.Delete(PlayFolder, true);
             Directory.CreateDirectory(PlayFolder);

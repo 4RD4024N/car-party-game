@@ -830,6 +830,7 @@ namespace CarParty.Modes
             noise.enabled = false;
             var emission = spray.emission;
             emission.rateOverTime = 0f;
+            CarParty.Fx.CarFx.WearWater(spray);
             spray.Play();
         }
 
@@ -963,7 +964,7 @@ namespace CarParty.Modes
         {
             SoundBank.PlayAt(SoundBank.Splat, position, Mathf.Lerp(0.3f, 0.75f, speed / 26f) * Mathf.Min(size, 1.2f));
             w.nextSound = t + 0.4f;
-            if (spray)
+            if (!CarParty.Fx.FxBursts.Water(position, 2.6f * size) && spray)
             {
                 int count = Mathf.RoundToInt(10f * size);
                 for (int i = 0; i < count; i++)

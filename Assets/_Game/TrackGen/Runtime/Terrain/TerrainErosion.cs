@@ -114,7 +114,9 @@ namespace CarParty.TrackGen
             };
             try
             {
-                rain.Run();
+                // a job can only be sent off from the main thread; run plainly it lays the same land, a little slower
+                if (BuildClock.Quiet) rain.Execute();
+                else rain.Run();
                 rain.h.CopyTo(h);
             }
             finally

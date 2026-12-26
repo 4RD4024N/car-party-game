@@ -87,6 +87,14 @@ namespace CarParty.Cars
             g.Add(part.slot, points, normals, part.triangles);
         }
 
+        /// <summary>Reads a style's model in (main thread), so that <see cref="Fit"/> can then run on any.</summary>
+        public static void Prepare(int style)
+        {
+            if (!Has(style)) return;
+            Load(Barrel);
+            Load(Ids[style - FirstModel]);
+        }
+
         static List<Part> Load(string id)
         {
             if (Models.TryGetValue(id, out var parts)) return parts;

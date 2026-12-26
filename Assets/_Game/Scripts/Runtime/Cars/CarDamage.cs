@@ -31,13 +31,76 @@ namespace CarParty.Cars
             public Transform space;
             public float[] bodyWeight;
             public Mesh mesh;
-            public Vector3[] stock, moved, offsets;
+            public Stock source;
+            public Vector3[] stock; // shared with every car of the model: never written to
+            // this car's own, null until the first hit on this part (Touch)
+            public Vector3[] moved, offsets;
             public List<Vector2> mask; // per vertex: x scratches, y soot (UV3)
-            public volatile Vector2[] grain; // Grain of the stock vertices, null until worked out
             public float scale;
             public Bounds reach; // box of the stock vertices: a hit clear of it skips the part
             public bool bent, marked; // moved / mask changed, not on the mesh yet (ShowDamage)
             public bool gone; // a split panel lying in the road: hidden on the car, takes no dents till mended
+
+            public Vector2[] Grain => source.grain; // null until worked out
+
+            /// <summary>Makes room for this part's dents and marks; most parts of most cars are never hit.</summary>
+            public void Touch()
+            {
+                if (moved != null) return;
+                moved = (Vector3[])stock.Clone();
+                offsets = new Vector3[stock.Length];
+                mask = CleanMask(stock.Length);
+            }
+        }
+
+        // what binding a car reads off a model's mesh, kept for the next car (and the next round) with the same one
+        class Stock
+        {
+            public Vector3[] points;
+            public Bounds reach;
+            public bool marked; // comes with a UV3 of its own
+            public volatile Vector2[] grain;
+            public bool grainAsked;
+            Matrix4x4 boxedBy;
+            Bounds box;
+            bool boxed;
+
+            /// <summary>The points' box after a transform: the same one for every car of the model.</summary>
+            public Bounds BoxIn(in Matrix4x4 to)
+            {
+                if (boxed && Near(boxedBy, to)) return box;
+                boxed = true;
+                boxedBy = to;
+                return box = BoxOf(points, to);
+            }
+
+            // well under a millimetre on a car
+            static bool Near(in Matrix4x4 a, in Matrix4x4 b)
+            {
+                float limit = 1e-4f * Mathf.Max(1e-3f, a.GetColumn(0).magnitude);
+                for (int i = 0; i < 12; i++)
+                    if (Mathf.Abs(a[i % 3 + i / 3 * 4] - b[i % 3 + i / 3 * 4]) > (i < 9 ? limit : 2e-4f)) return false;
+                return true;
+            }
+        }
+
+        static readonly Dictionary<Mesh, Stock> Stocks = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStocks() => Stocks.Clear();
+
+        static Stock StockOf(Mesh mesh)
+        {
+            if (Stocks.TryGetValue(mesh, out var known) && known.points.Length == mesh.vertexCount) return known;
+            var stock = new Stock { points = mesh.vertices, marked = mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord3) };
+            stock.reach = BoxOf(stock.points, Matrix4x4.identity);
+            return Stocks[mesh] = stock;
+        }
+
+        static List<Vector2> CleanMask(int count)
+        {
+            if (noMarks.Length < count) noMarks = new Vector2[count];
+            return new List<Vector2>(new ArraySegment<Vector2>(noMarks, 0, count));
         }
 
         /// <summary>The size of a hit on the body (see <see cref="ShapeOf"/>).</summary>
@@ -146,11 +209,11 @@ namespace CarParty.Cars
                     else bounds.Encapsulate(renderer.bounds);
                     any = true;
                 }
+                var stock = StockOf(filter.sharedMesh);
                 var mesh = Instantiate(filter.sharedMesh);
                 mesh.name = filter.sharedMesh.name + " (dented)";
                 mesh.MarkDynamic();
                 filter.sharedMesh = mesh;
-                var stock = mesh.vertices;
                 parts.Add(NewPart(filter.transform, mesh, stock, null));
             }
             // skinned imported mesh holds body and wheels: damp by wheel-bone weight so wheels keep shape
@@ -160,11 +223,12 @@ namespace CarParty.Cars
                 if (!source || !source.isReadable) continue;
                 if (!any) bounds = skin.bounds; else bounds.Encapsulate(skin.bounds);
                 any = true;
+                var kept = StockOf(source);
                 var mesh = Instantiate(source);
                 mesh.name = source.name + " (dented)";
                 mesh.MarkDynamic();
                 skin.sharedMesh = mesh;
-                var stock = mesh.vertices;
+                var stock = kept.points;
                 var weights = mesh.boneWeights;
                 var wheelBone = new bool[skin.bones.Length];
                 for (int i = 0; i < wheelBone.Length; i++)
@@ -178,7 +242,7 @@ namespace CarParty.Cars
                     bodyWeight[i] = 1f - Mathf.Clamp01(w.weight0 * WheelWeight(w.boneIndex0) + w.weight1 * WheelWeight(w.boneIndex1)
                         + w.weight2 * WheelWeight(w.boneIndex2) + w.weight3 * WheelWeight(w.boneIndex3));
                 }
-                parts.Add(NewPart(skin.transform, mesh, stock, bodyWeight));
+                parts.Add(NewPart(skin.transform, mesh, kept, bodyWeight));
             }
             localCentre = transform.InverseTransformPoint(any ? bounds.center : body.position);
             localExtents = any ? bounds.extents : Vector3.one;
@@ -188,10 +252,12 @@ namespace CarParty.Cars
             FindGlass();
             FindPanels(wheels);
             if (!Application.isPlaying) return;
-            var fresh = parts.ToArray();
+            var fresh = parts.FindAll(p => !p.source.grainAsked);
+            if (fresh.Count == 0) return;
+            foreach (var part in fresh) part.source.grainAsked = true;
             System.Threading.Tasks.Task.Run(() =>
             {
-                foreach (var part in fresh) part.grain = Grain(part.stock, part.scale);
+                foreach (var part in fresh) part.source.grain = Grain(part.stock, part.scale);
             });
         }
 
@@ -419,16 +485,14 @@ namespace CarParty.Cars
         // always zeros: what a new mask is filled from
         static Vector2[] noMarks = Array.Empty<Vector2>();
 
-        static Part NewPart(Transform space, Mesh mesh, Vector3[] stock, float[] bodyWeight)
+        static Part NewPart(Transform space, Mesh mesh, Stock stock, float[] bodyWeight)
         {
-            if (noMarks.Length < stock.Length) noMarks = new Vector2[stock.Length];
-            var mask = new List<Vector2>(new ArraySegment<Vector2>(noMarks, 0, stock.Length));
-            mesh.SetUVs(3, mask); // clean mask: whatever UV3 held is not damage
-            var reach = BoxOf(stock, Matrix4x4.identity);
+            // clean mask: whatever UV3 held is not damage (a mesh without one reads as clean)
+            if (stock.marked) mesh.SetUVs(3, CleanMask(stock.points.Length));
             return new Part
             {
-                space = space, mesh = mesh, stock = stock, moved = (Vector3[])stock.Clone(), offsets = new Vector3[stock.Length],
-                mask = mask, bodyWeight = bodyWeight, scale = Mathf.Max(1e-5f, space.lossyScale.x), reach = reach,
+                space = space, mesh = mesh, source = stock, stock = stock.points, bodyWeight = bodyWeight,
+                scale = Mathf.Max(1e-5f, space.lossyScale.x), reach = stock.reach,
             };
         }
 
@@ -567,10 +631,11 @@ namespace CarParty.Cars
                 float far = Mathf.Max(dentIt ? shape.radius * Mathf.Max(1f, shape.stretch) : 0f,
                     shape.scratch > 0f ? shape.scratchRadius * Mathf.Max(1f, shape.scratchStretch) : 0f) / part.scale;
                 if (part.reach.SqrDistance(local) >= far * far) continue;
+                part.Touch();
                 Vector3 push = space.InverseTransformDirection(inward) * ((dentIt ? shape.depth : 0f) / part.scale);
                 Vector3 localAlong = space.InverseTransformDirection(along).normalized;
                 bool changed = Deform(part.stock, part.offsets, part.moved, part.bodyWeight, local, push, localAlong,
-                    shape.radius / part.scale, shape.stretch, maxDent / part.scale, crumple, part.scale, dentIt, part.grain);
+                    shape.radius / part.scale, shape.stretch, maxDent / part.scale, crumple, part.scale, dentIt, part.Grain);
                 bool scratched = Scratch(part.stock, part.mask, part.bodyWeight, local, localAlong, shape.scratchRadius / part.scale,
                     shape.scratchStretch, shape.scratch, 0f);
                 if (changed)
@@ -732,6 +797,7 @@ namespace CarParty.Cars
                 Vector3 local = part.space.InverseTransformPoint(worldPoint);
                 float far = radius / part.scale;
                 if (part.reach.SqrDistance(local) >= far * far) continue;
+                part.Touch();
                 if (Scratch(part.stock, part.mask, part.bodyWeight, local, Vector3.forward, radius / part.scale, 1f, 0f, amount))
                     part.mesh.SetUVs(3, part.mask);
             }
@@ -757,7 +823,7 @@ namespace CarParty.Cars
             PutOutBlast();
             foreach (var part in parts)
             {
-                if (!part.mesh) continue;
+                if (!part.mesh || part.moved == null) continue;
                 part.bent = part.marked = false;
                 Array.Clear(part.offsets, 0, part.offsets.Length);
                 Array.Copy(part.stock, part.moved, part.stock.Length);

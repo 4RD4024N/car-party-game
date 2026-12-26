@@ -49,7 +49,7 @@ namespace CarParty.Cities.Game
                 return;
             }
             Debug.Log($"[City] {map.Definition.displayName}, seed {map.Definition.seed}: plan {plan.Hash():X8}.");
-            Points = new CityCopsPlan(plan, map.Definition.seed);
+            Points = map.Cops ?? new CityCopsPlan(plan, map.Definition.seed);
             foreach (var problem in Points.problems) Debug.LogWarning("[City] Hırsız Polis: " + problem, this);
 
             root = new GameObject(RootName).transform;

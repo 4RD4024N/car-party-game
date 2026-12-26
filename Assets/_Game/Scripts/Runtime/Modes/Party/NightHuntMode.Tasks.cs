@@ -192,12 +192,14 @@ namespace CarParty.Modes
         {
             public int spot;
             public GameObject root;
-            public Transform fill;
-            public Material pad, fillMaterial, column;
+            public Material pad, column;
+            public Light lamp;
         }
 
         readonly List<TaskMarker> taskMarkers = new();
         static readonly int LightColumnColorId = Shader.PropertyToID("_Color");
+        static readonly int PadProgressId = Shader.PropertyToID("_Progress"), PadStrengthId = Shader.PropertyToID("_Strength");
+        static readonly Vector3 TaskRigSize = new(4.6f, 3.5f, 1.33f);
 
         void UpdateTaskMarkers(bool round)
         {
@@ -215,10 +217,14 @@ namespace CarParty.Modes
                 var m = taskMarkers[t];
                 float progress = SyncedProgress(t);
                 bool done = progress >= 1f;
-                float s = Mathf.Lerp(0.08f, 1f, progress);
-                m.fill.localScale = new Vector3(s, 1f, s);
-                ArenaKit.SetGlow(m.fillMaterial, done ? TaskDoneColor : TaskGreen, done ? 0.6f : 2.2f);
-                ArenaKit.SetGlow(m.pad, done ? TaskDoneColor : TaskGreen, done ? 0.25f : 0.9f * pulse);
+                if (m.pad)
+                {
+                    m.pad.SetColor(LightColumnColorId, done ? TaskDoneColor : TaskGreen);
+                    m.pad.SetFloat(PadProgressId, progress);
+                    m.pad.SetFloat(PadStrengthId, done ? 0.35f : 1.2f + 0.3f * pulse);
+                }
+                // the work lamp stutters while the job waits, steadies as it goes, is switched off when done
+                if (m.lamp) m.lamp.intensity = done ? 0f : TaskLamp * Mathf.Lerp(Mathf.PerlinNoise(Time.time * 5f, t * 7f) < 0.3f ? 0.35f : 1f, 1f, progress);
                 if (m.column) m.column.SetColor(LightColumnColorId, done ? Color.clear : new Color(TaskGreen.r, TaskGreen.g, TaskGreen.b, 0.22f * pulse));
             }
         }
@@ -229,18 +235,21 @@ namespace CarParty.Modes
             var m = new TaskMarker { spot = spot, root = new GameObject("NightTask") };
             if (root) m.root.transform.SetParent(root, false);
             m.root.transform.position = at;
-            // the circle to sit in, a disc filling it as the work goes, a column of light to find it by in the fog
-            var pad = ArenaKit.Cylinder(m.root.transform, "TaskPad", at + Vector3.up * 0.04f, TaskRadius * 2f, 0.04f, TaskGreen);
-            m.pad = ArenaKit.Glow(TaskGreen, 0.9f);
+            // the ring to sit in with its dial, a work site at its edge, a column of light to find it by in the fog
+            var padShader = Shader.Find("CarParty/Night Task Pad");
+            var pad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            pad.name = "TaskPad";
+            Destroy(pad.GetComponent<Collider>());
+            pad.transform.SetParent(m.root.transform, false);
+            pad.transform.SetPositionAndRotation(at + Vector3.up * 0.05f, Quaternion.Euler(90f, 0f, 0f));
+            pad.transform.localScale = Vector3.one * (TaskRadius * 2f / 0.95f);
+            m.pad = padShader && padShader.isSupported ? new Material(padShader) { name = "NightTaskPad" } : ArenaKit.Glow(new Color(TaskGreen.r, TaskGreen.g, TaskGreen.b, 0.4f), 0.9f);
             pad.GetComponent<Renderer>().sharedMaterial = m.pad;
-            var fill = ArenaKit.Cylinder(m.root.transform, "TaskFill", at + Vector3.up * 0.07f, TaskRadius * 1.6f, 0.04f, TaskGreen);
-            m.fillMaterial = ArenaKit.Glow(TaskGreen, 2.2f);
-            fill.GetComponent<Renderer>().sharedMaterial = m.fillMaterial;
-            m.fill = fill.transform;
+            AddTaskRig(m, at);
             var shader = Shader.Find("CarParty/Fx Light Column");
             if (shader && shader.isSupported)
             {
-                var column = ArenaKit.Cylinder(m.root.transform, "TaskColumn", at + Vector3.up * 14f, 2.4f, 28f, TaskGreen);
+                var column = ArenaKit.Cylinder(m.root.transform, "TaskColumn", at + Vector3.up * 14f, 1.3f, 28f, TaskGreen);
                 m.column = new Material(shader) { name = "NightTaskColumn" };
                 column.GetComponent<Renderer>().sharedMaterial = m.column;
                 column.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -249,13 +258,46 @@ namespace CarParty.Modes
             return m;
         }
 
+        const float TaskLamp = 5f;
+
+        // a generator, a lamp on a mast and tools on the first free side of the ring, looking in; none free: only the ring
+        void AddTaskRig(TaskMarker m, Vector3 at)
+        {
+            if (!ArenaKit.HasModel("HauntTaskRig")) return;
+            float first = Mathf.Atan2(at.x - center.x, at.z - center.z) * Mathf.Rad2Deg;
+            for (int i = 0; i < 12; i++)
+            {
+                var outward = Quaternion.Euler(0f, first + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 30f, 0f);
+                Vector3 foot = at + outward * Vector3.forward * (TaskRadius + 1.1f);
+                bool free = true;
+                foreach (var other in Physics.OverlapBox(foot + Vector3.up * 1.9f, TaskRigSize * 0.5f, outward, ~0, QueryTriggerInteraction.Ignore))
+                    if (!other.attachedRigidbody) free = false;
+                if (!free) continue;
+                var inward = outward * Quaternion.Euler(0f, 180f, 0f);
+                var rig = ArenaKit.Box(m.root.transform, "TaskRig", foot + Vector3.up * (TaskRigSize.y * 0.5f - 0.01f), TaskRigSize, IronTeal, inward, false, "HauntTaskRig");
+                var stop = new GameObject("TaskRigSolid");
+                stop.transform.SetParent(m.root.transform, false);
+                stop.transform.SetPositionAndRotation(foot + Vector3.up * 0.7f, inward);
+                stop.AddComponent<BoxCollider>().size = new Vector3(TaskRigSize.x, 1.4f, TaskRigSize.z);
+                var lamp = new GameObject("TaskLamp").AddComponent<Light>();
+                lamp.transform.SetParent(rig.transform.parent, false);
+                lamp.transform.position = foot + inward * new Vector3(1.1f, 3.3f, 0.7f);
+                lamp.type = LightType.Point;
+                lamp.color = new Color(1f, 0.9f, 0.7f);
+                lamp.range = 11f;
+                lamp.intensity = TaskLamp;
+                lamp.shadows = LightShadows.None;
+                m.lamp = lamp;
+                return;
+            }
+        }
+
         void ClearTaskMarkers()
         {
             foreach (var m in taskMarkers)
             {
                 if (m.root) Destroy(m.root);
                 if (m.pad) Destroy(m.pad);
-                if (m.fillMaterial) Destroy(m.fillMaterial);
                 if (m.column) Destroy(m.column);
             }
             taskMarkers.Clear();

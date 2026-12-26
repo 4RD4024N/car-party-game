@@ -99,19 +99,29 @@ namespace CarParty.Cities
         // ---------- starts ----------
 
         /// <summary>How far a place is from anything that stands (m).</summary>
-        float Room(Vector2 p)
+        /// <remarks>Nothing beyond <paramref name="enough"/> matters to the one who asks: it may answer any number past it.</remarks>
+        float Room(Vector2 p, float enough = float.MaxValue)
         {
-            float room = float.MaxValue;
+            float room = enough;
             foreach (var b in plan.buildings)
             {
                 Vector2 d = p - b.at;
+                // half of width and depth together reach past every corner
+                float reach = room + (b.size.x + b.size.z) * 0.5f;
+                if (Mathf.Abs(d.x) > reach || Mathf.Abs(d.y) > reach) continue;
                 float x = Mathf.Abs(Vector2.Dot(d, Left(b.front))) - b.size.x * 0.5f, z = Mathf.Abs(Vector2.Dot(d, b.front)) - b.size.z * 0.5f;
                 room = Mathf.Min(room, x > 0f && z > 0f ? Mathf.Sqrt(x * x + z * z) : Mathf.Max(x, z));
             }
             foreach (var prop in plan.props)
                 if (!prop.afloat && prop.kind != PropKind.Lanterns) room = Mathf.Min(room, Vector2.Distance(p, prop.at) - (prop.kind is PropKind.Playground or PropKind.Gazebo or PropKind.Fountain ? 7f : prop.kind is PropKind.Container ? 3.6f : 1.6f));
             foreach (var car in plan.parked) room = Mathf.Min(room, Vector2.Distance(p, car.at) - 2.4f);
-            foreach (var wall in plan.walls) room = Mathf.Min(room, Distance(p, wall.from, wall.to) - 0.3f);
+            foreach (var wall in plan.walls)
+            {
+                float far = room + 0.4f;
+                if (p.x < Mathf.Min(wall.from.x, wall.to.x) - far || p.x > Mathf.Max(wall.from.x, wall.to.x) + far || p.y < Mathf.Min(wall.from.y, wall.to.y) - far
+                    || p.y > Mathf.Max(wall.from.y, wall.to.y) + far) continue;
+                room = Mathf.Min(room, Distance(p, wall.from, wall.to) - 0.3f);
+            }
             foreach (var barrier in plan.barriers)
             {
                 Vector2 across = Left(barrier.along) * (barrier.width * 0.5f);
@@ -139,7 +149,7 @@ namespace CarParty.Cities
                 for (float z = -reach; z <= reach; z += 6.4f)
                 {
                     Vector2 p = middle + side * x + front * z;
-                    if (Inside(block.plot, p + front * 2.2f) && Inside(block.plot, p - front * 2.2f) && Room(p + front * 1.4f) > 1.4f && Room(p - front * 1.4f) > 1.4f) free.Add(p);
+                    if (Inside(block.plot, p + front * 2.2f) && Inside(block.plot, p - front * 2.2f) && Room(p + front * 1.4f, 1.5f) > 1.4f && Room(p - front * 1.4f, 1.5f) > 1.4f) free.Add(p);
                 }
             foreach (var p in free.OrderBy(p => Vector2.Distance(p, near)).Take(Starts)) starts.Add((p, front));
             foreach (var road in roads.OrderBy(r => Vector2.Distance(r.at, near)))
@@ -216,7 +226,7 @@ namespace CarParty.Cities
                         var p = new Vector2(Mathf.Lerp(min.x, max.x, (float)random.NextDouble()), Mathf.Lerp(min.y, max.y, (float)random.NextDouble()));
                         // near enough to a street that is driven: the shore runs on past the fences
                         if (!Inside(block.plot, p) || roads.Min(r => Vector2.Distance(r.at, p)) > 32f) continue;
-                        float room = Mathf.Min(Room(p), Distance(p, block.plot, true) + 1.5f, 5f);
+                        float room = Mathf.Min(Room(p, 5f), Distance(p, block.plot, true) + 1.5f, 5f);
                         if (room > best && InReach(p)) (best, spot) = (room, p);
                     }
                     if (spot != null && Far(spot.Value, 45f)) open.Add(spot.Value);
@@ -237,7 +247,7 @@ namespace CarParty.Cities
                 float far = Vector2.Distance(road.at, p);
                 if (far > 32f) continue;
                 bool clear = true;
-                for (float s = 1.5f; s < far && clear; s += 1.5f) clear = Room(Vector2.Lerp(p, road.at, s / far)) > 1.3f;
+                for (float s = 1.5f; s < far && clear; s += 1.5f) clear = Room(Vector2.Lerp(p, road.at, s / far), 1.4f) > 1.3f;
                 if (clear) return true;
             }
             return false;

@@ -41,7 +41,7 @@ namespace CarParty.Modes
             for (int i = 0; i < Rings; i++)
             {
                 // each on its own rung: overlaps never share a plane
-                var shape = ArenaKit.Place(transform, "NumberHiveRipple", new Vector3(centre.x, waterTop + 0.03f + i * 0.004f, centre.z), Quaternion.identity);
+                var shape = ArenaKit.Place(transform, "NumberIceRipple", new Vector3(centre.x, waterTop + 0.03f + i * 0.004f, centre.z), Quaternion.identity);
                 if (!shape) break;
                 var look = ArenaKit.Glow(Foam, 1f);
                 foreach (var r in shape.GetComponentsInChildren<Renderer>())
@@ -243,7 +243,7 @@ namespace CarParty.Modes
                 if (!known || !player.IsInWorld || player.TeleportPending) continue;
                 if (last <= water + 0.8f || y > water + 0.8f || last - y > 8f) continue;
                 Vector3 at = player.transform.position;
-                Spray(at, 12, 1.7f);
+                CarParty.Fx.FxBursts.Water(new Vector3(at.x, water + 0.1f, at.z), 4.6f, player.Car ? player.Car.Velocity : default);
                 StartRing(at, 1.1f, 7f);
                 StartRing(at, 1.8f, 12f);
                 StartRing(at, 2.6f, 17f);

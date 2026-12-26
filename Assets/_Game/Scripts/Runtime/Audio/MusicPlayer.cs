@@ -68,6 +68,9 @@ namespace CarParty.Audio
         // the songs heard last, newest at the end: a pick keeps away from them (pools share songs)
         readonly List<string> recent = new();
         const int RecentKept = 8;
+        // the next song on its way from the disk: read in the frame it was wanted in, it held the game up for 60 ms
+        ResourceRequest coming;
+        Song comingSong;
         float matchEndAt = -1f, introCheck;
         bool introPlaying;
 
@@ -102,6 +105,7 @@ namespace CarParty.Audio
                 slot = want;
                 StartPool(pool);
             }
+            else if (coming != null) Arrive();
             // a long round goes on to another song of its pool instead of looping the one (results stay on theirs)
             else if (playingPool != null && playingPool.Length > 1 && slot != ResultsSlot && slot != Silence)
             {
@@ -127,8 +131,25 @@ namespace CarParty.Audio
         void StartPool(Song[] pool)
         {
             playingPool = pool;
-            var song = pool == null ? Fallback : Pick(pool);
-            var clip = pool == null ? null : Load(ref song);
+            coming = null;
+            if (pool == null) Play(Fallback, null);
+            else Ask(Pick(pool));
+        }
+
+        void Ask(Song song) => (comingSong, coming) = (song, Resources.LoadAsync<AudioClip>(song.Path));
+
+        void Arrive()
+        {
+            if (!coming.isDone) return;
+            var clip = coming.asset as AudioClip;
+            coming = null;
+            // a missing file falls back to Music_Match
+            if (!clip && comingSong.Path != Fallback.Path) Ask(Fallback);
+            else Play(comingSong, clip);
+        }
+
+        void Play(Song song, AudioClip clip)
+        {
             // same file already playing (a one-track pool) carries on
             if (!clip || clip != sources[current].clip)
             {
@@ -136,7 +157,7 @@ namespace CarParty.Audio
                 sources[current].Stop();
                 sources[current].clip = clip;
                 // the results loop; a round's songs play through and hand over to the next
-                sources[current].loop = slot == ResultsSlot || pool == null || pool.Length < 2;
+                sources[current].loop = slot == ResultsSlot || playingPool == null || playingPool.Length < 2;
                 levels[current] = 0f;
                 if (clip) sources[current].Play();
             }
@@ -167,15 +188,6 @@ namespace CarParty.Audio
                 }
             }
             return oldest;
-        }
-
-        // a missing file falls back to Music_Match
-        static AudioClip Load(ref Song song)
-        {
-            var clip = Resources.Load<AudioClip>(song.Path);
-            if (clip) return clip;
-            song = Fallback;
-            return Resources.Load<AudioClip>(Fallback.Path);
         }
 
         int Wanted(out Song[] pool)

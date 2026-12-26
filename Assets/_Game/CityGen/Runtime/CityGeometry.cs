@@ -47,6 +47,60 @@ namespace CarParty.Cities
             return inside;
         }
 
+        // the same for a plain list, without an interface call per corner: a city asks this millions of times
+        public static bool Inside(List<Vector2> p, Vector2 q)
+        {
+            int n = p.Count;
+            if (n == 0) return false;
+            bool inside = false;
+            Vector2 b = p[n - 1];
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = p[i];
+                if (a.y > q.y != b.y > q.y && q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+                b = a;
+            }
+            return inside;
+        }
+
+        public static float Distance(Vector2 p, List<Vector2> line, bool closed = false)
+        {
+            int n = line.Count;
+            if (n == 0 || n == 1 && !closed) return float.MaxValue;
+            float best = float.MaxValue;
+            Vector2 a = line[closed ? n - 1 : 0];
+            for (int i = closed ? 0 : 1; i < n; i++)
+            {
+                Vector2 b = line[i];
+                float abx = b.x - a.x, aby = b.y - a.y, sq = abx * abx + aby * aby;
+                float t = ((p.x - a.x) * abx + (p.y - a.y) * aby) / (sq > 1e-9f ? sq : 1e-9f);
+                t = t < 0f ? 0f : t > 1f ? 1f : t;
+                float dx = p.x - (a.x + abx * t), dy = p.y - (a.y + aby * t), d = dx * dx + dy * dy;
+                if (d < best) best = d;
+                a = b;
+            }
+            return Mathf.Sqrt(best);
+        }
+
+        /// <summary>The box round it, for leaving out what is far off.</summary>
+        public static Rect Bounds(List<Vector2> p)
+        {
+            Vector2 min = p[0], max = min;
+            foreach (var q in p)
+            {
+                min = Vector2.Min(min, q);
+                max = Vector2.Max(max, q);
+            }
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        /// <summary>Surely farther than this from everything in the box.</summary>
+        public static bool Beyond(in Rect box, Vector2 p, float distance)
+        {
+            distance += 0.01f;
+            return p.x < box.xMin - distance || p.x > box.xMax + distance || p.y < box.yMin - distance || p.y > box.yMax + distance;
+        }
+
         public static float Distance(Vector2 p, Vector2 a, Vector2 b)
         {
             Vector2 ab = b - a;
@@ -384,80 +438,110 @@ namespace CarParty.Cities
         }
 
         /// <summary>Ear clipping; indices into the polygon, counter-clockwise.</summary>
-        public static List<int> Triangulate(IReadOnlyList<Vector2> p)
+        public static List<int> Triangulate(IReadOnlyList<Vector2> poly)
         {
-            var result = new List<int>();
-            var left = new List<int>();
-            for (int i = 0; i < p.Count; i++) left.Add(i);
+            int n = poly.Count;
+            var result = new List<int>(Mathf.Max(0, n - 2) * 3);
+            var p = new Vector2[n];
+            var left = new List<int>(n);
+            for (int i = 0; i < n; i++)
+            {
+                p[i] = poly[i];
+                left.Add(i);
+            }
+            // every corner's ear is measured once; after a cut only the two beside it change, and those the cut corner was in the way of
+            var shapes = new float[n];
+            var inWay = new int[n];
+            for (int i = 0; i < n; i++) inWay[i] = Unknown;
             while (left.Count > 3)
             {
-                int ear = -1;
+                int m = left.Count, ear = -1;
                 float best = -1f;
-                for (int i = 0; i < left.Count; i++)
+                for (int i = 0; i < m; i++)
                 {
-                    int m = left.Count;
-                    Vector2 a = p[left[(i + m - 1) % m]], b = p[left[i]], c = p[left[(i + 1) % m]];
-                    float area = Cross(b - a, c - b);
-                    if (area <= 1e-7f) continue;
-                    bool clear = true;
-                    for (int k = 2; k < m - 1 && clear; k++)
-                    {
-                        Vector2 q = p[left[(i + k) % m]];
-                        if (q == a || q == b || q == c) continue;
-                        clear = !(Cross(b - a, q - a) >= 0f && Cross(c - b, q - b) >= 0f && Cross(a - c, q - c) >= 0f);
-                    }
-                    if (!clear) continue;
+                    int at = left[i];
+                    if (inWay[at] == Unknown) Ear(p, left, i, shapes, inWay);
                     // the roundest ear first: fewer slivers
-                    float shape = area / Mathf.Max(1e-6f, (b - a).sqrMagnitude + (c - b).sqrMagnitude + (a - c).sqrMagnitude);
-                    if (shape <= best) continue;
-                    best = shape;
+                    if (inWay[at] != Clear || shapes[at] <= best) continue;
+                    best = shapes[at];
                     ear = i;
                 }
+                int cut = ear;
                 if (ear < 0)
                 {
                     // only straight runs left: drop a flat corner
-                    int flat = -1;
-                    for (int i = 0; i < left.Count && flat < 0; i++)
+                    for (int i = 0; i < m && cut < 0; i++)
                     {
-                        int m = left.Count;
                         Vector2 a = p[left[(i + m - 1) % m]], b = p[left[i]], c = p[left[(i + 1) % m]];
-                        if (Mathf.Abs(Cross(b - a, c - b)) <= 1e-6f) flat = i;
+                        if (Mathf.Abs(Cross(b - a, c - b)) <= 1e-6f) cut = i;
                     }
-                    if (flat < 0) break;
-                    left.RemoveAt(flat);
-                    continue;
+                    if (cut < 0) break;
                 }
-                int l = left.Count;
-                result.Add(left[(ear + l - 1) % l]);
-                result.Add(left[ear]);
-                result.Add(left[(ear + 1) % l]);
-                left.RemoveAt(ear);
+                int before = left[(cut + m - 1) % m], gone = left[cut], after = left[(cut + 1) % m];
+                if (ear >= 0)
+                {
+                    result.Add(before);
+                    result.Add(gone);
+                    result.Add(after);
+                }
+                left.RemoveAt(cut);
+                inWay[before] = inWay[after] = Unknown;
+                foreach (int i in left)
+                    if (inWay[i] == gone) inWay[i] = Unknown;
             }
             if (left.Count == 3) result.AddRange(left);
             return result;
         }
 
+        const int Clear = -1, NoEar = -2, Unknown = -3;
+
+        // inWay: the corner that lies in this one's triangle, or one of the three above
+        static void Ear(Vector2[] p, List<int> left, int i, float[] shapes, int[] inWay)
+        {
+            int m = left.Count, at = left[i];
+            Vector2 a = p[left[i == 0 ? m - 1 : i - 1]], b = p[at], c = p[left[i == m - 1 ? 0 : i + 1]];
+            float area = Cross(b - a, c - b);
+            inWay[at] = NoEar;
+            if (area <= 1e-7f) return;
+            for (int k = 2, j = i + 2; k < m - 1; k++, j++)
+            {
+                if (j >= m) j -= m;
+                Vector2 q = p[left[j]];
+                if (Cross(b - a, q - a) < 0f || Cross(c - b, q - b) < 0f || Cross(a - c, q - c) < 0f || q == a || q == b || q == c) continue;
+                inWay[at] = left[j];
+                return;
+            }
+            inWay[at] = Clear;
+            shapes[at] = area / Mathf.Max(1e-6f, (b - a).sqrMagnitude + (c - b).sqrMagnitude + (a - c).sqrMagnitude);
+        }
+
         /// <summary>The part of the polygon inside a square.</summary>
         public static List<Vector2> ClipToRect(IReadOnlyList<Vector2> p, Rect r)
         {
-            var current = new List<Vector2>(p);
+            List<Vector2> current = new(p), next = new(p.Count + 4);
             for (int side = 0; side < 4 && current.Count > 0; side++)
             {
-                float Depth(Vector2 q) => side switch { 0 => q.x - r.xMin, 1 => r.xMax - q.x, 2 => q.y - r.yMin, _ => r.yMax - q.y };
-                var next = new List<Vector2>();
-                for (int i = 0; i < current.Count; i++)
+                float edge = side switch { 0 => r.xMin, 1 => r.xMax, 2 => r.yMin, _ => r.yMax };
+                next.Clear();
+                Vector2 a = current[0];
+                float first = Depth(a, side, edge), da = first;
+                for (int i = 0, n = current.Count; i < n; i++)
                 {
-                    Vector2 a = current[i], b = current[(i + 1) % current.Count];
-                    float da = Depth(a), db = Depth(b);
+                    bool last = i == n - 1;
+                    Vector2 b = current[last ? 0 : i + 1];
+                    float db = last ? first : Depth(b, side, edge);
                     if (da >= 0f) next.Add(a);
                     if (da >= 0f != db >= 0f) next.Add(a + (b - a) * (da / (da - db)));
+                    (a, da) = (b, db);
                 }
-                current = next;
+                (current, next) = (next, current);
             }
             for (int i = current.Count - 1; i >= 0 && current.Count > 0; i--)
                 if (Vector2.Distance(current[i], current[(i + 1) % current.Count]) < 1e-3f) current.RemoveAt(i);
             return current;
         }
+
+        static float Depth(Vector2 q, int side, float edge) => side switch { 0 => q.x - edge, 1 => edge - q.x, 2 => q.y - edge, _ => edge - q.y };
 
         /// <summary>The corners that matter: the rest lie within <paramref name="tolerance"/> of the lines between them.</summary>
         public static List<Vector2> Corners(List<Vector2> p, float tolerance)

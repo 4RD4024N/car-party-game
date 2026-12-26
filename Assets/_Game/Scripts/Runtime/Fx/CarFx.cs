@@ -315,7 +315,7 @@ namespace CarParty.Fx
             var emit = new ParticleSystem.EmitParams { position = at, applyShapeToPosition = true };
             if (wetWheels.Add(wheel) && speed > 4f)
             {
-                for (int i = 0; i < 18; i++)
+                for (int i = 0; i < 12; i++)
                 {
                     emit.velocity = flat * 0.4f + Random.insideUnitSphere * 2f + Vector3.up * Random.Range(2.5f, 4.5f) * Mathf.Min(speed / 12f, 1.6f);
                     emit.startSize = Random.Range(0.3f, 0.7f);
@@ -366,6 +366,7 @@ namespace CarParty.Fx
                 // going in: a big ring, bigger the harder it hits
                 float hit = speed + Mathf.Max(0f, -velocity.y) * 2f;
                 WaterWakes.Stir(at, Mathf.Lerp(0.6f, 2f, Mathf.InverseLerp(2f, 16f, hit)));
+                if (hit > 5f) FxBursts.Water(at, Mathf.Lerp(1.8f, 4.6f, Mathf.InverseLerp(5f, 26f, hit)), velocity);
                 nextStirAt = Time.time + 0.15f;
             }
             wasInWater = true;
@@ -1369,14 +1370,32 @@ namespace CarParty.Fx
             ParticleSystemVertexStream.AgePercent, ParticleSystemVertexStream.StableRandomX,
         };
 
+        /// <summary>Has a system's particles drawn as strands of water, each lying along its own way</summary>
+        public static bool WearWater(ParticleSystem system)
+        {
+            var look = SprayMaterial();
+            if (!look) return false;
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.lengthScale = 1.8f;
+            renderer.velocityScale = 0.07f;
+            renderer.cameraVelocityScale = 0f;
+            renderer.sharedMaterial = look;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.SetActiveVertexStreams(SprayStreams);
+            var sheet = system.textureSheetAnimation;
+            sheet.enabled = false;
+            var turn = system.rotationOverLifetime;
+            turn.enabled = false;
+            return true;
+        }
+
         static void ConfigureSpray(ParticleSystem system)
         {
-            var renderer = system.GetComponent<ParticleSystemRenderer>();
-            if (renderer.sharedMaterial && renderer.sharedMaterial.shader.name == "CarParty/Fx Water Spray")
-                renderer.SetActiveVertexStreams(SprayStreams);
+            WearWater(system);
             var main = system.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
-            main.startColor = new Color(0.92f, 0.96f, 1f, 0.55f);
+            main.startColor = new Color(1f, 1f, 1f, 0.85f);
             main.gravityModifier = 1.3f;
             main.maxParticles = 300;
             var shape = system.shape;

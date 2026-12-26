@@ -6,8 +6,8 @@ namespace CarParty.Modes
 {
     public partial class SpleefMode
     {
-        // labels the host puts on a cannon patch's warning cells: a plain target, the low corner of a 2x2 patch, the middle of a 3x3
-        public const int ShipTargetLabel = 2, ShipPatch2Label = 3, ShipPatch3Label = 4;
+        // labels the host puts on a cannon patch's warning cells: a plain target, the low corner of a 2x2 patch, a patch of one
+        public const int ShipTargetLabel = 2, ShipPatch2Label = 3, ShipPatch1Label = 4;
         /// <summary>Seconds a cannonball is in the air: it leaves the gun this long before its patch's deadline and lands on it</summary>
         public const float ShipCannonFlight = 3f;
 
@@ -15,11 +15,16 @@ namespace CarParty.Modes
         sealed class PirateShipMap : Map
         {
             const float CannonFirst = 15f, CannonEvery = 12f, CannonStagger = 0.35f;
-            const int CannonMinimumCells = 14, CannonSmallFloor = 60, CannonBigPatchCells = 110;
+            const float BigPatchShare = 0.75f;
+            const int CannonMinimumCells = 12, CannonSmallFloor = 45, CannonBigPatchCells = 70;
 
             // measures of the models (ArtSource/Maps/_build/SpleefPirateShip.py), made for the biggest floor
-            const float ModelHalf = 100f, ModelWater = 46f, ModelHullLength = 16f, ModelStayLength = 260f;
-            const float CastleDeck = 14f, PoopDeck = 26f, TopYard = 124f;
+            const float ModelHalf = 100f, ModelWater = 30f, ModelStayLength = 260f;
+            const float QuarterDeck = 14f, TopYard = 124f, Castles = 170f;
+            const float ForeMast = 62f, MainMast = -55f, MizzenMast = -118f, MastRound = 2.7f;
+            // along a side, as shares of the floor's half: the bulwark stands here, between them the deck is open to the sea
+            static readonly Vector2[] Rails = { new(-1f, -0.78f), new(-0.56f, -0.34f), new(-0.1f, 0.1f), new(0.34f, 0.56f), new(0.78f, 1f) };
+            const float RailTop = 2.2f, SideThick = 2.4f, SideDeep = 12f;
             const int EnemyGuns = 8;
             const float EnemyGunOut = 21f, EnemyGunHeight = 10f, EnemyGunFirst = -35f, EnemyGunStep = 10f;
             const float EnemyOff = 250f, EnemyYaw = -10f;
@@ -30,8 +35,8 @@ namespace CarParty.Modes
             static readonly Color PlankA = new(0.69f, 0.48f, 0.27f), PlankB = new(0.77f, 0.55f, 0.33f);
             static readonly Color Rope = new(0.71f, 0.65f, 0.52f);
             static readonly Color HoldWood = new(0.2f, 0.15f, 0.11f);
-            static readonly Color Sea = new(0.07f, 0.26f, 0.42f);
-            static readonly Color Sky = new(0.3f, 0.42f, 0.68f);
+            static readonly Color Sea = new(0.05f, 0.38f, 0.5f);
+            static readonly Color Sky = new(0.3f, 0.56f, 0.86f);
 
             // the map's own shaders (Resources/Shaders/SpleefShip*); without them the palette look stays
             const string DeckShader = "CarParty/Spleef Ship Deck", WoodShader = "CarParty/Spleef Ship Wood";
@@ -45,7 +50,20 @@ namespace CarParty.Modes
             // plan scale with the floor's width; heights and masts shrink less so a small deck still has a tall ship round it
             float Plan => Mode.Half / ModelHalf;
             float Rise => Mathf.Lerp(0.8f, 1f, Mathf.InverseLerp(0.52f, 1f, Plan));
-            float MastSize => Mathf.Lerp(0.72f, 1f, Mathf.InverseLerp(0.52f, 1f, Plan));
+
+            // half the deck's width by how far along the ship (both as shares of the floor's half): widest a little aft, drawn in to the bow
+            static float Beam(float along) => along > -0.1f
+                ? 0.605f * (1f - 0.36f * Mathf.Pow((along + 0.1f) / 1.1f, 2.4f))
+                : 0.605f * (1f - 0.22f * Mathf.Pow((-0.1f - along) / 0.9f, 2f));
+
+            public override System.Func<Vector3, bool> Stands
+            {
+                get
+                {
+                    float half = Mode.Half;
+                    return p => Mathf.Abs(p.x) <= Beam(Mathf.Clamp(p.z / half, -1f, 1f)) * half;
+                }
+            }
 
             public override int Split => 9;
             public override string Ground => "Wood";
@@ -53,7 +71,8 @@ namespace CarParty.Modes
             // planks run along the ship; half the cells end for end
             // planks run on from block to block
             public override float CellTurn(int x, int z) => 0f;
-            public override FloorPlan Layout => Mode.Squares;
+            // a ship is narrow: longer than the other maps' floors for as many cars
+            public override FloorPlan Layout => Mode.ShipSquares;
             public override string TipKey => "mode.spleef.tip.ship";
             public override Color DustColor => new(0.72f, 0.58f, 0.4f, 0.5f);
             public override Material CellLook
@@ -100,39 +119,27 @@ namespace CarParty.Modes
             {
                 var s = Mode.Scenery("PirateShip");
                 Vector3 c = Mode.center;
-                float half = Mode.Half, k = Plan, v = Rise, m = MastSize;
+                float half = Mode.Half, k = Plan, v = Rise;
                 float water = ModelWater * v;
                 var wood = Wood;
 
-                int runs = (Mode.ArenaSide + 1) / 2;
-                float run = 2f * half / runs;
-                var side = new Vector3(k, v, run / ModelHullLength);
-                for (int i = 0; i < runs; i++)
-                {
-                    float z = -half + (i + 0.5f) * run;
-                    Part(s, "SpleefShipHull", c + new Vector3(half, 0f, z), 0f, side, look: wood);
-                    Part(s, "SpleefShipHull", c + new Vector3(-half, 0f, z), 180f, side, look: wood);
-                }
-                var castle = new Vector3(k, v, k);
-                Part(s, "SpleefShipBow", c + Vector3.forward * half, 0f, castle, look: wood);
-                Part(s, "SpleefShipStern", c + Vector3.back * half, 180f, castle, look: wood);
+                Part(s, "SpleefShipGalleon", c, 0f, new Vector3(k, v, k), look: wood);
+                Solids(s, half, k, v);
 
-                // masts stand on the castles, sails bellied towards the bow; no shadows from them across the deck
-                float foreZ = half + 42f * k, mainZ = -(half + 24f * k), mizzenZ = -(half + 74f * k);
-                Part(s, "SpleefShipMast", c + new Vector3(0f, CastleDeck * v, foreZ), 0f, Vector3.one * m, false, wood);
-                Part(s, "SpleefShipMast", c + new Vector3(0f, CastleDeck * v, mainZ), 0f, Vector3.one * m, false, wood);
-                Part(s, "SpleefShipMast", c + new Vector3(0f, PoopDeck * v, mizzenZ), 0f, Vector3.one * (m * 0.68f), false, wood);
-                var stay = new Vector3(1f, m, (foreZ - mainZ) / ModelStayLength);
-                foreach (float x in new[] { -30f * m, 0f, 30f * m })
-                    Part(s, "SpleefShipStay", c + new Vector3(x, CastleDeck * v + TopYard * m, mainZ), 0f, stay, false, wood);
+                // sails bellied towards the bow; no shadows from them across the deck
+                Part(s, "SpleefShipMast", c + new Vector3(0f, 0f, ForeMast * k), 0f, Vector3.one * v, false, wood);
+                Part(s, "SpleefShipMast", c + new Vector3(0f, 0f, MainMast * k), 0f, Vector3.one * v, false, wood);
+                Part(s, "SpleefShipMast", c + new Vector3(0f, QuarterDeck * v, MizzenMast * k), 0f, Vector3.one * (v * 0.68f), false, wood);
+                var stay = new Vector3(1f, v, (ForeMast - MainMast) * k / ModelStayLength);
+                foreach (float x in new[] { -30f * v, 0f, 30f * v })
+                    Part(s, "SpleefShipStay", c + new Vector3(x, TopYard * v, MainMast * k), 0f, stay, false, wood);
 
                 // the hold seen through the holes
-                float hold = water - 3f;
-                Mode.Prop(s, "HoldFloor", c + Vector3.down * (hold + 0.5f), new Vector3(2f * half, 1f, 2f * half), HoldWood, shadows: false);
+                float hold = 33f * v;
                 int heaps = 5 + Mode.ArenaSide / 3;
                 for (int i = 0; i < heaps; i++)
                 {
-                    float x = (Mode.Hash(i, 91) - 0.5f) * 2f * (half - 14f), z = (Mode.Hash(91, i) - 0.5f) * 2f * (half - 14f);
+                    float z = (Mode.Hash(91, i) - 0.5f) * 1.5f * half, x = (Mode.Hash(i, 91) - 0.5f) * 1.6f * (Beam(z / half) * half - 12f);
                     Part(s, "SpleefShipCargo", c + new Vector3(x, -hold, z), 90f * (int)(Mode.Hash(i + 3, 17) * 4f),
                         Vector3.one * Mathf.Lerp(1.2f, 2.2f, Mode.Hash(i, i + 5)), false, wood);
                 }
@@ -162,9 +169,59 @@ namespace CarParty.Modes
                 rig.transform.SetParent(s, false);
                 rig.Build(Mode, Mode.cellSize, muzzles, enemyTurn * Vector3.left, enemy ? enemy.transform : null);
 
-                // late afternoon, the sun low behind the enemy
-                Mode.Air(new Vector3(24f, -112f, 0f), new Color(1f, 0.8f, 0.56f), 1.45f, new Color(0.93f, 0.77f, 0.6f), 0.0007f,
-                    Sky, new Color(0.44f, 0.5f, 0.66f), new Color(0.8f, 0.66f, 0.52f), new Color(0.26f, 0.23f, 0.24f), 1f);
+                // a clear trade-wind day, the sun half way down behind the enemy
+                Mode.Air(new Vector3(38f, -112f, 0f), new Color(1f, 0.92f, 0.76f), 1.5f, new Color(0.72f, 0.85f, 0.94f), 0.0005f,
+                    Sky, new Color(0.5f, 0.64f, 0.84f), new Color(0.74f, 0.76f, 0.74f), new Color(0.34f, 0.32f, 0.3f), 1f);
+                Mode.root.GetComponentInChildren<Fx.DriftAtmosphere>().MistAt(c.y - water);
+            }
+
+            // what the ship is to a car: her sides under the deck's edge, the bulwarks, the castles' walls and the masts
+            void Solids(Transform parent, float half, float k, float v)
+            {
+                var hold = new GameObject("ShipSolids").transform;
+                hold.SetParent(parent, false);
+                hold.position = Mode.center;
+                const int steps = 24;
+                for (int i = 0; i < steps; i++) Side(-1f + 2f * i / steps, -1f + 2f * (i + 1) / steps, -SideDeep, -0.3f);
+                foreach (var rail in Rails)
+                    for (int i = 0; i < 3; i++)
+                        Side(Mathf.Lerp(rail.x, rail.y, i / 3f), Mathf.Lerp(rail.x, rail.y, (i + 1) / 3f), -0.4f, RailTop * v);
+
+                // taller than their decks: nobody waits the round out up there
+                float fore = Beam(1f) * half + 3f, aft = Beam(-1f) * half + 3f, deep = (Castles - ModelHalf) * k, tall = 60f;
+                Block("Forecastle", new Vector3(0f, tall * 0.5f - SideDeep, half + deep * 0.5f), new Vector3(2f * fore, tall, deep), Quaternion.identity);
+                Block("Sterncastle", new Vector3(0f, tall * 0.5f - SideDeep, -half - deep * 0.5f), new Vector3(2f * aft, tall, deep), Quaternion.identity);
+                foreach (float z in new[] { ForeMast, MainMast })
+                {
+                    var mast = new GameObject("MastSolid");
+                    mast.transform.SetParent(hold, false);
+                    mast.transform.localPosition = new Vector3(0f, 12f, z * k);
+                    var round = mast.AddComponent<CapsuleCollider>();
+                    round.radius = MastRound * v;
+                    round.height = 52f;
+                }
+
+                void Side(float from, float to, float low, float high)
+                {
+                    var a = new Vector2(Beam(from) * half, from * half);
+                    var b = new Vector2(Beam(to) * half, to * half);
+                    Vector2 run = b - a, middle = (a + b) * 0.5f;
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        var turn = Quaternion.LookRotation(new Vector3(s * run.x, 0f, run.y));
+                        Block("ShipSide", new Vector3(s * middle.x, (low + high) * 0.5f, middle.y) + turn * Vector3.right * (s * (SideThick * 0.5f + 0.3f)),
+                            new Vector3(SideThick, high - low, run.magnitude + 0.4f), turn);
+                    }
+                }
+
+                void Block(string name, Vector3 at, Vector3 size, Quaternion turn)
+                {
+                    var go = new GameObject(name);
+                    go.transform.SetParent(hold, false);
+                    go.transform.localPosition = at;
+                    go.transform.localRotation = turn;
+                    go.AddComponent<BoxCollider>().size = size;
+                }
             }
 
             // the sea sheet's flat glow swapped for the map's own water, in the map's sea and sky colours
@@ -203,22 +260,22 @@ namespace CarParty.Modes
                 taken.Clear();
                 for (int n = 0; n < shots; n++)
                 {
-                    int size = solid >= CannonBigPatchCells && Random.value < 0.5f ? 3 : 2;
+                    int size = solid >= CannonBigPatchCells && Random.value < BigPatchShare ? 2 : 1;
                     if (!Pick(size, taken.Count == 0, out int x, out int z))
                     {
-                        size = 2;
+                        size = 1;
                         if (!Pick(size, taken.Count == 0, out x, out z)) break;
                     }
                     // each ball a little after the last: the patch's deadline is its landing
                     float warning = ShipCannonFlight + taken.Count * CannonStagger;
-                    int anchor = size == 3 ? Mode.CellIndex(x + 1, z + 1) : Mode.CellIndex(x, z);
+                    int anchor = Mode.CellIndex(x, z);
                     for (int dz = 0; dz < size; dz++)
                         for (int dx = 0; dx < size; dx++)
                         {
                             int i = Mode.CellIndex(x + dx, z + dz);
                             Mode.CrumbleCell(i, warning);
                             if (PartyModeNet.StateOf(net.Cell(i)) != PartyModeNet.Warning) continue;
-                            int label = i != anchor ? ShipTargetLabel : size == 3 ? ShipPatch3Label : ShipPatch2Label;
+                            int label = i != anchor ? ShipTargetLabel : size == 2 ? ShipPatch2Label : ShipPatch1Label;
                             net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Warning, label));
                         }
                     taken.Add(new Vector2Int(2 * x + size, 2 * z + size));

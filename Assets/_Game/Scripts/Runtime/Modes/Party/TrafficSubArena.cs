@@ -19,6 +19,12 @@ namespace CarParty.Modes
         static readonly Color Grass = new Color32(0x4C, 0x7A, 0x38, 255);
         static readonly Color[] Lawns = { new Color32(0x57, 0x99, 0x40, 255), new Color32(0x5B, 0x90, 0x40, 255), new Color32(0x4F, 0x8F, 0x45, 255) };
         static readonly float[] LawnY = { 0.004f, 0.006f, 0.008f };
+        static readonly (Color, TrafficLook.Ground)[] Grounds =
+        {
+            (new Color32(0x33, 0x33, 0x39, 255), TrafficLook.Ground.Asphalt), (new Color32(0xB8, 0xB5, 0xAD, 255), TrafficLook.Ground.Concrete),
+            (new Color32(0xC8, 0xC7, 0xC0, 255), TrafficLook.Ground.Concrete), (new Color32(0x8E, 0x8D, 0x86, 255), TrafficLook.Ground.Paving),
+            (Grass, TrafficLook.Ground.Lawn), (Lawns[0], TrafficLook.Ground.Lawn), (Lawns[1], TrafficLook.Ground.Lawn), (Lawns[2], TrafficLook.Ground.Lawn),
+        };
         static readonly Color Wet = new Color32(0x3F, 0x7A, 0x3A, 255);
         static readonly Color FieldDark = new Color32(0x38, 0x85, 0x3D, 255);
         static readonly Color Asphalt = new Color32(0x33, 0x33, 0x39, 255);
@@ -78,6 +84,7 @@ namespace CarParty.Modes
 
             flat.Build(groundRoot);
             strips.Build(groundRoot);
+            TrafficLook.Dress(root, Grounds, key => key.StartsWith(Key + "House") || key.StartsWith(Key + "School") ? 1 : 0);
         }
 
         static Vector3 World(Vector3 center, V p, float y = 0f) => center + new Vector3(p.x, y, p.z);

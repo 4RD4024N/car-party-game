@@ -123,6 +123,13 @@ namespace CarParty.Modes
         };
         const float HouseDepth = 11f;
 
+        static readonly (Color, TrafficLook.Ground)[] Grounds =
+        {
+            (AvenueAsphalt, TrafficLook.Ground.Asphalt), (StreetAsphalt, TrafficLook.Ground.Asphalt), (SeaAsphalt, TrafficLook.Ground.Asphalt),
+            (Paving, TrafficLook.Ground.Paving), (YardPaving, TrafficLook.Ground.Paving), (Garden, TrafficLook.Ground.Lawn),
+            (SquarePaving, TrafficLook.Ground.Flagstones), (PromenadeStone, TrafficLook.Ground.Flagstones), (Court, TrafficLook.Ground.Flagstones),
+        };
+
         readonly TrafficCity city;
         readonly Vector3 center;
         readonly System.Random random;
@@ -191,8 +198,8 @@ namespace CarParty.Modes
             air.transform.SetParent(root, false);
             air.transform.position = center;
             air.AddComponent<Fx.DriftAtmosphere>().Within(1100f).ClearToSky()
-                .Configure(new Vector3(22f, 58f, 0f), new Color(1f, 0.72f, 0.46f), 1.3f, new Color(0.93f, 0.72f, 0.58f), 0.0013f,
-                    new Color(0.95f, 0.7f, 0.52f), new Color(0.7f, 0.62f, 0.66f), new Color(0.95f, 0.74f, 0.58f), new Color(0.42f, 0.36f, 0.32f), 1f);
+                .Configure(new Vector3(34f, 58f, 0f), new Color(1f, 0.87f, 0.68f), 1.45f, new Color(0.84f, 0.84f, 0.86f), 0.0009f,
+                    new Color(0.5f, 0.69f, 0.9f), new Color(0.62f, 0.7f, 0.86f), new Color(0.88f, 0.82f, 0.74f), new Color(0.44f, 0.41f, 0.37f), 1f);
 
             GroundTiles();
             Streets();
@@ -229,6 +236,7 @@ namespace CarParty.Modes
             marks.Build(root, "IstanbulMarks", false, false, meshes);
             solids.Build(root, "IstanbulSolids", false, true, meshes);
             far.Build(root, "IstanbulFar", false, false, meshes);
+            TrafficLook.Dress(root, Grounds, key => key.StartsWith("TrafficIstHouse") ? 2 : key.StartsWith("TrafficIstSkyline") ? 3 : -1);
 
             NavPoints(navPoints);
             HiderStarts(station);

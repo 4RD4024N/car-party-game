@@ -120,5 +120,5 @@ __pycache__/
 /Tools/trailer/
 
 # parked car LODs: built by the editor upkeep (PrototypeBuilder.CarLods), ~90 MB
-/Assets/_Game/Resources/CarLods.asset
-/Assets/_Game/Resources/CarLods.asset.meta
+/Assets/_Game/Resources/CarLods/
+/Assets/_Game/Resources/CarLods.meta

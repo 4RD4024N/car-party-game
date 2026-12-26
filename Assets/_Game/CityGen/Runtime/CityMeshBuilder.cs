@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using static CarParty.Cities.CityGeometry;
 
@@ -20,19 +22,33 @@ namespace CarParty.Cities
         static readonly Vector2 Asphalt = Cell(3, 10), Kerb = Cell(4, 11), Pavement = Cell(14, 11), Grass = Cell(6, 15), Plaza = Cell(11, 4),
             Yard = Cell(6, 11), AlleyStone = Cell(10, 9), Sand = Cell(4, 13), WarmPavement = Cell(9, 5), Cobble = Cell(5, 8), White = Cell(15, 15), Yellow = Cell(12, 8), Quay = Cell(14, 11);
 
-        public struct Piece
+        /// <summary>A piece of ground as plain numbers, worked out on any thread; <see cref="Make"/> turns it into a mesh on the main one.</summary>
+        public sealed class Piece
         {
             public string name;
-            public Mesh mesh;
+            public List<Vector3> vertices, normals;
+            public List<Vector2> uvs;
+            public List<int> triangles;
             public CityGround ground;
             public bool collider;
+
+            public Mesh Make()
+            {
+                var mesh = new Mesh { name = name, indexFormat = vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+                mesh.SetVertices(vertices);
+                mesh.SetNormals(normals);
+                mesh.SetUVs(0, uvs);
+                mesh.SetTriangles(triangles, 0);
+                mesh.RecalculateBounds();
+                return mesh;
+            }
         }
 
         sealed class Builder
         {
-            readonly List<Vector3> vertices = new(), normals = new();
-            readonly List<Vector2> uvs = new();
-            readonly List<int> triangles = new();
+            public readonly List<Vector3> vertices = new(), normals = new();
+            public readonly List<Vector2> uvs = new();
+            public readonly List<int> triangles = new();
 
             readonly CityPlan plan;
 
@@ -59,14 +75,26 @@ namespace CarParty.Cities
                     max = Vector2.Max(max, p);
                 }
                 var square = new Vector2[4];
-                for (float x = Mathf.Floor(min.x / Step) * Step; x < max.x; x += Step)
-                    for (float z = Mathf.Floor(min.y / Step) * Step; z < max.y; z += Step)
+                List<float> xs = new(), zs = new();
+                for (float x = Mathf.Floor(min.x / Step) * Step; x < max.x; x += Step) xs.Add(x);
+                for (float z = Mathf.Floor(min.y / Step) * Step; z < max.y; z += Step) zs.Add(z);
+                // the squares some side's box touches
+                var crossed = new bool[xs.Count, zs.Count];
+                for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+                {
+                    Vector2 a = poly[i], b = poly[j], low = Vector2.Min(a, b), high = Vector2.Max(a, b);
+                    for (int u = 0; u < xs.Count; u++)
                     {
-                        bool crossed = false;
-                        for (int i = 0, j = poly.Count - 1; i < poly.Count && !crossed; j = i++)
-                            crossed = Mathf.Max(poly[i].x, poly[j].x) >= x && Mathf.Min(poly[i].x, poly[j].x) <= x + Step
-                                      && Mathf.Max(poly[i].y, poly[j].y) >= z && Mathf.Min(poly[i].y, poly[j].y) <= z + Step;
-                        if (crossed)
+                        if (high.x < xs[u] || low.x > xs[u] + Step) continue;
+                        for (int v = 0; v < zs.Count; v++)
+                            if (high.y >= zs[v] && low.y <= zs[v] + Step) crossed[u, v] = true;
+                    }
+                }
+                for (int u = 0; u < xs.Count; u++)
+                    for (int v = 0; v < zs.Count; v++)
+                    {
+                        float x = xs[u], z = zs[v];
+                        if (crossed[u, v])
                         {
                             var part = ClipToRect(poly, new Rect(x, z, Step, Step));
                             if (part.Count >= 3 && Area(part) > 1e-4f) Patch(part, lift, colour);
@@ -127,28 +155,37 @@ namespace CarParty.Cities
                 Patch(new[] { at - a - l, at + a - l, at + a + l, at - a + l }, y, colour);
             }
 
-            public Mesh Make(string name)
-            {
-                var mesh = new Mesh { name = name, indexFormat = vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-                mesh.SetVertices(vertices);
-                mesh.SetNormals(normals);
-                mesh.SetUVs(0, uvs);
-                mesh.SetTriangles(triangles, 0);
-                mesh.RecalculateBounds();
-                return mesh;
-            }
         }
 
+        /// <summary>Everything the ground is made of. Each part of it needs only the plan, so they are worked out side by side; the order is always the same.</summary>
         public static List<Piece> Build(CityPlan plan)
         {
-            var pieces = new List<Piece>();
-            void Add(Builder builder, string name, CityGround ground, bool collider = true)
+            var parts = new List<Action<Action<Builder, string, CityGround, bool>>>();
+            Land(plan, parts);
+            for (int i = 0; i < plan.blocks.Count; i++)
             {
-                if (!builder.Empty) pieces.Add(new Piece { name = name, mesh = builder.Make(name), ground = ground, collider = collider });
+                int index = i;
+                parts.Add(add => Block(plan, plan.blocks[index], index, add));
             }
+            parts.Add(add => Streets(plan, add));
 
-            Land(plan, Add);
-            for (int i = 0; i < plan.blocks.Count; i++) Block(plan, plan.blocks[i], i, Add);
+            var made = new List<Piece>[parts.Count];
+            Parallel.For(0, parts.Count, new ParallelOptions { MaxDegreeOfParallelism = Mathf.Clamp(Environment.ProcessorCount / 2, 1, 4) }, i =>
+            {
+                var mine = made[i] = new List<Piece>();
+                parts[i]((b, name, ground, collider) =>
+                {
+                    if (!b.Empty) mine.Add(new Piece { name = name, vertices = b.vertices, normals = b.normals, uvs = b.uvs, triangles = b.triangles, ground = ground, collider = collider });
+                });
+            });
+            var pieces = new List<Piece>();
+            foreach (var some in made) pieces.AddRange(some);
+            return pieces;
+        }
+
+        static void Streets(CityPlan plan, Action<Builder, string, CityGround, bool> add)
+        {
+            void Add(Builder builder, string name, CityGround ground, bool collider = true) => add(builder, name, ground, collider);
             var alleys = new Builder(plan);
             foreach (var road in plan.roads)
                 if (road.kind == RoadKind.Alley) Alley(plan, road, alleys, AlleyStone);
@@ -173,9 +210,8 @@ namespace CarParty.Cities
             foreach (var road in plan.roads)
                 if (!cobbled.Contains(road.id)) Paint(plan, road, paint);
             Add(paint, "Paint", CityGround.Asphalt, false);
-            if (plan.roundaboutRadius > 0f) Island(plan, plan.roundabout, plan.islandRadius, Add);
-            foreach (var (at, radius) in plan.islands) Island(plan, at, radius, Add);
-            return pieces;
+            if (plan.roundaboutRadius > 0f) Island(plan, plan.roundabout, plan.islandRadius, add);
+            foreach (var (at, radius) in plan.islands) Island(plan, at, radius, add);
         }
 
         /// <summary>No edge longer than the ground's grid, so a kerb follows the hill.</summary>
@@ -191,7 +227,7 @@ namespace CarParty.Cities
             return dense;
         }
 
-        static void Land(CityPlan plan, System.Action<Builder, string, CityGround, bool> add)
+        static void Land(CityPlan plan, List<Action<Action<Builder, string, CityGround, bool>>> parts)
         {
             var min = plan.land[0];
             var max = min;
@@ -205,18 +241,25 @@ namespace CarParty.Cities
             for (float x = Mathf.Floor(min.x / Step) * Step; x < max.x; x += Tile * group)
                 for (float z = Mathf.Floor(min.y / Step) * Step; z < max.y; z += Tile * group)
                 {
-                    var floor = new Builder(plan);
-                    var part = ClipToRect(plan.land, new Rect(x, z, Tile * group, Tile * group));
-                    if (part.Count >= 3 && Area(part) > 0.01f) floor.Face(part, 0f, Asphalt);
-                    add(floor, "Street", CityGround.Asphalt, true);
+                    var tile = new Rect(x, z, Tile * group, Tile * group);
+                    parts.Add(add =>
+                    {
+                        var floor = new Builder(plan);
+                        var part = ClipToRect(plan.land, tile);
+                        if (part.Count >= 3 && Area(part) > 0.01f) floor.Face(part, 0f, Asphalt);
+                        add(floor, "Street", CityGround.Asphalt, true);
+                    });
                 }
-            var quay = new Builder(plan);
-            var edge = Dense(plan.land);
-            quay.Band(edge, -4f, edge, 0f, Quay, true);
-            add(quay, "QuayFace", CityGround.Pavement, false);
+            parts.Add(add =>
+            {
+                var quay = new Builder(plan);
+                var edge = Dense(plan.land);
+                quay.Band(edge, -4f, edge, 0f, Quay, true);
+                add(quay, "QuayFace", CityGround.Pavement, false);
+            });
         }
 
-        static void Block(CityPlan plan, CityBlock block, int index, System.Action<Builder, string, CityGround, bool> add)
+        static void Block(CityPlan plan, CityBlock block, int index, Action<Builder, string, CityGround, bool> add)
         {
             if (block.kerb.Count < 3) return;
             var kerb = Dense(block.kerb);
@@ -338,7 +381,7 @@ namespace CarParty.Cities
             return true;
         }
 
-        static void Island(CityPlan plan, Vector2 at, float radius, System.Action<Builder, string, CityGround, bool> add)
+        static void Island(CityPlan plan, Vector2 at, float radius, Action<Builder, string, CityGround, bool> add)
         {
             var ring = new List<Vector2>();
             for (int i = 0; i < 36; i++) ring.Add(at + new Vector2(Mathf.Cos(i * Mathf.PI / 18f), Mathf.Sin(i * Mathf.PI / 18f)) * radius);

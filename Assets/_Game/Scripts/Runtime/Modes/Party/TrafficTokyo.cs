@@ -75,7 +75,7 @@ namespace CarParty.Modes
             static readonly Color Concrete = new(0.22f, 0.22f, 0.25f);
             static readonly Color Paving = new(0.2f, 0.2f, 0.23f);
             static readonly Color LotAsphalt = new(0.14f, 0.14f, 0.17f);
-            static readonly Color Asphalt = new(0.17f, 0.19f, 0.24f);
+            static readonly Color Asphalt = new(0.2f, 0.2f, 0.215f);
             static readonly Color Curb = new(0.42f, 0.42f, 0.44f);
             static readonly Color White = new(0.74f, 0.75f, 0.78f);
             static readonly Color Yellow = new(0.8f, 0.62f, 0.14f);
@@ -123,13 +123,13 @@ namespace CarParty.Modes
             {
                 root = ArenaKit.Root("TrafficTokyo");
                 rig = root.gameObject.AddComponent<TrafficTokyoRig>();
-                towerGlow = rig.ModelGlow(1.05f);
-                shopGlow = rig.ModelGlow(1.5f);
-                signGlow = rig.ModelGlow(3f);
-                signFlickerA = rig.FlickerGlow(3f, 0.11f);
-                signFlickerB = rig.FlickerGlow(3f, 0.63f);
-                vendingGlow = rig.ModelGlow(1.7f);
-                lanternGlow = rig.ModelGlow(2.4f);
+                towerGlow = rig.Towers();
+                shopGlow = rig.ModelGlow(0.85f);
+                signGlow = rig.ModelGlow(1.6f);
+                signFlickerA = rig.FlickerGlow(1.6f, 0.11f);
+                signFlickerB = rig.FlickerGlow(1.6f, 0.63f);
+                vendingGlow = rig.ModelGlow(1.1f);
+                lanternGlow = rig.ModelGlow(1.5f);
                 flat = new FlatMarks();
                 asphalt = new FlatMarks();
                 cyanStrips = new FlatMarks();
@@ -541,9 +541,21 @@ namespace CarParty.Modes
                 }
             }
 
+            // which tower stands here goes by the place, not the seed's dice: the layout stays as it was
+            static readonly string[] Wide = { "TrafficTokyoTower", "TrafficTokyoTowerC", "TrafficTokyoTowerD" }, Narrow = { "TrafficTokyoTowerB", "TrafficTokyoTowerE" };
+
+            static int Pick(Vector3 at, int of) => Mathf.Abs(Mathf.RoundToInt(at.x * 7f) * 73 + Mathf.RoundToInt(at.z * 7f) * 151) / 7 % of;
+
+            static string Variant(string key, Vector3 at) => key switch
+            {
+                "TrafficTokyoTower" => Wide[Pick(at, Wide.Length)],
+                "TrafficTokyoTowerB" => Narrow[Pick(at, Narrow.Length)],
+                _ => key,
+            };
+
             GameObject Tall(string key, Vector3 foot, Vector3 size, Quaternion turn, Material material)
             {
-                var go = ArenaKit.Box(root, key, foot + Vector3.up * (size.y * 0.5f - 0.01f), size, Dark, turn, art: key);
+                var go = ArenaKit.Box(root, key, foot + Vector3.up * (size.y * 0.5f - 0.01f), size, Dark, turn, art: Variant(key, foot));
                 UseMaterial(go, material);
                 return go;
             }
@@ -564,8 +576,11 @@ namespace CarParty.Modes
             {
                 float bottom = R(4.5f, Mathf.Max(4.6f, height - 11f));
                 double roll = random.NextDouble();
+                string key = SignKeys[random.Next(SignKeys.Length)];
+                // two in five stay dark walls
+                if (Pick(faceFoot, 5) < 2) return;
                 var material = roll < 0.18 ? signFlickerA : roll < 0.36 ? signFlickerB : signGlow;
-                Prop(SignKeys[random.Next(SignKeys.Length)], faceFoot + Vector3.up * (bottom + 3.75f) + turn * Vector3.forward * 0.8f, new Vector3(0.5f, 7.5f, 1.6f), turn, material);
+                Prop(key, faceFoot + Vector3.up * (bottom + 3.75f) + turn * Vector3.forward * 0.8f, new Vector3(0.5f, 7.5f, 1.6f), turn, material);
             }
 
             void RoofSign(Vector3 foot, float height, Quaternion turn, Material material)
@@ -851,7 +866,7 @@ namespace CarParty.Modes
 
             void Skyline(string key, Vector3 at, Vector3 size, Quaternion turn)
             {
-                var go = ArenaKit.Box(root, key, at, size, Dark, turn, collider: false, art: key);
+                var go = ArenaKit.Box(root, key, at, size, Dark, turn, collider: false, art: Variant(key, at));
                 UseMaterial(go, towerGlow);
                 NoShadows(go);
             }
@@ -875,7 +890,7 @@ namespace CarParty.Modes
                 var holder = new GameObject("RailNeon").transform;
                 holder.SetParent(root, false);
                 marks.Build(holder);
-                var glow = rig.Own(ArenaKit.Glow(color, 2.6f));
+                var glow = rig.Own(ArenaKit.Glow(color, 1.4f));
                 foreach (var r in holder.GetComponentsInChildren<Renderer>())
                 {
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -890,8 +905,8 @@ namespace CarParty.Modes
                 at.transform.SetParent(root, false);
                 at.transform.position = center;
                 at.AddComponent<Fx.DriftAtmosphere>().Within(800f).ClearToSky().Sky(Fx.SkyStyle.Night)
-                    .Configure(new Vector3(42f, -30f, 0f), new Color(0.62f, 0.7f, 1f), 0.58f, new Color(0.08f, 0.1f, 0.2f), 0.0024f,
-                        new Color(0.05f, 0.07f, 0.16f), new Color(0.46f, 0.46f, 0.7f), new Color(0.42f, 0.36f, 0.5f), new Color(0.18f, 0.17f, 0.26f), 1.2f);
+                    .Configure(new Vector3(42f, -30f, 0f), new Color(0.74f, 0.79f, 1f), 0.6f, new Color(0.075f, 0.085f, 0.15f), 0.0024f,
+                        new Color(0.05f, 0.07f, 0.16f), new Color(0.45f, 0.47f, 0.6f), new Color(0.45f, 0.4f, 0.43f), new Color(0.22f, 0.19f, 0.2f), 1.2f);
             }
 
             void HiderStarts()

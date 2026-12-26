@@ -13,8 +13,8 @@ namespace CarParty.Modes
 
         /// <summary>This map's night for SetNight: cold moonlit blue</summary>
         public static readonly (Color fog, float density, Color ambient, Color hunterFog, float hunterDensity, Color hunterAmbient) Night =
-            (new Color(0.12f, 0.16f, 0.24f), 0.021f, new Color(0.065f, 0.08f, 0.115f),
-             new Color(0.17f, 0.11f, 0.13f), 0.016f, new Color(0.12f, 0.065f, 0.08f));
+            (new Color(0.12f, 0.16f, 0.24f), 0.019f, new Color(0.22f, 0.26f, 0.34f),
+             new Color(0.17f, 0.11f, 0.13f), 0.016f, new Color(0.28f, 0.19f, 0.23f));
 
         // same numbers as HauntZoo.py height_at / rings
         internal const float Bed = -0.35f, Isle = 1f, WaterLevel = -0.06f;
@@ -94,10 +94,13 @@ namespace CarParty.Modes
                 Savanna();
                 MainGate();
                 Kiosks();
+                Attractions();
                 LampPosts();
+                Benches();
                 Hedges();
                 Trees();
-                rig.AddMoon(new Vector3(-0.65f, 0.62f, -0.44f), new Color(0.62f, 0.74f, 1f), 0.42f);
+                Undergrowth();
+                rig.AddMoon(new Vector3(-0.65f, 0.62f, -0.44f), new Color(0.62f, 0.74f, 1f), 0.95f);
                 // a collider taken off a box goes only at the end of the frame
                 rig.AfterBuild(Validate);
             }
@@ -196,6 +199,7 @@ namespace CarParty.Modes
             {
                 // a mesh of the same profile carries the cars (a box cannot hold a lake)
                 var look = ArenaKit.Box(root, "Ground", At(0f, 0f, -0.25f), new Vector3(304f, 2.5f, 304f), Lawn, collider: false, art: "HauntZooGround");
+                HauntLook.Wear(look, HauntLook.Ground("HauntZooGround", center, 1f, 0.6f));
                 if (!ArenaKit.HasModel("HauntZooGround"))
                 {
                     look.transform.position = At(0f, 0f, -0.5f);
@@ -555,6 +559,78 @@ namespace CarParty.Modes
                 }
             }
 
+            // what a visitor would stop at, and a hider behind
+            void Attractions()
+            {
+                const float cx = -38f, cz = 100f;
+                Look("Carousel", cx, cz, -0.01f, new Vector3(12.64f, 8.4f, 12.64f), new Color(0.72f, 0.23f, 0.23f), "HauntZooCarousel");
+                for (int i = 0; i < 3; i++) Stop("CarouselSolid", At(cx, cz, 2.5f), new Vector3(11.7f, 5f, 5.2f), Quaternion.Euler(0f, i * 60f, 0f));
+                keepRound.Add((new Vector2(cx, cz), 9f));
+                PointLight(At(cx, cz, 3.4f), LampWarm, 13f, 3f);
+                Hide(cx - 10f, cz + 3f);
+                patrol.Add(At(cx + 2f, cz - 14f));
+
+                const float px = 38f, pz = -104f;
+                Look("Penguins", px, pz, -0.01f, new Vector3(9.91f, 3.25f, 9.67f), Rock, "HauntZooPenguins", 140f);
+                for (int i = 0; i < 3; i++) Stop("PenguinsSolid", At(px, pz, 0.7f), new Vector3(9f, 1.4f, 4.6f), Quaternion.Euler(0f, i * 60f, 0f));
+                keepRound.Add((new Vector2(px, pz), 7.5f));
+                PointLight(At(px, pz, 4f), new Color(0.7f, 0.88f, 1f), 12f, 2.6f);
+                Hide(px + 9f, pz + 2f);
+
+                foreach (var (x, z, turn) in new[] { (12f, 78f, 200f), (-78f, 12f, 110f), (-12f, -80f, 20f), (78f, -14f, 290f) })
+                {
+                    if (!Clear(x, z, 1f)) continue;
+                    Whole("ZooBoard", x, z, -0.01f, new Vector3(3.9f, 3.1f, 1.2f), Wood, "HauntZooBoard", turn);
+                    keepRound.Add((new Vector2(x, z), 3.5f));
+                }
+                foreach (var (x, z) in new[] { (-13f, 88f), (13f, -92f), (-86f, -14f), (84f, 16f), (58f, 58f), (-56f, 60f), (-56f, -58f), (56f, -56f), (24f, -124f), (-24f, -118f), (-24f, 124f), (30f, 112f) })
+                {
+                    if (!Clear(x, z, 2f)) continue;
+                    Whole("ZooPlanter", x, z, -0.01f, new Vector3(4.4f, 1.97f, 4.4f), Leaf, "HauntZooPlanter", x * 7f);
+                    keepRound.Add((new Vector2(x, z), 4.5f));
+                }
+                foreach (var (x, z, turn) in new[] { (-22f, 88f, 40f), (22f, -86f, 215f), (88f, 26f, 120f), (-84f, 30f, 300f) })
+                {
+                    if (!Clear(x, z, 1.5f)) continue;
+                    Whole("ZooCart", x, z, -0.01f, new Vector3(3.26f, 2.95f, 1.9f), new Color(0.72f, 0.23f, 0.23f), "HauntZooCart", turn);
+                    keepRound.Add((new Vector2(x, z), 4f));
+                }
+            }
+
+            // between the lamps of the ring path, looking at the lake; none where a kiosk or a spoke is
+            void Benches()
+            {
+                foreach (float degrees in new[] { 45f, 67.5f, 135f, 157.5f, 225f, 247.5f, 315f, 337.5f })
+                {
+                    float a = degrees * Mathf.Deg2Rad;
+                    float x = Mathf.Cos(a) * 67.6f, z = Mathf.Sin(a) * 67.6f;
+                    Whole("ZooBench", x, z, -0.01f, new Vector3(3.6f, 1.26f, 0.9f), Wood, "HauntZooBench", Quaternion.LookRotation(new Vector3(-x, 0f, -z)).eulerAngles.y);
+                }
+            }
+
+            // looks only: a car drives through
+            void Undergrowth()
+            {
+                Vector3 bush = new(3.5f, 1.7f, 3.5f), grass = new(6f, 1.8f, 6f), reeds = new(3.5f, 2.32f, 2.19f);
+                for (int k = 0; k < 22; k++)
+                {
+                    float a = (k * 360f / 22f + R(-6f, 6f)) * Mathf.Deg2Rad, r = R(35.5f, 38.5f);
+                    Look("Reeds", Mathf.Cos(a) * r, Mathf.Sin(a) * r, HeightAt(r) - 0.05f, reeds, Leaf, "HauntZooReeds", 90f - a * Mathf.Rad2Deg);
+                }
+                int placed = 0;
+                for (int i = 0; i < 300 && placed < 54; i++)
+                {
+                    float x = R(-144f, 144f), z = R(-144f, 144f);
+                    if (Mathf.Abs(x) + Mathf.Abs(z) > 200f || !Clear(x, z, -3.6f) || new Vector2(x, z).magnitude < 74f) continue;
+                    foreach (var rect in keepOut)
+                        if (rect.Contains(new Vector2(x, z))) goto next;
+                    bool tall = placed % 5 < 2;
+                    Look(tall ? "TallGrass" : "Bush", x, z, -0.01f, tall ? grass : bush, Leaf, tall ? "HauntTallGrass" : "HauntBush", R(0f, 360f));
+                    placed++;
+                    next: ;
+                }
+            }
+
             void LampPosts()
             {
                 Vector3 look = new(1.34f, 4.6f, 1.34f);
@@ -583,6 +659,15 @@ namespace CarParty.Modes
                     float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r;
                     if (!Clear(x, z, 6f)) continue;
                     Whole("Hedge", x, z, -0.01f, size, Leaf, "HauntZooHedge", 90f - degrees);
+                    keepRound.Add((new Vector2(x, z), 6f));
+                }
+                // farther out, a broken second row
+                for (int k = 0; k < 24; k++)
+                {
+                    float a = (k * 15f + 7f + R(-3f, 3f)) * Mathf.Deg2Rad, r = R(104f, 134f);
+                    float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r;
+                    if (!Clear(x, z, 5.5f)) continue;
+                    Whole("Hedge", x, z, -0.01f, size, Leaf, "HauntZooHedge", 90f - a * Mathf.Rad2Deg + R(-20f, 20f));
                     keepRound.Add((new Vector2(x, z), 6f));
                 }
             }

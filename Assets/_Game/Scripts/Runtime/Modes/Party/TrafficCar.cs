@@ -41,12 +41,23 @@ namespace CarParty.Modes
             collider && collider.attachedRigidbody ? collider.attachedRigidbody.GetComponent<TrafficCar>() : null;
 
         /// <summary>Puts a bare body of model in color under root, lowest point on the root's ground; returns its box (for a collider).
-        /// drives: its wheels turn; else it only stands there.</summary>
+        /// drives: its wheels turn; else it only stands there. drawnTo: not drawn past about this many metres (0: always).</summary>
         public static Bounds Dress(Transform root, CarModelLibrary library, int model, Color color, out Transform[] wheels, out Material material,
-            bool drives = false)
+            bool drives = false, float drawnTo = 0f)
         {
             var chassis = new GameObject("Chassis").transform;
             chassis.SetParent(root, false);
+            var street = CarLodTable.Of(library[model].model);
+            if (street != null)
+            {
+                wheels = CarLodTable.Spawn(street, chassis, color, out material, drawnTo);
+                var whole = street.bounds;
+                float up = -whole.min.y;
+                chassis.localPosition = Vector3.up * up;
+                whole.center += Vector3.up * up;
+                return whole;
+            }
+            // a model with no street car (a skinned one): its own body
             CarVisuals.SpawnShowBody(library, model, color, chassis, out wheels, out material);
             var toRoot = root.worldToLocalMatrix;
             var bounds = new Bounds();
@@ -87,10 +98,9 @@ namespace CarParty.Modes
         // m, corner to corner: what is smaller (mirrors, calipers, lamps) throws no shadow of its own
         const float ShadowFrom = 0.9f;
 
-        // there can be a hundred of them: fewer triangles the further off, no shadows from the small parts, the unseen inside undrawn
+        // no shadows from the small parts, the unseen inside undrawn
         static void Lighten(Transform chassis, bool drives)
         {
-            CarLodTable.Apply(chassis);
             bool split = false;
             foreach (var node in chassis.GetComponentsInChildren<Transform>(true))
                 split |= node.name.StartsWith(CarDamage.PanelPrefix, System.StringComparison.OrdinalIgnoreCase);
@@ -118,6 +128,7 @@ namespace CarParty.Modes
             Index = index;
             var bounds = Dress(transform, library, model, color, out wheels, out paint, drives: true);
             chassis = transform.Find("Chassis");
+            Fx.MapCulling.Add(gameObject, chassis.GetComponentsInChildren<MeshRenderer>(true));
             wheelRest = new Quaternion[wheels.Length];
             wheelRadius = new float[wheels.Length];
             float entryRadius = library[model].wheelRadius;

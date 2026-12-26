@@ -14,10 +14,10 @@ namespace CarParty.Fx
         // seconds a drop stays
         const float WaterLife = 1.5f, MudLife = 2.4f;
         // drops of a full splash; screen heights: their radii. Mostly small ones
-        const int Waters = 34, Muds = 13;
-        const float WaterSmall = 0.005f, WaterBig = 0.034f, MudSmall = 0.007f, MudBig = 0.06f;
+        const int Waters = 26, Muds = 13;
+        const float WaterSmall = 0.004f, WaterBig = 0.024f, MudSmall = 0.007f, MudBig = 0.06f;
         // under this radius water does not run, it only dries
-        const float Runs = 0.011f;
+        const float Runs = 0.008f;
 
         struct Drop
         {

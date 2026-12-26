@@ -3,6 +3,7 @@
     "rootNamespace": "CarParty.Cities.Game",
     "references": [
         "CarParty.CityGen",
+        "CarParty.TrackGen",
         "CarParty.Runtime",
         "Unity.Netcode.Runtime"
     ],

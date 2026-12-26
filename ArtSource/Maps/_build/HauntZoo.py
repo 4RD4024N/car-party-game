@@ -768,6 +768,204 @@ def lamp(mb):
     cyl(mb, 0, 0, 4.58, 4.6, 0.05, 0.0, 4, IRON_D, bottom=False)
 
 
+# what stands between the houses (more to hide behind, more to look at)
+def carousel(mb):
+    cyl(mb, 0, 0, 0, 0.35, 6.0, 6.0, 24, RED, top=WOOD_L, bottom=False)
+    hoop(mb, 6.0, 0.3, 0.12, 24, GOLD)
+    cyl(mb, 0, 0, 0.35, 4.6, 1.5, 1.5, 12, CREAM, bottom=False)
+    for k in range(12):
+        a = math.pi / 12 + 2 * math.pi * k / 12
+        tube(mb, pol(1.48, a, 0.4), pol(1.48, a, 4.5), 0.14, GOLD)
+    n = 24
+    for i in range(n):
+        a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        am, col = (a + b) / 2, (RED if i % 2 else CREAM)
+        out = (math.cos(am), math.sin(am), 0.6)
+        mb.face([pol(6.3, a, 4.6), pol(6.3, b, 4.6), pol(3.2, b, 5.9), pol(3.2, a, 5.9)], col, hint=out)
+        mb.face([pol(3.2, a, 5.9), pol(3.2, b, 5.9), pol(0.3, b, 7.2), pol(0.3, a, 7.2)], col, hint=out)
+        mb.face([pol(6.3, a, 4.6), pol(6.3, b, 4.6), pol(1.4, b, 4.5), pol(1.4, a, 4.5)], ROOF, hint=(0, 0, -1))
+        # the hanging border, a bulb on each second flag
+        mb.face([pol(6.32, a, 4.62), pol(6.32, b, 4.62), pol(6.32, b, 4.15), pol(6.32, am, 3.92), pol(6.32, a, 4.15)], CREAM if i % 2 else GOLD, hint=(math.cos(am), math.sin(am), 0))
+        mb.face([pol(6.30, a, 4.62), pol(6.30, b, 4.62), pol(6.30, b, 4.15), pol(6.30, am, 3.92), pol(6.30, a, 4.15)], RED, hint=(-math.cos(am), -math.sin(am), 0))
+        if i % 2:
+            blob(mb, *pol(6.36, a, 4.62), 0.12, 0.12, 0.12, LAMP, n=5, lat=2)
+    cyl(mb, 0, 0, 7.1, 7.5, 0.36, 0.1, 8, GOLD, bottom=False)
+    mb.face([(0, 0, 8.4), (0, 0, 7.75), (1.0, 0, 8.05)], RED, hint=(0, 1, 0))
+    mb.face([(0, -0.01, 8.4), (0, -0.01, 7.75), (1.0, -0.01, 8.05)], RED, hint=(0, -1, 0))
+    tube(mb, (0, 0, 7.4), (0, 0, 8.4), 0.06, GOLD)
+    coats = (LION, BEAR, WHITE, ELE, ORANGE, GIR, PINK, OWL)
+    for k in range(8):
+        a, up = 2 * math.pi * k / 8 + 0.2, 1.45 + 0.35 * (k % 2)
+        c, s = math.cos(a), math.sin(a)
+        x0, y0 = 4.4 * c, 4.4 * s
+        at = lambda f, r, z: (x0 - s * f + c * r, y0 + c * f + s * r, up + z)
+        tube(mb, (x0, y0, 0.35), (x0, y0, 4.55), 0.09, GOLD)
+        coat = coats[k]
+        # the beast: body, neck, head, legs in a leap, saddle
+        for (p, q, w) in ((at(-0.7, 0, 0), at(0.6, 0, 0.05), 0.62), (at(0.5, 0, 0.1), at(0.95, 0, 0.75), 0.36), (at(0.85, 0, 0.8), at(1.4, 0, 0.62), 0.32),
+                          (at(-0.6, 0.18, -0.2), at(-1.05, 0.18, -0.75), 0.16), (at(-0.6, -0.18, -0.2), at(-1.0, -0.18, -0.8), 0.16),
+                          (at(0.5, 0.18, -0.2), at(1.0, 0.18, -0.6), 0.16), (at(0.5, -0.18, -0.2), at(0.95, -0.18, -0.7), 0.16),
+                          (at(-0.7, 0, 0.15), at(-1.15, 0, -0.2), 0.13)):
+            tube(mb, p, q, w, coat)
+        tube(mb, at(-0.28, 0, 0.27), at(0.25, 0, 0.29), 0.42, RED if k % 2 else BLUE)
+
+
+def penguins(mb):
+    # a low pool of rock with a slide of ice and six birds
+    r = random.Random(31)
+    n = 18
+    rim = [(4.6 + r.uniform(-0.25, 0.3)) for _ in range(n)]
+    for i in range(n):
+        j = (i + 1) % n
+        a, b = 2 * math.pi * i / n, 2 * math.pi * j / n
+        am = (a + b) / 2
+        za, zb = 0.72 + 0.16 * math.sin(i * 2.4), 0.72 + 0.16 * math.sin(j * 2.4)
+        mb.face([pol(rim[i] + 0.4, a), pol(rim[j] + 0.4, b), pol(rim[j], b, zb), pol(rim[i], a, za)], STONE if i % 3 else STONE_D, hint=(math.cos(am), math.sin(am), 0.3))
+        mb.face([pol(rim[i], a, za), pol(rim[j], b, zb), pol(rim[j] - 0.75, b, 0.62), pol(rim[i] - 0.75, a, 0.62)], STONE_L, hint=(0, 0, 1))
+        mb.face([pol(rim[i] - 0.75, a, 0.62), pol(rim[j] - 0.75, b, 0.62), pol(rim[j] - 0.95, b, 0.3), pol(rim[i] - 0.95, a, 0.3)], STONE_D, hint=(-math.cos(am), -math.sin(am), 0))
+        mb.face([pol(rim[i] - 0.95, a, 0.34), pol(rim[j] - 0.95, b, 0.34), (0, 0, 0.34)], TEAL if i % 2 else BLUE, hint=(0, 0, 1))
+    for (x, y, z, s) in ((-1.9, -1.6, 0.0, 1.9), (-0.4, -2.3, 0.0, 1.35), (-2.7, 0.0, 0.0, 1.1)):
+        pts = 7
+        base = [(x + s * math.cos(2 * math.pi * i / pts + s) * r.uniform(0.85, 1.1), y + s * math.sin(2 * math.pi * i / pts + s) * r.uniform(0.85, 1.1)) for i in range(pts)]
+        top = [(x + (p[0] - x) * 0.55, y + (p[1] - y) * 0.55) for p in base]
+        h = s * 1.15
+        for i in range(pts):
+            j = (i + 1) % pts
+            mb.face([(*base[i], z), (*base[j], z), (*top[j], h), (*top[i], h)], WHITE if i % 2 else "c9e3f0", away=(x, y, h / 2))
+        mb.face([(*p, h) for p in top], WHITE, hint=(0, 0, 1))
+    for (x, y, z, turn) in ((-1.9, -1.6, 2.18, 0.7), (-0.4, -2.3, 1.55, 1.6), (4.05, 0.8, 0.66, 2.8), (3.6, 2.0, 0.66, 3.4), (1.0, 4.0, 0.66, 4.4), (-2.7, 0.0, 1.26, 5.8)):
+        c, s = math.cos(turn), math.sin(turn)
+        cyl(mb, x, y, z, z + 0.42, 0.2, 0.25, 7, BLACK, bottom=False)
+        cyl(mb, x, y, z + 0.42, z + 0.8, 0.25, 0.13, 7, BLACK, bottom=False)
+        blob(mb, x, y, z + 0.9, 0.17, 0.17, 0.17, BLACK, n=6, lat=2)
+        blob(mb, x + c * 0.1, y + s * 0.1, z + 0.42, 0.18, 0.18, 0.36, WHITE, n=6, lat=2)
+        tube(mb, (x + c * 0.12, y + s * 0.12, z + 0.9), (x + c * 0.36, y + s * 0.36, z + 0.86), 0.07, ORANGE)
+        for sy in (1, -1):
+            tube(mb, (x - s * 0.22 * sy, y + c * 0.22 * sy, z + 0.68), (x - s * 0.42 * sy, y + c * 0.42 * sy, z + 0.3), 0.08, BLACK)
+
+
+def bench(mb):
+    for k in range(4):
+        b2(mb, -1.3, 1.3, -0.3 + k * 0.17, -0.17 + k * 0.17, 0.5, 0.57, WOOD_L if k % 2 else WOOD)
+    for k in range(3):
+        b2(mb, -1.3, 1.3, -0.42 - 0.04 * k, -0.35 - 0.04 * k, 0.68 + k * 0.2, 0.83 + k * 0.2, WOOD_L if k % 2 else WOOD)
+    for sx in (-1.0, 1.0):
+        tube(mb, (sx, -0.3, 0.02), (sx, -0.3, 0.52), 0.1, IRON_D)
+        tube(mb, (sx, 0.3, 0.02), (sx, 0.3, 0.52), 0.1, IRON_D)
+        tube(mb, (sx, -0.32, 0.45), (sx, -0.5, 1.25), 0.09, IRON_D)
+        tube(mb, (sx, -0.36, 0.46), (sx, 0.36, 0.46), 0.08, IRON_D)
+    # the bin next to it
+    cyl(mb, 1.95, 0, 0.08, 0.85, 0.27, 0.32, 10, GREEN_D, bottom=False)
+    cyl(mb, 1.95, 0, 0.85, 0.95, 0.35, 0.35, 10, IRON_D, top=BLACK)
+    cyl(mb, 1.95, 0, 0.0, 0.1, 0.2, 0.2, 8, IRON_D, bottom=False)
+
+
+def board(mb):
+    # the zoo's map on two posts under a small roof: coloured patches, no lettering
+    for sx in (-1.5, 1.5):
+        b2(mb, sx - 0.11, sx + 0.11, -0.11, 0.11, 0, 2.75, WOOD_D, skip=("-z",))
+    b2(mb, -1.75, 1.75, -0.07, 0.07, 0.85, 2.45, WOOD)
+    for sy, y in ((1, 0.08), (-1, -0.08)):
+        f = lambda x0, z0, x1, z1, col, lift: mb.face([(x0, y + sy * lift, z0), (x1, y + sy * lift, z0), (x1, y + sy * lift, z1), (x0, y + sy * lift, z1)], col, hint=(0, sy, 0))
+        f(-1.36, 0.98, 1.36, 2.32, GREEN_L, 0.0)
+        ring = [(0.62 * math.cos(2 * math.pi * i / 12), 1.65 + 0.42 * math.sin(2 * math.pi * i / 12)) for i in range(12)]
+        mb.face([(p[0], y + sy * 0.006, p[1]) for p in ring], CREAM, hint=(0, sy, 0))
+        mb.face([(p[0] * 0.72, y + sy * 0.012, 1.65 + (p[1] - 1.65) * 0.72) for p in ring], BLUE_L, hint=(0, sy, 0))
+        for (x, z, col) in ((-1.05, 1.95, RED), (1.0, 1.95, ORANGE), (-1.05, 1.2, GOLD), (1.0, 1.25, TEAL)):
+            f(x - 0.17, z - 0.13, x + 0.17, z + 0.13, col, 0.006)
+    for sy in (1, -1):
+        mb.face([(-1.95, sy * 0.6, 2.68), (1.95, sy * 0.6, 2.68), (1.95, 0, 3.1), (-1.95, 0, 3.1)], RED, hint=(0, sy, 1))
+        mb.face([(-1.95, sy * 0.6, 2.67), (1.95, sy * 0.6, 2.67), (1.95, 0, 3.06), (-1.95, 0, 3.06)], WOOD_D, hint=(0, -sy, -1))
+
+
+def planter(mb):
+    cyl(mb, 0, 0, 0, 0.75, 1.95, 2.1, 12, STONE, top=MUD, bottom=False)
+    cyl(mb, 0, 0, 0.75, 0.9, 2.2, 2.2, 12, STONE_L, top=MUD_D)
+    r = random.Random(9)
+    for k in range(9):
+        a, d = k * 2.4, 0.4 + 1.25 * math.sqrt(k / 9.0)
+        blob(mb, d * math.cos(a), d * math.sin(a), 1.15, 0.55, 0.55, 0.42 + 0.2 * (k < 3), LEAF if k % 2 else GREEN_D, n=6, lat=2, seed=k, rough=0.12)
+    for k in range(20):
+        a, d = k * 2.4 + 0.6, 0.35 + 1.4 * math.sqrt(k / 20.0)
+        z = 1.55 + r.uniform(-0.08, 0.1) + 0.22 * (d < 0.9)
+        cyl(mb, d * math.cos(a), d * math.sin(a), z, z + 0.12, 0.06, 0.17, 5, (PINK, GOLD, CREAM, PINK_D)[k % 4], bottom=True)
+
+
+def cart(mb):
+    # a snack cart with a striped awning
+    b2(mb, -1.2, 1.2, -0.6, 0.6, 0.55, 1.35, RED, top=CREAM)
+    b2(mb, -1.25, 1.25, -0.65, 0.65, 1.35, 1.42, GOLD)
+    b2(mb, -0.95, 0.35, -0.45, 0.45, 1.42, 2.05, LAMP, top=ROOF)
+    for sx in (-0.95, 0.35):
+        for sy in (-0.45, 0.45):
+            tube(mb, (sx, sy, 1.42), (sx, sy, 2.08), 0.07, GOLD)
+    for sx in (-1.12, 1.12):
+        for sy in (-0.56, 0.56):
+            tube(mb, (sx, sy, 1.42), (sx, sy, 2.55), 0.06, IRON_D)
+    for i in range(8):
+        x0, x1 = -1.4 + i * 0.35, -1.05 + i * 0.35
+        for sy in (1, -1):
+            mb.face([(x0, sy * 0.95, 2.45), (x1, sy * 0.95, 2.45), (x1, 0, 2.95), (x0, 0, 2.95)], RED if i % 2 else CREAM, hint=(0, sy, 1))
+            mb.face([(x0, sy * 0.95, 2.44), (x1, sy * 0.95, 2.44), (x1, 0, 2.93), (x0, 0, 2.93)], ROOF, hint=(0, -sy, -1))
+    for sy in (0.68, -0.68):
+        F.cylY(mb, -0.6, 0.5, min(sy, sy * 0.88), max(sy, sy * 0.88), 0.5, 12, IRON_D, cap=GOLD)
+    b2(mb, 0.85, 1.0, -0.45, 0.45, 0.0, 0.55, IRON_D, skip=("-z",))
+    tube(mb, (1.2, -0.5, 1.1), (1.85, -0.5, 1.2), 0.07, IRON_D)
+    tube(mb, (1.2, 0.5, 1.1), (1.85, 0.5, 1.2), 0.07, IRON_D)
+    tube(mb, (1.82, -0.55, 1.2), (1.82, 0.55, 1.2), 0.08, WOOD_L)
+
+
+def reeds(mb):
+    r = random.Random(17)
+    for k in range(34):
+        a, d = k * 2.4, 1.7 * math.sqrt((k + 0.5) / 34.0)
+        x, y, h = d * math.cos(a), d * math.sin(a) * 0.6, r.uniform(1.1, 2.1)
+        lx, ly, t = r.uniform(-0.35, 0.35), r.uniform(-0.3, 0.3), r.uniform(0, math.pi)
+        w = 0.07
+        p0, p1 = (x - w * math.cos(t), y - w * math.sin(t), 0), (x + w * math.cos(t), y + w * math.sin(t), 0)
+        col = (GREEN_D, LEAF, LEAF_L, GREEN_L)[k % 4]
+        for flip in (1, -1):
+            mb.face([p0, p1, (x + lx, y + ly, h)], col, hint=(-math.sin(t) * flip, math.cos(t) * flip, 0.1))
+        if k % 5 == 0:
+            cyl(mb, x, y, h * 0.95, h * 0.95 + 0.4, 0.08, 0.07, 5, BEAR, top=BEAR)
+            tube(mb, (x, y, 0), (x, y, h), 0.035, GREEN_D)
+
+
+# what a hider mends in the night hunt (all four maps): a generator on skids, a work lamp on a mast, an open tool chest, the cable between
+def task_rig(mb):
+    for sy in (-0.42, 0.42):
+        b2(mb, -1.5, 0.5, sy - 0.07, sy + 0.07, 0.0, 0.14, IRON_D, skip=("-z",))
+    b2(mb, -1.4, 0.4, -0.5, 0.5, 0.14, 0.95, GOLD, top=IRON_D)
+    b2(mb, -1.43, -0.75, -0.53, 0.53, 0.3, 0.8, IRON_D)
+    for k in range(5):
+        b2(mb, -0.6 + k * 0.17, -0.5 + k * 0.17, 0.49, 0.54, 0.35, 0.8, IRON_D, skip=("-y",))
+    b2(mb, 0.36, 0.45, -0.36, 0.36, 0.3, 0.85, CONC_L)
+    cyl(mb, 0.0, 0.0, 0.95, 1.12, 0.2, 0.2, 8, RED, top=RED)
+    tube(mb, (-1.15, 0.2, 0.9), (-1.15, 0.2, 1.45), 0.14, RUST)
+    for sx in (-1.45, 0.45):
+        tube(mb, (sx, -0.52, 0.1), (sx, -0.52, 1.2), 0.06, STONE_L)
+        tube(mb, (sx, 0.52, 0.1), (sx, 0.52, 1.2), 0.06, STONE_L)
+        tube(mb, (sx, -0.52, 1.2), (sx, 0.52, 1.2), 0.06, STONE_L)
+    # lamp mast: three feet, a cross bar, two heads facing the middle of the ring (+Y)
+    for k in range(3):
+        a = math.pi / 2 + k * 2 * math.pi / 3
+        tube(mb, (1.35, 0, 0.95), (1.35 + 0.75 * math.cos(a), 0.75 * math.sin(a), 0.03), 0.07, IRON_D)
+    tube(mb, (1.35, 0, 0.5), (1.35, 0, 3.1), 0.1, STONE_L)
+    tube(mb, (0.75, 0, 3.0), (1.95, 0, 3.0), 0.08, STONE_L)
+    for x in (0.9, 1.8):
+        b2(mb, x - 0.3, x + 0.3, -0.12, 0.12, 3.05, 3.5, IRON_D)
+        mb.face([(x - 0.25, 0.125, 3.1), (x + 0.25, 0.125, 3.1), (x + 0.25, 0.125, 3.45), (x - 0.25, 0.125, 3.45)], LAMP_W, hint=(0, 1, 0))
+    pts = [(0.45, 0.1, 0.4), (0.7, 0.2, 0.06), (1.0, 0.35, 0.04), (1.25, 0.15, 0.05), (1.33, 0.0, 0.5)]
+    for p, q in zip(pts, pts[1:]):
+        tube(mb, p, q, 0.06, BLACK)
+    # tool chest, lid up
+    b2(mb, -2.5, -1.75, -0.25, 0.25, 0.0, 0.42, RED, top=IRON_D, skip=("-z",))
+    tube(mb, (-2.5, -0.27, 0.45), (-1.75, -0.27, 0.45), 0.05, IRON_D)
+    b2(mb, -2.5, -1.75, -0.36, -0.29, 0.45, 0.85, RED)
+    tube(mb, (-2.35, 0.05, 0.45), (-1.9, -0.05, 0.5), 0.06, CONC_L)
+    tube(mb, (-2.3, -0.1, 0.45), (-2.0, 0.12, 0.47), 0.05, GOLD)
+
+
 PARTS = [
     ("HauntZooGround", ground, (304, 304, 2.5), 9000),
     ("HauntZooLake", lake, (77.2, 77.2, 1.815), 4000),
@@ -794,6 +992,14 @@ PARTS = [
     ("HauntZooRock", rock, (6, 5, 3.2), 120),
     ("HauntZooHedge", hedge, (10, 1.8, 2.2), 300),
     ("HauntZooLamp", lamp, (1.34, 1.34, 4.6), 300),
+    ("HauntZooCarousel", carousel, (12.64, 12.64, 8.4), 2600),
+    ("HauntZooPenguins", penguins, (9.91, 9.67, 3.25), 900),
+    ("HauntZooBench", bench, (3.6, 0.9, 1.25), 400),
+    ("HauntZooBoard", board, (3.9, 1.2, 3.1), 200),
+    ("HauntZooPlanter", planter, (4.4, 4.4, 1.97), 900),
+    ("HauntZooCart", cart, (3.26, 1.9, 2.95), 500),
+    ("HauntZooReeds", reeds, (3.5, 2.19, 2.32), 300),
+    ("HauntTaskRig", task_rig, (4.6, 1.33, 3.5), 700),
 ]
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "HauntZoo.blend")
 OUT_REPORT = os.path.join(HERE, "HauntZoo_report.json")

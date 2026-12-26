@@ -651,7 +651,7 @@ namespace CarParty.Fx
             Vector3 toSun = sun ? -sun.transform.forward : Vector3.up;
             Color sunColour = sun ? sun.color : Color.white;
             // the lobby stays almost clear (owner, 2026-12-16): its haze never covers more than 2 % of the view
-            hazeMaterial.SetVector(HazeParamsId, new Vector4(mood.hazeDensity, mood.hazeFalloff, Mathf.Min(groundY + 1f, camera.transform.position.y + mood.hazeDeep), lobby ? 0.02f : mood.hazeMost));
+            hazeMaterial.SetVector(HazeParamsId, new Vector4(mood.hazeDensity, mood.hazeFalloff, Mathf.Min((DriftAtmosphere.MistShown ?? groundY) + 1f, camera.transform.position.y + mood.hazeDeep), lobby ? 0.02f : mood.hazeMost));
             hazeMaterial.SetVector(HazeSkyId, new Vector4(lobby ? 0.02f : mood.hazeSky, 0.09f, 0f, 0f));
             hazeMaterial.SetColor(HazeColourId, RenderSettings.fogColor);
             hazeMaterial.SetColor(HazeSunColourId, Color.Lerp(RenderSettings.fogColor, sunColour, 0.6f));

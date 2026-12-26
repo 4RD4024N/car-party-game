@@ -65,66 +65,34 @@
    "uv_in_cells": true
   },
   {
-   "key": "SpleefShipHull",
+   "key": "SpleefShipGalleon",
    "min": [
-    0.05,
-    -8.0,
-    -50.0
+    -69.514,
+    -179.058,
+    -36.465
    ],
    "max": [
-    8.63,
-    8.0,
-    -0.25
+    69.514,
+    226.513,
+    118.18
    ],
-   "tris": 270,
-   "tris_ok": true,
-   "uv_in_cells": true
-  },
-  {
-   "key": "SpleefShipBow",
-   "min": [
-    -105.4,
-    -0.809,
-    -50.0
-   ],
-   "max": [
-    105.4,
-    178.502,
-    45.519
-   ],
-   "tris": 2115,
-   "tris_ok": true,
-   "uv_in_cells": true
-  },
-  {
-   "key": "SpleefShipStern",
-   "min": [
-    -105.4,
-    -0.809,
-    -50.0
-   ],
-   "max": [
-    105.4,
-    101.491,
-    46.0
-   ],
-   "tris": 3690,
+   "tris": 18734,
    "tris_ok": true,
    "uv_in_cells": true
   },
   {
    "key": "SpleefShipMast",
    "min": [
-    -66.263,
-    -20.204,
-    -0.133
+    -62.077,
+    -6.182,
+    0.0
    ],
    "max": [
-    66.263,
+    62.077,
     17.0,
     134.0
    ],
-   "tris": 1318,
+   "tris": 958,
    "tris_ok": true,
    "uv_in_cells": true
   },

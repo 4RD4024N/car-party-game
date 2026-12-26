@@ -51,6 +51,7 @@ namespace CarParty.EditorTools
             ("roadster-90s", "Meltem"),
             ("patrol-sedan", "Devriye"),
             ("interceptor", "Atmaca"),
+            ("pony-60s", "Yağız"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -406,6 +407,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Sport, turbo = true, turboVoice = TurboVoice.SmallSingle, idlePitch = 0.8f, maxPitch = 2.3f, engineVolume = 1f,
                 engineRecording = "sport",
                 wheelspin = 1.9f, turnHelp = 0.95f, turnRate = 1.03f, steerQuickness = 1.08f, throttleSlide = 1.4f, throttleSoftness = 0.15f, rearTyres = 1.07f,
+            },
+            "pony-60s" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Altmışların kısa bagajlı, uzun kaputlu V8 kupesi; arkadan itişli. Viraja istekli girer, gaza erken basınca arkası gelir.",
+                launchPull = 0.88f, driveGrip = 1.25f, dragScale = 1.6f,
+                massScale = 1.08f, powerScale = 1.5f, gripScale = 0.91f, steerScale = 0.93f,
+                suspensionScale = 0.92f, centerOfMassOffset = 0.02f, frontDriveShare = 0f, topSpeedScale = 1.07f,
+                boostScale = 0.62f, handbrakeScale = 1.28f, downforceScale = 0.6f, gearCount = 4, shiftTime = 0.38f,
+                antiRollScale = 0.85f, bodyRollPerG = 3.4f, bodyPitchPerG = 1.9f, freeBodyLean = true,
+                engineSound = EngineSound.V8, idlePitch = 0.55f, maxPitch = 1.95f, engineVolume = 1.2f,
+                engineRecording = "dodge-charger-1969",
+                wheelspin = 3.1f, turnHelp = 0.8f, turnRate = 1.02f, steerQuickness = 0.92f, throttleSlide = 2.6f, throttleSoftness = 0.19f, rearTyres = 1.08f,
             },
             "muscle-s197" => new CarTuning
             {

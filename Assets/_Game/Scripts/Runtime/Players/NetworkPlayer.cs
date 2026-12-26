@@ -389,8 +389,8 @@ namespace CarParty.Players
         void Update()
         {
             if (!IsSpawned) return;
-            // one car a frame: a body takes 25 ms and more to build
-            if (lookDue && lastLookFrame != Time.frameCount)
+            // one car a frame, and not before its wheels are made: a body takes several ms to build. The driver's own does not wait
+            if (lookDue && (lookNow || lastLookFrame != Time.frameCount && (!visuals || visuals.WheelsReady(DrivenModel, Kit))))
             {
                 lastLookFrame = Time.frameCount;
                 ApplyLook();
@@ -980,15 +980,18 @@ namespace CarParty.Players
 
         void OnLookChanged<T>(T previous, T current) => LookChanged();
 
-        // a mode's model or team colour: the host and the driver go on with the car as it now is; the others' cars, which all change
-        // in the same moment, are built a frame apart
+        // a mode's model and team colour, which change for everyone in the same moment: the driver's own car is built once for both, at
+        // the next Update; the others' a frame apart
         void OnModeLookChanged<T>(T previous, T current)
         {
-            if (IsServer || IsOwner) ApplyLook();
-            else LookChanged();
+            lookNow |= Local == this;
+            LookChanged();
         }
 
-        bool lookDue;
+        /// <summary>Has the wheels this player's kit puts on a model made ahead, a little each call; true when nothing is left to do.</summary>
+        public bool WarmModel(int model) => !visuals || visuals.WheelsReady(model, Kit);
+
+        bool lookDue, lookNow;
         static int lastLookFrame = -1;
 
         // the choices come one by one (model, paint, rims, hat, kit), each with its own change: the car is built once for all of
@@ -1046,7 +1049,7 @@ namespace CarParty.Players
 
         void ApplyLook()
         {
-            lookDue = false;
+            lookDue = lookNow = false;
             car.SetColor(Color);
             if (!visuals) return;
             visuals.SetLook(new CarVisuals.Look

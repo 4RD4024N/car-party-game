@@ -1182,6 +1182,7 @@ namespace CarParty.Cars
             landing = default;
             landingRotation = rotation;
             cleanHoldUntil = 0f;
+            settling = freshStart;
             if (freshStart || BoostEmptyFor <= 0f) RefillBoost();
             boostShare = 0f;
             Draft = 0f;
@@ -1644,11 +1645,32 @@ namespace CarParty.Cars
             GroundedWheelCount = grounded;
             launchFeedback = LaunchFeedback.Step(launchFeedback, sim, dt);
 
+            HoldOnGrid();
             // no levelling in the air: a car a blast throws onto its side lands as thrown unless its driver steers it
             UpdateAirControl(dt, grounded);
             UpdateGroundRecovery(dt, grounded);
             UpdateAutoFlip(dt);
             StepLanding(dt, transform.InverseTransformDirection(rb.angularVelocity));
+        }
+
+        // until its driver may drive, a car put on the grid may drop but not jump: a body changed there (another car's wheels and hull)
+        // or a neighbour too close would throw it into the air
+        const float GridRise = 0.4f;
+        bool settling;
+
+        void HoldOnGrid()
+        {
+            if (!settling) return;
+            if (InputEnabled)
+            {
+                settling = false;
+                return;
+            }
+            if (rb.isKinematic) return;
+            Vector3 velocity = rb.linearVelocity;
+            if (velocity.y <= GridRise) return;
+            velocity.y = GridRise;
+            rb.linearVelocity = velocity;
         }
 
         void UpdateBoost(float dt)

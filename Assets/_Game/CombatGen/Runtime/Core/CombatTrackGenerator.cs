@@ -111,7 +111,12 @@ namespace CarParty.CombatGen
             var build = new CombatBuild { generator = this };
             LastBuild = build;
             if (!definition) return build;
-            using (BuildClock.Step("Plan")) build.plan = CombatPlan.Make(definition);
+            using (BuildClock.Step("Plan"))
+            {
+                var ahead = MapAhead.Take<Worked>(definition);
+                build.plan = ahead?.plan ?? CombatPlan.Make(definition);
+                build.land = ahead?.land;
+            }
             build.stageTimes.AddRange(build.plan.stageTimes);
             void Lap(string name)
             {
@@ -164,6 +169,34 @@ namespace CarParty.CombatGen
             }
             build.milliseconds = total.Elapsed.TotalMilliseconds;
             return build;
+        }
+
+        sealed class Worked
+        {
+            public CombatPlan plan;
+            public TrackTerrainBuilder land;
+        }
+
+        /// <summary>The plan and its land, worked out off the main thread while the scene is read (<see cref="MapAhead"/>).</summary>
+        public static System.Threading.Tasks.Task WorkAhead(CombatTrackDefinition definition) => MapAhead.Start(definition, () =>
+        {
+            var worked = new Worked { plan = CombatPlan.Make(definition) };
+            if (worked.plan.samples != null && definition.terrain.enabled) worked.land = Land(worked.plan, LandSettings(worked.plan));
+            return worked;
+        });
+
+        static TrackTerrainBuilder Land(CombatPlan plan, TrackTerrainSettings settings) => new(plan.line, plan.sections, settings);
+
+        static TrackTerrainSettings LandSettings(CombatPlan plan)
+        {
+            var definition = plan.definition;
+            var settings = definition.terrain.WithFlatZones(System.Array.Empty<TerrainFlatZone>());
+            if (definition.roadStyle) settings.dirtAroundBarrier = definition.roadStyle.earthFringe;
+            settings.shaper = new ShaperChain(new EdgeShaper(plan.left, plan.right, definition.edges.blendOut, plan.seed, plan.samples),
+                new CutShaper(plan.terrainCuts, plan.samples, plan.length),
+                new BasinShaper(plan.basins, plan.samples, plan.length),
+                new EdgeGuard(plan.left, plan.right, plan.samples, plan.length, BridgeSpans(plan)));
+            return settings;
         }
 
         void BuildRoad(CombatBuild build)
@@ -277,15 +310,10 @@ namespace CarParty.CombatGen
         {
             var plan = build.plan;
             if (!definition.terrain.enabled) return;
-            var settings = definition.terrain.WithFlatZones(System.Array.Empty<TerrainFlatZone>());
-            if (definition.roadStyle) settings.dirtAroundBarrier = definition.roadStyle.earthFringe;
-            settings.shaper = new ShaperChain(new EdgeShaper(plan.left, plan.right, definition.edges.blendOut, plan.seed, plan.samples),
-                new CutShaper(plan.terrainCuts, plan.samples, plan.length),
-                new BasinShaper(plan.basins, plan.samples, plan.length),
-                new EdgeGuard(plan.left, plan.right, plan.samples, plan.length, BridgeSpans(plan)));
-            TrackTerrainBuilder land;
-            using (BuildClock.Step("Land")) land = new TrackTerrainBuilder(plan.line, plan.sections, settings);
-            build.land = land;
+            var settings = LandSettings(plan);
+            var land = build.land;
+            if (land == null)
+                using (BuildClock.Step("Land")) land = build.land = Land(plan, settings);
             // landmarks before the trees, so the scatter leaves them room (and no lake or other road under them)
             Landmarks.Place(build, definition.landmarks,
                 p => NearOtherRoad(land, p) || InWater(plan, p, land.GroundAt(p.x, p.y)));

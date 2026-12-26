@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
@@ -134,7 +135,9 @@ namespace CarParty.Modes
             if (MapShown) HideMap();
             MapShown = true;
             shownKey = MapKey;
+            var before = new HashSet<MeshRenderer>(FindObjectsByType<MeshRenderer>());
             BuildMap();
+            Fx.MapCulling.Add(this, FindObjectsByType<MeshRenderer>().Where(r => !before.Contains(r)));
         }
 
         string shownKey;
@@ -144,6 +147,7 @@ namespace CarParty.Modes
         {
             if (!MapShown) return;
             MapShown = false;
+            Fx.MapCulling.Remove(this);
             ClearMap();
         }
 
@@ -173,6 +177,9 @@ namespace CarParty.Modes
 
         /// <summary>Host: the round is about to start, before anyone is placed (pick this round's arena here).</summary>
         public virtual void PrepareRound() { }
+
+        /// <summary>The cars this mode may put players in when its round begins (car library indices): got ready behind the loading screen.</summary>
+        public virtual IEnumerable<int> RoundCars => System.Array.Empty<int>();
 
         public virtual void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {

@@ -14,7 +14,7 @@ Shader "CarParty/Car Trim"
         _Smoothness("Smoothness", Range(0,1)) = 0.4
         _Chrome("Chrome", Range(0,1)) = 0
         _Kind("0 plain, 1 grained plastic, 2 gloss black, 3 rubber", Float) = 0
-        _SurfaceMap("Chrome and kind from the texture's alpha", Range(0,1)) = 0
+        _SurfaceMap("1: chrome and kind from the texture's alpha, 2: a column of the joined materials' texture (CarTrimPalette)", Range(0,2)) = 0
         _Dirt("Dirt", Range(0,1)) = 0
         _DirtColor("Dirt colour", Color) = (0.34,0.28,0.21,1)
         [HideInInspector] _Cutoff("Alpha cutoff", Float) = 0.5
@@ -96,8 +96,15 @@ Shader "CarParty/Car Trim"
                 float3 n = normalize(v.normalWS);
                 float3 view = GetWorldSpaceNormalizeViewDir(v.positionWS);
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, v.uv).rgb * _BaseColor.rgb;
-                half chrome = _Chrome, kind = _Kind;
-                if (_SurfaceMap > 0.5)
+                half chrome = _Chrome, kind = _Kind, ownMetal = _Metallic, ownSmooth = _Smoothness;
+                if (_SurfaceMap > 1.5)
+                {
+                    ownSmooth = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, float2(v.uv.x, 0.125), 0).a;
+                    ownMetal = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, float2(v.uv.x, 0.375), 0).a;
+                    chrome = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, float2(v.uv.x, 0.625), 0).a;
+                    kind = round(SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, float2(v.uv.x, 0.875), 0).a * 3.0);
+                }
+                else if (_SurfaceMap > 0.5)
                 {
                     // the sharpest mip: the squares are flat, and the others' alpha is rescaled for the grille mesh's holes. Levels: caratlas.py
                     half code = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, v.uv, 0).a;
@@ -106,8 +113,8 @@ Shader "CarParty/Car Trim"
                 }
                 half grained = kind > 0.5h && kind < 1.5h, gloss = kind > 1.5h && kind < 2.5h, rubber = kind > 2.5h;
                 half3 polish = saturate(albedo * 1.35h);
-                half metallic = lerp(_Metallic, 1.0h, chrome);
-                half smoothness = lerp(_Smoothness, 0.78h, chrome);
+                half metallic = lerp(ownMetal, 1.0h, chrome);
+                half smoothness = lerp(ownSmooth, 0.78h, chrome);
                 smoothness = grained > 0.5h ? 0.30h : gloss > 0.5h ? 0.86h : rubber > 0.5h ? 0.08h : smoothness;
                 float height = 0.0;
                 half clean = 1.0h;

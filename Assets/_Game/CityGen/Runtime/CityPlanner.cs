@@ -67,17 +67,21 @@ namespace CarParty.Cities
             {
                 plan.skeleton = sk;
                 foreach (var node in sk.nodes) nodes[node.name] = node;
-                Arteries();
-                var areas = Areas();
-                foreach (var area in areas) Divide(area);
-                Blocks();
-                Specials();
-                Barriers();
-                Medians();
-                Islands();
-                foreach (var block in plan.blocks) Fill(block);
-                StreetLife();
-                Parked();
+                using (BuildClock.Step("Arteries")) Arteries();
+                using (BuildClock.Step("Areas and streets"))
+                    foreach (var area in Areas()) Divide(area);
+                using (BuildClock.Step("Blocks")) Blocks();
+                using (BuildClock.Step("Specials"))
+                {
+                    Specials();
+                    Barriers();
+                    Medians();
+                    Islands();
+                }
+                using (BuildClock.Step("Block fill"))
+                    foreach (var block in plan.blocks) Fill(block);
+                using (BuildClock.Step("Street life")) StreetLife();
+                using (BuildClock.Step("Parked")) Parked();
                 foreach (var set in sk.sets)
                     plan.props.Add(new CityProp { kind = set.kind, at = set.at, front = set.front.normalized, lift = set.foot, afloat = set.foot > -100f, height = Size(set.kind).y });
                 foreach (var fence in sk.fences) plan.walls.Add(new CityWall { from = fence.from, to = fence.to, height = 2f, thickness = 0.5f });
@@ -770,7 +774,7 @@ namespace CarParty.Cities
             // the middle of a wide crossing of arteries, with a good lane left all round it
             void Islands()
             {
-                var kerbs = plan.blocks.Where(b => b.kerb.Count > 2).Select(b => b.kerb).Concat(plan.medians).ToList();
+                var kerbs = plan.blocks.Where(b => b.kerb.Count > 2).Select(b => b.kerb).Concat(plan.medians).Select(k => (line: k, box: Bounds(k))).ToList();
                 foreach (var node in sk.nodes)
                 {
                     if (node.outside || node.name == sk.roundabout || edges.Count(e => (e.a == node.name || e.b == node.name) && RoadSizes.Artery(e.road.kind)) < 3) continue;
@@ -780,8 +784,14 @@ namespace CarParty.Cities
                         for (float y = -9f; y <= 9f; y += 1.5f)
                         {
                             Vector2 p = node.at + new Vector2(x, y);
-                            float near = kerbs.Min(k => Distance(p, k, true));
-                            if (near > room && !kerbs.Any(k => Inside(k, p))) (room, best) = (near, p);
+                            float near = float.MaxValue;
+                            foreach (var (line, box) in kerbs)
+                            {
+                                if (Beyond(box, p, near)) continue;
+                                near = Mathf.Min(near, Distance(p, line, true));
+                                if (near <= room) break;
+                            }
+                            if (near > room && !kerbs.Any(k => !Beyond(k.box, p, 0f) && Inside(k.line, p))) (room, best) = (near, p);
                         }
                     float radius = Mathf.Min(room - 7.2f, 4.5f);
                     if (radius < 1.8f || plan.barriers.Any(b => Vector2.Distance(b.at, best) < radius + 9f)) continue;

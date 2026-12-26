@@ -142,7 +142,7 @@ namespace CarParty.Cars
                 if (!part.space || part.bodyWeight != null) continue;
                 var toCar = transform.worldToLocalMatrix * part.space.localToWorldMatrix;
                 if (part.stock.Length == 0) continue;
-                var own = BoxOf(part.stock, toCar);
+                var own = part.source.BoxIn(toCar);
                 if (!any) box = own;
                 else box.Encapsulate(own);
                 any = true;
@@ -200,7 +200,7 @@ namespace CarParty.Cars
                 foreach (var part in parts)
                 {
                     if (!part.space || part.bodyWeight != null || part.stock.Length == 0 || !Under(part.space, nodes)) continue;
-                    var own = BoxOf(part.stock, transform.worldToLocalMatrix * part.space.localToWorldMatrix);
+                    var own = part.source.BoxIn(transform.worldToLocalMatrix * part.space.localToWorldMatrix);
                     if (!boxed) region = own; else region.Encapsulate(own);
                     boxed = true;
                 }
@@ -587,6 +587,7 @@ namespace CarParty.Cars
             used = null;
             var mesh = part.mesh;
             var toCar = transform.worldToLocalMatrix * part.space.localToWorldMatrix;
+            part.Touch();
             var verts = part.moved;
             var normals = mesh.normals;
             var uv0 = new List<Vector2>();

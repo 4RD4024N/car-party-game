@@ -111,21 +111,24 @@ namespace CarParty.Modes
                 spot.spotAngle = 30f;
                 spot.innerSpotAngle = 12f;
                 spot.range = 110f;
-                spot.intensity = 1500f;
+                spot.intensity = 900f;
                 spot.color = colours[k];
                 spot.shadows = LightShadows.None;
                 spotlights.Add(spot.transform);
             }
 
-            Prop("PitFloor", center + Vector3.down * 9.4f, new Vector3(240f, 0.5f, 240f), new Color(0.06f, 0.03f, 0.1f), 0f, "NumberDiamondPit");
+            var hall = DiscoLook("DiscoWall", 1f, 0.6f);
+            HauntLook.Wear(Prop("PitFloor", center + Vector3.down * 9.4f, new Vector3(240f, 0.5f, 240f), new Color(0.06f, 0.03f, 0.1f), 0f, "NumberDiamondPit"), DiscoLook("DiscoFloor", 0f, 0.7f));
             const int walls = 16;
             for (int i = 0; i < walls; i++)
             {
                 float a = (i + 0.5f) / walls * Mathf.PI * 2f;
                 var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-                Prop("HallWall", center + dir * 112f + Vector3.down * 10f, new Vector3(45.6f, 52f, 3.24f), new Color(0.14f, 0.12f, 0.31f),
-                    Mathf.Atan2(-dir.x, -dir.z) * Mathf.Rad2Deg, "NumberDiamondHallWall");
+                HauntLook.Wear(Prop("HallWall", center + dir * 112f + Vector3.down * 10f, new Vector3(45.6f, 52f, 3.24f), new Color(0.14f, 0.12f, 0.31f),
+                    Mathf.Atan2(-dir.x, -dir.z) * Mathf.Rad2Deg, "NumberDiamondHallWall"), hall);
             }
+
+            WearCells(DiscoLook("DiscoTiles", 2f, 0.4f));
 
             var rig = new GameObject("NumberDiamondRig").AddComponent<NumberDiamondRig>();
             rig.transform.SetParent(root, false);
@@ -133,6 +136,21 @@ namespace CarParty.Modes
 
             Air(new Vector3(58f, 200f, 0f), new Color(0.62f, 0.55f, 0.95f), 0.5f, new Color(0.09f, 0.04f, 0.16f), 0.0045f,
                 new Color(0.05f, 0.025f, 0.11f), new Color(0.38f, 0.26f, 0.6f), new Color(0.42f, 0.25f, 0.5f), new Color(0.14f, 0.09f, 0.2f), 1.05f);
+        }
+
+        // the hall, its floor and the tiles: the mirror ball's flecks run over all three
+        Material DiscoLook(string name, float kind, float flecks)
+        {
+            var shader = Shader.Find("CarParty/Disco Hall");
+            var sheet = ArenaKit.PaletteSheet;
+            if (!shader || !shader.isSupported || !sheet) return null;
+            var look = new Material(shader) { name = name };
+            look.SetTexture("_BaseMap", sheet);
+            look.SetFloat("_Kind", kind);
+            look.SetFloat("_Flecks", flecks);
+            look.SetVector("_Ball", center + Vector3.up * 20.5f);
+            sceneryMaterials.Add(look);
+            return look;
         }
 
         void DiamondNeon(string name, Vector3 local, Vector3 size, Material material)

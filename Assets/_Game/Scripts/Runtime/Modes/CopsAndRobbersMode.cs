@@ -46,8 +46,20 @@ namespace CarParty.Modes
         {
             var library = cop.TryGetComponent(out CarVisuals visuals) ? visuals.Library : null;
             if (!library) return policeCarModel;
-            var found = Enumerable.Range(0, library.Count).Where(i => library[i].model && System.Array.IndexOf(PoliceCars, library[i].model.name) >= 0).ToList();
+            var found = PoliceCarsIn(library);
             return found.Count > 0 ? found[Random.Range(0, found.Count)] : policeCarModel;
+        }
+
+        static List<int> PoliceCarsIn(CarModelLibrary library) =>
+            Enumerable.Range(0, library.Count).Where(i => library[i].model && System.Array.IndexOf(PoliceCars, library[i].model.name) >= 0).ToList();
+
+        public override IEnumerable<int> RoundCars
+        {
+            get
+            {
+                var visuals = FindAnyObjectByType<CarVisuals>();
+                return visuals && visuals.Library ? PoliceCarsIn(visuals.Library) : base.RoundCars;
+            }
         }
 
         [Header("Rules")]

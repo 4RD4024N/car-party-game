@@ -1,0 +1,1244 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4f96f1be68250941a73d52a8fa91ddc, type: 3}
+  m_Name: MapOccluders
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Fx.MapOccluders
+  stamp: v2|6c885bc5cd61e64e2e2f84657f074b68
+  keys:
+  - BombBridgeDeck|202|450,25,1000
+  - BombCrane|3620|1700,1160,200
+  - BombFloor|464|7200,50,7200
+  - BombGiant|2592|300,300,300
+  - BombKicker|188|300,25,500
+  - BombMetroPortal|880|328,355,500
+  - BombMetroTicketHall|936|400,275,400
+  - BombMetroTowerA|5534|1200,3500,1200
+  - BombMetroTowerB|3284|900,2300,1500
+  - BombMetroTrainRed|4128|150,200,2000
+  - BombMetroTrain|4128|150,200,2000
+  - BombPedestal|532|300,75,300
+  - BombPlaza|580|1200,60,1200
+  - BombRamp|64|400,25,500
+  - BombShedWall|704|30,350,500
+  - CityGenBank_glass|3011|1200,700,900
+  - CityGenBank|2927|1200,700,900
+  - CityGenBillboard|588|400,450,50
+  - CityGenCornerShop_0|2104|600,400,600
+  - CityGenCornerShop_1|2104|600,400,600
+  - CityGenCornerShop_2|2104|600,400,600
+  - CityGenCornerShop_3|2104|600,400,600
+  - CityGenCornerShop_4|2104|600,400,600
+  - CityGenCornerShop_5|2104|600,400,600
+  - CityGenCornerShop|2044|600,400,600
+  - CityGenGasStation_glass|1208|900,300,600
+  - CityGenGasStation|1196|900,300,600
+  - CityGenHideout_glass|2512|1300,450,1100
+  - CityGenHideout|2440|1300,450,1100
+  - CityGenMidrise_0|4578|1100,1200,1100
+  - CityGenMidrise_1|4578|1100,1200,1100
+  - CityGenMidrise_2|4578|1100,1200,1100
+  - CityGenMidrise_3|4578|1100,1200,1100
+  - CityGenMidrise_4|4578|1100,1200,1100
+  - CityGenMidrise_5|4578|1100,1200,1100
+  - CityGenMidrise|3882|1100,1200,1100
+  - CityGenRowHouse_0|1766|500,600,700
+  - CityGenRowHouse_1|1766|500,600,700
+  - CityGenRowHouse_2|1766|500,600,700
+  - CityGenRowHouse_3|1766|500,600,700
+  - CityGenRowHouse_4|1766|500,600,700
+  - CityGenRowHouse_5|1766|500,600,700
+  - CityGenRowHouse|1592|500,600,700
+  - CityGenTunnelPortal|578|900,500,300
+  - CityGenWarehouse|2578|1200,500,1000
+  - DerbyColosseumEmperor|7609|1800,850,500
+  - DerbyColosseumFloor|8128|6500,50,4900
+  - DerbyColosseumGate|440|1000,750,500
+  - DerbyColosseumRim|1572|900,1100,150
+  - DerbyDockFloor|5574|6500,50,4900
+  - DerbyDockShip|1913|3000,900,700
+  - DerbyDockStand|11784|1400,400,500
+  - DerbyFarmBarn|5028|1000,600,700
+  - DerbyFarmEightFloor|4130|8000,50,4400
+  - DerbyFarmEightInfieldBarn|2445|2085,128,1724
+  - DerbyFarmEightLand|5361|45000,2288,45000
+  - DerbyFarmFloor|3265|6500,50,4900
+  - DerbyFarmSilo|4632|300,800,300
+  - DerbyFarmStand|8008|1400,400,500
+  - DerbyFloor|144|6500,50,4900
+  - DerbySkateBowlBig|2596|2813,152,2512
+  - DerbySkateBowlKidney|2474|2328,92,1262
+  - DerbySkateLifeguard|304|305,381,476
+  - DerbySkateShop|862|950,430,501
+  - DerbySkateSign|2908|1814,369,32
+  - DerbySkateSpine|648|565,100,1000
+  - DerbyStand|1232|1400,400,500
+  - DriftFloor|336|15200,50,11800
+  - DynoFloor|88|3100,50,1500
+  - DynoLabControl|3794|640,280,640
+  - DynoLabFloor|3604|3320,50,3320
+  - DynoLabShell|3652|3300,750,3300
+  - DynoLabTunnel|896|800,650,250
+  - DynoRoof|3336|2200,60,1600
+  - DynoSanayiEnd|2164|2200,500,157
+  - DynoSanayiScreen|692|900,650,60
+  - DynoSanayiShopB|1676|248,374,361
+  - DynoSanayiShopC|1500|248,270,361
+  - DynoSanayiShop|1564|248,322,361
+  - DynoSideWall|5448|60,700,1600
+  - DynoWall|248|3100,500,50
+  - HauntBarnWall|336|25,300,500
+  - HauntBigCrypt|638|600,350,700
+  - HauntChapelRoof|1760|1200,150,1600
+  - HauntChapelWall|678|50,400,500
+  - HauntCrypt|992|500,250,400
+  - HauntCulvert|704|250,230,600
+  - HauntDrownGarage|444|470,280,620
+  - HauntDrownHouseTall|1328|435,550,485
+  - HauntDrownHouse|1328|635,450,535
+  - HauntDrownQuay|768|1300,345,1500
+  - HauntDrownRoof|752|408,300,758
+  - HauntDrownTower|1176|403,1500,404
+  - HauntFloor|274|10200,50,10200
+  - HauntShroomFloor|14900|12200,50,12200
+  - HauntShroomGiantTeal|2394|500,700,500
+  - HauntShroomGiant|2394|500,700,500
+  - HauntShroomLog|367|400,280,900
+  - HauntShroomRamp|9105|1340,780,1340
+  - HauntShroomThicket1|42705|4460,650,4460
+  - HauntShroomThicket2|30571|4460,650,4460
+  - HauntShroomThicket3|40115|4460,650,4460
+  - HauntShroomThicket4|37652|4460,650,4460
+  - HauntShroomThicket5|39415|4460,650,4460
+  - HauntShroomThicket6|31395|4460,650,4460
+  - HauntShroomThicket7|37822|4460,650,4460
+  - HauntSteeple|712|300,900,300
+  - HauntWall|318|60,250,500
+  - HauntZooAquarium|1996|1500,400,1000
+  - HauntZooCageBear|1407|450,250,350
+  - HauntZooCage|1427|450,250,350
+  - HauntZooCarousel|3226|632,420,632
+  - HauntZooGate|1282|1200,450,150
+  - HauntZooGround|4264|15200,125,15200
+  - HauntZooKiosk|324|250,225,250
+  - HauntZooOffice|466|1100,325,800
+  - HauntZooPenguins|1795|496,162,484
+  - HauntZooReptile|1378|1200,302,703
+  - HauntZooRock|85|300,160,250
+  - HauntZooWillow|1617|509,450,509
+  - KingAtlantisArch|300|850,450,150
+  - KingAtlantisFloor|7952|6200,50,8700
+  - KingAtlantisHead|1982|500,400,500
+  - KingAtlantisPlaza|6752|2500,210,2500
+  - KingAtlantisTemple|3362|2300,700,1295
+  - KingDesertFloor|4830|6200,50,8700
+  - KingDesertHouse|1452|500,300,700
+  - KingDesertTower|1956|300,600,300
+  - KingDesertWadiBridge|1160|435,155,1550
+  - KingDesertWadiDunes|12121|55000,6000,55000
+  - KingDesertWadiFloor|12079|6200,104,8700
+  - KingDesertWall|592|75,300,500
+  - KingFloor|164|6200,50,8700
+  - KingIceFloor|3664|6200,50,8700
+  - KingIceTower|3464|300,600,300
+  - KingIceWall|1076|75,300,500
+  - KingJoustCloud|855|3340,900,4874
+  - KingJoustFloor|984|6200,50,8700
+  - KingJoustLand|9887|70000,6270,70000
+  - KingJoustStandRoyal|1278|600,750,2000
+  - KingJoustStand|1328|600,750,2000
+  - KingJoustTent|530|300,350,300
+  - KingJoustTower|490|300,950,300
+  - KingTower|520|300,600,300
+  - KingToyBooks|130|491,303,680
+  - KingToyCastleBlue|1768|2360,1200,1334
+  - KingToyCastleRed|1768|2360,1200,1334
+  - KingToyFloor|1372|6200,50,8700
+  - KingToyRoom|3248|6060,2200,8560
+  - KingToyTeddy|1946|435,550,354
+  - KingWall|144|75,300,500
+  - MineFloor|184|2600,50,28500
+  - MineRetroCursor|1040|600,75,950
+  - MineRetroIconBin|216|500,700,500
+  - MineRetroIconDisk|184|700,700,105
+  - MineRetroIconFolder|84|800,650,150
+  - MineRetroLcd|68|700,300,75
+  - MineRetroSmileyCool|976|500,500,100
+  - MineRetroSmileyDead|1024|500,500,100
+  - MineRetroSmiley|900|500,500,100
+  - MineRetroTaskbar|284|20000,500,155
+  - MineRetroTitleBar|564|4000,400,60
+  - MineRetroWindow|376|3500,2500,100
+  - MineSaltFarHills|384|100000,3500,100000
+  - MineSaltMound|360|800,300,600
+  - MineSavannaGround|7863|70000,3000,80000
+  - MineSavannaKopje|3566|1000,400,2000
+  - NumberBayouBank|1232|2315,245,1525
+  - NumberBayouGiant|8948|1570,2400,1485
+  - NumberBayouShack|3282|505,470,1370
+  - NumberCell|144|246,50,246
+  - NumberDiamondDjBooth|9628|1161,1825,425
+  - NumberDiamondHallWall|2424|2280,2600,162
+  - NumberDiamondPit|2596|12000,25,12000
+  - NumberDiamondTower|2640|556,1885,300
+  - NumberDiscoCell|308|246,50,246
+  - NumberIceCabin|3324|550,417,591
+  - NumberIceCell|126|266,50,300
+  - NumberIceForest|41580|18287,1987,18533
+  - NumberIceShelf|820|4494,189,4500
+  - NumberIceShore|2629|47000,6938,47000
+  - ParkFloor|124|6600,50,6600
+  - QuarryBenchTop|104|800,25,500
+  - QuarryCliff|1824|100,400,500
+  - QuarryCrusher|6416|500,500,500
+  - QuarryFloor|5370|7200,50,7200
+  - QuarryGravelPile|790|500,250,500
+  - QuarryRamp|456|400,25,500
+  - QuarryRocks|840|300,125,300
+  - QuarryTruck|1976|250,260,500
+  - RedLightCityBlock|13108|1500,2200,1500
+  - RedLightCityFloor|2645|2100,50,21500
+  - RedLightFloor|144|2100,50,21500
+  - RedLightHousing|1556|250,650,100
+  - RedLightMuseumGuard|484|200,385,200
+  - RedLightMuseumHallRoof|792|2070,50,2070
+  - RedLightMuseumRoof|568|2070,50,1000
+  - RedLightMuseumSkeleton|2282|300,450,1000
+  - RedLightMuseumWallTall|1568|60,715,1000
+  - RedLightMuseumWall|608|60,250,500
+  - RedLightSiteDeckBlock|2984|1700,2000,1700
+  - RedLightSiteDeckRamp|178|1200,150,1000
+  - RedLightSiteDeckYard|4120|26000,54,33000
+  - RedLightSiteFloor|2360|2100,50,21500
+  - RedLightSiteScaffold|9304|1000,1000,300
+  - RedLightStand|1256|800,100,800
+  - RedLightTulipBarge|2870|180,110,604
+  - RedLightTulipBridge|1296|300,75,700
+  - RedLightTulipFarm|904|500,450,606
+  - RedLightTulipWindmill|1854|600,1200,600
+  - RedLightWatcherHead|3024|400,400,400
+  - ScrapCrusher|772|600,250,300
+  - ScrapFloor|1644|7200,50,7200
+  - ScrapHandler|792|500,600,200
+  - ScrapTyrePile|7260|400,160,400
+  - SpleefCell|176|396,50,396
+  - SpleefFoundryBillets|864|383,147,450
+  - SpleefFoundryCell|128|321,50,321
+  - SpleefFoundryCoils|2040|515,420,250
+  - SpleefFoundryConverter|1270|1045,1700,661
+  - SpleefFoundryCrane|2016|5020,175,550
+  - SpleefFoundryFurnace|13653|2470,2665,2902
+  - SpleefFoundryGallery|3426|1607,380,236
+  - SpleefFoundryLadle|976|595,1550,536
+  - SpleefFoundryMoulds|904|1000,230,190
+  - SpleefFoundryPlate|60|296,50,342
+  - SpleefFoundryPress|883|692,770,410
+  - SpleefFoundrySlagCar|966|700,275,305
+  - SpleefFoundryTanks|3527|1075,955,419
+  - SpleefFoundryTrolley|362|1038,498,600
+  - SpleefIceberg|703|1200,450,1200
+  - SpleefShipCargo|1520|569,395,590
+  - SpleefShipCell|788|400,50,400
+  - SpleefShipEnemy|9465|3976,5190,9204
+  - SpleefShipGalleon|37003|6951,7732,20279
+  - SpleefShipIsland|4224|13600,2900,12097
+  - SpleefShipMast|1862|6208,6700,1159
+  - SpleefShipWave|120|3500,145,745
+  - SpleefStationCapsule|440|340,335,213
+  - SpleefStationCell|628|400,50,400
+  - SpleefStationDish|776|647,765,647
+  - SpleefStationEarth|27288|98846,15929,98846
+  - SpleefStationFreighter|1808|780,785,3025
+  - SpleefStationModule|2352|1500,600,600
+  - SpleefStationNode|624|650,650,650
+  - SpleefStationRingShip|6152|3440,1200,3293
+  - SpleefStationSatellite|602|1190,219,360
+  - SpleefStationSolar|1152|1200,50,3000
+  - SpleefTempleCellCross|364|400,50,400
+  - SpleefTempleCellMoss|356|400,50,400
+  - SpleefTempleCellRings|380|400,50,400
+  - SpleefTempleCell|276|400,50,400
+  - SpleefTempleCliffFalls|6676|8000,8300,2250
+  - SpleefTempleCliff|7472|8000,8300,2250
+  - SpleefTempleCloud|1680|3000,430,1750
+  - SpleefTempleColossusArm|512|407,600,745
+  - SpleefTempleColossusBody|2028|1100,1775,1190
+  - SpleefTempleColossusHead|1224|865,928,510
+  - SpleefTempleGate|4556|1510,4500,310
+  - SpleefTempleJungle0|5958|7162,3033,8048
+  - SpleefTempleJungle1|799|8819,2792,4194
+  - SpleefTempleJungle2|6292|6696,2918,7708
+  - SpleefTempleJungle3|6951|7057,3013,8426
+  - SpleefTempleJungle4|6194|9102,3223,6219
+  - SpleefTempleJungle5|7514|7381,3150,8110
+  - SpleefTempleLand|2668|22245,2835,22212
+  - SpleefTemplePier|3596|375,3500,375
+  - SpleefTemplePyramid|10356|7080,5000,5580
+  - SpleefTempleRim17|2592|5870,3172,5084
+  - SpleefTempleRim21|3168|7140,3172,6183
+  - SpleefTempleRim25|3744|8410,3172,7283
+  - SpleefTempleRim29|4320|9680,3172,8383
+  - SpleefTempleStatue|1224|300,650,250
+  - StuntAquaIsland|1112|1700,715,1675
+  - StuntAquaPool|236|200,640,2000
+  - StuntAquaSign|200|2400,900,150
+  - StuntAquaSlide|2352|1600,2200,1600
+  - StuntAquaTower|1440|1550,4100,1350
+  - StuntClockFace|2652|13500,18000,3000
+  - StuntClockHand|174|450,5000,30
+  - StuntClockTower|1888|1400,8500,1400
+  - StuntGardenCan|1238|1380,1990,3430
+  - StuntGardenFence|182|3000,5500,150
+  - StuntGardenGnome|1544|738,1425,700
+  - StuntGardenHose|768|780,800,600
+  - StuntGardenHouse|1056|35000,16100,1750
+  - StuntGardenLeaf|1132|1300,325,3500
+  - StuntGardenMushroom|780|700,900,700
+  - StuntGardenPebble|140|1445,600,1460
+  - StuntGardenPot|1256|1900,2400,1900
+  - StuntGardenSnail|1360|250,325,550
+  - StuntGardenSunflower|2998|2780,6110,2725
+  - StuntGardenTuft|548|1450,1320,1500
+  - StuntWindCliffB|846|1500,3535,1700
+  - StuntWindCliff|912|1500,3535,1700
+  - StuntWindFan|532|1100,200,1100
+  - StuntWindHeadland|522|8500,4000,16000
+  - StuntWindPlatform|1014|1300,1400,1300
+  - StuntWindSea|9384|51000,60,70000
+  - StuntWindTurbine|856|400,4625,600
+  - TrafficApartment_0|1600|500,800,1100
+  - TrafficApartment_1|1600|500,800,1100
+  - TrafficApartment_2|1600|500,800,1100
+  - TrafficApartment_3|1600|500,800,1100
+  - TrafficApartment_4|1600|500,800,1100
+  - TrafficApartment_5|1600|500,800,1100
+  - TrafficApartment|1576|500,800,1100
+  - TrafficFountain|728|350,50,350
+  - TrafficIstFerry|820|450,650,2000
+  - TrafficIstHouseB_0|2944|450,800,550
+  - TrafficIstHouseB_1|2944|450,800,550
+  - TrafficIstHouseB_2|2944|450,800,550
+  - TrafficIstHouseB_3|2944|450,800,550
+  - TrafficIstHouseB_4|2944|450,800,550
+  - TrafficIstHouseB_5|2944|450,800,550
+  - TrafficIstHouseB|2116|450,800,550
+  - TrafficIstHouseC_0|1740|600,550,550
+  - TrafficIstHouseC_1|1740|600,550,550
+  - TrafficIstHouseC_2|1740|600,550,550
+  - TrafficIstHouseC_3|1740|600,550,550
+  - TrafficIstHouseC_4|1740|600,550,550
+  - TrafficIstHouseC_5|1740|600,550,550
+  - TrafficIstHouseC|1272|600,550,550
+  - TrafficIstHouseD_0|2274|500,700,550
+  - TrafficIstHouseD_1|2274|500,700,550
+  - TrafficIstHouseD_2|2274|500,700,550
+  - TrafficIstHouseD_3|2274|500,700,550
+  - TrafficIstHouseD_4|2274|500,700,550
+  - TrafficIstHouseD_5|2274|500,700,550
+  - TrafficIstHouseD|1644|500,700,550
+  - TrafficIstHouse_0|2456|600,675,550
+  - TrafficIstHouse_1|2456|600,675,550
+  - TrafficIstHouse_2|2456|600,675,550
+  - TrafficIstHouse_3|2456|600,675,550
+  - TrafficIstHouse_4|2456|600,675,550
+  - TrafficIstHouse_5|2456|600,675,550
+  - TrafficIstHouse|1772|600,675,550
+  - TrafficIstMosque|3700|1800,2200,1800
+  - TrafficIstTram|1036|130,195,650
+  - TrafficIstWall|760|122,450,1000
+  - TrafficOffice_glass|1472|1100,1000,1100
+  - TrafficOffice|1448|1100,1000,1100
+  - TrafficPoliceStation_glass|1782|2200,600,900
+  - TrafficPoliceStation|1740|2200,600,900
+  - TrafficShop_0|1806|500,350,500
+  - TrafficShop_1|1806|500,350,500
+  - TrafficShop_2|1806|500,350,500
+  - TrafficShop_3|1806|500,350,500
+  - TrafficShop_4|1806|500,350,500
+  - TrafficShop_5|1806|500,350,500
+  - TrafficShop|1728|500,350,500
+  - TrafficSubCloud|900|1975,450,1090
+  - TrafficSubGazebo|768|398,280,398
+  - TrafficSubHills|1180|80000,3880,80000
+  - TrafficSubHouseA_0|1396|760,300,540
+  - TrafficSubHouseA_1|1396|760,300,540
+  - TrafficSubHouseA_2|1396|760,300,540
+  - TrafficSubHouseA_3|1396|760,300,540
+  - TrafficSubHouseA_4|1396|760,300,540
+  - TrafficSubHouseA_5|1396|760,300,540
+  - TrafficSubHouseA|1162|760,300,540
+  - TrafficSubHouseB_0|2617|650,455,540
+  - TrafficSubHouseB_1|2617|650,455,540
+  - TrafficSubHouseB_2|2617|650,455,540
+  - TrafficSubHouseB_3|2617|650,455,540
+  - TrafficSubHouseB_4|2617|650,455,540
+  - TrafficSubHouseB_5|2617|650,455,540
+  - TrafficSubHouseB|2239|650,455,540
+  - TrafficSubHouseC_0|1644|800,365,550
+  - TrafficSubHouseC_1|1644|800,365,550
+  - TrafficSubHouseC_2|1644|800,365,550
+  - TrafficSubHouseC_3|1644|800,365,550
+  - TrafficSubHouseC_4|1644|800,365,550
+  - TrafficSubHouseC_5|1644|800,365,550
+  - TrafficSubHouseC|1392|800,365,550
+  - TrafficSubSchool_glass|8395|2313,625,1106
+  - TrafficSubSchool|7225|2313,625,1106
+  - TrafficTokyoExpressCurve|2268|2550,120,2550
+  - TrafficTokyoRamp|738|700,400,2925
+  - TrafficTokyoRoofSign|216|700,350,60
+  - TrafficTokyoScreenTower|704|1100,2600,1100
+  - TrafficTokyoShop|508|500,325,500
+  - TrafficTokyoShrine|310|600,400,500
+  - TrafficTokyoTowerB|682|500,1430,1125
+  - TrafficTokyoTowerC|754|1100,2500,1100
+  - TrafficTokyoTowerD|1324|1100,2230,1100
+  - TrafficTokyoTowerE|193|501,1550,1125
+  - TrafficTokyoTower|1180|1100,2300,1100
+  - TrafficTokyoTvTower|3556|1800,6515,1800
+  - TrafficTowerA|3324|1100,2100,1100
+  - TrafficTowerB|1320|1100,1500,1100
+  - TronCalderaCrater|13582|41337,5082,40965
+  - TronCalderaFloor|4566|9800,50,9800
+  - TronCalderaSpireB|575|269,565,281
+  - TronCircuitCapBig|376|230,325,230
+  - TronCircuitChipset|644|550,130,550
+  - TronCircuitChip|1002|350,80,220
+  - TronCircuitCoil|164|250,160,250
+  - TronCircuitCpu|924|650,350,650
+  - TronCircuitQfp|1674|350,75,350
+  - TronCircuitRam|1056|800,250,450
+  - TronCircuitSurround|7530|14358,2100,14300
+  - TronCityBlock|228|500,450,501
+  - TronCityFloor|6149|10400,150,10400
+  - TronCityKiosk|96|250,215,450
+  - TronCitySkyline|5140|62000,27993,62000
+  - TronCityUnit|504|201,150,601
+  - TronOrbitDeck|3837|9820,1500,11339
+  - TronOrbitPlanet|9090|10000,10000,10000
+  boxes:
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 4.33125, y: 0.240625, z: 9.625}
+  - m_Center: {x: 8.5, y: -10.875, z: 0}
+    m_Extent: {x: 1.4875, y: 0.29, z: 1.925}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 69.3, y: 0.48125, z: 69.3}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 1.7625, y: 1.7625, z: 1.7625}
+  - m_Center: {x: 0, y: -0.03125, z: 0}
+    m_Extent: {x: 2.8875, y: 0.209375, z: 4.8125}
+  - m_Center: {x: 0.20468736, y: -0.6656251, z: -2.5}
+    m_Extent: {x: 2.9475, y: 2.3075, z: 1.6875}
+  - m_Center: {x: 0, y: -1.03125, z: 0}
+    m_Extent: {x: 1.85, y: 1.615625, z: 1.35}
+  - m_Center: {x: 0, y: -2.1875, z: 0}
+    m_Extent: {x: 11.55, y: 31.5, z: 11.55}
+  - m_Center: {x: 0, y: -8.625, z: 0}
+    m_Extent: {x: 8.6625, y: 13.5125, z: 14.4375}
+  - m_Center: {x: 0, y: 0.125, z: 0}
+    m_Extent: {x: 1.25625, y: 1.55, z: 19.25}
+  - m_Center: {x: 0, y: 0.125, z: 0}
+    m_Extent: {x: 1.25625, y: 1.55, z: 19.25}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 2.8875, y: 0.721875, z: 2.8875}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 11.55, y: 0.57750005, z: 11.55}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 3.85, y: 0.240625, z: 4.8125}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0.25125003, y: 3.36875, z: 4.8125}
+  - m_Center: {x: 0, y: -1.3125, z: 1.6875}
+    m_Extent: {x: 11.55, y: 5.425, z: 5.85}
+  - m_Center: {x: 0, y: -1.3125, z: 1.6875}
+    m_Extent: {x: 11.55, y: 5.425, z: 5.85}
+  - m_Center: {x: 0, y: 1.96875, z: -0.09375}
+    m_Extent: {x: 3.85, y: 2.3625, z: 0.1375}
+  - m_Center: {x: 0, y: -0.25, z: 0.75}
+    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
+  - m_Center: {x: 0, y: -0.25, z: 0.75}
+    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
+  - m_Center: {x: 0, y: -0.25, z: 0.75}
+    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
+  - m_Center: {x: 0, y: -0.25, z: 0.75}
+    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
+  - m_Center: {x: 0, y: -0.25, z: 0.75}
+    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
+  - m_Center: {x: 0, y: -0.25, z: 0.75}
+    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
+  - m_Center: {x: 0, y: -0.25, z: 0.75}
+    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
+  - m_Center: {x: 0, y: -1.125, z: 4.125}
+    m_Extent: {x: 5.2875, y: 1.7625, z: 1.65}
+  - m_Center: {x: 0, y: -1.125, z: 4.125}
+    m_Extent: {x: 5.2875, y: 1.7625, z: 1.65}
+  - m_Center: {x: 0, y: -0.5625, z: 0.6875}
+    m_Extent: {x: 12.5125, y: 3.76875, z: 9.9}
+  - m_Center: {x: 0, y: -0.5625, z: 0.6875}
+    m_Extent: {x: 12.5125, y: 3.76875, z: 9.9}
+  - m_Center: {x: 0, y: -0.75, z: 0.6875}
+    m_Extent: {x: 10.5875, y: 10.8, z: 9.9}
+  - m_Center: {x: 0, y: -0.75, z: 0.6875}
+    m_Extent: {x: 10.5875, y: 10.8, z: 9.9}
+  - m_Center: {x: 0, y: -0.75, z: 0.6875}
+    m_Extent: {x: 10.5875, y: 10.8, z: 9.9}
+  - m_Center: {x: 0, y: -0.75, z: 0.6875}
+    m_Extent: {x: 10.5875, y: 10.8, z: 9.9}
+  - m_Center: {x: 0, y: -0.75, z: 0.6875}
+    m_Extent: {x: 10.5875, y: 10.8, z: 9.9}
+  - m_Center: {x: 0, y: -0.75, z: 0.6875}
+    m_Extent: {x: 10.5875, y: 10.8, z: 9.9}
+  - m_Center: {x: 0, y: -0.75, z: 0.6875}
+    m_Extent: {x: 10.5875, y: 10.8, z: 9.9}
+  - m_Center: {x: 0, y: -0.375, z: 0.875}
+    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
+  - m_Center: {x: 0, y: -0.375, z: 0.875}
+    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
+  - m_Center: {x: 0, y: -0.375, z: 0.875}
+    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
+  - m_Center: {x: 0, y: -0.375, z: 0.875}
+    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
+  - m_Center: {x: 0, y: -0.375, z: 0.875}
+    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
+  - m_Center: {x: 0, y: -0.375, z: 0.875}
+    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
+  - m_Center: {x: 0, y: -0.375, z: 0.875}
+    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
+  - m_Center: {x: 0, y: -0.625, z: 2.8125}
+    m_Extent: {x: 8.6625, y: 4.1875, z: 0.074999996}
+  - m_Center: {x: 0, y: -1.25, z: 0}
+    m_Extent: {x: 11.55, y: 3.5625, z: 9.625}
+  - m_Center: {x: 0, y: -1.59375, z: 0.9375}
+    m_Extent: {x: 17.325, y: 6.5875, z: 3.875}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 62.5625, y: 0.48125, z: 47.1625}
+  - m_Center: {x: 0, y: 0, z: 1.25}
+    m_Extent: {x: 9.625, y: 7.21875, z: 3.5625}
+  - m_Center: {x: 0, y: -1.375, z: -1.125}
+    m_Extent: {x: 7.5375, y: 2.3375, z: 0.13125}
+  - m_Center: {x: 0, y: -0.03125, z: 0}
+    m_Extent: {x: 62.5625, y: 0.45, z: 47.1625}
+  - m_Center: {x: 3.75, y: -2.8125, z: 0}
+    m_Extent: {x: 25.125, y: 4.725, z: 5.8625}
+  - m_Center: {x: 0, y: -2.5, z: 0}
+    m_Extent: {x: 13.475, y: 1.35, z: 4.8125}
+  - m_Center: {x: 0, y: -2.625, z: 0}
+    m_Extent: {x: 9.625, y: 3.15, z: 5.8625}
+  - m_Center: {x: 0, y: -0.03125, z: 0}
+    m_Extent: {x: 77, y: 0.45, z: 42.35}
+  - m_Center: {x: -5.21175, y: -0.7171875, z: -8.6215}
+    m_Extent: {x: 1.8241124, y: 0.031874996, z: 1.5087625}
+  - m_Center: {x: 0, y: -4.2890625, z: 28.125}
+    m_Extent: {x: 264.375, y: 0.571875, z: 292.5}
+  - m_Center: {x: 0, y: -0.03125, z: 0}
+    m_Extent: {x: 62.5625, y: 0.45, z: 47.1625}
+  - m_Center: {x: 0.1875, y: -1, z: 0}
+    m_Extent: {x: 1.95, y: 6.7, z: 1.7625}
+  - m_Center: {x: 0, y: -3.75, z: 0.3125}
+    m_Extent: {x: 13.475, y: 0.099999994, z: 4.5}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 62.5625, y: 0.48125, z: 47.1625}
+  - m_Center: {x: -7.0336, y: 0.4765625, z: -4.71}
+    m_Extent: {x: 9.495359, y: 0.99125, z: 6.9080005}
+  - m_Center: {x: 0, y: 0.346875, z: 0.78850603}
+    m_Extent: {x: 16.583473, y: 0.5434375, z: 5.0464396}
+  - m_Center: {x: 0.571875, y: 0.47609365, z: 2.3815}
+    m_Extent: {x: 1.9825, y: 1.2854531, z: 1.6075125}
+  - m_Center: {x: 0, y: -0.8062501, z: 0.3129654}
+    m_Extent: {x: 9.14375, y: 3.3325, z: 3.8807735}
+  - m_Center: {x: 0, y: 1.845, z: 0.17999998}
+    m_Extent: {x: 15.192249, y: 1.706625, z: 0.08799999}
+  - m_Center: {x: 0, y: -0.9421875, z: 0}
+    m_Extent: {x: 4.73468, y: 0.025124997, z: 8.375}
+  - m_Center: {x: 0, y: -3.5, z: -0.3125}
+    m_Extent: {x: 13.475, y: 0.35, z: 4.5}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 146.3, y: 0.48125, z: 113.575}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 29.8375, y: 0.48125, z: 14.4375}
+  - m_Center: {x: 0, y: -2.45, z: 0}
+    m_Extent: {x: 4.5600004, y: 0.24499999, z: 3.76}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 23.655, y: 0.48125, z: 23.655}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 23.5125, y: 7.21875, z: 23.5125}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 4.7, y: 4.63125, z: 2.40625}
+  - m_Center: {x: 0, y: 0.000000014901161, z: 0}
+    m_Extent: {x: 15.675, y: 0.052500002, z: 15.4}
+  - m_Center: {x: 0, y: 0, z: 0.09812498}
+    m_Extent: {x: 21.175, y: 4.8125, z: 1.4130001}
+  - m_Center: {x: 0, y: 1.21875, z: -0.15125}
+    m_Extent: {x: 8.6625, y: 4.225, z: 0.20418751}
+  - m_Center: {x: 0, y: 1.16875, z: 0}
+    m_Extent: {x: 2.387, y: 1.496, z: 3.4746249}
+  - m_Center: {x: -2.325, y: -0.3375001, z: 0}
+    m_Extent: {x: 0.062, y: 2.26125, z: 3.4746249}
+  - m_Center: {x: 0, y: 1.2056249, z: 0}
+    m_Extent: {x: 2.387, y: 1.0850624, z: 3.4746249}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0.3525, y: 6.7375, z: 15.4}
+  - m_Center: {x: 0, y: 0, z: -0.09375}
+    m_Extent: {x: 29.8375, y: 4.8125, z: 0.3875}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0.115625, y: 2.8875, z: 4.8125}
+  - m_Center: {x: -4.125, y: -0.21875, z: 0}
+    m_Extent: {x: 1.65, y: 3.15, z: 6.7375}
+  - m_Center: {x: -3, y: -1.21875, z: 0}
+    m_Extent: {x: 2.55, y: 0.037499998, z: 7.4}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0.35625, y: 3.85, z: 4.8125}
+  - m_Center: {x: 0, y: -0.78125, z: 0}
+    m_Extent: {x: 3.5625, y: 1.625, z: 3.35}
+  - m_Center: {x: -2.03125, y: -0.57500005, z: -0.375}
+    m_Extent: {x: 0.0625, y: 1.63875, z: 5.4}
+  - m_Center: {x: -4.40625, y: -0.17499995, z: 0}
+    m_Extent: {x: 0.11749999, y: 2.52, z: 5.9674997}
+  - m_Center: {x: 0, y: -1.03125, z: 0}
+    m_Extent: {x: 3.6431248, y: 4.2625, z: 4.061875}
+  - m_Center: {x: 0, y: -1.125, z: 0}
+    m_Extent: {x: 6.111875, y: 3.20625, z: 4.480625}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 12.5125, y: 3.320625, z: 14.4375}
+  - m_Center: {x: 0, y: -0.1875, z: 0}
+    m_Extent: {x: 3.927, y: 2.7, z: 7.2957497}
+  - m_Center: {x: 0, y: -4.6875, z: 0}
+    m_Extent: {x: 3.3751252, y: 9.75, z: 3.3876877}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 98.175, y: 0.48125, z: 98.175}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 117.425, y: 0.48125, z: 117.425}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 1.6875, y: 6.7375, z: 1.0625}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 1.6875, y: 6.7375, z: 1.0625}
+  - m_Center: {x: -3.5, y: -1.05, z: 0}
+    m_Extent: {x: 0.35, y: 1.645, z: 8.6625}
+  - m_Center: {x: 0.8375001, y: -2.9250002, z: 10.887499}
+    m_Extent: {x: 7.035, y: 4.5825, z: 0.33499998}
+  - m_Center: {x: -22.3, y: -5.6875, z: -27.874998}
+    m_Extent: {x: 3.9024997, y: 0.56875, z: 9.4775}
+  - m_Center: {x: 2.7874985, y: -5.28125, z: -2.7875023}
+    m_Extent: {x: 6.689999, y: 0.975, z: 6.689999}
+  - m_Center: {x: -0.0000009536743, y: -6.09375, z: 22.3}
+    m_Extent: {x: 3.9024997, y: 0.1625, z: 15.052499}
+  - m_Center: {x: -27.874998, y: -5.6875, z: 16.725002}
+    m_Extent: {x: 9.4775, y: 0.56875, z: 3.9024997}
+  - m_Center: {x: -0.0000009536743, y: -6.09375, z: -22.3}
+    m_Extent: {x: 3.9024997, y: 0.1625, z: 15.052499}
+  - m_Center: {x: -2.7875023, y: -5.28125, z: 2.7874985}
+    m_Extent: {x: 6.689999, y: 0.975, z: 6.689999}
+  - m_Center: {x: -19.512499, y: -2.84375, z: -0.0000019073486}
+    m_Extent: {x: 1.1149999, y: 3.4125, z: 9.4775}
+  - m_Center: {x: -0.1875, y: -3.375, z: 0}
+    m_Extent: {x: 1.95, y: 5.2875, z: 2.1375}
+  - m_Center: {x: 0, y: -0.3125, z: 0}
+    m_Extent: {x: 0.4275, y: 2.09375, z: 4.8125}
+  - m_Center: {x: 0, y: 0, z: -7.5}
+    m_Extent: {x: 14.4375, y: 3.85, z: 2.125}
+  - m_Center: {x: 0, y: -2.34375, z: 0}
+    m_Extent: {x: 4.33125, y: 0.0625, z: 3.36875}
+  - m_Center: {x: 0, y: -2.34375, z: 0}
+    m_Extent: {x: 4.33125, y: 0.0625, z: 3.36875}
+  - m_Center: {x: 0, y: 0.2625, z: 0}
+    m_Extent: {x: 4.5030003, y: 0.10499999, z: 4.5030003}
+  - m_Center: {x: -10.5, y: -1.125, z: 0}
+    m_Extent: {x: 1.05, y: 3.20625, z: 1.25625}
+  - m_Center: {x: 0, y: -0.46875, z: 0}
+    m_Extent: {x: 108.3, y: 0.734375, z: 108.3}
+  - m_Center: {x: 0, y: -0.703125, z: 0}
+    m_Extent: {x: 1.78125, y: 1.4625, z: 1.46875}
+  - m_Center: {x: 0, y: -0.40625, z: -0.5}
+    m_Extent: {x: 10.5875, y: 2.721875, z: 7.2}
+  - m_Center: {x: -0.30968738, y: -1.3203125, z: 0}
+    m_Extent: {x: 2.601375, y: 0.24375, z: 4.0493126}
+  - m_Center: {x: 0, y: -0.7562499, z: 0}
+    m_Extent: {x: 11.55, y: 2.1553128, z: 6.766375}
+  - m_Center: {x: 0.1875, y: -1, z: 0}
+    m_Extent: {x: 2.325, y: 0.54, z: 1.46875}
+  - m_Center: {x: 0, y: 1.40625, z: 0}
+    m_Extent: {x: 1.717875, y: 1.2375, z: 1.717875}
+  - m_Center: {x: -6.90625, y: -1.6875, z: 0}
+    m_Extent: {x: 1.275, y: 2.64375, z: 1.25625}
+  - m_Center: {x: 0, y: 0, z: -54.375}
+    m_Extent: {x: 59.675, y: 0.48125, z: 29.3625}
+  - m_Center: {x: 0, y: -1, z: 0}
+    m_Extent: {x: 2.3125, y: 2.85, z: 2.9375}
+  - m_Center: {x: 0, y: -0.65625, z: 0}
+    m_Extent: {x: 24.0625, y: 1.3649999, z: 24.0625}
+  - m_Center: {x: 0, y: -3.5, z: 12.140625}
+    m_Extent: {x: 19.2625, y: 3.2375, z: 0.32375}
+  - m_Center: {x: 0, y: -0.03125, z: 0}
+    m_Extent: {x: 59.675, y: 0.45, z: 83.7375}
+  - m_Center: {x: 0, y: -0.1875, z: 0}
+    m_Extent: {x: 4.8125, y: 2.7, z: 5.8625}
+  - m_Center: {x: 0.1875, y: -0.375, z: 0.1875}
+    m_Extent: {x: 2.325, y: 5.4, z: 2.325}
+  - m_Center: {x: 0, y: -0.67812496, z: -10.65625}
+    m_Extent: {x: 3.6431248, y: 0.038749997, z: 4.2625}
+  - m_Center: {x: 0, y: -26.25, z: 0}
+    m_Extent: {x: 323.125, y: 1.5, z: 254.375}
+  - m_Center: {x: -15.5, y: -0.06468749, z: -21.75}
+    m_Extent: {x: 5.425, y: 0.93149996, z: 7.6125}
+  - m_Center: {x: 0, y: -0.5625, z: 0}
+    m_Extent: {x: 0.440625, y: 2.325, z: 4.8125}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 59.675, y: 0.48125, z: 83.7375}
+  - m_Center: {x: 0, y: -0.03125, z: 0}
+    m_Extent: {x: 59.675, y: 0.45, z: 83.7375}
+  - m_Center: {x: 0, y: -1.875, z: 0}
+    m_Extent: {x: 2.1375, y: 3.9, z: 1.7625}
+  - m_Center: {x: 0, y: -0.375, z: 0}
+    m_Extent: {x: 0.534375, y: 2.5125, z: 4.8125}
+  - m_Center: {x: 0, y: -3.375, z: 0}
+    m_Extent: {x: 15.446078, y: 0.7875, z: 40.821198}
+  - m_Center: {x: 0, y: -0.03125, z: 0}
+    m_Extent: {x: 59.675, y: 0.45, z: 83.7375}
+  - m_Center: {x: 43.75, y: -43.107105, z: 87.5}
+    m_Extent: {x: 367.5, y: 1.5675311, z: 236.25}
+  - m_Center: {x: -0.75, y: -2.8125, z: 0}
+    m_Extent: {x: 4.275, y: 4.40625, z: 19.25}
+  - m_Center: {x: -0.75, y: -2.8125, z: 0}
+    m_Extent: {x: 4.275, y: 4.40625, z: 19.25}
+  - m_Center: {x: 0, y: -1.96875, z: 0}
+    m_Extent: {x: 2.1375, y: 1.4, z: 1.7625}
+  - m_Center: {x: 0, y: -4.15625, z: 0}
+    m_Extent: {x: 2.1375, y: 4.9875, z: 1.7625}
+  - m_Center: {x: 0.1875, y: -0.75, z: 0.1875}
+    m_Extent: {x: 1.95, y: 5.025, z: 1.95}
+  - m_Center: {x: 0, y: -0.94562507, z: 0}
+    m_Extent: {x: 4.108775, y: 1.9669, z: 5.695}
+  - m_Center: {x: -19.175, y: -8.25, z: 0}
+    m_Extent: {x: 0.59, y: 3.3, z: 12.83975}
+  - m_Center: {x: -19.175, y: -8.25, z: 0}
+    m_Extent: {x: 0.59, y: 3.3, z: 12.83975}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 59.675, y: 0.48125, z: 83.7375}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 58.3275, y: 21.175, z: 82.39}
+  - m_Center: {x: 0, y: 0, z: 0.22103775}
+    m_Extent: {x: 1.4681249, y: 4.60625, z: 0.97256565}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0.628125, y: 2.8875, z: 4.8125}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 25.025, y: 0.48125, z: 274.3125}
+  - m_Center: {x: 1.875, y: 0, z: 1.1875}
+    m_Extent: {x: 3.9, y: 0.721875, z: 3.20625}
+  - m_Center: {x: 0, y: -0.875, z: 0}
+    m_Extent: {x: 2.9375, y: 4.9875, z: 2.9375}
+  - m_Center: {x: 0, y: 0, z: -0.06562501}
+    m_Extent: {x: 6.7375, y: 6.7375, z: 0.68249995}
+  - m_Center: {x: 0, y: -1.21875, z: -0.28125}
+    m_Extent: {x: 7.7, y: 5.0375, z: 1.1625}
+  - m_Center: {x: 0, y: 0, z: -0.046875}
+    m_Extent: {x: 6.7375, y: 2.8875, z: 0.675}
+  - m_Center: {x: 0, y: 0, z: -0.4375}
+    m_Extent: {x: 4.8125, y: 4.8125, z: 0.525}
+  - m_Center: {x: 0, y: 0, z: -0.4375}
+    m_Extent: {x: 4.8125, y: 4.8125, z: 0.525}
+  - m_Center: {x: 0, y: 0, z: -0.4375}
+    m_Extent: {x: 4.8125, y: 4.8125, z: 0.525}
+  - m_Center: {x: 0, y: 0, z: -0.29062498}
+    m_Extent: {x: 192.5, y: 4.8125, z: 1.20125}
+  - m_Center: {x: 0, y: 0, z: -0.15}
+    m_Extent: {x: 38.5, y: 3.85, z: 0.4275}
+  - m_Center: {x: 0, y: 0, z: -0.1875}
+    m_Extent: {x: 33.6875, y: 24.0625, z: 0.775}
+  - m_Center: {x: 0, y: -30.625, z: -937.5}
+    m_Extent: {x: 337.5, y: 3.0625, z: 25}
+  - m_Center: {x: 2, y: -2.0625, z: -0.375}
+    m_Extent: {x: 3.7, y: 0.825, z: 3.15}
+  - m_Center: {x: -306.25, y: -16.875, z: -50}
+    m_Extent: {x: 192.5, y: 0.75, z: 420}
+  - m_Center: {x: 0.625, y: -3, z: 0}
+    m_Extent: {x: 5.25, y: 0.35, z: 16.75}
+  - m_Center: {x: -2.8937492, y: -1.378125, z: 0}
+    m_Extent: {x: 13.600625, y: 0.06125, z: 8.959375}
+  - m_Center: {x: 0.9812503, y: -9, z: 0.00000023841858}
+    m_Extent: {x: 2.355, y: 14.1, z: 1.299375}
+  - m_Center: {x: 0, y: -0.29375005, z: 9.41875}
+    m_Extent: {x: 4.2293754, y: 1.8799999, z: 3.7675}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 2.36775, y: 0.48125, z: 2.36775}
+  - m_Center: {x: 0, y: -3.4209375, z: 2.921875}
+    m_Extent: {x: 9.723374, y: 5.0173755, z: 0.10624999}
+  - m_Center: {x: 0, y: 9.75, z: -0.30374998}
+    m_Extent: {x: 16.244999, y: 12.025, z: 0.040499996}
+  - m_Center: {x: 0, y: -0.0625, z: 0}
+    m_Extent: {x: 115.5, y: 0.178125, z: 115.5}
+  - m_Center: {x: 0, y: -10.603125, z: 0}
+    m_Extent: {x: 5.3515, y: 0.47125, z: 2.8875}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 2.36775, y: 0.48125, z: 2.36775}
+  - m_Center: {x: 0, y: 1.6875, z: -0.040156364}
+    m_Extent: {x: 4.60625, y: 1.9309374, z: 3.841175}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 2.2278402, y: 0.48125, z: 1.764809}
+  - m_Center: {x: 81.36429, y: 21.381878, z: -82.081894}
+    m_Extent: {x: 4.57177, y: 4.2220407, z: 4.6333084}
+  - m_Center: {x: -33.70361, y: -0.47890553, z: 0}
+    m_Extent: {x: 3.9320874, y: 0.164974, z: 20.8125}
+  - m_Center: {x: -117.5, y: 60.54741, z: 0}
+    m_Extent: {x: 217.375, y: 1.7345974, z: 276.125}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 63.525, y: 0.48125, z: 63.525}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 7.7, y: 0.240625, z: 4.8125}
+  - m_Center: {x: 0.375, y: 0, z: 0}
+    m_Extent: {x: 0.5875, y: 3.85, z: 4.8125}
+  - m_Center: {x: 0.3125, y: 1.25, z: 0}
+    m_Extent: {x: 1.375, y: 3.5625, z: 1.6875}
+  - m_Center: {x: 0, y: -0.09375, z: 0}
+    m_Extent: {x: 69.3, y: 0.3875, z: 69.3}
+  - m_Center: {x: -0.3125, y: -2.34375, z: 0.3125}
+    m_Extent: {x: 3.25, y: 0.0625, z: 3.25}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 3.35, y: 0.240625, z: 4.8125}
+  - m_Center: {x: 0.375, y: -0.15625, z: 0}
+    m_Extent: {x: 1.3875, y: 0.578125, z: 1.7625}
+  - m_Center: {x: 0, y: 0.16249993, z: 0}
+    m_Extent: {x: 2.09375, y: 0.39, z: 4.8125}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 12.5625, y: 21.175, z: 12.5625}
+  - m_Center: {x: 0, y: -0.03125, z: 0}
+    m_Extent: {x: 20.2125, y: 0.45, z: 206.9375}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 20.2125, y: 0.48125, z: 206.9375}
+  - m_Center: {x: 0, y: 0, z: 0.1875}
+    m_Extent: {x: 2.40625, y: 6.25625, z: 0.775}
+  - m_Center: {x: 0, y: -3.609375, z: 0}
+    m_Extent: {x: 1.925, y: 0.09625, z: 1.925}
+  - m_Center: {x: -14.231251, y: 0.03125, z: 0}
+    m_Extent: {x: 5.6925, y: 0.45, z: 9.5737505}
+  - m_Center: {x: 0, y: 0.125, z: -8.125}
+    m_Extent: {x: 19.92375, y: 0.35625, z: 1.5}
+  - m_Center: {x: 0, y: -4.21875, z: 0}
+    m_Extent: {x: 2.1375, y: 0.1125, z: 8.375}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0.50250006, y: 6.881875, z: 9.625}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0.50250006, y: 2.40625, z: 4.8125}
+  - m_Center: {x: 0, y: -16.25, z: 0}
+    m_Extent: {x: 16.3625, y: 0.5, z: 16.3625}
+  - m_Center: {x: 0, y: -1.40625, z: 0}
+    m_Extent: {x: 11.55, y: 0.037499998, z: 9.625}
+  - m_Center: {x: 0, y: -0.03343749, z: 0}
+    m_Extent: {x: 250.25, y: 0.48150003, z: 317.625}
+  - m_Center: {x: 0, y: -0.03125, z: 0}
+    m_Extent: {x: 20.2125, y: 0.45, z: 206.9375}
+  - m_Center: {x: 5, y: -1.25, z: -2.8125}
+    m_Extent: {x: 4.625, y: 8.375, z: 0.074999996}
+  - m_Center: {x: 0, y: -0.375, z: 0}
+    m_Extent: {x: 7.7, y: 0.5875, z: 6.7}
+  - m_Center: {x: 0, y: -0.61875, z: 0.754375}
+    m_Extent: {x: 1.7325, y: 0.44000003, z: 4.2999372}
+  - m_Center: {x: 0, y: -0.609375, z: 0}
+    m_Extent: {x: 2.8875, y: 0.1125, z: 6.7375}
+  - m_Center: {x: 0, y: -1.96875, z: 0}
+    m_Extent: {x: 4.8125, y: 2.3625, z: 5.827937}
+  - m_Center: {x: 0, y: -1.5, z: 0}
+    m_Extent: {x: 2.025, y: 10.05, z: 2.025}
+  - m_Center: {x: 0, y: 0, z: -0.25}
+    m_Extent: {x: 2.35, y: 2.35, z: 2.1}
+  - m_Center: {x: 0, y: -2.1875, z: 0}
+    m_Extent: {x: 5.775, y: 0.21875, z: 2.8875}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 69.3, y: 0.48125, z: 69.3}
+  - m_Center: {x: 2.1875, y: -3.75, z: 0}
+    m_Extent: {x: 2.625, y: 0.525, z: 1.425}
+  - m_Center: {x: 0, y: -1.2, z: -0.25}
+    m_Extent: {x: 1.85, y: 0.34, z: 2.6}
+  - m_Center: {x: 0, y: 0.0625, z: 0}
+    m_Extent: {x: 3.8115, y: 0.41875, z: 3.8115}
+  - m_Center: {x: -0.000000059604645, y: 1.5, z: 0}
+    m_Extent: {x: 0.8149375, y: 1.4196874, z: 4.33125}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 3.0896251, y: 0.48125, z: 3.0896251}
+  - m_Center: {x: 0, y: 1.2624998, z: 0}
+    m_Extent: {x: 4.3131247, y: 0.10499999, z: 1.78125}
+  - m_Center: {x: 0.0031251907, y: 8.5, z: 0.128726}
+    m_Extent: {x: 2.87375, y: 3.6125, z: 3.055005}
+  - m_Center: {x: 0, y: 1.6500001, z: -3.4375}
+    m_Extent: {x: 48.3175, y: 1.684375, z: 0.48125}
+  - m_Center: {x: 0.00000023841858, y: 17.71968, z: 0.22343731}
+    m_Extent: {x: 2.1612098, y: 17.320423, z: 11.610001}
+  - m_Center: {x: 0.0014886856, y: 0.15741888, z: -0.059999943}
+    m_Extent: {x: 10.446811, y: 0.09495683, z: 1.3864999}
+  - m_Center: {x: 0, y: -12.15625, z: 0.11099005}
+    m_Extent: {x: 2.751875, y: 4.2625, z: 2.4784768}
+  - m_Center: {x: 0, y: 2.7312498, z: 0}
+    m_Extent: {x: 7.125, y: 1.7825, z: 0.87874997}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 2.479, y: 0.48125, z: 2.0080245}
+  - m_Center: {x: 0, y: 0.9625, z: 0}
+    m_Extent: {x: 4.9305, y: 0.67375, z: 3.94625}
+  - m_Center: {x: 0, y: 1.546875, z: 0}
+    m_Extent: {x: 4.1125, y: 0.4125, z: 1.410625}
+  - m_Center: {x: 6.168751, y: 7.756289, z: -0.14754653}
+    m_Extent: {x: 2.284375, y: 7.3983064, z: 2.4590757}
+  - m_Center: {x: 14.3046875, y: -0.43205166, z: 5.8}
+    m_Extent: {x: 1.55625, y: 1.6811537, z: 1.275}
+  - m_Center: {x: -0.75, y: -4.21875, z: -0.75}
+    m_Extent: {x: 7.8, y: 0.1125, z: 7.8}
+  - m_Center: {x: -3.5462496, y: 3.45625, z: 2.3302972}
+    m_Extent: {x: 1.2091249, y: 3.308125, z: 1.2534096}
+  - m_Center: {x: 0, y: -0.40387502, z: 0}
+    m_Extent: {x: 3.85, y: 0.3263, z: 3.85}
+  - m_Center: {x: 0, y: 7.9750004, z: 4.769066}
+    m_Extent: {x: 8.448576, y: 11.02875, z: 65.578476}
+  - m_Center: {x: 0, y: -17.134472, z: 14.294868}
+    m_Extent: {x: 40.83974, y: 16.4311, z: 106.46226}
+  - m_Center: {x: 8, y: -1.1875, z: 11.347359}
+    m_Extent: {x: 62.9, y: 0.7249999, z: 78.628815}
+  - m_Center: {x: 0, y: 79.5625, z: -3.235766}
+    m_Extent: {x: 28.710842, y: 10.05, z: 0.28977332}
+  - m_Center: {x: 0, y: 0.06250003, z: -3.3468747}
+    m_Extent: {x: 24.9375, y: 0.12687498, z: 2.04875}
+  - m_Center: {x: 0, y: -1.2562499, z: 0}
+    m_Extent: {x: 1.1475, y: 1.968125, z: 1.5140886}
+  - m_Center: {x: 0, y: 0.125, z: 0}
+    m_Extent: {x: 3.85, y: 0.35625, z: 3.85}
+  - m_Center: {x: 0, y: -7.1702857, z: 0}
+    m_Extent: {x: 4.607849, y: 0.19120762, z: 4.607849}
+  - m_Center: {x: 0, y: -109.51228, z: 0}
+    m_Extent: {x: 704.276, y: 23.893589, z: 580.7188}
+  - m_Center: {x: 0, y: -2.453125, z: 0}
+    m_Extent: {x: 7.5075, y: 3.1400003, z: 17.771875}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 12.5625, y: 4.275, z: 3.525}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 3.81875, y: 3.81875, z: 3.00625}
+  - m_Center: {x: 0.0000009536743, y: 1.5, z: -0.00000047683716}
+    m_Extent: {x: 3.0100002, y: 7.05, z: 2.8816638}
+  - m_Center: {x: -0.00000023841858, y: 0, z: 1.3499999}
+    m_Extent: {x: 1.04125, y: 1.5585438, z: 2.115}
+  - m_Center: {x: -6.75, y: 0, z: -1.875}
+    m_Extent: {x: 4.8, y: 0.04375, z: 27}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 3.85, y: 0.48125, z: 3.85}
+  - m_Center: {x: 0, y: -0.0625, z: 0}
+    m_Extent: {x: 3.85, y: 0.41875, z: 3.85}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 3.85, y: 0.48125, z: 3.85}
+  - m_Center: {x: 0, y: -0.0625, z: 0}
+    m_Extent: {x: 3.85, y: 0.41875, z: 3.85}
+  - m_Center: {x: 45, y: 5.1875, z: -9.84375}
+    m_Extent: {x: 22, y: 12.45, z: 0.56249994}
+  - m_Center: {x: 30, y: -15.5625, z: -12.65625}
+    m_Extent: {x: 17, y: 22.825, z: 0.56249994}
+  - m_Center: {x: 1.875, y: -0.26875, z: 1.09375}
+    m_Extent: {x: 23.25, y: 0.64500004, z: 4.8125}
+  - m_Center: {x: -0.107812524, y: -2.126152, z: -0.15937567}
+    m_Extent: {x: 1.6299999, y: 3.9010897, z: 1.1174998}
+  - m_Center: {x: 0, y: 3.984375, z: 2.0749998}
+    m_Extent: {x: 9.2125, y: 9.31875, z: 4.0162497}
+  - m_Center: {x: 0, y: 6.9177494, z: 0.13750005}
+    m_Extent: {x: 4.0000052, y: 4.2908106, z: 2.99625}
+  - m_Center: {x: 12.26875, y: -2.8125, z: 0}
+    m_Extent: {x: 2.265, y: 40.5, z: 2.2087498}
+  - m_Center: {x: -108.42313, y: 29.022726, z: -58.85301}
+    m_Extent: {x: 6.266409, y: 2.65381, z: 12.071958}
+  - m_Center: {x: -63.36335, y: 15.703159, z: -127.717926}
+    m_Extent: {x: 2.2048576, y: 2.4427567, z: 6.291663}
+  - m_Center: {x: 82.99835, y: 26.578716, z: -90.04238}
+    m_Extent: {x: 5.8593836, y: 0.72955096, z: 16.380234}
+  - m_Center: {x: 97.19675, y: 25.613777, z: 69.31291}
+    m_Extent: {x: 1.7641833, y: 2.6363356, z: 38.971996}
+  - m_Center: {x: 35.136734, y: 27.423763, z: 112.933975}
+    m_Extent: {x: 19.341028, y: 2.8199193, z: 5.4415874}
+  - m_Center: {x: -80.82626, y: 24.736023, z: 48.705067}
+    m_Extent: {x: 11.070987, y: 0.78756225, z: 22.30298}
+  - m_Center: {x: -97.02246, y: 36.80349, z: 0.28477478}
+    m_Extent: {x: 33.36712, y: 7.7950172, z: 102.73161}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 2.203125, y: 33.6875, z: 2.203125}
+  - m_Center: {x: 0, y: -34.375, z: 0}
+    m_Extent: {x: 59.295006, y: 13.75, z: 46.732502}
+  - m_Center: {x: 0, y: -30.775, z: 0}
+    m_Extent: {x: 27.148523, y: 30.535313, z: 42.574535}
+  - m_Center: {x: 0, y: -30.775, z: 0}
+    m_Extent: {x: 33.02227, y: 30.535313, z: 51.785793}
+  - m_Center: {x: 0, y: -30.775, z: 0}
+    m_Extent: {x: 38.896023, y: 30.535313, z: 60.997063}
+  - m_Center: {x: 0, y: -30.775, z: 0}
+    m_Extent: {x: 44.76977, y: 30.535313, z: 70.20833}
+  - m_Center: {x: 0, y: -0.40625, z: 0}
+    m_Extent: {x: 1.3875, y: 5.85, z: 0.84375}
+  - m_Center: {x: 0, y: -6.25625, z: 0}
+    m_Extent: {x: 12.1125, y: 0.625625, z: 9.840625}
+  - m_Center: {x: -1.875, y: -0.39999962, z: 0}
+    m_Extent: {x: 0.049999997, y: 4.96, z: 14.25}
+  - m_Center: {x: 0, y: 2.8125, z: 0}
+    m_Extent: {x: 23.1, y: 5.85, z: 0.50625}
+  - m_Center: {x: 0, y: -2.75, z: 0}
+    m_Extent: {x: 1.4, y: 18.425, z: 1.4}
+  - m_Center: {x: 0.96875, y: -5.125, z: 0}
+    m_Extent: {x: 10.075, y: 34.3375, z: 7.93125}
+  - m_Center: {x: 0, y: -11.25, z: 1.875}
+    m_Extent: {x: 129.9375, y: 162, z: 27}
+  - m_Center: {x: 0, y: -6.25, z: 0}
+    m_Extent: {x: 1.51875, y: 41.875, z: 0.17625}
+  - m_Center: {x: 0, y: -10.625, z: 0}
+    m_Extent: {x: 8.225, y: 71.1875, z: 8.225}
+  - m_Center: {x: 0, y: -6.21875, z: 15.006248}
+    m_Extent: {x: 8.1075, y: 12.934999, z: 9.4325}
+  - m_Center: {x: -18.75, y: -3.4375, z: 0.46875}
+    m_Extent: {x: 10.125, y: 49.5, z: 0.975}
+  - m_Center: {x: 0, y: -2.671875, z: 0}
+    m_Extent: {x: 2.4890625, y: 7.48125, z: 1.4875}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 4.5825, y: 5.7, z: 5.775}
+  - m_Center: {x: 0, y: 0, z: -13.125}
+    m_Extent: {x: 336.875, y: 154.9625, z: 3.71875}
+  - m_Center: {x: 0, y: 0.203125, z: 0}
+    m_Extent: {x: 9.2625, y: 0.08125, z: 16.1875}
+  - m_Center: {x: 0, y: 1.125, z: 0}
+    m_Extent: {x: 4.9875, y: 0.7875, z: 4.9875}
+  - m_Center: {x: 0, y: -2.625, z: 0}
+    m_Extent: {x: 8.489375, y: 3.15, z: 8.5775}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 8.7875, y: 23.1, z: 8.7875}
+  - m_Center: {x: 0, y: 0.40625, z: 1.03125}
+    m_Extent: {x: 1.15625, y: 1.909375, z: 1.5125}
+  - m_Center: {x: -0.00000047683716, y: -30.55, z: -5.109375}
+    m_Extent: {x: 2.4325, y: 28.258749, z: 0.68125}
+  - m_Center: {x: 0, y: -12.375, z: 0}
+    m_Extent: {x: 6.70625, y: 0.32999998, z: 8.8125}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 6.9375, y: 34.024372, z: 7.8625}
+  - m_Center: {x: 0.9375, y: -2.2093735, z: 0}
+    m_Extent: {x: 7.875, y: 31.815, z: 7.8625}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 7.8375, y: 1.925, z: 7.8375}
+  - m_Center: {x: 0, y: -37.5, z: 0}
+    m_Extent: {x: 60.5625, y: 1, z: 134}
+  - m_Center: {x: 0, y: 0.875, z: 0}
+    m_Extent: {x: 12.5125, y: 0.34999996, z: 12.5125}
+  - m_Center: {x: 0, y: 0.037500016, z: -43.75}
+    m_Extent: {x: 363.375, y: 0.09, z: 542.5}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0.85, y: 44.515625, z: 1.275}
+  - m_Center: {x: 0, y: -0.5, z: 0.6875}
+    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
+  - m_Center: {x: 0, y: -0.5, z: 0.6875}
+    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
+  - m_Center: {x: 0, y: -0.5, z: 0.6875}
+    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
+  - m_Center: {x: 0, y: -0.5, z: 0.6875}
+    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
+  - m_Center: {x: 0, y: -0.5, z: 0.6875}
+    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
+  - m_Center: {x: 0, y: -0.5, z: 0.6875}
+    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
+  - m_Center: {x: 0, y: -0.5, z: 0.6875}
+    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 2.49375, y: 0.48125, z: 2.49375}
+  - m_Center: {x: 0, y: -4.875, z: 0}
+    m_Extent: {x: 4.33125, y: 1.38125, z: 11.75}
+  - m_Center: {x: 0, y: -0.5, z: 0.34375}
+    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
+  - m_Center: {x: 0, y: -0.5, z: 0.34375}
+    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
+  - m_Center: {x: 0, y: -0.5, z: 0.34375}
+    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
+  - m_Center: {x: 0, y: -0.5, z: 0.34375}
+    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
+  - m_Center: {x: 0, y: -0.5, z: 0.34375}
+    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
+  - m_Center: {x: 0, y: -0.5, z: 0.34375}
+    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
+  - m_Center: {x: 0, y: -0.5, z: 0.34375}
+    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
+  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
+    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
+  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
+    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
+  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
+    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
+  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
+    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
+  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
+    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
+  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
+    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
+  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
+    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
+  - m_Center: {x: 0, y: -0.875, z: 0.34375}
+    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
+  - m_Center: {x: 0, y: -0.875, z: 0.34375}
+    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
+  - m_Center: {x: 0, y: -0.875, z: 0.34375}
+    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
+  - m_Center: {x: 0, y: -0.875, z: 0.34375}
+    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
+  - m_Center: {x: 0, y: -0.875, z: 0.34375}
+    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
+  - m_Center: {x: 0, y: -0.875, z: 0.34375}
+    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
+  - m_Center: {x: 0, y: -0.875, z: 0.34375}
+    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
+  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
+    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
+  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
+    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
+  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
+    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
+  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
+    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
+  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
+    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
+  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
+    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
+  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
+    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
+  - m_Center: {x: 0, y: -16.5, z: 0}
+    m_Extent: {x: 10.575, y: 4.675, z: 10.575}
+  - m_Center: {x: 0, y: -0.12187493, z: 0}
+    m_Extent: {x: 1.2512499, y: 1.0237501, z: 6.25625}
+  - m_Center: {x: 0, y: -0.84375, z: 0}
+    m_Extent: {x: 0.8656875, y: 3.4875, z: 9.625}
+  - m_Center: {x: 0, y: 0, z: 0.6875}
+    m_Extent: {x: 10.5875, y: 9.625, z: 9.9}
+  - m_Center: {x: 0, y: 0, z: 0.6875}
+    m_Extent: {x: 10.5875, y: 9.625, z: 9.9}
+  - m_Center: {x: 0, y: -1.5, z: 2.25}
+    m_Extent: {x: 21.175, y: 4.275, z: 6.4125}
+  - m_Center: {x: 0, y: -1.5, z: 2.25}
+    m_Extent: {x: 21.175, y: 4.275, z: 6.4125}
+  - m_Center: {x: 0, y: 0, z: 0.625}
+    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
+  - m_Center: {x: 0, y: 0, z: 0.625}
+    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
+  - m_Center: {x: 0, y: 0, z: 0.625}
+    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
+  - m_Center: {x: 0, y: 0, z: 0.625}
+    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
+  - m_Center: {x: 0, y: 0, z: 0.625}
+    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
+  - m_Center: {x: 0, y: 0, z: 0.625}
+    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
+  - m_Center: {x: 0, y: 0, z: 0.625}
+    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
+  - m_Center: {x: 0, y: -3.375, z: 0}
+    m_Extent: {x: 11.603125, y: 0.95625, z: 6.40375}
+  - m_Center: {x: 0, y: -2.625, z: 0}
+    m_Extent: {x: 2.8321874, y: 0.06999999, z: 2.3353126}
+  - m_Center: {x: -700, y: -36.375, z: 0}
+    m_Extent: {x: 70, y: 0.9699999, z: 270}
+  - m_Center: {x: 0, y: -1.3125, z: 0}
+    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
+  - m_Center: {x: 0, y: -1.3125, z: 0}
+    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
+  - m_Center: {x: 0, y: -1.3125, z: 0}
+    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
+  - m_Center: {x: 0, y: -1.3125, z: 0}
+    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
+  - m_Center: {x: 0, y: -1.3125, z: 0}
+    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
+  - m_Center: {x: 0, y: -1.3125, z: 0}
+    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
+  - m_Center: {x: 0, y: -1.3125, z: 0}
+    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
+  - m_Center: {x: 0, y: -1.421875, z: 0}
+    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
+  - m_Center: {x: 0, y: -1.421875, z: 0}
+    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
+  - m_Center: {x: 0, y: -1.421875, z: 0}
+    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
+  - m_Center: {x: 0, y: -1.421875, z: 0}
+    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
+  - m_Center: {x: 0, y: -1.421875, z: 0}
+    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
+  - m_Center: {x: 0, y: -1.421875, z: 0}
+    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
+  - m_Center: {x: 0, y: -1.421875, z: 0}
+    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
+  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
+    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
+  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
+    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
+  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
+    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
+  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
+    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
+  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
+    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
+  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
+    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
+  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
+    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
+  - m_Center: {x: 0, y: -1.953125, z: 2.074688}
+    m_Extent: {x: 22.262625, y: 4.0625, z: 8.575375}
+  - m_Center: {x: 0, y: -1.953125, z: 2.074688}
+    m_Extent: {x: 22.262625, y: 4.0625, z: 8.575375}
+  - m_Center: {x: -14.34375, y: -0.45, z: 9.5625}
+    m_Extent: {x: 3.825, y: 0.255, z: 11.79375}
+  - m_Center: {x: 0, y: -3.75, z: 0}
+    m_Extent: {x: 6.7375, y: 0.099999994, z: 24.496876}
+  - m_Center: {x: 0, y: 0.875, z: -0.000000014901161}
+    m_Extent: {x: 6.7375, y: 2.49375, z: 0.20250002}
+  - m_Center: {x: 0, y: -1.625, z: 0}
+    m_Extent: {x: 10.5875, y: 23.4, z: 9.2125}
+  - m_Center: {x: 0, y: -0.609375, z: 0.625}
+    m_Extent: {x: 4.8125, y: 2.51875, z: 4.1875}
+  - m_Center: {x: 0, y: -3.5, z: 0}
+    m_Extent: {x: 5.775, y: 0.35, z: 4.8125}
+  - m_Center: {x: 0, y: -1.7875004, z: 1.40625}
+    m_Extent: {x: 4.8125, y: 11.97625, z: 9.421875}
+  - m_Center: {x: -1.375, y: -7.8125, z: 1.375}
+    m_Extent: {x: 7.8375, y: 16.25, z: 6.4625}
+  - m_Center: {x: 0, y: -4.1812496, z: 0.6875}
+    m_Extent: {x: 6.4625, y: 17.2825, z: 5.775}
+  - m_Center: {x: 0.31312513, y: -3.875, z: 0.703125}
+    m_Extent: {x: 4.5090003, y: 11.04375, z: 10.125}
+  - m_Center: {x: 0, y: -7.1875, z: 0}
+    m_Extent: {x: 7.8375, y: 14.95, z: 7.8375}
+  - m_Center: {x: 0, y: -44.790627, z: 0}
+    m_Extent: {x: 12.825, y: 1.6287498, z: 12.825}
+  - m_Center: {x: 0, y: -7.875, z: 0}
+    m_Extent: {x: 10.5875, y: 12.3375, z: 10.5875}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 9.2125, y: 14.4375, z: 9.2125}
+  - m_Center: {x: -1.244812, y: 2.7763855, z: -207.71527}
+    m_Extent: {x: 242.85548, y: 1.2705548, z: 87.05118}
+  - m_Center: {x: 0, y: -0.5, z: 0}
+    m_Extent: {x: 69.825, y: 0.48125, z: 69.825}
+  - m_Center: {x: 0.010090351, y: 1.4656248, z: -0.06970155}
+    m_Extent: {x: 1.9198631, y: 1.55375, z: 0.59748816}
+  - m_Center: {x: 0, y: 3.25, z: 0}
+    m_Extent: {x: 1.35125, y: 3.128125, z: 1.35125}
+  - m_Center: {x: 0, y: 0.1625, z: 0}
+    m_Extent: {x: 5.29375, y: 0.113749996, z: 5.29375}
+  - m_Center: {x: 0, y: 0.9529687, z: 0}
+    m_Extent: {x: 3.36875, y: 0.6219375, z: 1.2925}
+  - m_Center: {x: 0, y: 1.5, z: 0}
+    m_Extent: {x: 1.78125, y: 1.44, z: 1.46875}
+  - m_Center: {x: 0, y: 0.21875, z: 0}
+    m_Extent: {x: 6.25625, y: 0.08749999, z: 6.25625}
+  - m_Center: {x: 0, y: 0.8935938, z: 0}
+    m_Extent: {x: 2.49375, y: 0.5831875, z: 2.49375}
+  - m_Center: {x: 0, y: 2.34375, z: -1.125}
+    m_Extent: {x: 6.7, y: 2.25, z: 0.39375}
+  - m_Center: {x: -1.425003, y: 23.625, z: 119.1875}
+    m_Extent: {x: 48.45656, y: 14.9625, z: 3.5749998}
+  - m_Center: {x: 0, y: 3.9375, z: 0}
+    m_Extent: {x: 4.1875, y: 3.76875, z: 4.19755}
+  - m_Center: {x: 0, y: -0.100000024, z: 0}
+    m_Extent: {x: 100.1, y: 1.44375, z: 100.1}
+  - m_Center: {x: 0, y: 1.6125001, z: 0}
+    m_Extent: {x: 2.09375, y: 1.531875, z: 3.76875}
+  - m_Center: {x: -77.5, y: 17.460419, z: 0}
+    m_Extent: {x: 131.75, y: 146.96306, z: 209.25}
+  - m_Center: {x: 0, y: 1.21875, z: 0}
+    m_Extent: {x: 1.9365501, y: 1.1625, z: 5.78655}
+  - m_Center: {x: 0, y: -1, z: -0.0000076293945}
+    m_Extent: {x: 82.24249, y: 1.3125, z: 66.61756}
+  - m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 58.75, y: 58.75, z: 58.75}

@@ -56,8 +56,8 @@ namespace CarParty.FrontGen
             Clear();
             if (!definition || !definition.theme) return;
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            var plan = Plan = new FrontPlan(definition);
-            plan.BuildLand();
+            FrontPlan plan;
+            using (BuildClock.Step("Front plan")) plan = Plan = MapAhead.Take<FrontPlan>(definition) ?? Work(definition);
             Root = new GameObject(GeneratedRootName).transform;
             Root.SetParent(transform, false);
 
@@ -81,6 +81,16 @@ namespace CarParty.FrontGen
                 foreach (var t in Root.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags |= HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
             Milliseconds = watch.Elapsed.TotalMilliseconds;
         }
+
+        public static FrontPlan Work(FrontDefinition definition)
+        {
+            var plan = new FrontPlan(definition);
+            plan.BuildLand();
+            return plan;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OfferToWorkAhead() => Core.MapPrep.Add(d => d is FrontDefinition front && front.theme ? MapAhead.Start(front, () => Work(front)) : null);
 
         // ---- the land
 
