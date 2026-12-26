@@ -49,7 +49,24 @@ namespace CarParty.EditorTools
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,
             };
-            var report = BuildPipeline.BuildPlayer(options);
+            // C# as native code for players; the dev build stays on Mono, which builds sooner
+            var windows = UnityEditor.Build.NamedBuildTarget.Standalone;
+            var backend = PlayerSettings.GetScriptingBackend(windows);
+            var stripping = PlayerSettings.GetManagedStrippingLevel(windows);
+            BuildReport report;
+            try
+            {
+                PlayerSettings.SetScriptingBackend(windows, ScriptingImplementation.IL2CPP);
+                // MapLinks and others find types by name: our own code must not be stripped
+                PlayerSettings.SetManagedStrippingLevel(windows, ManagedStrippingLevel.Minimal);
+                report = BuildPipeline.BuildPlayer(options);
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingBackend(windows, backend);
+                PlayerSettings.SetManagedStrippingLevel(windows, stripping);
+                AssetDatabase.SaveAssets();
+            }
             if (report.summary.result != BuildResult.Succeeded)
             {
                 Debug.LogError($"[CarParty] Build For Play {report.summary.result}");
@@ -57,9 +74,11 @@ namespace CarParty.EditorTools
                 return;
             }
 
-            // debug symbols Unity leaves next to the game, marked by Unity itself as not to ship
-            foreach (var dir in Directory.GetDirectories(PlayFolder, "*DoNotShip*", SearchOption.TopDirectoryOnly))
-                Directory.Delete(dir, true);
+            // debug symbols and generated code Unity leaves next to the game, marked by Unity itself as not to ship
+            // ("..._DoNotShip", "..._ButDontShipItWithYourGame")
+            foreach (var mark in new[] { "*DoNotShip*", "*DontShip*" })
+                foreach (var dir in Directory.GetDirectories(PlayFolder, mark, SearchOption.TopDirectoryOnly))
+                    Directory.Delete(dir, true);
 
             string zip = Path.Combine("Builds", $"FenderBender-{System.DateTime.Now:yyyy-MM-dd-HHmm}.zip");
             if (File.Exists(zip)) File.Delete(zip);
