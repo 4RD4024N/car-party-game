@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dafbb4200b7a3f419c244b646356481, type: 3}
+  m_Name: Dressing_Race_Valley
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackDressing
+  rules:
+  - name: Screen
+    prefabs:
+    - {fileID: 9210177664342029582, guid: 3cb63b1fb0be14340aa152229f11598d, type: 3}
+    place: 3
+    every: 2000
+    gap: {x: 3, y: 8}
+    most: 1
+    unevenness: 0.9
+    turn: 6
+  - name: Paddock
+    prefabs:
+    - {fileID: 8595045545730895268, guid: 8ef794de6cedf134b933a1146e57d428, type: 3}
+    - {fileID: 1219427823443933457, guid: 85495e5eb22280b49a1ba9782c1ce88f, type: 3}
+    place: 3
+    every: 700
+    gap: {x: 4, y: 14}
+    most: 2
+    unevenness: 0.9
+    turn: 6
+  - name: Crowd
+    prefabs:
+    - {fileID: 9108404597472490808, guid: 0bd222f35bdaf694bb28bc8c76839e7b, type: 3}
+    place: 2
+    every: 300
+    gap: {x: 0.8, y: 1.6}
+    most: 6
+    unevenness: 0.9
+    turn: 6
+  - name: Service
+    prefabs:
+    - {fileID: 3938846701203188210, guid: 9614c608ed3ccac4c8a0b9f47a40b950, type: 3}
+    place: 0
+    every: 900
+    gap: {x: 2, y: 4}
+    most: 2
+    unevenness: 0.9
+    turn: 6
+  - name: Marshals
+    prefabs:
+    - {fileID: 4746310656135385988, guid: dd26a9646f82f49479b44deef3ae174b, type: 3}
+    - {fileID: 4403057374113204305, guid: 4a0f33f307c59834fa38c770ca82731c, type: 3}
+    place: 0
+    every: 420
+    gap: {x: 1.6, y: 2.4}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Camp
+    prefabs:
+    - {fileID: 699974739437752188, guid: fafa87d48b01d554c83875b1fefd6781, type: 3}
+    place: 0
+    every: 330
+    gap: {x: 4, y: 18}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Flags
+    prefabs:
+    - {fileID: 7072375199746018782, guid: fb86eb64cdbb11d408c59681db90160a, type: 3}
+    place: 0
+    every: 300
+    gap: {x: 1, y: 1.6}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Logs
+    prefabs:
+    - {fileID: 2375590470392072833, guid: 5291f5abc6f870644b09d852b30483e8, type: 3}
+    - {fileID: 7914500335350237531, guid: 7cf4367b313319247a10d1c5534de86f, type: 3}
+    place: 0
+    every: 260
+    gap: {x: 2, y: 8}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Chalets
+    prefabs:
+    - {fileID: 9198912034278937288, guid: 73ff62cd2cff41b4cba4b90d4c4347f3, type: 3}
+    place: 0
+    every: 380
+    gap: {x: 14, y: 50}
+    most: 6
+    unevenness: 1.6
+    turn: 40
+  - name: Balloons
+    prefabs:
+    - {fileID: 1080272410645149993, guid: 67fd66e84197b10478b9af7eb923c3da, type: 3}
+    - {fileID: 8923648062944187432, guid: 15edb6d1ba531e4439f64119d3ef8f60, type: 3}
+    place: 0
+    every: 900
+    gap: {x: 25, y: 70}
+    most: 2
+    unevenness: 1.5
+    turn: 60

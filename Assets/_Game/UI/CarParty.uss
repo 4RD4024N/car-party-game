@@ -3948,7 +3948,7 @@
     border-color: var(--edge-strong);
 }
 
-.dyno-console--cooling {
+.dyno-console--blown {
     background-color: rgb(42, 8, 8);
     border-color: var(--red-edge);
 }
@@ -4117,7 +4117,7 @@
     -unity-font-style: normal;
 }
 
-.dyno-console--cooling .dyno-big {
+.dyno-console--blown .dyno-big {
     color: var(--red-lit);
 }
 
@@ -4149,10 +4149,6 @@
     background-color: var(--accent);
 }
 
-.dyno-bar-fill--cool {
-    background-color: var(--red-lit);
-}
-
 .dyno-power {
     width: 560px;
     font-size: var(--fs-head);
@@ -4172,7 +4168,7 @@
     border-bottom-color: var(--accent);
 }
 
-.dyno-tach--cooling {
+.dyno-tach--blown {
     border-bottom-color: var(--red-lit);
 }
 

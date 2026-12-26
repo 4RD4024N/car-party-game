@@ -64,7 +64,8 @@ namespace CarParty.Modes
             Vector3 At(float x, float z, float y = 0f) => center + new Vector3(x, y, z);
 
             float half = HauntShroomLayout.Half, span = half * 2f + 4f;
-            ArenaKit.Box(root, "Ground", At(0f, 0f, -0.5f), new Vector3(span, 1f, span), Moss, art: "HauntShroomFloor");
+            var floor = ArenaKit.Box(root, "Ground", At(0f, 0f, -0.5f), new Vector3(span, 1f, span), Moss, art: "HauntShroomFloor");
+            HauntLook.Wear(floor, HauntLook.Ground("HauntShroomGround", center, 1f, 0.62f));
             // far under everything, beyond the walls: what lookouts see through fog
             ArenaKit.Box(root, "Skirt", At(0f, 0f, -3f), new Vector3(1100f, 1f, 1100f), Deep, collider: false);
             Walls(root, center, half);
@@ -243,7 +244,11 @@ namespace CarParty.Modes
         static GameObject Scenery(Transform parent, string name, Vector3 middle, Vector3 size, Quaternion rotation, string key)
         {
             var shape = ArenaKit.Box(parent, name, middle, size, Color.black, rotation, collider: false, art: key);
-            if (ArenaKit.HasModel(key)) return shape;
+            if (ArenaKit.HasModel(key))
+            {
+                if (!key.Contains("Glow") && !key.Contains("Spore")) HauntLook.Wear(shape, HauntLook.Flesh());
+                return shape;
+            }
             Object.Destroy(shape);
             return null;
         }

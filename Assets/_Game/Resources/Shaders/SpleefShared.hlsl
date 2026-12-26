@@ -271,6 +271,17 @@ float3 SpleefBend(float3 n, float3 tu, float3 tv, float h0, float hu, float hv, 
     return normalize(n - tu * slope.x - tv * slope.y);
 }
 
+// normal bent by a height (m) known only at the pixel: screen-space slopes, no extra samples; fragment stage only
+float3 SpleefBump(float3 n, float3 positionWS, float h, float strength)
+{
+    float3 dpdx = ddx(positionWS), dpdy = ddy(positionWS);
+    float3 r1 = cross(dpdy, n), r2 = cross(n, dpdx);
+    float det = dot(dpdx, r1);
+    float3 grad = (det >= 0.0 ? 1.0 : -1.0) * (ddx(h) * r1 + ddy(h) * r2);
+    float3 bent = abs(det) * n - grad * strength;
+    return dot(bent, bent) > 1e-20 ? normalize(bent) : n;
+}
+
 // two tangents across a normal (any pair: height fields are world-aligned noise)
 void SpleefTangents(float3 n, out float3 tu, out float3 tv)
 {

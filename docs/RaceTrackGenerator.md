@@ -764,6 +764,15 @@ gördü. Sebep: yol mesh'inin çim bandı (kendi malzemesi, otsuz), bariyer arka
 
 ---
 
+### Kalite turu: çim, yol kenarı, yüzey (Aralık 2026, savaş yarışıyla ortak)
+
+- **Çim:** `GrassKit` her arazi için üç öbek (biçilmiş, uzun, çiçekli ya da başaklı) kurar; `CarParty/Race Grass` rengi arazinin
+  malzemesinden alır.
+- **Yol kenarı:** `TrackDressing` (ağaçlardan önce yerleşir): çadır, karavan, ahır, kule gibi şeyler. Modeller
+  `ArtSource/Maps/_build/TracksideKit.py`, prefab ve kurallar `TracksideKit`.
+- **Yüzey:** arazi, kaya, asfalt ve kerb ayrıntısı `RaceGround.hlsl`, `RaceRock`, `RaceAsphalt`, `RaceKerb` içindedir.
+- **Kare almak için:** `RoadStills.Capture` hep aynı yerlerden çeker; `-load 1` yükü yazar, `-hour Sunset|Evening` öteki saatleri gösterir.
+
 ## 19. Touge üretici ile ortak noktalar
 
 İki araç aynı omurgayı paylaşmalı ki tek kod tabanından iki portfolyo parçası çıksın:

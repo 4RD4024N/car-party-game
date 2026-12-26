@@ -179,6 +179,8 @@ namespace CarParty.UI
                 if (!GroundLoaded()) return;
                 if (!TryMakeGarage()) return;
             }
+            // its screens' own panel a frame after the garage itself: with the menu's first frame it was 60 ms
+            else if (!deviceDoc && styleSheet) EnsureDevicePanel();
             garage.RefreshSite();
         }
 

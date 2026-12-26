@@ -1902,12 +1902,10 @@ MonoBehaviour:
   cellSize: 7
   wallHeight: 14
   wallThickness: 1
-  cameraHeight: 10
-  cameraFieldOfView: 72
-  cameraPitch: 78
-  fogColor: {r: 0.52, g: 0.55, b: 0.6, a: 1}
-  fogStart: 6
-  fogEnd: 24
+  cameraHeight: 13
+  cameraFieldOfView: 80
+  cameraPitch: 87
+  fogColor: {r: 0.68, g: 0.74, b: 0.74, a: 1}
   exitHintAt: 0.35
   wayHintAt: 0.65
 --- !u!114 &614448362

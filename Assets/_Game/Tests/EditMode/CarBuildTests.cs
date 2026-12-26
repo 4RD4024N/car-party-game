@@ -50,5 +50,43 @@ namespace CarParty.Tests
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
+
+        [Test]
+        public void ADentStaysOnItsOwnCarAndMendsClean()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Cars/Car.prefab");
+            GameObject one = UnityEngine.Object.Instantiate(prefab), other = UnityEngine.Object.Instantiate(prefab);
+            try
+            {
+                Vector3[][] Bodies(GameObject go) => Array.ConvertAll(go.transform.Find("Body").GetComponentsInChildren<MeshFilter>(true), f => f.sharedMesh.vertices);
+                float Furthest(Vector3[][] a, Vector3[][] b)
+                {
+                    float most = 0f;
+                    for (int m = 0; m < a.Length; m++)
+                        for (int i = 0; i < a[m].Length; i++) most = Mathf.Max(most, (a[m][i] - b[m][i]).sqrMagnitude);
+                    return most;
+                }
+                foreach (var go in new[] { one, other })
+                {
+                    var visuals = go.GetComponent<CarVisuals>();
+                    visuals.Build();
+                    var damage = go.TryGetComponent(out CarDamage had) ? had : go.AddComponent<CarDamage>();
+                    damage.Bind(go.transform.Find("Body"), visuals.Library[visuals.Model].wheelNodes);
+                }
+                var whole = Bodies(one);
+                var hit = one.GetComponent<CarDamage>();
+                hit.Hit(one.transform.position + one.transform.forward * 2f + Vector3.up * 0.6f, 20f);
+                Assert.Greater(hit.Amount, 0f);
+                Assert.Greater(Furthest(whole, Bodies(one)), 0f, "the hit dents the car");
+                Assert.AreEqual(0f, Furthest(whole, Bodies(other)), "and not the other one of its model");
+                hit.Repair();
+                Assert.AreEqual(0f, Furthest(whole, Bodies(one)), "mended it is as it was built");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(one);
+                UnityEngine.Object.DestroyImmediate(other);
+            }
+        }
     }
 }

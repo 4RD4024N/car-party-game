@@ -104,6 +104,32 @@ namespace CarParty.Tests
             Assert.AreEqual(1, damage.transform.childCount, "no fire left on it");
         }
 
+        [Test]
+        public void PartKnockedLoose_LeavesASharedMeshWhole()
+        {
+            var (damage, body) = Car();
+            Box(body, "body", Vector3.zero, new Vector3(1.8f, 1.2f, 4.4f));
+            damage.Bind(body, System.Array.Empty<string>());
+            // as the police light bar: put on after the body is bound, in a mesh the map's walls are drawn with too
+            var bar = Box(body, "Housing", new Vector3(0f, 0.7f, 0f), new Vector3(1.1f, 0.1f, 0.28f)).GetComponent<MeshFilter>();
+            var wall = Box(damage.transform, "Wall", new Vector3(0f, 0f, 20f), Vector3.one).GetComponent<MeshFilter>();
+            wall.sharedMesh = bar.sharedMesh;
+            var shared = wall.sharedMesh;
+            var before = shared.triangles;
+            Assert.Greater(before.Length, 0);
+
+            // edit mode calls neither by itself
+            var breakaway = damage.gameObject.AddComponent<CarBreakaway>();
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(CarBreakaway).GetMethod("Awake", own).Invoke(breakaway, null);
+            typeof(CarBreakaway).GetMethod("OnEnable", own).Invoke(breakaway, null);
+            damage.Hit(bar.transform.position, 12f);
+
+            Assert.IsNotNull(damage.GetComponentInChildren<LoosePart>(), "a part hangs loose");
+            Assert.AreEqual(before, shared.triangles, "the wall is still there");
+            Assert.AreNotSame(shared, bar.sharedMesh);
+        }
+
         (CarDamage damage, Transform body) Car()
         {
             var car = new GameObject("Car");

@@ -121,9 +121,9 @@ namespace CarParty.Modes
                 byte c = net.Cell(i);
                 if (PartyModeNet.StateOf(c) != PartyModeNet.Warning) continue;
                 int label = PartyModeNet.LabelOf(c);
-                if (label != SpleefMode.ShipPatch2Label && label != SpleefMode.ShipPatch3Label) continue;
+                if (label != SpleefMode.ShipPatch2Label && label != SpleefMode.ShipPatch1Label) continue;
                 double landAt = net.CellDeadline(i);
-                if (landAt > now && !Tracked(i, landAt)) Begin(i, label == SpleefMode.ShipPatch3Label ? 3 : 2, landAt);
+                if (landAt > now && !Tracked(i, landAt)) Begin(i, label == SpleefMode.ShipPatch2Label ? 2 : 1, landAt);
             }
             foreach (var s in shots)
             {
@@ -169,7 +169,7 @@ namespace CarParty.Modes
             s.landAt = landAt;
             s.fired = s.landed = false;
             s.patch = size * cell;
-            // a 2x2 patch is marked on its low corner cell, a 3x3 on its middle
+            // a 2x2 patch is marked on its low corner cell
             s.to = mode.CellCenter(index) + (size == 2 ? new Vector3(cell * 0.5f, 0f, cell * 0.5f) : Vector3.zero);
             s.from = muzzles != null && muzzles.Length > 0 ? muzzles[(index * 7 + size) % muzzles.Length] : s.to + new Vector3(300f, -30f, 0f);
             s.shadow.position = s.to + Vector3.up * ShadowLift;

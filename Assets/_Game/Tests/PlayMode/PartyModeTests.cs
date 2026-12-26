@@ -221,11 +221,11 @@ namespace CarParty.Tests
             var dyno = new Vector3(0f, 300f, 400f);
             Shot("dyno", dyno + new Vector3(0f, 9f, -30f), dyno + new Vector3(0f, 3f, 5f));
             var stunt = (StuntRaceMode)gm.Modes.First(m => m is StuntRaceMode);
-            var hall = GameObject.Find("StuntMap_Sky").transform;
-            var finish = hall.GetComponentsInChildren<Transform>().First(t => t.name == "FinishBanner");
-            Shot("stunt_finish", finish.position + finish.forward * -22f + Vector3.up * 2f, finish.position - Vector3.up * 3f);
-            var sweeper = hall.GetComponentsInChildren<Transform>().First(t => t.name == "Sweeper");
-            Shot("stunt_sweeper", sweeper.position + Vector3.up * 14f + hall.forward * -6f, sweeper.position);
+            var hall = GameObject.Find("StuntMap").transform;
+            var finish = hall.GetComponentsInChildren<Transform>().First(t => t.name == "FinishGate");
+            Shot("stunt_finish", finish.position + finish.forward * -22f + Vector3.up * 5f, finish.position + Vector3.up * 3f);
+            var way = stunt.Checkpoints[1];
+            Shot("stunt_course", way.position + way.rotation * new Vector3(0f, 14f, -30f), way.position);
             Shot("dyno_screen", dyno + new Vector3(0f, 6f, -2f), dyno + new Vector3(0f, 6f, 12f));
 
             RenderSettings.fog = fog;

@@ -128,7 +128,7 @@ Shader "CarParty/Race Ground Strip"
                 worn = max(worn, smoothstep(0.3, 0.7, bare * 1.2 - hg * 0.4));
                 [branch] if (textured && worn > 0.0)
                 {
-                    GroundLayer d = GroundEarth(w, pdx.xz, pdy.xz, camDist);
+                    GroundLayer d = GroundEarth(w, pdx.xz, pdy.xz, camDist, fine);
                     dirt = d.colour; glossD = d.gloss; leanD = d.lean;
                 }
                 o.albedo = lerp(grass, dirt, worn);

@@ -198,6 +198,11 @@ MonoBehaviour:
   decalMaterial: {fileID: 2100000, guid: edfa12b584be84f82a537a7bb7793318, type: 2}
   coneMaterial: {fileID: 2100000, guid: 7fcc0852616cf43a28aa0afb2eb7ccec, type: 2}
   terrainMaterial: {fileID: 2100000, guid: 80710a0c6a36b4b428f8713911c226ec, type: 2}
+  grassTufts:
+  - {fileID: 5899365030755154154, guid: 82925e9a9b508ea4e8541d2ba2c3bc5e, type: 3}
+  - {fileID: 5581067442953653114, guid: 3fca805e0a89ef14291955a76ccde131, type: 3}
+  - {fileID: 4144812557666106488, guid: 0b0f4b7dc8f9a084d8578a0e30255e61, type: 3}
+  dressing: {fileID: 11400000, guid: f3463965efce8074aa5d89f44db4ec91, type: 2}
   validation:
     maxGrade: 0.12
     maxBank: 12

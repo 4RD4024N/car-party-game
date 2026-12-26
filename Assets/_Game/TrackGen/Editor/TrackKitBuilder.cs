@@ -165,7 +165,7 @@ namespace CarParty.TrackGen.EditorTools
             m.SetFloat("_Wire", 0.0045f);
         });
 
-        static Material Crowd() => Make("M_Kit_Crowd", "CarParty/Race Crowd", m =>
+        internal static Material Crowd() => Make("M_Kit_Crowd", "CarParty/Race Crowd", m =>
         {
             m.SetTexture("_People", AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/T_Crowd.png"));
             m.SetColor("_ColorA", C(0.86f, 0.16f, 0.12f));

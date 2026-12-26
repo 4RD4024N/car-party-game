@@ -459,69 +459,6 @@ def banded_pole(mb, r, z0, z1, step, ca, cb, n=10):
         k += 1
 
 
-def stunt_takeoff(mb):
-    # 0.55 x 0.55 x 4.4
-    b2(mb, -0.275, 0.275, -0.275, 0.275, 0.0, 0.06, K["blk"], top=K["blk2"])
-    banded_pole(mb, 0.11, 0.06, 3.5, 0.43, K["orange"], K["blk"])
-    prismY(mb, [(-0.275, 3.5), (0.275, 3.5), (0.0, 4.4)], -0.06, 0.06, K["orange"])
-    prismY(mb, [(-0.12, 3.62), (0.12, 3.62), (0.0, 4.0)], 0.06, 0.075, K["blk"])
-    prismY(mb, [(-0.12, 3.62), (0.12, 3.62), (0.0, 4.0)], -0.075, -0.06, K["blk"])
-
-
-def stunt_landing(mb):
-    # 0.55 x 0.55 x 5.2
-    b2(mb, -0.275, 0.275, -0.275, 0.275, 0.0, 0.06, K["blk"], top=K["blk2"])
-    banded_pole(mb, 0.11, 0.06, 4.66, 0.46, K["green"], K["white"])
-    m = 14
-    cz = 4.93
-    for k in range(m):
-        t0 = 2 * math.pi * k / m
-        t1 = 2 * math.pi * (k + 1) / m
-        ro, ri = 0.275, 0.19
-        pts = [(ri * math.cos(t0), cz + ri * math.sin(t0)), (ro * math.cos(t0), cz + ro * math.sin(t0)),
-               (ro * math.cos(t1), cz + ro * math.sin(t1)), (ri * math.cos(t1), cz + ri * math.sin(t1))]
-        prismY(mb, pts, -0.05, 0.05, K["green_l"] if k % 2 else K["green"])
-
-
-def stunt_start_post(mb):
-    # 0.7 x 0.7 x 6
-    b2(mb, -0.35, 0.35, -0.35, 0.35, 0.0, 0.1, K["white"], top=K["silver_l"])
-    oc = octagon(0, 0, 0.24, 8, math.pi / 8)
-    n = 8
-    for i in range(n):
-        a = oc[i]
-        b = oc[(i + 1) % n]
-        for z0, z1 in ((0.1, 2.0), (2.0, 2.3), (2.3, 4.2), (4.2, 4.5), (4.5, 5.8)):
-            stripe = (z1 - z0) < 0.5
-            col = K["white"] if (stripe or i in (1, 5)) else K["s_cyan"]
-            mb.face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], col, hint=(b[1] - a[1], a[0] - b[0], 0))
-    mb.face([(p[0], p[1], 0.1) for p in oc], K["white"], hint=(0, 0, -1))
-    b2(mb, -0.3, 0.3, -0.3, 0.3, 5.8, 6.0, K["white"], top=K["s_cyan_d"])
-
-
-def stunt_start_banner(mb):
-    # 15.1 x 0.4 x 1.0
-    b2(mb, -7.55, 7.55, -0.15, 0.15, 0.0, 1.0, K["s_cyan"])
-    for s in (-1, 1):
-        bs(mb, -7.55, 7.55, s * 0.15, s * 0.2, 0.0, 0.12, K["yellow"])
-        bs(mb, -7.55, 7.55, s * 0.15, s * 0.2, 0.88, 1.0, K["yellow"])
-        for x0 in (-7.55, 7.43):
-            bs(mb, x0, x0 + 0.12, s * 0.15, s * 0.2, 0.12, 0.88, K["yellow"])
-        bs(mb, -3.0, 3.0, s * 0.15, s * 0.18, 0.22, 0.78, K["white"])
-        for xc in (-5.6, 5.6):
-            prismY(mb, [(xc - 0.6, 0.3), (xc + 0.0, 0.3), (xc + 0.6, 0.5), (xc + 0.0, 0.7), (xc - 0.6, 0.7), (xc + 0.0, 0.5)],
-                   *(sorted((s * 0.15, s * 0.18))), K["yellow"])
-
-
-def stunt_checkpoint(mb):
-    # 0.45 x 0.45 x 4.8
-    b2(mb, -0.2, 0.2, -0.2, 0.2, 0.0, 0.05, K["steel_d"], top=K["steel"])
-    cyl(mb, 0, 0, 0.05, 4.4, 0.12, 0.12, 10, K["s_cyan"])
-    oc = octagon(0, 0, 0.225 / math.cos(math.pi / 8), 8, math.pi / 8)
-    pprism(mb, oc, 4.4, 4.62, K["yellow"])
-    pprism(mb, octagon(0, 0, 0.17, 8, math.pi / 8), 4.62, 4.8, K["yellow"], top=K["hz_y"])
-
-
 def sandbag(mb, cx, cy, lx, ly, z0, h, col, c=0.07):
     pts = [(cx - lx / 2 + c, cy - ly / 2), (cx + lx / 2 - c, cy - ly / 2), (cx + lx / 2, cy - ly / 2 + c), (cx + lx / 2, cy + ly / 2 - c),
            (cx + lx / 2 - c, cy + ly / 2), (cx - lx / 2 + c, cy + ly / 2), (cx - lx / 2, cy + ly / 2 - c), (cx - lx / 2, cy - ly / 2 + c)]
@@ -578,16 +515,10 @@ PARTS = [
     ("DriftCone", drift_cone, (0.5, 0.5, 0.8)),
     ("DriftZonePost", drift_zone_post, (0.7, 0.7, 6)),
     ("TronEdgeWall", tron_edge_wall, (1, 10, 3)),
-    ("StuntTakeoffBeacon", stunt_takeoff, (0.55, 0.55, 4.4)),
-    ("StuntLandingBeacon", stunt_landing, (0.55, 0.55, 5.2)),
-    ("StuntStartPost", stunt_start_post, (0.7, 0.7, 6)),
-    ("StuntStartBanner", stunt_start_banner, (15.1, 0.4, 1.0)),
-    ("StuntCheckpointPost", stunt_checkpoint, (0.45, 0.45, 4.8)),
     ("MineArchPost", mine_arch_post, (1.5, 1.5, 8)),
 ]
 TRI_MAX = {"RedLightFloor": 300, "DriftFloor": 300}
-CAM_DIR = {"RedLightWatcherHead": (0.55, -1.0, 0.25), "RedLightWatcherBody": (0.5, 1.0, 0.35), "RedLightHousing": (0.45, 1.0, 0.2),
-           "StuntStartBanner": (0.25, 1.0, 0.3)}
+CAM_DIR = {"RedLightWatcherHead": (0.55, -1.0, 0.25), "RedLightWatcherBody": (0.5, 1.0, 0.35), "RedLightHousing": (0.45, 1.0, 0.2)}
 
 
 # REMAINING_KEYS="A,B": yalnizca bunlar disa aktarilir ve render edilir

@@ -53,9 +53,11 @@ namespace CarParty.Cars
             public float wheelRadius;
             [Tooltip("Hood camera mount point in car space (used when the model has no HoodCamera child transform).")]
             public Vector3 hoodCamera;
-            [Tooltip("Body outline points, car space, baked by PrototypeBuilder for a skinned model (its mesh cannot be walked at run time). " +
-                     "Empty: the outline comes from the model's meshes, or the hull box alone.")]
+            [Tooltip("Body outline points, car space, baked by PrototypeBuilder. " +
+                     "Empty: the outline comes from the model's meshes at run time, or the hull box alone (skinned models).")]
             public Vector3[] hullOutline = Array.Empty<Vector3>();
+            [Tooltip("Where the stock body's front and rear plates sit, baked by PrototypeBuilder. Empty: searched for at run time.")]
+            public CarPlate.Spot[] plateSpots = Array.Empty<CarPlate.Spot>();
 
             public int PartCount(CarPartSlot slot)
             {

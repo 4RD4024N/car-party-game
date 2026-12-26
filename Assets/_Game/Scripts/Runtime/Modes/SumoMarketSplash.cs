@@ -14,8 +14,6 @@ namespace CarParty.Modes
         [Tooltip("Splashes this near the centre only (m).")]
         [SerializeField] float reach = 140f;
 
-        static readonly Color Foam = new(0.88f, 0.97f, 0.95f);
-        static readonly Color Spray = new(0.66f, 0.88f, 0.84f);
         const float Lip = 0.25f; // origin height above water at contact
         const float MaxDrop = 3f; // a bigger one-frame drop is a teleport
 
@@ -49,8 +47,7 @@ namespace CarParty.Modes
 
         static void Splash(Vector3 at)
         {
-            if (!FxBursts.Paint(at, 3.4f, Foam)) return;
-            FxBursts.After(0.14f, () => FxBursts.Paint(at + Vector3.up * 0.15f, 2.2f, Spray));
+            FxBursts.Water(at, 4.6f);
         }
     }
 }

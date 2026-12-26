@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -15,8 +16,16 @@ namespace CarParty.Modes
         public const float BustSpeed = 5f;
         /// <summary>A cop this near (m, middle to middle: under a car's length between them) holds the robber.</summary>
         public const float BustReach = 8f;
-        /// <summary>A round's length: time to go round every bag of the city with cops behind.</summary>
+        /// <summary>A round's length: time to stop at every bag of the round with cops behind.</summary>
         public const float RoundSeconds = 300f;
+        /// <summary>Seconds a robber has to stand by a bag to load it: longer than two cops need to arrest it, shorter than one does.</summary>
+        public const float LoadSeconds = 2.5f;
+        /// <summary>Seconds a full load takes to be lost once the robber is off the ring or pushed along.</summary>
+        public const float LoadDrainSeconds = 1.5f;
+        /// <summary>The ring round a bag (m, to the car's middle), and the speed (m/s, 9 km/h) under which a car in it counts as standing.</summary>
+        public const float LoadReach = 4f, LoadSpeed = 2.5f;
+        /// <summary>Bags put out for one robber, and for each further one: what a side has the time to stop for.</summary>
+        public const int BagsForOne = 12, BagsPerExtraRobber = 6;
         /// <summary>Bags a soaked or reset robber loses at the most (an arrested one loses all).</summary>
         public const int BagsSpilled = 3;
 
@@ -40,6 +49,39 @@ namespace CarParty.Modes
             if (copsRound <= 0 || speed >= BustSpeed) return Mathf.Max(0f, gauge - delta / BustDrainSeconds);
             float pace = Mathf.Min(BustMostPace, 1f + BustPerExtraCop * (copsRound - 1));
             return Mathf.Min(1f, gauge + pace * delta / BustSeconds);
+        }
+
+        /// <summary>A bag's loading (0..1) after <paramref name="delta"/> seconds: up while the robber stands in its ring, down otherwise.</summary>
+        public static float Load(float load, bool inRing, float speed, float delta) =>
+            inRing && speed < LoadSpeed ? Mathf.Min(1f, load + delta / LoadSeconds) : Mathf.Max(0f, load - delta / LoadDrainSeconds);
+
+        /// <summary>Bags on the streets at the start: 1 robber 12, 2 → 18, 3 → 24, as far as the map has places.</summary>
+        public static int BagsOut(int robbers, int places) => Mathf.Min(places, BagsForOne + BagsPerExtraRobber * (Mathf.Max(1, robbers) - 1));
+
+        /// <summary>Which of a map's places get a bag: others each round, but always spread over the whole of it.</summary>
+        public static List<int> SpreadBags(IReadOnlyList<Vector3> places, int count, System.Random random)
+        {
+            const int tries = 4;
+            var left = new List<int>();
+            for (int i = 0; i < places.Count; i++) left.Add(i);
+            var picked = new List<int>();
+            while (picked.Count < count && left.Count > 0)
+            {
+                int best = -1;
+                float room = -1f;
+                for (int t = 0; t < tries; t++)
+                {
+                    int at = random.Next(left.Count);
+                    float nearest = float.MaxValue;
+                    foreach (int p in picked) nearest = Mathf.Min(nearest, (places[p] - places[left[at]]).sqrMagnitude);
+                    if (nearest <= room) continue;
+                    room = nearest;
+                    best = at;
+                }
+                picked.Add(left[best]);
+                left.RemoveAt(best);
+            }
+            return picked;
         }
 
         /// <summary>The getaway opens once the last bag is off the streets: every one is on a robber still in play.</summary>

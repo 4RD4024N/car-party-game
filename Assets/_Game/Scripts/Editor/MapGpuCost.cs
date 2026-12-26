@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace CarParty.EditorTools
+{
+    /// <summary>What a map's picture costs the graphics card, part by part: the same views drawn with one thing left out at a time, at a
+    /// large size (pixels) and a small one (corners and draws). Milliseconds a picture, the best of a few tries (the card's clock wanders);
+    /// output/perf/gpu-LABEL.txt and one picture a view in output/perf/gpu-LABEL. -only takes the first few cases.</summary>
+    /// <c>-batchmode -executeMethod CarParty.EditorTools.MapGpuCost.Batch -scenes Map_Mine_Gen_Mountain -label before</c>
+    static class MapGpuCost
+    {
+        const int Shots = 8, Tries = 4;
+
+        static void Batch()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            string Arg(string name, string other) => Array.IndexOf(args, name) is var i && i >= 0 && i + 1 < args.Length ? args[i + 1] : other;
+            var text = new StringBuilder();
+            foreach (string name in Arg("-scenes", "Map_Mine_Gen_Mountain").Split(','))
+            {
+                string path = AssetDatabase.FindAssets(name + " t:Scene").Select(AssetDatabase.GUIDToAssetPath).First(p => p.EndsWith("/" + name + ".unity"));
+                EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                MapLoadCount.BuildMaps();
+                Measure(name, text, $"output/perf/gpu-{Arg("-label", "now")}", int.Parse(Arg("-only", "99")));
+            }
+            System.IO.Directory.CreateDirectory("output/perf");
+            System.IO.File.WriteAllText($"output/perf/gpu-{Arg("-label", "now")}.txt", text.ToString());
+        }
+
+        static void Measure(string name, StringBuilder text, string folder, int only)
+        {
+            var go = new GameObject("CostCam");
+            var cam = go.AddComponent<Camera>();
+            (cam.fieldOfView, cam.farClipPlane, cam.nearClipPlane, cam.allowHDR) = (62f, 2000f, 0.2f, true);
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            var views = MapLoadCount.SpawnViews();
+            views = Enumerable.Range(0, Mathf.Min(4, views.Count)).Select(i => views[i * (views.Count - 1) / Mathf.Max(1, Mathf.Min(4, views.Count) - 1)]).ToList();
+            var probe = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            var watch = new System.Diagnostics.Stopwatch();
+
+            float Time(int w, int h)
+            {
+                var target = RenderTexture.GetTemporary(w, h, 32, RenderTextureFormat.DefaultHDR);
+                cam.targetTexture = target;
+                void Wait()
+                {
+                    RenderTexture.active = target;
+                    probe.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+                    RenderTexture.active = null;
+                }
+                float sum = 0f;
+                foreach (var (from, to) in views)
+                {
+                    go.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));
+                    for (int i = 0; i < 3; i++) cam.Render();
+                    Wait();
+                    float best = float.MaxValue;
+                    for (int t = 0; t < Tries; t++)
+                    {
+                        watch.Restart();
+                        for (int i = 0; i < Shots; i++) cam.Render();
+                        Wait();
+                        best = Mathf.Min(best, (float)watch.Elapsed.TotalMilliseconds / Shots);
+                    }
+                    sum += best;
+                }
+                cam.targetTexture = null;
+                RenderTexture.ReleaseTemporary(target);
+                return sum / views.Count;
+            }
+
+            System.IO.Directory.CreateDirectory(folder);
+            data.renderPostProcessing = false;
+            var plain = RenderTexture.GetTemporary(1920, 1080, 32, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var picture = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            cam.targetTexture = plain;
+            for (int v = 0; v < views.Count; v++)
+            {
+                go.transform.SetPositionAndRotation(views[v].Item1, Quaternion.LookRotation(views[v].Item2 - views[v].Item1));
+                for (int i = 0; i < 4; i++) cam.Render();
+                RenderTexture.active = plain;
+                picture.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+                RenderTexture.active = null;
+                System.IO.File.WriteAllBytes($"{folder}/{name}_{v}.png", picture.EncodeToPNG());
+            }
+            cam.targetTexture = null;
+            RenderTexture.ReleaseTemporary(plain);
+            data.renderPostProcessing = true;
+
+            var terrains = Terrain.activeTerrains;
+            var lights = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(l => l.shadows != LightShadows.None).ToArray();
+            var kinds = lights.Select(l => l.shadows).ToArray();
+            var meshes = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(r => r.enabled).ToArray();
+            var features = Resources.FindObjectsOfTypeAll<ScriptableRendererFeature>().Where(f => f.isActive).ToArray();
+            void Meshes(bool on) { foreach (var r in meshes) r.forceRenderingOff = !on; }
+
+            var cases = new List<(string what, Action off, Action on)>
+            {
+                ("all", () => { }, () => { }),
+                ("no ground", () => { foreach (var t in terrains) t.drawHeightmap = false; }, () => { foreach (var t in terrains) t.drawHeightmap = true; }),
+                ("no trees, grass", () => { foreach (var t in terrains) t.drawTreesAndFoliage = false; }, () => { foreach (var t in terrains) t.drawTreesAndFoliage = true; }),
+                ("no meshes", () => Meshes(false), () => Meshes(true)),
+                ("no shadows", () => { foreach (var l in lights) l.shadows = LightShadows.None; }, () => { for (int i = 0; i < lights.Length; i++) lights[i].shadows = kinds[i]; }),
+                ("no post", () => data.renderPostProcessing = false, () => data.renderPostProcessing = true),
+            };
+            foreach (var f in features) cases.Add(($"no {f.name}", () => f.SetActive(false), () => f.SetActive(true)));
+
+            text.AppendLine($"{name}: {views.Count} views, {string.Join(", ", terrains.Select(t => $"{t.name} {t.terrainData.heightmapResolution} err {t.heightmapPixelError} base {t.basemapDistance} trees {t.terrainData.treeInstanceCount} layers {t.terrainData.terrainLayers.Length} {(t.materialTemplate ? t.materialTemplate.shader.name : "-")}"))}, {meshes.Length} meshes");
+            float large = 0f, small = 0f;
+            foreach (var (what, off, on) in cases.Take(only))
+            {
+                off();
+                float a = Time(3840, 2160), b = Time(640, 360);
+                on();
+                if (what == "all") (large, small) = (a, b);
+                text.AppendLine($"  {what,-28} 4K {a,6:0.00} ms ({a - large,6:0.00})   small {b,6:0.00} ms ({b - small,6:0.00})");
+            }
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+    }
+}

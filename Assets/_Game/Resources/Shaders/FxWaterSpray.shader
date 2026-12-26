@@ -1,11 +1,11 @@
-// water thrown up by wheels: a ragged sheet that tears into holes and droplets as it ages, lit by the sun and sky
-// (not a white disc). Particle streams: TEXCOORD0.xy uv, .z age (0..1), .w random
+// water flung off by wheels and splashes: strands drawn out along their way that thin, neck and break into drops with age,
+// lit by the sun and sky. Stretched billboards: uv.x along the way it flies. Streams: TEXCOORD0.xy uv, .z age (0..1), .w random
 Shader "CarParty/Fx Water Spray"
 {
     Properties
     {
-        _Tint ("Water", Color) = (0.8, 0.88, 0.93, 1)
-        _Foam ("Whitewater", Color) = (0.95, 0.97, 1, 1)
+        _Tint ("Water", Color) = (0.55, 0.74, 0.82, 1)
+        _Foam ("Whitewater", Color) = (0.95, 0.98, 1, 1)
     }
     SubShader
     {
@@ -73,45 +73,35 @@ Shader "CarParty/Fx Water Spray"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                float age = saturate(input.uvAgeSeed.z);
-                float seed = input.uvAgeSeed.w;
+                float age = saturate(input.uvAgeSeed.z), seed = input.uvAgeSeed.w * 37.0;
                 float2 p = input.uvAgeSeed.xy * 2 - 1;
-                float turn = seed * 6.2831853;
-                float s = sin(turn), c = cos(turn);
-                p = float2(c * p.x - s * p.y, s * p.x + c * p.y);
+                float ends = saturate(1 - p.x * p.x);
 
-                // the sheet: a lumpy outline, never round, torn open by holes that grow with age
-                float r = length(p);
-                float angle = atan2(p.y, p.x);
-                float edge = 0.5 + 0.14 * sin(angle * 3 + seed * 23) + 0.09 * sin(angle * 5 - seed * 41) + 0.05 * sin(angle * 9 + seed * 7);
-                edge *= lerp(1, 0.7, age);
-                float sheet = 1 - smoothstep(edge - 0.06, edge, r);
-                float tear = Noise(p * 3.2 + seed * 19) * 0.65 + Noise(p * 7.1 - seed * 13) * 0.35;
-                sheet *= smoothstep(age * 0.85 - 0.04, age * 0.85 + 0.06, tear);
-
-                // droplets flung round it, drifting out as it ages
-                float drops = 0;
-                [unroll] for (int i = 0; i < 6; i++)
+                float cover = 0, thick = 0, shine = 0;
+                [unroll] for (int i = 0; i < 4; i++)
                 {
-                    float2 h = float2(Hash(float2(seed * 31 + i, 1.7)), Hash(float2(seed * 17 + i, 4.3)));
-                    float a = h.x * 6.2831853;
-                    float2 at = float2(cos(a), sin(a)) * lerp(0.35, 0.85, h.y) * lerp(0.75, 1.1, age);
-                    float size = lerp(0.05, 0.11, Hash(float2(i, seed * 7))) * (1 - age * 0.4);
-                    drops = max(drops, 1 - smoothstep(size * 0.6, size, length(p - at)));
+                    float2 h = float2(Hash(float2(seed + i, 1.7)), Hash(float2(seed - i, 4.3)));
+                    // each wanders a little across the way, and they fan out behind
+                    float middle = (h.x - 0.5) * 1.15 * (0.55 + 0.45 * age) + (Noise(float2(p.x * 1.7 + h.y * 19, seed + i)) - 0.5) * 0.34;
+                    // necks where it is about to break; past that only the thick places are left, as drops
+                    float bead = Noise(float2(p.x * (3.2 + 2.0 * h.y) + h.x * 31, seed * 1.3 + i));
+                    float wide = lerp(0.2, 0.09, h.y) * sqrt(ends) * saturate(0.35 + bead * 1.1 - age * (0.75 + 0.5 * h.x));
+                    float d = abs(p.y - middle);
+                    float soft = max(fwidth(p.y) * 1.2, 0.012);
+                    float in_ = 1 - smoothstep(wide - soft, wide + soft, d);
+                    in_ *= step(0.004, wide);
+                    cover = max(cover, in_);
+                    float round_ = sqrt(saturate(1 - d * d / max(wide * wide, 1e-5)));
+                    thick = max(thick, in_ * round_);
+                    shine = max(shine, in_ * smoothstep(0.75, 0.98, 1 - abs((p.y - middle) / max(wide, 1e-3) - 0.4)));
                 }
-
-                float body = max(sheet, drops);
-                if (body < 0.01) discard;
-
-                // whitewater in the thick of the sheet, clear grey-blue water at its thin edges and in the drops
-                float thick = sheet * smoothstep(0.1, 0.7, tear) * saturate(1 - r / max(edge, 0.05));
-                half3 colour = lerp(_Tint.rgb, _Foam.rgb, saturate(thick * 1.4 * (1 - age * 0.6)));
-                colour *= input.light * lerp(0.85, 1.05, Noise(p * 4 + seed * 5));
-                // a glint on the top of each drop
-                colour += input.light * drops * smoothstep(0.5, 1, 1 - length(frac(p * 3 + seed) - 0.35) * 3) * 0.25;
-                half alpha = body * input.color.a * lerp(0.75, 0.95, sheet);
-                colour = MixFog(colour, input.fog);
-                return half4(colour, alpha);
+                // a breath of mist between them, gone early
+                float mist = ends * ends * (1 - p.y * p.y) * Noise(p * float2(1.6, 3.1) + seed) * (1 - age) * (1 - age) * 0.3;
+                half alpha = saturate(cover * lerp(0.6, 0.95, 1 - thick) + mist) * input.color.a;
+                if (alpha < 0.01) discard;
+                // clear and darker in the round of a strand, white along its edges and where it is thin
+                half3 colour = lerp(_Foam.rgb, _Tint.rgb, thick * 0.75) * input.light + input.light * shine * 0.35;
+                return half4(MixFog(colour, input.fog), alpha);
             }
             ENDHLSL
         }

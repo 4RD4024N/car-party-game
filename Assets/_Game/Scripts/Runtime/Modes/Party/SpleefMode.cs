@@ -53,6 +53,12 @@ namespace CarParty.Modes
         const float TyreHalf = 0.1f, TrailStep = 0.8f, TrailBehind = 0.4f;
         // where one stays too long all that is under it goes, not a hole between its wheels
         const float CampReach = 2.1f;
+        // share of the car's width its wheels break out of the floor
+        const float TrailShare = 0.8f;
+        // bumpers reach this far past the axles: what they rest on goes with the rest, so no car is left hanging on them
+        const float Overhang = 0.75f;
+        // wheels in the air and hardly moving for this long: hung up on the edge of a hole, which then gives way this soon
+        const float HungAfter = 0.8f, HungSpeed = 1.5f, HungWarning = 0.35f;
         // the pieces a driven-over spot is made of are checked with the clients this often (s), so many blocks at a time
         const float VerifyEvery = 0.25f;
         const int VerifyBlocks = 2;
@@ -114,7 +120,7 @@ namespace CarParty.Modes
             get
             {
                 var blocks = Floor;
-                return pieceFloor != null && pieceFloor.Blocks == blocks ? pieceFloor : pieceFloor = new PieceFloor(blocks, Current.Split);
+                return pieceFloor != null && pieceFloor.Blocks == blocks ? pieceFloor : pieceFloor = new PieceFloor(blocks, Current.Split, Current.Stands);
             }
         }
 
@@ -209,7 +215,7 @@ namespace CarParty.Modes
         }
 
         // the floors the arenas are laid with: one place for their cells' size
-        FloorPlan squares, hexagons;
+        FloorPlan squares, shipSquares, hexagons;
 
         /// <summary>104, 136, 168, 200 m of 8 m squares, not more than <see cref="cellsPerSide"/> across</summary>
         FloorPlan Squares
@@ -218,6 +224,16 @@ namespace CarParty.Modes
             {
                 int most = (Mathf.Max(9, cellsPerSide) - 1) | 1;
                 return squares ??= FloorPlan.Squares(cellSize, Mathf.Min(13, most), Mathf.Min(17, most), Mathf.Min(21, most), Mathf.Min(25, most), Mathf.Max(3, minimumSafeSide));
+            }
+        }
+
+        /// <summary>One size up from <see cref="Squares"/>: 136, 168, 200 m, for a floor that is cut down to a ship's outline</summary>
+        FloorPlan ShipSquares
+        {
+            get
+            {
+                int most = (Mathf.Max(9, cellsPerSide) - 1) | 1;
+                return shipSquares ??= FloorPlan.Squares(cellSize, Mathf.Min(17, most), Mathf.Min(21, most), Mathf.Min(25, most), Mathf.Min(25, most), Mathf.Max(3, minimumSafeSide));
             }
         }
 
@@ -278,6 +294,7 @@ namespace CarParty.Modes
             var props = Scenery("OnTheFloor");
             for (int i = 0; i < CellCount; i++)
             {
+                if (Pieces.Lack(i) > 0) continue;
                 var (x, z) = Floor.Spot(i);
                 Current.DressCell(props, CellCenter(i), x, z);
             }
@@ -322,8 +339,33 @@ namespace CarParty.Modes
             if (rank < 0) rank = 0;
             float angle = rank / (float)count * Mathf.PI * 2f;
             float reach = count == 1 ? 0f : Mathf.Min(28f, (ArenaSide / 2 - 1) * CellPitch);
-            Vector3 spot = CellCenter(CellAt(center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * reach)) + Vector3.up * 0.6f;
+            Vector3 wanted = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * reach;
+            Vector3 spot = CellCenter(WholeCellNear(wanted)) + Vector3.up * 0.6f;
             return new Pose(spot, ArenaKit.Flat(center - spot));
+        }
+
+        // the block nearest a point that the map has not left open, with none of those right beside it
+        int WholeCellNear(Vector3 local)
+        {
+            int best = -1, fallback = -1;
+            float bestFar = float.MaxValue, fallbackFar = float.MaxValue;
+            for (int i = 0; i < CellCount; i++)
+            {
+                if (IsCarved(i)) continue;
+                float far = (Floor.Middle(i) - local).sqrMagnitude;
+                if (far < fallbackFar) (fallbackFar, fallback) = (far, i);
+                if (far >= bestFar) continue;
+                bool open = false;
+                foreach (int next in Floor.Beside(i)) open |= IsCarved(next);
+                if (!open) (bestFar, best) = (far, i);
+            }
+            return best >= 0 ? best : Mathf.Max(0, fallback);
+        }
+
+        bool IsCarved(int index)
+        {
+            var (x, z) = Floor.Spot(index);
+            return Pieces.Lack(index) > 0 || Current.Carved(x, z);
         }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
@@ -334,6 +376,7 @@ namespace CarParty.Modes
             startingPlayers = players.Count;
             closingRings = 0;
             trails.Clear();
+            hungSince.Clear();
             blocksDue.Clear();
             nextVerify = 0;
             chipState = null;
@@ -412,11 +455,32 @@ namespace CarParty.Modes
                 off -= ahead * Mathf.Clamp(Vector3.Dot(off, ahead), rear, front);
                 bool left = off.sqrMagnitude > TrailBehind * TrailBehind;
                 if (!left && now - trail[i].since < campTime) continue;
-                net.Floor.GoRound(trail[i].at, left ? across : CampReach, FloorNow(net) + CrumbleTimeNow);
+                if (left) net.Floor.GoRound(trail[i].at, across * TrailShare, FloorNow(net) + CrumbleTimeNow);
+                else BreakUnder(net, at, ahead, front, rear, CrumbleTimeNow);
                 trail.RemoveAt(i);
+            }
+            bool hung = y > -CarBelow && player.Car && player.Car.GroundedWheelCount <= 1 && !player.TeleportPending
+                        && player.Car.Velocity.sqrMagnitude < HungSpeed * HungSpeed;
+            if (!hung) hungSince.Remove(player);
+            else if (!hungSince.TryGetValue(player, out double since)) hungSince[player] = now;
+            else if (now - since > HungAfter)
+            {
+                hungSince[player] = now;
+                BreakUnder(net, at, ahead, front, rear, HungWarning);
             }
             // down a hole it breaks nothing any more
             if (y > -CarBelow && Pieces.At(at) >= 0 && (trail.Count == 0 || (trail[^1].at - at).sqrMagnitude >= TrailStep * TrailStep)) trail.Add((at, now));
+        }
+
+        readonly Dictionary<NetworkPlayer, double> hungSince = new();
+
+        // all a car rests on, bumper to bumper
+        static void BreakUnder(PartyModeNet net, Vector3 at, Vector3 ahead, float front, float rear, float warning)
+        {
+            float when = FloorNow(net) + warning;
+            net.Floor.GoRound(at, CampReach, when);
+            net.Floor.GoRound(at + ahead * (front + Overhang * 0.5f), CampReach * 0.7f, when);
+            net.Floor.GoRound(at + ahead * (rear - Overhang * 0.5f), CampReach * 0.7f, when);
         }
 
         // from its middle: to the outside of its tyres, and to its axles
@@ -456,6 +520,7 @@ namespace CarParty.Modes
         {
             alive.Remove(player);
             trails.Remove(player);
+            hungSince.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()

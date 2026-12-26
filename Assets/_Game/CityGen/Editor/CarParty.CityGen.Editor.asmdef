@@ -3,6 +3,7 @@
     "rootNamespace": "CarParty.Cities.EditorTools",
     "references": [
         "CarParty.CityGen",
+        "CarParty.TrackGen",
         "CarParty.CityGen.Game",
         "CarParty.Runtime",
         "CarParty.Editor"

@@ -4,7 +4,8 @@ Kod: kurallar `Modes/CopsRules.cs` (saf sayılar, testleri `CopsRulesTests`), ak
 mini harita `UI/Hud/Modes/MiniMap.cs`, gösterge `UI/Hud/Modes/BustGauge.cs`.
 
 ## Tur
-1. Şehirde 24 para çantası vardır (en az 20) ve hepsi baştan açıktır; hırsız istediğinden başlar. Alınan çanta geri gelmez.
+1. Şehirde çanta için 24 yer vardır; her tur hırsız sayısına göre bir kısmı dolar: **1 hırsız 12, 2 hırsız 18, 3 ve fazlası 24** (`BagsOut`). Yerler her tur
+   değişir ama hep şehre yayılır (`SpreadBags`). Hepsi baştan açıktır, hırsız istediğinden başlar. Alınan çanta geri gelmez.
 2. Şehirdeki **bütün çantalar** toplanınca kaçış açılır. Çantaları hangi hırsızın topladığı fark etmez.
 3. Haritadaki aday noktalardan (sığınak ve şehir çıkışları) **biri rastgele** açılır; bir hırsızın 90 m yakınındaki nokta, başkası varsa seçilmez.
    Hangisi olduğunu yalnızca hırsızlara harita söyler. Polisler adayları görür, yanına gidince yeşil ışığından anlar.
@@ -24,6 +25,13 @@ Her üç oyuncuya bir hırsız, en az bir. Bir arabayı kıstırmak birden çok 
 
 Oda kurucusu sayıyı değiştirebilir ama polis her zaman çoğunlukta kalır. Roller her tur bir kişi kayar. Tek oyuncu hırsızdır, süreye karşı oynar.
 
+## Çanta yükleme
+- Çantayı almak için hırsız, çevresindeki 4 m'lik halkanın içinde 9 km/sa altında **2,5 sn** durur. Geçerken alınmaz.
+- Halkadan çıkar ya da polis iterse yükleme 1,5 sn'de boşalır; başka çantaya geçince sıfırdan başlar.
+- Süre yakalama göstergesine göre seçildi: tek polis 3,5 sn ister (çanta yetişir), iki polis 2,3 sn (yetişmez).
+- Yerdeki halkanın kadranını herkes görür (`LootPad`); hırsızda ayrıca altın rengi "ÇANTA YÜKLENİYOR" göstergesi çıkar. Yakalanma göstergesi önce gelir.
+- Neden 12: Kıyı'da 24 çantanın turu kuş uçuşu 2,2 km, 12 çantanınki 1,8 km. Her duruş yaklaşık 5 sn; tek hırsız 24 duruşu 300 sn'ye sığdıramaz.
+
 ## Yakalama
 - Hırsız 18 km/sa altındayken 8 m içinde, arada duvar olmadan bir polis varsa gösterge dolar: 1 polisle 3,5 sn, 2 polisle 2,3 sn, 3 ve fazlasıyla 1,75 sn.
 - Hırsız hızlanınca ya da yalnız kalınca gösterge 2,5 sn'de boşalır. Çarpmak tek başına yakalamaz, yavaşlatır.
@@ -41,9 +49,9 @@ Oda kurucusu sayıyı değiştirebilir ama polis her zaman çoğunlukta kalır. 
 Yolları haritaya şehri kuran verir (`StreetMap`). Yeni bir şehir üreticisi `StreetMap` eklemezse harita yolsuz çizilir.
 
 ## Ağ
-Host yazar, geç katılan da görür: hırsızın çantası ve durumu `ModeValue` içinde (`CopsRules.Pack`), gösterge `PartyModeNet.Gauge` (yüzde 5'lik adımlar),
+Host yazar, geç katılan da görür: hırsızın çantası ve durumu `ModeValue` içinde (`CopsRules.Pack`), yakalama göstergesi `PartyModeNet.Gauge`, yükleme `SecondGauge` (yüzde 5'lik adımlar),
 açık nokta ve çantalar `LootState`. Görüş her makinede kendi gördüğü arabalardan hesaplanır, ağa yazılmaz.
 
 ## Ayar
-`CopsRules`: `BustSeconds`, `BustDrainSeconds`, `BustSpeed`, `BustReach`, `RoundSeconds`, `BagsSpilled`. Görüş: `RivalSight.Range`, `Remember`.
+`CopsRules`: `BustSeconds`, `BustDrainSeconds`, `BustSpeed`, `BustReach`, `RoundSeconds`, `BagsSpilled`; çanta: `LoadSeconds`, `LoadDrainSeconds`, `LoadReach`, `LoadSpeed`, `BagsForOne`, `BagsPerExtraRobber`. Görüş: `RivalSight.Range`, `Remember`.
 Oynanarak denenmeden bu sayılar tahmindir.

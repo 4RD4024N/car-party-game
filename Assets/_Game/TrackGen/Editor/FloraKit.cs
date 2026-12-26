@@ -74,7 +74,7 @@ namespace CarParty.TrackGen.EditorTools
             ("Assets/_Game/CombatGen/Themes/Military/Biome_Military.asset", "Assets/_Game/CombatGen/Themes/Military/Trees", false, new[]
             {
                 ("DryScrub", "DryScrub", 1f, 2f), ("DeadScrub", "DeadScrub", 0.8f, 1.5f), ("DryBush", "DryBush", 0.8f, 1.4f),
-                ("StrawWeed", "StrawTuft", 0.7f, 1.2f), ("StrawTuft", "StrawTuft", 0.5f, 0.9f),
+                ("StrawTuft", "StrawTuft", 0.5f, 1.2f),
             }),
             ("Assets/_Game/TrackGen/Biomes/Biome_GulfNight.asset", "Assets/_Game/TrackGen/Biomes/GulfNight/Trees", true, new[]
             {
@@ -87,13 +87,6 @@ namespace CarParty.TrackGen.EditorTools
             }),
         };
 
-        // broad leaves among the meadow's pines, and bushes at the wood's edge
-        static readonly (string prefab, Vector2 scale, float spacing, float density, float beyond, float patchiness)[] MeadowWoods =
-        {
-            ("KitChestnut", new(0.65f, 1f), 14f, 0.2f, 9f, 0.6f), ("KitAlderA", new(0.7f, 1f), 10f, 0.16f, 7f, 0.62f),
-            ("KitAlderB", new(0.7f, 1.05f), 10f, 0.16f, 6f, 0.62f), ("KitHazel", new(0.4f, 0.75f), 8f, 0.12f, 4f, 0.6f),
-        };
-
         [MenuItem("Car Party/Maps/Apply Flora")]
         public static void Apply()
         {
@@ -103,7 +96,6 @@ namespace CarParty.TrackGen.EditorTools
             int swapped = Shared.Count(s => Swap(s.prefab + ".prefab", s.model, Look(s.look)));
             int own = Own.Keys.Count(k => Plant(k, true));
             int rules = Themes.Sum(t => Replant(t.biome, t.pictures, t.turning, t.rules));
-            Meadow();
             AssetDatabase.SaveAssets();
             ScatterLods.Run();
             Debug.Log($"[Flora] {rules} theme rules. {looks} looks, {swapped} of {Shared.Length} shared plants, {own} of {Own.Count} theme plants.");
@@ -129,25 +121,6 @@ namespace CarParty.TrackGen.EditorTools
             TreeLook.Apply(biome, pictures, turning);
             EditorUtility.SetDirty(biome);
             return done;
-        }
-
-        static void Meadow()
-        {
-            var biome = AssetDatabase.LoadAssetAtPath<TrackBiome>(TrackGenMenu.MeadowBiomePath);
-            var pine = biome ? biome.scatter.FirstOrDefault(r => r.name.StartsWith("Pine")) : null;
-            if (pine == null) return;
-            biome.scatter.RemoveAll(r => r.name.StartsWith("Leafy"));
-            int at = 0;
-            foreach (var wood in MeadowWoods)
-            {
-                var rule = JsonUtility.FromJson<ScatterRule>(JsonUtility.ToJson(pine));
-                rule.name = $"Leafy ({wood.prefab})";
-                rule.prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Tea}{wood.prefab}.prefab");
-                (rule.scale, rule.spacing, rule.density, rule.minBeyondBarrier, rule.patchiness) = (wood.scale, wood.spacing, wood.density, wood.beyond, wood.patchiness);
-                rule.patchScale = 140f;
-                biome.scatter.Insert(at++, rule);
-            }
-            EditorUtility.SetDirty(biome);
         }
 
         /// <summary>A theme's plant, foot at the origin: one model, one material, no levels of its own.</summary>

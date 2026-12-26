@@ -1,3 +1,5 @@
+using System.Threading.Tasks;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace CarParty.Cars
@@ -11,6 +13,11 @@ namespace CarParty.Cars
         public const float Spread = 100f, Full = 34f;
         const int Size = 512;
         static Texture2D texture;
+        static Task<half4[]> work;
+
+        // a quarter of a million points, 65 ms of the frame the first car switched its lamps on in: worked out while the game starts
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Begin() => work ??= Task.Run(Pixels);
 
         public static Texture2D Dipped
         {
@@ -21,26 +28,33 @@ namespace CarParty.Cars
                 {
                     name = "HeadlightCookie", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave,
                 };
-                float edge = Mathf.Tan(Spread * 0.5f * Mathf.Deg2Rad);
-                var pixels = new Color[Size * Size];
-                for (int y = 1; y < Size - 1; y++)
-                    for (int x = 1; x < Size - 1; x++)
-                    {
-                        float u = (x + 0.5f) / Size * 2f - 1f, v = (y + 0.5f) / Size * 2f - 1f;
-                        float value = Level(Mathf.Atan(u * edge) * Mathf.Rad2Deg, Mathf.Atan(v * edge) * Mathf.Rad2Deg);
-                        // no edge to either side: it melts into the dark. The last of it is the spot's own falloff (Full): the
-                        // atlas keeps too few shades for a smooth end
-                        float rim = 1f - Mathf.InverseLerp(0.3f, 1.1f, Mathf.Sqrt(u * u * 1.15f + v * v));
-                        value *= rim * rim * (3f - 2f * rim);
-                        // the reflector's facets and the glass: faint upright streaks and patches, never an even wash
-                        float streaks = Mathf.PerlinNoise(u * 26f + 40f, v * 3f + 11f), patches = Mathf.PerlinNoise(u * 7f + 3f, v * 9f + 60f);
-                        value = Mathf.Clamp01(value * (0.8f + 0.24f * streaks + 0.18f * patches));
-                        pixels[y * Size + x] = new Color(value, value, value, value);
-                    }
-                texture.SetPixels(pixels);
+                Begin();
+                texture.SetPixelData(work.Result, 0);
+                work = null;
                 texture.Apply(false, true);
                 return texture;
             }
+        }
+
+        static half4[] Pixels()
+        {
+            float edge = Mathf.Tan(Spread * 0.5f * Mathf.Deg2Rad);
+            var pixels = new half4[Size * Size];
+            for (int y = 1; y < Size - 1; y++)
+                for (int x = 1; x < Size - 1; x++)
+                {
+                    float u = (x + 0.5f) / Size * 2f - 1f, v = (y + 0.5f) / Size * 2f - 1f;
+                    float value = Level(Mathf.Atan(u * edge) * Mathf.Rad2Deg, Mathf.Atan(v * edge) * Mathf.Rad2Deg);
+                    // no edge to either side: it melts into the dark. The last of it is the spot's own falloff (Full): the
+                    // atlas keeps too few shades for a smooth end
+                    float rim = 1f - Mathf.InverseLerp(0.3f, 1.1f, Mathf.Sqrt(u * u * 1.15f + v * v));
+                    value *= rim * rim * (3f - 2f * rim);
+                    // the reflector's facets and the glass: faint upright streaks and patches, never an even wash
+                    float streaks = Mathf.PerlinNoise(u * 26f + 40f, v * 3f + 11f), patches = Mathf.PerlinNoise(u * 7f + 3f, v * 9f + 60f);
+                    value = Mathf.Clamp01(value * (0.8f + 0.24f * streaks + 0.18f * patches));
+                    pixels[y * Size + x] = new half4((half)value);
+                }
+            return pixels;
         }
 
         /// <summary>Brightness (0..1) this many degrees to the right of the axis and above it.</summary>

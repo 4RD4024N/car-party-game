@@ -12,7 +12,6 @@ namespace CarParty.Modes
         {
             () => new PirateShipMap(),
             () => new SpaceStationMap(),
-            () => new GiantKitchenMap(),
             () => new TempleMap(),
             () => new FoundryMap(),
         };
@@ -22,7 +21,7 @@ namespace CarParty.Modes
         public override string MapOptionKey(int option) => "map.spleef." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         int lastArena = -1;
-        [Tooltip("Always this arena (0 Korsan Gemisi, 1 Uzay İstasyonu, 2 Dev Mutfak, 3 Antik Tapınak, 4 Dökümhane), to try one out; -1: another each time.")]
+        [Tooltip("Always this arena (0 Korsan Gemisi, 1 Uzay İstasyonu, 2 Antik Tapınak, 3 Dökümhane), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         Map map;
@@ -39,6 +38,9 @@ namespace CarParty.Modes
                     map = Maps[Arena]();
                     map.Mode = this;
                     mapFor = Arena;
+                    floor = null;
+                    pieceFloor = null;
+                    chipFloor = null;
                 }
                 return map;
             }
@@ -66,6 +68,8 @@ namespace CarParty.Modes
             public virtual FloorPlan Layout => Mode.Hexagons;
             /// <summary>Small pieces along a block, about a tyre across each: what a car breaks out of the floor. At most 128 in a block (<see cref="FloorField"/>)</summary>
             public virtual int Split => 8;
+            /// <summary>The floor's outline where it is not the blocks' own: true for a point (from the floor's middle) that has floor. Null: all of them</summary>
+            public virtual System.Func<Vector3, bool> Stands => null;
             public abstract Color CellColor(int x, int z);
             /// <summary>How the pattern lies on a square block (degrees): a random quarter turn, so the floor is no wallpaper. A floor of hexagons has a paving of its own</summary>
             public virtual float CellTurn(int x, int z) => Layout.Hex ? 0f : 90f * (int)(Mode.Hash(z, x) * 4f);
@@ -118,7 +122,7 @@ namespace CarParty.Modes
             protected static void Wear(GameObject model, Material look)
             {
                 if (!model || !look) return;
-                var palette = PartyArt.Instance ? PartyArt.Instance.Palette : null;
+                var palette = ArenaKit.Palette;
                 foreach (var r in model.GetComponentsInChildren<Renderer>(true))
                 {
                     var materials = r.sharedMaterials;
@@ -138,7 +142,7 @@ namespace CarParty.Modes
             {
                 get
                 {
-                    var m = PartyArt.Instance ? PartyArt.Instance.Palette : null;
+                    var m = ArenaKit.Palette;
                     if (!m) return null;
                     return m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : m.mainTexture;
                 }

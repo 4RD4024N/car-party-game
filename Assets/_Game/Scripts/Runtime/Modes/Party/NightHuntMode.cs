@@ -201,6 +201,15 @@ namespace CarParty.Modes
             PickTasks(hiding.Count);
         }
 
+        public override IEnumerable<int> RoundCars
+        {
+            get
+            {
+                int van = VanModel();
+                if (van >= 0) yield return van;
+            }
+        }
+
         static int VanModel()
         {
             var visuals = FindAnyObjectByType<CarVisuals>();
@@ -630,6 +639,7 @@ namespace CarParty.Modes
             bool here = camera && InVillage(camera.transform.position);
             var local = NetworkPlayer.Local;
             SetNight(round && here, IsHunter(local));
+            if (villageMoon && villageMoon.enabled != nightOn) villageMoon.enabled = nightOn;
             FlickerLamps();
 
             UpdateHunterGlows(round);
@@ -645,7 +655,7 @@ namespace CarParty.Modes
             return Mathf.Abs(d.x) < half + 40f && Mathf.Abs(d.z) < half + 40f && d.y > -60f && d.y < 120f;
         }
 
-        const float Gloom = 0.68f;
+        const float Gloom = 0.86f;
 
         /// <summary>True while NightHuntMode's own dark/fog override is currently applied on this machine.</summary>
         public static bool NightActive { get; private set; }
@@ -833,7 +843,10 @@ namespace CarParty.Modes
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
 
             float span = half * 2f;
-            ArenaKit.Box(root, "Ground", At(0f, 0f, -0.5f), new Vector3(span + 4f, 1f, span + 4f), Mud, art: "HauntFloor");
+            var ground = ArenaKit.Box(root, "Ground", At(0f, 0f, -0.5f), new Vector3(span + 4f, 1f, span + 4f), Mud, art: "HauntFloor");
+            // ways where the forest leaves its lanes open
+            HauntLook.Wear(ground, HauntLook.Ground("HauntVillageGround", center, 0f, 0.5f, new Vector4(0f, 0f, -95f, 3.6f)));
+            AddVillageMoon();
             for (int side = 0; side < 4; side++)
             {
                 Vector3 normal = Quaternion.Euler(0f, side * 90f, 0f) * Vector3.forward;
@@ -868,6 +881,22 @@ namespace CarParty.Modes
                     patrol.Add(At(x, z));
         }
 
+        Light villageMoon;
+
+        // on only in this night: SetNight puts out the directional lights it finds lit
+        void AddVillageMoon()
+        {
+            var go = new GameObject("VillageMoon");
+            go.transform.SetParent(root, false);
+            go.transform.rotation = Quaternion.Euler(52f, 38f, 0f);
+            villageMoon = go.AddComponent<Light>();
+            villageMoon.type = LightType.Directional;
+            villageMoon.color = new Color(0.62f, 0.72f, 1f);
+            villageMoon.intensity = 0.7f;
+            villageMoon.shadows = LightShadows.None;
+            villageMoon.enabled = false;
+        }
+
         static Vector3 Abs(Vector3 v) => new(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
 
         bool Free(float x, float z, float room = 7f)
@@ -886,7 +915,7 @@ namespace CarParty.Modes
             return null;
         }
 
-        static bool HasArt(string key) => PartyArt.Instance && PartyArt.Instance.Get(key);
+        static bool HasArt(string key) => ArenaKit.HasModel(key);
 
         void Solid(string name, Vector3 middle, Vector3 solid, Vector3 look, Color color, string key, Quaternion? rotation = null)
         {

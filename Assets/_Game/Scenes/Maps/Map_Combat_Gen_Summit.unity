@@ -187,6 +187,11 @@ MonoBehaviour:
   bridgeMaterial: {fileID: 2100000, guid: 1f9a79125cb494a4e93f1a45c10858e5, type: 2}
   seamMaterial: {fileID: 2100000, guid: 18d1571985692435381d23af97113ac3, type: 2}
   terrainMaterial: {fileID: 2100000, guid: 3d1b07c06b85a41b980596ad4fa68f0b, type: 2}
+  grassTufts:
+  - {fileID: 990767060479100946, guid: b175f4646365d374ba5d81016efb12fe, type: 3}
+  - {fileID: 6089591670943859228, guid: d1a238c712e42684ea5b157e6620b121, type: 3}
+  - {fileID: 9201935386163406648, guid: 38e1f7c7fadc1104aafff7c1eef8ef68, type: 3}
+  dressing: {fileID: 11400000, guid: cfa23faf830832c4ebfa9c3ae47a0c51, type: 2}
   buildOnLoad: 1
   railingMaterial: {fileID: 2100000, guid: cc939c2257e984ec29a8da43ef6bdd66, type: 2}
   waterMaterial: {fileID: 2100000, guid: ea460adcf3c544e13aa077c40e35afdc, type: 2}

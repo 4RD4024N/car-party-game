@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CarParty.Cars;
 using UnityEngine;
 
@@ -18,22 +20,78 @@ namespace CarParty.Cameras
             this.x0 = x0; this.z0 = z0; this.nx = nx; this.nz = nz; this.top = top; this.bottom = bottom;
         }
 
-        /// <summary>From every mesh under the car's body visual; null while it has none.</summary>
-        public static CameraCarShell Build(CarController car, float margin)
+        // what the worker needs of one mesh: its span in the lists (none: only its box is known)
+        struct Piece
+        {
+            public Matrix4x4 toCar;
+            public Bounds box;
+            public int firstVertex, vertexCount, firstIndex, indexCount;
+            public bool readable;
+        }
+
+        // a car's meshes copied out, reused from car to car
+        sealed class Source
+        {
+            public readonly List<Piece> pieces = new();
+            public readonly List<Vector3> vertices = new();
+            public readonly List<int> triangles = new();
+        }
+
+        static readonly ConcurrentBag<Source> Spare = new();
+        static readonly List<Vector3> MeshVertices = new();
+        static readonly List<int> MeshTriangles = new();
+
+        /// <summary>From every mesh under the car's body visual, worked out off the main thread (30 ms and more); null while it has none.</summary>
+        public static Task<CameraCarShell> Build(CarController car, float margin)
         {
             var body = car ? car.BodyVisual : null;
             if (!body) return null;
             var toCar = car.transform.worldToLocalMatrix;
             var filters = body.GetComponentsInChildren<MeshFilter>(true);
 
-            bool any = false;
-            Vector3 min = Vector3.zero, max = Vector3.zero;
+            if (!Spare.TryTake(out var source)) source = new Source();
+            source.pieces.Clear();
+            source.vertices.Clear();
+            source.triangles.Clear();
             foreach (var filter in filters)
             {
                 var mesh = filter.sharedMesh;
                 if (!mesh) continue;
-                var m = toCar * filter.transform.localToWorldMatrix;
-                var b = mesh.bounds;
+                var piece = new Piece
+                {
+                    toCar = toCar * filter.transform.localToWorldMatrix, box = mesh.bounds, readable = mesh.isReadable,
+                    firstVertex = source.vertices.Count, firstIndex = source.triangles.Count,
+                };
+                if (piece.readable)
+                {
+                    mesh.GetVertices(MeshVertices);
+                    source.vertices.AddRange(MeshVertices);
+                    for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                    {
+                        if (mesh.GetTopology(sub) != MeshTopology.Triangles) continue;
+                        mesh.GetTriangles(MeshTriangles, sub);
+                        source.triangles.AddRange(MeshTriangles);
+                    }
+                    piece.vertexCount = source.vertices.Count - piece.firstVertex;
+                    piece.indexCount = source.triangles.Count - piece.firstIndex;
+                }
+                source.pieces.Add(piece);
+            }
+            return Task.Run(() =>
+            {
+                try { return From(source, margin); }
+                finally { Spare.Add(source); }
+            });
+        }
+
+        static CameraCarShell From(Source source, float margin)
+        {
+            bool any = false;
+            Vector3 min = Vector3.zero, max = Vector3.zero;
+            foreach (var piece in source.pieces)
+            {
+                var m = piece.toCar;
+                var b = piece.box;
                 for (int k = 0; k < 8; k++)
                 {
                     var p = m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1)));
@@ -60,17 +118,15 @@ namespace CarParty.Cameras
                 if (p.y < lo[c]) lo[c] = p.y;
             }
 
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
-            foreach (var filter in filters)
+            var vertices = source.vertices;
+            var triangles = source.triangles;
+            foreach (var piece in source.pieces)
             {
-                var mesh = filter.sharedMesh;
-                if (!mesh) continue;
-                var m = toCar * filter.transform.localToWorldMatrix;
-                if (!mesh.isReadable)
+                var m = piece.toCar;
+                if (!piece.readable)
                 {
                     // only its box: fill the footprint between the box's lowest and highest corner
-                    var b = mesh.bounds;
+                    var b = piece.box;
                     Vector3 bmin = Vector3.positiveInfinity, bmax = Vector3.negativeInfinity;
                     for (int k = 0; k < 8; k++)
                     {
@@ -86,22 +142,17 @@ namespace CarParty.Cameras
                     }
                     continue;
                 }
-                mesh.GetVertices(vertices);
-                for (int i = 0; i < vertices.Count; i++) vertices[i] = m.MultiplyPoint3x4(vertices[i]);
-                for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                int first = piece.firstVertex, end = piece.firstIndex + piece.indexCount;
+                for (int i = first; i < first + piece.vertexCount; i++) vertices[i] = m.MultiplyPoint3x4(vertices[i]);
+                for (int t = piece.firstIndex; t + 2 < end; t += 3)
                 {
-                    if (mesh.GetTopology(sub) != MeshTopology.Triangles) continue;
-                    mesh.GetTriangles(triangles, sub);
-                    for (int t = 0; t + 2 < triangles.Count; t += 3)
-                    {
-                        Vector3 a = vertices[triangles[t]], b = vertices[triangles[t + 1]], c = vertices[triangles[t + 2]];
-                        // big faces (low-poly kit cars) are sampled finer than a cell, or the roof would have holes
-                        float edge = Mathf.Max((b - a).magnitude, Mathf.Max((c - a).magnitude, (c - b).magnitude));
-                        int n = Mathf.Clamp(Mathf.CeilToInt(edge / (Cell * 0.5f)), 1, 64);
-                        for (int i = 0; i <= n; i++)
-                        for (int j = 0; j <= n - i; j++)
-                            Splat(a + (b - a) * ((float)i / n) + (c - a) * ((float)j / n));
-                    }
+                    Vector3 a = vertices[first + triangles[t]], b = vertices[first + triangles[t + 1]], c = vertices[first + triangles[t + 2]];
+                    // big faces (low-poly kit cars) are sampled finer than a cell, or the roof would have holes
+                    float edge = Mathf.Max((b - a).magnitude, Mathf.Max((c - a).magnitude, (c - b).magnitude));
+                    int n = Mathf.Clamp(Mathf.CeilToInt(edge / (Cell * 0.5f)), 1, 64);
+                    for (int i = 0; i <= n; i++)
+                    for (int j = 0; j <= n - i; j++)
+                        Splat(a + (b - a) * ((float)i / n) + (c - a) * ((float)j / n));
                 }
             }
 

@@ -1,4 +1,5 @@
 using System;
+using CarParty.TrackGen.EditorTools;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -39,25 +40,69 @@ namespace CarParty.TrackGen.Game.EditorTools
                 generator.TerrainMaterial = terrain;
                 changed = true;
             }
+            var grass = GrassKit.For($"Race_{key}", terrain, new Color(0.8f, 0.68f, 0.36f, 0f));
+            if (!System.Linq.Enumerable.SequenceEqual(generator.GrassTufts, grass))
+            {
+                generator.GrassTufts = grass;
+                changed = true;
+            }
+            Broadleaves(generator);
+            changed |= Dress(generator, key);
             if (changed) EditorUtility.SetDirty(generator);
             return changed;
+        }
+
+        static bool Dress(TrackGenerator generator, string key)
+        {
+            var dressing = TracksideKit.For($"Race_{key}");
+            if (!generator || !dressing || generator.Dressing == dressing) return false;
+            generator.Dressing = dressing;
+            EditorUtility.SetDirty(generator);
+            return true;
         }
 
         /// <summary>Headless entry: the look set on Map_Race_Meadow, Valley and Summit, each saved.</summary>
         public static void ApplyToRaceScenes()
         {
-            foreach (var key in Keys)
+            foreach (var key in System.Linq.Enumerable.Append(Keys, "Marina"))
             {
                 string path = $"Assets/_Game/Scenes/Maps/Map_Race_{key}.unity";
                 var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 TrackGenerator generator = null;
                 foreach (var root in scene.GetRootGameObjects())
                     if (!generator) generator = root.GetComponentInChildren<TrackGenerator>(true);
-                bool changed = Apply(generator, key);
+                bool changed = Apply(generator, key) || Dress(generator, key);
                 if (changed) EditorSceneManager.SaveScene(scene);
                 Debug.Log($"[RaceLook] {path}: {(generator ? changed ? "materials set" : "already set" : "no generator")}");
             }
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Broad-leaved trees and bushes among the pines, on the countryside biome the track (and its combat cousin) grows.</summary>
+        static void Broadleaves(TrackGenerator generator)
+        {
+            var biome = generator.Definition ? generator.Definition.biome : null;
+            if (!biome) return;
+            const string tea = "Assets/_Game/Art/Drift/TeaGenerated/Vegetation/";
+            bool low = biome.name.Contains("Meadow"), added = false;
+            // groves in the open meadow; up in the pine hills only bushes and a few alders
+            void Add(string name, Vector2 scale, float spacing, float density, float patchiness, float beyond, bool sightlines)
+            {
+                if (biome.scatter.Exists(r => r.name == name)) return;
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{tea}{name}.prefab");
+                if (!prefab) return;
+                biome.scatter.Insert(0, new ScatterRule
+                {
+                    name = name, prefab = prefab, scale = scale, spacing = spacing, density = density, patchiness = patchiness, patchScale = 130f,
+                    minBeyondBarrier = beyond, maxSlope = 26f, maxRock = 0.15f, keepOutOfSightlines = sightlines,
+                });
+                added = true;
+            }
+            if (low) Add("KitChestnut", new Vector2(0.75f, 1.1f), 14f, 0.45f, 0.52f, 8f, true);
+            Add("KitAlderB", new Vector2(0.75f, 1.1f), 9f, low ? 0.5f : 0.3f, low ? 0.58f : 0.66f, 7f, true);
+            if (low) Add("KitAlderA", new Vector2(0.75f, 1.1f), 9f, 0.45f, 0.58f, 7f, true);
+            Add("KitHazel", new Vector2(0.6f, 1.1f), 6f, low ? 0.45f : 0.35f, 0.55f, 4f, false);
+            if (added) EditorUtility.SetDirty(biome);
         }
 
         static bool Band(TrackGenerator generator, BandType band, Material material)

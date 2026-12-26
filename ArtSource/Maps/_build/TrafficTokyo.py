@@ -626,6 +626,7 @@ def part_kiosk(mb):
     F.cyl(mb, 0, 0, 2.8, 3.2, 0.25, 0.25, 8, RED, bottom=False, top=RED_D)
 
 
+# the towers are TrafficTokyoTowers.py's
 PARTS = [
     ("TrafficTokyoExpressway", part_express, (14, 20, 2.4)),
     ("TrafficTokyoExpressOpen", part_express_open, (14, 20, 2.4)),
@@ -634,8 +635,6 @@ PARTS = [
     ("TrafficTokyoExpressColumn", part_column, (14, 2.4, 5.6)),
     ("TrafficTokyoRamp", part_ramp, (14, 58.5, 8.0)),
     ("TrafficTokyoGantry", part_gantry, (14, 0.55, 6.5)),
-    ("TrafficTokyoTower", part_tower, (22, 22, 46)),
-    ("TrafficTokyoTowerB", part_tower_b, (10, 22.5, 28)),
     ("TrafficTokyoShop", part_shop, (10, 10, 6.5)),
     ("TrafficTokyoSign", part_sign_a, (0.5, 1.6, 7.5)),
     ("TrafficTokyoSignB", part_sign_b, (0.5, 1.6, 7.5)),
@@ -644,7 +643,6 @@ PARTS = [
     ("TrafficTokyoVending", part_vending, (1.1, 0.85, 1.95)),
     ("TrafficTokyoVendingB", part_vending_b, (1.1, 0.85, 1.95)),
     ("TrafficTokyoLanterns", part_lanterns, (10, 0.7, 1.2)),
-    ("TrafficTokyoScreenTower", part_screen_tower, (22, 22, 52)),
     ("TrafficTokyoTvTower", part_tv_tower, (36, 36, 130.3)),
     ("TrafficTokyoTorii", part_torii, (9, 1.4, 7.5)),
     ("TrafficTokyoShrine", part_shrine, (12, 10, 8)),

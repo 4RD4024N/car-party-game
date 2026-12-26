@@ -477,6 +477,8 @@ namespace CarParty.UI
         void PlaceEditor()
         {
             if (garageEditor == null || garageEditor.style.display == DisplayStyle.None || !garageCam || editorInRoom) return;
+            // pop-up headlamps stand up while they are being picked
+            if (editorPart == EditorPart.Parts + (int)CarPartSlot.Headlamps) CarPopups.HoldOpen();
             PlaceHotspots();
             if (editorGroup < 0) return;
             // seen from the shot itself: turning the car by hand leaves the plate where it is

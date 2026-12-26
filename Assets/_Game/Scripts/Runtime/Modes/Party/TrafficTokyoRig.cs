@@ -31,7 +31,7 @@ namespace CarParty.Modes
         public Material ModelGlow(float strength)
         {
             var material = NewLit("TokyoGlow");
-            var source = PartyArt.Instance ? PartyArt.Instance.Palette : null;
+            var source = ArenaKit.Palette;
             var texture = source && source.HasProperty("_BaseMap") ? source.GetTexture("_BaseMap") : null;
             if (texture)
             {
@@ -51,9 +51,17 @@ namespace CarParty.Modes
             return material;
         }
 
+        /// <summary>The towers' walls and windows, drawn by their own shader; the plain glow without it</summary>
+        public Material Towers()
+        {
+            var shader = Shader.Find("CarParty/Tokyo Tower");
+            return shader && shader.isSupported ? Own(new Material(shader) { name = "TokyoTower" }) : ModelGlow(0.6f);
+        }
+
         /// <summary>Dry road paint: matte, no wet sheen (docs/ART_DIRECTION.md)</summary>
         public Material Road(Color color)
         {
+            if (TrafficLook.Of(color, TrafficLook.Ground.Asphalt, "TokyoRoad") is { } drawn) return drawn;
             var material = NewLit("TokyoRoad");
             material.SetColor("_BaseColor", color);
             material.SetColor("_EmissionColor", Color.black);
@@ -72,7 +80,7 @@ namespace CarParty.Modes
 
         public Material ScreenRow(int row)
         {
-            while (screenRows.Count <= row) screenRows.Add(Own(ArenaKit.Glow(Color.white, 2f)));
+            while (screenRows.Count <= row) screenRows.Add(Own(ArenaKit.Glow(Ads[0][screenRows.Count / 3 % 3], 1f)));
             return screenRows[row];
         }
 
@@ -106,7 +114,7 @@ namespace CarParty.Modes
                     float s = Mathf.Repeat(row * 0.33f - t * 0.55f, colors.Length);
                     int a = Mathf.FloorToInt(s) % colors.Length;
                     Color c = Color.Lerp(colors[a], colors[(a + 1) % colors.Length], s - Mathf.Floor(s));
-                    ArenaKit.SetGlow(screenRows[row], Color.Lerp(c, Color.white, flash), 1.6f + flash);
+                    ArenaKit.SetGlow(screenRows[row], Color.Lerp(c, Color.white, flash * 0.6f), 1f + flash * 0.4f);
                 }
             }
 

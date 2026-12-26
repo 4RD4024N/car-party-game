@@ -625,7 +625,7 @@ def popup(a=TURN, up=.080, lit=None):
         look_face(P, [a_, b_, c_, d_], "Trim", (0, -1, 0))
     for i, d in ((i0, -1), (i1, 1)):                              # its cheeks
         up_ = [into(under(i, j, .010)) for j in range(n_ + 1)]
-        up_[0] = Vector((up_[0].x, y_f, up_[0].z))
+        up_[0] = top_[0 if i == i0 else -1]                       # the face's own corner, under the lid: shut, it must not come through the bonnet
         for p, q in zip(up_, up_[1:]):
             look_face(P, [Vector((p.x, p.y, z_b)), Vector((q.x, q.y, z_b)), q, p], "Trim", (d, 0, 0))
     xc, zc = (top_[0].x + top_[-1].x) / 2, H[0][(i0 + i1) // 2].z + up

@@ -6,7 +6,7 @@ namespace CarParty.Modes
 {
     public partial class SpleefMode
     {
-        /// <summary>Dökümhane: six-sided steel plates over a pit of molten metal in a melting shop built at a real car's size; when the furnace opens a line of plates glows and drops. Models: ArtSource/Maps/_build/SpleefFoundryModels.py, moving parts: <see cref="SpleefKitchenRig"/>, <see cref="SpleefFoundryCrane"/></summary>
+        /// <summary>Dökümhane: six-sided steel plates over a pit of molten metal in a melting shop built at a real car's size; when the furnace opens a line of plates glows and drops. Models: ArtSource/Maps/_build/SpleefFoundryModels.py, moving parts: <see cref="SpleefHeatRig"/>, <see cref="SpleefFoundryCrane"/></summary>
         sealed class FoundryMap : HeatLineMap
         {
             const string FoundryShader = "CarParty/Spleef Foundry";
@@ -89,7 +89,7 @@ namespace CarParty.Modes
                 Stand(s, "SpleefFoundryFurnace", 0f, GroundTop, furnaceAt, 180f);
                 Machines(s, half, flat, side);
 
-                rig = new GameObject("FoundryRig").AddComponent<SpleefKitchenRig>();
+                rig = new GameObject("FoundryRig").AddComponent<SpleefHeatRig>();
                 rig.transform.SetParent(s, false);
                 rig.Melts(new Color(1f, 0.55f, 0.15f), FxKind.Spark, new Color(0.45f, 0.4f, 0.38f, 0.3f));
                 rig.Build(Mode, Mode.CellPitch, HeatLabel, HeatWarning, At(0f, GroundTop, furnaceAt) + Arch, ArchSize, At(0f, 44f, furnaceAt));

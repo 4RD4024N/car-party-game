@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dafbb4200b7a3f419c244b646356481, type: 3}
+  m_Name: Dressing_Combat_Military
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackDressing
+  rules:
+  - name: Buttes
+    prefabs:
+    - {fileID: 8892208753892943637, guid: acdbb89a6f01b344199761cff2c0acbf, type: 3}
+    place: 0
+    every: 230
+    gap: {x: 70, y: 190}
+    most: 0
+    unevenness: 14
+    turn: 180
+  - name: Arches
+    prefabs:
+    - {fileID: 6188382263340559848, guid: 01202ace7388fc14986a5f5503c9fe9a, type: 3}
+    place: 0
+    every: 600
+    gap: {x: 10, y: 40}
+    most: 6
+    unevenness: 2
+    turn: 60
+  - name: Camps
+    prefabs:
+    - {fileID: 7899698091597717689, guid: ea08fc38ec5ec7548ad72db587a59d6d, type: 3}
+    place: 0
+    every: 600
+    gap: {x: 5, y: 16}
+    most: 6
+    unevenness: 0.9
+    turn: 6
+  - name: Posts
+    prefabs:
+    - {fileID: 4607216065231568456, guid: f60fae0038f2dad4cb65f26e563e4609, type: 3}
+    - {fileID: 7037600127335099130, guid: 6404955462f2104459a122dd931ef4d6, type: 3}
+    place: 0
+    every: 330
+    gap: {x: 3, y: 6}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Dumps
+    prefabs:
+    - {fileID: 259269079129861335, guid: 0693ad53d5dced649b5c065cabf6a314, type: 3}
+    - {fileID: 7739210320240794428, guid: de16edcf697107544acf28a17a74ea9c, type: 3}
+    place: 0
+    every: 300
+    gap: {x: 3, y: 8}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Wrecks
+    prefabs:
+    - {fileID: 7664855219280643049, guid: e463c84401ab9f942a6f29cfdf71ca14, type: 3}
+    place: 0
+    every: 420
+    gap: {x: 3, y: 10}
+    most: 0
+    unevenness: 0.9
+    turn: 60
+  - name: Rocks
+    prefabs:
+    - {fileID: 9015514412376793239, guid: 18effbd7999899e4a978d17e79605290, type: 3}
+    place: 0
+    every: 120
+    gap: {x: 4, y: 18}
+    most: 0
+    unevenness: 1.4
+    turn: 180

@@ -50,11 +50,15 @@ namespace CarParty.Modes
         (Color fog, float density, Color ambient, Color hunterFog, float hunterDensity, Color hunterAmbient)? fieldNight;
 
         // read by SetNight, whose night is off while a map is built; mushrooms and town set their own fog each frame, the zoo keeps these
+        // light enough for the ground and the trunks to be seen outside the beams
+        static readonly (Color, float, Color, Color, float, Color) VillageNight =
+            (new Color(0.2f, 0.21f, 0.23f), 0.026f, new Color(0.26f, 0.28f, 0.33f), new Color(0.24f, 0.13f, 0.13f), 0.019f, new Color(0.3f, 0.2f, 0.21f));
+
         void ApplyNightLook()
         {
             fieldNight ??= (fogColor, fogDensity, ambient, hunterFogColor, hunterFogDensity, hunterAmbient);
             (fogColor, fogDensity, ambient, hunterFogColor, hunterFogDensity, hunterAmbient) =
-                Arena == ZooArena ? HauntZooArena.Night : fieldNight.Value;
+                Arena switch { ZooArena => HauntZooArena.Night, VillageArena => VillageNight, _ => fieldNight.Value };
         }
     }
 }

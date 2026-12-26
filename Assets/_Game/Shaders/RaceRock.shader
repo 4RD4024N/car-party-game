@@ -90,9 +90,10 @@ Shader "CarParty/Race Rock"
                 albedo = lerp(albedo, _MossColor.rgb * (0.75 + 0.5 * blot), moss);
 
                 float spots = MapNoise(p.zy * 3.1 + 7.0) * bw.x + MapNoise(p.xz * 3.1 + 7.0) * bw.y + MapNoise(p.xy * 3.1 + 7.0) * bw.z;
-                float lichen = smoothstep(0.68, 0.74, spots + (fineBlot - 0.5) * 0.1 * small) * (1.0 - moss) * _Lichen;
+                // a tint with no edge: sharp spots read as camouflage
+                float lichen = smoothstep(0.5, 0.95, spots + (fineBlot - 0.5) * 0.25 * small) * (1.0 - moss) * _Lichen;
                 lichen = lerp(lichen * 0.6, lichen, mid);
-                albedo = lerp(albedo, _LichenColor.rgb, lichen * 0.75);
+                albedo = lerp(albedo, lerp(albedo, _LichenColor.rgb, 0.45), lichen);
 
                 float smoothness = _Smoothness * (1.0 - 0.6 * moss) * (1.0 - 0.3 * lichen);
                 half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, 0, (half)smoothness, (half)(1.0 - 0.15 * moss));

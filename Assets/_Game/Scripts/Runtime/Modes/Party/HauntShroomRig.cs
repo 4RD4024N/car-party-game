@@ -31,8 +31,8 @@ namespace CarParty.Modes
 
         static readonly Color HiderFog = new(0.085f, 0.07f, 0.15f);
         static readonly Color HunterFog = new(0.13f, 0.06f, 0.1f);
-        static readonly Color HiderAmbient = new(0.065f, 0.06f, 0.11f);
-        static readonly Color HunterAmbient = new(0.11f, 0.055f, 0.085f);
+        static readonly Color HiderAmbient = new(0.21f, 0.2f, 0.31f);
+        static readonly Color HunterAmbient = new(0.26f, 0.16f, 0.21f);
         static readonly Color SporeFog = new(0.15f, 0.26f, 0.23f);
         const float HiderDensity = 0.022f, HunterDensity = 0.017f, SporeThick = 3.2f, LookoutThin = 0.6f;
 
@@ -63,7 +63,7 @@ namespace CarParty.Modes
             moon = moonObject.AddComponent<Light>();
             moon.type = LightType.Directional;
             moon.color = new Color(0.55f, 0.6f, 1f);
-            moon.intensity = 0.2f;
+            moon.intensity = 0.75f;
             moon.shadows = LightShadows.None;
             moon.enabled = false;
         }

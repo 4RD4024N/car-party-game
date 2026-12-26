@@ -7,7 +7,7 @@ namespace CarParty.Modes
     /// <summary>Buz Gölü: a round mountain lake at night, frozen over: the whole of it is the floor, cracked into slabs, everything at a real car's size. Models: ArtSource/Maps/_build/NumberIceModels.py, moving parts: <see cref="NumberIceRig"/></summary>
     public partial class NumberFloorMode
     {
-        const int IceArena = 4;
+        const int IceArena = 2;
         const float IceWater = -1.7f;
         const float IceKillDepth = 4.5f;
         const int IcePosts = 16;
@@ -67,7 +67,7 @@ namespace CarParty.Modes
                 return null;
             }
             var look = new Material(shader) { name = name };
-            var palette = PartyArt.Instance ? PartyArt.Instance.Palette : null;
+            var palette = ArenaKit.Palette;
             if (palette) look.SetTexture("_BaseMap", palette.HasProperty("_BaseMap") ? palette.GetTexture("_BaseMap") : palette.mainTexture);
             sceneryMaterials.Add(look);
             return look;
@@ -111,7 +111,7 @@ namespace CarParty.Modes
         {
             Vector3 at = OnShore(turn, away, 0.35f);
             Hang("NumberIceCabin", at, turn + 180f, land);
-            HiveLight(at + Quaternion.Euler(0f, turn + 180f, 0f) * Vector3.forward * 6f + Vector3.up * 2.6f, new Color(1f, 0.66f, 0.3f), 26f, 90f);
+            LampLight(at + Quaternion.Euler(0f, turn + 180f, 0f) * Vector3.forward * 6f + Vector3.up * 2.6f, new Color(1f, 0.66f, 0.3f), 26f, 90f);
         }
 
         void IceSky()

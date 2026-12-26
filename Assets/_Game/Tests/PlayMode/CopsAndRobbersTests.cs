@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using CarParty.Cars;
 using CarParty.Core;
 using CarParty.Modes;
 using CarParty.Modes.Hud;
@@ -91,7 +92,7 @@ namespace CarParty.Tests
             var money = Counter("hud.cops.vault");
             Assert.AreEqual(0f, money.Value, "nothing on board");
             int bags = Mathf.RoundToInt(money.Max);
-            Assert.GreaterOrEqual(bags, 20, "every bag of the city is out and counted");
+            Assert.AreEqual(CopsRules.BagsForOne, bags, "one robber's bags are out and counted");
             var loot = UnityEngine.Object.FindAnyObjectByType<LootState>();
             Assert.AreEqual(-1, loot.OpenZone, "no getaway yet");
 
@@ -100,7 +101,7 @@ namespace CarParty.Tests
                 var bag = ActiveLoot();
                 Assert.IsNotNull(bag, "bags lie in the city");
                 host.Teleport(bag.transform.position + Vector3.up * 0.6f, Quaternion.identity);
-                yield return WaitUntil(() => host.ModeValue == i + 1, 3f, $"pick up bag {i + 1}");
+                yield return WaitUntil(() => host.ModeValue == i + 1, CopsRules.LoadSeconds + 4f, $"load bag {i + 1}");
             }
             yield return WaitUntil(() => loot.OpenZone >= 0, 3f, "the getaway opens");
 
@@ -120,7 +121,9 @@ namespace CarParty.Tests
 
             var cop = NetworkPlayer.All.First(p => p.Badge == CopsAndRobbersMode.CopBadge);
             var robber = NetworkPlayer.All.First(p => p.Badge.StartsWith(CopsAndRobbersMode.RobberBadge));
-            Assert.AreEqual(0, cop.DrivenModel, "the cop drives the police car");
+            var garage = cop.GetComponent<CarVisuals>().Library;
+            CollectionAssert.Contains(CopsAndRobbersMode.PoliceCars, garage[cop.DrivenModel].model.name, "the cop drives a police car");
+            Assert.IsFalse(garage.IsSelectable(cop.DrivenModel), "which nobody can pick");
             var bar = cop.transform.Find("Body/PoliceLightBar");
             Assert.IsNotNull(bar, "the police car has a light bar");
 

@@ -239,7 +239,9 @@ Shader "CarParty/Race Terrain"
 
             float TerrainRelief(float2 w, float fine)
             {
-                return MapNoise(w * 0.8 + 1.3) * 0.65 + MapNoise(w * 3.3 + 4.1) * 0.35 * fine;
+                float h = MapNoise(w * 0.8 + 1.3) * 0.65;
+                [branch] if (fine > 0.0) h += MapNoise(w * 3.3 + 4.1) * 0.35 * fine;
+                return h;
             }
 
             // a field walked and driven over: soft shades, a fine grain, clods, and a stone here and there with its own shade side
@@ -266,7 +268,8 @@ Shader "CarParty/Race Terrain"
             {
                 float2 w = p.xz;
                 float camDist = distance(_WorldSpaceCameraPos, p);
-                float steep = smoothstep(0.66, 0.45, n.y + (MapNoise(w * 0.15) - 0.5) * 0.16 + chunk.x * 0.05);
+                float steep = 0.0;
+                [branch] if (n.y < 0.8) steep = smoothstep(0.66, 0.45, n.y + (MapNoise(w * 0.15) - 0.5) * 0.16 + chunk.x * 0.05);
                 paint.b = max(paint.b, steep * _SlopeRock);
                 // a layer's height adds up to 0.4 to its paint, and one 0.14 below the top is gone
                 float reach = max(paint.r, max(paint.g, paint.b)) - 0.54;
@@ -281,7 +284,7 @@ Shader "CarParty/Race Terrain"
                 }
                 [branch] if (paint.g > reach && paint.g > 0.002)
                 {
-                    d = GroundEarth(w, dx.xz, dy.xz, camDist);
+                    d = GroundEarth(w, dx.xz, dy.xz, camDist, fine);
                     hd = d.height;
                     s.y = paint.g + d.height * 0.4;
                 }
@@ -313,7 +316,16 @@ Shader "CarParty/Race Terrain"
                 #endif
                 float2 splatUV = (uv * (_Control_TexelSize.zw - 1.0) + 0.5) * _Control_TexelSize.xy;
                 // the paint read through voronoi cells up to a texel aside: borders between grounds break into chunks, not bilinear blobs
-                float2 chunk = float2(MapVoronoiStep(p.xz * 0.45 + 1.3), MapVoronoiStep(p.xz * 0.45 + 7.9));
+                // (worked out only where the paint changes within that reach, or the slope is near the rock's)
+                float2 reach = _Control_TexelSize.xy * 0.8;
+                float4 here = SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV);
+                float4 change = abs(SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV + reach) - here)
+                    + abs(SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV - reach) - here)
+                    + abs(SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV + reach * float2(1, -1)) - here)
+                    + abs(SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV + reach * float2(-1, 1)) - here);
+                float2 chunk = 0.0;
+                [branch] if (dot(change, 1.0) > 0.01 || n.y < 0.8)
+                    chunk = float2(MapVoronoiStep(p.xz * 0.45 + 1.3), MapVoronoiStep(p.xz * 0.45 + 7.9));
                 splatUV += chunk * _Control_TexelSize.xy * 0.8;
                 float4 control = SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV);
                 float3 paint = control.rgb;
@@ -325,7 +337,7 @@ Shader "CarParty/Race Terrain"
                 float2 w = p.xz;
                 float3 pdx = ddx(p), pdy = ddy(p);
 
-                float hg, hd, hr;
+                float hg = 0.0, hd = 0.0, hr = 0.0;
                 float3 albedo;
                 float smoothness, occlusion;
                 float3 flatN = n;
@@ -333,14 +345,22 @@ Shader "CarParty/Race Terrain"
                     TexturedGround(p, pdx, pdy, chunk, fine, mid, paint, n, albedo, smoothness, occlusion, hg, hd);
                 else
                 {
-                float3 grass = RaceGrassColour(w, fine, mid, hg);
-                float3 dirt = RaceDirtColour(w, fine, mid, hd);
-                if (_Trodden > 0.0) dirt = lerp(dirt, TroddenEarth(w, fine, mid), _Trodden);
-                float3 rock = RaceRockColour(p, n, fine, mid, hr);
-
                 // the paint is coarse (one texel is metres): a steep pixel shows rock whatever it says
-                float steep = smoothstep(0.66, 0.45, n.y + (MapNoise(w * 0.15) - 0.5) * 0.16 + chunk.x * 0.05);
+                float steep = 0.0;
+                [branch] if (n.y < 0.8) steep = smoothstep(0.66, 0.45, n.y + (MapNoise(w * 0.15) - 0.5) * 0.16 + chunk.x * 0.05);
                 paint.b = max(paint.b, steep * _SlopeRock);
+
+                // the relief lifts a ground by 0.4 at most and grounds blend over 0.14: one painted further below the strongest
+                // cannot show, so it is not worked out
+                float3 shows = step(max(paint.r, max(paint.g, paint.b)) - 0.54, paint);
+                float3 grass = 0.0, dirt = 0.0, rock = 0.0;
+                [branch] if (shows.r > 0.0 || _Snow > 0.0) grass = RaceGrassColour(w, fine, mid, hg);
+                [branch] if (shows.g > 0.0 || control.a * _Scorch > 0.0)
+                {
+                    dirt = RaceDirtColour(w, fine, mid, hd);
+                    [branch] if (_Trodden > 0.0) dirt = lerp(dirt, TroddenEarth(w, fine, mid), _Trodden);
+                }
+                [branch] if (shows.b > 0.0) rock = RaceRockColour(p, n, fine, mid, hr);
                 float3 s = paint + float3(hg, hd, hr) * 0.4;
                 float top = max(s.x, max(s.y, s.z));
                 float3 b = saturate(s - top + 0.14);
@@ -350,13 +370,16 @@ Shader "CarParty/Race Terrain"
                 smoothness = _GrassSmoothness * b.x + 0.12 * b.y + _RockSmoothness * b.z;
                 occlusion = 1.0 - 0.35 * (1.0 - hr) * b.z - 0.15 * (1.0 - hg) * b.x * mid;
 
-                float3 tu, tv;
-                RaceTangents(n, tu, tv);
-                const float stride = 0.15;
-                float h0 = TerrainRelief(w, fine);
-                float hu = TerrainRelief(w + tu.xz * stride, fine);
-                float hv = TerrainRelief(w + tv.xz * stride, fine);
-                n = RaceBend(n, tu, tv, h0, hu, hv, stride, _Relief * lerp(0.08, 0.45, b.z) * mid);
+                [branch] if (_Relief * mid > 0.0)
+                {
+                    float3 tu, tv;
+                    RaceTangents(n, tu, tv);
+                    const float stride = 0.15;
+                    float h0 = TerrainRelief(w, fine);
+                    float hu = TerrainRelief(w + tu.xz * stride, fine);
+                    float hv = TerrainRelief(w + tv.xz * stride, fine);
+                    n = RaceBend(n, tu, tv, h0, hu, hv, stride, _Relief * lerp(0.08, 0.45, b.z) * mid);
+                }
                 }
 
                 // soot, thinner on the high grains

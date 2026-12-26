@@ -27,6 +27,7 @@ namespace CarParty.Core
             if (sceneEvent.ClientId != NetworkManager.LocalClientId) return;
             sceneLoadOp = sceneEvent.AsyncOperation;
             sceneLoadName = sceneEvent.SceneName;
+            MapPrep.Hold(sceneLoadOp, sceneLoadName);
         }
 
         void TrackLoadProgress()

@@ -46,7 +46,7 @@ namespace CarParty.Tests
                          {
                              (typeof(LabyrinthMode), new[] { "maze_garden", "maze_corn", "maze_temple", "maze_library" }, new[] { 1, 2, 3 }),
                              (typeof(CaptureTheFlagMode), new[] { "ctf_golf", "ctf_forest", "ctf_mars", "ctf_pirate" }, new[] { 0, 1, 2, 3 }),
-                             (typeof(NumberFloorMode), new[] { "number_studio", "number_disco", "number_bayou", "number_hive" }, new[] { 0, 1, 2, 3 }),
+                             (typeof(NumberFloorMode), new[] { "number_disco", "number_bayou", "number_ice" }, new[] { 0, 1, 2 }),
                              (typeof(DerbyMode), new[] { "derby_dirt", "derby_farm", "derby_colosseum", "derby_skate" }, new[] { 1, 2, 3 }),
                              (typeof(RedLightMode), new[] { "redlight_park", "redlight_tulip", "redlight_site", "redlight_museum" }, new[] { 1, 2, 3 }),
                          })

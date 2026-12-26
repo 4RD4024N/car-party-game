@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CarParty.Cars;
 using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
@@ -8,7 +9,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Cops and robbers in a city (docs/CopsAndRobbers.md): the robbers gather bags until a getaway opens somewhere and drive into it; the cops, always more of them, box a robber in until
+    /// <summary>Cops and robbers in a city (docs/CopsAndRobbers.md): the robbers stop at bags to load them until a getaway opens somewhere and drive into it; the cops, always more of them, box a robber in until
     /// its arrest gauge is full (<see cref="CopsRules"/>). Nobody has items: it is all driving.</summary>
     public partial class CopsAndRobbersMode : GameMode
     {
@@ -32,14 +33,36 @@ namespace CarParty.Modes
         [SerializeField] float spawnLift = 0.4f;
 
         [Header("Police car")]
-        [Tooltip("Car model the cops drive (index in the car library).")]
+        [Tooltip("Police car of the other modes with police in them (index in the car library); here the cops get the two in PoliceCars.")]
         [SerializeField] int policeCarModel;
 
         /// <summary>The police car (its index in the car library), for other modes with police in them.</summary>
         public int PoliceCarModel => policeCarModel;
 
+        /// <summary>The cops' cars, by model name: nobody can pick them, every cop gets one of them at random each round.</summary>
+        public static readonly string[] PoliceCars = { "patrol-sedan", "interceptor" };
+
+        int RandomPoliceCar(NetworkPlayer cop)
+        {
+            var library = cop.TryGetComponent(out CarVisuals visuals) ? visuals.Library : null;
+            if (!library) return policeCarModel;
+            var found = PoliceCarsIn(library);
+            return found.Count > 0 ? found[Random.Range(0, found.Count)] : policeCarModel;
+        }
+
+        static List<int> PoliceCarsIn(CarModelLibrary library) =>
+            Enumerable.Range(0, library.Count).Where(i => library[i].model && System.Array.IndexOf(PoliceCars, library[i].model.name) >= 0).ToList();
+
+        public override IEnumerable<int> RoundCars
+        {
+            get
+            {
+                var visuals = FindAnyObjectByType<CarVisuals>();
+                return visuals && visuals.Library ? PoliceCarsIn(visuals.Library) : base.RoundCars;
+            }
+        }
+
         [Header("Rules")]
-        [SerializeField] float pickupRadius = 4f;
         [SerializeField] float defaultDropRadius = 9f;
         [Tooltip("Seconds in the water before a car is put back on the street.")]
         [SerializeField] float waterRescueDelay = 0.4f;
@@ -80,6 +103,9 @@ namespace CarParty.Modes
             public int gathered; // in all, dropped ones too
             public CopsRules.Fate fate;
             public float bust;
+            /// <summary>The bag being loaded (a loot point, or -1) and how far it is, 0..1.</summary>
+            public int loading = -1;
+            public float load;
             public bool Free => fate == CopsRules.Fate.Free;
             public float protectedUntil;
             public float lastRespawn = -100f;
@@ -151,7 +177,6 @@ namespace CarParty.Modes
             if (danger < CopsRules.BustReach + 2f && GroundSpeed(bot) < CopsRules.BustSpeed && BreakOut(position, out var gap)) return gap;
             bool nearlyOut = openZone >= 0 && Horizontal(dropZones[openZone].position, position) < 45f;
             if (threat && danger < 16f && !nearlyOut && Juke(bot, threat, out var juke)) return juke;
-            float speed = danger < 45f ? 26f : 20f;
             if (openZone >= 0) return BotGoal.DriveTo(dropZones[openZone].position, 28f, boost: true);
             // weigh distance against the nearest cop, and leave a partner the bags it is nearer to
             float Cost(Vector3 at) => Horizontal(at, position) + (threat ? Mathf.Max(0f, 45f - Horizontal(at, threat.transform.position)) * 2.5f : 0f)
@@ -160,7 +185,8 @@ namespace CarParty.Modes
             {
                 var bag = Enumerable.Range(0, lootPoints.Length).Where(i => (lootMask & (1 << i)) != 0)
                     .OrderBy(i => Cost(lootPoints[i].position)).First();
-                return BotGoal.DriveTo(lootPoints[bag].position, speed, boost: true);
+                // brakes for the ring: a bag is only loaded standing
+                return BotGoal.DriveTo(lootPoints[bag].position, 0f, boost: Horizontal(lootPoints[bag].position, position) > 40f).Precisely();
             }
             return BotGoal.None;
         }
@@ -364,7 +390,7 @@ namespace CarParty.Modes
             for (int i = 0; i < cops.Count; i++)
             {
                 var cop = cops[i];
-                cop.SetModelOverride(policeCarModel);
+                cop.SetModelOverride(RandomPoliceCar(cop));
                 cop.SetTeamColor(PoliceBlue);
                 cop.SetBadge(CopBadge);
                 Place(cop, copSpawns, i);
@@ -377,9 +403,11 @@ namespace CarParty.Modes
                 Place(robber.player, robberSpawns, i);
             }
 
-            // every bag is out from the start: which ones to go for is the robbers' choice
+            // all the round's bags are out from the start: which ones to go for is the robbers' choice
             lootMask = 0;
-            for (int i = 0; i < lootPoints.Length; i++) if (lootPoints[i]) lootMask |= 1 << i;
+            var places = Enumerable.Range(0, lootPoints.Length).Where(i => lootPoints[i]).ToList();
+            foreach (int i in CopsRules.SpreadBags(places.Select(p => lootPoints[p].position).ToList(), CopsRules.BagsOut(robbers.Count, places.Count), new System.Random()))
+                lootMask |= 1 << places[i];
             if (players.Any(p => p.IsBot)) _ = Navigation; // built now, not mid-chase
             if (lootState)
             {
@@ -420,6 +448,7 @@ namespace CarParty.Modes
             if (player.TeleportPending) return;
             if (position.y < fallHeight || Soaked(player, now))
             {
+                StopLoading(robber);
                 Drop(robber, CopsRules.BagsSpilled);
                 PutBack(player, position);
                 robber.protectedUntil = now + protectTime;
@@ -427,16 +456,7 @@ namespace CarParty.Modes
             }
             if (!playing || !player.IsInWorld) return;
 
-            for (int i = 0; i < lootPoints.Length; i++)
-            {
-                if ((lootMask & (1 << i)) == 0) continue;
-                if (Horizontal(position, lootPoints[i].position) > pickupRadius) continue;
-                lootMask &= ~(1 << i);
-                robber.from.Add(i);
-                robber.carried++;
-                robber.gathered++;
-                UpdateRobber(robber);
-            }
+            TickLoad(robber, position, deltaTime);
 
             // through the getaway at any speed is away: nobody is held on its line
             if (openZone >= 0 && dropZones[openZone] && Horizontal(position, dropZones[openZone].position) <= DropRadius(dropZones[openZone]))
@@ -446,6 +466,53 @@ namespace CarParty.Modes
                 return;
             }
             TickBust(robber, position, now, deltaTime);
+        }
+
+        // the bag whose ring the point is in, or -1
+        int BagAt(Vector3 position, int mask)
+        {
+            int nearest = -1;
+            float best = CopsRules.LoadReach;
+            for (int i = 0; i < lootPoints.Length; i++)
+            {
+                if ((mask & (1 << i)) == 0 || !lootPoints[i] || Mathf.Abs(lootPoints[i].position.y - position.y) > 4f) continue;
+                float d = Horizontal(position, lootPoints[i].position);
+                if (d > best) continue;
+                best = d;
+                nearest = i;
+            }
+            return nearest;
+        }
+
+        void TickLoad(Robber robber, Vector3 position, float deltaTime)
+        {
+            float before = robber.load;
+            int bag = BagAt(position, lootMask);
+            // another bag, or a partner was faster with this one: from the start again
+            if (bag >= 0 && bag != robber.loading || robber.loading >= 0 && (lootMask & (1 << robber.loading)) == 0)
+            {
+                robber.loading = bag;
+                robber.load = 0f;
+            }
+            robber.load = CopsRules.Load(robber.load, bag >= 0, GroundSpeed(robber.player), deltaTime);
+            if (robber.load >= 1f)
+            {
+                lootMask &= ~(1 << bag);
+                robber.from.Add(bag);
+                robber.carried++;
+                robber.gathered++;
+                robber.loading = -1;
+                robber.load = 0f;
+                UpdateRobber(robber);
+            }
+            if (robber.load != before) SendGauge(robber);
+        }
+
+        void StopLoading(Robber robber)
+        {
+            robber.loading = -1;
+            robber.load = 0f;
+            SendGauge(robber);
         }
 
         readonly List<NetworkPlayer> holding = new();
@@ -478,7 +545,7 @@ namespace CarParty.Modes
             Vector3 position = robber.player.transform.position;
             robber.fate = fate;
             robber.bust = 0f;
-            SendGauge(robber);
+            StopLoading(robber);
             // an arrested robber's bags are the town's again: those still free have them to gather
             if (fate == CopsRules.Fate.Busted) Drop(robber);
             else UpdateRobber(robber);
@@ -489,7 +556,27 @@ namespace CarParty.Modes
         static void SendGauge(Robber robber)
         {
             var net = PartyModeNet.Instance;
-            if (net) net.SetGauge(robber.player.Slot, robber.bust);
+            if (!net) return;
+            net.SetGauge(robber.player.Slot, robber.bust);
+            net.SetSecondGauge(robber.player.Slot, robber.load);
+        }
+
+        // every machine: the dials round the bags
+        void LateUpdate()
+        {
+            var net = PartyModeNet.Instance;
+            if (!lootState || !net) return;
+            int mask = lootState.LootMask;
+            if (mask == 0) return;
+            lootState.ClearLoads();
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!IsFree(p) || !p.IsInWorld) continue;
+                float load = net.SecondGauge(p.Slot);
+                if (load <= 0f) continue;
+                int bag = BagAt(p.transform.position, mask);
+                if (bag >= 0) lootState.ShowLoad(bag, load);
+            }
         }
 
         // enough on board: one of the places opens, any of them but one a robber is standing at
@@ -572,6 +659,7 @@ namespace CarParty.Modes
                 if (!robber.Free || Time.time - robber.lastRespawn < respawnCooldown) return;
                 if (Time.time >= robber.protectedUntil && CopNear(player.transform.position, resetCopReach)) return;
                 robber.lastRespawn = Time.time;
+                StopLoading(robber);
                 Drop(robber, CopsRules.BagsSpilled);
                 PutBack(player, player.transform.position);
                 return;

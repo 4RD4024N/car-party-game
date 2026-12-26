@@ -6,6 +6,8 @@
         "Unity.Netcode.Runtime",
         "Unity.Networking.Transport",
         "Unity.Collections",
+        "Unity.Burst",
+        "Unity.Mathematics",
         "com.rlabrecque.steamworks.net",
         "UnityEngine.UI",
         "Unity.RenderPipelines.Core.Runtime",

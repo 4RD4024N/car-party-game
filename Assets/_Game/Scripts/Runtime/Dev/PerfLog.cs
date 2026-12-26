@@ -50,6 +50,8 @@ namespace CarParty.Dev
             ("materials", "Material Count", false), ("meshes#", "Mesh Count", false), ("textures#", "Texture Count", false),
             ("audio#", "AudioClip Count", false),
         };
+        // the maps whose memory was written down last: a new one is listed once, in its second window (loading is over)
+        string listedMaps, seenMaps;
         readonly ProfilerRecorder[] memory = new ProfilerRecorder[MemoryKinds.Length];
         StreamWriter writer;
         double lastFrameStart, windowStart;
@@ -237,6 +239,15 @@ namespace CarParty.Dev
                 sb.Append(MemoryKinds[i].bytes ? $" | {MemoryKinds[i].label} {v / (1024 * 1024)} MB" : $" | {MemoryKinds[i].label} {v}");
             }
             sb.AppendLine();
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            string maps = Maps();
+            if (maps == seenMaps && maps != listedMaps)
+            {
+                listedMaps = maps;
+                sb.Append(HeldAssets.Biggest(10));
+            }
+            seenMaps = maps;
+#endif
             sb.AppendLine($"PerfLog overhead {overhead.Elapsed.TotalMilliseconds / frames:F3} ms/frame, {markers.Count} markers");
             sb.AppendLine($"{"avg ms",9} {"max ms",8} {"frames%",8}  {"category",-12} marker");
 
@@ -265,6 +276,18 @@ namespace CarParty.Dev
         {
             var gm = GameManager.Instance;
             string state = gm && gm.IsSpawned ? $"{gm.State} {(gm.Mode ? gm.Mode.GetType().Name : "-")}" : "offline";
+            return $"scene {Scenes()} ({SceneManager.sceneCount} loaded) | {state} | players {NetworkPlayer.All.Count}";
+        }
+
+        // a map built in code has no scene of its own: its mode names it
+        static string Maps()
+        {
+            var gm = GameManager.Instance;
+            return Scenes() + (gm && gm.IsSpawned && gm.State != GameState.Lobby && gm.Mode ? gm.Mode.GetType().Name : "");
+        }
+
+        static string Scenes()
+        {
             // every loaded scene, so a map loaded beside the playground is named
             var names = new StringBuilder(SceneManager.GetActiveScene().name);
             for (int i = 0; i < SceneManager.sceneCount; i++)
@@ -272,7 +295,7 @@ namespace CarParty.Dev
                 var scene = SceneManager.GetSceneAt(i);
                 if (scene != SceneManager.GetActiveScene() && scene.isLoaded) names.Append('+').Append(scene.name);
             }
-            return $"scene {names} ({SceneManager.sceneCount} loaded) | {state} | players {NetworkPlayer.All.Count}";
+            return names.ToString();
         }
 
         void OnDestroy()

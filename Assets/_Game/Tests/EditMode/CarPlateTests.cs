@@ -31,6 +31,27 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void TheLibraryKeepsWhatTheModelsGive()
+        {
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>("Assets/_Game/Art/CarKit/CarModelLibrary.asset");
+            for (int i = 0; i < library.Count; i++)
+            {
+                var entry = library[i];
+                string old = entry.model.name + ": the library is older than the model or CarPlate's heights, run the car upkeep";
+                var spots = CarPlate.SpotsOf(entry);
+                Assert.AreEqual(spots.Length, entry.plateSpots.Length, old);
+                for (int k = 0; k < spots.Length; k++)
+                {
+                    Assert.Less((spots[k].position - entry.plateSpots[k].position).magnitude * entry.scale, 0.002f, old);
+                    Assert.AreEqual(spots[k].node ?? "", entry.plateSpots[k].node ?? "", old);
+                }
+                var outline = CarVisuals.StockOutline(entry);
+                Assert.AreEqual(outline.Length, entry.hullOutline.Length, old);
+                for (int k = 0; k < outline.Length; k++) Assert.Less((outline[k] - entry.hullOutline[k]).magnitude, 0.002f, old);
+            }
+        }
+
+        [Test]
         public void EveryCarWearsBothAndANewTextDoesNotRebuildIt()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>("Assets/_Game/Art/CarKit/CarModelLibrary.asset");
@@ -44,7 +65,7 @@ namespace CarParty.Tests
                     string name = library[i].model.name;
                     car.SetLook(new CarVisuals.Look { model = i, color = Color.red, rimColor = -1, hat = -1, plate = "ABC" });
                     var plates = go.GetComponentsInChildren<MeshFilter>().Where(f => f.name is CarPlate.FrontName or CarPlate.RearName).ToArray();
-                    if (!library[i].selectable)
+                    if (!CarPlate.Wears(library[i]))
                     {
                         Assert.IsEmpty(plates, name);
                         continue;

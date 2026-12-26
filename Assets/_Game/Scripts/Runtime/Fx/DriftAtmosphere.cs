@@ -34,6 +34,18 @@ namespace CarParty.Fx
             return this;
         }
 
+        /// <summary>The low mist lies at this height (world), not on what the map's floor is taken for: a deck high over the sea stays clear</summary>
+        public DriftAtmosphere MistAt(float height)
+        {
+            mist = height;
+            return this;
+        }
+
+        float? mist;
+
+        /// <summary>Where the mist of the map the camera is in now lies, as its own rig says; null: on the ground</summary>
+        public static float? MistShown { get; private set; }
+
         /// <summary>The kind of sky over this map, instead of the one read from its light.</summary>
         public DriftAtmosphere Sky(SkyStyle style)
         {
@@ -56,6 +68,7 @@ namespace CarParty.Fx
         {
             GlowShown = 0f;
             StyleShown = null;
+            MistShown = null;
         }
 
         /// <summary>The kind of sky of the map the camera is in now, as its own rig has it; null where no rig is up.</summary>
@@ -161,6 +174,7 @@ namespace CarParty.Fx
             hour = MapHours.Shown;
             now = MapHours.At(hour, Own);
             StyleShown = now.sky;
+            MistShown = mist;
             look = MapSky.Build(now);
             if (ownSun)
             {
@@ -215,6 +229,7 @@ namespace CarParty.Fx
             sun.transform.rotation = Quaternion.Euler(now.sunAngles);
             sun.color = now.sunColour;
             sun.intensity = now.sunIntensity;
+            MistShown = mist;
             Air();
             return (now.sky, MapSky.Themed(MapSky.Build(now), gameObject.scene.name), now.glow);
         }
@@ -225,6 +240,7 @@ namespace CarParty.Fx
             applied = false;
             GlowShown = 0f;
             StyleShown = null;
+            MistShown = null;
             foreach (var (light, intensity, color, rotation) in suns)
             {
                 if (!light) continue;

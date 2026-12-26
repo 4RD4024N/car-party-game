@@ -13,62 +13,62 @@ MonoBehaviour:
   m_Name: Biome_Meadow
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
   scatter:
-  - name: Leafy (KitChestnut)
-    prefab: {fileID: 2999366063627029720, guid: 50faaafad858b614eacc400377b8ad08, type: 3}
-    scale: {x: 0.65, y: 1}
-    spacing: 14
-    density: 0.2
-    minBeyondBarrier: 9
-    maxBeyondBarrier: 0
-    maxSlope: 32
-    maxRock: 0.2
-    patchiness: 0.6
-    patchScale: 140
-    keepOutOfSightlines: 1
-    bury: 0
-    slopeAffinity: 0
-    heightVariation: 1
-  - name: Leafy (KitAlderA)
-    prefab: {fileID: 5416651528500192273, guid: 099a14e7b6a288e4bbe51cc2330d14c8, type: 3}
-    scale: {x: 0.7, y: 1}
-    spacing: 10
-    density: 0.16
-    minBeyondBarrier: 7
-    maxBeyondBarrier: 0
-    maxSlope: 32
-    maxRock: 0.2
-    patchiness: 0.62
-    patchScale: 140
-    keepOutOfSightlines: 1
-    bury: 0
-    slopeAffinity: 0
-    heightVariation: 1
-  - name: Leafy (KitAlderB)
-    prefab: {fileID: 1191572026629030728, guid: 89d9b41897fea114991bd4e61f589ade, type: 3}
-    scale: {x: 0.7, y: 1.05}
-    spacing: 10
-    density: 0.16
-    minBeyondBarrier: 6
-    maxBeyondBarrier: 0
-    maxSlope: 32
-    maxRock: 0.2
-    patchiness: 0.62
-    patchScale: 140
-    keepOutOfSightlines: 1
-    bury: 0
-    slopeAffinity: 0
-    heightVariation: 1
-  - name: Leafy (KitHazel)
+  - name: KitHazel
     prefab: {fileID: 9117702174304236419, guid: 3dd3199cba82cf74681fd4c8597552ee, type: 3}
-    scale: {x: 0.4, y: 0.75}
-    spacing: 8
-    density: 0.12
+    scale: {x: 0.6, y: 1.1}
+    spacing: 6
+    density: 0.45
     minBeyondBarrier: 4
     maxBeyondBarrier: 0
-    maxSlope: 32
-    maxRock: 0.2
-    patchiness: 0.6
-    patchScale: 140
+    maxSlope: 26
+    maxRock: 0.15
+    patchiness: 0.55
+    patchScale: 130
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: KitAlderA
+    prefab: {fileID: 5416651528500192273, guid: 099a14e7b6a288e4bbe51cc2330d14c8, type: 3}
+    scale: {x: 0.75, y: 1.1}
+    spacing: 9
+    density: 0.45
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 26
+    maxRock: 0.15
+    patchiness: 0.58
+    patchScale: 130
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: KitAlderB
+    prefab: {fileID: 1191572026629030728, guid: 89d9b41897fea114991bd4e61f589ade, type: 3}
+    scale: {x: 0.75, y: 1.1}
+    spacing: 9
+    density: 0.5
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 26
+    maxRock: 0.15
+    patchiness: 0.58
+    patchScale: 130
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: KitChestnut
+    prefab: {fileID: 2999366063627029720, guid: 50faaafad858b614eacc400377b8ad08, type: 3}
+    scale: {x: 0.75, y: 1.1}
+    spacing: 14
+    density: 0.45
+    minBeyondBarrier: 8
+    maxBeyondBarrier: 0
+    maxSlope: 26
+    maxRock: 0.15
+    patchiness: 0.52
+    patchScale: 130
     keepOutOfSightlines: 1
     bury: 0
     slopeAffinity: 0

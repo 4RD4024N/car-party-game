@@ -11,7 +11,7 @@ namespace CarParty.EditorTools
         static bool IsRealCar(string path) => path.Replace('\\', '/').Contains("/Art/RealCars/");
 
         // bump to reimport every real car
-        public override uint GetVersion() => 9;
+        public override uint GetVersion() => 12;
 
         // exported chrome is a mirror and flares white under the party sun; rims flash the same
         const float ChromeMetallic = 0.8f, ChromeSmoothness = 0.45f;
@@ -101,6 +101,8 @@ namespace CarParty.EditorTools
         {
             if (!IsRealCar(assetPath) || assetImporter is not ModelImporter importer) return;
             if (!importer.bakeAxisConversion) importer.bakeAxisConversion = true;
+            // no car has a normal map: a third of every corner that nothing reads (all the cars are always in memory)
+            if (importer.importTangents != ModelImporterTangents.None) importer.importTangents = ModelImporterTangents.None;
         }
 
         void OnPostprocessModel(GameObject root)
@@ -109,6 +111,9 @@ namespace CarParty.EditorTools
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
                 foreach (var material in renderer.sharedMaterials)
                     if (material && !AssetDatabase.Contains(material)) LimitHighlights(material);
+            CarTrimPalette.Merge(root, context);
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                if (CarTrimPalette.ShadowUnseen(renderer.transform)) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             int fixedNodes = 0;
             foreach (var node in root.GetComponentsInChildren<Transform>(true))
             {

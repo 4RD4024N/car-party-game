@@ -6,7 +6,7 @@ Shader "CarParty/Spleef Ship Sea"
     Properties
     {
         [MainColor] _BaseColor ("Sea", Color) = (0.07, 0.26, 0.42, 1)
-        _CrestColor ("Swell crest (lit through)", Color) = (0.09, 0.38, 0.5, 1)
+        _CrestColor ("Swell crest (lit through)", Color) = (0.12, 0.62, 0.64, 1)
         _SkyColor ("Sky (mirrored)", Color) = (0.3, 0.42, 0.68, 1)
         _Reflection ("Sky reflection", Range(0, 1)) = 0.7
         _FoamColor ("Whitecaps", Color) = (0.95, 0.95, 0.93, 1)
@@ -53,14 +53,17 @@ Shader "CarParty/Spleef Ship Sea"
             {
                 float2 slope = 0;
                 height = 0;
+                // the swells' fronts wander and come in sets, so they never lie in rows
+                xz += (float2(MapNoise(xz * 0.021 + 7.0), MapNoise(xz * 0.019 + 31.0)) - 0.5) * 34.0;
+                float sets = 0.35 + 1.1 * MapNoise(xz * 0.011 - t * 0.02);
                 float wind = radians(_WindAngle);
                 [unroll] for (int i = 0; i < 4; i++)
                 {
-                    float angle = wind + (i - 1.5) * 0.45;
+                    float angle = wind + (i - 1.5) * 0.8;
                     float2 d = float2(cos(angle), sin(angle));
                     float k = 6.2831853 / max(_WaveSize * (1.0 - 0.18 * i), 1.0);
                     float phase = dot(d, xz) * k - sqrt(9.81 * k) * _WaveSpeed * t + i * 1.7;
-                    float amp = 1.0 / (1.0 + i * 0.6);
+                    float amp = sets / (1.0 + i * 0.6);
                     height += amp * sin(phase);
                     slope += d * (amp * cos(phase));
                 }
@@ -92,12 +95,12 @@ Shader "CarParty/Spleef Ship Sea"
                         + float2(MapNoise(b + float2(0.15, 0.0)) - b0, MapNoise(b + float2(0.0, 0.15)) - b0) * 0.6;
                     ripple /= 0.15;
                 }
-                float2 slope = swell * (_WaveStrength * lerp(1.0, 0.45, far)) + ripple * (_RippleStrength * (1.0 - far) * (1.0 - far));
+                float2 slope = swell * (_WaveStrength * lerp(1.0, 0.12, sqrt(far))) + ripple * (_RippleStrength * (1.0 - far) * (1.0 - far));
                 float3 n = normalize(float3(-slope.x, 1.0, -slope.y));
 
                 Light sun = GetMainLight();
                 float nl = saturate(dot(n, sun.direction));
-                float crest = saturate(height / 2.4 * 0.5 + 0.5);
+                float crest = lerp(saturate(height / 2.4 * 0.5 + 0.5), 0.5, far * 0.85);
                 // troughs keep the deep sea colour, swell tops turn toward the lighter crest colour
                 float3 body = lerp(_BaseColor.rgb * 0.85, _BaseColor.rgb * 1.1, crest);
                 body = lerp(body, _CrestColor.rgb, smoothstep(0.55, 1.0, crest) * 0.55);

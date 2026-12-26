@@ -109,9 +109,9 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(transform, false);
             // basement at night: weak sun, violet fog and clear colour, ambient high enough that no corner goes black
-            air.AddComponent<Fx.DriftAtmosphere>().Within(120f).ClearToSky().Sky(Fx.SkyStyle.Indoor).Configure(new Vector3(62f, -30f, 0f), new Color(0.55f, 0.5f, 0.9f), 0.3f,
-                new Color(0.05f, 0.035f, 0.08f), 0.012f, new Color(0.02f, 0.015f, 0.03f),
-                new Color(0.44f, 0.4f, 0.58f), new Color(0.36f, 0.32f, 0.42f), new Color(0.2f, 0.18f, 0.24f), 1f);
+            air.AddComponent<Fx.DriftAtmosphere>().Within(120f).ClearToSky().Sky(Fx.SkyStyle.Indoor).Configure(new Vector3(62f, -30f, 0f), new Color(0.66f, 0.62f, 1f), 0.6f,
+                new Color(0.13f, 0.09f, 0.2f), 0.009f, new Color(0.03f, 0.02f, 0.05f),
+                new Color(0.6f, 0.56f, 0.76f), new Color(0.6f, 0.5f, 0.62f), new Color(0.42f, 0.34f, 0.46f), 1.25f);
 
             Configure(Mathf.Clamp(NetworkPlayer.All.Count, 1, 8));
             Sync(ActiveCount);
@@ -317,7 +317,7 @@ namespace CarParty.Modes
                         s < 0f ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f), collider: false,
                         art: (i + (s < 0f ? 0 : 1)) % 2 == 0 ? "DynoUnderWall" : "DynoUnderWallTag");
                 Glowing(ArenaKit.Box(shell, "AisleTube", o + new Vector3(0f, 8.52f, z), new Vector3(0.14f, 0.06f, tile * 0.86f), Color.white, collider: false), i % 2 == 0 ? aisle : aisleB);
-                Lamp(rig, o + new Vector3(0f, 8f, z), new Color(0.56f, 0.6f, 1f), 16f, 1.3f);
+                Lamp(rig, o + new Vector3(0f, 8f, z), new Color(0.72f, 0.74f, 1f), 18f, 3f);
             }
 
             ArenaKit.Box(shell, "EndWall", o + new Vector3(0f, Height * 0.5f, wallZ - 0.11f), new Vector3(HalfWidth * 2f, Height, 0.22f), Concrete, Quaternion.Euler(0f, 180f, 0f), collider: false, art: "DynoUnderEndWall");

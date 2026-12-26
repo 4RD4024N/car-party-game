@@ -593,36 +593,28 @@ def make_cut(out, seed=23):
 
 def make_dirt(out, seed=41):
     rng = rnd(seed)
-    n_l = fbm((S, S), beta=2.6, seed=seed + 1, wl_max=1024, wl_min=140)
+    n_l = fbm((S, S), beta=2.2, seed=seed + 1, wl_max=700, wl_min=60)
+    crumb = fbm((S, S), beta=1.1, seed=seed + 2, wl_max=46, wl_min=5)
     light = C(0.69, 0.57, 0.4)
-    col = DIRT + (light - DIRT) * smooth(0.45, 0.8, n_l)[..., None] * 0.55
-    z = np.zeros((S, S), np.float32)
-
-    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
-    for axis in (0, 1):
-        along, across = (yy, xx) if axis == 0 else (xx, yy)
-        brk = fbm((S, S), beta=2.4, seed=seed + 10 + axis, wl_max=900, wl_min=160, sx=1.0 if axis else 3.0, sy=3.0 if axis else 1.0)
-        for k, off in enumerate((-0.82, 0.82)):
-            ph = rng.uniform(0, 6.28)
-            centre = S * 0.5 + off * PPM + 34.0 * np.sin(2 * math.pi * along / S + ph) + 14.0 * np.sin(4 * math.pi * along / S + ph * 2.1)
-            d = (across - centre) / 44.0
-            m = np.exp(-d * d) * smooth(0.42, 0.66, brk)
-            rim = np.exp(-((np.abs(d) - 1.5) / 0.5) ** 2) * smooth(0.42, 0.66, brk)
-            tread = 0.5 + 0.5 * np.cos((along + np.abs(across - centre) * 0.8) * 2 * math.pi / 26.0)
-            col = col * (1.0 - m * (0.11 + 0.05 * tread))[..., None] * (1.0 + 0.05 * rim)[..., None]
-            z = z - m * (5.0 + 2.0 * tread) + rim * 2.0
+    col = DIRT + (light - DIRT) * smooth(0.3, 0.8, n_l)[..., None] * 0.55
+    # clods: rounded lumps with dark gaps, only where the crust is broken; the shader reads the gaps as depth
+    lumps = fbm((S, S), beta=0.6, seed=seed + 3, wl_max=44, wl_min=9)
+    broken = smooth(0.46, 0.66, fbm((S, S), beta=2.2, seed=seed + 4, wl_max=600, wl_min=90))
+    gap = (1.0 - smooth(0.36, 0.5, lumps)) * broken
+    col = col * (0.9 + 0.2 * crumb)[..., None] * (1.0 - 0.13 * gap)[..., None] * (1.0 + 0.08 * smooth(0.55, 0.75, lumps) * broken)[..., None]
+    z = (lumps * 6.0 * broken + crumb * 2.0).astype(np.float32)
 
     cv = Cv(S, S, wrap=(True, True), alpha=1.0)
     cv.rgb, cv.z = col.astype(np.float32), z.astype(np.float32)
     cv.level = 0.0
     stone_cols = (C(0.62, 0.55, 0.45), C(0.52, 0.45, 0.36), C(0.7, 0.63, 0.52), C(0.45, 0.4, 0.34))
-    for _ in range(160):  # a few loose stones
+    for _ in range(110):  # a few loose stones
         px, py = rng.uniform(0, S), rng.uniform(0, S)
         r = rng.uniform(2.5, 6.5) * (2.2 if rng.random() < 0.06 else 1.0)
         c = stone_cols[int(rng.integers(0, 4))] * rng.uniform(0.85, 1.1)
         cv.blob(px, py, r * rng.uniform(1.0, 1.5), r, rng.uniform(0, 3.14), flat_paint(c, edge=0.45, tex=0.3, hk=r * 1.2), ao=0.3)
         cv.level = 0.0
-    for _ in range(320):  # straw bits
+    for _ in range(420):  # straw bits
         px, py = rng.uniform(0, S), rng.uniform(0, S)
         ang, ln = rng.uniform(0, 6.28), rng.uniform(14, 62)
         mid = (px + math.cos(ang) * ln * 0.5 + rng.uniform(-3, 3), py + math.sin(ang) * ln * 0.5 + rng.uniform(-3, 3))

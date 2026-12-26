@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
@@ -134,7 +135,9 @@ namespace CarParty.Modes
             if (MapShown) HideMap();
             MapShown = true;
             shownKey = MapKey;
+            var before = new HashSet<MeshRenderer>(FindObjectsByType<MeshRenderer>());
             BuildMap();
+            Fx.MapCulling.Add(this, FindObjectsByType<MeshRenderer>().Where(r => !before.Contains(r)));
         }
 
         string shownKey;
@@ -144,6 +147,7 @@ namespace CarParty.Modes
         {
             if (!MapShown) return;
             MapShown = false;
+            Fx.MapCulling.Remove(this);
             ClearMap();
         }
 
@@ -173,6 +177,9 @@ namespace CarParty.Modes
 
         /// <summary>Host: the round is about to start, before anyone is placed (pick this round's arena here).</summary>
         public virtual void PrepareRound() { }
+
+        /// <summary>The cars this mode may put players in when its round begins (car library indices): got ready behind the loading screen.</summary>
+        public virtual IEnumerable<int> RoundCars => System.Array.Empty<int>();
 
         public virtual void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
@@ -487,12 +494,12 @@ namespace CarParty.Modes
         /// <summary>Any machine: the minimap's marks, seen by <paramref name="local"/>'s side; false: this mode has no minimap.</summary>
         public virtual bool FillHudMap(NetworkPlayer local, HudMap into) => false;
 
-        /// <summary>Any machine: an arrest gauge to show <paramref name="local"/> (0..1), its caption and whether it is the player's own; false: none.</summary>
-        public virtual bool HudBust(NetworkPlayer local, out float gauge, out HudText caption, out bool own)
+        /// <summary>Any machine: an arrest or loading gauge to show <paramref name="local"/> (0..1), its caption and whose it is; false: none.</summary>
+        public virtual bool HudBust(NetworkPlayer local, out float gauge, out HudText caption, out HudGaugeLook look)
         {
             gauge = 0f;
             caption = default;
-            own = false;
+            look = HudGaugeLook.Theirs;
             return false;
         }
 
@@ -507,6 +514,11 @@ namespace CarParty.Modes
             fieldOfView = 60f;
             return false;
         }
+
+        /// <summary>Any machine, the camera key while <see cref="CameraPose"/> holds the camera: on to the mode's next view; false: it has one only</summary>
+        public virtual bool NextCameraView() => false;
+        /// <summary>The view's name for the key hints; null: the mode has one only</summary>
+        public virtual string CameraViewName => null;
 
         /// <summary>Any machine: the player may shut the exhaust in this mode (Muffle key: quiet, held to 40 km/h)</summary>
         public virtual bool AllowsMuffle(NetworkPlayer player) => false;

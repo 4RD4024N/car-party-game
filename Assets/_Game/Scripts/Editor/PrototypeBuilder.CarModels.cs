@@ -49,10 +49,13 @@ namespace CarParty.EditorTools
             ("rally-hatch", "Lodos"),
             ("rally-wedge", "Samyeli"),
             ("roadster-90s", "Meltem"),
+            ("patrol-sedan", "Devriye"),
+            ("interceptor", "Atmaca"),
+            ("pony-60s", "Yağız"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
-        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992", "coupe-g22", "muscle-s197" };
+        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992", "coupe-g22", "muscle-s197", "interceptor" };
 
         static List<(string file, string name)> AllCarModels()
         {
@@ -79,10 +82,10 @@ namespace CarParty.EditorTools
             if (CarPartsOutOfDate(library)) return true;
             var names = held.Select(m => m.name).ToHashSet();
             return AllCarModels().Any(m => !names.Contains(m.file)
-                && (AssetImporter.GetAtPath($"{RealCarsPath}/{m.file}/{m.file}.fbx") || AssetImporter.GetAtPath($"{CarKitPath}/Models/{m.file}.fbx")));
+                && AssetImporter.GetAtPath($"{RealCarsPath}/{m.file}/{m.file}.fbx"));
         }
 
-        static readonly HashSet<string> ModeOnlyModels = new() { "creature" };
+        static readonly HashSet<string> ModeOnlyModels = new() { "creature", "patrol-sedan", "interceptor" };
 
         class ForeignCar
         {
@@ -405,6 +408,19 @@ namespace CarParty.EditorTools
                 engineRecording = "sport",
                 wheelspin = 1.9f, turnHelp = 0.95f, turnRate = 1.03f, steerQuickness = 1.08f, throttleSlide = 1.4f, throttleSoftness = 0.15f, rearTyres = 1.07f,
             },
+            "pony-60s" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Altmışların kısa bagajlı, uzun kaputlu V8 kupesi; arkadan itişli. Viraja istekli girer, gaza erken basınca arkası gelir.",
+                launchPull = 0.88f, driveGrip = 1.25f, dragScale = 1.6f,
+                massScale = 1.08f, powerScale = 1.5f, gripScale = 0.91f, steerScale = 0.93f,
+                suspensionScale = 0.92f, centerOfMassOffset = 0.02f, frontDriveShare = 0f, topSpeedScale = 1.07f,
+                boostScale = 0.62f, handbrakeScale = 1.28f, downforceScale = 0.6f, gearCount = 4, shiftTime = 0.38f,
+                antiRollScale = 0.85f, bodyRollPerG = 3.4f, bodyPitchPerG = 1.9f, freeBodyLean = true,
+                engineSound = EngineSound.V8, idlePitch = 0.55f, maxPitch = 1.95f, engineVolume = 1.2f,
+                engineRecording = "dodge-charger-1969",
+                wheelspin = 3.1f, turnHelp = 0.8f, turnRate = 1.02f, steerQuickness = 0.92f, throttleSlide = 2.6f, throttleSoftness = 0.19f, rearTyres = 1.08f,
+            },
             "muscle-s197" => new CarTuning
             {
                 // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
@@ -443,6 +459,32 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Sport, idlePitch = 0.9f, maxPitch = 2.5f, engineVolume = 0.95f,
                 engineRecording = "hatchback-sports",
                 wheelspin = 1.6f, turnHelp = 0.95f, turnRate = 1.07f, steerQuickness = 1.16f, throttleSlide = 1.35f, throttleSoftness = 0.14f, rearTyres = 1.03f,
+            },
+            "patrol-sedan" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Uzun, ağır, V8'li ve arkadan itişli devriye sedanı. Yumuşak yaylanır, düzlükte bırakmaz, itişte kaya gibi durur.",
+                launchPull = 0.74f, driveGrip = 1.21f, dragScale = 1.55f,
+                massScale = 1.24f, powerScale = 1.62f, gripScale = 0.97f, steerScale = 0.94f,
+                suspensionScale = 0.9f, centerOfMassOffset = 0.01f, frontDriveShare = 0f, topSpeedScale = 1.05f,
+                boostScale = 0.76f, handbrakeScale = 1.15f, downforceScale = 0.9f, gearCount = 4, shiftTime = 0.38f,
+                antiRollScale = 0.9f, bodyRollPerG = 3.3f, bodyPitchPerG = 1.7f,
+                engineSound = EngineSound.V8, idlePitch = 0.62f, maxPitch = 1.9f, engineVolume = 1.05f,
+                engineRecording = "dodge-charger-1969",
+                wheelspin = 2.0f, turnHelp = 0.92f, turnRate = 0.96f, steerQuickness = 0.9f, throttleSlide = 1.6f, throttleSoftness = 0.2f, rearTyres = 1.08f,
+            },
+            "interceptor" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Geniş omuzlu, dört çeker takip sedanı. Kalkışta yapışır, yüksek hızda oturur; ağırlığını dar virajda hissettirir.",
+                launchPull = 0.74f, driveGrip = 1.40f, dragScale = 1.50f,
+                massScale = 1.16f, powerScale = 1.52f, gripScale = 1.0f, steerScale = 0.98f,
+                suspensionScale = 1.08f, centerOfMassOffset = -0.01f, frontDriveShare = 0.3f, topSpeedScale = 1.07f,
+                boostScale = 0.76f, handbrakeScale = 1.1f, downforceScale = 1.05f, gearCount = 6, shiftTime = 0.3f,
+                antiRollScale = 1.1f, bodyRollPerG = 2.4f, bodyPitchPerG = 1.3f,
+                engineSound = EngineSound.V8, idlePitch = 0.65f, maxPitch = 2.1f, engineVolume = 1.05f,
+                engineRecording = "dodge-charger-1969",
+                turnHelp = 0.92f, turnRate = 0.99f, steerQuickness = 1f, throttleSlide = 0.9f, throttleSoftness = 0.14f, rearTyres = 1.05f,
             },
             "rally-hatch" => new CarTuning
             {
@@ -511,17 +553,15 @@ namespace CarParty.EditorTools
             var entries = new List<CarModelLibrary.Entry>();
             foreach (var (file, name) in AllCarModels())
             {
-                string realPath = $"{RealCarsPath}/{file}/{file}.fbx";
-                bool real = AssetImporter.GetAtPath(realPath);
-                string path = real ? realPath : $"{CarKitPath}/Models/{file}.fbx";
-                ConfigureModelImporter(path, real);
+                string path = $"{RealCarsPath}/{file}/{file}.fbx";
+                ConfigureModelImporter(path, true);
                 var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (!asset)
                 {
                     Debug.LogError($"[CarParty] Missing car model {path}");
                     continue;
                 }
-                entries.Add(FitModel(asset, name, colormap, real, file));
+                entries.Add(FitModel(asset, name, colormap, true, file));
             }
 
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -583,7 +623,7 @@ namespace CarParty.EditorTools
         {
             foreach (var (file, _) in CarModels)
             {
-                var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Models/{file}.fbx");
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{RealCarsPath}/{file}/{file}.fbx");
                 if (!asset) continue;
                 var temp = (GameObject)Object.Instantiate(asset);
                 try
@@ -632,11 +672,10 @@ namespace CarParty.EditorTools
             {
                 foreach (var (file, _) in CarModels)
                 {
-                    var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Models/{file}.fbx");
+                    var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{RealCarsPath}/{file}/{file}.fbx");
                     if (!asset) continue;
                     var temp = (GameObject)Object.Instantiate(asset);
                     temp.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                    if (library) foreach (var r in temp.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
                     foreach (var (name, direction) in views)
                     {
                         Vector3 center = new(0f, 0.7f, 0f);
@@ -868,11 +907,10 @@ namespace CarParty.EditorTools
 
                 // own-material models carry Body/LampRig (CarLights looks for it); others get one built from lenses
                 var lampRig = ownMaterials
-                    ? foreign != null ? BuildLampRig(asset, file, foreign) : null
-                    : AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Lamps/{asset.name}-lamps.fbx");
+                    && foreign != null ? BuildLampRig(asset, file, foreign) : null;
                 Vector3 hoodCamera = FindHoodCamera(temp, position, rotation, scale);
 
-                return new CarModelLibrary.Entry
+                var entry = new CarModelLibrary.Entry
                 {
                     displayName = displayName,
                     model = asset,
@@ -895,6 +933,10 @@ namespace CarParty.EditorTools
                     wheelRadius = ownMaterials ? wheelRadius : 0f,
                     hoodCamera = hoodCamera,
                 };
+                // read every vertex and triangle of the car: worked out here, not when a player picks it
+                entry.hullOutline = CarVisuals.StockOutline(entry);
+                entry.plateSpots = CarPlate.SpotsOf(entry);
+                return entry;
             }
             finally
             {
@@ -989,31 +1031,6 @@ namespace CarParty.EditorTools
                 Object.DestroyImmediate(model);
                 Object.DestroyImmediate(rig);
             }
-        }
-
-        public static void ApplyCarLampRigs()
-        {
-            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
-            if (!library) { Debug.LogError("[CarParty] Car model library missing"); return; }
-            for (int i = 0; i < library.Count; i++)
-            {
-                var entry = library[i];
-                if (entry.ownMaterials) continue;
-                string path = $"{CarKitPath}/Lamps/{entry.model.name}-lamps.fbx";
-                var importer = AssetImporter.GetAtPath(path) as ModelImporter;
-                if (importer && (!Mathf.Approximately(importer.globalScale, 100f) || !importer.isReadable))
-                {
-                    // Blender FBX export is in centimetres
-                    importer.globalScale = 100f;
-                    importer.isReadable = true; // dented with the body (CarDamage)
-                    importer.SaveAndReimport();
-                }
-                entry.lampRig = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (!entry.lampRig) Debug.LogError($"[CarParty] Lamp rig missing: {path}");
-            }
-            EditorUtility.SetDirty(library);
-            AssetDatabase.SaveAssets();
-            Debug.Log("[CarParty] Assigned model-specific lamp rigs");
         }
 
         public static void ValidateCarLampRigs()

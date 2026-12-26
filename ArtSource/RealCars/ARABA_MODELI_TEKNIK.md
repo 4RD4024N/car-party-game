@@ -155,6 +155,8 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
   kir onu örter. Ayrı malzemeli arabada malzemenin adı söyler: `Chrome` 1, `ChromeDark` 0,6, `Exhaust` 0,4 (`CarVisuals.SetSurface`). Tek dokulu
   arabada (`Trim_Atlas`) dokunun alfası söyler (1 - krom): `caratlas.py` içindeki `CHROME` tablosundaki renk adlarını kullan (`Chrome`, `Bright`,
   `Silver`...). Yeni bir parlak metal adı gerekiyorsa o tabloya ekle.
+- **Ayrı malzemeli eski arabalar** Unity'ye alınırken tek malzemede birleşir (`CarTrimPalette`, oyunda `Trim_Palette`): düz renkli parçalar bir
+  çizimde gider, krom ve plastik ayrımı korunur. FBX'te teğet (tangent) tutulmaz, araba gölgelendiricisi normal haritası okumaz.
 - **Plastik ve lastik:** aynı gölgelendirici üç yüzey daha tanır. Pütürlü plastik (`Trim`, `TrimGrey`, `Cladding`, `Bumper`, `Dash`): mat, yakında
   pütürlü, uzakta düz. Parlak siyah (`Gloss`, `Blade`): bakış yatıkken çevreyi yansıtır. Lastik (`Rubber`, `Hose`, `BedMat`): parlamaz. Tek dokulu
   arabada `caratlas.py` içindeki `KIND` tablosu, ayrı malzemelide `SetSurface` söyler; iki liste aynı kalmalı. Pütür kodla çizilir, dokuya pütür boyama.

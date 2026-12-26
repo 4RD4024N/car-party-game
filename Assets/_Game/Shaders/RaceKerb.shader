@@ -81,8 +81,10 @@ Shader "CarParty/Race Kerb"
                 paint *= (0.92 + 0.16 * mottle) * (0.94 + 0.12 * grain);
 
                 // chips where wheels hit: mostly the road half
-                float flake = MapNoise(w * 6.0 + 2.0) * 0.6 + MapNoise(w * 19.0 + 9.0) * 0.4;
-                float worn = _Wear * (1.2 - 0.8 * t) * (0.6 + 0.8 * MapFbm(w * 0.2));
+                // rubbed along the kerb in fine flakes, most where the wheels climb on and at the blocks' ends
+                float flake = MapNoise(float2(t * 13.0, along * 3.1) + 2.0) * 0.45 + MapNoise(w * 31.0 + 9.0) * 0.55;
+                float ends = 1.0 - smoothstep(0.0, 0.12, abs(frac(along / period * 2.0 + 0.5) - 0.5) );
+                float worn = _Wear * (1.05 - 0.85 * t) * (0.55 + 0.7 * MapFbm(w * 0.2)) + 0.12 * _Wear * ends;
                 float chip = 1.0 - smoothstep(worn - 0.04, worn + 0.04, 1.0 - flake);
                 chip = lerp(saturate(worn * 0.4), chip, small);
                 float3 albedo = lerp(paint, _Concrete.rgb * (0.85 + 0.3 * grain), chip);

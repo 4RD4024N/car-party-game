@@ -1,5 +1,8 @@
 namespace CarParty.Modes.Hud
 {
+    /// <summary>What the gauge over the bottom middle tells: somebody else's arrest, the player's own, or work of its own (a bag being loaded)</summary>
+    public enum HudGaugeLook { Theirs, Danger, Work }
+
     /// <summary>Which HUD layout a mode is drawn with; Legacy: the mode still hands the HUD text</summary>
     public enum HudArchetype
     {

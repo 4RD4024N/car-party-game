@@ -5,6 +5,8 @@ using CarParty.Cars;
 using CarParty.Impact;
 using CarParty.Modes;
 using CarParty.Surfaces;
+using CarParty.TrackGen;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace CarParty.Cities.Game
@@ -30,6 +32,17 @@ namespace CarParty.Cities.Game
 
         public CityPlan Plan { get; private set; }
 
+        /// <summary>Hırsız Polis' places, when they were worked out along with the city; else null.</summary>
+        public CityCopsPlan Cops { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void OfferToWorkAhead() => Core.MapPrep.Add(d =>
+        {
+            if (d is not CityDefinition city || !city.skeleton || !city.kit) return null;
+            var clump = CityWork.Clump.Of(city.kit);
+            return MapAhead.Start(city, () => CityWork.Make(city, clump, false, true));
+        });
+
         void Awake()
         {
             if (Application.isPlaying) Build();
@@ -51,6 +64,7 @@ namespace CarParty.Cities.Game
         public void Clear()
         {
             var old = transform.Find(RootName);
+            if (old) Fx.MapCulling.Remove(old.gameObject);
             if (old) Remove(old.gameObject);
             foreach (var mesh in owned)
                 if (mesh) Remove(mesh);
@@ -62,17 +76,22 @@ namespace CarParty.Cities.Game
             Clear();
             if (!definition || !definition.skeleton || !definition.kit) return null;
             // the long check is for the editor: a seed in the game has been through it
-            Plan = CityPlanner.Plan(definition, !Application.isPlaying);
+            CityWork work;
+            using (BuildClock.Step("City plan"))
+                work = MapAhead.Take<CityWork>(definition) ?? CityWork.Make(definition, CityWork.Clump.Of(definition.kit), !Application.isPlaying, false);
+            Plan = work.plan;
+            Cops = work.cops;
             foreach (var problem in Plan.problems) Debug.LogWarning($"[City] {definition.displayName}: {problem}", this);
 
             var root = Child(transform, RootName);
-            Ground(Child(root, "Ground"));
-            Buildings(Child(root, "Buildings"));
-            Edges(Child(root, "Edges"));
-            Props(Child(root, "Props"));
-            Parked(Child(root, "ParkedCars"));
+            using (BuildClock.Step("City ground")) Ground(Child(root, "Ground"), work);
+            using (BuildClock.Step("City buildings")) Buildings(Child(root, "Buildings"));
+            using (BuildClock.Step("City edges")) Edges(Child(root, "Edges"));
+            using (BuildClock.Step("City props")) Props(Child(root, "Props"));
+            using (BuildClock.Step("City parkedcars")) Parked(Child(root, "ParkedCars"));
             // what cars knock loose or shove, on every machine alike; put back at each round's countdown
             root.gameObject.AddComponent<CitySweep>();
+            Fx.MapCulling.Add(root.gameObject, root.GetComponentsInChildren<MeshRenderer>());
             if (Application.isPlaying)
             {
                 // houses and garden edges never move: drawn in a few batches by material (palette, windows)
@@ -88,6 +107,12 @@ namespace CarParty.Cities.Game
             return Plan;
         }
 
+        struct Cook : IJobParallelFor
+        {
+            [Unity.Collections.ReadOnly] public Unity.Collections.NativeArray<EntityId> meshes;
+            public void Execute(int i) => Physics.BakeMesh(meshes[i], false);
+        }
+
         static Vector3 V3(Vector2 p, float y = 0f) => new(p.x, y, p.y);
 
         Vector3 On(Vector2 p, float lift = 0f) => new(p.x, Plan.Height(p) + lift, p.y);
@@ -99,20 +124,29 @@ namespace CarParty.Cities.Game
             return t;
         }
 
-        void Ground(Transform parent)
+        void Ground(Transform parent, CityWork work)
         {
-            foreach (var piece in CityMeshBuilder.Build(Plan))
+            var meshes = work.pieces.ConvertAll(p => p.Make());
+            owned.AddRange(meshes);
+            // what cars drive on, cooked side by side; given to its collider below it is only picked up
+            var solid = new List<int>();
+            for (int i = 0; i < meshes.Count; i++)
+                if (work.pieces[i].collider) solid.Add(i);
+            using (var baked = new Unity.Collections.NativeArray<EntityId>(solid.ConvertAll(i => meshes[i].GetEntityId()).ToArray(), Unity.Collections.Allocator.TempJob))
+                new Cook { meshes = baked }.Schedule(baked.Length, 1).Complete();
+
+            for (int i = 0; i < meshes.Count; i++)
             {
-                owned.Add(piece.mesh);
+                var (piece, mesh) = (work.pieces[i], meshes[i]);
                 var go = Child(parent, piece.name).gameObject;
-                go.AddComponent<MeshFilter>().sharedMesh = piece.mesh;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = definition.kit.palette;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 if (!piece.collider) continue;
-                go.AddComponent<MeshCollider>().sharedMesh = piece.mesh;
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 Tag(go, piece.ground);
-                if (piece.ground == CityGround.Grass) GrassOn(go.transform, piece.mesh);
+                if (work.grass[i] != null) GrassOn(go.transform, work.grass[i]);
             }
             if (!definition.kit.water) return;
             var water = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -126,72 +160,22 @@ namespace CarParty.Cities.Game
             sea.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        const int MostClumps = 1400;
-
-        /// <summary>Grass clumps dotted over a piece of grass, in one mesh; none drawn beyond about 45 m. Only for the eye:
-        /// no box, and the same on every machine anyway (seeded by the piece).</summary>
-        void GrassOn(Transform ground, Mesh mesh)
+        /// <summary>A piece's grass; none drawn beyond about 45 m. Only for the eye: no box.</summary>
+        void GrassOn(Transform ground, CityWork.Grass grass)
         {
-            var kit = definition.kit;
-            if (!kit.grassClump || kit.grassMaterials.Length < 1 || kit.grassDensity <= 0f) return;
-            var v = mesh.vertices;
-            var t = mesh.triangles;
-            var area = new float[t.Length / 3];
-            float total = 0f;
-            for (int i = 0; i < area.Length; i++)
-            {
-                Vector3 a = v[t[i * 3]], b = v[t[i * 3 + 1]], c = v[t[i * 3 + 2]];
-                // only what faces up: the kerb's sides and the slope's steps take none
-                var n = Vector3.Cross(b - a, c - a);
-                area[i] = n.y > 0f && n.normalized.y > 0.85f ? n.magnitude * 0.5f : 0f;
-                total += area[i];
-            }
-            int count = Mathf.Min(MostClumps, Mathf.RoundToInt(total * kit.grassDensity));
-            if (count == 0) return;
-            var cv = kit.grassClump.vertices;
-            var part = kit.grassClump.GetTriangles(0);
-            Vector3[] cn = kit.grassClump.normals;
-            var cuv = kit.grassClump.uv;
-            var cc = kit.grassClump.colors32;
-            var normals = new List<Vector3>(count * cv.Length);
-            var uvs = new List<Vector2>(count * cv.Length);
-            var colours = new List<Color32>(count * cv.Length);
-            var vertices = new List<Vector3>(count * cv.Length);
-            var tris = new List<int>(count * part.Length);
-            var random = new System.Random(ground.name.GetHashCode() ^ definition.seed);
-            float pick = 0f;
-            int tri = 0;
-            float step = total / count;
-            float next = step * (float)random.NextDouble();
-            for (int k = 0; k < count; k++, next += step)
-            {
-                // spread by area along the triangles, then at random inside the one reached
-                while (tri < area.Length - 1 && pick + area[tri] < next) pick += area[tri++];
-                float r1 = (float)random.NextDouble(), r2 = (float)random.NextDouble();
-                if (r1 + r2 > 1f) { r1 = 1f - r1; r2 = 1f - r2; }
-                Vector3 a = v[t[tri * 3]], b = v[t[tri * 3 + 1]], c = v[t[tri * 3 + 2]];
-                Vector3 at = a + (b - a) * r1 + (c - a) * r2;
-                var turn = Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f);
-                float size = 0.75f + 0.6f * (float)random.NextDouble();
-                int first = vertices.Count;
-                foreach (var p in cv) vertices.Add(at + turn * (p * size));
-                foreach (var n in cn) normals.Add(turn * n);
-                uvs.AddRange(cuv);
-                colours.AddRange(cc);
-                foreach (int i in part) tris.Add(first + i);
-            }
+            var vertices = grass.vertices;
             var clumps = new Mesh { name = "CityGrass", indexFormat = vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             clumps.SetVertices(vertices);
-            if (normals.Count == vertices.Count) clumps.SetNormals(normals);
-            if (uvs.Count == vertices.Count) clumps.SetUVs(0, uvs);
-            if (colours.Count == vertices.Count) clumps.SetColors(colours);
-            clumps.SetTriangles(tris, 0);
+            clumps.SetNormals(grass.normals);
+            if (grass.uvs.Count == vertices.Count) clumps.SetUVs(0, grass.uvs);
+            if (grass.colours.Count == vertices.Count) clumps.SetColors(grass.colours);
+            clumps.SetTriangles(grass.triangles, 0);
             clumps.RecalculateBounds();
             owned.Add(clumps);
             var go = Child(ground, "Grass").gameObject;
             go.AddComponent<MeshFilter>().sharedMesh = clumps;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = kit.grassMaterials[0];
+            r.sharedMaterial = definition.kit.grassMaterials[0];
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             // measured to the patch's middle: about 45 m past its edge
             float across = Mathf.Max(clumps.bounds.size.x, clumps.bounds.size.z);
@@ -558,8 +542,8 @@ namespace CarParty.Cities.Game
         }
 
         /// <summary>The game's own car models at the kerbs, dressed exactly as Park It dresses its parked cars (TrafficCar.Dress in a street paint,
-        /// then the Mesh LOD copies); solid, and a hit rocks one on its springs and shoves it along (<see cref="CityParkedCar"/>).
-        /// Not drawn beyond about 70 m; only its body casts a shadow.</summary>
+        /// a street car of CarLodTable); solid, and a hit rocks one on its springs and shoves it along (<see cref="CityParkedCar"/>).
+        /// Not drawn beyond about 110 m.</summary>
         void Parked(Transform parent)
         {
             var library = definition.kit.carLibrary as CarModelLibrary;
@@ -577,11 +561,11 @@ namespace CarParty.Cities.Game
                 // the seed's choice, so every machine parks the same car in the same paint
                 var random = new System.Random(car.look);
                 int model = library.Selectable(random.Next(library.Count));
-                var bounds = TrafficCar.Dress(root, library, model, TrafficSim.Palette[random.Next(TrafficSim.Palette.Length)], out _, out var material);
+                var bounds = TrafficCar.Dress(root, library, model, TrafficSim.Palette[random.Next(TrafficSim.Palette.Length)], out _, out var material,
+                    drawnTo: 110f);
                 if (material) owned.Add(material);
-                CarLodTable.Apply(root);
                 foreach (var r in root.GetComponentsInChildren<Renderer>())
-                    if (r.bounds.size.magnitude < 2.5f) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    if (r.bounds.size.magnitude < 2.5f && r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var box = root.gameObject.AddComponent<BoxCollider>();
                 box.center = bounds.center;
                 box.size = bounds.size;
@@ -590,7 +574,8 @@ namespace CarParty.Cities.Game
                 rb.isKinematic = true;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
                 root.gameObject.AddComponent<CityParkedCar>().Setup(root.Find("Chassis"));
-                Until(root.gameObject, 70f, bounds.size.z);
+                // a model with no street car of its own
+                if (!root.GetComponentInChildren<LODGroup>()) Until(root.gameObject, 70f, bounds.size.z);
             }
         }
 

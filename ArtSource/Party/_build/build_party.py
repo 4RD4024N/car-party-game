@@ -824,74 +824,6 @@ def b_DynoServiceBay():
     return mb
 
 
-def b_StuntFinishPost():
-    mb = MB()
-    zb = [-2.72 + 0.5 * i for i in range(11)]
-    rings = [ring4(0.40, -3.0), ring4(0.40, -2.8), ring4(0.33, zb[0])]
-    seg = [C.DGRAY, C.DGRAY]
-    for b in range(10):
-        rings.append(ring4(0.33, zb[b + 1]))
-        seg.append((lambda bb: (lambda i: C.BLK if (bb + i) % 2 else C.WHITE))(b))
-    for h, z, c in [(0.38, 2.34, C.DGRAY), (0.38, 2.94, C.LIGHT), (0.30, 3.0, C.DGRAY)]:
-        rings.append(ring4(h, z))
-        seg.append(c)
-    loft(mb, rings, seg, C.DGRAY, C.LIGHT)
-    return mb
-
-
-def b_StuntFinishBanner():
-    mb = MB()
-    xs = [-7.6 + 0.6 * i for i in range(8)] + [3.4 + 0.6 * i for i in range(8)]
-    zs = [-0.6, 0.0, 0.6]
-
-    def f(i, j, x, y):
-        if abs(x) < 3.4:
-            return (C.BLK, "l")
-        return (C.BLK if (i + j) % 2 else C.WHITE, "c")
-    slab(mb, grid(xs, zs, f), [-0.15, 0.15], FRONT(0.0), lambda t, k: C.BLK)
-    blank5, blank3 = "00000", "000"
-    glyph = lambda key, top=None, bottom=None: (
-        [top or (blank3 if key == "I" else blank5), blank3 if key == "I" else blank5] + FONT[key] + [bottom or (blank3 if key == "I" else blank5)])
-    word = [glyph("F"), glyph("I", top="010"), glyph("N"), glyph("I", top="010"), glyph("S", bottom="00100")]
-    cells = text_cells(word, 0.16, 0.10, 0.5)
-    for mp in (FRONT(-0.13), BACK(0.13)):
-        slab(mb, [(c, C.WHITE, "t") for c in cells], [0.0, 0.07], mp, lambda t, k: C.OFFWHITE, bot=C.OFFWHITE)
-    return mb
-
-
-def b_StuntSweeper():
-    mb = MB()
-    B = [-4.85, -3.48, -2.12, -0.75]
-    pads = [C.RED, C.WHITE, C.RED]
-    Ls = [(-5.10, 0.60, pads[0]), (-5.02, 0.88, pads[0]), (-4.90, 1.0, pads[0])]
-    for p in range(3):
-        x1 = B[p + 1]
-        Ls.append((x1 - 0.10, 1.0, pads[p]))
-        if p < 2:
-            Ls.append((x1, 0.90, pads[p + 1]))
-            Ls.append((x1 + 0.10, 1.0, pads[p + 1]))
-    Ls[-1] = (Ls[-1][0], 1.0, C.HUB)
-    Ls += [(-0.75, 0.88, C.HUB), (-0.68, 0.94, C.HUB)]
-    R = []
-    for m in range(len(Ls) - 1, -1, -1):
-        x, s, _ = Ls[m]
-        R.append((-x, s, Ls[m - 1][2] if m > 0 else None))
-    sec = Ls + R
-    hy, hz, ch = 0.45, 0.60, 0.15
-    rings = [[(x, a * 1.0, b) for a, b, _ in ring8(hy * s, hz * s, ch * s, 0)] for x, s, _ in sec]
-    loft(mb, rings, [c for _, _, c in sec[:-1]], C.RED, C.RED)
-    return mb
-
-
-def b_StuntHub():
-    mb = MB()
-    prof = [(0.60, -1.0, C.DGRAY), (0.60, -0.86, C.DGRAY), (0.52, -0.80, C.DGRAY), (0.52, 0.50, C.YEL),
-            (0.56, 0.56, C.YEL), (0.56, 0.80, C.YEL), (0.52, 0.86, C.DGRAY), (0.52, 0.94, C.DGRAY),
-            (0.46, 1.0, C.YEL), (0.30, 1.0, None)]
-    lathe(mb, prof, 16, C.DGRAY, C.HUB)
-    return mb
-
-
 PARTS = [
     ("SpleefCell", b_SpleefCell, (7.92, 7.92, 1.0)),
     ("NumberCell", b_NumberCell, (4.92, 4.92, 1.0)),
@@ -917,10 +849,6 @@ PARTS = [
     ("DynoSideWall", b_DynoSideWall, (1.2, 32.0, 14.0)),
     ("DynoRoof", b_DynoRoof, (44.0, 32.0, 1.2)),
     ("DynoServiceBay", b_DynoServiceBay, (2.2, 5.6, 3.8)),
-    ("StuntFinishPost", b_StuntFinishPost, (0.8, 0.8, 6.0)),
-    ("StuntFinishBanner", b_StuntFinishBanner, (15.2, 0.4, 1.2)),
-    ("StuntSweeper", b_StuntSweeper, (10.2, 0.9, 1.2)),
-    ("StuntHub", b_StuntHub, (1.2, 1.2, 2.0)),
 ]
 
 

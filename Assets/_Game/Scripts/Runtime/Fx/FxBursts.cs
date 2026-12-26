@@ -6,7 +6,7 @@ namespace CarParty.Fx
     public static class FxBursts
     {
         static ParticleSystem flash, fireball, fire, smoke, sparks, tintSparks, embers, ring, debris, blobs, tracers, fireworks, confetti, scorch,
-            motes, pluses, heatRing, heatHaze, lavaBlobs;
+            motes, pluses, heatRing, heatHaze, lavaBlobs, strandSpray;
         /// <summary>Bits of ground a tyre flings up, one system per shape (Surfaces.DebrisShape); null without the atlas.</summary>
         static ParticleSystem[] groundBits;
         static FxFlashLights lights;
@@ -41,6 +41,7 @@ namespace CarParty.Fx
             heatRing = HeatRing();
             heatHaze = HeatHaze();
             lavaBlobs = LavaBlobs();
+            strandSpray = StrandSpray();
             groundBits = GroundBits(root.transform, Resources.Load<Material>(GroundBitsMaterial));
             clock = root.AddComponent<FxClock>();
             lights = root.AddComponent<FxFlashLights>();
@@ -611,33 +612,27 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>Something hitting water at point (size metres): crown of drops, hanging white spray, spreading foam ring. No flash.</summary>
-        public static bool Water(Vector3 point, float size)
+        /// <summary>Something hitting water at point (size metres), going this way: a crown of water that tears open, strands and drops flung out of it, a little mist, rings running out. No flash.</summary>
+        public static bool Water(Vector3 point, float size, Vector3 velocity = default)
         {
             if (!Ready()) return false;
-            float s = Mathf.Clamp(size, 0.5f, 10f);
-            var drop = new Color(0.78f, 0.88f, 0.95f, 1f);
-            int drops = Mathf.Clamp(Mathf.RoundToInt(18f * s), 20, 120);
-            for (int i = 0; i < drops; i++)
+            float s = Mathf.Clamp(size, 0.5f, 10f), root_ = Mathf.Sqrt(s);
+            WaterCrown.Throw(point, s * 0.42f, 0.55f + s * 0.42f, velocity);
+            var along = new Vector3(velocity.x, 0f, velocity.z) * 0.2f;
+            int strands = Mathf.Clamp(Mathf.RoundToInt(9f * s), 10, 46);
+            for (int i = 0; i < strands; i++)
             {
                 float a = Random.value * Mathf.PI * 2f;
-                bool centre = Random.value < 0.2f;
-                var dir = centre ? new Vector3(Random.Range(-0.15f, 0.15f), 1f, Random.Range(-0.15f, 0.15f))
-                    : new Vector3(Mathf.Cos(a) * Random.Range(0.35f, 0.7f), 1f, Mathf.Sin(a) * Random.Range(0.35f, 0.7f));
-                float speed = Random.Range(3.5f, 7.5f) * Mathf.Sqrt(s) * (centre ? 1.3f : 1f);
-                Emit(blobs, point + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(0.1f, 0.4f) * s,
-                    dir.normalized * speed, Random.Range(0.05f, 0.13f) * Mathf.Sqrt(s), Random.Range(0.8f, 1.4f),
-                    Color.Lerp(drop, Color.white, Random.Range(0f, 0.35f)), true);
+                var way = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                float steep = Random.Range(0.9f, 2.6f);
+                Emit(strandSpray, point + way * Random.Range(0.15f, 0.42f) * s, (way + Vector3.up * steep).normalized * (Random.Range(3f, 6.2f) * root_) + along,
+                    Random.Range(0.16f, 0.4f) * root_, Random.Range(0.55f, 1.05f), new Color(1f, 1f, 1f, Random.Range(0.7f, 0.95f)));
             }
-            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(5f * s), 4, 14); i++)
-            {
-                var dir = Random.insideUnitSphere;
-                dir.y = Mathf.Abs(dir.y) * 0.6f + 0.6f;
-                Emit(smoke, point + Random.insideUnitSphere * 0.3f * s, dir * Random.Range(1.5f, 3.5f) * Mathf.Sqrt(s),
-                    s * Random.Range(0.35f, 0.6f), Random.Range(0.6f, 1.1f), new Color(0.95f, 0.98f, 1f, 0.55f));
-            }
-            Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 2.4f, 0.9f, new Color(0.55f, 0.62f, 0.66f, 0.6f));
-            Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 1.4f, 0.6f, new Color(0.45f, 0.5f, 0.55f, 0.5f));
+            int puffs = Mathf.Clamp(Mathf.RoundToInt(1.6f * s), 2, 7);
+            for (int i = 0; i < puffs; i++)
+                Emit(smoke, point + Random.insideUnitSphere * 0.3f * s + Vector3.up * 0.2f * s, Random.insideUnitSphere + Vector3.up * Random.Range(0.8f, 1.8f) + along,
+                    s * Random.Range(0.35f, 0.6f), Random.Range(0.7f, 1.2f), new Color(0.93f, 0.97f, 1f, 0.2f));
+            Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 2.4f, 0.9f, new Color(0.55f, 0.62f, 0.66f, 0.45f));
             Vector3 surface = point + Vector3.up * 0.08f;
             Emit(heatRing, surface, Vector3.zero, s * 2.6f, 0.8f, Color.white);
             clock.After(0.22f, () => Emit(heatRing, surface, Vector3.zero, s * 2f, 0.7f, Color.white));
@@ -1234,6 +1229,16 @@ namespace CarParty.Fx
             SizeCurve(system, new Keyframe(0f, 0.6f), new Keyframe(0.1f, 1f), new Keyframe(0.75f, 0.9f), new Keyframe(1f, 0f));
             var renderer = system.GetComponent<ParticleSystemRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return system;
+        }
+
+        // water in the air: the same strands the wheels throw
+        static ParticleSystem StrandSpray()
+        {
+            var system = Create("WaterStrands", FxKind.Smoke, 320);
+            var main = system.main;
+            main.gravityModifier = 1.25f;
+            CarFx.WearWater(system);
             return system;
         }
 

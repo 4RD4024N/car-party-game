@@ -24,13 +24,11 @@ namespace CarParty.Modes
         [SerializeField] float wallThickness = 1f;
 
         [Header("View")]
-        [SerializeField] float cameraHeight = 10f;
-        [SerializeField] float cameraFieldOfView = 72f;
+        [SerializeField] float cameraHeight = 13f;
+        [SerializeField] float cameraFieldOfView = 80f;
         [Tooltip("Degrees below the horizon the camera looks (90: straight down).")]
-        [SerializeField] float cameraPitch = 78f;
-        [SerializeField] Color fogColor = new(0.52f, 0.55f, 0.6f);
-        [SerializeField] float fogStart = 6f;
-        [SerializeField] float fogEnd = 24f;
+        [SerializeField] float cameraPitch = 87f;
+        [SerializeField] Color fogColor = new(0.68f, 0.74f, 0.74f);
 
         [Header("Hints")]
         [Tooltip("Share of the round's time after which the HUD shows which way your exit lies.")]
@@ -147,6 +145,8 @@ namespace CarParty.Modes
         void BuildFloor()
         {
             floorRoot = ArenaKit.Root("LabyrinthArena");
+            // the kits' shader (Maze Kit): heights up a wall count from here
+            Shader.SetGlobalFloat("_MazeFloor", center.y);
             float span = HalfSpan * 2f + cellSize * 8f;
             KitFloor(span);
             // 5 m rim far outside: out of the maze is out of the round, but nobody drops off the world
@@ -622,6 +622,8 @@ namespace CarParty.Modes
             bool active = gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing
                           && NetworkPlayer.Local && (InMazeArea(NetworkPlayer.Local.transform.position) || !NetworkPlayer.Local.IsInWorld);
             SetFog(active);
+            // CameraPose moves it on to the followed car; this is for a camera that is not the mode's (a staged shot)
+            if (active && NetworkPlayer.Local.IsInWorld) ShowSight(NetworkPlayer.Local.transform.position);
             SyncBrokenWalls();
         }
 
@@ -639,12 +641,14 @@ namespace CarParty.Modes
                 savedFogDensity = RenderSettings.fogDensity;
                 RenderSettings.fog = true;
                 RenderSettings.fogMode = FogMode.Linear;
-                RenderSettings.fogColor = ThemeFog.colour;
-                RenderSettings.fogStartDistance = ThemeFog.start;
-                RenderSettings.fogEndDistance = ThemeFog.end;
+                RenderSettings.fogColor = ThemeFog;
+                // MazeSight is what hides the maze: the engine's fog goes by the camera's distance, another in every view
+                RenderSettings.fogStartDistance = 60f;
+                RenderSettings.fogEndDistance = 120f;
             }
             else
             {
+                Fx.MazeSight.Hide();
                 RenderSettings.fog = savedFog;
                 RenderSettings.fogMode = savedFogMode;
                 RenderSettings.fogColor = savedFogColor;
@@ -653,16 +657,6 @@ namespace CarParty.Modes
                 RenderSettings.fogDensity = savedFogDensity;
                 Fx.PartyAtmosphere.Relight();
             }
-        }
-
-        // one camera only: fixed height right over the car (moved back it would end up inside a wall), tipped a little off straight down, north up
-        public override bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
-        {
-            if (!target || !InMazeArea(target.position)) return base.CameraPose(target, out position, out rotation, out fieldOfView);
-            position = new Vector3(target.position.x, center.y + cameraHeight, target.position.z);
-            rotation = Quaternion.Euler(cameraPitch, 0f, 0f);
-            fieldOfView = cameraFieldOfView;
-            return true;
         }
 
         public override void PrepareRound()
@@ -1026,6 +1020,7 @@ namespace CarParty.Modes
             slot.Count = used ? 0 : 1;
             slot.Lit = !used && WallAhead(local, out _, out _, out _);
             into.Add(slot);
+            into.Add(HudSlot.Make(HudIcon.Eye, "Camera", ViewNameKey));
         }
 
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)

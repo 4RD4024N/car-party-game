@@ -218,7 +218,10 @@ Shader "CarParty/Race Asphalt"
                 [branch] if (_Cracks > 0.0)
                 {
                     float crackZone = smoothstep(0.5, 0.7, MapFbm(w * 0.03 + 17.0)) * _Cracks * (1.0 - inner);
-                    crack = (1.0 - smoothstep(0.0, 0.035, MapCrack(w * 0.4 + 5.0))) * crackZone * small;
+                    // cell walls whole would read as a honeycomb: they wander, and only broken runs of them were ever sealed
+                    float2 cw = w * 0.4 + 5.0 + (float2(MapNoise(w * 0.7 + 1.3), MapNoise(w * 0.7 + 8.9)) - 0.5) * 0.9;
+                    float crackRuns = smoothstep(0.55, 0.68, MapNoise(w * 0.35 + 23.0));
+                    crack = (1.0 - smoothstep(0.0, 0.025, MapCrack(cw))) * crackZone * crackRuns * small;
                 }
 
                 // the racing line wanders across the road; two darker wheel tracks
@@ -292,7 +295,8 @@ Shader "CarParty/Race Asphalt"
 
                 if (_Paint > 0.5)
                 {
-                    float flake = MapNoise(w * 5.0 + 11.0) * 0.6 + MapNoise(w * 17.0) * 0.4;
+                    // rubbed off along the way the cars go, in fine flakes: big blots read as camouflage
+                    float flake = MapNoise(float2(across * 11.0, along * 2.2) + 11.0) * 0.45 + MapNoise(w * 27.0) * 0.55;
                     float worn = _Chips * (0.6 + 0.8 * MapFbm(w * 0.12 + 2.0));
                     float chip = smoothstep(worn - 0.04, worn + 0.04, 1.0 - flake);
                     chip = lerp(1.0 - saturate(worn * 0.45), chip, small);

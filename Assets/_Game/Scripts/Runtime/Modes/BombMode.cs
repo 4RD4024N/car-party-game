@@ -275,7 +275,7 @@ namespace CarParty.Modes
             foreach (var offset in new[] { Vector3.zero, right * 4f, -right * 4f, -forward * 5f, forward * 5f })
             {
                 Vector3 spot = here + offset;
-                if (MapShown && (Mathf.Abs(spot.x - center.x) > Half - 2f || Mathf.Abs(spot.z - center.z) > Half - 2f)) continue;
+                if (MapShown && !InYard(spot)) continue;
                 int count = Physics.OverlapBoxNonAlloc(spot + lift, extents, ResetHits, facing, ~0, QueryTriggerInteraction.Ignore);
                 bool blocked = false;
                 for (int i = 0; i < count && !blocked; i++) blocked = !ResetHits[i].attachedRigidbody;

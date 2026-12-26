@@ -77,6 +77,9 @@ namespace CarParty.Cars
             public float midX, halfWidth, front, back, top, bottom;
             // wheel centres (car space) and tyre radius
             public float frontAxle, rearAxle, tyre;
+            // where the aerial stands, and where the doors end below (MeasureKit)
+            public Vector3 aerial;
+            public float sill;
         }
 
         static readonly Dictionary<Object, BodyShape> Shapes = new();
@@ -86,18 +89,33 @@ namespace CarParty.Cars
         {
             Shapes.Clear();
             WheelMeshes.Clear();
+            Warming.Clear();
+            Asked.Clear();
         }
 
-        BodyShape ShapeOf(CarModelLibrary.Entry entry)
+        // read off the body once per model; a car dressed again only looks it up
+        BodyShape MeasureKit(CarModelLibrary.Entry entry)
         {
             if (!entry.model || !body) return null;
             var otherBody = OtherBody(entry);
             var key = otherBody ? otherBody : entry.model;
             if (Shapes.TryGetValue(key, out var cached)) return cached;
+            var shape = ShapeOf(entry, otherBody);
+            if (shape != null)
+            {
+                System.Threading.Tasks.Parallel.Invoke(() => shape.aerial = AerialPlace(shape), () => shape.sill = SillHeight(shape));
+                // only the places are needed from here on
+                shape.points = null;
+            }
+            return Shapes[key] = shape;
+        }
+
+        static BodyShape ShapeOf(CarModelLibrary.Entry entry, GameObject otherBody)
+        {
             using var _ = ShapeMarker.Auto();
             var wheelRoots = StockWheels(entry);
             var points = StockPoints(entry, wheelRoots, otherBody);
-            if (points.Count < 32) return Shapes[key] = null;
+            if (points.Count < 32) return null;
 
             var shape = new BodyShape { points = points.ToArray() };
             float Pct(System.Func<Vector3, float> f, float share)
@@ -106,13 +124,13 @@ namespace CarParty.Cars
                 for (int i = 0; i < values.Length; i++) values[i] = f(points[i]);
                 return OrderStat.At(values, Mathf.Clamp(Mathf.RoundToInt(share * (values.Length - 1)), 0, values.Length - 1));
             }
-            float minX = Pct(p => p.x, 0.01f), maxX = Pct(p => p.x, 0.99f);
+            float minX = 0f, maxX = 0f;
+            System.Threading.Tasks.Parallel.Invoke(
+                () => minX = Pct(p => p.x, 0.01f), () => maxX = Pct(p => p.x, 0.99f),
+                () => shape.front = Pct(p => p.z, 0.998f), () => shape.back = Pct(p => p.z, 0.002f),
+                () => shape.top = Pct(p => p.y, 0.997f), () => shape.bottom = Pct(p => p.y, 0.003f));
             shape.midX = (minX + maxX) * 0.5f;
             shape.halfWidth = (maxX - minX) * 0.5f;
-            shape.front = Pct(p => p.z, 0.998f);
-            shape.back = Pct(p => p.z, 0.002f);
-            shape.top = Pct(p => p.y, 0.997f);
-            shape.bottom = Pct(p => p.y, 0.003f);
 
             float fz = float.MinValue, rz = float.MaxValue, tyre = 0f;
             var toCar = StockToCar(entry);
@@ -136,7 +154,6 @@ namespace CarParty.Cars
             shape.frontAxle = fz;
             shape.rearAxle = rz;
             shape.tyre = tyre > 0.05f ? tyre : 0.33f;
-            Shapes[key] = shape;
             return shape;
         }
 
@@ -174,8 +191,7 @@ namespace CarParty.Cars
             foreach (var p in s.points)
                 if (inside(p)) values.Add(along(p));
             if (values.Count < 4) return fallback;
-            values.Sort();
-            return values[Mathf.Clamp(Mathf.RoundToInt(share * (values.Count - 1)), 0, values.Count - 1)];
+            return OrderStat.At(values.ToArray(), Mathf.Clamp(Mathf.RoundToInt(share * (values.Count - 1)), 0, values.Count - 1));
         }
 
         // body part slots
@@ -199,8 +215,14 @@ namespace CarParty.Cars
                 if (neon) neon.Set(-1, null, default);
                 return;
             }
+            if (choice.Topper < 0 && choice.Neon < 0)
+            {
+                // nothing to place: the body need not be measured
+                if (neon) neon.Set(-1, null, default);
+                return;
+            }
             var entry = library[model];
-            var shape = ShapeOf(entry);
+            var shape = MeasureKit(entry);
             if (shape == null)
             {
                 if (neon) neon.Set(-1, null, default);
@@ -214,7 +236,7 @@ namespace CarParty.Cars
                 if (!neon) neon = gameObject.AddComponent<NeonUnderglow>();
                 neon.Set(choice.Neon, body, new NeonUnderglow.Layout
                 {
-                    midX = shape.midX, halfWidth = shape.halfWidth, back = shape.back, front = shape.front, sill = SillHeight(shape),
+                    midX = shape.midX, halfWidth = shape.halfWidth, back = shape.back, front = shape.front, sill = shape.sill,
                     rearAxle = shape.rearAxle, frontAxle = shape.frontAxle, tyre = shape.tyre,
                 });
             }
@@ -280,18 +302,21 @@ namespace CarParty.Cars
         const float AerialLength = 0.62f;
         const int FlagTopper = 4;
 
-        void Aerial(BodyShape s, CarModelLibrary.Entry entry, CarKit choice, Material[] materials)
+        // rear left, on the deck (or the roof's back on a hatch)
+        static Vector3 AerialPlace(BodyShape s)
         {
             Deck(s, out float edge, out float deckY);
             float half = DeckHalfWidth(s, edge, deckY);
-            // rear left, on the deck (or the roof's back on a hatch)
             float x = s.midX - half * 0.62f, z = edge + 0.24f;
             float y = TopAt(s, x, z, 0.06f);
-            if (float.IsNaN(y)) y = deckY;
+            return new Vector3(x, (float.IsNaN(y) ? deckY : y) - 0.005f, z);
+        }
 
+        void Aerial(BodyShape s, CarModelLibrary.Entry entry, CarKit choice, Material[] materials)
+        {
             var root = new GameObject(AerialName).transform;
             root.SetParent(body, false);
-            root.localPosition = body.InverseTransformPoint(transform.TransformPoint(new Vector3(x, y - 0.005f, z)));
+            root.localPosition = body.InverseTransformPoint(transform.TransformPoint(s.aerial));
             root.localRotation = Quaternion.Inverse(body.localRotation);
             float bodyScale = Mathf.Max(1e-4f, entry.scale);
             root.localScale = Vector3.one / bodyScale;
@@ -417,44 +442,106 @@ namespace CarParty.Cars
             public float pivotU, scale = 1f, shift;
         }
 
+        static readonly int BumpMapId = Shader.PropertyToID("_BumpMap");
         static readonly Dictionary<WheelKey, WheelPlan> WheelMeshes = new();
+        // tried on in the garage and taken off again: this many more made wheels, and the ones nobody wears go
+        const int LooseWheels = 48;
+        static int wheelsMade;
+
+        /// <summary>Destroys the made wheels no car wears any more: over half a megabyte each, and the garage makes four for every rim
+        /// looked at. With the old map, and in between once many have gathered.</summary>
+        public static void ForgetWheels() => ForgetWheels(null);
+
+        static void ForgetWheels(List<WheelJob> wanted)
+        {
+            wheelsMade = 0;
+            var worn = new HashSet<Mesh>();
+            foreach (var filter in FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (filter.sharedMesh) worn.Add(filter.sharedMesh);
+            var loose = new HashSet<Mesh>();
+            var keys = new List<WheelKey>();
+            foreach (var pair in WheelMeshes)
+            {
+                if (wanted != null && wanted.Exists(j => j.key.Equals(pair.Key))) continue;
+                var mesh = pair.Value?.mesh;
+                if (!mesh || mesh == pair.Key.mesh || worn.Contains(mesh)) continue;
+                loose.Add(mesh);
+                keys.Add(pair.Key);
+            }
+            if (loose.Count == 0) return;
+            foreach (var key in keys) WheelMeshes.Remove(key);
+            // asked again, they are made again
+            Asked.Clear();
+            BrakeGlow.Forget(loose);
+            var shapes = new List<(Mesh, int, TyreKind, bool)>();
+            foreach (var key in TyreShapes.Keys) if (loose.Contains(key.mesh)) shapes.Add(key);
+            foreach (var key in shapes) TyreShapes.Remove(key);
+            foreach (var mesh in loose) Destroy(mesh);
+        }
 
         void DressWheels(CarModelLibrary.Entry entry)
         {
-            if (!Application.isPlaying || !body) return;
-            var choice = Kit;
-            int rimStyle = choice.RimStyle, tyre = choice.Tyre;
+            if (Application.isPlaying && body) FitWheels(entry, Kit.RimStyle, Kit.Tyre);
+        }
+
+        struct WheelJob
+        {
+            public WheelKey key;
+            public MeshFilter main;
+            public MeshRenderer renderer;
+            public List<MeshFilter> calipers;
+            public Transform wheel;
+            public Vector3 centre;
+            public float side;
+        }
+
+        // the wheels under root, a car's body or the stock model; toCar takes root's world to car space
+        static List<WheelJob> FindWheels(CarModelLibrary.Entry entry, Transform root, Matrix4x4 toCar, int rimStyle, int tyre)
+        {
+            var jobs = new List<WheelJob>();
+            Vector3 right = toCar.inverse.MultiplyVector(Vector3.right).normalized;
             foreach (string node in entry.wheelNodes)
             {
-                var wheel = FindDeep(body, node);
+                var wheel = FindDeep(root, node);
                 if (!wheel) continue;
                 MeshFilter main = null;
-                foreach (var f in wheel.GetComponentsInChildren<MeshFilter>(true))
+                var filters = wheel.GetComponentsInChildren<MeshFilter>(true);
+                foreach (var f in filters)
                     if (!f.name.StartsWith("caliper") && f.sharedMesh && f.sharedMesh.isReadable) { main = f; break; }
                 if (!main) continue;
                 var renderer = main.GetComponent<MeshRenderer>();
                 if (!renderer) continue;
                 var mesh = main.sharedMesh;
                 Vector3 centre = mesh.bounds.center;
-                float side = Mathf.Sign(main.transform.InverseTransformDirection(transform.right).x
-                                        * transform.InverseTransformPoint(main.transform.TransformPoint(centre)).x);
+                float side = Mathf.Sign(main.transform.InverseTransformDirection(right).x
+                                        * toCar.MultiplyPoint3x4(main.transform.TransformPoint(centre)).x);
                 if (side == 0f) side = 1f;
 
                 var calipers = new List<MeshFilter>();
-                foreach (var f in wheel.GetComponentsInChildren<MeshFilter>(true))
+                foreach (var f in filters)
                     if (f.name.StartsWith("caliper") && f.sharedMesh && f.sharedMesh.isReadable) calipers.Add(f);
-                var cal = MeasureCaliper(main, calipers, centre, side);
+                jobs.Add(new WheelJob
+                {
+                    key = new WheelKey { mesh = mesh, rim = rimStyle, tyre = tyre, side = (int)side },
+                    main = main, renderer = renderer, calipers = calipers, wheel = wheel, centre = centre, side = side,
+                });
+            }
+            return jobs;
+        }
 
-                var key = new WheelKey { mesh = mesh, rim = rimStyle, tyre = tyre, side = (int)side };
-                if (!WheelMeshes.TryGetValue(key, out var plan))
-                {
-                    plan = PlanWheel(mesh, renderer.sharedMaterials, centre, side, rimStyle, tyre, cal);
-                    WheelMeshes[key] = plan;
-                }
+        void FitWheels(CarModelLibrary.Entry entry, int rimStyle, int tyre)
+        {
+            var jobs = FindWheels(entry, body, transform.worldToLocalMatrix, rimStyle, tyre);
+            if (wheelsMade > LooseWheels) ForgetWheels(jobs);
+            PlanWheels(jobs);
+            foreach (var job in jobs)
+            {
+                var plan = WheelMeshes[job.key];
                 if (plan == null) continue;
-                if (plan.mesh && plan.mesh != mesh)
+                var main = job.main;
+                if (plan.mesh && plan.mesh != job.key.mesh)
                 {
-                    var stock = renderer.sharedMaterials;
+                    var stock = job.renderer.sharedMaterials;
                     var materials = new Material[plan.sources.Length];
                     for (int i = 0; i < materials.Length; i++)
                     {
@@ -462,15 +549,79 @@ namespace CarParty.Cars
                         materials[i] = src >= 0 ? (src < stock.Length ? stock[src] : stock[stock.Length - 1]) : WheelMaterial(-1 - src, tyre, i, plan.mesh, main.transform);
                     }
                     main.sharedMesh = plan.mesh;
-                    renderer.sharedMaterials = materials;
+                    job.renderer.sharedMaterials = materials;
                     // the wheel's other meshes (a split tyre on some models) go when both halves are ours
                     if (rimStyle >= 0 && tyre >= 0)
-                        foreach (var f in wheel.GetComponentsInChildren<MeshFilter>(true))
+                        foreach (var f in job.wheel.GetComponentsInChildren<MeshFilter>(true))
                             if (f != main && !f.name.StartsWith("caliper") && f.TryGetComponent(out MeshRenderer other)) other.enabled = false;
                 }
                 if (!Mathf.Approximately(plan.scale, 1f) || Mathf.Abs(plan.shift) > 1e-5f)
-                    foreach (var c in calipers) FitCaliper(c, main, centre, side, plan);
+                    foreach (var c in job.calipers) FitCaliper(c, main, job.centre, job.side, plan);
             }
+        }
+
+        // the wheels not met yet: read and made into meshes here, worked out side by side on the other cores
+        static void PlanWheels(List<WheelJob> jobs)
+        {
+            List<WheelWork> fresh = null;
+            foreach (var job in jobs)
+            {
+                if (WheelMeshes.ContainsKey(job.key)) continue;
+                if (Warming.TryGetValue(job.key, out var begun))
+                {
+                    FinishWheel(begun.work, begun.task);
+                    continue;
+                }
+                WheelMeshes[job.key] = null;
+                fresh ??= new List<WheelWork>();
+                fresh.Add(new WheelWork(job.key, job.renderer.sharedMaterials, job.centre, job.side, MeasureCaliper(job.main, job.calipers, job.centre, job.side)));
+            }
+            if (fresh == null) return;
+            using var _ = WheelPlanMarker.Auto();
+            System.Threading.Tasks.Parallel.ForEach(fresh, work => work.Run());
+            foreach (var work in fresh) WheelMeshes[work.key] = work.Make();
+        }
+
+        // wheels asked for ahead of the car that wears them (WheelsReady), by wheel and by car
+        static readonly Dictionary<WheelKey, (WheelWork work, System.Threading.Tasks.Task task)> Warming = new();
+        static readonly Dictionary<(Object model, int rim, int tyre), List<WheelKey>> Asked = new();
+
+        static void FinishWheel(WheelWork work, System.Threading.Tasks.Task task)
+        {
+            Warming.Remove(work.key);
+            WheelMeshes[work.key] = null;
+            using var _ = WheelPlanMarker.Auto();
+            task.Wait();
+            WheelMeshes[work.key] = work.Make();
+        }
+
+        /// <summary>True once the wheels this model wears with this kit are made. The first asking starts them on another core, the
+        /// later ones make one mesh each: a car whose look changes waits for it a few frames as it was, instead of holding up the game.</summary>
+        public bool WheelsReady(int wantedModel, CarKit wantedKit)
+        {
+            if (!library || library.Count == 0) return true;
+            var entry = library[Mathf.Clamp(wantedModel, 0, library.Count - 1)];
+            if (!entry.model) return true;
+            var ask = ((Object)entry.model, wantedKit.RimStyle, wantedKit.Tyre);
+            if (!Asked.TryGetValue(ask, out var keys))
+            {
+                Asked[ask] = keys = new List<WheelKey>();
+                foreach (var job in FindWheels(entry, entry.model.transform, StockToCar(entry), ask.Item2, ask.Item3))
+                {
+                    if (keys.Contains(job.key)) continue;
+                    keys.Add(job.key);
+                    if (WheelMeshes.ContainsKey(job.key) || Warming.ContainsKey(job.key)) continue;
+                    var work = new WheelWork(job.key, job.renderer.sharedMaterials, job.centre, job.side, MeasureCaliper(job.main, job.calipers, job.centre, job.side));
+                    Warming[job.key] = (work, System.Threading.Tasks.Task.Run(work.Run));
+                }
+            }
+            foreach (var key in keys)
+            {
+                if (!Warming.TryGetValue(key, out var begun)) continue;
+                if (begun.task.IsCompleted) FinishWheel(begun.work, begun.task);
+                return false;
+            }
+            return true;
         }
 
         static KitWheels.Caliper MeasureCaliper(MeshFilter main, List<MeshFilter> calipers, Vector3 centre, float side)
@@ -495,171 +646,212 @@ namespace CarParty.Cars
 
         static bool IsDiscName(string n) => n.Contains("brakedisc") || n.Contains("brake_disc") || n.Contains("rotor");
 
-        static WheelPlan PlanWheel(Mesh mesh, Material[] materials, Vector3 centre, float side, int rimStyle, int tyre, KitWheels.Caliper cal)
+        class WheelWork
         {
-            using var _ = WheelPlanMarker.Auto();
-            var vertices = new List<Vector3>();
-            mesh.GetVertices(vertices);
-            if (vertices.Count < 8) return null;
-            int subs = mesh.subMeshCount;
-            float Radial(Vector3 v) => Mathf.Sqrt((v.y - centre.y) * (v.y - centre.y) + (v.z - centre.z) * (v.z - centre.z));
-            float U(Vector3 v) => (v.x - centre.x) * side;
+            public readonly WheelKey key;
+            readonly Vector3 centre;
+            readonly float side, stockWidth;
+            readonly KitWheels.Caliper cal;
+            readonly string name;
+            readonly int subs;
+            // what each submesh is: 0 tyre, 1 rim, 2 brake disc; -1 by radius on one-material wheels
+            readonly int[] kinds;
+            readonly bool byMaterial, bumped;
+            readonly List<Vector3> vertices = new(), normals = new();
+            readonly List<Vector2> uvs = new();
+            readonly List<int>[] tris;
 
-            float R = 0f;
-            foreach (var v in vertices) R = Mathf.Max(R, Radial(v));
-            if (R <= 0f) return null;
+            WheelPlan plan;
+            List<Vector3> outVerts;
+            List<List<int>> subsOut;
 
-            // what each triangle is: 0 tyre, 1 rim, 2 brake disc; by material, or by radius on one-material wheels
-            bool byMaterial = materials != null && materials.Length >= subs && subs > 1;
-            var kinds = new int[subs];
-            var tris = new List<int>[subs];
-            for (int s = 0; s < subs; s++)
+            /// <summary>Reads the mesh and the materials (main thread).</summary>
+            public WheelWork(WheelKey key, Material[] materials, Vector3 centre, float side, KitWheels.Caliper cal)
             {
-                tris[s] = new List<int>();
-                mesh.GetTriangles(tris[s], s);
-                string n = byMaterial && materials[s] ? NameOf(materials[s]).ToLowerInvariant() : "";
-                kinds[s] = byMaterial ? (IsTyre(n) ? 0 : IsDiscName(n) ? 2 : 1) : -1;
-            }
-            const float SplitShare = 0.72f;
-            int Kind(int s, int t)
-            {
-                if (kinds[s] >= 0) return kinds[s];
-                var c = (vertices[tris[s][t]] + vertices[tris[s][t + 1]] + vertices[tris[s][t + 2]]) / 3f;
-                return Radial(c) > R * SplitShare ? 0 : 1;
-            }
-
-            // sizes: width and the bead (tyre's inner edge) from the tyre's own vertices
-            float tyreInner = float.MaxValue, width = 0f;
-            for (int s = 0; s < subs; s++)
-                for (int t = 0; t < tris[s].Count; t += 3)
-                {
-                    if (Kind(s, t) != 0) continue;
-                    for (int k = 0; k < 3; k++)
-                    {
-                        var v = vertices[tris[s][t + k]];
-                        tyreInner = Mathf.Min(tyreInner, Radial(v));
-                        width = Mathf.Max(width, Mathf.Abs(U(v)) * 2f);
-                    }
-                }
-            if (tyreInner == float.MaxValue || !byMaterial) tyreInner = R * 0.70f;
-            if (width <= 0f) width = mesh.bounds.size.x * 0.95f;
-
-            bool keepTyre = tyre < 0, keepRim = rimStyle < 0;
-            var plan = new WheelPlan();
-
-            // the caliper between the stock face and the wall behind it; the disc moves along to stay in its jaws
-            float discShift = 0f;
-            if (keepRim && cal.has)
-            {
-                float mid = (cal.uMin + cal.uMax) * 0.5f, band0 = cal.rMin + R * 0.03f, band1 = cal.rMax + R * 0.01f;
-                var ahead = new List<float>();
-                var behind = new List<float>();
-                // every rim triangle reaching into the caliper's band: spokes in front of it, the back wall behind
+                this.key = key;
+                this.centre = centre;
+                this.side = side;
+                this.cal = cal;
+                KitRims.Prepare(key.rim);
+                var mesh = key.mesh;
+                name = mesh.name;
+                stockWidth = mesh.bounds.size.x;
+                subs = mesh.subMeshCount;
+                mesh.GetVertices(vertices);
+                mesh.GetNormals(normals);
+                mesh.GetUVs(0, uvs);
+                byMaterial = materials != null && materials.Length >= subs && subs > 1;
+                kinds = new int[subs];
+                tris = new List<int>[subs];
                 for (int s = 0; s < subs; s++)
-                    for (int t = 0; t < tris[s].Count; t += 3)
-                    {
-                        if (Kind(s, t) != 1) continue;
-                        float r0 = float.MaxValue, r1 = 0f;
-                        for (int k = 0; k < 3; k++)
-                        {
-                            float r = Radial(vertices[tris[s][t + k]]);
-                            r0 = Mathf.Min(r0, r);
-                            r1 = Mathf.Max(r1, r);
-                        }
-                        if (r1 < band0 || r0 > band1) continue;
-                        for (int k = 0; k < 3; k++)
-                        {
-                            float u = U(vertices[tris[s][t + k]]);
-                            (u > mid ? ahead : behind).Add(u);
-                        }
-                    }
-                float margin = R * 0.012f;
-                float upper = ahead.Count > 0 ? Percentile(ahead, 0.01f) - margin : float.MaxValue;
-                float lower = behind.Count > 0 ? Percentile(behind, 0.99f) + margin : float.MinValue;
-                float w = cal.uMax - cal.uMin;
-                if (cal.uMax > upper || cal.uMin < lower)
                 {
-                    float room = upper - lower;
-                    float scale = room < w && room > w * 0.35f ? room / w : 1f;
-                    float lo = cal.uMin, hi = cal.uMin + w * scale;
-                    float target = hi > upper ? upper - w * scale : lo < lower ? lower : lo;
-                    plan.pivotU = cal.uMin;
-                    plan.scale = scale;
-                    plan.shift = target - cal.uMin;
-                    // the disc keeps its place in the jaws
-                    float disc = DiscMiddle(vertices, tris, kinds, side, centre, (cal.uMin + cal.uMax) * 0.5f);
-                    discShift = target + (disc - cal.uMin) * scale - disc;
-                    Debug.Log($"[CarParty] {mesh.name}: caliper fitted inside the rim (moved {plan.shift * 100f:0.0} cm, width x{scale:0.00})");
+                    tris[s] = new List<int>();
+                    mesh.GetTriangles(tris[s], s);
+                    string n = byMaterial && materials[s] ? NameOf(materials[s]).ToLowerInvariant() : "";
+                    kinds[s] = byMaterial ? (IsTyre(n) ? 0 : IsDiscName(n) ? 2 : 1) : -1;
                 }
+                foreach (var m in materials)
+                    bumped |= m && m.HasProperty(BumpMapId) && m.GetTexture(BumpMapId);
             }
 
-            if (keepTyre && keepRim && Mathf.Abs(discShift) < 1e-6f)
+            /// <summary>The new mesh from the worked out points (main thread).</summary>
+            public WheelPlan Make()
             {
-                plan.mesh = mesh;
+                if (plan == null || plan.mesh || subsOut == null) return plan;
+                var result = new Mesh { name = name + " (kit)" };
+                if (outVerts.Count > 65000) result.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                result.SetVertices(outVerts);
+                result.SetNormals(normals);
+                result.SetUVs(0, uvs);
+                result.subMeshCount = subsOut.Count;
+                for (int s = 0; s < subsOut.Count; s++) result.SetTriangles(subsOut[s], s, false);
+                result.RecalculateBounds();
+                // only a normal map asks for them
+                if (bumped) result.RecalculateTangents();
+                plan.mesh = result;
+                wheelsMade++;
                 return plan;
             }
 
-            float rimR = keepTyre ? tyreInner : keepRim ? Mathf.Min(tyreInner, R * 0.9f) : KitWheels.RimRadiusFor(tyre, R);
-            var made = KitWheels.Build(rimStyle, tyre, R, width, rimR, cal);
-            var moved = new KitMesh(KitWheels.SlotCount);
-            moved.Stamp(made, Matrix4x4.TRS(centre, Quaternion.identity, new Vector3(side, 1f, 1f)));
-
-            // the new mesh: the stock vertices (the kept triangles use them), then ours
-            var outVerts = new List<Vector3>(vertices);
-            if (Mathf.Abs(discShift) > 1e-6f)
+            /// <summary>The sums: any thread, no Unity objects.</summary>
+            public void Run()
             {
-                var moveIt = new HashSet<int>();
-                for (int s = 0; s < subs; s++)
-                    if (kinds[s] == 2) moveIt.UnionWith(tris[s]);
-                foreach (int i in moveIt) outVerts[i] += new Vector3(discShift * side, 0f, 0f);
-            }
-            int baseIndex = outVerts.Count;
-            outVerts.AddRange(moved.Vertices);
-            var normals = new List<Vector3>();
-            mesh.GetNormals(normals);
-            if (normals.Count != vertices.Count) { normals.Clear(); for (int i = 0; i < vertices.Count; i++) normals.Add(Vector3.up); }
-            normals.AddRange(moved.Normals);
-            var uvs = new List<Vector2>();
-            mesh.GetUVs(0, uvs);
-            if (uvs.Count != vertices.Count) { uvs.Clear(); for (int i = 0; i < vertices.Count; i++) uvs.Add(Vector2.zero); }
-            uvs.AddRange(moved.Uvs);
+                int rimStyle = key.rim, tyre = key.tyre;
+                if (vertices.Count < 8) return;
+                float Radial(Vector3 v) => Mathf.Sqrt((v.y - centre.y) * (v.y - centre.y) + (v.z - centre.z) * (v.z - centre.z));
+                float U(Vector3 v) => (v.x - centre.x) * side;
 
-            var subsOut = new List<List<int>>();
-            var sources = new List<int>();
-            for (int s = 0; s < subs; s++)
-            {
-                var keep = new List<int>();
-                for (int t = 0; t < tris[s].Count; t += 3)
+                float R = 0f;
+                foreach (var v in vertices) R = Mathf.Max(R, Radial(v));
+                if (R <= 0f) return;
+
+                // each triangle by its submesh's material, or by radius on one-material wheels
+                const float SplitShare = 0.72f;
+                int Kind(int s, int t)
                 {
-                    int kind = Kind(s, t);
-                    if (kind == 0 ? !keepTyre : !keepRim) continue;
-                    keep.Add(tris[s][t]); keep.Add(tris[s][t + 1]); keep.Add(tris[s][t + 2]);
+                    if (kinds[s] >= 0) return kinds[s];
+                    var c = (vertices[tris[s][t]] + vertices[tris[s][t + 1]] + vertices[tris[s][t + 2]]) / 3f;
+                    return Radial(c) > R * SplitShare ? 0 : 1;
                 }
-                if (keep.Count == 0) continue;
-                subsOut.Add(keep);
-                sources.Add(s);
-            }
-            for (int slot = 0; slot < KitWheels.SlotCount; slot++)
-            {
-                if (!moved.Has(slot)) continue;
-                var list = new List<int>();
-                foreach (int i in moved.Triangles(slot)) list.Add(i + baseIndex);
-                subsOut.Add(list);
-                sources.Add(-1 - slot);
-            }
 
-            var result = new Mesh { name = mesh.name + " (kit)" };
-            if (outVerts.Count > 65000) result.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            result.SetVertices(outVerts);
-            result.SetNormals(normals);
-            result.SetUVs(0, uvs);
-            result.subMeshCount = subsOut.Count;
-            for (int s = 0; s < subsOut.Count; s++) result.SetTriangles(subsOut[s], s, false);
-            result.RecalculateBounds();
-            result.RecalculateTangents();
-            plan.mesh = result;
-            plan.sources = sources.ToArray();
-            return plan;
+                // sizes: width and the bead (tyre's inner edge) from the tyre's own vertices
+                float tyreInner = float.MaxValue, width = 0f;
+                for (int s = 0; s < subs; s++)
+                    for (int t = 0; t < tris[s].Count; t += 3)
+                    {
+                        if (Kind(s, t) != 0) continue;
+                        for (int k = 0; k < 3; k++)
+                        {
+                            var v = vertices[tris[s][t + k]];
+                            tyreInner = Mathf.Min(tyreInner, Radial(v));
+                            width = Mathf.Max(width, Mathf.Abs(U(v)) * 2f);
+                        }
+                    }
+                if (tyreInner == float.MaxValue || !byMaterial) tyreInner = R * 0.70f;
+                if (width <= 0f) width = stockWidth * 0.95f;
+
+                bool keepTyre = tyre < 0, keepRim = rimStyle < 0;
+                plan = new WheelPlan();
+
+                // the caliper between the stock face and the wall behind it; the disc moves along to stay in its jaws
+                float discShift = 0f;
+                if (keepRim && cal.has)
+                {
+                    float mid = (cal.uMin + cal.uMax) * 0.5f, band0 = cal.rMin + R * 0.03f, band1 = cal.rMax + R * 0.01f;
+                    var ahead = new List<float>();
+                    var behind = new List<float>();
+                    // every rim triangle reaching into the caliper's band: spokes in front of it, the back wall behind
+                    for (int s = 0; s < subs; s++)
+                        for (int t = 0; t < tris[s].Count; t += 3)
+                        {
+                            if (Kind(s, t) != 1) continue;
+                            float r0 = float.MaxValue, r1 = 0f;
+                            for (int k = 0; k < 3; k++)
+                            {
+                                float r = Radial(vertices[tris[s][t + k]]);
+                                r0 = Mathf.Min(r0, r);
+                                r1 = Mathf.Max(r1, r);
+                            }
+                            if (r1 < band0 || r0 > band1) continue;
+                            for (int k = 0; k < 3; k++)
+                            {
+                                float u = U(vertices[tris[s][t + k]]);
+                                (u > mid ? ahead : behind).Add(u);
+                            }
+                        }
+                    float margin = R * 0.012f;
+                    float upper = ahead.Count > 0 ? Percentile(ahead, 0.01f) - margin : float.MaxValue;
+                    float lower = behind.Count > 0 ? Percentile(behind, 0.99f) + margin : float.MinValue;
+                    float w = cal.uMax - cal.uMin;
+                    if (cal.uMax > upper || cal.uMin < lower)
+                    {
+                        float room = upper - lower;
+                        float scale = room < w && room > w * 0.35f ? room / w : 1f;
+                        float lo = cal.uMin, hi = cal.uMin + w * scale;
+                        float target = hi > upper ? upper - w * scale : lo < lower ? lower : lo;
+                        plan.pivotU = cal.uMin;
+                        plan.scale = scale;
+                        plan.shift = target - cal.uMin;
+                        // the disc keeps its place in the jaws
+                        float disc = DiscMiddle(vertices, tris, kinds, side, centre, (cal.uMin + cal.uMax) * 0.5f);
+                        discShift = target + (disc - cal.uMin) * scale - disc;
+                        Debug.Log($"[CarParty] {name}: caliper fitted inside the rim (moved {plan.shift * 100f:0.0} cm, width x{scale:0.00})");
+                    }
+                }
+
+                if (keepTyre && keepRim && Mathf.Abs(discShift) < 1e-6f)
+                {
+                    plan.mesh = key.mesh;
+                    return;
+                }
+
+                float rimR = keepTyre ? tyreInner : keepRim ? Mathf.Min(tyreInner, R * 0.9f) : KitWheels.RimRadiusFor(tyre, R);
+                var made = KitWheels.Build(rimStyle, tyre, R, width, rimR, cal);
+                var moved = new KitMesh(KitWheels.SlotCount);
+                moved.Stamp(made, Matrix4x4.TRS(centre, Quaternion.identity, new Vector3(side, 1f, 1f)));
+
+                // the new mesh: the stock vertices (the kept triangles use them), then ours
+                outVerts = new List<Vector3>(vertices);
+                if (Mathf.Abs(discShift) > 1e-6f)
+                {
+                    var moveIt = new HashSet<int>();
+                    for (int s = 0; s < subs; s++)
+                        if (kinds[s] == 2) moveIt.UnionWith(tris[s]);
+                    foreach (int i in moveIt) outVerts[i] += new Vector3(discShift * side, 0f, 0f);
+                }
+                int baseIndex = outVerts.Count;
+                outVerts.AddRange(moved.Vertices);
+                if (normals.Count != vertices.Count) { normals.Clear(); for (int i = 0; i < vertices.Count; i++) normals.Add(Vector3.up); }
+                normals.AddRange(moved.Normals);
+                if (uvs.Count != vertices.Count) { uvs.Clear(); for (int i = 0; i < vertices.Count; i++) uvs.Add(Vector2.zero); }
+                uvs.AddRange(moved.Uvs);
+
+                subsOut = new List<List<int>>();
+                var sources = new List<int>();
+                for (int s = 0; s < subs; s++)
+                {
+                    var keep = new List<int>();
+                    for (int t = 0; t < tris[s].Count; t += 3)
+                    {
+                        int kind = Kind(s, t);
+                        if (kind == 0 ? !keepTyre : !keepRim) continue;
+                        keep.Add(tris[s][t]); keep.Add(tris[s][t + 1]); keep.Add(tris[s][t + 2]);
+                    }
+                    if (keep.Count == 0) continue;
+                    subsOut.Add(keep);
+                    sources.Add(s);
+                }
+                for (int slot = 0; slot < KitWheels.SlotCount; slot++)
+                {
+                    if (!moved.Has(slot)) continue;
+                    var list = new List<int>();
+                    foreach (int i in moved.Triangles(slot)) list.Add(i + baseIndex);
+                    subsOut.Add(list);
+                    sources.Add(-1 - slot);
+                }
+
+                plan.sources = sources.ToArray();
+            }
         }
 
         static float DiscMiddle(List<Vector3> vertices, List<int>[] tris, int[] kinds, float side, Vector3 centre, float fallback)

@@ -243,7 +243,7 @@ namespace CarParty.Modes
             Air(sunAngles, new Color(1f, 0.72f, 0.48f), 1.45f, new Color(0.47f, 0.4f, 0.33f), 0.0085f,
                 new Color(0.5f, 0.38f, 0.33f), new Color(0.52f, 0.52f, 0.6f), new Color(0.7f, 0.6f, 0.46f), new Color(0.23f, 0.29f, 0.2f), 1f);
             // the same wood on the trees, the shack and the poles
-            var paletteLook = PartyArt.Instance ? PartyArt.Instance.Palette : null;
+            var paletteLook = ArenaKit.Palette;
             if (bayouWood && paletteLook)
                 foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                     if (r.sharedMaterial == paletteLook) r.sharedMaterial = bayouWood;
@@ -269,7 +269,7 @@ namespace CarParty.Modes
         void BayouRafts(NumberBayouRig rig)
         {
             Material planks = null;
-            if (PartyArt.Instance && PartyArt.Instance.Palette is { } palette && palette.HasProperty("_BaseColor"))
+            if (ArenaKit.Palette is { } palette && palette.HasProperty("_BaseColor"))
             {
                 // silvered cypress: the palette's red-brown wood stood out of the swamp like new brick
                 planks = new Material(palette) { name = "BayouPlanks" };

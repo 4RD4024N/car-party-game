@@ -113,6 +113,7 @@ namespace CarParty.Modes
             if (Arena == TempleArena)
                 foreach (var gate in mazeTempleGates)
                 {
+                    if (!gate.door) continue;
                     Vector2 middle = MazeTempleEdgeMiddle(gate.a, gate.b);
                     Vector2 toPocket = (MazeTempleEdgeMiddle(gate.pocketA, gate.pocketB) - middle).normalized;
                     for (int end = -1; end <= 1; end += 2)

@@ -3,7 +3,7 @@
 # run: blender -b --factory-startup --python ArtSource/Maps/_build/SpleefPirateShip.py
 # out: Assets/_Game/Art/Resources/Party/SpleefShip<Part>.fbx, ArtSource/Maps/SpleefPirateShip.blend, SpleefPirateShip_report.json
 # Blender (x, y, z) is Unity (x, z, height) once ArenaKit has turned the model. Parts keep their own origin (ArenaKit.Place
-# puts it where the code says): the deck's top is z = 0, the water z = -46, a castle's bulkhead stands on y = 0 and its body runs to +y
+# puts it where the code says): the deck's top is z = 0, the water z = -30; the ship's plan (beam_at) is the same as Beam in the C#
 import bpy, math, os, sys, json, random
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -69,15 +69,11 @@ SEA_L = "#5F8FAE"
 FOAM = "#F2F2ED"
 PENNANT = ["#A82A22", "#EBDDBE", "#D9A441", "#24608F"]
 
-WATER = -46.0
-KEEL = -50.0
 # how far the hull stands out from the deck's edge at a height, and its strakes from the rail down
-HULL_OFF = [(0.0, 2.2), (-9.0, 2.9), (-11.5, 3.2), (-24.0, 4.9), (-26.5, 5.2), (-38.0, 5.4), (WATER, 4.6), (KEEL, 3.4)]
-HULL_BANDS = [(0.0, -1.2, RAIL), (-1.2, -5.0, OCHRE), (-5.0, -9.0, OCHRE_D), (-9.0, -11.5, WALE), (-11.5, -15.5, BROWN[0]),
-              (-15.5, -19.5, BROWN[1]), (-19.5, -24.0, BROWN[2]), (-24.0, -26.5, WALE), (-26.5, -32.0, DARK[0]), (-32.0, -38.0, DARK[1]),
-              (-38.0, -42.0, TAR), (-42.0, WATER, WHITE), (WATER, KEEL, WHITE_D)]
-HULL_LEVELS = [b[0] for b in HULL_BANDS] + [KEEL]
-HULL_COLS = [b[2] for b in HULL_BANDS]
+WATER, KEEL = -30.0, -36.0
+HULL_OFF = [(0.0, 1.6), (-5.0, 2.4), (-6.5, 2.7), (-13.5, 4.3), (-15.0, 4.6), (-21.0, 4.8), (-22.5, 4.7), (WATER, 3.2), (KEEL, 0.4)]
+HULL_BANDS = [(0.0, -1.0, RAIL), (-1.0, -5.0, OCHRE), (-5.0, -6.5, WALE), (-6.5, -13.5, BROWN[0]), (-13.5, -15.0, WALE),
+              (-15.0, -21.0, BROWN[1]), (-21.0, -22.5, WALE), (-22.5, -26.5, DARK[0]), (-26.5, -28.5, TAR), (-28.5, WATER, WHITE), (WATER, KEEL, WHITE_D)]
 
 
 def J(seed):
@@ -207,97 +203,175 @@ def cargo(mb):
     F.b2(mb, -0.6, 1.8, 3.0, 5.0, 1.2, 2.3, ROPE_D, top=ROPE)
 
 
-# HULL 16 long (y), the ship's side under the deck's edge: stands out to +x, a gun port in the middle
-def hull(mb):
-    L = 8.0
-    top = -0.25
-    mb.face([(0.05, -L, top), (2.2, -L, top), (2.2, L, top), (0.05, L, top)], EDGE, hint=(0, 0, 1))
-    for (za, zb, col) in HULL_BANDS:
-        za = min(za, top)
-        xa, xb = hull_off(za), hull_off(zb)
-        if col == WALE:
-            out = 0.5
-            mb.face([(xa, -L, za), (xa + out, -L, za), (xa + out, L, za), (xa, L, za)], WALE, hint=(0, 0, 1))
-            mb.face([(xb, -L, zb), (xb + out, -L, zb), (xb + out, L, zb), (xb, L, zb)], WALE, hint=(0, 0, -1))
-            xa += out
-            xb += out
-        mb.face([(xa, -L, za), (xa, L, za), (xb, L, zb), (xb, -L, zb)], col, hint=(1, 0, 0))
-    mb.face([(0.05, -L, KEEL), (hull_off(KEEL), -L, KEEL), (hull_off(KEEL), L, KEEL), (0.05, L, KEEL)], WHITE_D, hint=(0, 0, -1))
-    mb.face([(0.05, -L, KEEL), (0.05, L, KEEL), (0.05, L, top), (0.05, -L, top)], INNER, hint=(-1, 0, 0))
-    for y in (-7.5, -4.3, 4.3):
-        F.beam(mb, (hull_off(-11.5) + 0.2, y, -11.5), (hull_off(-24.0) + 0.2, y, -24.0), 0.8, WALE, h=0.5)
-        F.beam(mb, (hull_off(-26.5) + 0.2, y, -26.5), (hull_off(-38.0) + 0.2, y, -38.0), 0.8, WALE, h=0.5)
-    z0, z1, hw = -20.0, -15.0, 2.5
-    x0, x1 = hull_off(z0) + 0.06, hull_off(z1) + 0.06
-    mb.face([(x0, -hw, z0), (x0, hw, z0), (x1, hw, z1), (x1, -hw, z1)], PORT, hint=(1, 0, 0))
-    F.beam(mb, (x0 + 0.1, -hw, z0), (x1 + 0.1, -hw, z1), 0.5, RED, h=0.4)
-    F.beam(mb, (x0 + 0.1, hw, z0), (x1 + 0.1, hw, z1), 0.5, RED, h=0.4)
-    F.b2(mb, x0 - 0.2, x0 + 0.4, -hw - 0.25, hw + 0.25, z0 - 0.5, z0, RED)
-    F.b2(mb, x1 - 0.2, x1 + 4.8, -hw - 0.1, hw + 0.1, z1 + 0.05, z1 + 0.5, BROWN[1], bot=RED)
-    gx = hull_off(-17.6) - 0.4
-    F.loftX(mb, [(gx, 1.0), (gx + 2.6, 0.95), (gx + 4.4, 0.78), (gx + 4.4, 1.0), (gx + 5.0, 1.0), (gx + 5.0, 0.55)], 0.0, -17.6, 10,
-            lambda i, k: IRON_L if k == 3 else IRON, cap1=BORE)
-
-
-# castles: the plan of a deck as (share of the half beam, y) down one side, mirrored
-BOW = [(1.0, 0.0), (1.0, 28.0), (0.955, 50.0), (0.84, 72.0), (0.62, 92.0), (0.33, 107.0), (0.0, 115.0)]
-STERN = [(1.0, 0.0), (1.0, 45.0), (1.0, 70.0), (0.97, 86.0), (0.9, 96.0), (0.8, 100.0)]
 HALF = 100.0
+BOW_END, STERN_END = 162.0, -170.0
+QUARTER, POOP_AT = -136.0, 25.0
+FORE_DECK, QUARTER_DECK = 12.0, 14.0
+# the bulwark stands on these stretches of a side (share of HALF); between them the deck is open to the sea. Same as Rails in the C#
+RAILS = [(-1.0, -0.78), (-0.56, -0.34), (-0.1, 0.1), (0.34, 0.56), (0.78, 1.0)]
+RAIL_TOP = 1.9
 
 
-def ring_at(outline, z, pinch):
-    half = HALF + hull_off(z)
-    depth = min(1.0, max(0.0, z / KEEL))
-    ymax = outline[-1][1]
-    pts = []
-    for (sx, y) in outline:
-        t = y / ymax
-        pts.append((sx * half * (1.0 - pinch * depth * t * t), y * (1.0 - 0.14 * depth * t)))
-    return pts + [(-x, y) for (x, y) in reversed(pts)]
+def beam_at(y):
+    """Half the deck's width; SpleefMode.Map.PirateShip.cs: Beam."""
+    u = y / HALF
+    if u > 1.0:
+        t = min(1.0, (y - HALF) / (BOW_END - HALF))
+        return 38.7 * max(0.0, 1.0 - 0.76 * t - 0.24 * t ** 2.5)
+    if u < -1.0:
+        return 47.2 - 14.0 * (1.0 - math.exp(-0.296 * (-HALF - y) / 14.0))
+    if u > -0.1:
+        return 60.5 * (1.0 - 0.36 * ((u + 0.1) / 1.1) ** 2.4)
+    return 60.5 * (1.0 - 0.22 * ((-0.1 - u) / 0.9) ** 2)
 
 
-def plan_ys(outline):
-    return [p[1] for p in outline] + [p[1] for p in reversed(outline)]
+def stations():
+    ys = [STERN_END, -160.0, -148.0, QUARTER, -124.0, -112.0, -100.0]
+    ys += [-100.0 + 200.0 * i / 25 for i in range(1, 26)]
+    return ys + [108.0, 118.0, 128.0, 138.0, 146.0, 153.0, 158.0, 161.0, BOW_END]
 
 
-def side_walls(mb, outline, levels, cols, pinch, ymin=-1.0, ymax=1e9):
-    ys = plan_ys(outline)
-    for k in range(len(levels) - 1):
-        a = ring_at(outline, levels[k], pinch)
-        b = ring_at(outline, levels[k + 1], pinch)
-        zm = (levels[k] + levels[k + 1]) / 2
-        for i in range(len(a) - 1):
-            if min(ys[i], ys[i + 1]) < ymin - 1e-6 or max(ys[i], ys[i + 1]) > ymax + 1e-6:
-                continue
-            mb.face([(a[i][0], a[i][1], levels[k]), (a[i + 1][0], a[i + 1][1], levels[k]),
-                     (b[i + 1][0], b[i + 1][1], levels[k + 1]), (b[i][0], b[i][1], levels[k + 1])], cols[k], away=(0.0, 20.0, zm))
+def sheer(y):
+    return 11.0 * max(0.0, (abs(y) - 80.0) / 88.0) ** 1.5
 
 
-def bulwark(mb, outline, z0, z1, ymin=-1.0, ymax=1e9, t=1.4):
-    ys = plan_ys(outline)
-    a = ring_at(outline, z1, 0.0)
-    c = (0.0, 30.0)
-
-    def inn(p):
-        d = math.hypot(p[0] - c[0], p[1] - c[1])
-        return (p[0] - (p[0] - c[0]) / d * t, p[1] - (p[1] - c[1]) / d * t)
-
-    for i in range(len(a) - 1):
-        if min(ys[i], ys[i + 1]) < ymin - 1e-6 or max(ys[i], ys[i + 1]) > ymax + 1e-6:
-            continue
-        p, q = a[i], a[i + 1]
-        pi, qi = inn(p), inn(q)
-        mb.face([(p[0], p[1], z1), (q[0], q[1], z1), (qi[0], qi[1], z1), (pi[0], pi[1], z1)], RAIL, hint=(0, 0, 1))
-        mb.face([(pi[0], pi[1], z1), (qi[0], qi[1], z1), (qi[0], qi[1], z0), (pi[0], pi[1], z0)], OCHRE_D,
-                hint=(c[0] - (p[0] + q[0]) / 2, c[1] - (p[1] + q[1]) / 2, 0))
+def skin(y, z):
+    """A point of the outside: y along the ship, z 0 at the deck's edge (the sheer lifts it) down to KEEL, over 0 straight up."""
+    d = max(0.0, -z / 36.0)
+    ends = max(0.0, min(1.0, (BOW_END - y) / 40.0)) ** 0.5
+    x = beam_at(y) + (hull_off(z) if z <= 0.0 else 1.6 - 0.11 * z) * ends
+    fine = max(0.0, (y - 60.0) / 102.0)
+    x *= 1.0 - 0.55 * d ** 1.3 * fine ** 1.4
+    if y < -110.0:
+        x *= 1.0 - 0.35 * d ** 2 * (-110.0 - y) / 60.0
+    yy = y - 20.0 * d * fine ** 2 + (7.0 * d ** 1.5 * ((-110.0 - y) / 60.0) if y < -110.0 else 0.0)
+    return max(0.0, x), yy, z + sheer(y) * (max(0.0, 1.0 + z / 30.0) if z <= 0.0 else 1.0)
 
 
-def deck(mb, outline, z, y0, y1, seed):
-    poly = A.dedupe(ring_at(outline, z, 0.0))
-    poly = A.clip_poly(poly, 1, y0, True)
-    if y1 is not None:
-        poly = A.clip_poly(poly, 1, y1, False)
-    plank_poly(mb, poly, z, 4.0, PLANK, seed)
+def inner(y, z):
+    """The hold's side: under the deck's edge, drawn in where the hull is finer than that."""
+    return min(beam_at(y) + 0.3, skin(y, z)[0] - 0.9)
+
+
+def both(mb, pts, col, out):
+    """A face of the ship's right side and its mirror image."""
+    mb.face(pts, col, hint=out)
+    mb.face([(-p[0], p[1], p[2]) for p in pts], col, hint=(-out[0], out[1], out[2]))
+
+
+def strip(mb, y0, y1, z0, z1, col, proud=0.0):
+    (xa, ya, za), (xb, yb, zb) = skin(y0, z0), skin(y1, z0)
+    (xc, yc, zc), (xd, yd, zd) = skin(y1, z1), skin(y0, z1)
+    both(mb, [(xa + proud, ya, za), (xb + proud, yb, zb), (xc + proud, yc, zc), (xd + proud, yd, zd)], col, (1.0, 0.4 if y0 > 90 else 0.0, 0.0))
+
+
+def railed(y):
+    u = y / HALF
+    return any(a - 1e-6 <= u <= b + 1e-6 for a, b in RAILS)
+
+
+def shell(mb):
+    ys = stations()
+    for k in range(len(ys) - 1):
+        y0, y1 = ys[k], ys[k + 1]
+        for (za, zb, col) in HULL_BANDS:
+            wale = col == WALE
+            strip(mb, y0, y1, za, zb, col, 0.55 if wale else 0.0)
+            if wale:
+                for (z, up) in ((za, 1), (zb, -1)):
+                    a, b = skin(y0, z), skin(y1, z)
+                    both(mb, [a, b, (b[0] + 0.55, b[1], b[2]), (a[0] + 0.55, a[1], a[2])], WALE, (0, 0, up))
+        # foam where the sea meets it
+        a, b = skin(y0, WATER), skin(y1, WATER)
+        both(mb, [(a[0], a[1], WATER + 0.55), (b[0], b[1], WATER + 0.55), (b[0] + 3.4, b[1] + (1.5 if y1 > 100 else 0), WATER + 0.35),
+                  (a[0] + 3.4, a[1] + (1.5 if y0 > 100 else 0), WATER + 0.35)], FOAM, (0, 0, 1))
+        # the inside of the hold, seen through the holes, and its floor
+        if -HALF - 1e-6 <= y0 and y1 <= HALF + 1e-6:
+            wa, wb = beam_at(y0) + 0.3, beam_at(y1) + 0.3
+            for (za, zb) in ((KEEL, WATER), (WATER, -15.0), (-15.0, -0.3)):
+                both(mb, [(inner(y0, za), y0, za), (inner(y1, za), y1, za), (inner(y1, zb), y1, zb), (inner(y0, zb), y0, zb)], INNER, (-1, 0, 0))
+            fa, fb = inner(y0, -33.0), inner(y1, -33.0)
+            mb.face([(-fa, y0, -33.0), (fa, y0, -33.0), (fb, y1, -33.0), (-fb, y1, -33.0)], JOIST, hint=(0, 0, 1))
+            if k % 2:
+                for s in (-1, 1):
+                    F.beam(mb, (s * (inner(y0, KEEL) - 0.6), y0, KEEL), (s * (wa - 0.6), y0, -0.6), 1.4, WOOD_DD)
+            # waterway: from the breaking planks out to the skin
+            both(mb, [(wa - 0.5, y0, -0.12), (wb - 0.5, y1, -0.12), (skin(y1, 0)[0], y1, -0.02), (skin(y0, 0)[0], y0, -0.02)], RAIL, (0, 0, 1))
+
+
+def bulwarks(mb):
+    """Along the deck: panelled, capped, with a post at each end and a little gun looking out."""
+    for (u0, u1) in RAILS:
+        n = 4
+        ys = [HALF * (u0 + (u1 - u0) * i / n) for i in range(n + 1)]
+        for i in range(n):
+            y0, y1 = ys[i], ys[i + 1]
+            top0, top1 = RAIL_TOP + sheer(y0) * 1.4, RAIL_TOP + sheer(y1) * 1.4
+            xa, xb = skin(y0, 0)[0], skin(y1, 0)[0]
+            ia, ib = beam_at(y0) + 0.35, beam_at(y1) + 0.35
+            both(mb, [(xa, y0, -0.1), (xb, y1, -0.1), (xb, y1, top1), (xa, y0, top0)], RED, (1, 0, 0))
+            both(mb, [(ia, y0, -0.1), (ib, y1, -0.1), (ib, y1, top1), (ia, y0, top0)], OCHRE_D, (-1, 0, 0))
+            both(mb, [(ia - 0.25, y0, top0 + 0.3), (ib - 0.25, y1, top1 + 0.3), (xb + 0.35, y1, top1 + 0.3), (xa + 0.35, y0, top0 + 0.3)], RAIL, (0, 0, 1))
+            both(mb, [(xa + 0.35, y0, top0), (xb + 0.35, y1, top1), (xb + 0.35, y1, top1 + 0.3), (xa + 0.35, y0, top0 + 0.3)], RAIL, (1, 0, 0))
+            both(mb, [(ia - 0.25, y0, top0), (ib - 0.25, y1, top1), (ib - 0.25, y1, top1 + 0.3), (ia - 0.25, y0, top0 + 0.3)], RAIL, (-1, 0, 0))
+            both(mb, [(xa + 0.08, y0, 0.6), (xb + 0.08, y1, 0.6), (xb + 0.08, y1, 0.95), (xa + 0.08, y0, 0.95)], GOLD_D, (1, 0, 0))
+        for y in (ys[0], ys[-1]):
+            top = RAIL_TOP + sheer(y) * 1.4 + 0.75
+            for s in (-1, 1):
+                F.bs(mb, s * (beam_at(y) + 0.1), s * (skin(y, 0)[0] + 0.4), y - 0.45, y + 0.45, -0.3, top, WOOD_DD, top=GOLD_D)
+
+
+def gun_ports(mb):
+    for (z0, z1, first, step) in ((-12.2, -8.4, -104.0, 13.0), (-20.0, -16.6, -97.5, 13.0)):
+        y = first
+        while y < 112.0:
+            for s in (-1, 1):
+                def at(yy, z, out=0.0):
+                    q = skin(yy, z)
+                    return (s * (q[0] + out), q[1], q[2])
+                h = 1.9
+                mb.face([at(y - h, z0, 0.08), at(y + h, z0, 0.08), at(y + h, z1, 0.08), at(y - h, z1, 0.08)], PORT, hint=(s, 0, 0))
+                for (a, b) in ((at(y - h, z0, .15), at(y - h, z1, .15)), (at(y + h, z0, .15), at(y + h, z1, .15)), (at(y - h, z0, .15), at(y + h, z0, .15))):
+                    F.beam(mb, a, b, 0.5, RED, h=0.5)
+                a, b = at(y - h, z1, 0.1), at(y + h, z1, 0.1)
+                la, lb = at(y - h, z1 + 0.9, 3.0), at(y + h, z1 + 0.9, 3.0)
+                mb.face([a, b, lb, la], BROWN[1], hint=(0, 0, 1))
+                mb.face([(p[0], p[1], p[2] - 0.25) for p in (a, b, lb, la)], RED, hint=(0, 0, -1))
+                m = at(y, (z0 + z1) / 2 - 0.3)
+                x0 = m[0]
+                st = [(x0 - s * 0.4, 0.95), (x0 + s * 2.3, 0.85), (x0 + s * 3.8, 0.72), (x0 + s * 3.8, 0.95), (x0 + s * 4.3, 0.95)]
+                F.loftX(mb, st if s > 0 else list(reversed(st)), m[1], m[2], 8, lambda i, k: IRON,
+                        cap1=BORE if s > 0 else None, cap0=BORE if s < 0 else None)
+            y += step
+
+
+def castle(mb, ys, z1, cols, seed, front):
+    """A deck raised on the hull from ys[0] on: its sides, its rail with balusters, its planks."""
+    levels = [0.0, z1 * 0.5, z1, z1 + 1.0]
+    for k in range(len(ys) - 1):
+        y0, y1 = ys[k], ys[k + 1]
+        low = [min(1.0, sheer(y) / max(z1, 1.0)) for y in (y0, y1)]
+        def pt(y, z):
+            q = skin(y, z)
+            return (q[0], y, max(z, sheer(y) - 0.05))
+        for i in range(3):
+            both(mb, [pt(y0, levels[i]), pt(y1, levels[i]), pt(y1, levels[i + 1]), pt(y0, levels[i + 1])], cols[i], (1.0, 0.4 if front else 0.0, 0.0))
+        a, b = pt(y0, z1 + 1.0), pt(y1, z1 + 1.0)
+        n = max(1, int(abs(y1 - y0) / 3.0))
+        for i in range(n):
+            t = (i + 0.5) / n
+            x, y = a[0] + (b[0] - a[0]) * t - 0.4, y0 + (y1 - y0) * t
+            if x > 1.0:
+                for s in (-1, 1):
+                    F.cyl(mb, s * x, y, z1 + 1.0, z1 + 3.0, 0.32, 0.32, 4, OCHRE, bottom=False)
+        for s in (-1, 1):
+            F.beam(mb, (s * (a[0] - 0.4), y0, z1 + 3.2), (s * (b[0] - 0.4), y1, z1 + 3.2), 1.1, RAIL, h=0.5)
+        both(mb, [(a[0] - 0.9, y0, z1 + 1.0), (b[0] - 0.9, y1, z1 + 1.0), (b[0], y1, z1 + 1.0), (a[0], y0, z1 + 1.0)], RAIL, (0, 0, 1))
+        both(mb, [(a[0] - 0.9, y0, z1), (b[0] - 0.9, y1, z1), (b[0] - 0.9, y1, z1 + 1.0), (a[0] - 0.9, y0, z1 + 1.0)], OCHRE_D, (-1, 0, 0))
+        mb.face([(-a[0], y0, z1), (a[0], y0, z1), (b[0], y1, z1), (-b[0], y1, z1)], PLANK[0], hint=(0, 0, 1))
+        # a gilt line along the side
+        both(mb, [(pt(y0, z1)[0] + 0.15, y0, z1 - 0.5), (pt(y1, z1)[0] + 0.15, y1, z1 - 0.5), (pt(y1, z1)[0] + 0.15, y1, z1), (pt(y0, z1)[0] + 0.15, y0, z1)],
+             GOLD_D, (1, 0, 0))
 
 
 def window(mb, x, wall, z, w, h):
@@ -323,86 +397,231 @@ def door(mb, x, wall, z0, w, h):
     F.b2(mb, x - w / 2 - 0.9, x + w / 2 + 0.9, wall - 0.6, wall, z0 + h, z0 + h + 0.9, GOLD_D, skip=("+y",))
 
 
-def bulkhead(mb, y, z0, z1, door_bays, lanterns, below):
-    half = HALF + hull_off(0.0)
+class Turned:
+    """Builds the same thing turned half round about a point of the ship's middle line."""
+    def __init__(self, mb, y):
+        self.mb, self.y = mb, y
+
+    def _p(self, p):
+        return (-p[0], self.y - p[1], p[2])
+
+    def face(self, pts, col, hint=None, away=None):
+        kw = {}
+        if hint is not None:
+            kw["hint"] = (-hint[0], -hint[1], hint[2])
+        if away is not None:
+            kw["away"] = self._p(away)
+        self.mb.face([self._p(p) for p in pts], col, **kw)
+
+
+def bulkhead(mb, half, z0, z1, bays, door_bays, lanterns, stairs=False):
+    """A castle's wall across the ship, on y = 0 and looking to -y."""
     h = z1 - z0
-    wall = y + 1.0
-    foot = z0
-    if below:
-        foot = -0.25
-        mb.face([(-half, y + 0.05, KEEL), (half, y + 0.05, KEEL), (half, y + 0.05, foot), (-half, y + 0.05, foot)], INNER, hint=(0, -1, 0))
-        mb.face([(-half, y + 0.05, foot), (half, y + 0.05, foot), (half, wall, foot), (-half, wall, foot)], RAIL, hint=(0, 0, 1))
-    zs = [foot, z0 + h * 0.34, z0 + h * 0.66, z0 + h * 0.86, z1]
+    wall = 0.0
+    zs = [z0, z0 + h * 0.34, z0 + h * 0.66, z0 + h * 0.86, z1]
     cols = [WOOD, WOOD_D, WOOD, RED]
     for k in range(4):
         mb.face([(-half, wall, zs[k]), (half, wall, zs[k]), (half, wall, zs[k + 1]), (-half, wall, zs[k + 1])], cols[k], hint=(0, -1, 0))
     F.b2(mb, -half, half, wall - 0.35, wall, zs[3] - 0.3, zs[3] + 0.3, GOLD_D, skip=("+y",))
     F.b2(mb, -half, half, wall - 0.7, wall, z1 - 0.6, z1, RAIL, skip=("+y",))
-    bays = 8
-    bw = 2 * HALF / bays
+    bw = 2 * half / bays
     for b in range(bays + 1):
-        x = -HALF + b * bw
-        F.b2(mb, max(-half, x - 1.3), min(half, x + 1.3), wall - 0.75, wall, z0, zs[3] - 0.3, WOOD_DD, skip=("+y", "-z"), top=GOLD_D)
+        x = -half + b * bw
+        F.b2(mb, max(-half, x - 0.8), min(half, x + 0.8), wall - 0.75, wall, z0, zs[3] - 0.3, WOOD_DD, skip=("+y", "-z"), top=GOLD_D)
     for b in range(bays):
-        cx = -HALF + (b + 0.5) * bw
+        cx = -half + (b + 0.5) * bw
         if b in door_bays:
-            door(mb, cx, wall, z0, 7.0, h * 0.62)
+            door(mb, cx, wall, z0, min(7.0, bw * 0.6), h * 0.62)
         else:
-            for dx in (-bw * 0.22, bw * 0.22):
-                window(mb, cx + dx, wall, z0 + h * 0.3, 4.6, h * 0.34)
-    n = int(round(2 * half / 5.0))
+            window(mb, cx, wall, z0 + h * 0.3, min(5.0, bw * 0.45), h * 0.34)
+    n = int(round(2 * half / 4.0))
     for i in range(n + 1):
         x = -half + i * (2 * half / n)
         F.b2(mb, x - 0.3, x + 0.3, wall - 0.55, wall + 0.05, z1, z1 + 3.0, OCHRE, skip=("-z", "+z"))
     F.b2(mb, -half, half, wall - 0.75, wall + 0.25, z1 + 3.0, z1 + 3.5, RAIL)
-    F.b2(mb, -half, half, wall - 0.35, wall - 0.15, z1 + 1.4, z1 + 1.7, RAIL, skip=("-x", "+x"))
     for x in lanterns:
         F.b2(mb, x - 0.4, x + 0.4, wall - 0.65, wall + 0.15, z1 + 3.5, z1 + 6.5, IRON, skip=("-z",))
         F.cyl(mb, x, wall - 0.25, z1 + 6.5, z1 + 9.6, 1.2, 1.5, 6, GLOW, top=IRON_L, bcol=IRON)
         F.cyl(mb, x, wall - 0.25, z1 + 9.6, z1 + 11.0, 1.8, 0.25, 6, IRON)
 
 
-# BOW: the forecastle and the ship's head beyond the floor's +y edge; origin at the middle of that edge, deck top
-def bow(mb):
-    H = 14.0
-    side_walls(mb, BOW, [H + 3.5, H, H * 0.5, 0.0], [OCHRE, RED, RED_D], 0.45)
-    side_walls(mb, BOW, HULL_LEVELS, HULL_COLS, 0.45)
-    bulwark(mb, BOW, H, H + 3.5)
-    deck(mb, BOW, H, 1.0, None, 311)
-    bulkhead(mb, 0.0, 0.0, H, (2, 5), (-75.0, -25.0, 25.0, 75.0), True)
-    F.beam(mb, (0.0, 92.0, H + 1.6), (0.0, 178.0, 44.0), 3.2, MAST, h=3.2)
-    F.b2(mb, -2.2, 2.2, 108.0, 112.0, H, H + 6.0, WOOD_DD, top=GOLD_D, skip=("-z",))
-    F.b2(mb, -1.6, 1.6, 114.5, 119.0, 6.0, 13.0, GOLD, top=GOLD_D)
-    F.cyl(mb, 0.0, 22.0, H, H + 3.4, 3.4, 2.6, 8, WOOD_DD, top=WOOD)
-    F.cyl(mb, 0.0, 22.0, H + 3.4, H + 4.4, 3.6, 3.6, 8, RAIL, top=WOOD_D, bottom=True)
+def under_deck(mb, half, y, way):
+    at = HALF if y > 0 else -HALF
+    ring = [(min(half, inner(at, z)), z) for z in (KEEL, WATER, -15.0)] + [(half, 0.0)]
+    mb.face([(-x, y, z) for x, z in ring] + [(x, y, z) for x, z in reversed(ring)], INNER, hint=(0, way, 0))
 
 
-# STERN: quarterdeck and poop beyond the floor's other edge, built to +y like the bow (the code turns it round)
-def stern(mb):
-    H1, H2 = 14.0, 26.0
-    side_walls(mb, STERN, [H1, H1 * 0.5, 0.0], [RED, RED_D], 0.3)
-    side_walls(mb, STERN, [H1 + 3.5, H1], [OCHRE], 0.3, ymax=45.0)
-    side_walls(mb, STERN, [H2 + 3.5, H2, (H1 + H2) / 2, H1], [OCHRE, RED_D, RED], 0.3, ymin=45.0)
-    side_walls(mb, STERN, HULL_LEVELS, HULL_COLS, 0.3)
-    bulwark(mb, STERN, H1, H1 + 3.5, ymax=45.0)
-    bulwark(mb, STERN, H2, H2 + 3.5, ymin=45.0)
-    deck(mb, STERN, H1, 1.0, 46.0, 517)
-    deck(mb, STERN, H2, 46.0, None, 523)
-    bulkhead(mb, 0.0, 0.0, H1, (1, 6), (-50.0, 50.0), True)
-    bulkhead(mb, 45.0, H1, H2, (3, 4), (-75.0, 75.0), False)
-    # the stern's face: two rows of lit windows between gold bands, three great lanterns over the rail
-    tw = 0.8 * (HALF + hull_off(0.0))
-    for (za, zb) in ((3.0, 9.0), (17.0, 23.0)):
-        for i in range(6):
-            x = -tw + (i + 0.5) * 2 * tw / 6
-            mb.face([(x - 8.0, 100.12, za), (x + 8.0, 100.12, za), (x + 8.0, 100.12, zb), (x - 8.0, 100.12, zb)], GLOW, hint=(0, 1, 0))
-            F.b2(mb, x - 0.3, x + 0.3, 100.0, 100.3, za, zb, DOOR, skip=("-y", "-z", "+z"))
-        F.b2(mb, -tw, tw, 100.0, 100.5, za - 1.4, za - 0.6, GOLD_D, skip=("-y",))
-        F.b2(mb, -tw, tw, 100.0, 100.5, zb + 0.6, zb + 1.4, GOLD_D, skip=("-y",))
-    for x in (-50.0, 0.0, 50.0):
-        F.b2(mb, x - 0.6, x + 0.6, 97.6, 98.8, H2 + 3.5, H2 + 10.0, IRON, skip=("-z",))
-        F.cyl(mb, x, 98.2, H2 + 10.0, H2 + 17.0, 2.6, 3.2, 6, GLOW, top=IRON_L, bcol=IRON)
-        F.cyl(mb, x, 98.2, H2 + 17.0, H2 + 20.0, 3.8, 0.4, 6, IRON)
+def transom(mb):
+    """The stern's face: raked tiers of lit windows between gilt bands, quarter lights, an arched taffrail, three lanterns."""
+    def edge(z):
+        q = skin(STERN_END, z)
+        return q[0], q[1] - (0.16 * z if z > 0 else 0.0), max(q[2], z)
+    zs = [KEEL, WATER, -22.0, -14.0, -5.0, 0.0, 13.0, POOP_AT + 1.0]
+    cols = [WHITE_D, TAR, DARK[0], BROWN[1], RED_DD, RED_D, RED]
+    for k in range(len(zs) - 1):
+        a, b = edge(zs[k]), edge(zs[k + 1])
+        mb.face([(-a[0], a[1], a[2]), (a[0], a[1], a[2]), (b[0], b[1], b[2]), (-b[0], b[1], b[2])], cols[k], hint=(0, -1, 0))
+    for (z0, z1, n, share) in ((-12.0, -7.0, 7, 0.84), (3.6 + sheer(STERN_END) * 0.0, 9.6, 7, 0.86), (15.0, 21.5, 5, 0.8)):
+        a, b = edge(z0), edge(z1)
+        w = min(a[0], b[0]) * share
+        y = min(a[1], b[1]) - 0.5
+        F.b2(mb, -w - 2.0, w + 2.0, y - 1.6, y + 3.0, z0 - 2.0, z0 - 0.9, GOLD_D, skip=("+y",))
+        F.b2(mb, -w - 1.2, w + 1.2, y - 0.6, y + 3.0, z1 + 0.6, z1 + 1.5, GOLD, skip=("+y",))
+        F.b2(mb, -w, w, y, y + 3.0, z0 - 0.9, z1 + 0.6, DOOR, skip=("+y",))
+        bw = 2 * w / n
+        for i in range(n):
+            x = -w + (i + 0.5) * bw
+            hw = bw * 0.36
+            mb.face([(x - hw, y - 0.08, z0), (x + hw, y - 0.08, z0), (x + hw, y - 0.08, z1 - 1.0), (x, y - 0.08, z1), (x - hw, y - 0.08, z1 - 1.0)], GLOW, hint=(0, -1, 0))
+            F.b2(mb, x - 0.14, x + 0.14, y - 0.25, y - 0.05, z0, z1 - 0.2, DOOR, skip=("+y",))
+            F.b2(mb, x - hw, x + hw, y - 0.25, y - 0.05, (z0 + z1) / 2 - 0.4, (z0 + z1) / 2 - 0.1, DOOR, skip=("+y",))
+        for i in range(n + 1):
+            x = -w + i * bw
+            F.b2(mb, x - 0.55, x + 0.55, y - 0.7, y, z0 - 0.9, z1 + 0.6, GOLD_D, skip=("+y", "+z", "-z"))
+    # the taffrail over the poop: an arch with a gilt rim, a bone emblem in its middle
+    top = edge(POOP_AT)
+    w, y = top[0] - 0.5, top[1]
+    n = 12
+    def arch(i, more=0.0):
+        t = 2.0 * i / n - 1.0
+        return (w * t, y, POOP_AT + 3.4 + (7.0 + more) * max(0.0, 1.0 - t * t) ** 0.7)
+    for i in range(n):
+        p, q = arch(i), arch(i + 1)
+        for (d, hint, col) in ((-0.5, -1, RED_D), (0.7, 1, WOOD_D)):
+            mb.face([(p[0], y + d, POOP_AT), (q[0], y + d, POOP_AT), (q[0], y + d, q[2]), (p[0], y + d, p[2])], col, hint=(0, hint, 0))
+        F.beam(mb, (p[0], y + 0.1, p[2]), (q[0], y + 0.1, q[2]), 1.9, GOLD, h=0.9)
+    F.cylY(mb, 0.0, POOP_AT + 4.6, y - 1.1, y - 0.4, 2.7, 10, BONE)
+    for d in (-1, 1):
+        F.b2(mb, d * 1.05 - 0.6, d * 1.05 + 0.6, y - 1.3, y - 1.0, POOP_AT + 4.6, POOP_AT + 5.9, PORT)
+        F.beam(mb, (-d * 5.6, y - 0.75, POOP_AT + 1.6), (d * 5.6, y - 0.75, POOP_AT + 7.0), 0.9, BONE, h=0.4)
+    for x in (-24.0, 0.0, 24.0):
+        z = POOP_AT + 3.4 + 7.0 * (1.0 - (x / w) ** 2) ** 0.7
+        F.beam(mb, (x, y + 0.2, z - 1.0), (x, y - 2.2, z + 5.0), 0.8, IRON)
+        F.cyl(mb, x, y - 2.2, z + 5.0, z + 5.8, 2.4, 2.8, 6, GOLD_D)
+        F.cyl(mb, x, y - 2.2, z + 5.8, z + 11.0, 2.2, 2.7, 6, GLOW, bottom=False)
+        F.cyl(mb, x, y - 2.2, z + 11.0, z + 14.0, 3.3, 0.5, 6, GOLD_D)
+    # rudder
+    r0, r1 = edge(-8.0), edge(KEEL)
+    F.beam(mb, (0.0, r0[1] - 1.6, -8.0), (0.0, r1[1] - 1.6, KEEL), 1.6, WOOD_DD, h=5.0)
+    # quarter lights: little bays on both sides under the poop
+    for s in (-1, 1):
+        for (z0, z1) in ((3.0, 10.0), (15.0, 21.0)):
+            x = skin(-158.0, z0)[0]
+            F.bs(mb, s * (x - 1.0), s * (x + 2.4), -166.0, -150.0, z0 - 1.4, z0, GOLD_D)
+            F.bs(mb, s * (x - 1.0), s * (x + 1.8), -165.0, -151.0, z0, z1, DOOR)
+            for yy in (-162.4, -158.0, -153.6):
+                xx = s * (x + 1.88)
+                mb.face([(xx, yy - 1.6, z0 + 0.8), (xx, yy + 1.6, z0 + 0.8), (xx, yy + 1.6, z1 - 0.8), (xx, yy - 1.6, z1 - 0.8)], GLOW, hint=(s, 0, 0))
+            F.bs(mb, s * (x - 1.0), s * (x + 2.4), -166.0, -150.0, z1, z1 + 1.0, GOLD_D)
+
+
+def shrouds(mb, y, z, head, spread, n=5):
+    """The mast's side ropes with their ladder, from the platform out to the channels on the ship's side."""
+    for s in (-1, 1):
+        feet = []
+        for i in range(n):
+            yy = y - 3.0 - 3.2 * i
+            feet.append((s * (max(skin(yy, 0.0)[0], 1.0) + spread), yy, z))
+        top = (s * 1.6, y, head)
+        F.bs(mb, feet[0][0] - s * 2.6, feet[0][0] + s * 0.6, y - 4.0 - 3.2 * n, y - 1.0, z - 0.6, z, WOOD_DD)
+        for f in feet:
+            F.beam(mb, top, f, 0.42, TARRED)
+        for r in range(1, 9):
+            t = r / 9.0
+            a, b = feet[0], feet[-1]
+            F.beam(mb, tuple(top[i] + (a[i] - top[i]) * t for i in range(3)), tuple(top[i] + (b[i] - top[i]) * t for i in range(3)), 0.28, TARRED)
+
+
+def jib(mb, tack, head, clew, col):
+    m = tuple((head[i] + clew[i]) / 2 for i in range(3))
+    belly = (m[0] + 4.0, m[1], m[2])
+    for t in ([tack, belly, head], [tack, clew, belly]):
+        sheet(mb, t, col, SAIL_BACK, (1, 0, 0), gap=0.12)
+
+
+# GALLEON 332 long (y), 128 wide: the whole ship round the floor but for its masts and sails above; origin at the middle of the deck's top
+def galleon(mb):
+    shell(mb)
+    bulwarks(mb)
+    gun_ports(mb)
+    transom(mb)
+    ys = stations()
+    bow = [y for y in ys if y >= HALF - 1e-6]
+    castle(mb, bow, FORE_DECK, [RED_D, RED, OCHRE], 311, True)
+    castle(mb, [y for y in ys if QUARTER - 1e-6 <= y <= -HALF + 1e-6], QUARTER_DECK, [RED_D, RED, OCHRE], 517, False)
+    castle(mb, [y for y in ys if y <= QUARTER + 1e-6], POOP_AT, [RED_D, RED, OCHRE], 523, False)
+    w = beam_at(HALF) + 1.0
+    bulkhead(Moved(mb, HALF), w, 0.0, FORE_DECK, 5, (1, 3), (-w * 0.8, w * 0.8))
+    under_deck(mb, w, HALF + 0.05, -1)
+    w = beam_at(-HALF) + 1.0
+    bulkhead(Turned(mb, -HALF), w, 0.0, QUARTER_DECK, 7, (1, 5), (-w * 0.85, -w * 0.3, w * 0.3, w * 0.85))
+    under_deck(mb, w, -HALF - 0.05, 1)
+    w = beam_at(QUARTER) + 0.5
+    bulkhead(Turned(mb, QUARTER), w, QUARTER_DECK, POOP_AT, 5, (2,), (-w * 0.85, w * 0.85))
+    # the wheel on the quarterdeck
+    F.cylY(mb, 0.0, QUARTER_DECK + 4.2, QUARTER + 9.6, QUARTER + 10.2, 3.0, 12, WOOD, cap=WOOD_D)
+    F.cylY(mb, 0.0, QUARTER_DECK + 4.2, QUARTER + 9.3, QUARTER + 10.5, 2.2, 12, WOOD_DD, cap=PORT)
+    for i in range(4):
+        a = math.pi * i / 4
+        F.beam(mb, (-4.0 * math.cos(a), QUARTER + 9.9, QUARTER_DECK + 4.2 - 4.0 * math.sin(a)), (4.0 * math.cos(a), QUARTER + 9.9, QUARTER_DECK + 4.2 + 4.0 * math.sin(a)), 0.4, GOLD_D)
+    F.b2(mb, -0.8, 0.8, QUARTER + 7.0, QUARTER + 9.4, QUARTER_DECK, QUARTER_DECK + 4.6, WOOD_DD)
+    # capstan and boats' hatch on the forecastle
+    F.cyl(mb, 0.0, 118.0, FORE_DECK, FORE_DECK + 3.4, 2.6, 2.0, 8, WOOD_DD, top=WOOD)
+    F.cyl(mb, 0.0, 118.0, FORE_DECK + 3.4, FORE_DECK + 4.4, 2.8, 2.8, 8, RAIL, top=WOOD_D)
+    # the head: stem, beak, figurehead, bowsprit
+    F.beam(mb, (0.0, BOW_END - 19.0, KEEL), (0.0, BOW_END + 0.6, 6.0), 2.2, WALE, h=2.6)
+    F.beam(mb, (0.0, BOW_END - 4.0, -9.0), (0.0, BOW_END + 17.0, 7.0), 2.4, BROWN[0], h=3.2)
+    F.beam(mb, (0.0, BOW_END - 4.0, -3.0), (0.0, BOW_END + 16.0, 9.0), 2.0, GOLD_D, h=1.0)
+    for s in (-1, 1):
+        F.beam(mb, (s * 7.0, BOW_END - 8.0, 6.0), (s * 1.0, BOW_END + 15.0, 9.5), 0.8, GOLD_D, h=0.8)
+        F.beam(mb, (s * 8.0, BOW_END - 9.0, 1.0), (s * 1.0, BOW_END + 14.0, 6.0), 0.8, RAIL, h=0.8)
+        # anchors hung at the bow
+        x = skin(138.0, -3.0)[0] + 1.6
+        F.beam(mb, (s * x, 138.0, 8.0), (s * x, 138.0, -9.0), 0.9, IRON)
+        F.beam(mb, (s * x, 133.0, -5.5), (s * x, 138.0, -9.0), 0.9, IRON)
+        F.beam(mb, (s * x, 143.0, -5.5), (s * x, 138.0, -9.0), 0.9, IRON)
+        F.beam(mb, (s * (x - 2.0), 138.0, 5.5), (s * (x + 2.0), 138.0, 5.5), 1.0, WOOD_DD)
+    fy = BOW_END + 17.0
+    F.loftX(mb, [(-1.5, 1.6), (0.0, 2.3), (1.5, 1.6)], fy + 1.0, 9.0, 7, lambda i, k: GOLD, cap0=GOLD_D, cap1=GOLD_D)
+    F.cyl(mb, 0.0, fy + 2.4, 10.2, 13.4, 1.3, 1.6, 8, GOLD, top=GOLD_D)
+    for s in (-1, 1):
+        F.beam(mb, (s * 1.3, fy + 1.0, 10.4), (s * 3.0, fy - 5.0, 14.0), 0.7, GOLD, h=2.6)
+    sprit0, sprit1 = (0.0, 138.0, FORE_DECK + 1.0), (0.0, 226.0, 45.0)
+    F.beam(mb, sprit0, sprit1, 3.0, MAST, h=3.0)
+    def on(t):
+        return tuple(sprit0[i] + (sprit1[i] - sprit0[i]) * t for i in range(3))
+    # sprit sail yard, and three jibs to the fore mast
+    c = on(0.72)
+    F.beam(mb, (-24.0, c[1], c[2] - 1.5), (24.0, c[1], c[2] - 1.5), 1.2, MAST_D)
+    a, b = on(0.98), on(0.62)
+    for (t, z, back, col) in ((0.98, 118.0, 0.52, SAIL[0]), (0.74, 92.0, 0.34, SAIL[2])):
+        tack = on(t)
+        head = (0.0, 66.0 + (4.0 if z > 100 else 8.0), z)
+        F.beam(mb, tack, head, 0.4, ROPE_D)
+        clew = (3.0, 84.0 if z > 100 else 78.0, 48.0 if z > 100 else 34.0)
+        m = lambda p, q, r: tuple(p[i] + (q[i] - p[i]) * r for i in range(3))
+        jib(mb, m(tack, head, 0.06), m(tack, head, 0.9), clew, col)
+        F.beam(mb, clew, (22.0, 104.0, FORE_DECK + 3.4), 0.35, ROPE_D)
+    F.beam(mb, (0.0, -128.0, 118.0), (0.0, STERN_END + 2.0, POOP_AT + 9.0), 0.4, TARRED)
+    # each mast's foot down through the hold, its ropes
+    for (y, z, r) in ((62.0, 0.0, 2.6), (-55.0, 0.0, 2.6)):
+        F.cyl(mb, 0.0, y, -33.0, z, r, r, 8, MAST, bottom=False)
+    shrouds(mb, 62.0, 1.0, 55.0, 2.0)
+    shrouds(mb, -55.0, 1.0, 55.0, 2.0)
+    shrouds(mb, -118.0, QUARTER_DECK + 2.0, QUARTER_DECK + 40.0, 0.4, 4)
+
+
+class Moved:
+    def __init__(self, mb, y):
+        self.mb, self.y = mb, y
+
+    def face(self, pts, col, hint=None, away=None):
+        kw = {}
+        if hint is not None:
+            kw["hint"] = hint
+        if away is not None:
+            kw["away"] = (away[0], away[1] + self.y, away[2])
+        self.mb.face([(p[0], p[1] + self.y, p[2]) for p in pts], col, **kw)
 
 
 def sail(mb, P, s, z_top, hw, drop, belly, cols, back, y0=2.2, nx=10, nz=5):
@@ -418,7 +637,7 @@ def sail(mb, P, s, z_top, hw, drop, belly, cols, back, y0=2.2, nx=10, nz=5):
     return at(0.0, 1.0), at(1.0, 1.0)
 
 
-def mast_at(mb, ox, oy, oz, s, sail_cols, sail_back, flag, emblem, ratlines=7):
+def mast_at(mb, ox, oy, oz, s, sail_cols, sail_back, flag, emblem, ratlines=7, ropes=True):
     def P(x, y, z):
         return (ox + x * s, oy + y * s, oz + z * s)
 
@@ -434,14 +653,16 @@ def mast_at(mb, ox, oy, oz, s, sail_cols, sail_back, flag, emblem, ratlines=7):
                 oy + 2.2 * s, oz + zy * s, 6, lambda i, k: MAST_D, cap0=MAST_D, cap1=MAST_D)
         a, b = sail(mb, P, s, zy - 1.0, half * 0.94, drop, belly, sail_cols, sail_back)
         # sheets: the lowest sail's corners to the deck, the others to the yard below
-        if low is None:
+        if low is None and not ropes:
+            pass
+        elif low is None:
             F.beam(mb, a, P(-half - 4.0, -5.0, 0.0), 0.4 * s, ROPE_D)
             F.beam(mb, b, P(half + 4.0, -5.0, 0.0), 0.4 * s, ROPE_D)
         else:
             F.beam(mb, a, P(-low[1], 2.2, low[0]), 0.35 * s, ROPE_D)
             F.beam(mb, b, P(low[1], 2.2, low[0]), 0.35 * s, ROPE_D)
         low = (zy, half)
-    for sx in (-1, 1):
+    for sx in (-1, 1) if ropes else ():
         feet = [P(sx * (30.0 + 4.0 * i), -9.0 + 3.0 * i, 0.0) for i in range(4)]
         head = P(sx * 1.5, 0.0, 55.0)
         for f in feet:
@@ -470,7 +691,7 @@ def mast_at(mb, ox, oy, oz, s, sail_cols, sail_back, flag, emblem, ratlines=7):
 
 # MAST 134 tall: stands on its foot at the origin, sails bellied to +y, black flag with a bone emblem
 def mast(mb):
-    mast_at(mb, 0.0, 0.0, 0.0, 1.0, SAIL, SAIL_BACK, BLACK, True)
+    mast_at(mb, 0.0, 0.0, 0.0, 1.0, SAIL, SAIL_BACK, BLACK, True, ropes=False)
 
 
 # STAY 260 long (y): a rope sagging between two mast heads, hung with pennants; origin at one end
@@ -611,17 +832,15 @@ PARTS = [
     ("SpleefShipRope", rope),
     ("SpleefShipHatch", hatch),
     ("SpleefShipCargo", cargo),
-    ("SpleefShipHull", hull),
-    ("SpleefShipBow", bow),
-    ("SpleefShipStern", stern),
+    ("SpleefShipGalleon", galleon),
     ("SpleefShipMast", mast),
     ("SpleefShipStay", stay),
     ("SpleefShipEnemy", enemy),
     ("SpleefShipIsland", island),
     ("SpleefShipWave", wave),
 ]
-TRI_MAX = {"SpleefShipCell": 700, "SpleefShipRope": 300, "SpleefShipHatch": 200, "SpleefShipCargo": 900, "SpleefShipHull": 300,
-           "SpleefShipBow": 5000, "SpleefShipStern": 8000, "SpleefShipMast": 2500, "SpleefShipStay": 1200, "SpleefShipEnemy": 7500,
+TRI_MAX = {"SpleefShipCell": 700, "SpleefShipRope": 300, "SpleefShipHatch": 200, "SpleefShipCargo": 900, "SpleefShipGalleon": 26000,
+           "SpleefShipMast": 2500, "SpleefShipStay": 1200, "SpleefShipEnemy": 7500,
            "SpleefShipIsland": 2500, "SpleefShipWave": 100}
 
 

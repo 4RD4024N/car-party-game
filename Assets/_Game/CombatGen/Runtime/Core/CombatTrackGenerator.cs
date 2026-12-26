@@ -20,6 +20,23 @@ namespace CarParty.CombatGen
         [SerializeField] Material seamMaterial;
         [Tooltip("URP Terrain/Lit for the land (the default terrain material is editor-only).")]
         [SerializeField] Material terrainMaterial;
+        [Tooltip("The land's grass: mown, tall and flowering tufts (GrassKit). Empty: the biome's billboard blades.")]
+        [SerializeField] GameObject[] grassTufts = System.Array.Empty<GameObject>();
+        [Tooltip("What stands beside the road (TracksideKit).")]
+        [SerializeField] TrackDressing dressing;
+
+        public TrackDressing Dressing
+        {
+            get => dressing;
+            set => dressing = value;
+        }
+
+        public GameObject[] GrassTufts
+        {
+            get => grassTufts;
+            set => grassTufts = value;
+        }
+
         [Tooltip("Build the map when its scene loads and never save what is built: the scene keeps only this component and " +
                  "its definition. In the editor it is built as a preview when the scene opens.")]
         [SerializeField] bool buildOnLoad;
@@ -111,7 +128,12 @@ namespace CarParty.CombatGen
             var build = new CombatBuild { generator = this };
             LastBuild = build;
             if (!definition) return build;
-            using (BuildClock.Step("Plan")) build.plan = CombatPlan.Make(definition);
+            using (BuildClock.Step("Plan"))
+            {
+                var ahead = MapAhead.Take<Worked>(definition);
+                build.plan = ahead?.plan ?? CombatPlan.Make(definition);
+                build.land = ahead?.land;
+            }
             build.stageTimes.AddRange(build.plan.stageTimes);
             void Lap(string name)
             {
@@ -164,6 +186,34 @@ namespace CarParty.CombatGen
             }
             build.milliseconds = total.Elapsed.TotalMilliseconds;
             return build;
+        }
+
+        sealed class Worked
+        {
+            public CombatPlan plan;
+            public TrackTerrainBuilder land;
+        }
+
+        /// <summary>The plan and its land, worked out off the main thread while the scene is read (<see cref="MapAhead"/>).</summary>
+        public static System.Threading.Tasks.Task WorkAhead(CombatTrackDefinition definition) => MapAhead.Start(definition, () =>
+        {
+            var worked = new Worked { plan = CombatPlan.Make(definition) };
+            if (worked.plan.samples != null && definition.terrain.enabled) worked.land = Land(worked.plan, LandSettings(worked.plan));
+            return worked;
+        });
+
+        static TrackTerrainBuilder Land(CombatPlan plan, TrackTerrainSettings settings) => new(plan.line, plan.sections, settings);
+
+        static TrackTerrainSettings LandSettings(CombatPlan plan)
+        {
+            var definition = plan.definition;
+            var settings = definition.terrain.WithFlatZones(System.Array.Empty<TerrainFlatZone>());
+            if (definition.roadStyle) settings.dirtAroundBarrier = definition.roadStyle.earthFringe;
+            settings.shaper = new ShaperChain(new EdgeShaper(plan.left, plan.right, definition.edges.blendOut, plan.seed, plan.samples),
+                new CutShaper(plan.terrainCuts, plan.samples, plan.length),
+                new BasinShaper(plan.basins, plan.samples, plan.length),
+                new EdgeGuard(plan.left, plan.right, plan.samples, plan.length, BridgeSpans(plan)));
+            return settings;
         }
 
         void BuildRoad(CombatBuild build)
@@ -277,18 +327,19 @@ namespace CarParty.CombatGen
         {
             var plan = build.plan;
             if (!definition.terrain.enabled) return;
-            var settings = definition.terrain.WithFlatZones(System.Array.Empty<TerrainFlatZone>());
-            if (definition.roadStyle) settings.dirtAroundBarrier = definition.roadStyle.earthFringe;
-            settings.shaper = new ShaperChain(new EdgeShaper(plan.left, plan.right, definition.edges.blendOut, plan.seed, plan.samples),
-                new CutShaper(plan.terrainCuts, plan.samples, plan.length),
-                new BasinShaper(plan.basins, plan.samples, plan.length),
-                new EdgeGuard(plan.left, plan.right, plan.samples, plan.length, BridgeSpans(plan)));
-            TrackTerrainBuilder land;
-            using (BuildClock.Step("Land")) land = new TrackTerrainBuilder(plan.line, plan.sections, settings);
-            build.land = land;
+            var settings = LandSettings(plan);
+            var land = build.land;
+            if (land == null)
+                using (BuildClock.Step("Land")) land = build.land = Land(plan, settings);
             // landmarks before the trees, so the scatter leaves them room (and no lake or other road under them)
             Landmarks.Place(build, definition.landmarks,
                 p => NearOtherRoad(land, p) || InWater(plan, p, land.GroundAt(p.x, p.y)));
+
+            var dressed = DressingPlanner.Plan(plan.line, plan.analysis, plan.sections, land, dressing, plan.ShoulderDepth, plan.seed,
+                build.occupancy, p => NearOtherRoad(land, p) || InWater(plan, p, land.GroundAt(p.x, p.y)));
+            var dressingRoot = new GameObject("Dressing").transform;
+            dressingRoot.SetParent(build.root, false);
+            DressingPlanner.Build(dressingRoot, dressed);
 
             var biome = definition.biome;
             var rules = Rules(biome);
@@ -318,7 +369,7 @@ namespace CarParty.CombatGen
                 ? biome.terrainLayers
                 : definition.terrain.layers;
             using (BuildClock.Step("Terrain data")) land.Apply(data, layers);
-            using (BuildClock.Step("Vegetation")) land.ApplyVegetation(data, biome, scatter);
+            using (BuildClock.Step("Vegetation")) land.ApplyVegetation(data, biome, scatter, null, grassTufts);
 
             GameObject go;
             using (BuildClock.Step("Terrain object")) go = Terrain.CreateTerrainGameObject(data);
@@ -340,7 +391,7 @@ namespace CarParty.CombatGen
             build.terrain.treeDistance = 1500f;
             build.terrain.treeBillboardDistance = 180f;
             build.terrain.treeCrossFadeLength = 30f;
-            build.terrain.detailObjectDistance = 120f;
+            build.terrain.detailObjectDistance = grassTufts.Length > 0 ? 88f : 120f;
 
             var bridgeRoot = new GameObject(BridgeRootName).transform;
             bridgeRoot.SetParent(build.root, false);

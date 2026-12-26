@@ -1028,14 +1028,30 @@ namespace CarParty.Cars
             return null;
         }
 
-        public void BindWheelVisuals(IReadOnlyList<Transform> visuals)
+        // arch gaps of a body once measured, by what it is made of (CarVisuals): the search reads every vertex of the car
+        static readonly Dictionary<object, float[]> ArchGaps = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetArchGaps() => ArchGaps.Clear();
+
+        /// <param name="sameBody">Equal for bodies built alike (model, parts, wheels): they share one measuring. Null: measured each time.</param>
+        public void BindWheelVisuals(IReadOnlyList<Transform> visuals, object sameBody = null)
         {
             for (int i = 0; i < wheels.Length && i < visuals.Count; i++)
             {
                 wheels[i].visual = visuals[i];
                 CaptureVisualRest(wheels[i]);
             }
+            if (sameBody != null && ArchGaps.TryGetValue(sameBody, out var known) && known.Length == wheels.Length)
+            {
+                for (int i = 0; i < wheels.Length; i++) wheels[i].archGap = known[i];
+                return;
+            }
             MeasureArchGaps();
+            if (sameBody == null || !Application.isPlaying) return;
+            var gaps = new float[wheels.Length];
+            for (int i = 0; i < gaps.Length; i++) gaps[i] = wheels[i].archGap;
+            ArchGaps[sameBody] = gaps;
         }
 
         // arch room when a model's body can't be read: about what the kit's cars leave over their tyres
@@ -1043,8 +1059,11 @@ namespace CarParty.Cars
 
         // how far each tyre can rise into its arch before the body's own mesh covers it: the lowest body vertex over the
         // tread, less the tyre's height under it; the body's lean and the wheel's rise share this room (UpdateBodyLean)
+        static readonly Unity.Profiling.ProfilerMarker ArchMarker = new("Car build: arches");
+
         void MeasureArchGaps()
         {
+            using var _ = ArchMarker.Auto();
             foreach (var wheel in wheels) wheel.archGap = DefaultArchGap;
             if (!leanBody) return;
             var gaps = new float[wheels.Length];
@@ -1163,6 +1182,7 @@ namespace CarParty.Cars
             landing = default;
             landingRotation = rotation;
             cleanHoldUntil = 0f;
+            settling = freshStart;
             if (freshStart || BoostEmptyFor <= 0f) RefillBoost();
             boostShare = 0f;
             Draft = 0f;
@@ -1373,8 +1393,12 @@ namespace CarParty.Cars
             {
                 sim?.Reset();
                 ResetDrivetrainFeedback();
-                rb.linearVelocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
+                // another player's car is kinematic here: it has no speed to stop, and Unity warns
+                if (!rb.isKinematic)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
             }
             if (simulate) rb.isKinematic = !inWorld;
             foreach (var c in colliders) c.enabled = inWorld;
@@ -1621,11 +1645,32 @@ namespace CarParty.Cars
             GroundedWheelCount = grounded;
             launchFeedback = LaunchFeedback.Step(launchFeedback, sim, dt);
 
+            HoldOnGrid();
             // no levelling in the air: a car a blast throws onto its side lands as thrown unless its driver steers it
             UpdateAirControl(dt, grounded);
             UpdateGroundRecovery(dt, grounded);
             UpdateAutoFlip(dt);
             StepLanding(dt, transform.InverseTransformDirection(rb.angularVelocity));
+        }
+
+        // until its driver may drive, a car put on the grid may drop but not jump: a body changed there (another car's wheels and hull)
+        // or a neighbour too close would throw it into the air
+        const float GridRise = 0.4f;
+        bool settling;
+
+        void HoldOnGrid()
+        {
+            if (!settling) return;
+            if (InputEnabled)
+            {
+                settling = false;
+                return;
+            }
+            if (rb.isKinematic) return;
+            Vector3 velocity = rb.linearVelocity;
+            if (velocity.y <= GridRise) return;
+            velocity.y = GridRise;
+            rb.linearVelocity = velocity;
         }
 
         void UpdateBoost(float dt)

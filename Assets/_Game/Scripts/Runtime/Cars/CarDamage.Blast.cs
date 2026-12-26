@@ -9,7 +9,7 @@ namespace CarParty.Cars
     /// <summary>A car blown to bits (a mine under it): panels and wheels fly off, the shell is crushed, sooted and burns until it is mended.</summary>
     public partial class CarDamage
     {
-        const int PanelsPerFrame = 3;    // cutting them all loose in one frame would hitch
+        const int PanelsPerFrame = 1;    // cutting them all loose in one frame would hitch
         const int BurningPieces = 3;
         const float PieceBurns = 5f, SmokeClears = 6f;   // s
 
@@ -23,9 +23,26 @@ namespace CarParty.Cars
         {
             PutOutBlast();
             blastFire = FxEmitters.SmokeColumn(transform, transform.TransformPoint(localCentre + Vector3.up * (localExtents.y * 0.55f)), 1.7f);
-            Char();
-            if (!PartsComeOff || Wrecking == MatchRules.WreckLevel.Off || !isActiveAndEnabled) return;
+            if (!PartsComeOff || Wrecking == MatchRules.WreckLevel.Off || !isActiveAndEnabled)
+            {
+                Char();
+                return;
+            }
             blowing = StartCoroutine(ComeApart());
+        }
+
+        /// <summary>On every machine: the engine alone blows (a dyno pull too many). The bonnet flies off, the nose is sooted and burns.</summary>
+        public void BlowEngine()
+        {
+            PutOutBlast();
+            var nose = transform.TransformPoint(localCentre + new Vector3(0f, localExtents.y * 0.3f, localExtents.z * 0.6f));
+            blastFire = FxEmitters.SmokeColumn(transform, nose, 0.9f);
+            Soot(nose, localExtents.z * 0.8f, 0.9f);
+            var bonnet = panels.Find(p => p.piece == CarPiece.Bonnet);
+            if (!PartsComeOff || Wrecking == MatchRules.WreckLevel.Off || !isActiveAndEnabled || bonnet == null || bonnet.off) return;
+            blastThrow = 0.8f;
+            TearOff(bonnet, ImpactEvent.Legacy(nose + Vector3.down * 0.4f, ImpactEvent.WreckFrom + 4f));
+            blastThrow = 0f;
         }
 
         IEnumerator ComeApart()
@@ -38,6 +55,9 @@ namespace CarParty.Cars
                 blastThrow = 0.8f;
                 Hit(transform.TransformPoint(local), ImpactEvent.WreckFrom + 4f);
                 blastThrow = 0f;
+                yield return null;
+                if (i > -1) continue;
+                Char();
                 yield return null;
             }
             var e = ImpactEvent.Legacy(transform.TransformPoint(localCentre), ImpactEvent.WreckFrom + 4f);
@@ -80,15 +100,17 @@ namespace CarParty.Cars
         {
             foreach (var part in parts)
             {
-                if (!part.mesh || part.mask == null) continue;
+                if (!part.mesh) continue;
+                part.Touch();
                 for (int i = 0; i < part.mask.Count && i < part.moved.Length; i++)
                 {
                     var at = part.moved[i] * part.scale * 2.2f;
                     float soot = Mathf.Lerp(0.55f, 1f, Mathf.PerlinNoise(at.x + at.y + 40f, at.z - at.y + 40f));
                     part.mask[i] = new Vector2(part.mask[i].x, Mathf.Max(part.mask[i].y, soot));
                 }
-                part.mesh.SetUVs(3, part.mask);
+                part.marked = true;
             }
+            if (!Application.isPlaying) ShowAll();
         }
 
         void PutOutBlast()

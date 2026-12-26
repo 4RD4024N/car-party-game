@@ -89,16 +89,6 @@ Shader "CarParty/Combat Dirt"
             return saturate(rut + lane * 0.45);
         }
 
-        float Pebble(float2 w, float size, float share, out float tone)
-        {
-            float2 q = w / size, cell = floor(q), f = frac(q) - 0.5;
-            float2 h = MapHash22(cell);
-            tone = MapHash21(cell + 19.7);
-            float r = lerp(0.12, 0.3, h.y);
-            float2 off = f - (h - 0.5) * 0.4;
-            off.x *= 1.0 + 0.5 * tone;
-            return (1.0 - smoothstep(r * 0.75, r, length(off))) * step(MapHash21(cell + 5.3), share);
-        }
         ENDHLSL
 
         Pass
@@ -181,11 +171,13 @@ Shader "CarParty/Combat Dirt"
                 albedo *= (0.92 + 0.16 * clump) * (0.94 + 0.12 * grain);
 
                 float loose = (1.0 - packed) * (0.35 + 0.65 * smoothstep(halfWidth * 0.5, 0.0, edge)) * smoothstep(0.35, 0.6, MapFbm(w * 0.09 + 21.0));
-                // the drawn pebbles and bumps, only where no texture set gives the ground its own
-                float toneA = 0.0, toneB = 0.0, stones = 0.0;
-                [branch] if (_AsphaltMix < 0.5) stones = max(Pebble(w, 0.36, 0.3 * loose, toneA), Pebble(w + 3.7, 0.17, 0.55 * loose, toneB) * 0.7) * small * _Stones * 2.0;
-                stones = saturate(stones);
-                albedo = lerp(albedo, _RockColor.rgb * (0.72 + 0.4 * toneA), stones * 0.7);
+                // single stones over the texture set too: fewer there, its own grit is finer
+                float3 big = RaceStones(w, 0.5, 0.3 * loose), little = RaceStones(w + 3.7, 0.22, 0.4 * loose);
+                float holds = small * saturate(_Stones * 2.0) * (_AsphaltMix < 0.5 ? 1.0 : 0.75);
+                float stones = max(big.x, little.x) * holds;
+                albedo *= 1.0 - 0.28 * max(big.z, little.z * 0.6) * holds;
+                float tone = big.x > 0.0 ? big.y : little.y;
+                albedo = lerp(albedo, lerp(_Earth.rgb, _RockColor.rgb, 0.6) * (0.75 + 0.4 * tone), stones * 0.9);
 
                 float ragged = (MapFbm(float2(along * 0.22, sign(middle) * 4.0 + edge * 0.5)) - 0.5) * 1.7 + (MapNoise(w * 2.3) - 0.5) * 0.5;
                 // the edge breaks in clods, not only in waves

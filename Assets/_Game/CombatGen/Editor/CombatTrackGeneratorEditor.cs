@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CarParty.CombatGen.EditorTools
 {
     [CustomEditor(typeof(CombatTrackGenerator))]
-    public class CombatTrackGeneratorEditor : Editor
+    public class CombatTrackGeneratorEditor : UnityEditor.Editor
     {
         public override void OnInspectorGUI()
         {

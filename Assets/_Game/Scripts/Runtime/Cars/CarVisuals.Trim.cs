@@ -132,13 +132,19 @@ namespace CarParty.Cars
         public static void SetSurface(Material trim, string name)
         {
             bool atlas = name.StartsWith("Trim_Atlas");
-            trim.SetFloat(SurfaceMapId, atlas ? 1f : 0f);
-            trim.SetFloat(ChromeId, name.StartsWith("ChromeDark") ? 0.6f : name.StartsWith("Chrome") ? 1f : name.StartsWith("Exhaust") ? 0.4f : 0f);
-            trim.SetFloat(KindId, atlas ? 0f
-                : name.StartsWith("Trim") || name.StartsWith("Cladding") || name.StartsWith("Dash") || name.StartsWith("Bumper") && !name.StartsWith("BumperSteel") ? 1f
+            // the older cars' plain materials joined on import (CarTrimPalette): each corner's column of the texture says it all
+            bool palette = name.StartsWith("Trim_Palette");
+            trim.SetFloat(SurfaceMapId, palette ? 2f : atlas ? 1f : 0f);
+            var (chrome, kind) = atlas || palette ? (0f, 0f) : SurfaceOf(name);
+            trim.SetFloat(ChromeId, chrome);
+            trim.SetFloat(KindId, kind);
+        }
+
+        public static (float chrome, float kind) SurfaceOf(string name) => (
+            name.StartsWith("ChromeDark") ? 0.6f : name.StartsWith("Chrome") ? 1f : name.StartsWith("Exhaust") ? 0.4f : 0f,
+            name.StartsWith("Trim") || name.StartsWith("Cladding") || name.StartsWith("Dash") || name.StartsWith("Bumper") && !name.StartsWith("BumperSteel") ? 1f
                 : name.StartsWith("Gloss") || name.StartsWith("Blade") ? 2f
                 : name.StartsWith("Rubber") || name.StartsWith("Hose") || name.StartsWith("BedMat") ? 3f : 0f);
-        }
 
         static Material TrimCopy(Material source, Shader shader)
         {

@@ -131,7 +131,6 @@ namespace CarParty.Fx
 
         void LateUpdate()
         {
-            if (IsVehicleShowcase()) return;
             var mainCam = Camera.main;
             if (mainCam && mainCam != lastMainCamera)
             {
@@ -161,11 +160,9 @@ namespace CarParty.Fx
             }
         }
 
-        static bool IsVehicleShowcase() => SceneManager.GetActiveScene().path == "Assets/_Game/Scenes/VehicleShowcase.unity";
-
         public static void ApplyAll()
         {
-            if (Application.isBatchMode || IsVehicleShowcase()) return;
+            if (Application.isBatchMode) return;
             EnsureSkyMaterial();
             ApplyPipelineShadowSettings();
             // put the sky back where nothing has its own (night rounds take it down and restore it)

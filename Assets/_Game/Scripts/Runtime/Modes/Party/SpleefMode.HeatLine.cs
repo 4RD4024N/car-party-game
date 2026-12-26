@@ -5,10 +5,10 @@ namespace CarParty.Modes
 {
     public partial class SpleefMode
     {
-        /// <summary>A map whose own rule is heat from the north: every 15 s a row or a column glows and goes (Dev Mutfak's oven, Dökümhane's furnace). Drawn by <see cref="SpleefKitchenRig"/></summary>
+        /// <summary>A map whose own rule is heat from the north: every 15 s a row or a column glows and goes (Dökümhane's furnace). Drawn by <see cref="SpleefHeatRig"/></summary>
         abstract class HeatLineMap : Map
         {
-            // oven heat: playing seconds to the first line and between lines, warning on its cells, the label the host puts on them
+            // furnace heat: playing seconds to the first line and between lines, warning on its cells, the label the host puts on them
             protected const float HeatFirst = 15f, HeatEvery = 15f, HeatWarning = 3f;
             protected const int HeatLabel = 5;
             const int HeatMinimumLine = 3;
@@ -19,7 +19,7 @@ namespace CarParty.Modes
             static readonly float[] RowShares = { 0.25f, 0.5f, 0.75f };
             static readonly float[] ColumnShares = { 0.25f, 0.75f, 0.5f };
 
-            protected SpleefKitchenRig rig;
+            protected SpleefHeatRig rig;
             double heatFrom = -1;
             int heats;
             int[] solid;

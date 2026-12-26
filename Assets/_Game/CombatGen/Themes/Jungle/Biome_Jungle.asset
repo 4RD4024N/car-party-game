@@ -13,25 +13,10 @@ MonoBehaviour:
   m_Name: Biome_Jungle
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
   scatter:
-  - name: JunglePalm
-    prefab: {fileID: 7447968176416537663, guid: 178b95b25683b4099b541bab775b5461, type: 3}
-    scale: {x: 1.0030077, y: 1.6298873}
-    spacing: 8
-    density: 0.8
-    minBeyondBarrier: 7
-    maxBeyondBarrier: 0
-    maxSlope: 32
-    maxRock: 0.2
-    patchiness: 0.15
-    patchScale: 160
-    keepOutOfSightlines: 0
-    bury: 0
-    slopeAffinity: 0
-    heightVariation: 1
   - name: JungleKapok
     prefab: {fileID: 7257355766714444835, guid: e0cc9ce49c6dc4bf484976102bbc2c86, type: 3}
-    scale: {x: 0.7692743, y: 1.1888785}
-    spacing: 10
+    scale: {x: 0.9091424, y: 1.3287466}
+    spacing: 13
     density: 0.6
     minBeyondBarrier: 8
     maxBeyondBarrier: 0
@@ -43,16 +28,76 @@ MonoBehaviour:
     bury: 0
     slopeAffinity: 0
     heightVariation: 1
-  - name: JunglePalmTall
-    prefab: {fileID: 8296364585032780198, guid: 4d63afcfc82e74d3baf11b2ef2df25fa, type: 3}
-    scale: {x: 0.97715265, y: 1.4213129}
-    spacing: 12
+  - name: KitChestnut
+    prefab: {fileID: 3714727955400782878, guid: 8df4f4841a5d8e54ea3c10b2dc13daec, type: 3}
+    scale: {x: 0.9742741, y: 1.3802217}
+    spacing: 16
     density: 0.5
     minBeyondBarrier: 8
     maxBeyondBarrier: 0
-    maxSlope: 28
+    maxSlope: 30
     maxRock: 0.2
     patchiness: 0.3
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: JunglePalmTall
+    prefab: {fileID: 8296364585032780198, guid: 4d63afcfc82e74d3baf11b2ef2df25fa, type: 3}
+    scale: {x: 0.97715265, y: 1.4213129}
+    spacing: 10
+    density: 0.55
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 30
+    maxRock: 0.2
+    patchiness: 0.25
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: JunglePalm
+    prefab: {fileID: 7447968176416537663, guid: 178b95b25683b4099b541bab775b5461, type: 3}
+    scale: {x: 0.87763166, y: 1.5045114}
+    spacing: 8
+    density: 0.65
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.2
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: KitAlderA
+    prefab: {fileID: 4964926656571555755, guid: d38f8131cd636f94b9bc555c362bd1ec, type: 3}
+    scale: {x: 0.60292405, y: 0.9797516}
+    spacing: 10
+    density: 0.4
+    minBeyondBarrier: 7
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.45
+    patchScale: 160
+    keepOutOfSightlines: 0
+    bury: 0
+    slopeAffinity: 0
+    heightVariation: 1
+  - name: KitHazel
+    prefab: {fileID: 3083710558996637855, guid: 1192d222817669d4dbd246050a51619e, type: 3}
+    scale: {x: 0.52146083, y: 0.93862945}
+    spacing: 6.5
+    density: 0.45
+    minBeyondBarrier: 5
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    maxRock: 0.2
+    patchiness: 0.4
     patchScale: 160
     keepOutOfSightlines: 0
     bury: 0
@@ -61,13 +106,13 @@ MonoBehaviour:
   - name: JungleFern
     prefab: {fileID: 3484558545030090857, guid: 762e516fad6fd438b83bab74c49b7bdf, type: 3}
     scale: {x: 0.5249304, y: 0.9332097}
-    spacing: 3.5
+    spacing: 3.6
     density: 0.24
     minBeyondBarrier: 4
     maxBeyondBarrier: 0
     maxSlope: 35
     maxRock: 0.2
-    patchiness: 0
+    patchiness: 0.1
     patchScale: 160
     keepOutOfSightlines: 0
     bury: 0
@@ -76,7 +121,7 @@ MonoBehaviour:
   - name: JungleReeds
     prefab: {fileID: 3861342425813504638, guid: cc8fe8877200942d280b3515094aeea4, type: 3}
     scale: {x: 0.590636, y: 0.98439336}
-    spacing: 6
+    spacing: 7
     density: 0.3
     minBeyondBarrier: 4
     maxBeyondBarrier: 0
@@ -91,13 +136,13 @@ MonoBehaviour:
   - name: JungleGrass
     prefab: {fileID: 3490692287778850626, guid: 7e6cb9c3d95e54633a92a2fa33fa19bc, type: 3}
     scale: {x: 0.64623314, y: 1.0770552}
-    spacing: 5
-    density: 0.4
+    spacing: 6
+    density: 0.35
     minBeyondBarrier: 4
     maxBeyondBarrier: 0
     maxSlope: 30
     maxRock: 0.2
-    patchiness: 0.3
+    patchiness: 0.35
     patchScale: 160
     keepOutOfSightlines: 0
     bury: 0
@@ -163,6 +208,7 @@ MonoBehaviour:
       signFont: {fileID: 0}
       signMaterial: {fileID: 0}
     stands:
+      style: 0
       curved: 1
       maxCount: 40
       rows: 12
@@ -183,6 +229,7 @@ MonoBehaviour:
       membrane: {fileID: 0}
       steel: {fileID: 0}
       fascia: {fileID: 0}
+      walls: {fileID: 0}
       crowdColours: []
       crowdCards: {fileID: 0}
       module: {fileID: 0}

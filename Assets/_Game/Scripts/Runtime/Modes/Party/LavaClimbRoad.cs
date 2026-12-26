@@ -16,6 +16,8 @@ namespace CarParty.Modes
         /// <summary>However far apart the cars are.</summary>
         public const int MostLegs = 48;
         const float SummitClimbs = 8f;
+        /// <summary>Legs over the highest car a new round's road has at once; the ones above follow, one a frame.</summary>
+        const int LegsAtOnce = 2;
 
         static readonly Color RoadStone = new(0.4f, 0.39f, 0.42f), EdgeLine = new(0.95f, 0.92f, 0.84f), OpenLine = new(1f, 0.5f, 0.08f),
             RailLight = new(0.9f, 0.87f, 0.8f), RailRed = new(0.78f, 0.16f, 0.12f), LavaHot = new(1f, 0.36f, 0.05f);
@@ -36,6 +38,8 @@ namespace CarParty.Modes
         readonly DriveSurface surface;
         readonly Transform summit, smoke;
         int seed;
+        // a new round's road is not all up yet
+        bool settling;
 
         public int Standing => standing.Count;
         public int Made { get; private set; }
@@ -52,6 +56,8 @@ namespace CarParty.Modes
             public Mesh look, solid, railLook;
             public MeshCollider collider;
             public JobHandle bake;
+            // the round it was made for
+            public int seed;
             public readonly List<BreakableRailing> rails = new();
             // two lists, light and red pieces in turn; a torn piece's part of its list is blanked
             public readonly List<int>[] railTriangles = { new(), new() };
@@ -132,7 +138,8 @@ namespace CarParty.Modes
             return (first, Mathf.Min(last, first + MostLegs - 1));
         }
 
-        /// <summary>Puts up what is needed and takes down what the lava has; <paramref name="most"/> new legs at a time, all of them for a new round.</summary>
+        /// <summary>Puts up what is needed and takes down what the lava has; <paramref name="most"/> new legs at a time.
+        /// The first road goes up whole. For a new round the legs by the cars are made anew at once, the last round's stand in for the others until their turn.</summary>
         public void Refresh(int roundSeed, float lava, float highest, int most = 1)
         {
             rock.SetFloat(LavaYId, baseY + lava);
@@ -140,11 +147,10 @@ namespace CarParty.Modes
             if (fresh)
             {
                 seed = roundSeed;
-                foreach (var leg in standing.Values) PutAway(leg);
-                standing.Clear();
-                most = int.MaxValue;
+                settling = true;
             }
             var (first, last) = Needed(lava, highest);
+            int atOnce = !fresh ? int.MinValue : standing.Count == 0 ? last : LavaClimbPath.LegAt(Mathf.Max(lava, highest) / LavaClimbPath.Grade) + LegsAtOnce;
             drop.Clear();
             foreach (int n in standing.Keys)
                 if (n < first || n > last + 2) drop.Add(n);
@@ -153,11 +159,30 @@ namespace CarParty.Modes
                 PutAway(standing[n]);
                 standing.Remove(n);
             }
-            for (int n = first; n <= last && most > 0; n++)
+            bool waiting = false;
+            for (int n = first; n <= last; n++)
             {
-                if (standing.ContainsKey(n)) continue;
+                bool stands = standing.TryGetValue(n, out var old);
+                if (stands && old.seed == seed) continue;
+                if (n > atOnce && most-- <= 0)
+                {
+                    waiting = true;
+                    break;
+                }
+                if (stands) PutAway(old);
                 standing[n] = PutUp(n);
-                most--;
+            }
+            // two over the last are kept when the cars go down again: not the last round's
+            if (!waiting && settling)
+            {
+                drop.Clear();
+                foreach (var (n, leg) in standing)
+                    if (leg.seed != seed) drop.Add(n);
+                foreach (int n in drop)
+                {
+                    PutAway(standing[n]);
+                    standing.Remove(n);
+                }
             }
             JobHandle.ScheduleBatchedJobs();
             for (int i = baking.Count - 1; i >= 0; i--)
@@ -166,7 +191,8 @@ namespace CarParty.Modes
                 Baked(baking[i]);
                 baking.RemoveAt(i);
             }
-            Crown(fresh);
+            Crown(fresh || settling);
+            settling &= waiting;
         }
 
         static void Baked(Leg leg)
@@ -192,6 +218,7 @@ namespace CarParty.Modes
         Leg PutUp(int n)
         {
             var leg = spare.Count > 0 ? spare.Pop() : Make();
+            leg.seed = seed;
             bool openStart = LavaClimbPath.OpenEdge(seed, n), openEnd = LavaClimbPath.OpenEdge(seed, n + 1);
             LavaClimbShape.Leg(seed, n, openStart, openEnd, leg.look, leg.solid);
             leg.collider.sharedMesh = null;

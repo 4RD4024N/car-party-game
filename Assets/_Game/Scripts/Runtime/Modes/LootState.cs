@@ -13,6 +13,8 @@ namespace CarParty.Modes
         readonly NetworkVariable<int> lootMask = new();
         readonly NetworkVariable<sbyte> openZone = new(-1);
         int shownMask = -1;
+        // a ring round each bag that has lain on the street, made when it first does: the map stands by then
+        LootPad[] pads = System.Array.Empty<LootPad>();
         int shownZone = int.MinValue;
 
         public int LootMask => lootMask.Value;
@@ -32,6 +34,40 @@ namespace CarParty.Modes
             if (IsServer && openZone.Value != zone) openZone.Value = (sbyte)zone;
         }
 
+        /// <summary>Any machine, every frame: no bag is being loaded, but for those told with <see cref="ShowLoad"/>.</summary>
+        public void ClearLoads()
+        {
+            foreach (var pad in pads) pad?.SetLoad(0f);
+        }
+
+        public void ShowLoad(int bag, float share)
+        {
+            if (bag >= 0 && bag < pads.Length) pads[bag]?.SetLoad(share);
+        }
+
+        void ShowPad(int i)
+        {
+            if (pads.Length != loot.Length)
+            {
+                foreach (var pad in pads) pad?.Destroy();
+                pads = new LootPad[loot.Length];
+            }
+            // another map's bags took this place
+            if (pads[i] is { Gone: true })
+            {
+                pads[i].Destroy();
+                pads[i] = null;
+            }
+            pads[i] ??= new LootPad(loot[i].transform, CopsRules.LoadReach);
+            pads[i].Empty();
+        }
+
+        public override void OnDestroy()
+        {
+            foreach (var pad in pads) pad?.Destroy();
+            base.OnDestroy();
+        }
+
         void Update()
         {
             int mask = IsSpawned ? lootMask.Value : 0;
@@ -39,7 +75,12 @@ namespace CarParty.Modes
             {
                 shownMask = mask;
                 for (int i = 0; i < loot.Length; i++)
-                    if (loot[i]) loot[i].SetActive((mask & (1 << i)) != 0);
+                {
+                    if (!loot[i]) continue;
+                    bool lies = (mask & (1 << i)) != 0;
+                    if (lies && !loot[i].activeSelf) ShowPad(i);
+                    loot[i].SetActive(lies);
+                }
             }
             int open = OpenZone;
             if (open != shownZone)
@@ -48,6 +89,8 @@ namespace CarParty.Modes
                 for (int i = 0; i < dropZones.Length; i++)
                     if (dropZones[i]) dropZones[i].SetActive(i == open);
             }
+
+            foreach (var pad in pads) pad?.Tick(Time.deltaTime);
 
             // each bag bobs at its own pace, never in step
             float time = Time.time;

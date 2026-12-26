@@ -16,7 +16,7 @@ namespace CarParty.Modes
         // a tick is 20 ms; pieces of one event go within this many seconds of each other
         const float Tick = 0.02f, Spread = 0.22f;
         // so long ago that nobody sees it fall
-        const float Long = 10f;
+        public const float Long = 10f;
         const byte Disc = 0, Block = 1, Ring = 2, Truth = 3;
         struct Event
         {
@@ -98,6 +98,9 @@ namespace CarParty.Modes
             floor = pieces;
             due = new float[pieces.Count];
             Array.Fill(due, Never);
+            // not told: every machine knows the outline
+            for (int i = 0; i < due.Length; i++)
+                if (pieces.Missing(i)) due[i] = -Long;
             touched = new bool[pieces.Blocks.Count];
             Changed.Clear();
             Version++;

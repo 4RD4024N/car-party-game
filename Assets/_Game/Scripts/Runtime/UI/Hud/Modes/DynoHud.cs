@@ -41,7 +41,7 @@ namespace CarParty.UI.Hud
             bool shifting = v.Phase == DynoMode.DynoPhase.Running && v.Keys != null && v.Keys.Count > 0 && v.Keys[0] == DynoMode.ShiftKeyIndex;
             float target = v.Phase switch
             {
-                DynoMode.DynoPhase.Cooling => 0.04f,
+                DynoMode.DynoPhase.Blown => 0f,
                 DynoMode.DynoPhase.Done => 0.1f,
                 _ => shifting ? 0.94f + 0.03f * Mathf.Sin(Time.time * 40f) : 0.12f + 0.7f * v.GearShare,
             };
@@ -56,7 +56,7 @@ namespace CarParty.UI.Hud
                 ? new Vector2(Mathf.Lerp(ShiftFloor, 1f, DynoMode.ShiftGreenFrom), Mathf.Lerp(ShiftFloor, 1f, DynoMode.ShiftGreenTo))
                 : new Vector2(-1f, -1f);
             Tach.EnableInClassList("dyno-tach--redline", timed && v.ShiftAt > DynoMode.ShiftGreenTo && Mathf.Repeat(Time.time * 6f, 1f) < 0.6f);
-            Tach.EnableInClassList("dyno-tach--cooling", v.Phase == DynoMode.DynoPhase.Cooling);
+            Tach.EnableInClassList("dyno-tach--blown", v.Phase == DynoMode.DynoPhase.Blown);
             if (v.Gear != shownGear)
             {
                 shownGear = v.Gear;

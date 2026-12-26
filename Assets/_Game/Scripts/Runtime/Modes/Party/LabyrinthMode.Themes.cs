@@ -28,12 +28,12 @@ namespace CarParty.Modes
             return pick;
         }
 
-        (Color colour, float start, float end) ThemeFog => Arena switch
+        Color ThemeFog => Arena switch
         {
-            CornArena => (new Color(0.86f, 0.74f, 0.52f), fogStart + 2f, fogEnd + 4f),
-            TempleArena => (new Color(0.16f, 0.11f, 0.07f), fogStart - 1f, fogEnd - 2f),
+            CornArena => new Color(0.84f, 0.78f, 0.65f),
+            TempleArena => new Color(0.5f, 0.42f, 0.33f),
             LibraryArena => MazeLibraryFog,
-            _ => (fogColor, fogStart, fogEnd),
+            _ => fogColor,
         };
 
         // props in some dead ends (not on the way out), same cells in every region; and the look's light
@@ -71,7 +71,7 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(wallRoot, false);
             air.transform.position = center;
-            var fog = ThemeFog.colour;
+            var fog = ThemeFog;
             air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky()
                 .Configure(new Vector3(70f, 20f, 0f), new Color(1f, 0.72f, 0.45f), 0.55f, fog, 0.002f, fog,
                     new Color(0.3f, 0.22f, 0.16f), new Color(0.55f, 0.36f, 0.2f), new Color(0.2f, 0.14f, 0.1f), 1f);

@@ -87,6 +87,17 @@ Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçül�
 - **Terrain ağacı `Fx.LodFade`'in dışındadır**: yumuşak geçiş prefab'ın LODGroup'unda açılır (`ScatterLods`, `TreeLook` yapar).
 - **Uzak şehir blok blok tek mesh'tir** (`TownBlocks`): yalnızca bakılan, çarpışması ve script'i olmayan binalar. Binaya impostor yapılmaz; pencere
   ışığı shader'dadır. İnce ya da eğik gövdeli ağaç `TreeLook`'ta kameraya dönen karta (`turning`) alınır, çapraz kartta gövdesi ikiye katlanır.
+- **Uzak çam ve ladin tek çizimdir** (`FarTrees`): gövde ile iğne aynı malzemededir. Ağaçlar yeniden üretilirse `Car Party/Maps/Far Trees In One Draw`.
+- **Görünmeyen çizilmez** (`Fx.MapCulling`): binanın arkasında kalan, birkaç pikselden küçük kalan ve gölgesi görüşe düşmeyen şey kapanır. Kodla
+  kurulan arenada kendiliğinden çalışır; kendi kendini kuran harita parçalarını `MapCulling.Add` / `Remove` ile bildirir. Yeni bina modeli eklenince
+  `MapOccluderBaker` build'den önce kutusunu bulur. Denetimi: `MapLoadCount.Scenes -scenes <ad> -cullcheck 1` (açık ve kapalı kareyi piksel piksel karşılaştırır).
+- **Zeminin gölgelendiricisi karenin en pahalı parçasıdır** (4K'da yarısı). Sonucu sıfır olacak hesap `[branch]` ile atlanır: boyada olmayan
+  zemin, uzakta kaybolan ince detay, kar çizgisinin altı. Ölçümü: `MapGpuCost.Batch -scenes <ad> -label once -only 2`; her parçanın ms'si ile
+  aynı yerden kareler `output/perf`'e yazılır, öncesi ve sonrası karşılaştırılır.
+- **Yüklerken kurulan harita önceden hazırlanır** (`MapAhead`, `Resources/MapRecipes`): oradaki iş başka iş parçacığındadır, Unity nesnesine dokunmaz.
+- Harita ya da araba verisi tutan `static` alan harita değişince bırakılır (`GameManager.ShowMapHere`), yoksa bellek her haritada büyür.
+  Ölçümü: `MapLeftovers.Batch -maps <adlar>`.
+- **Park etmiş ya da trafikteki araba `CarLodTable.Spawn` ile konur**, model prefab'ı doğrudan konmaz: yakında 5 mesh, uzakta 2 çizim.
 - **LOD üç kademelidir:** yakında Unity Mesh LOD, uzakta 1-3 materyalli hafif kopya, çok uzakta küçük eşya hiç çizilmez. Binada `FarLook.Add`.
 - **LOD, tanıtan şeyi yok etmez.** Viraj okunun turuncusu, bacanın kırmızısı, kulenin ışığı uzakta da kalır. Düz yüzlü basit model (konteyner) fazla
   sadeleştirilince eğrilir; onda yalnızca materyaller birleştirilir.

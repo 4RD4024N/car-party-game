@@ -142,7 +142,7 @@ namespace CarParty.Cars
                 if (!part.space || part.bodyWeight != null) continue;
                 var toCar = transform.worldToLocalMatrix * part.space.localToWorldMatrix;
                 if (part.stock.Length == 0) continue;
-                var own = BoxOf(part.stock, toCar);
+                var own = part.source.BoxIn(toCar);
                 if (!any) box = own;
                 else box.Encapsulate(own);
                 any = true;
@@ -200,7 +200,7 @@ namespace CarParty.Cars
                 foreach (var part in parts)
                 {
                     if (!part.space || part.bodyWeight != null || part.stock.Length == 0 || !Under(part.space, nodes)) continue;
-                    var own = BoxOf(part.stock, transform.worldToLocalMatrix * part.space.localToWorldMatrix);
+                    var own = part.source.BoxIn(transform.worldToLocalMatrix * part.space.localToWorldMatrix);
                     if (!boxed) region = own; else region.Encapsulate(own);
                     boxed = true;
                 }
@@ -336,8 +336,12 @@ namespace CarParty.Cars
         // the panel comes off as a loose piece that falls and tumbles: a split model's own nodes, else the body's faces there
         void TearOff(Panel panel, in ImpactEvent e)
         {
+            using var _ = TearMarker.Auto();
             panel.off = true;
             CountLoss(false);
+            // the piece is copied from the meshes: they must have the last dents
+            foreach (var part in parts)
+                if (panel.nodes == null || part.space && Under(part.space, panel.nodes)) Show(part);
             var world = transform.TransformPoint(panel.region.center);
             var piece = panel.nodes != null ? CopyNodes(panel, world) : CutPiece(panel, world);
             ShowInners();
@@ -399,7 +403,12 @@ namespace CarParty.Cars
                 if (!node || !node.gameObject.activeSelf) continue;
                 var copy = Instantiate(node.gameObject, piece.transform, true);
                 copy.name = node.name;
-                foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>(true)) Destroy(behaviour);
+                foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    // copied, it still names the car's own mesh, and would take that with it
+                    if (behaviour is OwnedMesh owned) owned.mesh = null;
+                    Destroy(behaviour);
+                }
                 foreach (var c in copy.GetComponentsInChildren<Collider>(true)) Destroy(c);
                 // its own meshes: the car's go back to stock when it is mended
                 foreach (var filter in copy.GetComponentsInChildren<MeshFilter>(true))
@@ -578,6 +587,7 @@ namespace CarParty.Cars
             used = null;
             var mesh = part.mesh;
             var toCar = transform.worldToLocalMatrix * part.space.localToWorldMatrix;
+            part.Touch();
             var verts = part.moved;
             var normals = mesh.normals;
             var uv0 = new List<Vector2>();

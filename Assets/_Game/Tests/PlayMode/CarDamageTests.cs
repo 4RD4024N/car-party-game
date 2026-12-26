@@ -92,11 +92,13 @@ namespace CarParty.Tests
                 CarDamage.Deform(stock, oa, a, null, at, push, Vector3.right, shape.radius, shape.stretch, 0.42f, 0.35f, 1f, shape.depth > 0f);
                 CarDamage.Scratch(stock, ma, null, at, Vector3.right, shape.scratchRadius, shape.scratchStretch, shape.scratch, 0f);
             }
+            // a car whose grain is ready dents like one whose is not
+            var grain = CarDamage.Grain(stock, 1f);
             foreach (var (e, at) in hits)
             {
                 var shape = CarDamage.ShapeOf(e, s);
                 var push = new Vector3(0f, 0f, shape.depth);
-                CarDamage.Deform(stock, ob, b, null, at, push, Vector3.right, shape.radius, shape.stretch, 0.42f, 0.35f, 1f, shape.depth > 0f);
+                CarDamage.Deform(stock, ob, b, null, at, push, Vector3.right, shape.radius, shape.stretch, 0.42f, 0.35f, 1f, shape.depth > 0f, grain);
                 CarDamage.Scratch(stock, mb, null, at, Vector3.right, shape.scratchRadius, shape.scratchStretch, shape.scratch, 0f);
             }
             bool any = false;

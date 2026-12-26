@@ -175,6 +175,13 @@ namespace CarParty.Cars
         // the unit circle like the stand-in ring; null when the wheel has none. One per wheel mesh, shared by every car
         static readonly Dictionary<Mesh, Mesh> OwnDiscs = new();
 
+        /// <summary>The discs of wheels about to be destroyed go with them.</summary>
+        internal static void Forget(HashSet<Mesh> wheels)
+        {
+            foreach (var wheel in wheels)
+                if (OwnDiscs.Remove(wheel, out var disc) && disc) Destroy(disc);
+        }
+
         static Mesh DiscOf(Mesh mesh, Renderer renderer, Vector3 centre)
         {
             if (!mesh) return null;

@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dafbb4200b7a3f419c244b646356481, type: 3}
+  m_Name: Dressing_Combat_Jungle
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackDressing
+  rules:
+  - name: Ruins
+    prefabs:
+    - {fileID: 7191085740498620138, guid: 95cddd543cb2dcc48b7f6a48b81fd939, type: 3}
+    place: 0
+    every: 330
+    gap: {x: 6, y: 24}
+    most: 0
+    unevenness: 1.2
+    turn: 30
+  - name: Nests
+    prefabs:
+    - {fileID: 1654239914854152871, guid: 5fd6b38aef353a1498cb79510c5592e7, type: 3}
+    place: 0
+    every: 300
+    gap: {x: 4, y: 14}
+    most: 0
+    unevenness: 0.8
+    turn: 180
+  - name: Pens
+    prefabs:
+    - {fileID: 4580024129170148553, guid: 7724360b5acd91c4b9c10726a5a161be, type: 3}
+    place: 1
+    every: 330
+    gap: {x: 3, y: 6}
+    most: 0
+    unevenness: 0.9
+    turn: 8
+  - name: Trunks
+    prefabs:
+    - {fileID: 2430889079967408661, guid: f4b4f55e8234ac44193bca279452f59b, type: 3}
+    place: 0
+    every: 200
+    gap: {x: 3, y: 12}
+    most: 0
+    unevenness: 0.9
+    turn: 40

@@ -29,7 +29,7 @@ CELL = 48
 CHROME = {"Chrome": 1.0, "ChromeDark": .6, "Exhaust": .4, "Silver": .8, "Bright": 1.0}
 # plastics, also in the alpha: the levels Car Trim tells apart (1 plain; under .65 chrome)
 GRAINED, GLOSS, RUBBER = .90, .80, .70
-KIND = {"Trim": GRAINED, "TrimGrey": GRAINED, "Dash": GRAINED, "Gloss": GLOSS, "Blade": GLOSS, "Rubber": RUBBER, "Hose": RUBBER}
+KIND = {"Trim": GRAINED, "TrimGrey": GRAINED, "Dash": GRAINED, "Gloss": GLOSS, "Blade": GLOSS, "Livery": GLOSS, "Rubber": RUBBER, "Hose": RUBBER}
 
 
 def srgb(c):

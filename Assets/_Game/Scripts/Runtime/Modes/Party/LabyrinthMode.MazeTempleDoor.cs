@@ -7,9 +7,9 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>"Antik Tapınak" as a temple of chambers (docs/MapPlan.md 3.14): the octant is cut into 2 x 2 rooms and three-cell alcoves along the diagonal,
-    /// joined by single-cell doorways. About every other doorway has a sliding stone door shut on the round's clock (<see cref="MazeTempleDoorRig"/>), two sets never shut together;
-    /// loop-closing doorways have none. Doors do not change the maze's links: hints and distances are the way through the doors.
-    /// Rooms hold floor clocks, braziers clear of the bots' lines, and pools; flat pieces lie on the height ladder</summary>
+    /// joined by single-cell doorways. A few of them (<see cref="MazeTempleDoors"/>) have posts and a sliding stone door shut on the round's clock (<see cref="MazeTempleDoorRig"/>), two sets never shut together;
+    /// the rest are plain gaps in the wall. Doors do not change the maze's links: hints and distances are the way through the doors.
+    /// Rooms by a door hold floor clocks, the others braziers clear of the bots' lines, and pools; flat pieces lie on the height ladder</summary>
     public partial class LabyrinthMode
     {
         struct MazeTempleGate
@@ -23,6 +23,8 @@ namespace CarParty.Modes
         enum MazeTempleRoomKind { Clock, Brazier, Pool }
 
         const int MazeTempleLoops = 3;
+        // stone doors of a region, and how many of them stand on the way out (owner, 2026-12-26: a quarter of the 17 or so there were)
+        const int MazeTempleDoors = 4, MazeTempleDoorsOnWay = 2;
         const float MazeTempleSlabHeight = 13.5f, MazeTempleSlabThickness = 0.4f, MazeTemplePostWidth = 1.3f, MazeTemplePostHeight = 14.4f;
         const float MazeTempleFlatFoot = 0.015f;
 
@@ -70,7 +72,7 @@ namespace CarParty.Modes
             bool IsBlock(Vector2Int b) => b.x >= 0 && b.x < blocks && b.y >= 0 && b.y <= b.x;
 
             // one cell of the wall between blocks, the other its pocket
-            void Gate(Vector2Int from, Vector2Int to, bool door, int set)
+            void Gate(Vector2Int from, Vector2Int to)
             {
                 var low = from.x < to.x || from.y < to.y ? from : to;
                 var east = from.x != to.x;
@@ -83,17 +85,17 @@ namespace CarParty.Modes
                 var (a, b) = pairs[pick];
                 var (pa, pb) = pairs[1 - pick];
                 Connect(a, b);
-                mazeTempleGates.Add(new MazeTempleGate { a = a, b = b, pocketA = pa, pocketB = pb, door = door, set = set });
+                mazeTempleGates.Add(new MazeTempleGate { a = a, b = b, pocketA = pa, pocketB = pb });
             }
 
             var start = new Vector2Int(1, 0);
             var seen = new HashSet<Vector2Int> { Vector2Int.zero };
             var joined = new HashSet<(Vector2Int, Vector2Int)>();
-            var stack = new Stack<(Vector2Int block, int depth)>();
-            stack.Push((Vector2Int.zero, 0));
+            var stack = new Stack<Vector2Int>();
+            stack.Push(Vector2Int.zero);
             while (stack.Count > 0)
             {
-                var (block, depth) = stack.Peek();
+                var block = stack.Peek();
                 var options = MazeTempleSteps.Select(s => block + s).Where(n => IsBlock(n) && !seen.Contains(n)).ToList();
                 if (options.Count == 0)
                 {
@@ -104,13 +106,12 @@ namespace CarParty.Modes
                 seen.Add(next);
                 joined.Add((block, next));
                 joined.Add((next, block));
-                int d = depth + 1;
-                bool door = d % 2 == 1 || random.NextDouble() < 0.25;
-                Gate(block, next, door, d / 2 % 2);
-                stack.Push((next, d));
+                Gate(block, next);
+                stack.Push(next);
             }
+            int treeGates = mazeTempleGates.Count;
 
-            // doorways without doors: loops, so a shut door can be gone round
+            // loops, so a shut door can be gone round
             var spare = new List<(Vector2Int a, Vector2Int b)>();
             for (int u = 0; u < blocks; u++)
                 for (int v = 0; v <= u; v++)
@@ -122,7 +123,7 @@ namespace CarParty.Modes
             for (int i = 0; i < MazeTempleLoops && spare.Count > 0; i++)
             {
                 int k = random.Next(spare.Count);
-                Gate(spare[k].a, spare[k].b, false, 0);
+                Gate(spare[k].a, spare[k].b);
                 spare.RemoveAt(k);
             }
 
@@ -135,12 +136,6 @@ namespace CarParty.Modes
                 int k = random.Next(i + 1);
                 (rooms[i], rooms[k]) = (rooms[k], rooms[i]);
             }
-            for (int i = 0; i < rooms.Count; i++)
-            {
-                int share = i % 20;
-                mazeTempleRooms.Add((rooms[i], share < 9 ? MazeTempleRoomKind.Clock : share < 15 ? MazeTempleRoomKind.Brazier : MazeTempleRoomKind.Pool));
-            }
-
             Style = MazeStyle.Winding;
             LoopShare = 0.15f;
             RoomCount = rooms.Count;
@@ -157,7 +152,49 @@ namespace CarParty.Modes
                 templatePath.Add(n);
                 c = n;
             }
+            PickMazeTempleDoors(random, treeGates);
+
+            // the clock tells when the doors shut: it lies beside them
+            bool ByDoor(Vector2 room) => mazeTempleGates.Any(g => g.door && new[] { g.a, g.b }
+                .Any(c => Mathf.Abs(c.x + 0.5f - room.x) < 1f && Mathf.Abs(c.y + 0.5f - room.y) < 1f));
+            int others = 0;
+            foreach (var room in rooms)
+            {
+                if (ByDoor(room)) mazeTempleRooms.Add((room, MazeTempleRoomKind.Clock));
+                else if (++others % 3 != 0) mazeTempleRooms.Add((room, others % 3 == 1 ? MazeTempleRoomKind.Brazier : MazeTempleRoomKind.Pool));
+            }
             return true;
+        }
+
+        // spread out: the ones on the way out as far apart as they come, the rest elsewhere; the two sets by turns
+        void PickMazeTempleDoors(System.Random random, int treeGates)
+        {
+            bool OnWay(MazeTempleGate g)
+            {
+                for (int i = 1; i < templatePath.Count; i++)
+                    if ((templatePath[i - 1], templatePath[i]) is var step && (step == (g.a, g.b) || step == (g.b, g.a))) return true;
+                return false;
+            }
+            var all = Enumerable.Range(0, treeGates).ToList();
+            var way = all.Where(i => OnWay(mazeTempleGates[i])).OrderBy(i => templatePath.IndexOf(mazeTempleGates[i].a)).ToList();
+            var rest = all.Except(way).OrderBy(_ => random.Next()).ToList();
+            var picked = new List<int>();
+            for (int k = 1; k <= MazeTempleDoorsOnWay && way.Count > 0; k++)
+            {
+                int i = way[Mathf.Clamp(Mathf.RoundToInt(way.Count * k / (MazeTempleDoorsOnWay + 1f)), 0, way.Count - 1)];
+                if (!picked.Contains(i)) picked.Add(i);
+            }
+            bool Near(int i, float apart) => picked.Any(p => Vector2Int.Distance(mazeTempleGates[p].a, mazeTempleGates[i].a) < apart);
+            foreach (float apart in new[] { 5f, 3f, 0.5f })
+                foreach (int i in rest)
+                    if (picked.Count < MazeTempleDoors && !picked.Contains(i) && !Near(i, apart)) picked.Add(i);
+            for (int k = 0; k < picked.Count; k++)
+            {
+                var gate = mazeTempleGates[picked[k]];
+                gate.door = true;
+                gate.set = k % 2;
+                mazeTempleGates[picked[k]] = gate;
+            }
         }
 
         /// <summary>In <see cref="BuildMap"/> before the walls: seed and map change reach a client separately, so the template is grown again here</summary>
@@ -179,7 +216,7 @@ namespace CarParty.Modes
             mazeTempleRig.Configure(this, brokenWalls, cellSize);
 
             var posts = new HashSet<Vector2Int>();
-            foreach (var gate in mazeTempleGates)
+            foreach (var gate in mazeTempleGates.Where(g => g.door))
                 for (int region = 0; region < Regions; region++)
                     MazeTempleGateParts(gate, region, posts);
 
@@ -193,10 +230,10 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(wallRoot, false);
             air.transform.position = center;
-            var fog = ThemeFog.colour;
+            var fog = ThemeFog;
             air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky()
-                .Configure(new Vector3(66f, 32f, 0f), new Color(1f, 0.74f, 0.46f), 0.72f, fog, 0.002f, fog,
-                    new Color(0.34f, 0.25f, 0.18f), new Color(0.6f, 0.4f, 0.22f), new Color(0.22f, 0.15f, 0.1f), 1f);
+                .Configure(new Vector3(66f, 32f, 0f), new Color(1f, 0.87f, 0.68f), 1.25f, fog, 0.002f, fog,
+                    new Color(0.44f, 0.5f, 0.62f), new Color(0.56f, 0.5f, 0.42f), new Color(0.34f, 0.27f, 0.2f), 1f);
             return true;
         }
 
@@ -208,7 +245,7 @@ namespace CarParty.Modes
 
         static Vector2 MazeTempleEdgeMiddle(Vector2Int a, Vector2Int b) => ((Vector2)a + b) * 0.5f + Vector2.one * 0.5f;
 
-        // one doorway in one region: two posts (shared across regions and doorways), the threshold; with a door, its slab and two warning strips
+        // a doorway with a door, in one region: two posts (shared across regions and doorways), the threshold, the slab and two warning strips
         void MazeTempleGateParts(in MazeTempleGate gate, int region, HashSet<Vector2Int> posts)
         {
             Vector3 middle = MazeTemplePoint(MazeTempleEdgeMiddle(gate.a, gate.b), region);
@@ -231,7 +268,6 @@ namespace CarParty.Modes
             ArenaKit.Box(wallRoot, "DoorSill", middle + Vector3.up * (MazeTempleFlatFoot + lift + 0.025f), new Vector3(1.8f, 0.05f, 5.7f),
                 new Color(0.66f, 0.62f, 0.55f), turn, collider: false, art: Kit("DoorSill"));
 
-            if (!gate.door) return;
             float slabY = MazeTempleSlabHeight * 0.5f - 0.01f;
             float slabLength = cellSize + 0.2f;
             var slab = ArenaKit.Box(wallRoot, "DoorSlab", pocket + Vector3.up * slabY, new Vector3(MazeTempleSlabThickness, MazeTempleSlabHeight, slabLength),

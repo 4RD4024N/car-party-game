@@ -31,7 +31,7 @@ namespace CarParty.Modes
         public const float Hover = 16f;
 
         const float FlySpeed = 42f, MouseTurn = 0.22f, StickTurn = 130f, KeyTurn = 110f, BoundsMargin = 30f;
-        const float CameraBack = 10.5f, CameraUp = 6.5f, SendInterval = 0.12f, ViewTimeout = 1.2f, DropHeight = 14f;
+        const float SendInterval = 0.12f, ViewTimeout = 1.2f, DropHeight = 14f;
         const float DroneScale = 1.6f, RoofClearance = 1.5f, RoofSearch = 40f, RotorSpeed = 1400f;
         // mouse wheel zoom of the drone height and camera distance, times this
         const float MinZoom = 0.6f, MaxZoom = 2.2f, ZoomStep = 1.12f, ZoomEase = 10f;
@@ -51,6 +51,8 @@ namespace CarParty.Modes
             public readonly List<Transform> rotors = new();
             public Vector3 target;
             public float seenAt;
+            public Renderer[] drawn;
+            public bool hidden;
         }
 
         sealed class Drop
@@ -71,7 +73,7 @@ namespace CarParty.Modes
         GameObject aimRing;
         ChaseCamera chase;
         NetworkPlayer lastWatched;
-        Vector3 focus, smoothEye, smoothLook, smoothVelocity;
+        Vector3 focus, smoothVelocity;
         bool hasCamera;
         float yaw, readyAt, nextSend, floorY;
         bool worldShown;
@@ -82,7 +84,7 @@ namespace CarParty.Modes
         public bool Flying { get; private set; }
         public Vector3 CameraPosition { get; private set; }
         public Quaternion CameraRotation { get; private set; } = Quaternion.identity;
-        public float CameraFieldOfView => 62f;
+        public float CameraFieldOfView { get; private set; } = 60f;
         public float ReadyIn => Mathf.Max(0f, readyAt - Time.time);
         /// <summary>The car this drone rides along with (<see cref="GameMode.ChaosFollowsTarget"/>); null otherwise.</summary>
         public NetworkPlayer Target { get; private set; }
@@ -93,7 +95,14 @@ namespace CarParty.Modes
             _ => Localization.Loc.T("chaos.tyre"),
         };
 
-        void Awake() => Instance = this;
+        void Awake()
+        {
+            Instance = this;
+            // read in while nobody waits for it: the first drone of an evening used to stop the picture
+            Resources.LoadAsync<GameObject>(DroneModelPath).completed += loading => droneModel = ((ResourceRequest)loading).asset as GameObject;
+        }
+
+        static GameObject droneModel;
 
         void OnDestroy()
         {
@@ -213,36 +222,103 @@ namespace CarParty.Modes
                 gm.RequestChaosStrike(aim, kind);
             }
 
-            Vector3 forward = heading * Vector3.forward;
-            Vector3 wantEye = dronePosition - forward * (CameraBack * zoom) + Vector3.up * (CameraUp * zoom);
-            Vector3 wantLook = aim + forward * 2f;
-            SetCamera(wantEye, wantLook, dt);
+            Frame(new Vector3(focus.x, floorY, focus.z), Vector3.zero, 0f, dt);
+            KeepClear(local.NetworkObjectId, aim);
         }
 
-        const float AimSpeed = 32f, AimReach = 34f, CameraHold = 3.5f, CameraReturn = 1.6f;
+        const float AimSpeed = 32f, AimReach = 34f, CameraHold = 1.8f, CameraReturn = 2.4f;
         // most of the way to where the car is going: a car that brakes or turns is still near the ring
         const float LeadShare = 0.85f;
         // aim nudge in the camera's own right/forward plane so turning a corner never swings the ring sideways
         Vector2 aimLocal;
         float lastTurnAt;
 
-        void SetCamera(Vector3 wantEye, Vector3 wantLook, float dt)
+        // behind and above the car, low enough to read the road ahead: metres out and degrees up at zoom 1
+        const float ViewDistance = 19f, ViewPitch = 40f, SpeedDistance = 0.22f;
+        // how far towards the ring the camera looks, so that the car and the ring are both in the picture
+        const float LookShare = 0.35f, LookReach = 12f;
+        const float FullSpeed = 60f, RestFov = 60f, SpeedFov = 5f;
+        // a wall or a bridge in the way: the camera looks from steeper up, and comes back once it has been clear a while
+        static readonly float[] Pitches = { ViewPitch, 54f, 68f, 82f };
+        const float ClearShare = 0.88f, PitchHold = 0.7f;
+
+        // from the car itself, not from the drone: only the offsets are smoothed, so the car stays still in the picture at any speed
+        float viewPitch, pitchVelocity, wantPitch, pitchUntil, viewDistance, heightY, heightVelocity, viewYaw, yawVelocity, viewSpeed;
+        Vector3 lookOffset, lookVelocity;
+
+        void Frame(Vector3 at, Vector3 lookTo, float speed, float dt)
         {
-            if (!hasCamera || (wantEye - smoothEye).sqrMagnitude > 60f * 60f)
+            if (dt <= 0f && hasCamera) return;
+            float distance = ViewDistance * zoom * (1f + SpeedDistance * viewSpeed);
+            if (!hasCamera)
             {
-                smoothEye = wantEye;
-                smoothLook = wantLook;
-                hasCamera = true;
+                viewPitch = wantPitch = ViewPitch;
+                viewYaw = yaw;
+                heightY = at.y;
+                lookOffset = lookTo;
+                viewDistance = distance;
+                viewSpeed = Mathf.Clamp01(speed / FullSpeed);
+                pitchVelocity = yawVelocity = heightVelocity = pitchUntil = 0f;
+                lookVelocity = Vector3.zero;
             }
             else
             {
-                float k = 1f - Mathf.Exp(-dt * 12f);
-                smoothEye = Vector3.Lerp(smoothEye, wantEye, k);
-                smoothLook = Vector3.Lerp(smoothLook, wantLook, k);
+                viewSpeed = Mathf.Lerp(viewSpeed, Mathf.Clamp01(speed / FullSpeed), 1f - Mathf.Exp(-dt * 1.5f));
+                viewYaw = Mathf.SmoothDampAngle(viewYaw, yaw, ref yawVelocity, 0.12f, Mathf.Infinity, dt);
+                // kerbs and small jumps do not shake it; a drop is followed
+                heightY = Mathf.Abs(at.y - heightY) > 12f ? at.y : Mathf.SmoothDamp(heightY, at.y, ref heightVelocity, 0.22f, Mathf.Infinity, dt);
+                lookOffset = Vector3.SmoothDamp(lookOffset, lookTo, ref lookVelocity, 0.3f, Mathf.Infinity, dt);
             }
-            CameraPosition = smoothEye;
-            Vector3 dir = smoothLook - smoothEye;
-            if (dir.sqrMagnitude > 0.001f) CameraRotation = Quaternion.LookRotation(dir);
+
+            var pivot = new Vector3(at.x, heightY + 1.2f, at.z);
+            float pitch = OpenPitch(pivot, distance);
+            if (pitch >= wantPitch - 0.01f)
+            {
+                wantPitch = pitch;
+                pitchUntil = Time.time + PitchHold;
+            }
+            else if (Time.time > pitchUntil) wantPitch = pitch;
+            viewPitch = hasCamera ? Mathf.SmoothDamp(viewPitch, wantPitch, ref pitchVelocity, 0.28f, Mathf.Infinity, dt) : wantPitch;
+
+            Vector3 back = Back(viewPitch);
+            float clear = CameraOcclusion.ClearDistance(pivot, back, distance, 4f);
+            viewDistance = clear < viewDistance ? Mathf.Lerp(viewDistance, clear, 1f - Mathf.Exp(-dt * 14f)) : Mathf.Lerp(viewDistance, clear, 1f - Mathf.Exp(-dt * 2.5f));
+            hasCamera = true;
+
+            CameraPosition = pivot + back * viewDistance;
+            Vector3 dir = pivot + lookOffset - CameraPosition;
+            if (dir.sqrMagnitude > 0.001f) CameraRotation = Quaternion.LookRotation(dir, Quaternion.Euler(0f, viewYaw, 0f) * new Vector3(0f, 1f, 0.05f));
+            CameraFieldOfView = RestFov + SpeedFov * viewSpeed;
+        }
+
+        Vector3 Back(float pitch) => Quaternion.Euler(pitch, viewYaw, 0f) * Vector3.back;
+
+        // the lowest view with a clear line to the car, else the one that sees most of the way
+        float OpenPitch(Vector3 pivot, float distance)
+        {
+            float best = ViewPitch, most = 0f;
+            foreach (float pitch in Pitches)
+            {
+                float clear = CameraOcclusion.ClearDistance(pivot, Back(pitch), distance, 0f);
+                if (clear >= distance * ClearShare) return pitch;
+                if (clear <= most + 0.5f) continue;
+                most = clear;
+                best = pitch;
+            }
+            return best;
+        }
+
+        // the player's own drone is not drawn while it hangs between the camera and the car
+        void KeepClear(ulong id, Vector3 at)
+        {
+            if (!views.TryGetValue(id, out var view) || !view.root) return;
+            Vector3 line = at - CameraPosition, to = view.root.position - CameraPosition;
+            float along = Mathf.Clamp01(Vector3.Dot(to, line) / Mathf.Max(0.01f, line.sqrMagnitude));
+            bool hide = (to - line * along).sqrMagnitude < 4f * 4f;
+            if (hide == view.hidden) return;
+            view.hidden = hide;
+            view.drawn ??= view.root.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in view.drawn) if (r) r.enabled = !hide;
         }
 
         // riding along with the watched car: the ring sits where the car will be when a drop lands (ChaosFallSeconds), the keys only nudge it
@@ -322,10 +398,9 @@ namespace CarParty.Modes
                 gm.RequestChaosStrike(aim, kind);
             }
 
-            Vector3 forward = rotation * Vector3.forward;
-            Vector3 wantEye = dronePosition - forward * (CameraBack * zoom) + Vector3.up * (CameraUp * zoom);
-            Vector3 wantLook = Vector3.Lerp(carAt, aim, 0.6f) + forward * 2f;
-            SetCamera(wantEye, wantLook, dt);
+            Vector3 toAim = lead + aimOffset;
+            Frame(carAt, Vector3.ClampMagnitude(toAim * LookShare, LookReach * zoom), smoothVelocity.magnitude, dt);
+            KeepClear(local.NetworkObjectId, carAt);
             return true;
         }
 
@@ -492,7 +567,7 @@ namespace CarParty.Modes
         // the model from ArtSource/Drone/gen_drone.py; false when it is not in the build
         static bool AddDroneModel(View view, Color color)
         {
-            var prefab = Resources.Load<GameObject>(DroneModelPath);
+            var prefab = droneModel ? droneModel : Resources.Load<GameObject>(DroneModelPath);
             if (!prefab) return false;
             var model = Instantiate(prefab, view.root, false);
             model.name = "Model";

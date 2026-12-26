@@ -7,15 +7,18 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Metro arena's moving parts (built in BombMode.Arena.Metro.cs): trains booked by the host as an arena hazard (A = trench sign, direction, speed), the host's shove, and looks only (boards, escalators, pigeons)</summary>
+    /// <summary>Metro arena's moving parts (built in BombMode.Arena.Metro.cs): trains booked by the host as an arena hazard (A = trench sign, direction, speed), the host's shove, and looks only (boards, pigeons)</summary>
     public class BombMetroRig : MonoBehaviour
     {
         public const byte TrainKind = 183;
         public const float WarnSeconds = 3f;
         const float TrainHalf = 20f;
-        public const float Run = 92f;
-        public const float ParkX = 130f;
-        const float LaneHalf = 2.5f, LaneMid = 27.5f, DeckUp = 84f, ArmUp = 82f;
+        // from tunnel to tunnel: at either end of the run the whole train is behind the tunnel mouth's dark (hall 58 m + 3.5)
+        public const float Run = 83f;
+        public const float ParkX = 100f;
+        /// <summary>The rails' middle, from the hall's.</summary>
+        public const float LaneMid = 21.5f;
+        const float DeckUp = 84f, ArmUp = 82f;
         const float RaiseFrom = -2.2f, RaiseFor = 1.2f, LowerFor = 1.4f;
 
         public static float PassSeconds(float speed) => 2f * Run / Mathf.Max(1f, speed);
@@ -30,7 +33,7 @@ namespace CarParty.Modes
             public readonly List<(Transform arm, Quaternion down)> arms = new();
             public readonly List<Renderer> lamps = new();
             public readonly List<Vector3> bells = new();
-            public readonly List<(Renderer red, Renderer green, Vector3 at)> portals = new();
+            public readonly List<(Renderer red, Renderer green)> portals = new();
             public readonly List<Light> glows = new();
             public ushort id;
             public bool booked;
@@ -95,13 +98,8 @@ namespace CarParty.Modes
             }
         }
 
-        public void AddPortal(int sign, Transform model, Vector3 face, Quaternion turn, bool mirror)
-        {
-            var m = Matrix4x4.TRS(face, turn, mirror ? new Vector3(1f, 1f, -1f) : Vector3.one);
-            Vector3 red = m.MultiplyPoint3x4(new Vector3(0.34f, 5.75f, -0.85f));
-            Vector3 green = m.MultiplyPoint3x4(new Vector3(0.34f, 5.05f, -0.85f));
-            Of(sign).portals.Add((Bulb(red, 0.4f, lampOff), Bulb(green, 0.4f, greenOn), face));
-        }
+        public void AddPortal(int sign, Vector3 red, Vector3 green) =>
+            Of(sign).portals.Add((Bulb(red, 0.42f, lampOff), Bulb(green, 0.42f, greenOn)));
 
         Renderer Bulb(Vector3 at, float size, Material material)
         {
@@ -115,28 +113,6 @@ namespace CarParty.Modes
             r.sharedMaterial = material;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return r;
-        }
-
-        sealed class Escalator
-        {
-            public Vector3 a, b;
-            public float dir;
-            public Transform[] steps;
-        }
-
-        readonly List<Escalator> escalators = new();
-
-        public void AddEscalator(Vector3 low, Vector3 high, float dir, Transform parent)
-        {
-            var e = new Escalator { a = low, b = high, dir = dir, steps = new Transform[16] };
-            var turn = Quaternion.LookRotation(high - low, Vector3.up);
-            for (int i = 0; i < e.steps.Length; i++)
-            {
-                var step = ArenaKit.Box(parent, "EscalatorStep", low, new Vector3(1.0f, 0.05f, 0.42f), new Color(0.71f, 0.74f, 0.77f), turn, collider: false);
-                step.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                e.steps[i] = step.transform;
-            }
-            escalators.Add(e);
         }
 
         sealed class Board
@@ -184,45 +160,6 @@ namespace CarParty.Modes
                 board.clocks.Add(clock);
             }
             boards.Add(board);
-        }
-
-        public void BuildGlassRoof(Transform parent, float girderY)
-        {
-            // top chords of the girder model: 0.45 + 4.1 (1 - (z/72)^2) + 0.41 over its foot
-            const int nz = 24;
-            float[] xs = { -72f, -64f, -48f, -32f, -16f, 0f, 16f, 32f, 48f, 64f, 72f };
-            float Top(float z) => girderY + 0.45f + 4.1f * (1f - (z / 72f) * (z / 72f)) + 0.45f;
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
-            for (int i = 0; i < xs.Length - 1; i++)
-                for (int k = 0; k < nz; k++)
-                {
-                    float z0 = -71f + 142f * k / nz, z1 = -71f + 142f * (k + 1) / nz;
-                    int f = vertices.Count;
-                    vertices.Add(center + new Vector3(xs[i], Top(z0), z0));
-                    vertices.Add(center + new Vector3(xs[i + 1], Top(z0), z0));
-                    vertices.Add(center + new Vector3(xs[i + 1], Top(z1), z1));
-                    vertices.Add(center + new Vector3(xs[i], Top(z1), z1));
-                    triangles.AddRange(new[] { f, f + 2, f + 1, f, f + 3, f + 2, f, f + 1, f + 2, f, f + 2, f + 3 });
-                }
-            var mesh = new Mesh { name = "MetroGlass" };
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            var glass = new GameObject("GlassRoof");
-            glass.transform.SetParent(parent, false);
-            glass.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = glass.AddComponent<MeshRenderer>();
-            r.sharedMaterial = ArenaKit.Fade(new Color(0.55f, 0.75f, 0.95f, 0.13f));
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var steel = new Color(0.19f, 0.28f, 0.36f);
-            for (int k = 0; k <= nz; k++)
-            {
-                float z = -71f + 142f * k / nz;
-                var bar = ArenaKit.Box(parent, "GlazingBar", center + new Vector3(0f, Top(z) - 0.08f, z), new Vector3(144f, 0.14f, 0.14f), steel, collider: false);
-                bar.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
         }
 
         sealed class Pigeon
@@ -291,7 +228,6 @@ namespace CarParty.Modes
                 foreach (var t in trenches) t.booked = false;
 
             foreach (var t in trenches) Signals(t, Clock(t, now));
-            Escalators();
             Boards(now);
             Pigeons();
         }
@@ -315,7 +251,7 @@ namespace CarParty.Modes
                 g.intensity = on ? 6f : 1.5f;
             }
             bool stop = t.booked && s >= -WarnSeconds && s <= t.duration;
-            foreach (var (red, green, _) in t.portals)
+            foreach (var (red, green) in t.portals)
             {
                 if (red) red.sharedMaterial = stop ? lampOn : lampOff;
                 if (green) green.enabled = !stop;
@@ -339,9 +275,9 @@ namespace CarParty.Modes
                 SoundBank.PlayAt(SoundBank.Ding, best, 0.75f);
             }
             if (t.lastT < 0f && s >= 0f && s < 1f)
-                SoundBank.PlayBig(SoundBank.TrainHorn, center + new Vector3(-t.dir * 70f, 0f, t.laneZ - center.z), 1f, 25f, 300f);
+                SoundBank.PlayBig(SoundBank.TrainHorn, center + new Vector3(-t.dir * 58f, 0f, t.laneZ - center.z), 1f, 25f, 300f);
             float x = TrainX(t, s);
-            if (s > 0f && s < t.duration && Mathf.Abs(x) < 85f && Time.time >= t.nextClank)
+            if (s > 0f && s < t.duration && Mathf.Abs(x) < 76f && Time.time >= t.nextClank)
             {
                 t.nextClank = Time.time + 0.32f;
                 SoundBank.PlayAt(SoundBank.Clank, new Vector3(center.x + x, t.trainY, t.laneZ), 0.3f);
@@ -385,7 +321,7 @@ namespace CarParty.Modes
                     var target = new Vector3(center.x + x, t.trainY, t.laneZ);
                     if ((t.train.position - target).sqrMagnitude > 25f) t.train.position = target;
                     else t.train.MovePosition(target);
-                    bool visible = Mathf.Abs(x) < 70f + TrainHalf + 0.5f;
+                    bool visible = Mathf.Abs(x) < 61.5f + TrainHalf;
                     ShowTrain(t, visible);
                 }
                 float angle = DeckAngle(t, s);
@@ -431,27 +367,12 @@ namespace CarParty.Modes
                 }
                 if (ahead < 1.5f && rel > -TrainHalf - 1.5f)
                 {
-                    float x = Mathf.Clamp(local.x, -64f, 64f);
-                    foreach (float cx in new[] { -40f, 0f, 40f })
+                    float x = Mathf.Clamp(local.x, -36f, 36f);
+                    foreach (float cx in new[] { -26f, 0f, 26f })
                         if (Mathf.Abs(x - cx) < 7.5f) x = cx + (x >= cx ? 7.5f : -7.5f);
-                    Vector3 spot = center + new Vector3(x, 0.8f, t.sign * 33.2f);
+                    Vector3 spot = center + new Vector3(x, 0.8f, t.sign * 28f);
                     p.Teleport(spot, Quaternion.LookRotation(new Vector3(t.dir, 0f, 0f)));
                     p.PlayHitEverywhere(spot + Vector3.up, 6f);
-                }
-            }
-        }
-
-        void Escalators()
-        {
-            foreach (var e in escalators)
-            {
-                float length = Vector3.Distance(e.a, e.b);
-                float phase = Time.time * 0.55f / Mathf.Max(1f, length) * e.dir;
-                for (int i = 0; i < e.steps.Length; i++)
-                {
-                    if (!e.steps[i]) continue;
-                    float f = Mathf.Repeat(i / (float)e.steps.Length + phase, 1f);
-                    e.steps[i].position = Vector3.Lerp(e.a, e.b, f);
                 }
             }
         }

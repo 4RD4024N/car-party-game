@@ -54,6 +54,7 @@ namespace CarParty.Cameras
         float transitionProgress = 1f;
         CarCameraMode transitionFromMode = CarCameraMode.Follow;
         CameraCarShell shell;
+        System.Threading.Tasks.Task<CameraCarShell> shellWork;
         CarController shellCar;
         int shellVersion;
 
@@ -71,9 +72,9 @@ namespace CarParty.Cameras
         public bool FreeMouse { get; set; }
         public Vector2 LookAngles => new Vector2(mouseLook.Pitch, mouseLook.Yaw);
         public Vector3 LastFocus { get; private set; }
-        /// <summary>The mode places the camera itself (GameMode.CameraPose); C does nothing.</summary>
+        /// <summary>The mode places the camera itself (GameMode.CameraPose); C goes through the mode's own views, if it has any.</summary>
         public bool ModeOverride { get; private set; }
-        public string ModeName => Mode switch
+        public string ModeName => ModeOverride && GameManager.Instance && GameManager.Instance.Mode && GameManager.Instance.Mode.CameraViewName is { } view ? view : Mode switch
         {
             CarCameraMode.Hood => Localization.Loc.T("ui.camera.hood"),
             CarCameraMode.Close => Localization.Loc.T("ui.camera.close"),
@@ -218,9 +219,18 @@ namespace CarParty.Cameras
             if (hoodShare >= 0.999f) return;
             if (shellCar != targetCar || shellVersion != targetCar.BodyVersion)
             {
+                // the same car in a new body keeps the old shell for the few frames the new one takes
+                if (shellCar != targetCar) shell = null;
                 shellCar = targetCar;
                 shellVersion = targetCar.BodyVersion;
-                shell = CameraCarShell.Build(targetCar, Mathf.Max(0.25f, lens.nearClipPlane * 1.35f));
+                shellWork = CameraCarShell.Build(targetCar, Mathf.Max(0.25f, lens.nearClipPlane * 1.35f));
+                if (shellWork == null) shell = null;
+            }
+            if (shellWork is { IsCompleted: true })
+            {
+                if (shellWork.IsFaulted) Debug.LogException(shellWork.Exception);
+                shell = shellWork.IsCompletedSuccessfully ? shellWork.Result : null;
+                shellWork = null;
             }
             if (shell == null) return;
             bool up = Vector3.Dot(target.up, cameraUp) >= 0f;
@@ -412,6 +422,12 @@ namespace CarParty.Cameras
             }
         }
 
+        void CycleView()
+        {
+            if (!ModeOverride) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
+            else if (GameManager.Instance && GameManager.Instance.Mode) GameManager.Instance.Mode.NextCameraView();
+        }
+
         void ReadControls()
         {
             lookingBack = false;
@@ -434,7 +450,7 @@ namespace CarParty.Cameras
                 }
                 return;
             }
-            if (Controls.KeyBindings.WasPressed("Camera") && !ModeOverride) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
+            if (Controls.KeyBindings.WasPressed("Camera")) CycleView();
             if (Controls.KeyBindings.WasPressed("SpectatePrev")) CycleSpectator(-1);
             if (Controls.KeyBindings.WasPressed("SpectateNext")) CycleSpectator(1);
             lookingBack = Controls.KeyBindings.IsPressed("LookBack");
@@ -442,7 +458,7 @@ namespace CarParty.Cameras
             var pad = Gamepad.current;
             if (pad != null)
             {
-                if (pad.rightStickButton.wasPressedThisFrame && !ModeOverride) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
+                if (pad.rightStickButton.wasPressedThisFrame) CycleView();
                 if (IsSpectating)
                 {
                     if (pad.leftShoulder.wasPressedThisFrame) CycleSpectator(-1);

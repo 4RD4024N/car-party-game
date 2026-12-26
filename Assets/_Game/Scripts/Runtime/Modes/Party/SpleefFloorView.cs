@@ -151,7 +151,8 @@ namespace CarParty.Modes
             chunkOf = new int[b];
             chunks = Chunks();
             dust = MakeDust();
-            Publish();
+            LeaveOut();
+            Finish(true);
         }
 
         Transform Child(string name, Vector3 at)
@@ -610,6 +611,25 @@ namespace CarParty.Modes
             Finish(true);
         }
 
+        // the pieces past the floor's outline were never there
+        void LeaveOut()
+        {
+            for (int b = 0; b < own.Length; b++)
+            {
+                if (pieces.Lack(b) == 0) continue;
+                for (int i = b * pieces.Per; i < (b + 1) * pieces.Per; i++)
+                {
+                    if (!pieces.Missing(i)) continue;
+                    due[i] = pixels[i] = -FloorField.Long;
+                    phase[i] = 3;
+                }
+                standing[b] -= pieces.Lack(b);
+                chunks[chunkOf[b]].stale = true;
+                toCook.Add(b);
+                if (standing[b] > 0) toBuild.Add(b);
+            }
+        }
+
         /// <summary>Every piece back in its place</summary>
         public void Mend()
         {
@@ -638,6 +658,7 @@ namespace CarParty.Modes
                 go.SetActive(false);
                 Remove(go);
             }
+            LeaveOut();
             for (int i = 0; i < tiles.Length; i++) tiles[i].z = 0f;
             foreach (var chunk in chunks) chunk.stale = true;
             repaint = repaintBlocks = true;

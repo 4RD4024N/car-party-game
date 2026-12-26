@@ -209,6 +209,7 @@ namespace CarParty.UI
         void OnDestroy()
         {
             Achievements.Earned -= OnAchievement;
+            readyKey?.Dispose();
             if (garage) Destroy(garage.gameObject);
             if (deviceDoc) Destroy(deviceDoc.gameObject);
             if (deviceTexture) deviceTexture.Release();

@@ -6,6 +6,8 @@ Shader "CarParty/Map Foliage"
     Properties
     {
         [MainColor] _BaseColor ("Colour", Color) = (0.3, 0.5, 0.2, 1)
+        // a far tree is one draw: its trunk (UV3.x = 1, FarTrees) takes this colour; alpha 0: no trunk in the mesh
+        _Trunk ("Trunk of a far tree", Color) = (0, 0, 0, 0)
         _Metallic ("Metallic", Range(0, 1)) = 0
         _Smoothness ("Smoothness", Range(0, 1)) = 0.2
         _Sway ("Sway", Range(0, 2)) = 1
@@ -23,7 +25,7 @@ Shader "CarParty/Map Foliage"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor;
+            half4 _BaseColor, _Trunk;
             float _Metallic, _Smoothness, _Sway, _Backlight, _Cull;
         CBUFFER_END
 
@@ -82,6 +84,7 @@ Shader "CarParty/Map Foliage"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float2 trunk : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -90,7 +93,7 @@ Shader "CarParty/Map Foliage"
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
-                float fog : TEXCOORD2;
+                float2 fogTrunk : TEXCOORD2;
             };
 
             Varyings Vert(Attributes input)
@@ -100,7 +103,7 @@ Shader "CarParty/Map Foliage"
                 o.positionWS = FoliageSway(TransformObjectToWorld(input.positionOS.xyz), input.positionOS.xyz);
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
-                o.fog = ComputeFogFactor(o.positionCS.z);
+                o.fogTrunk = float2(ComputeFogFactor(o.positionCS.z), input.trunk.x * _Trunk.a);
                 return o;
             }
 
@@ -115,13 +118,14 @@ Shader "CarParty/Map Foliage"
                 inputData.normalWS = n;
                 inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(p);
                 inputData.shadowCoord = TransformWorldToShadowCoord(p);
-                inputData.fogCoord = input.fog;
+                inputData.fogCoord = input.fogTrunk.x;
                 inputData.bakedGI = SampleSH(n);
                 inputData.vertexLighting = VertexLighting(p, n);
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);
                 SurfaceData surface = (SurfaceData)0;
-                surface.albedo = _BaseColor.rgb;
+                half trunk = saturate(input.fogTrunk.y);
+                surface.albedo = lerp(_BaseColor.rgb, _Trunk.rgb, trunk);
                 surface.metallic = _Metallic;
                 surface.smoothness = _Smoothness;
                 surface.normalTS = half3(0, 0, 1);
@@ -131,8 +135,8 @@ Shader "CarParty/Map Foliage"
                 // sun through the leaves on the side away from it
                 Light sun = GetMainLight(inputData.shadowCoord, p, inputData.shadowMask);
                 half through = saturate(dot(-n, sun.direction)) * sun.shadowAttenuation;
-                colour += _BaseColor.rgb * sun.color * through * _Backlight;
-                colour = MixFog(colour, input.fog);
+                colour += _BaseColor.rgb * sun.color * through * _Backlight * (1.0 - trunk);
+                colour = MixFog(colour, input.fogTrunk.x);
                 return half4(colour, 1);
             }
             ENDHLSL

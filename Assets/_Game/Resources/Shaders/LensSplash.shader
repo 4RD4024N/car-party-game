@@ -96,7 +96,7 @@ Shader "Hidden/CarParty/Lens Splash"
                 float2 d = Shaped(i.at, i.b.x);
                 float turn = atan2(d.y, d.x);
                 // no drop is a circle
-                float out1 = length(d) * (1.0 + 0.07 * sin(turn * 2.0 + seed) + 0.045 * sin(turn * 3.0 + seed * 2.7));
+                float out1 = length(d) * (1.0 + 0.17 * sin(turn * 2.0 + seed) + 0.11 * sin(turn * 3.0 + seed * 2.7) + 0.05 * sin(turn * 7.0 - seed * 1.9));
                 float soft = max(fwidth(out1) * 1.2, 0.05);
                 half cover = 1.0 - smoothstep(1.0 - soft, 1.0, out1);
                 half left = smoothstep(0.0, 0.25, i.b.w);
