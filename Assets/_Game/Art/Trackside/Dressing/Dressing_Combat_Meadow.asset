@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dafbb4200b7a3f419c244b646356481, type: 3}
+  m_Name: Dressing_Combat_Meadow
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackDressing
+  rules:
+  - name: Farm
+    prefabs:
+    - {fileID: 269447319983125792, guid: 8e6aa5c1dd58ea743926a1a28bc2dcfb, type: 3}
+    place: 0
+    every: 700
+    gap: {x: 22, y: 60}
+    most: 5
+    unevenness: 1.8
+    turn: 50
+  - name: Bales
+    prefabs:
+    - {fileID: 8040323150236487643, guid: 14452942b0329314bba195433a821737, type: 3}
+    - {fileID: 6385683118836618400, guid: 4ce23ff2a1968fc4b80f44692698b009, type: 3}
+    place: 0
+    every: 170
+    gap: {x: 3, y: 12}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Yard
+    prefabs:
+    - {fileID: 2375590470392072833, guid: 5291f5abc6f870644b09d852b30483e8, type: 3}
+    - {fileID: 9156962035242624610, guid: 0a147a26747d88f46a20035beb956e42, type: 3}
+    place: 0
+    every: 380
+    gap: {x: 3, y: 9}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Wrecks
+    prefabs:
+    - {fileID: 7664855219280643049, guid: e463c84401ab9f942a6f29cfdf71ca14, type: 3}
+    place: 0
+    every: 700
+    gap: {x: 3, y: 9}
+    most: 4
+    unevenness: 0.9
+    turn: 60
+  - name: Turbines
+    prefabs:
+    - {fileID: 2226979708320507490, guid: 7b87b6bcc9cd6a74a85ee7a9e9c3adc0, type: 3}
+    place: 0
+    every: 450
+    gap: {x: 80, y: 170}
+    most: 7
+    unevenness: 4
+    turn: 20

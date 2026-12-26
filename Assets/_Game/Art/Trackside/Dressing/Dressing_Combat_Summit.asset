@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dafbb4200b7a3f419c244b646356481, type: 3}
+  m_Name: Dressing_Combat_Summit
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackDressing
+  rules:
+  - name: Chalets
+    prefabs:
+    - {fileID: 6871616328192342054, guid: 506235b836ffea84bb26917645616ca6, type: 3}
+    place: 0
+    every: 480
+    gap: {x: 14, y: 50}
+    most: 8
+    unevenness: 1.8
+    turn: 40
+  - name: Logs
+    prefabs:
+    - {fileID: 2375590470392072833, guid: 5291f5abc6f870644b09d852b30483e8, type: 3}
+    - {fileID: 2430889079967408661, guid: f4b4f55e8234ac44193bca279452f59b, type: 3}
+    place: 0
+    every: 220
+    gap: {x: 3, y: 10}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Wrecks
+    prefabs:
+    - {fileID: 7664855219280643049, guid: e463c84401ab9f942a6f29cfdf71ca14, type: 3}
+    place: 0
+    every: 900
+    gap: {x: 3, y: 9}
+    most: 3
+    unevenness: 0.9
+    turn: 60

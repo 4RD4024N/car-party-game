@@ -70,6 +70,23 @@ namespace CarParty.TrackGen
         [SerializeField] Material coneMaterial;
         [Tooltip("URP Terrain/Lit material assigned to the generated Terrain so it renders in player builds (URP defaultTerrainMaterial is editor-only).")]
         [SerializeField] Material terrainMaterial;
+        [Tooltip("The land's grass: mown, tall and flowering tufts (GrassKit). Empty: the biome's billboard blades.")]
+        [SerializeField] GameObject[] grassTufts = System.Array.Empty<GameObject>();
+        [Tooltip("What stands beside the road (TracksideKit).")]
+        [SerializeField] TrackDressing dressing;
+
+        public TrackDressing Dressing
+        {
+            get => dressing;
+            set => dressing = value;
+        }
+
+        public GameObject[] GrassTufts
+        {
+            get => grassTufts;
+            set => grassTufts = value;
+        }
+
         [SerializeField] TrackValidationLimits validation = new();
         [Tooltip("Build the track when its scene loads (play mode and builds) and never save what is built: the scene keeps " +
                  "only this component and its definition. In the editor it is built as a preview when the scene opens.")]
@@ -637,6 +654,8 @@ namespace CarParty.TrackGen
                 result.city = VenuePlanner.PlanCity(line, land, venue.city, CityRadii(venue.city), water ? waterY : (float?)null,
                     Mathf.Atan2(start.x, start.z) * Mathf.Rad2Deg, definition.terrain.seed, occupancy);
             }
+            var dressed = DressingPlanner.Plan(line, result.analysis, result.sections, land, dressing, definition.bands.gravelDepth,
+                definition.terrain.seed, occupancy, water ? p => land.GroundAt(p.x, p.y) < waterY + 0.6f : null);
             var biome = definition.biome;
             List<ScatterInstance> scatter;
             using (BuildClock.Step("Scatter")) scatter = ScatterPlanner.Plan(line, result.analysis, land, biome ? biome.scatter : null, definition.terrain.seed, occupancy);
@@ -649,8 +668,9 @@ namespace CarParty.TrackGen
                 ? biome.terrainLayers : definition.terrain.layers;
             using (BuildClock.Step("Terrain data")) land.Apply(data, layers);
             // grass avoids trackside things only, it grows round trunks
-            using (BuildClock.Step("Vegetation")) land.ApplyVegetation(data, biome, scatter, PropFootprints(result.trackside));
+            using (BuildClock.Step("Vegetation")) land.ApplyVegetation(data, biome, scatter, PropFootprints(result.trackside), grassTufts);
             using (BuildClock.Step("Trackside")) BuildTrackside(tracksideRoot, result.trackside);
+            DressingPlanner.Build(tracksideRoot, dressed);
             if (venue != null) using (BuildClock.Step("Venue")) BuildVenue(venueRoot, result, line, land, venue, water ? waterY : (float?)null);
 
             GameObject go;
@@ -673,7 +693,7 @@ namespace CarParty.TrackGen
             result.terrain.treeDistance = 1500f;
             result.terrain.treeBillboardDistance = 180f;
             result.terrain.treeCrossFadeLength = 30f;
-            result.terrain.detailObjectDistance = 120f;
+            result.terrain.detailObjectDistance = grassTufts.Length > 0 ? 88f : 120f;
 
             foreach (var bridge in BridgeBuilder.Build(line, result.sections, land, definition.terrain, definition.bands.gravelDepth))
             {

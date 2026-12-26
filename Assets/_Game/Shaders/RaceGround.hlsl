@@ -35,15 +35,43 @@ float3 RaceGrassColour(float2 w, float fine, float mid, out float height)
     return c;
 }
 
+// single stones lying on the ground: one in some of the cells, its own tone, lit side and a soft shade beside it.
+// x: how much of the pixel is stone, y: its tone 0..1, z: shade on the earth round it
+float3 RaceStones(float2 w, float cellSize, float share)
+{
+    float2 q = w / cellSize, cell = floor(q);
+    float2 h = MapHash22(cell + 3.9);
+    float pick = MapHash21(cell + 41.7);
+    if (pick > share) return 0.0;
+    float size = lerp(0.1, 0.3, h.x * h.x);
+    float2 off = frac(q) - lerp(0.34, 0.66, h);
+    float turn = h.y * 6.283;
+    float2 axis = float2(cos(turn), sin(turn));
+    off = float2(dot(off, axis), dot(off, float2(-axis.y, axis.x)) * lerp(1.1, 1.7, h.x));
+    // eight sided, not round
+    float2 a = abs(off);
+    float d = max(max(a.x, a.y), (a.x + a.y) * 0.74);
+    float soft = max(fwidth(d), 0.01);
+    float stone = 1.0 - smoothstep(size - soft, size + soft, d);
+    float shade = (1.0 - smoothstep(size, size * 1.7, d)) * (1.0 - stone);
+    return float3(stone, saturate(0.5 + dot(off, float2(0.5, 0.9)) / size * 0.45 + (h.y - 0.5) * 0.4), shade);
+}
+
 // bare earth: brown, mottled, small stones near
 float3 RaceDirtColour(float2 w, float fine, float mid, out float height)
 {
     float t = MapFbm(w * 0.35 + 7.0);
     float pebble = 0.0;
-    [branch] if (fine > 0.0) pebble = smoothstep(0.64, 0.74, MapNoise(w * 11.0 + 3.3)) * fine;
     float3 c = _DirtColor.rgb * (0.78 + 0.44 * t);
     c *= 0.9 + 0.2 * lerp(0.5, MapNoise(w * 2.7 + 2.0), mid);
-    c = lerp(c, _RockColor.rgb, pebble * 0.55);
+    [branch] if (fine > 0.0)
+    {
+        c *= 0.94 + 0.12 * lerp(0.5, MapNoise(w * 13.0 + 3.3), fine);
+        float3 stone = RaceStones(w, 0.42, 0.3 * smoothstep(0.35, 0.65, t));
+        pebble = stone.x * fine;
+        c *= 1.0 - 0.28 * stone.z * fine;
+        c = lerp(c, lerp(_DirtColor.rgb, _RockColor.rgb, 0.6) * (0.78 + 0.4 * stone.y), pebble);
+    }
     height = t * 0.5 + pebble * 0.5;
     return c;
 }
@@ -75,8 +103,22 @@ float3 RaceRockColour(float3 p, float3 n, float fine, float mid, out float heigh
     float speck = lerp(0.5, side.z, fine);
     float3 c = lerp(_RockDark.rgb, _RockColor.rgb, saturate(tone * 1.1 - 0.1 + (strata - 0.5) * _Strata * 0.5));
     c *= (0.84 + 0.32 * grit) * (0.9 + 0.2 * speck);
-    float lichen = smoothstep(0.66, 0.74, side.w) * _Lichen * lerp(0.4, 1.0, mid);
-    c = lerp(c, float3(0.58, 0.57, 0.42), lichen * 0.7);
+    // the face stands in blocks: each its own shade, a dark joint between them
+    [branch] if (_Strata > 0.0 && n.y < 0.9)
+    {
+        float run = abs(n.x) > abs(n.z) ? p.z : p.x;
+        float2 bent = float2(MapNoise(float2(run, p.y) * 0.9 + 4.0), MapNoise(float2(run, p.y) * 0.9 + 13.0)) - 0.5;
+        float2 wall = float2(run * 0.13 + warp * 0.05, (p.y + warp * 0.6) * 0.5) + bent * 0.45;
+        float2 block = MapVoronoi(wall);
+        float stands = 1.0 - smoothstep(0.75, 0.9, n.y);
+        // cracks only in runs: a whole net of them reads as laid masonry
+        float runs = smoothstep(0.45, 0.62, MapNoise(float2(run, p.y) * 0.31 + 21.0));
+        c *= 1.0 + (block.x - 0.5) * 0.16 * stands * smoothstep(0.0, 0.3, block.y);
+        c *= 1.0 - (1.0 - smoothstep(0.0, 0.08, block.y)) * 0.32 * stands * mid * runs;
+    }
+    // lichen as a tint that comes and goes, broken by the grit: never spots with an edge
+    float lichen = smoothstep(0.5, 0.95, side.w * 0.75 + side.x * 0.3) * (0.5 + 0.5 * grit) * _Lichen;
+    c = lerp(c, c * float3(1.02, 1.04, 0.8), lichen);
     height = tone * 0.45 + strata * _Strata * 0.3 + grit * 0.25;
     return c;
 }

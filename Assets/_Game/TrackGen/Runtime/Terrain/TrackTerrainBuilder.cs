@@ -437,7 +437,8 @@ namespace CarParty.TrackGen
         float appliedBottom, appliedRange = 1f;
 
         /// <summary>Scattered things as terrain trees and grass as detail layers; call after <see cref="Apply"/>.</summary>
-        public void ApplyVegetation(TerrainData data, TrackBiome biome, IReadOnlyList<ScatterInstance> scatter, Occupancy keepClear = null)
+        public void ApplyVegetation(TerrainData data, TrackBiome biome, IReadOnlyList<ScatterInstance> scatter, Occupancy keepClear = null,
+            GameObject[] tufts = null)
         {
             var prototypes = new List<TreePrototype>();
             var prototypeOf = new Dictionary<int, int>();
@@ -468,7 +469,8 @@ namespace CarParty.TrackGen
                 }
             using (BuildClock.Step("SetTreeInstances")) data.SetTreeInstances(instances.ToArray(), false);
 
-            if (biome == null || !biome.grassTexture || biome.grassDensity <= 0)
+            bool modelled = tufts is { Length: >= 3 } && System.Array.TrueForAll(tufts, t => t);
+            if (biome == null || (!biome.grassTexture && !modelled) || biome.grassDensity <= 0)
             {
                 data.detailPrototypes = System.Array.Empty<DetailPrototype>();
                 return;
@@ -477,6 +479,11 @@ namespace CarParty.TrackGen
             data.SetDetailResolution(detailRes, 32);
             // default coverage mode would read these counts as a percentage
             data.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
+            if (modelled)
+            {
+                Tufts(data, biome, tufts, keepClear, detailRes);
+                return;
+            }
             data.detailPrototypes = new[]
             {
                 new DetailPrototype
@@ -530,6 +537,49 @@ namespace CarParty.TrackGen
                 data.SetDetailLayer(0, 0, 0, mown);
                 data.SetDetailLayer(0, 0, 1, rough);
             }
+        }
+
+        /// <summary>Modelled tufts, thinned by noise and not cut off: mown along the road, taller further out, in bloom here and there.</summary>
+        void Tufts(TerrainData data, TrackBiome biome, GameObject[] tufts, Occupancy keepClear, int detailRes)
+        {
+            DetailPrototype Tuft(GameObject prefab, float least, float most) => new()
+            {
+                usePrototypeMesh = true, prototype = prefab, renderMode = DetailRenderMode.VertexLit, useInstancing = true,
+                minWidth = least, maxWidth = most, minHeight = least * 0.85f, maxHeight = most, noiseSpread = 0.3f,
+                healthyColor = Color.white, dryColor = Color.white, alignToGround = 0.6f, positionJitter = 1f,
+            };
+            data.detailPrototypes = new[] { Tuft(tufts[0], 0.8f, 1.35f), Tuft(tufts[1], 0.7f, 1.3f), Tuft(tufts[2], 0.8f, 1.2f) };
+            var layers = new[] { new int[detailRes, detailRes], new int[detailRes, detailRes], new int[detailRes, detailRes] };
+            var random = new System.Random(settings.seed * 17 + 3);
+            float px = (float)random.NextDouble() * 5000f, pz = (float)random.NextDouble() * 5000f;
+            float rockTan = Mathf.Tan(settings.rockSlope * Mathf.Deg2Rad * 0.8f);
+            float cellArea = field.size.x * field.size.y / (detailRes * (float)detailRes);
+            // the biome's density as tufts to the square metre (6: a meadow)
+            float mown = 1.5f * cellArea * Mathf.Sqrt(biome.grassDensity / 6f), tall = 1.1f * cellArea * biome.grassDensity / 6f, bloom = 0.22f * cellArea;
+            Rows.Each(detailRes, z =>
+            {
+                var dice = new System.Random(settings.seed * 31 + z);
+                int Count(float wanted) => Mathf.Min(16, (int)(wanted + dice.NextDouble()));
+                for (int x = 0; x < detailRes; x++)
+                {
+                    ref var cell = ref field.At(x, z);
+                    if (!GrassCanGrow(x, z) || !GrassCanGrow(x + 1, z) || !GrassCanGrow(x, z + 1) || !GrassCanGrow(x + 1, z + 1)) continue;
+                    var p = field.PointOf(x, z);
+                    if (InFlatZone(p, 1.5f) || Mathf.Tan(SlopeAt(p.x, p.y) * Mathf.Deg2Rad) > rockTan) continue;
+                    if (keepClear != null && !keepClear.Free(p, 0.5f)) continue;
+                    // wide meadows and, within them, clumps a few steps across
+                    float wide = Mathf.PerlinNoise(p.x / 60f + px, p.y / 60f + pz), near = Mathf.PerlinNoise(p.x / 7f + pz, p.y / 7f + px);
+                    float thick = Mathf.SmoothStep(0f, 1f, (wide * 0.6f + near * 0.4f - biome.grassPatchiness * 0.75f) / 0.4f);
+                    float beyond = cell.segment >= 0 ? Mathf.Abs(cell.beyond) : float.MaxValue;
+                    float outward = Mathf.InverseLerp(1.5f, 9f, beyond);
+                    layers[0][z, x] = Count(mown * Mathf.Lerp(0.45f, 1f, thick) * Mathf.Lerp(1f, 0.55f, outward));
+                    layers[1][z, x] = Count(tall * thick * thick * outward);
+                    float blooms = Mathf.SmoothStep(0f, 1f, (Mathf.PerlinNoise(p.x / 24f + 77f + px, p.y / 24f + pz) - 0.5f) / 0.2f);
+                    layers[2][z, x] = Count(bloom * blooms * (0.3f + 0.7f * outward));
+                }
+            });
+            using (BuildClock.Step("SetDetailLayer"))
+                for (int k = 0; k < layers.Length; k++) data.SetDetailLayer(0, 0, k, layers[k]);
         }
 
         bool GrassCanGrow(int x, int z)
