@@ -494,12 +494,12 @@ namespace CarParty.Modes
         /// <summary>Any machine: the minimap's marks, seen by <paramref name="local"/>'s side; false: this mode has no minimap.</summary>
         public virtual bool FillHudMap(NetworkPlayer local, HudMap into) => false;
 
-        /// <summary>Any machine: an arrest gauge to show <paramref name="local"/> (0..1), its caption and whether it is the player's own; false: none.</summary>
-        public virtual bool HudBust(NetworkPlayer local, out float gauge, out HudText caption, out bool own)
+        /// <summary>Any machine: an arrest or loading gauge to show <paramref name="local"/> (0..1), its caption and whose it is; false: none.</summary>
+        public virtual bool HudBust(NetworkPlayer local, out float gauge, out HudText caption, out HudGaugeLook look)
         {
             gauge = 0f;
             caption = default;
-            own = false;
+            look = HudGaugeLook.Theirs;
             return false;
         }
 

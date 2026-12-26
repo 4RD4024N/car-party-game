@@ -92,7 +92,7 @@ namespace CarParty.Tests
             var money = Counter("hud.cops.vault");
             Assert.AreEqual(0f, money.Value, "nothing on board");
             int bags = Mathf.RoundToInt(money.Max);
-            Assert.GreaterOrEqual(bags, 20, "every bag of the city is out and counted");
+            Assert.AreEqual(CopsRules.BagsForOne, bags, "one robber's bags are out and counted");
             var loot = UnityEngine.Object.FindAnyObjectByType<LootState>();
             Assert.AreEqual(-1, loot.OpenZone, "no getaway yet");
 
@@ -101,7 +101,7 @@ namespace CarParty.Tests
                 var bag = ActiveLoot();
                 Assert.IsNotNull(bag, "bags lie in the city");
                 host.Teleport(bag.transform.position + Vector3.up * 0.6f, Quaternion.identity);
-                yield return WaitUntil(() => host.ModeValue == i + 1, 3f, $"pick up bag {i + 1}");
+                yield return WaitUntil(() => host.ModeValue == i + 1, CopsRules.LoadSeconds + 4f, $"load bag {i + 1}");
             }
             yield return WaitUntil(() => loot.OpenZone >= 0, 3f, "the getaway opens");
 

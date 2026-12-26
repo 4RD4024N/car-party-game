@@ -69,6 +69,8 @@ namespace CarParty.Modes
         NetworkList<sbyte> slotItems;
         // a gauge per player slot in percent (a robber's arrest)
         NetworkList<byte> slotGauges;
+        // the other gauge of a slot (the bag a robber is loading)
+        NetworkList<byte> slotSecondGauges;
 
         /// <summary>Kinds of Splash: zap, paint burst, ping (a map rig's own effect, colour says which)</summary>
         public const byte SplashZap = 0, SplashPaint = 1, SplashPing = 3;
@@ -100,6 +102,7 @@ namespace CarParty.Modes
             falls = new NetworkList<ClimbFall>();
             slotItems = new NetworkList<sbyte>();
             slotGauges = new NetworkList<byte>();
+            slotSecondGauges = new NetworkList<byte>();
             if (!GetComponent<ArenaHazardView>()) gameObject.AddComponent<ArenaHazardView>();
         }
 
@@ -169,21 +172,32 @@ namespace CarParty.Modes
         }
 
         /// <summary>A player's gauge, 0..1.</summary>
-        public float Gauge(int slot) => slotGauges != null && slot >= 0 && slot < slotGauges.Count ? slotGauges[slot] * 0.01f : 0f;
+        public float Gauge(int slot) => Read(slotGauges, slot);
+
+        /// <summary>A player's other gauge, 0..1: both may run at once.</summary>
+        public float SecondGauge(int slot) => Read(slotSecondGauges, slot);
+
+        static float Read(NetworkList<byte> gauges, int slot) => gauges != null && slot >= 0 && slot < gauges.Count ? gauges[slot] * 0.01f : 0f;
 
         /// <summary>Host: a player's gauge, sent in steps of five percent.</summary>
-        public void SetGauge(int slot, float share)
+        public void SetGauge(int slot, float share) => Write(slotGauges, slot, share);
+
+        public void SetSecondGauge(int slot, float share) => Write(slotSecondGauges, slot, share);
+
+        void Write(NetworkList<byte> gauges, int slot, float share)
         {
             if (!IsServer || !IsSpawned || slot < 0 || slot >= MaxSlots) return;
             byte value = (byte)(Mathf.CeilToInt(Mathf.Clamp01(share) * 20f) * 5);
-            if (value == 0 && slot >= slotGauges.Count) return;
-            while (slotGauges.Count <= slot) slotGauges.Add(0);
-            if (slotGauges[slot] != value) slotGauges[slot] = value;
+            if (value == 0 && slot >= gauges.Count) return;
+            while (gauges.Count <= slot) gauges.Add(0);
+            if (gauges[slot] != value) gauges[slot] = value;
         }
 
         public void ClearGauges()
         {
-            if (IsServer && IsSpawned && slotGauges.Count > 0) slotGauges.Clear();
+            if (!IsServer || !IsSpawned) return;
+            if (slotGauges.Count > 0) slotGauges.Clear();
+            if (slotSecondGauges.Count > 0) slotSecondGauges.Clear();
         }
 
         const int MaxSlots = 16;

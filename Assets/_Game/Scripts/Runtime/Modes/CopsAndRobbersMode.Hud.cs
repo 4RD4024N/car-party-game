@@ -147,7 +147,16 @@ namespace CarParty.Modes
             }
             into.Main = new HudText("hud.cops.role.robber");
             int carried = Carried(local);
-            into.Sub = open ? new HudText("hud.cops.run") : carried > 0 ? new HudText("hud.cops.carry", carried) : new HudText("hud.cops.collect");
+            into.Sub = open ? new HudText("hud.cops.run") : NearBag(local) ? new HudText("hud.cops.stop") : carried > 0 ? new HudText("hud.cops.carry", carried) : new HudText("hud.cops.collect");
+        }
+
+        // close enough to a bag to be told to stop there
+        const float StopHintReach = 22f;
+
+        bool NearBag(NetworkPlayer local)
+        {
+            var bag = local.IsInWorld ? NearestBag(local.transform.position) : null;
+            return bag && Horizontal(bag.position, local.transform.position) < StopHintReach;
         }
 
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
@@ -175,18 +184,23 @@ namespace CarParty.Modes
             return nearest;
         }
 
-        public override bool HudBust(NetworkPlayer local, out float gauge, out HudText caption, out bool own)
+        public override bool HudBust(NetworkPlayer local, out float gauge, out HudText caption, out HudGaugeLook look)
         {
             gauge = 0f;
             caption = default;
-            own = false;
+            look = HudGaugeLook.Theirs;
             var net = PartyModeNet.Instance;
             if (!net || !local) return false;
             if (IsFree(local))
             {
                 gauge = net.Gauge(local.Slot);
-                own = true;
+                look = HudGaugeLook.Danger;
                 caption = new HudText("hud.cops.bust.you");
+                if (gauge > 0f) return true;
+                // nobody holds it: the bag it is loading
+                gauge = net.SecondGauge(local.Slot);
+                look = HudGaugeLook.Work;
+                caption = new HudText("hud.cops.load");
                 return gauge > 0f;
             }
             if (!IsCop(local)) return false;

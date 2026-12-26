@@ -74,6 +74,55 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void Bag_LoadsOnlyStandingInItsRing()
+        {
+            float load = 0f, time = 0f;
+            while (load < 1f && time < 60f)
+            {
+                load = CopsRules.Load(load, true, 0f, 0.02f);
+                time += 0.02f;
+            }
+            Assert.AreEqual(CopsRules.LoadSeconds, time, 0.05f);
+            Assert.AreEqual(0f, CopsRules.Load(0f, true, CopsRules.LoadSpeed, 1f), "driving through");
+            Assert.AreEqual(0f, CopsRules.Load(0f, false, 0f, 1f), "standing elsewhere");
+            Assert.Less(CopsRules.Load(0.8f, true, 6f, 0.1f), 0.8f, "pushed along by a cop");
+            Assert.Less(CopsRules.Load(0.8f, false, 0f, 0.1f), 0.8f, "out of the ring");
+        }
+
+        [Test]
+        public void Bag_IsAGambleWithCopsNear()
+        {
+            Assert.Greater(SecondsToBust(1), CopsRules.LoadSeconds, "one cop: just enough time");
+            Assert.Less(SecondsToBust(2), CopsRules.LoadSeconds, "two: not any more");
+        }
+
+        [TestCase(1, 24, 12)]
+        [TestCase(2, 24, 18)]
+        [TestCase(3, 24, 24)]
+        [TestCase(5, 24, 24)]
+        [TestCase(1, 8, 8)]
+        public void Bags_ByTheRobbers(int robbers, int places, int bags) => Assert.AreEqual(bags, CopsRules.BagsOut(robbers, places));
+
+        [Test]
+        public void Bags_AreSpreadAndDifferEachRound()
+        {
+            var places = new System.Collections.Generic.List<Vector3>();
+            for (int i = 0; i < 24; i++) places.Add(new Vector3(i % 6 * 60f, 0f, i / 6 * 60f));
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (int seed = 0; seed < 20; seed++)
+            {
+                var picked = CopsRules.SpreadBags(places, 12, new System.Random(seed));
+                CollectionAssert.AllItemsAreUnique(picked);
+                Assert.AreEqual(12, picked.Count);
+                Assert.IsTrue(picked.Exists(p => places[p].x < 150f) && picked.Exists(p => places[p].x > 150f), "both ends of the city");
+                picked.Sort();
+                seen.Add(string.Join(",", picked));
+            }
+            Assert.Greater(seen.Count, 10);
+            Assert.AreEqual(24, CopsRules.SpreadBags(places, 40, new System.Random(1)).Count, "no more than there are places");
+        }
+
+        [Test]
         public void Getaway_OpensWithTheLastBagOffTheStreets()
         {
             Assert.IsFalse(CopsRules.GetawayOpens(24, 1));

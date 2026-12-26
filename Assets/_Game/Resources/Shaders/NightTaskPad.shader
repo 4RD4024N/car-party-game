@@ -1,4 +1,4 @@
-// where a hider works in the night hunt: chalked and lit rings on the ground, a dial that fills round as the work goes (_Progress), notches
+// where a hider works in the night hunt and a robber loads a bag (LootPad): chalked and lit rings on the ground, a dial that fills round as the work goes (_Progress), notches
 // that light one after another. A flat square laid on the ground, uv 0..1 across; world-lit by nothing: it is light
 Shader "CarParty/Night Task Pad"
 {
@@ -69,7 +69,8 @@ Shader "CarParty/Night Task Pad"
                 float pool = saturate(1.0 - r) * 0.09;
                 float light = (outer * 0.9 + inner * 0.55 + cross_ * 0.4) * worn + notch * lerp(0.1, 1.25, lit) + sweep + pool;
                 float cover = saturate(outer + inner + notch * 0.7) * 0.45;
-                half fogKept = ComputeFogIntensity(input.fog);
+                // 0 for any distance means a scene without fog, not a thick one
+                half fogKept = max(ComputeFogIntensity((half)0), ComputeFogIntensity((half)1)) > 0.0 ? ComputeFogIntensity(input.fog) : 1.0;
                 return half4(_Color.rgb * light * _Strength * fogKept, cover * _Color.a * fogKept);
             }
             ENDHLSL
