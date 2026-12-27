@@ -25,9 +25,9 @@ namespace CarParty.Fx
 
         CarController car;
         CarDamage damage;
-        ParticleSystem smoke, sparks, spray;
+        ParticleSystem smoke, sparks, spray, plume;
         readonly HashSet<CarController.Wheel> wetWheels = new();
-        float sprayAccumulator;
+        float sprayAccumulator, plumeAccumulator;
         float wetLevel, nextStirAt;
         bool wasInWater;
         class ExhaustFx
@@ -84,6 +84,12 @@ namespace CarParty.Fx
             var sprayMaterial = SprayMaterial();
             spray = CreateSystem("Spray", sprayMaterial ? sprayMaterial : smokeMaterial, null, Vector3.zero);
             ConfigureSpray(spray);
+            var plumeMaterial = PlumeMaterial();
+            if (plumeMaterial)
+            {
+                plume = CreateSystem("SprayPlume", plumeMaterial, null, Vector3.zero);
+                ConfigurePlume(plume);
+            }
             FxLibrary.Dress(sparks, FxKind.Spark);
             car.Impacted += OnImpacted;
             car.CleanLanded += OnCleanLanding;
@@ -95,6 +101,7 @@ namespace CarParty.Fx
             if (smoke) Destroy(smoke.gameObject);
             if (sparks) Destroy(sparks.gameObject, 1f);
             if (spray) Destroy(spray.gameObject, 1f);
+            if (plume) Destroy(plume.gameObject, 1f);
             if (glowMaterial) Destroy(glowMaterial, 1f); // this car's own copy (Brighter), with the sparks still using it
             boostTrails.Dispose();
             foreach (var mark in skidMarks.Values)
@@ -248,6 +255,7 @@ namespace CarParty.Fx
             // tyres take a moment to get hot: a twitch only wisps, a held slide pours
             tyreHeat = Mathf.MoveTowards(tyreHeat, smokingWheels > 0 ? 1f : 0f, Time.deltaTime * (smokingWheels > 0 ? 1.8f : 0.7f));
             UpdateVibration(wheelCount > 0 ? vibration / wheelCount : 0f);
+            WatchCamera();
             UpdateWake(speed);
             UpdateGlass(mudUnder, speed);
             UpdateDriveRumble();
@@ -292,7 +300,10 @@ namespace CarParty.Fx
             smoke.Emit(emit, count);
         }
 
-        // a wheel through water: a sheet thrown up and out behind it with speed, and a slap on the way in
+        // share of the car's speed its spray flies on with
+        const float SprayCarried = 0.8f;
+
+        // a wheel through water: a sheet thrown up and out beside it with speed, and a slap on the way in
         void UpdateSpray(CarController.Wheel wheel, bool onGround, float speed)
         {
             float level = 0f;
@@ -312,17 +323,21 @@ namespace CarParty.Fx
             var at = new Vector3(contact.x, level + 0.05f, contact.z);
             Vector3 side = transform.right * Mathf.Sign(Vector3.Dot(wheel.anchor.position - transform.position, transform.right));
             Vector3 flat = Vector3.ProjectOnPlane(car.Velocity, Vector3.up);
+            // off the front of the tyre, and most of the car's own speed kept: with less it is metres behind the car before it is seen
+            at += flat.normalized * car.WheelRadius * 0.8f;
             var emit = new ParticleSystem.EmitParams { position = at, applyShapeToPosition = true };
             if (wetWheels.Add(wheel) && speed > 4f)
             {
                 for (int i = 0; i < 12; i++)
                 {
-                    emit.velocity = flat * 0.4f + Random.insideUnitSphere * 2f + Vector3.up * Random.Range(2.5f, 4.5f) * Mathf.Min(speed / 12f, 1.6f);
+                    emit.velocity = flat * SprayCarried + Random.insideUnitSphere * 2f + Vector3.up * Random.Range(2.5f, 4.5f) * Mathf.Min(speed / 12f, 1.6f);
                     emit.startSize = Random.Range(0.3f, 0.7f);
                     spray.Emit(emit, 1);
                 }
+                for (int i = 0; i < 3; i++) Puff(at, flat, side, speed, 1.35f);
             }
             if (speed < 2f) return;
+            Plume(at, flat, side, speed);
             sprayAccumulator += Time.deltaTime * Mathf.Lerp(10f, 45f, Mathf.InverseLerp(2f, 25f, speed));
             int count = Mathf.FloorToInt(sprayAccumulator);
             if (count <= 0) return;
@@ -330,11 +345,34 @@ namespace CarParty.Fx
             float lift = Mathf.Lerp(1.2f, 4f, Mathf.InverseLerp(2f, 25f, speed));
             for (int i = 0; i < count; i++)
             {
-                emit.velocity = flat * 0.3f + side * Random.Range(0.6f, 1.6f) * lift + Vector3.up * lift * Random.Range(0.7f, 1.2f)
+                emit.velocity = flat * SprayCarried + side * Random.Range(0.6f, 1.6f) * lift + Vector3.up * lift * Random.Range(0.7f, 1.2f)
                                 + Random.insideUnitSphere * 0.5f;
                 emit.startSize = Random.Range(0.2f, 0.5f);
                 spray.Emit(emit, 1);
             }
+        }
+
+        // the whitewater a wheel beats up: from a fair speed on, thicker the faster
+        void Plume(Vector3 at, Vector3 flat, Vector3 side, float speed)
+        {
+            float pace = Mathf.InverseLerp(5f, 24f, speed);
+            if (!plume || pace <= 0f) return;
+            plumeAccumulator += Time.deltaTime * Mathf.Lerp(5f, 16f, pace);
+            for (; plumeAccumulator >= 1f; plumeAccumulator -= 1f) Puff(at, flat, side, speed, 1f);
+        }
+
+        void Puff(Vector3 at, Vector3 flat, Vector3 side, float speed, float scale)
+        {
+            if (!plume) return;
+            float pace = Mathf.InverseLerp(2f, 24f, speed);
+            var emit = new ParticleSystem.EmitParams
+            {
+                position = at + side * 0.1f,
+                velocity = flat * 0.68f + side * (Random.Range(0.5f, 1.5f) * Mathf.Lerp(0.8f, 2.2f, pace)) + Vector3.up * (Random.Range(0.8f, 1.5f) * Mathf.Lerp(0.9f, 2.6f, pace)),
+                startSize = Random.Range(0.45f, 0.8f) * Mathf.Lerp(0.7f, 1.25f, pace) * scale,
+                rotation = Random.Range(0f, 360f),
+            };
+            plume.Emit(emit, 1);
         }
 
         // the car in water: rings and foam on the surface behind it (WaterWakes, drawn by the water shaders)
@@ -383,19 +421,23 @@ namespace CarParty.Fx
         // going into water or soft earth fast throws some of it on the watched car's glass; once on the way in, then only
         // now and then, so a flooded street does not keep the picture wet
         const float SplashFrom = 11f, SplashFull = 32f, SplashAgain = 6f, DryFor = 0.7f;
+        // water is thrown up by far less: a beach is driven into slowly
+        const float WaterFrom = 4f, WaterFull = 20f, WaterAgain = 3.5f;
         float nextSplashAt, soakedAt = -10f;
 
         void UpdateGlass(DriveSurface mud, float speed)
         {
-            bool water = wetWheels.Count > 0;
+            // a wheel on the bed, or afloat in deep water
+            bool water = wasInWater;
             if (!car.IsInWorld || (!water && !mud)) return;
             bool goingIn = Time.time - soakedAt > DryFor;
             soakedAt = Time.time;
-            if (speed < SplashFrom || (!goingIn && Time.time < nextSplashAt) || !Watched(out _)) return;
+            if (speed < (water ? WaterFrom : SplashFrom) || (!goingIn && Time.time < nextSplashAt) || !Watched(out _)) return;
             // earth has to be entered faster, and a track that weaves over it does not throw some every time
             if (!water && (!goingIn || Time.time < nextSplashAt || speed < SplashFrom * 1.4f)) return;
-            nextSplashAt = Time.time + SplashAgain * Random.Range(0.8f, 1.4f);
-            ScreenFeel.Splash(Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(SplashFrom, SplashFull, speed)) * (goingIn ? 1f : 0.6f),
+            nextSplashAt = Time.time + (water ? WaterAgain : SplashAgain) * Random.Range(0.8f, 1.4f);
+            ScreenFeel.Splash((water ? Mathf.Lerp(0.5f, 1f, Mathf.InverseLerp(WaterFrom, WaterFull, speed)) : Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(SplashFrom, SplashFull, speed)))
+                * (goingIn ? 1f : 0.6f),
                 !water, water ? Color.white : mud.debrisColorB);
         }
 
@@ -1364,22 +1406,78 @@ namespace CarParty.Fx
             return sprayShared;
         }
 
+        static readonly int CameraVelocityId = Shader.PropertyToID("_FxCameraVelocity");
+        static Vector3 eyeWas, eyeVelocity;
+        static int eyeFrame = -1;
+
+        // how the picture moves, for the spray's shader: once a frame, whichever car comes first. A cut to another view is no movement
+        static void WatchCamera()
+        {
+            if (eyeFrame == Time.frameCount) return;
+            bool next = eyeFrame == Time.frameCount - 1;
+            eyeFrame = Time.frameCount;
+            var eye = Camera.main;
+            if (!eye || Time.deltaTime <= 0f) return;
+            Vector3 at = eye.transform.position, step = (at - eyeWas) / Time.deltaTime;
+            eyeWas = at;
+            if (!next || step.sqrMagnitude > 120f * 120f) return;
+            eyeVelocity = Vector3.Lerp(eyeVelocity, step, 1f - Mathf.Exp(-Time.deltaTime * 14f));
+            Shader.SetGlobalVector(CameraVelocityId, eyeVelocity);
+        }
+
+        static Material plumeShared;
+
+        static Material PlumeMaterial()
+        {
+            if (plumeShared) return plumeShared;
+            var strands = SprayMaterial();
+            if (!strands) return null;
+            plumeShared = new Material(strands) { name = "WaterPlume", hideFlags = HideFlags.DontSave };
+            plumeShared.EnableKeyword("_PLUME");
+            return plumeShared;
+        }
+
+        static void ConfigurePlume(ParticleSystem system)
+        {
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sortMode = ParticleSystemSortMode.Distance;
+            // under the strands and drops
+            renderer.sortingFudge = 1f;
+            renderer.SetActiveVertexStreams(SprayStreams);
+            var main = system.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
+            main.gravityModifier = 0.75f;
+            main.maxParticles = 90;
+            var size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.55f, 0f, 4f), new Keyframe(1f, 2.1f, 0.6f, 0f)));
+            var spin = system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-0.7f, 0.7f);
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0.5f, 0f), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(0.75f, 0.55f), new GradientAlphaKey(0f, 1f) });
+            colour.color = fade;
+            system.Play();
+        }
+
         static readonly List<ParticleSystemVertexStream> SprayStreams = new()
         {
             ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV,
-            ParticleSystemVertexStream.AgePercent, ParticleSystemVertexStream.StableRandomX,
+            ParticleSystemVertexStream.AgePercent, ParticleSystemVertexStream.StableRandomX, ParticleSystemVertexStream.Center,
+            ParticleSystemVertexStream.Velocity, ParticleSystemVertexStream.SizeX,
         };
 
-        /// <summary>Has a system's particles drawn as strands of water, each lying along its own way</summary>
+        /// <summary>Has a system's particles drawn as strands of water, each lying along the way it is seen to go</summary>
         public static bool WearWater(ParticleSystem system)
         {
             var look = SprayMaterial();
             if (!look) return false;
             var renderer = system.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Stretch;
-            renderer.lengthScale = 1.8f;
-            renderer.velocityScale = 0.07f;
-            renderer.cameraVelocityScale = 0f;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.sharedMaterial = look;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.SetActiveVertexStreams(SprayStreams);

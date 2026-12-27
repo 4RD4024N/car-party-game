@@ -18,7 +18,7 @@ Shader "CarParty/Fx Water Crown"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
-            Blend SrcAlpha OneMinusSrcAlpha
+            Blend One OneMinusSrcAlpha
             ZWrite Off
             Cull Off
 
@@ -28,6 +28,7 @@ Shader "CarParty/Fx Water Crown"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "FxWaterLook.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Tint, _Foam;
@@ -46,7 +47,9 @@ Shader "CarParty/Fx Water Crown"
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
                 float4 at : TEXCOORD1;      // round (0..1), up (0..1), finger, how long this row has been up
-                half3 light : TEXCOORD2;
+                half3 sun : TEXCOORD2;
+                half3 sky : TEXCOORD5;
+                half3 ground : TEXCOORD6;
                 float2 outward : TEXCOORD3;
                 float fog : TEXCOORD4;
             };
@@ -73,49 +76,60 @@ Shader "CarParty/Fx Water Crown"
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.at = float4(input.uv.x, h, f, up);
                 o.outward = outward;
-                Light sun = GetMainLight();
-                o.light = min(sun.color, half3(1.1, 1.08, 1.02)) * 0.6 + SampleSH(half3(0, 1, 0)) * 0.75;
+                o.sun = min(GetMainLight().color, half3(1.15, 1.12, 1.05));
+                o.sky = SampleSH(half3(0, 1, 0));
+                o.ground = SampleSH(half3(0, -1, 0));
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
 
-            float Hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
-
-            // repeats every `round` cells along x
-            float Noise(float2 p, float round)
+            // how much water stands here: round 0..1 (closes on itself), h from the surface to the rim. Drawn out along the way it was thrown
+            float Water(float round, float h, float up)
             {
-                float2 i = floor(p), f = frac(p);
-                f = f * f * (3 - 2 * f);
-                float x0 = fmod(i.x + round, round), x1 = fmod(i.x + 1 + round, round);
-                return lerp(lerp(Hash(float2(x0, i.y)), Hash(float2(x1, i.y)), f.x), lerp(Hash(float2(x0, i.y + 1)), Hash(float2(x1, i.y + 1)), f.x), f.y);
+                float a = round * 6.2831853;
+                // on a circle in the noise, so it closes without a seam
+                float2 c = float2(cos(a), sin(a));
+                float slide = h - up * 0.55;
+                return WaterNoise(c * 2.6 + float2(slide * 2.2, _Seed)) * 0.44 + WaterNoise(c * 5.5 + float2(_Seed * 2.0, slide * 5.0)) * 0.32
+                    + WaterNoise(c * 12.0 + float2(slide * 11.0, _Seed * 3.0 + slide * 7.0)) * 0.24;
             }
 
-            half4 Frag(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
+            half4 Frag(Varyings input) : SV_Target
             {
                 float round = input.at.x, h = input.at.y, f = input.at.z, up = input.at.w;
-                // drawn out along the way it was thrown: long ligaments, not dots
-                float2 q = float2(round * 34.0, h * 2.6 - up * 1.1 + _Seed);
-                float strands = Noise(q, 34.0) * 0.6 + Noise(float2(round * 81.0, h * 5.2 - up * 1.8 + _Seed * 3.0), 81.0) * 0.4;
-                float hold = lerp(-0.15, 1.05, pow(_Age, 1.4)) + h * h * (0.42 - 0.35 * f);
-                float body = smoothstep(hold - 0.05, hold + 0.07, strands + 0.1);
-                // beads come loose off the ends of the strands
-                float edge = body * (1.0 - smoothstep(hold + 0.07, hold + 0.24, strands + 0.1));
-                if (body < 0.01) discard;
+                float w0 = Water(round, h, up);
+                // whole at first, open into fingers at the rim, threads and beads at the end
+                float hold = lerp(0.0, 0.8, pow(_Age, 1.4)) + h * h * (0.62 - 0.5 * f);
+                float body = w0 + 0.12 - hold;
+                float soft = max(fwidth(body), 0.012);
+                float cover = smoothstep(-soft, soft, body);
+                // drops thrown clear of the tears
+                float2 q = float2(round * 90.0, h * 9.0 - up * 2.0 + _Seed);
+                float2 cell = float2(fmod(floor(q.x), 90.0), floor(q.y));
+                float2 r2 = float2(WaterHash(cell + _Seed), WaterHash(cell + _Seed + 17.0));
+                float r = (0.12 + 0.24 * r2.x * r2.x) * step(0.55, r2.y) * smoothstep(-0.42, -0.05, body) * smoothstep(0.1, 0.35, h);
+                float l = length(frac(q) - 0.5 - (r2.yx - 0.5) * 0.4), ds = max(fwidth(q.y), 0.04);
+                float drops = step(0.02, r) * (1.0 - smoothstep(r - ds, r + ds, l));
+                float shown = max(cover, drops);
+                if (shown < 0.01) discard;
 
+                const float e = 0.004;
+                float across = (Water(round + e, h, up) - w0) / e, along = (Water(round, h + 0.03, up) - w0) / 0.03;
                 float3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                float3 n = normalize(float3(input.outward.x, 0.35 - h * 0.8, input.outward.y));
-                float bump = (Noise(q + float2(0.35, 0.0), 34.0) - Noise(q, 34.0)) * 2.2;
-                n = normalize(n + float3(-input.outward.y, 0.0, input.outward.x) * bump);
+                float3 n = normalize(float3(input.outward.x, 0.3 - h * 0.7, input.outward.y));
                 n = dot(n, view) < 0.0 ? -n : n;
-                float rim = pow(1.0 - saturate(dot(n, view)), 3.0);
-                Light sun = GetMainLight();
-                float glint = pow(saturate(dot(n, normalize(sun.direction + view))), 70.0);
+                n = normalize(n - float3(-input.outward.y, 0.0, input.outward.x) * across * 0.03 - float3(0, 1, 0) * along * 0.16);
 
-                float white = saturate(edge * 0.9 + smoothstep(0.55, 1.0, h) * 0.55 + (1.0 - smoothstep(0.0, 0.18, h)) * 0.7 + _Age * 0.35);
-                half3 colour = lerp(_Tint.rgb, _Foam.rgb, white) * input.light * (0.82 + 0.3 * strands);
-                colour += SampleSH(reflect(-view, n)) * rim * 0.45 + min(sun.color, 1.5) * glint * 0.5;
-                half alpha = body * lerp(0.42, 0.92, saturate(white + rim)) * (1.0 - smoothstep(0.78, 1.0, _Age)) * smoothstep(0.0, 0.08, up);
-                return half4(MixFog(colour, input.fog), alpha);
+                // clear where it stands thick; white at the tears, the rim and the foot
+                float torn = 1.0 - smoothstep(0.0, 0.17, body);
+                float lace = smoothstep(0.42, 0.68, WaterFbm(float2(cos(round * 6.2831853), sin(round * 6.2831853)) * 9.0 + float2(h * 9.0 - up * 4.0, h * 6.0) + _Seed));
+                float foam = saturate(0.25 + torn * 0.8 + smoothstep(0.45, 1.0, h) * 0.5 + (1.0 - smoothstep(0.0, 0.22, h)) * 0.75 + lace * 0.55 + _Age * 0.25);
+                foam = lerp(0.3, foam, cover);
+                float fade = (1.0 - smoothstep(0.8, 1.0, _Age)) * smoothstep(0.0, 0.08, up) * smoothstep(0.0, 0.06, h);
+                float4 water = WaterLit(n, view, GetMainLight().direction, float3(0, 1, 0), input.sun, input.sky, input.ground, _Tint.rgb, _Foam.rgb,
+                    saturate(body * 3.0), foam, shown * fade);
+                water.rgb = MixFogColor(water.rgb, unity_FogColor.rgb * water.a, input.fog);
+                return half4(water);
             }
             ENDHLSL
         }

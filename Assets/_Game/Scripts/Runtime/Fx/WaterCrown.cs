@@ -6,7 +6,9 @@ namespace CarParty.Fx
     /// <summary>The wall of water round something falling in (CarParty/Fx Water Crown), a few kept and used in turn; <see cref="FxBursts.Water"/> puts the drops to it</summary>
     public sealed class WaterCrown : MonoBehaviour
     {
-        const int Kept = 10, Round = 72, Rows = 8;
+        const int Kept = 10, Round = 128, Rows = 14;
+        // share of the thrower's speed it goes on with, and the seconds that speed takes to die
+        const float Carried = 0.65f, Slowing = 0.45f;
         static readonly int AgeId = Shader.PropertyToID("_Age"), SeedId = Shader.PropertyToID("_Seed"), SizeId = Shader.PropertyToID("_Size"), LeanId = Shader.PropertyToID("_Lean");
 
         sealed class One
@@ -14,6 +16,7 @@ namespace CarParty.Fx
             public MeshRenderer shown;
             public Material look;
             public float from, life;
+            public Vector3 home, way, reach;
         }
 
         static WaterCrown instance;
@@ -66,7 +69,9 @@ namespace CarParty.Fx
             one.from = Time.time;
             // as long as water thrown this high takes to come down
             one.life = Mathf.Clamp(2f * Mathf.Sqrt(2f * height / 9.81f) * 0.8f, 0.55f, 1.7f);
-            one.shown.transform.position = point;
+            one.shown.transform.position = one.home = point;
+            one.way = new Vector3(velocity.x, 0f, velocity.z) * Carried;
+            one.reach = new Vector3(0f, height, 0f);
             one.look.SetFloat(SeedId, Random.Range(0f, 40f));
             one.look.SetFloat(AgeId, 0f);
             one.look.SetVector(SizeId, new Vector4(radius, height));
@@ -84,7 +89,15 @@ namespace CarParty.Fx
                 if (!one.shown.enabled) continue;
                 float age = (Time.time - one.from) / one.life;
                 if (age >= 1f) one.shown.enabled = false;
-                else one.look.SetFloat(AgeId, age);
+                else
+                {
+                    one.look.SetFloat(AgeId, age);
+                    if (one.way == Vector3.zero) continue;
+                    // goes on with the car that threw it, slowing as the water takes it
+                    var at = one.home + one.way * (Slowing * (1f - Mathf.Exp((one.from - Time.time) / Slowing)));
+                    one.shown.transform.position = at;
+                    one.shown.bounds = new Bounds(at + one.reach, one.shown.bounds.size);
+                }
             }
         }
 

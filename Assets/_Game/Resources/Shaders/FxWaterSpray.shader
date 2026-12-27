@@ -1,11 +1,15 @@
-// water flung off by wheels and splashes: strands drawn out along their way that thin, neck and break into drops with age,
-// lit by the sun and sky. Stretched billboards: uv.x along the way it flies. Streams: TEXCOORD0.xy uv, .z age (0..1), .w random
+// water flung off by wheels and splashes: clear strands drawn out along their way that neck and part into drops with age, lit by the
+// sun and sky. Streams: TEXCOORD0.xy uv, .z age (0..1), .w random,
+// TEXCOORD1.xyz middle, .w and TEXCOORD2.xy velocity, .z size: the card is laid here along the way it moves as the camera sees it
+// (_FxCameraVelocity, set by CarFx), so beside a car at speed the drops go up and out, not forward with it.
+// _PLUME: the whitewater round them instead, on plain billboards
 Shader "CarParty/Fx Water Spray"
 {
     Properties
     {
-        _Tint ("Water", Color) = (0.55, 0.74, 0.82, 1)
+        _Tint ("Water", Color) = (0.42, 0.7, 0.8, 1)
         _Foam ("Whitewater", Color) = (0.95, 0.98, 1, 1)
+        [Toggle(_PLUME)] _Plume ("Whitewater, not strands", Float) = 0
     }
     SubShader
     {
@@ -14,19 +18,24 @@ Shader "CarParty/Fx Water Spray"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
-            Blend SrcAlpha OneMinusSrcAlpha
+            Blend One OneMinusSrcAlpha
             ZWrite Off
             Cull Off
 
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_local _ _PLUME
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "FxWaterLook.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Tint, _Foam;
+                float _Plume;
             CBUFFER_END
 
             struct Attributes
@@ -34,74 +43,86 @@ Shader "CarParty/Fx Water Spray"
                 float4 positionOS : POSITION;
                 half4 color : COLOR;
                 float4 uvAgeSeed : TEXCOORD0;
+                float4 middleVelocity : TEXCOORD1;
+                float3 velocitySize : TEXCOORD2;
             };
+
+            float4 _FxCameraVelocity;
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
                 half4 color : COLOR;
                 float4 uvAgeSeed : TEXCOORD0;
-                half3 light : TEXCOORD1;
-                float fog : TEXCOORD2;
+                half3 sun : TEXCOORD1;
+                half3 sky : TEXCOORD2;
+                half3 ground : TEXCOORD3;
+                float2 fogDepth : TEXCOORD4;
             };
 
             Varyings Vert(Attributes input)
             {
                 Varyings o;
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                #if !defined(_PLUME)
+                float3 middle = input.middleVelocity.xyz, toward = GetWorldSpaceNormalizeViewDir(middle);
+                float3 way = float3(input.middleVelocity.w, input.velocitySize.xy) - _FxCameraVelocity.xyz;
+                way -= toward * dot(way, toward);
+                float pace = length(way), size = input.velocitySize.z;
+                way = pace > 0.05 ? way / pace : normalize(cross(toward, float3(0.0, 0.0, 1.0)) + 1e-4);
+                float reach = size * (1.0 + min(pace * 0.16, 1.5));
+                float2 corner = input.uvAgeSeed.xy - 0.5;
+                positionWS = middle + way * (corner.x * reach) + cross(toward, way) * (corner.y * size);
+                #endif
                 o.positionCS = TransformWorldToHClip(positionWS);
                 o.color = input.color;
                 o.uvAgeSeed = input.uvAgeSeed;
-                Light sun = GetMainLight();
-                // the maps' suns are bright: kept under white so the spray never glows
-                o.light = min(sun.color, half3(1.1, 1.08, 1.02)) * 0.62 + SampleSH(half3(0, 1, 0)) * 0.75;
-                o.fog = ComputeFogFactor(o.positionCS.z);
+                // the maps' suns are bright: kept near white so the spray never glows
+                o.sun = min(GetMainLight().color, half3(1.15, 1.12, 1.05));
+                o.sky = SampleSH(half3(0, 1, 0));
+                o.ground = SampleSH(half3(0, -1, 0));
+                o.fogDepth = float2(ComputeFogFactor(o.positionCS.z), -TransformWorldToView(positionWS).z);
                 return o;
-            }
-
-            float Hash(float2 p)
-            {
-                return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
-            }
-
-            float Noise(float2 p)
-            {
-                float2 i = floor(p), f = frac(p);
-                f = f * f * (3 - 2 * f);
-                return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), f.x), lerp(Hash(i + float2(0, 1)), Hash(i + 1), f.x), f.y);
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 float age = saturate(input.uvAgeSeed.z), seed = input.uvAgeSeed.w * 37.0;
-                float2 p = input.uvAgeSeed.xy * 2 - 1;
-                float ends = saturate(1 - p.x * p.x);
+                float2 p = input.uvAgeSeed.xy * 2.0 - 1.0;
+                // the card's own axes on the screen (y up), and how far it is drawn out
+                float2 along = float2(ddx(p.x), ddy(p.x)), across = float2(ddx(p.y), ddy(p.y));
+                #if UNITY_UV_STARTS_AT_TOP
+                along.y = -along.y;
+                across.y = -across.y;
+                #endif
+                float2 lengths = max(float2(length(along), length(across)), 1e-6);
+                along /= lengths.x;
+                across /= lengths.y;
+                float aspect = clamp(lengths.y / lengths.x, 1.0, 8.0);
 
-                float cover = 0, thick = 0, shine = 0;
-                [unroll] for (int i = 0; i < 4; i++)
-                {
-                    float2 h = float2(Hash(float2(seed + i, 1.7)), Hash(float2(seed - i, 4.3)));
-                    // each wanders a little across the way, and they fan out behind
-                    float middle = (h.x - 0.5) * 1.15 * (0.55 + 0.45 * age) + (Noise(float2(p.x * 1.7 + h.y * 19, seed + i)) - 0.5) * 0.34;
-                    // necks where it is about to break; past that only the thick places are left, as drops
-                    float bead = Noise(float2(p.x * (3.2 + 2.0 * h.y) + h.x * 31, seed * 1.3 + i));
-                    float wide = lerp(0.2, 0.09, h.y) * sqrt(ends) * saturate(0.35 + bead * 1.1 - age * (0.75 + 0.5 * h.x));
-                    float d = abs(p.y - middle);
-                    float soft = max(fwidth(p.y) * 1.2, 0.012);
-                    float in_ = 1 - smoothstep(wide - soft, wide + soft, d);
-                    in_ *= step(0.004, wide);
-                    cover = max(cover, in_);
-                    float round_ = sqrt(saturate(1 - d * d / max(wide * wide, 1e-5)));
-                    thick = max(thick, in_ * round_);
-                    shine = max(shine, in_ * smoothstep(0.75, 0.98, 1 - abs((p.y - middle) / max(wide, 1e-3) - 0.4)));
-                }
-                // a breath of mist between them, gone early
-                float mist = ends * ends * (1 - p.y * p.y) * Noise(p * float2(1.6, 3.1) + seed) * (1 - age) * (1 - age) * 0.3;
-                half alpha = saturate(cover * lerp(0.6, 0.95, 1 - thick) + mist) * input.color.a;
-                if (alpha < 0.01) discard;
-                // clear and darker in the round of a strand, white along its edges and where it is thin
-                half3 colour = lerp(_Foam.rgb, _Tint.rgb, thick * 0.75) * input.light + input.light * shine * 0.35;
-                return half4(MixFog(colour, input.fog), alpha);
+                float3 n;
+                float thick, foam, cover;
+                #if defined(_PLUME)
+                float specks;
+                cover = WaterBurst(p, age, seed, n, specks) * 0.72;
+                cover = max(cover, specks * 0.9);
+                thick = 0.3;
+                foam = lerp(1.0, 0.65, specks);
+                // no hard line where a card stands in the car or the bed, nor one filling the picture
+                float behind = LinearEyeDepth(SampleSceneDepth(GetNormalizedScreenSpaceUV(input.positionCS)), _ZBufferParams);
+                cover *= saturate((behind - input.fogDepth.y) / 0.35) * saturate((input.fogDepth.y - 0.8) / 1.5);
+                #else
+                cover = WaterStrands(p, age, seed, aspect, n, thick, foam);
+                #endif
+                cover *= input.color.a;
+                if (cover < 0.01) discard;
+
+                float3 seen = normalize(float3(along * n.x + across * n.y, n.z));
+                float3 sun = TransformWorldToViewDir(GetMainLight().direction), up = TransformWorldToViewDir(float3(0, 1, 0));
+                float4 water = WaterLit(seen, float3(0, 0, 1), sun, up, input.sun, input.sky, input.ground, _Tint.rgb, _Foam.rgb, thick, foam, cover);
+                // fog on a premultiplied colour: only as much of it as covers
+                water.rgb = MixFogColor(water.rgb, unity_FogColor.rgb * water.a, input.fogDepth.x);
+                return half4(water);
             }
             ENDHLSL
         }

@@ -618,7 +618,7 @@ namespace CarParty.Fx
             if (!Ready()) return false;
             float s = Mathf.Clamp(size, 0.5f, 10f), root_ = Mathf.Sqrt(s);
             WaterCrown.Throw(point, s * 0.42f, 0.55f + s * 0.42f, velocity);
-            var along = new Vector3(velocity.x, 0f, velocity.z) * 0.2f;
+            var along = new Vector3(velocity.x, 0f, velocity.z) * 0.65f;
             int strands = Mathf.Clamp(Mathf.RoundToInt(9f * s), 10, 46);
             for (int i = 0; i < strands; i++)
             {

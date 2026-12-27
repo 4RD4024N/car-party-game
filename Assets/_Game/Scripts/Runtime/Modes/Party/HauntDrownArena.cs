@@ -984,9 +984,9 @@ namespace CarParty.Modes
             if (spray)
                 foreach (float s in new[] { 1f, -1f })
                 {
-                    Vector3 from = new Vector3(position.x, middle.y + 0.08f, position.z) + side * s * 0.9f - heading * 1.1f;
+                    Vector3 from = new Vector3(position.x, middle.y + 0.08f, position.z) + side * s * 0.9f + heading * 0.3f;
                     Vector3 up = Vector3.up * Random.Range(1.2f, 2.4f + k * 2.2f);
-                    Vector3 out0 = side * s * Random.Range(0.6f, 2.2f) - heading * Random.Range(0f, 1.6f);
+                    Vector3 out0 = side * s * Random.Range(0.6f, 2.2f) + heading * (speed * Random.Range(0.65f, 0.85f));
                     Emit(from, up + out0, Random.Range(0.18f, 0.32f + k * 0.28f));
                 }
             if (Random.value < 0.12f) Ripple(position, Mathf.Lerp(3f, 6f, k));
