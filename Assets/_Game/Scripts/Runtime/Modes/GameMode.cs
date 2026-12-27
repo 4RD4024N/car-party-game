@@ -427,6 +427,8 @@ namespace CarParty.Modes
 
         /// <summary>Any machine: names (and badges) float over the other cars during this mode's rounds.</summary>
         public virtual bool ShowNameTags => true;
+        /// <summary>Whether drivers are seen at the wheel (off where a car with somebody in it would give a player away).</summary>
+        public virtual bool ShowDrivers => true;
 
         /// <summary>Any machine, while playing: big text in the middle of the screen and a smaller line under it; empty leaves it clear</summary>
         [Obsolete("Use HudCenter (keys, rendered in each machine's language; UI_HUD_PLAN 10). Kept for modes not moved yet.")]

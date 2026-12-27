@@ -1020,6 +1020,7 @@ namespace CarParty.EditorTools
                 // read every vertex and triangle of the car: worked out here, not when a player picks it
                 entry.hullOutline = CarVisuals.StockOutline(entry);
                 entry.plateSpots = CarPlate.SpotsOf(entry);
+                entry.driverSeat = CarDriver.SeatOf(entry);
                 return entry;
             }
             finally

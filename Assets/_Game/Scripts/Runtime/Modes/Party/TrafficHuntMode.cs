@@ -15,6 +15,9 @@ namespace CarParty.Modes
         public const string HunterBadge = CopsAndRobbersMode.CopBadge;
         public const string HiderBadge = "KAÇAK";
 
+        // street cars have dark windows and nobody inside
+        public override bool ShowDrivers => false;
+
         [Header("City")]
         [SerializeField] Vector3 center = new(0f, 300f, -2000f);
         [SerializeField] int citySeed = 5150;

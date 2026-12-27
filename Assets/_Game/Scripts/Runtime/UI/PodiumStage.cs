@@ -182,6 +182,8 @@ namespace CarParty.UI
             int model = Mathf.Clamp(seat.player.DrivenModel, 0, library.Count - 1);
             CarVisuals.SpawnShowBody(library, model, seat.player.Color, root, out _, out var paint, seat.player.Finish, seat.player.Plate);
             if (paint) made.Add(paint);
+            if (root.Find(CarVisuals.BodyName) is { } shown &&
+                CarDriver.Sit(shown, library[model], seat.player.Color) is { } driver) driver.Cheers = seat.place == 1;
             var bounds = new Bounds(root.position, Vector3.zero);
             bool any = false;
             foreach (var r in root.GetComponentsInChildren<Renderer>())

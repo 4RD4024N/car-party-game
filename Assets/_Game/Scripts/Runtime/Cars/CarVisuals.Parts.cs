@@ -62,6 +62,7 @@ namespace CarParty.Cars
             Paint();
             PaintRims();
             Dress();
+            SeatDriver();
             DressKit();
         }
 

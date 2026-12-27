@@ -211,6 +211,14 @@ MonoBehaviour:
       rotation: {x: -0.028529713, y: -0.000000043693596, z: -0.0000000012470733, w: 0.99959296}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.36999997, y: 0.41801006, z: -0.07954494}
+      wheel: {x: -0.36999997, y: 0.69104445, z: 0.4464554}
+      wheelAxis: {x: -0.000000079297706, y: 0.3815824, z: -0.9243348}
+      wheelRadius: 0.194
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: Spor Sedan
     model: {fileID: 919132149155446097, guid: 19fe58ae242a40b49b74a8ed628a7882, type: 3}
     selectable: 1
@@ -377,6 +385,14 @@ MonoBehaviour:
       rotation: {x: -0.023388311, y: -0.000000043699433, z: -0.0000000010223355, w: 0.9997265}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.35999998, y: 0.36598545, z: -0.16817245}
+      wheel: {x: -0.35999998, y: 0.685, z: 0.32000005}
+      wheelAxis: {x: -0.0000000746822, y: 0.3490777, z: -0.9370938}
+      wheelRadius: 0.189
+      floor: 0.12
+      recline: 13.384612
+      size: 1.0400001
   - displayName: Hatchback
     model: {fileID: 919132149155446097, guid: adc6a10d41024974bbd8291eb0de5092, type: 3}
     selectable: 1
@@ -569,6 +585,14 @@ MonoBehaviour:
       rotation: {x: -0.061348185, y: -0.000000043629054, z: -0.0000000026816143, w: 0.99811643}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.35999998, y: 0.4205439, z: 0.066780716}
+      wheel: {x: -0.35999998, y: 0.72099996, z: 0.5549532}
+      wheelAxis: {x: -0.00000008096811, y: 0.3490775, z: -0.93709385}
+      wheelRadius: 0.189
+      floor: 0.12
+      recline: 13.384612
+      size: 1.0400001
   - displayName: Formula
     model: {fileID: 919132149155446097, guid: 20850c044f39fb24daab009555d7a823, type: 3}
     selectable: 1
@@ -701,6 +725,14 @@ MonoBehaviour:
       rotation: {x: 0, y: -0.00000004371139, z: 0, w: 1}
       size: 0.75
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: 0, y: 0, z: 0}
+      wheel: {x: 0, y: 0, z: 0}
+      wheelAxis: {x: 0, y: 0, z: 0}
+      wheelRadius: 0
+      floor: 0
+      recline: 0
+      size: 0
   - displayName: "F\xFCt\xFCristik"
     model: {fileID: 919132149155446097, guid: 723aa5dbd2f233b43b869d45a5106bc5, type: 3}
     selectable: 1
@@ -889,6 +921,14 @@ MonoBehaviour:
       rotation: {x: -0.018760474, y: -0.000000043703693, z: -8.2004636e-10, w: 0.999824}
       size: 1
       node: 
+    driverSeat:
+      hips: {x: -0.36, y: 0.25563565, z: -0.1536703}
+      wheel: {x: -0.36, y: 0.48, z: 0.2}
+      wheelAxis: {x: 0, y: 0.34190363, z: -0.93973505}
+      wheelRadius: 0.15
+      floor: 0.12
+      recline: 26.923061
+      size: 0.88000023
   - displayName: SUV
     model: {fileID: 919132149155446097, guid: b4cd81bfd1d8ec140a0ce62023d05af4, type: 3}
     selectable: 1
@@ -1069,6 +1109,14 @@ MonoBehaviour:
       rotation: {x: -0.0000007920245, y: -0.00000004371139, z: -3.462049e-14, w: 1}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.4199998, y: 0.63437814, z: 0.040452685}
+      wheel: {x: -0.4199998, y: 0.9, z: 0.33477965}
+      wheelAxis: {x: -0.000000081564636, y: 0.38157612, z: -0.92433745}
+      wheelRadius: 0.20399998
+      floor: 0.255
+      recline: 10
+      size: 1.08
   - displayName: Kamyonet
     model: {fileID: 919132149155446097, guid: aab3ed2a1b161104daaed6e0f757ec15, type: 3}
     selectable: 1
@@ -1229,6 +1277,14 @@ MonoBehaviour:
       rotation: {x: -0.0000015635271, y: -0.00000004371139, z: -6.8343944e-14, w: 1}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.39999995, y: 0.7148739, z: 0.020199632}
+      wheel: {x: -0.39999995, y: 0.92499995, z: 0.3143926}
+      wheelAxis: {x: -0.00000007619399, y: 0.41360256, z: -0.91045755}
+      wheelRadius: 0.20399998
+      floor: 0.27500004
+      recline: 11.6923065
+      size: 1.0600001
   - displayName: Van
     model: {fileID: 919132149155446097, guid: c45ec0d6d7becd940aaa0348bcabafcd, type: 3}
     selectable: 1
@@ -1419,6 +1475,14 @@ MonoBehaviour:
       rotation: {x: 0.07981229, y: -0.000000043571944, z: 0.000000003488706, w: 0.9968099}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.4399999, y: 0.95680004, z: 0.6039997}
+      wheel: {x: -0.4399999, y: 1.125, z: 1.13}
+      wheelAxis: {x: -0.000000072671085, y: 0.62154263, z: -0.7833804}
+      wheelRadius: 0.21399999
+      floor: 0.63280004
+      recline: 10
+      size: 1.08
   - displayName: "Ser\xE7e Mavi"
     model: {fileID: 919132149155446097, guid: c131355b1cb777a459900705722e8aa0, type: 3}
     selectable: 1
@@ -1585,6 +1649,14 @@ MonoBehaviour:
       rotation: {x: 0.01813566, y: -0.0000000437042, z: 7.927348e-10, w: 0.99983555}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.27999997, y: 0.48204687, z: -0.06215815}
+      wheel: {x: -0.27999997, y: 0.735, z: 0.33000004}
+      wheelAxis: {x: -0.00000008026735, y: 0.46947148, z: -0.8829476}
+      wheelRadius: 0.18899998
+      floor: 0.17604683
+      recline: 15.076919
+      size: 1.0200001
   - displayName: "Yarat\u0131k"
     model: {fileID: 919132149155446097, guid: f065d6e92f9796e45b6b514f63598e3d, type: 3}
     selectable: 0
@@ -1734,6 +1806,14 @@ MonoBehaviour:
     - {x: 0.9389767, y: 0.11213434, z: 1.9703687}
     - {x: -0.9000267, y: 0.15460521, z: 2.1866412}
     plateSpots: []
+    driverSeat:
+      hips: {x: 0, y: 0, z: 0}
+      wheel: {x: 0, y: 0, z: 0}
+      wheelAxis: {x: 0, y: 0, z: 0}
+      wheelRadius: 0
+      floor: 0
+      recline: 0
+      size: 0
   - displayName: Charger
     model: {fileID: 919132149155446097, guid: 3ea481cd1a641b74da2a3d5708ee0415, type: 3}
     selectable: 1
@@ -1904,6 +1984,14 @@ MonoBehaviour:
       rotation: {x: 0.13147417, y: -0.000000043331955, z: 0.0000000057469185, w: 0.9913196}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.42000005, y: 0.49536034, z: -0.107816145}
+      wheel: {x: -0.42000005, y: 0.752, z: 0.29309845}
+      wheelAxis: {x: -0.000000083668525, y: 0.38157612, z: -0.92433745}
+      wheelRadius: 0.20399998
+      floor: 0.177
+      recline: 21.846142
+      size: 0.9400002
   - displayName: Mercedes W124
     model: {fileID: 919132149155446097, guid: 2bba217e2a9a05b419e7236284b26af7, type: 3}
     selectable: 1
@@ -2088,6 +2176,14 @@ MonoBehaviour:
       rotation: {x: -0.0038768735, y: -0.00000004371106, z: -1.6946353e-10, w: 0.9999925}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.35999992, y: 0.45261008, z: -0.03439503}
+      wheel: {x: -0.35999992, y: 0.71386397, z: 0.45377746}
+      wheelAxis: {x: -0.000000081201826, y: 0.37460664, z: -0.92718387}
+      wheelRadius: 0.20899999
+      floor: 0.14061004
+      recline: 13.384612
+      size: 1.0400001
   - displayName: Niva
     model: {fileID: 919132149155446097, guid: de38c2a110407ea4eb26fa909faa1fd5, type: 3}
     selectable: 1
@@ -2219,6 +2315,14 @@ MonoBehaviour:
       rotation: {x: -0.00025017944, y: -0.00000004371139, z: -1.0935691e-11, w: 1}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.36, y: 0.6174361, z: -0.3325627}
+      wheel: {x: -0.36, y: 0.84499997, z: 0.14000005}
+      wheelAxis: {x: -0.000000082120195, y: 0.49999964, z: -0.8660256}
+      wheelRadius: 0.21399999
+      floor: 0.26500005
+      recline: 11.6923065
+      size: 1.0600001
   - displayName: Countach
     model: {fileID: 919132149155446097, guid: e512bef5fc92ca84a8f37cecf8361ce4, type: 3}
     selectable: 1
@@ -2432,6 +2536,14 @@ MonoBehaviour:
       rotation: {x: -0.0000015276576, y: -0.00000004371139, z: -6.677603e-14, w: 1}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.33999997, y: 0.24446425, z: 0.07632972}
+      wheel: {x: -0.33999997, y: 0.502, z: 0.43000004}
+      wheelAxis: {x: -0.00000008952027, y: 0.3490059, z: -0.9371205}
+      wheelRadius: 0.17899999
+      floor: 0.12
+      recline: 26.923061
+      size: 0.88000023
   - displayName: Delta Integrale
     model: {fileID: 919132149155446097, guid: 8e107e6f1c2aa7f4baf8eaa7c16354a6, type: 3}
     selectable: 1
@@ -2606,6 +2718,14 @@ MonoBehaviour:
       rotation: {x: -0.008852998, y: -0.000000043709676, z: -3.869768e-10, w: 0.99996084}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.36, y: 0.42896178, z: -0.24115105}
+      wheel: {x: -0.36, y: 0.73, z: 0.1814316}
+      wheelAxis: {x: -0.00000007902277, y: 0.34907776, z: -0.93709373}
+      wheelRadius: 0.189
+      floor: 0.12896174
+      recline: 16.769224
+      size: 1.0000001
   - displayName: L300
     model: {fileID: 919132149155446097, guid: a48bc8e1550bcbf46834c72292d4c4d3, type: 3}
     selectable: 1
@@ -2784,6 +2904,14 @@ MonoBehaviour:
       rotation: {x: -0.0020216084, y: -0.0000000437113, z: -8.836731e-11, w: 0.999998}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.3999999, y: 0.82180005, z: 0.9735403}
+      wheel: {x: -0.3999999, y: 0.99, z: 1.4}
+      wheelAxis: {x: -0.00000005420292, y: 0.7880109, z: -0.6156613}
+      wheelRadius: 0.20900002
+      floor: 0.44000006
+      recline: 10
+      size: 1.08
   - displayName: 911
     model: {fileID: 919132149155446097, guid: 78f342b80078cfa42acbbec3cd487cb5, type: 3}
     selectable: 1
@@ -2979,6 +3107,14 @@ MonoBehaviour:
       rotation: {x: 0.0040213456, y: -0.000000043711037, z: 1.757786e-10, w: 0.99999195}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.36, y: 0.31780645, z: -0.3700663}
+      wheel: {x: -0.36, y: 0.67899096, z: 0.06189692}
+      wheelAxis: {x: -0.00000008210601, y: 0.34202036, z: -0.93969256}
+      wheelRadius: 0.194
+      floor: 0.12
+      recline: 13.384612
+      size: 1.0400001
   - displayName: S13
     model: {fileID: 919132149155446097, guid: 451b3fd56157246aaa1fda9a9a8d0f6f, type: 3}
     selectable: 1
@@ -3190,6 +3326,14 @@ MonoBehaviour:
       rotation: {x: 0.0085818665, y: -0.00000004370978, z: 3.751253e-10, w: 0.99996316}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.34999996, y: 0.35222235, z: -0.21850222}
+      wheel: {x: -0.34999996, y: 0.635, z: 0.2335}
+      wheelAxis: {x: -0.00000008374994, y: 0.34907755, z: -0.93709385}
+      wheelRadius: 0.18899998
+      floor: 0.12
+      recline: 16.769224
+      size: 1.0000001
   - displayName: 992
     model: {fileID: 919132149155446097, guid: 261795d10be504f5ea28e812c015a502, type: 3}
     selectable: 1
@@ -3419,6 +3563,14 @@ MonoBehaviour:
       rotation: {x: 0.005302112, y: -0.000000043710774, z: 2.3176268e-10, w: 0.99998593}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.36999997, y: 0.30014125, z: -0.26150224}
+      wheel: {x: -0.36999997, y: 0.59499997, z: 0.19049999}
+      wheelAxis: {x: -0.0000000786931, y: 0.34907755, z: -0.93709385}
+      wheelRadius: 0.189
+      floor: 0.12
+      recline: 16.769224
+      size: 1.0000001
   - displayName: Mk5
     model: {fileID: 919132149155446097, guid: 05a4d11ddc48c4b88a22a6a6149b3889, type: 3}
     selectable: 1
@@ -3663,6 +3815,14 @@ MonoBehaviour:
       rotation: {x: -0.026098331, y: -0.000000043696502, z: -0.0000000011407943, w: 0.9996594}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.35999987, y: 0.43332952, z: -0.112000324}
+      wheel: {x: -0.35999987, y: 0.67399997, z: 0.414}
+      wheelAxis: {x: -0.00000008302494, y: 0.38158226, z: -0.9243349}
+      wheelRadius: 0.194
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: Poyraz
     model: {fileID: 919132149155446097, guid: 64870abde4ddf4ca4b02757b036266dd, type: 3}
     selectable: 1
@@ -3846,6 +4006,14 @@ MonoBehaviour:
       rotation: {x: -0.00000014106875, y: -0.00000004371139, z: -6.166311e-15, w: 1}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.35, y: 0.4035541, z: -0.21350032}
+      wheel: {x: -0.35, y: 0.653, z: 0.3125}
+      wheelAxis: {x: -0.00000007624302, y: 0.38158235, z: -0.9243348}
+      wheelRadius: 0.19400002
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: Beyzade
     model: {fileID: 919132149155446097, guid: d8a4ae69ee2b34b23b6147cce7adbe7b, type: 3}
     selectable: 1
@@ -4097,6 +4265,14 @@ MonoBehaviour:
       rotation: {x: -0.0000007591457, y: -0.00000004371139, z: -3.3183312e-14, w: 1}
       size: 1
       node: 
+    driverSeat:
+      hips: {x: -0.345, y: 0.3812487, z: -0.2620003}
+      wheel: {x: -0.345, y: 0.61899996, z: 0.26400003}
+      wheelAxis: {x: -0.00000008514218, y: 0.38158256, z: -0.92433476}
+      wheelRadius: 0.19400002
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: Karayel
     model: {fileID: 919132149155446097, guid: 5b8c41308f692134e8673fe6ee7514b2, type: 3}
     selectable: 1
@@ -4293,6 +4469,14 @@ MonoBehaviour:
       rotation: {x: 0.064420365, y: -0.000000043620595, z: 0.0000000028159035, w: 0.9979229}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.35, y: 0.369213, z: -0.27488136}
+      wheel: {x: -0.35, y: 0.655, z: 0.23200007}
+      wheelAxis: {x: -0.00000008041661, y: 0.3490502, z: -0.93710405}
+      wheelRadius: 0.18399999
+      floor: 0.12
+      recline: 11.6923065
+      size: 1.0600001
   - displayName: Misket
     model: {fileID: 919132149155446097, guid: f936aa4de0e743a88438f026acfb7201, type: 3}
     selectable: 1
@@ -4549,6 +4733,14 @@ MonoBehaviour:
       rotation: {x: 0.0328725, y: -0.000000043687766, z: 0.0000000014369027, w: 0.99945956}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.34499997, y: 0.4945602, z: -0.09600026}
+      wheel: {x: -0.34499997, y: 0.7535, z: 0.43000007}
+      wheelAxis: {x: -0.000000080950926, y: 0.4136109, z: -0.91045374}
+      wheelRadius: 0.19600001
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: Kunduz
     model: {fileID: 919132149155446097, guid: f0e21270a6ba0482ebae9b12b5e2c3b0, type: 3}
     selectable: 1
@@ -4786,6 +4978,14 @@ MonoBehaviour:
       rotation: {x: -0.051460724, y: -0.000000043653472, z: -0.0000000022494198, w: 0.99867505}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.36999997, y: 0.34955746, z: -0.23150027}
+      wheel: {x: -0.36999997, y: 0.62600005, z: 0.29450005}
+      wheelAxis: {x: -0.000000081360085, y: 0.3815824, z: -0.9243348}
+      wheelRadius: 0.194
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: Doru
     model: {fileID: 919132149155446097, guid: a3cd592d44b5a15449bdcd8eff8671f0, type: 3}
     selectable: 1
@@ -4978,6 +5178,14 @@ MonoBehaviour:
       rotation: {x: -0.060503867, y: -0.00000004363131, z: -0.000000002644708, w: 0.998168}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.36999997, y: 0.33478725, z: -0.2550003}
+      wheel: {x: -0.36999997, y: 0.62899995, z: 0.27100003}
+      wheelAxis: {x: -0.0000000803245, y: 0.38158256, z: -0.92433476}
+      wheelRadius: 0.194
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: Lodos
     model: {fileID: 919132149155446097, guid: 4302a9e8611a56243b2e1eb341188d71, type: 3}
     selectable: 1
@@ -5195,6 +5403,14 @@ MonoBehaviour:
       rotation: {x: -0.13345844, y: -0.000000043320366, z: -0.0000000058336536, w: 0.9910544}
       size: 1
       node: body_panel_boot
+    driverSeat:
+      hips: {x: -0.35999998, y: 0.335232, z: -0.16490027}
+      wheel: {x: -0.35999998, y: 0.642, z: 0.36110005}
+      wheelAxis: {x: -0.00000008553362, y: 0.34905022, z: -0.93710405}
+      wheelRadius: 0.184
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: Samyeli
     model: {fileID: 919132149155446097, guid: 802dc5ace4c19ad4c986a06e1f1e2793, type: 3}
     selectable: 1
@@ -5413,6 +5629,14 @@ MonoBehaviour:
       rotation: {x: 0.03964353, y: -0.00000004367703, z: 0.0000000017328737, w: 0.99921393}
       size: 1
       node: 
+    driverSeat:
+      hips: {x: -0.33, y: 0.26057926, z: -0.10367024}
+      wheel: {x: -0.33, y: 0.53999996, z: 0.25000006}
+      wheelAxis: {x: -0.00000008094752, y: 0.38149825, z: -0.9243696}
+      wheelRadius: 0.17899999
+      floor: 0.12
+      recline: 26.923061
+      size: 0.88000023
   - displayName: Meltem
     model: {fileID: 919132149155446097, guid: 9bca63f55b9d41ef8bb1c3b6c4f958fa, type: 3}
     selectable: 1
@@ -5668,6 +5892,14 @@ MonoBehaviour:
       rotation: {x: -0.047463104, y: -0.000000043662126, z: -0.0000000020746782, w: 0.998873}
       size: 1
       node: 
+    driverSeat:
+      hips: {x: -0.35, y: 0.32442605, z: -0.36454803}
+      wheel: {x: -0.35, y: 0.596, z: 0.07000003}
+      wheelAxis: {x: -0.00000007645651, y: 0.36538866, z: -0.9308551}
+      wheelRadius: 0.192
+      floor: 0.12
+      recline: 18.46153
+      size: 0.98000014
   - displayName: Devriye
     model: {fileID: 919132149155446097, guid: 1c290769e7fc22244aa27e7598f3b265, type: 3}
     selectable: 0
@@ -5844,6 +6076,14 @@ MonoBehaviour:
       rotation: {x: -0.041178986, y: -0.000000043674312, z: -0.0000000017999907, w: 0.9991518}
       size: 1
       node: 
+    driverSeat:
+      hips: {x: -0.37, y: 0.38634086, z: -0.22950028}
+      wheel: {x: -0.37, y: 0.645, z: 0.29650006}
+      wheelAxis: {x: -0.00000007641827, y: 0.3815841, z: -0.9243341}
+      wheelRadius: 0.199
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: Atmaca
     model: {fileID: 919132149155446097, guid: ad2e61449439fbc4bb95d17365238a52, type: 3}
     selectable: 0
@@ -6021,6 +6261,14 @@ MonoBehaviour:
       rotation: {x: 0.00023747535, y: -0.00000004371139, z: 1.0380377e-11, w: 1}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.36999997, y: 0.37030664, z: -0.2550003}
+      wheel: {x: -0.36999997, y: 0.667, z: 0.27100006}
+      wheelAxis: {x: -0.00000007414978, y: 0.3815841, z: -0.9243341}
+      wheelRadius: 0.199
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: "Ya\u011F\u0131z"
     model: {fileID: 919132149155446097, guid: 8aa98e36edcdd7347a9daaa7632cd874, type: 3}
     selectable: 1
@@ -6204,6 +6452,14 @@ MonoBehaviour:
       rotation: {x: 0.13147417, y: -0.000000043331955, z: 0.0000000057469185, w: 0.9913196}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.3600001, y: 0.2933029, z: -0.21938136}
+      wheel: {x: -0.3600001, y: 0.58199996, z: 0.28750008}
+      wheelAxis: {x: -0.000000079306616, y: 0.38158423, z: -0.9243341}
+      wheelRadius: 0.199
+      floor: 0.12
+      recline: 11.6923065
+      size: 1.0600001
   - displayName: "E\u015Fekar\u0131s\u0131"
     model: {fileID: 919132149155446097, guid: e8e4e135f58681143a87a1ad99fbc766, type: 3}
     selectable: 1
@@ -6378,6 +6634,14 @@ MonoBehaviour:
       rotation: {x: 0.13147417, y: -0.000000043331955, z: 0.0000000057469185, w: 0.9913196}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.35, y: 0.29125112, z: -0.4320022}
+      wheel: {x: -0.35, y: 0.602, z: 0.02000001}
+      wheelAxis: {x: -0.000000076354546, y: 0.3490913, z: -0.9370887}
+      wheelRadius: 0.19399998
+      floor: 0.12
+      recline: 16.769224
+      size: 1.0000001
   - displayName: "\u015Eim\u015Fek"
     model: {fileID: 919132149155446097, guid: ec04c2accc6456348acba633622edc17, type: 3}
     selectable: 1
@@ -6546,6 +6810,14 @@ MonoBehaviour:
       rotation: {x: -0.13006873, y: -0.00000004334006, z: -0.000000005685485, w: 0.99150497}
       size: 0.75
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.35499996, y: 0.35067728, z: -0.2335003}
+      wheel: {x: -0.35499996, y: 0.628, z: 0.29250002}
+      wheelAxis: {x: -0.00000007331695, y: 0.36538866, z: -0.9308551}
+      wheelRadius: 0.192
+      floor: 0.12
+      recline: 10
+      size: 1.08
   - displayName: Pars
     model: {fileID: 919132149155446097, guid: c26b69ca52346d64590cd7fe424d65fe, type: 3}
     selectable: 1
@@ -6718,6 +6990,14 @@ MonoBehaviour:
       rotation: {x: 0.08852704, y: -0.000000043539767, z: 0.0000000038696397, w: 0.9960738}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.35499996, y: 0.324262, z: -0.17450216}
+      wheel: {x: -0.35499996, y: 0.64, z: 0.27750006}
+      wheelAxis: {x: -0.000000093840725, y: 0.3420203, z: -0.93969256}
+      wheelRadius: 0.192
+      floor: 0.12
+      recline: 16.769224
+      size: 1.0000001
   - displayName: Tufan
     model: {fileID: 919132149155446097, guid: a987c8bde4134273998a8b76c5be4501, type: 3}
     selectable: 1
@@ -6893,6 +7173,14 @@ MonoBehaviour:
       rotation: {x: -0.022261826, y: -0.000000043700556, z: -9.730954e-10, w: 0.99975216}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.37999994, y: 0.8051, z: 0.10311864}
+      wheel: {x: -0.37999994, y: 0.975, z: 0.6100001}
+      wheelAxis: {x: -0.000000078987405, y: 0.4136108, z: -0.9104538}
+      wheelRadius: 0.199
+      floor: 0.35000002
+      recline: 11.6923065
+      size: 1.0600001
   - displayName: "Y\xF6r\xFCk"
     model: {fileID: 919132149155446097, guid: 8e70c186057947c380d65314be2da7e0, type: 3}
     selectable: 1
@@ -7068,6 +7356,14 @@ MonoBehaviour:
       rotation: {x: -0.0000010684427, y: -0.00000004371139, z: -4.6703113e-14, w: 1}
       size: 1
       node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.38499993, y: 0.72080004, z: 0.034713723}
+      wheel: {x: -0.38499993, y: 0.889, z: 0.55500007}
+      wheelAxis: {x: -0.000000079957836, y: 0.44512942, z: -0.89546627}
+      wheelRadius: 0.202
+      floor: 0.334
+      recline: 10
+      size: 1.08
   - displayName: Kervan
     model: {fileID: 919132149155446097, guid: 5528fd01a099430a93b36e3da2052329, type: 3}
     selectable: 1
@@ -7248,5 +7544,11 @@ MonoBehaviour:
       rotation: {x: -0.0000007668383, y: -0.00000004371139, z: -3.3519567e-14, w: 1}
       size: 1
       node: body_panel_bumper_rear
-  material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
-  colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}
+    driverSeat:
+      hips: {x: -0.38499996, y: 0.7045582, z: -0.04600034}
+      wheel: {x: -0.38499996, y: 0.898, z: 0.48}
+      wheelAxis: {x: -0.0000000835099, y: 0.44512513, z: -0.89546835}
+      wheelRadius: 0.204
+      floor: 0.278
+      recline: 10
+      size: 1.08

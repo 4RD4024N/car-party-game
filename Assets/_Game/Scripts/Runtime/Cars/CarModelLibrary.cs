@@ -58,6 +58,8 @@ namespace CarParty.Cars
             public Vector3[] hullOutline = Array.Empty<Vector3>();
             [Tooltip("Where the stock body's front and rear plates sit, baked by PrototypeBuilder. Empty: searched for at run time.")]
             public CarPlate.Spot[] plateSpots = Array.Empty<CarPlate.Spot>();
+            [Tooltip("The driver's place, baked by PrototypeBuilder. Size 0: nobody sits in this one.")]
+            public CarDriver.Seat driverSeat;
 
             public int PartCount(CarPartSlot slot)
             {

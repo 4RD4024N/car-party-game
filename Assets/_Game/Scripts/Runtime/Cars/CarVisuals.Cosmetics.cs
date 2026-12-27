@@ -148,6 +148,13 @@ namespace CarParty.Cars
             rimCopies.Clear();
         }
 
+        // the dummy at the wheel, in the car's colour; one that sits there already is only painted
+        void SeatDriver()
+        {
+            if (!Application.isPlaying || !body || !library || library.Count == 0) return;
+            CarDriver.Sit(body, library[model], color, GetComponent<CarController>());
+        }
+
         void Dress()
         {
             if (!Application.isPlaying) return;

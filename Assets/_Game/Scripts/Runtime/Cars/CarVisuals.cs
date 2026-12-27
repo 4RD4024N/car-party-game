@@ -11,7 +11,7 @@ namespace CarParty.Cars
     {
         public const int FinishCount = 4;
 
-        const string BodyName = "Body";
+        public const string BodyName = "Body";
         const string LampRigName = "LampRig";
         public const string HoodCameraName = "HoodCamera";
         public const string DefaultPaintMaterial = "CarPaint";
@@ -59,6 +59,7 @@ namespace CarParty.Cars
             Paint();
             PaintRims();
             Dress();
+            SeatDriver();
             DressKit();
             if (Application.isPlaying && !TryGetComponent<CarLights>(out _))
                 gameObject.AddComponent<CarLights>();
@@ -140,6 +141,7 @@ namespace CarParty.Cars
             if (rims) PaintRims();
             if (hats) Dress();
             else if (colorChanged) TintHat();
+            if (build || colorChanged) SeatDriver();
             if (hatPicked) PopHat();
             if (build || kitChanged) DressKit();
             else if (colorChanged || finishChanged) TintKit();
@@ -202,6 +204,7 @@ namespace CarParty.Cars
             Paint();
             PaintRims();
             Dress();
+            SeatDriver();
             DressKit();
         }
 
@@ -211,6 +214,7 @@ namespace CarParty.Cars
             color = value;
             Paint();
             TintHat();
+            SeatDriver();
             TintKit();
         }
 

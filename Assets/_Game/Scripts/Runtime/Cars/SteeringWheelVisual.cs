@@ -43,11 +43,30 @@ namespace CarParty.Cars
             return new SteeringWheelVisual(node, pivot, axis, SpokeTurn(mesh, node, car, pivot, axis));
         }
 
+        /// <summary>How far it is turned now (degrees, clockwise as the driver sees it).</summary>
+        public float Turned { get; private set; }
+
+        /// <summary>The rim in a car's own space: its middle, the way to the driver and its radius.</summary>
+        public static bool Measure(Transform body, Transform car, out Vector3 centre, out Vector3 axis, out float radius)
+        {
+            centre = axis = Vector3.zero;
+            radius = 0f;
+            var wheel = Find(body, car);
+            if (wheel == null) return false;
+            var parent = wheel.node.parent;
+            centre = car.InverseTransformPoint(parent.TransformPoint(wheel.pivot));
+            axis = car.InverseTransformDirection(parent.TransformDirection(wheel.axis)).normalized;
+            Vector3 size = wheel.node.GetComponent<MeshFilter>().sharedMesh.bounds.extents;
+            radius = Mathf.Max(size.x, size.y, size.z) * wheel.node.lossyScale.x / car.lossyScale.x;
+            return true;
+        }
+
         public void Apply(float steerAngle)
         {
             if (!node) return;
+            Turned = Mathf.Clamp(steerAngle * Ratio, -MaxTurn, MaxTurn);
             // positive about the driver-facing axis is clockwise: steering right
-            var turn = Quaternion.AngleAxis(Mathf.Clamp(steerAngle * Ratio, -MaxTurn, MaxTurn), axis);
+            var turn = Quaternion.AngleAxis(Turned, axis);
             node.localRotation = turn * restRotation;
             node.localPosition = pivot + turn * (restPosition - pivot);
         }

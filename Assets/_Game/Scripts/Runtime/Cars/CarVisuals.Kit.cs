@@ -33,6 +33,7 @@ namespace CarParty.Cars
                 Paint();
                 PaintRims();
                 Dress();
+                SeatDriver();
             }
             DressKit();
             if (old.Topper != value.Topper) FlickAerial();

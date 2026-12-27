@@ -1860,6 +1860,9 @@ namespace CarParty.Cars
 
         SteeringWheelVisual steeringWheel;
 
+        /// <summary>How far the steering wheel is turned (degrees, clockwise as the driver sees it), for the driver's hands.</summary>
+        public float SteeringWheelTurned => steeringWheel?.Turned ?? 0f;
+
         void ResetDrivetrainFeedback()
         {
             launchBrakeHeld = false;
