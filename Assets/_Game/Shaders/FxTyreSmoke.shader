@@ -60,6 +60,24 @@ Shader "CarParty/Fx Tyre Smoke"
                 half _Bump, _Wrap, _Leak, _Shade, _Scatter, _LightInfluence, _Brightness;
             CBUFFER_END
 
+            // the cars round here (SmokeFlow): a rounded box each, xyz its half size, w how much lower its ends are than its roof
+            #define SMOKE_CARS 16
+            int _SmokeCarCount;
+            float4x4 _SmokeCarToLocal[SMOKE_CARS];
+            float4 _SmokeCarHalf[SMOKE_CARS];
+
+            // SmokeFlow.Distance
+            float CarDistance(float3 p, float4 car)
+            {
+                float3 size = car.xyz;
+                float lower = car.w * smoothstep(0.4, 0.8, abs(p.z) / size.z) * 0.5;
+                size.y -= lower;
+                p.y += lower;
+                float curve = min(size.x, min(size.y, size.z)) * 0.6;
+                float3 q = abs(p) - size + curve;
+                return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - curve;
+            }
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -77,6 +95,8 @@ Shader "CarParty/Fx Tyre Smoke"
                 half3 skyAbove : TEXCOORD4;
                 half3 skyBelow : TEXCOORD5;
                 half3 lamps : TEXCOORD6;        // street lamps and headlights on this corner, already scaled like the sun
+                float3 carSpace : TEXCOORD7;    // this corner in the nearest car's space
+                nointerpolation float4 car : TEXCOORD8; // that car's box; x 0: none near
             };
 
             // the lamps are soft on smoke: summed at the card's four corners and blended across, not looped for every pixel
@@ -133,6 +153,19 @@ Shader "CarParty/Fx Tyre Smoke"
                     shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(at));
                     shadow = lerp(shadow, half(1.0), GetMainLightShadowFade(at));
                 #endif
+
+                // the car this puff lies on, the same for all four corners
+                o.carSpace = float3(0.0, 0.0, 0.0);
+                o.car = float4(0.0, 0.0, 0.0, 0.0);
+                float nearest = distance(centreWS, p.positionWS) + 0.4;
+                for (int k = 0; k < min(_SmokeCarCount, SMOKE_CARS); k++)
+                {
+                    float d = CarDistance(mul(_SmokeCarToLocal[k], float4(centreWS, 1.0)).xyz, _SmokeCarHalf[k]);
+                    if (d >= nearest) continue;
+                    nearest = d;
+                    o.car = _SmokeCarHalf[k];
+                    o.carSpace = mul(_SmokeCarToLocal[k], float4(p.positionWS, 1.0)).xyz;
+                }
 
                 half3 above = max(SampleSH(half3(0.0, 1.0, 0.0)), 0.0);
                 half3 below = max(SampleSH(half3(0.0, -1.0, 0.0)), 0.0);
@@ -222,7 +255,9 @@ Shader "CarParty/Fx Tyre Smoke"
                 soft = soft * soft * (3.0 - 2.0 * soft);
                 float near = saturate((thisZ - _CameraFade.x) / max(_CameraFade.y - _CameraFade.x, 0.001));
                 near = near * near * (3.0 - 2.0 * near);
-                float most = i.color.a * soft * near;
+                // none of it inside a car, and thin against its skin: it goes round
+                float clear = i.car.x > 0.0 ? smoothstep(-0.08, 0.3, CarDistance(i.carSpace, i.car)) : 1.0;
+                float most = i.color.a * soft * near * clear;
                 clip((disc > 0.0 ? most : 0.0) - 0.004);
 
                 // world card axes from how it lies on screen

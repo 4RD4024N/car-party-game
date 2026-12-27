@@ -108,6 +108,12 @@ namespace CarParty.Fx
                 if (mark.strip) mark.strip.Finish();
         }
 
+        void LateUpdate()
+        {
+            SmokeFlow.Gather();
+            SmokeFlow.Part(smoke);
+        }
+
         void OnImpacted(in ImpactEvent e)
         {
             if (!HandlesOwnBumps) return;

@@ -875,6 +875,8 @@ namespace CarParty.Cars
         // front wear smokes the bonnet (black near the end, a lick of flame), rear wear the back
         void UpdateSmoke()
         {
+            SmokeFlow.Part(smoke);
+            SmokeFlow.Part(rearSmoke);
             if (!car) car = GetComponent<CarController>();
             bool alive = car && car.IsInWorld;
             var wear = car ? car.Wear : Vector4.zero;
