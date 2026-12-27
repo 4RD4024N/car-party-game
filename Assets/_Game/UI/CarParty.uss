@@ -1333,16 +1333,16 @@
     align-items: center;
 }
 
-/* the nitro as a drink in a glass, just left of the dial, drawn by HudNitroGlass */
-.nitro-glass {
+/* the nitro bottle, just left of the dial, drawn by HudNitroBottle */
+.nitro-bottle {
     position: absolute;
     left: -46px;
     bottom: 6px;
-    width: 38px;
-    height: 150px;
+    width: 40px;
+    height: 160px;
 }
 
-/* the car from above, left of the nitro glass, drawn by HudCarDamage */
+/* the car from above, left of the nitro bottle, drawn by HudCarDamage */
 .car-damage {
     position: absolute;
     right: 300px;

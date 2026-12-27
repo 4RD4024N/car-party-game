@@ -199,8 +199,8 @@ namespace CarParty.UI
             var dial = With(new VisualElement(), "speedo-dial");
             gauge = new Hud.HudGauge();
             dial.Add(gauge);
-            nitroGlass = new Hud.HudNitroGlass();
-            speedo.Add(nitroGlass);
+            nitroBottle = new Hud.HudNitroBottle();
+            speedo.Add(nitroBottle);
             dial.Add(speed);
             dial.Add(Loc.Bind(Text("", "hud-text", "speed-unit"), "unit.kmh.short"));
             speedo.Add(dial);
@@ -321,15 +321,15 @@ namespace CarParty.UI
                 // the dial runs a third past the car's own top speed: the nitro takes it into the red
                 gauge.Drive(Mathf.Abs(myCar.ForwardSpeed) / Mathf.Max(1f, myCar.TopSpeed * 1.3f));
                 bool burning = myCar.IsBoosting && myCar.IsInWorld;
-                nitroGlass.Drive(boost, burning, wait > 0f && boost <= 0.001f);
+                nitroBottle.Drive(boost, burning, wait > 0f && boost <= 0.001f);
                 speedo.EnableInClassList("speedo--boosting", burning);
                 var localVelocity = myCar.transform.InverseTransformDirection(myCar.Velocity);
-                nitroGlass.Feel(new Vector2(localVelocity.x, localVelocity.z));
+                nitroBottle.Feel(new Vector2(localVelocity.x, localVelocity.z));
                 if (boost < 0.95f) boostFlashArmed = true;
                 else if (boost >= 0.999f && boostFlashArmed)
                 {
                     boostFlashArmed = false;
-                    nitroGlass.Flash();
+                    nitroBottle.Flash();
                     SoundBank.Play2D(SoundBank.UiBoostReady, 0.45f);
                 }
                 bool muffle = myCar.MuffleAllowed;

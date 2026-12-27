@@ -27,6 +27,7 @@ namespace CarParty.Audio
         float pretendRevs, pretendShift;
         const float PretendDrop = 0.62f, PretendTop = 0.96f, PretendClimb = 0.075f, PretendShiftTime = 0.3f;
         int lastGear = 1;
+        const float DownshiftGas = 0.9f; // how open the throttle sounds at the top of a downshift's blip
         // reverse whine is full at this speed backwards (m/s), about the cars' top reverse speed
         const float ReverseWhineFull = 10f;
         float volumeScale = 1f, volumeCheck, settingsScale = 1f;
@@ -374,7 +375,9 @@ namespace CarParty.Audio
             lastGear = gear;
             engine.Reverse = !electric && gear == -1 ? Mathf.Clamp01(-speed / ReverseWhineFull) : 0f;
 
-            load = Mathf.MoveTowards(load, pull * drive, dt * 6f);
+            // the stab of gas on the way down the gears is a quick foot, on and off
+            float stab = electric ? 0f : gearbox.Stab * DownshiftGas;
+            load = Mathf.MoveTowards(load, Mathf.Max(pull * drive, stab), dt * (stab > 0f ? 14f : 6f));
             // opt-in limiter stutter
             engine.Limiter = !electric && car.EngineLimiting && GameSettings.Limiter == LimiterSound.Limiter;
 

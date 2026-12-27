@@ -9,9 +9,11 @@ namespace CarParty.Cars
         const float ClutchOut = 0.2f, ClutchIn = 0.7f;            // of the shift: drive down by the first, back from the second
         const float ShiftDrive = 0.3f;                             // share of the drive that still reaches the wheels mid-shift
         const float ShiftTimeScale = 0.6f;                         // every car's tuned shift time, cut short
-        const float UpGentle = 0.58f, UpFlat = 0.94f;              // of the gear's band, by how much gas is asked for
-        const float DownGentle = 0.42f, DownFlat = 0.62f;          // of the next gear down's band
-        const float DownBraking = 0.66f;                           // on the brake it goes down early: the engine helps, and the gear is there on the way out
+        const float UpGentle = 0.66f, UpFlat = 0.94f;              // of the gear's band, by how much gas is asked for
+        const float DownGentle = 0.5f,  DownFlat = 0.62f;          // of the next gear down's band
+        // slowing down, each gear is left about where it was taken on the way up, so all of them last about as long
+        const float DownBraking = 0.86f, DownCoasting = 0.72f;
+        const float DownHold = 1.2f;                               // s a gear taken on the way down is kept, short of the redline
         const float KickdownPedal = 0.85f, KickdownInto = 0.8f;    // a stab of the gas takes a gear that still leaves this much band
         const float DemandFall = 1.6f;                             // s for a lifted foot to be believed: no shift up in the middle of a bend
         const float ShiftPause = 0.35f;                            // s between two changes
@@ -19,7 +21,11 @@ namespace CarParty.Cars
         const float HeldAtRedline = 0.45f;                         // s on the limiter after which it changes up even so
         const float ClutchBite = 0.5f;                             // revs a full throttle holds while the clutch slips off the line
         const float RevUp = 5f, RevDown = 2.6f;                    // per second, the flywheel
-        const float Blip = 0.07f;                                  // revs over the mark on the way down the gears
+        const float Blip = 0.13f;                                  // revs over the mark when the gas is stabbed on the way down the gears
+        const float BlipUp = 0.08f, BlipTop = 0.5f;                // of the change: the revs leave, and are at their highest
+        const float DownTime = 0.3f;                               // s a change down takes at least off the gas: a shorter stab isn't heard
+        const float CoastBlip = 0.55f;                             // of the stab when merely rolling to a stop
+        const float BlipFrom = 0.16f, BlipFull = 0.34f;            // revs of the gear taken: nobody blips at a walking pace
         // top gear's redline sits this far over top speed: the limiter is for pushing past it, not a cap
         const float TopGearHeadroom = 1.72f;
         const float LimiterPeriod = 0.1f, LimiterCut = 0.45f;     // seconds a cut-and-catch takes, the share cut
@@ -29,7 +35,9 @@ namespace CarParty.Cars
         int gearCount = 5;
         float shiftTime = 0.25f;
         float topSpeed = 29f;
-        float shiftTimer;
+        float shiftTimer, shiftLength;
+        float blip;                                                // strength of this change's stab, 0 up the gears
+        float remoteBlip = 1f;                                     // progress of another player's, 1 when over
         float rpmFrom;
         float limiterTime = -1f;                                   // < 0: off
 
@@ -38,6 +46,8 @@ namespace CarParty.Cars
         public float Rpm { get; private set; } = IdleRpm;
         public bool Shifting => shiftTimer > 0f;
         public bool Limiting => limiterTime >= 0f;
+        /// <summary>Gas the driver stabs in with the clutch out to bring the revs up to a lower gear, 0..1. Heard, never driven with.</summary>
+        public float Stab { get; private set; }
         public float DriveFactor { get; private set; } = 1f;
         /// <summary>Share of the engine's full pull at the revs it turns at (<see cref="EngineCharacter"/>).</summary>
         public float Pull => engine.Pull(Rpm);
@@ -46,9 +56,12 @@ namespace CarParty.Cars
         public float CurrentGearTopSpeed => GearTop(Mathf.Max(1, Gear));
 
         // remote cars follow the owner's drivetrain instead of inferring from road speed
-        public void ApplyRemote(int gear, float rpm, float drive, bool limiting)
+        public void ApplyRemote(int gear, float rpm, float drive, bool limiting, float dt)
         {
+            int was = Gear;
             Gear = Mathf.Clamp(gear == 0 ? 1 : gear, -1, gearCount);
+            remoteBlip = Gear >= 1 && Gear < was ? 0f : Mathf.Min(1f, remoteBlip + dt / DownTime);
+            Stab = StabAt(remoteBlip) * Mathf.InverseLerp(BlipFrom, BlipFull, rpm);
             Rpm = Mathf.Clamp(rpm, IdleRpm, 1f);
             DriveFactor = Mathf.Clamp01(drive);
             limiterTime = limiting ? 0f : -1f;
@@ -69,7 +82,9 @@ namespace CarParty.Cars
         {
             Gear = 1;
             Rpm = IdleRpm;
-            shiftTimer = 0f;
+            shiftTimer = Stab = 0f;
+            remoteBlip = 1f;
+            blip = 0f;
             limiterTime = -1f;
             DriveFactor = 1f;
             demand = atRedline = 0f;
@@ -99,6 +114,7 @@ namespace CarParty.Cars
             // the gas asked for: believed at once, forgotten slowly; the brake ends it
             demand = braking ? 0f : Mathf.MoveTowards(demand, pedal, dt * (pedal > demand ? 12f : 1f / DemandFall));
             sinceShift += dt;
+            Stab = 0f;
 
             if (forwardSpeed < -0.3f || (throttle < -0.05f && forwardSpeed < 0.5f))
             {
@@ -120,12 +136,20 @@ namespace CarParty.Cars
             if (onThrottle && !braking && Mathf.Abs(Gear) == 1) target = Mathf.Max(target, ClutchBite * Mathf.Abs(throttle));
             target = Mathf.Max(IdleRpm, target);
 
-            if (Shifting && shiftTime > 0f)
+            if (Shifting && shiftLength > 0f)
             {
-                float progress = 1f - shiftTimer / shiftTime;
-                // down the gears the engine is blipped up to them
-                float blip = target > rpmFrom ? Blip * Mathf.Sin(progress * Mathf.PI) : 0f;
-                Rpm = Mathf.Min(1f, Mathf.Lerp(rpmFrom, target, Mathf.SmoothStep(0f, 1f, progress)) + blip);
+                float progress = 1f - shiftTimer / shiftLength;
+                if (blip > 0f)
+                {
+                    // down the gears: clutch out, a stab of gas throws the revs over the lower gear's, and they fall onto it as the clutch bites
+                    float stab = blip * Mathf.InverseLerp(BlipFrom, BlipFull, target);
+                    float peak = Mathf.Max(target, Mathf.Min(0.98f, target + Blip * stab));
+                    Rpm = progress < BlipTop
+                        ? Mathf.Lerp(rpmFrom, peak, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(BlipUp, BlipTop, progress)))
+                        : Mathf.Lerp(peak, target, Mathf.SmoothStep(0f, 1f, (progress - BlipTop) / (1f - BlipTop)));
+                    Stab = stab * StabAt(progress);
+                }
+                else Rpm = Mathf.Min(1f, Mathf.Lerp(rpmFrom, target, Mathf.SmoothStep(0f, 1f, progress)));
                 float clutch = progress < ClutchOut ? 1f - Mathf.SmoothStep(0f, 1f, progress / ClutchOut)
                     : progress < ClutchIn ? 0f
                     : Mathf.SmoothStep(0f, 1f, (progress - ClutchIn) / (1f - ClutchIn));
@@ -139,6 +163,10 @@ namespace CarParty.Cars
             }
         }
 
+        // the foot over a change down: on by a fifth of it, off again before the clutch bites
+        static float StabAt(float progress) =>
+            Mathf.SmoothStep(0f, 1f, progress / 0.18f) * (1f - Mathf.SmoothStep(0f, 1f, (progress - 0.45f) / 0.22f));
+
         void ChooseGear(float speed, float pedal, bool braking, bool hold, float dt)
         {
             float revs = speed / GearTop(Gear);
@@ -146,12 +174,15 @@ namespace CarParty.Cars
             if (hold)
             {
                 // no change in wheelspin or a slide, unless it would sit on the limiter or bog down
-                if (atRedline > HeldAtRedline && Gear < gearCount && sinceShift > ShiftPause) Shift(1);
-                else if (Rpm < 0.25f && Gear > 1) Shift(-1);
+                if (atRedline > HeldAtRedline && Gear < gearCount && sinceShift > ShiftPause) Shift(1, pedal, false);
+                else if (Rpm < 0.25f && Gear > 1) Shift(-1, pedal, braking);
                 return;
             }
             if (sinceShift < ShiftPause) return;
-            if (!braking && Gear < gearCount && revs > Mathf.Lerp(UpGentle, UpFlat, demand)) Shift(1);
+            bool coasting = !braking && pedal < 0.05f;
+            // nobody shifts up off the gas, nor straight after shifting down
+            float up = coasting || (blip > 0f && sinceShift < DownHold) ? UpFlat : Mathf.Lerp(UpGentle, UpFlat, demand);
+            if (!braking && Gear < gearCount && revs > up) Shift(1, pedal, false);
             else if (Gear > 1)
             {
                 float below = speed / GearTop(Gear - 1);
@@ -160,9 +191,9 @@ namespace CarParty.Cars
                     // as many down as still leave it some revs to climb
                     int down = 1;
                     while (Gear - down > 1 && speed / GearTop(Gear - down - 1) < KickdownInto) down++;
-                    Shift(-down);
+                    Shift(-down, pedal, false);
                 }
-                else if (below < (braking ? DownBraking : Mathf.Lerp(DownGentle, DownFlat, demand))) Shift(-1);
+                else if (below < (braking ? DownBraking : coasting ? DownCoasting : Mathf.Lerp(DownGentle, DownFlat, demand))) Shift(-1, pedal, braking);
             }
         }
 
@@ -181,11 +212,13 @@ namespace CarParty.Cars
             Rpm = 1f - LimiterBounce * sag;
         }
 
-        void Shift(int step)
+        void Shift(int step, float pedal, bool braking)
         {
             Gear += step;
             rpmFrom = Rpm;
-            shiftTimer = shiftTime;
+            blip = step > 0 ? 0f : braking || pedal > 0.3f ? 1f : CoastBlip;
+            // on the gas a change down stays as quick as the car's own: the longer one would cost it speed
+            shiftTimer = shiftLength = step < 0 && pedal < 0.3f && shiftTime > 0f ? Mathf.Max(shiftTime, DownTime) : shiftTime;
             sinceShift = atRedline = 0f;
         }
     }

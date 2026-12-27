@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>Speedometer dial drawn in code: the speed arc, red past the line (the nitro is HudNitroGlass beside it).</summary>
+    /// <summary>Speedometer dial drawn in code: the speed arc, red past the line (the nitro is HudNitroBottle beside it).</summary>
     public sealed class HudGauge : VisualElement
     {
         // degrees, clockwise from the right: the dial opens downward

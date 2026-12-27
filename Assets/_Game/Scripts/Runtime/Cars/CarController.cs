@@ -1822,7 +1822,7 @@ namespace CarParty.Cars
                     proxyEngineRpm = Mathf.Lerp(proxyEngineRpm, proxyDrivetrain.Rpm, blend);
                     launchFeedback = LaunchFeedback.Lerp(launchFeedback, proxyDrivetrain.Launch, blend);
                     proxyEngineLoad = Mathf.Lerp(proxyEngineLoad, proxyDrivetrain.Load, blend);
-                    gearbox.ApplyRemote(proxyDrivetrain.Gear, proxyEngineRpm, proxyDrivetrain.Drive, proxyDrivetrain.Limiting);
+                    gearbox.ApplyRemote(proxyDrivetrain.Gear, proxyEngineRpm, proxyDrivetrain.Drive, proxyDrivetrain.Limiting, dt);
                     for (int i = 0; i < wheels.Length; i++) proxyDrivetrain.Wheel(i).Apply(wheels[i], blend);
                 }
                 else gearbox.Step(speed, Throttle, dt);
