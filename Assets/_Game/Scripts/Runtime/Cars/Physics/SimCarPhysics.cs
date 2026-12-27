@@ -286,7 +286,7 @@ namespace CarParty.Cars
                 wheel.RelaxationLength = profile.relaxationLength;
                 wheel.TractionSlip = SimCarProfile.TightTractionSlip * profile.wheelspin;
                 // held on the brake the driven tyres are plain rubber: the burnout breaks away as it always did
-                wheel.DriveGrip = IsDriven(wheel.Source) && !PreparingLaunch ? profile.driveGrip : 1f;
+                wheel.DriveGrip = IsDriven(wheel.Source) && !PreparingLaunch ? profile.driveGrip * (wheel.IsSteerable ? 1f : profile.rearDriveTraction) : 1f;
                 float friction = wheel.IsSteerable ? profile.tireFriction * profile.steeredWheelGrip
                     : profile.tireFriction * RearGripRatio(forwardSpeed, handbrake);
                 // at high revs the brake-loaded drive axle breaks away sooner; the holding axle keeps full grip

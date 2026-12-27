@@ -41,6 +41,8 @@ namespace CarParty.Cars
         public float steeredWheelGrip = 1.05f;
         [Tooltip("Grip of the engine-driven tyres along their roll while they pull (wide driven tyres): launch traction, not cornering.")]
         public float driveGrip = 1f;
+        [Tooltip("The same for the driven rear tyres alone, over driveGrip; not in drift handling.")]
+        public float rearDriveTraction = 1.1f;
         public float peakSlipRatio = 0.1f;
         public float peakSlipAngleDeg = 7f;
         public float loadSensitivity = 0.13f;
@@ -120,7 +122,7 @@ namespace CarParty.Cars
         [Tooltip("Extra rear grip at road speed (0: none); handbrake turns this off.")]
         [Range(0f, 1f)] public float highSpeedRearGrip = 0f;
         [Tooltip("Rear grip reduction while accelerating out of a slow turn.")]
-        [Range(0f, 0.65f)] public float throttleOversteer = 0.16f;
+        [Range(0f, 0.65f)] public float throttleOversteer = 0.1f;
 
         [Header("Controlled handbrake drift")]
         [Range(0.4f, 1f)] public float driftRearGrip = 0.7f;
@@ -132,7 +134,7 @@ namespace CarParty.Cars
         [Tooltip("The most turning acceleration the drift's yaw help may use (rad/s²): how firmly the steering holds the angle.")]
         public float driftYawLimit = 2.5f;
         [Tooltip("Lateral slide correction outside handbrake drifts, from 6 degrees of slip (1/s; 0: none).")]
-        public float sidewaysStability = 0f;
+        public float sidewaysStability = 0.3f;
         [Tooltip("The same correction, added for rear-driven cars only and not in drift handling (1/s).")]
         public float rearDriveStability = 1f;
         [Tooltip("A slide (from the handbrake, or a corner taken hard) held under throttle keeps this much of the drift's " +

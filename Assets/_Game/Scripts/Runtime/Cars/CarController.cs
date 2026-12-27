@@ -62,7 +62,7 @@ namespace CarParty.Cars
         [SerializeField] DriftV2Settings driftV2 = new();
         [SerializeField] SimCarProfile simProfile = new();
         // migrate saved profiles when handling defaults change, keeping their motor and tyre tuning
-        const int SimProfileVersion = 15;
+        const int SimProfileVersion = 16;
         [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
@@ -800,7 +800,13 @@ namespace CarParty.Cars
             if (simProfileVersion < 14)
                 Up(ref simProfile.highSpeedRearGrip, 0.25f, new SimCarProfile().highSpeedRearGrip); // the tail may go at speed too
             if (simProfileVersion < 15)
-                Up(ref simProfile.sidewaysStability, 3.2f, new SimCarProfile().sidewaysStability); // nothing pushes a slide back but the tyres
+                Up(ref simProfile.sidewaysStability, 3.2f, new SimCarProfile().sidewaysStability); // a slide is hardly pushed back
+            if (simProfileVersion < 16)
+            {
+                var arcade = new SimCarProfile();
+                if (simProfileVersion == 15) Up(ref simProfile.sidewaysStability, 0f, arcade.sidewaysStability);
+                Up(ref simProfile.throttleOversteer, 0.16f, arcade.throttleOversteer); // full gas in a slow corner swings the tail less far
+            }
             simProfileVersion = SimProfileVersion;
         }
 
@@ -909,6 +915,7 @@ namespace CarParty.Cars
                 else if (profile.frontDriveShare > .65f) profile.frontDriveShare = 1f;
                 if (profile.frontDriveShare <= 0f) profile.sidewaysStability += profile.rearDriveStability;
             }
+            if (driftHandling) profile.rearDriveTraction = 1f;
             sim.MaxSteerAngle = driftHandling ? maxSteerAngle * DriftSteerLockScale : maxSteerAngle;
             if (driftHandling && DrivingVersion == DrivingVersion.V1)
             {

@@ -54,6 +54,7 @@ namespace CarParty.Dev
             P("Yardımlar", Target.Base, "looseFrontAssist", "Ön kayarken yardım", 0f, 1f, "Ön lastik boşalınca ya da kayınca kalan yardım; 1: eskisi gibi hep tam"),
             P("Yardımlar", Target.Base, "yawAssist", "Yön tutma", 0f, 10f, "Bütün arabalar"),
             P("Yardımlar", Target.Base, "sidewaysStability", "Yan kayma düzeltme", 0f, 8f, "Bütün arabalar"),
+            P("Yardımlar", Target.Base, "rearDriveTraction", "Arka teker çekişi", 0.8f, 1.5f, "Arkadan güç alan bütün arabalar; çekiş tutuşuyla çarpılır"),
             P("Yardımlar", Target.Base, "rearDriveStability", "Arkadan itiş desteği", 0f, 4f, "Yalnız arkadan itişliler; yan kayma düzeltmeye eklenir"),
             P("Yardımlar", Target.Base, "highSpeedRearGrip", "Hızlıyken arka tutuş", 0f, 0.6f, "Bütün arabalar"),
 
