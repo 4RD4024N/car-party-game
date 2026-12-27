@@ -26,6 +26,7 @@ Shader "CarParty/Car Wheel"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Assets/_Game/Shaders/SafeReflection.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         CBUFFER_START(UnityPerMaterial)
@@ -149,12 +150,13 @@ Shader "CarParty/Car Wheel"
                 surface.occlusion = 1;
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
+                color.rgb = Finite(color.rgb);
                 // glow is added after, meant to bloom
                 float peak = max(color.r, max(color.g, color.b));
                 color.rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);
                 color.rgb += emission;
                 color.rgb = MixFog(color.rgb, v.fog);
-                return half4(color.rgb, 1);
+                return half4(Finite(color.rgb), 1);
             }
             ENDHLSL
         }

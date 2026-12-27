@@ -33,6 +33,7 @@ Shader "CarParty/Car Paint Damage"
         HLSLINCLUDE
         #define _CLEARCOAT 1
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Assets/_Game/Shaders/SafeReflection.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
@@ -315,6 +316,7 @@ Shader "CarParty/Car Paint Damage"
                 surface.emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, v.uv).rgb * _EmissionColor.rgb;
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
+                color.rgb = Finite(color.rgb);
                 // rim from the sky behind the car (Fx.MapLook): lifts the body off the road, strongest on its sides
                 // tinted halfway to the paint's own hue (brightness kept, grey and black stay neutral); bare, sooted or grimed spots get the plain rim, dimmer
                 half rim = pow(1.0 - saturate(dot(n, view)), 4.0) * _CarRim;
@@ -328,7 +330,7 @@ Shader "CarParty/Car Paint Damage"
                 veil *= 1.0h - (half)smoothstep(1.0, 2.2, Luminance(color.rgb));
                 color.rgb *= lerp(half3(1, 1, 1), hue, 0.6h * veil);
                 color.rgb = MixFog(color.rgb, v.fog);
-                return half4(color.rgb, 1);
+                return half4(Finite(color.rgb), 1);
             }
             ENDHLSL
         }

@@ -25,6 +25,7 @@ Shader "CarParty/Car Trim"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Assets/_Game/Shaders/SafeReflection.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         CBUFFER_START(UnityPerMaterial)
@@ -158,6 +159,7 @@ Shader "CarParty/Car Trim"
                 surface.occlusion = ContactShade(_DirtFrame, carP, carN);
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);
+                color.rgb = Finite(color.rgb);
                 if (chrome > 0.001h)                                // the lit metal (sun, lamps, the map's probe) under the drawn reflection
                 {
                     half3 shown = ChromeReflection(reflect(-view, n), carP) * polish * surface.occlusion;
@@ -176,7 +178,7 @@ Shader "CarParty/Car Trim"
                 color.rgb *= 1.0 / (1.0 + max(peak - 1.0, 0.0) * 0.6);
 
                 color.rgb = MixFog(color.rgb, v.fog);
-                return half4(color.rgb, 1);
+                return half4(Finite(color.rgb), 1);
             }
             ENDHLSL
         }
