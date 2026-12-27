@@ -62,7 +62,7 @@ namespace CarParty.Cars
         [SerializeField] DriftV2Settings driftV2 = new();
         [SerializeField] SimCarProfile simProfile = new();
         // migrate saved profiles when handling defaults change, keeping their motor and tyre tuning
-        const int SimProfileVersion = 13;
+        const int SimProfileVersion = 15;
         [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
@@ -797,6 +797,10 @@ namespace CarParty.Cars
                 Up(ref simProfile.steerRateRise, 32f, new SimCarProfile().steerRateRise); // a quicker first answer to the key
             if (simProfileVersion < 13)
                 Up(ref simProfile.pitchTransfer, 0.25f, new SimCarProfile().pitchTransfer); // braking and gas move more weight
+            if (simProfileVersion < 14)
+                Up(ref simProfile.highSpeedRearGrip, 0.25f, new SimCarProfile().highSpeedRearGrip); // the tail may go at speed too
+            if (simProfileVersion < 15)
+                Up(ref simProfile.sidewaysStability, 3.2f, new SimCarProfile().sidewaysStability); // nothing pushes a slide back but the tyres
             simProfileVersion = SimProfileVersion;
         }
 

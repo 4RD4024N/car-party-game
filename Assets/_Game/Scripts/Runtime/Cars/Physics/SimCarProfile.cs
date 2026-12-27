@@ -117,8 +117,8 @@ namespace CarParty.Cars
         [Range(0f, 1f)] public float corneringAssist = 0.45f;
         [Tooltip("Share of the turning helps left when the front tyres carry nothing or have let go (1: the helps ignore the tyres).")]
         [Range(0f, 1f)] public float looseFrontAssist = 0.35f;
-        [Tooltip("Extra rear grip at road speed; handbrake turns this off.")]
-        [Range(0f, 1f)] public float highSpeedRearGrip = 0.25f;
+        [Tooltip("Extra rear grip at road speed (0: none); handbrake turns this off.")]
+        [Range(0f, 1f)] public float highSpeedRearGrip = 0f;
         [Tooltip("Rear grip reduction while accelerating out of a slow turn.")]
         [Range(0f, 0.65f)] public float throttleOversteer = 0.16f;
 
@@ -131,8 +131,8 @@ namespace CarParty.Cars
         public float driftYawAssist = 1.8f;
         [Tooltip("The most turning acceleration the drift's yaw help may use (rad/s²): how firmly the steering holds the angle.")]
         public float driftYawLimit = 2.5f;
-        [Tooltip("Gentle lateral slide correction outside handbrake drifts (1/s).")]
-        public float sidewaysStability = 3.2f;
+        [Tooltip("Lateral slide correction outside handbrake drifts, from 6 degrees of slip (1/s; 0: none).")]
+        public float sidewaysStability = 0f;
         [Tooltip("A slide (from the handbrake, or a corner taken hard) held under throttle keeps this much of the drift's " +
                  "loose rear, until the throttle comes off or the car straightens (0: the handbrake alone drifts).")]
         [Range(0f, 1f)] public float powerDriftHold;
