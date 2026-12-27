@@ -277,6 +277,9 @@ namespace CarParty.Cars
             ["coupe-fd"] = (0.308f, 0.264f, 0.8f, 1f),
             ["coupe-r34"] = (0.255f, 0.368f, 1f, 0.75f),
             ["coupe-a80"] = (0.340f, 0.445f, 0.8f, 1f),
+            ["pickup-p703"] = (0.483f, 0.501f, 1f, 1f),
+            ["pickup-an120"] = (0.346f, 0.429f, 1f, 1f),
+            ["pickup-w470"] = (0.433f, 0.425f, 1f, 1f),
         };
 
         // a modelled part with a place of its own for the rear plate

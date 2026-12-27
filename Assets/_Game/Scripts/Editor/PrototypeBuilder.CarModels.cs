@@ -55,10 +55,13 @@ namespace CarParty.EditorTools
             ("coupe-fd", "Eşekarısı"),
             ("coupe-r34", "Şimşek"),
             ("coupe-a80", "Pars"),
+            ("pickup-p703", "Tufan"),
+            ("pickup-an120", "Yörük"),
+            ("pickup-w470", "Kervan"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
-        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992", "coupe-g22", "muscle-s197", "interceptor" };
+        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992", "coupe-g22", "muscle-s197", "interceptor", "pickup-p703", "pickup-an120" };
 
         static List<(string file, string name)> AllCarModels()
         {
@@ -449,6 +452,45 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Sport, turbo = true, turboVoice = TurboVoice.BigSingle, idlePitch = 0.78f, maxPitch = 2.25f, engineVolume = 1.05f,
                 engineRecording = "sport",
                 wheelspin = 2.1f, turnHelp = 0.9f, turnRate = 1.01f, steerQuickness = 1.05f, throttleSlide = 1.6f, throttleSoftness = 0.15f, rearTyres = 1.07f,
+            },
+            "pickup-p703" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Geniş çamurluklu, çift turbolu arazi kamyoneti; dört çeker, ağır ama atak. Uzun yaylıdır, virajda yatar.",
+                launchPull = 0.64f, driveGrip = 1.10f, dragScale = 1.88f,
+                massScale = 1.42f, powerScale = 1.84f, gripScale = 0.94f, steerScale = 0.92f,
+                suspensionScale = 0.75f, centerOfMassOffset = 0.08f, frontDriveShare = 0.35f, topSpeedScale = 1.03f,
+                boostScale = 1.2f, handbrakeScale = 1.1f, downforceScale = 0.5f, gearCount = 6, shiftTime = 0.32f,
+                antiRollScale = 0.65f, bodyRollPerG = 4.2f, bodyPitchPerG = 2.2f,
+                engineSound = EngineSound.V8, turbo = true, turboVoice = TurboVoice.Generic, idlePitch = 0.72f, maxPitch = 2.0f, engineVolume = 1.1f,
+                engineRecording = "suv",
+                turnHelp = 0.85f, turnRate = 0.9f, steerQuickness = 0.8f, throttleSlide = 0.4f,
+            },
+            "pickup-an120" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Dizel, dört çeker iş kamyoneti; gücün çoğu arkaya gider. Ağırdır, zor itilir, gaza basınca kuyruğunu hafifçe salar.",
+                launchPull = 0.60f, driveGrip = 1.14f, dragScale = 1.92f,
+                massScale = 1.40f, powerScale = 1.80f, gripScale = 0.935f, steerScale = 0.91f,
+                suspensionScale = 0.78f, centerOfMassOffset = 0.08f, frontDriveShare = 0.3f, topSpeedScale = 1.02f,
+                boostScale = 1.1f, handbrakeScale = 1.15f, downforceScale = 0.5f, gearCount = 5, shiftTime = 0.42f,
+                antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
+                engineSound = EngineSound.Diesel, idlePitch = 0.75f, maxPitch = 1.85f, engineVolume = 0.95f,
+                engineRecording = "diesel",
+                wheelspin = 1.4f, turnHelp = 0.83f, turnRate = 0.89f, steerQuickness = 0.78f, throttleSlide = 1.2f, throttleSoftness = 0.25f, rearTyres = 1.06f,
+            },
+            "pickup-w470" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Yolcu arabası gibi yumuşak hatlı, dört çeker dizel kamyonet; ağır ve dengeli, zor itilir.",
+                launchPull = 0.60f, driveGrip = 1.10f, dragScale = 1.92f,
+                massScale = 1.42f, powerScale = 1.82f, gripScale = 0.94f, steerScale = 0.91f,
+                suspensionScale = 0.78f, centerOfMassOffset = 0.08f, frontDriveShare = 0.4f, topSpeedScale = 1.02f,
+                boostScale = 1.2f, handbrakeScale = 1.05f, downforceScale = 0.5f, gearCount = 6, shiftTime = 0.40f,
+                antiRollScale = 0.6f, bodyRollPerG = 4.3f, bodyPitchPerG = 2f,
+                engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 0.95f,
+                engineRecording = "truck",
+                turnHelp = 0.82f, turnRate = 0.89f, steerQuickness = 0.78f,
             },
             "pony-60s" => new CarTuning
             {
