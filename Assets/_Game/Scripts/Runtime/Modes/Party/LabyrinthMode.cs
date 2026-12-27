@@ -81,10 +81,7 @@ namespace CarParty.Modes
         readonly List<NetworkPlayer> finished = new();
         readonly List<NetworkPlayer> racing = new();
 
-        bool fogOn, savedFog;
-        FogMode savedFogMode;
-        Color savedFogColor;
-        float savedFogStart, savedFogEnd, savedFogDensity;
+        bool airCleared, savedFog;
 
         public override string DisplayName => Loc.T("mode.maze.name");
         public override string Instructions => Loc.T("mode.maze.rules")
@@ -113,7 +110,7 @@ namespace CarParty.Modes
 
         protected override void ClearMap()
         {
-            SetFog(false);
+            ClearAir(false);
             if (floorRoot) Destroy(floorRoot.gameObject);
             if (wallRoot) Destroy(wallRoot.gameObject);
             floorRoot = wallRoot = null;
@@ -133,13 +130,13 @@ namespace CarParty.Modes
             }
         }
 
-        void OnDisable() => SetFog(false);
+        void OnDisable() => ClearAir(false);
 
         void OnDestroy()
         {
             var net = PartyModeNet.Instance;
             if (net) net.MazeSeedChanged -= Grow;
-            SetFog(false);
+            ClearAir(false);
         }
 
         void BuildFloor()
@@ -621,42 +618,26 @@ namespace CarParty.Modes
             var gm = GameManager.Instance;
             bool active = gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing
                           && NetworkPlayer.Local && (InMazeArea(NetworkPlayer.Local.transform.position) || !NetworkPlayer.Local.IsInWorld);
-            SetFog(active);
-            // CameraPose moves it on to the followed car; this is for a camera that is not the mode's (a staged shot)
-            if (active && NetworkPlayer.Local.IsInWorld) ShowSight(NetworkPlayer.Local.transform.position);
+            ClearAir(active);
             SyncBrokenWalls();
         }
 
-        void SetFog(bool on)
+        // no mist in the maze (owner, 2026-12-27): neither the engine's fog nor the haze every map gets
+        void ClearAir(bool on)
         {
-            if (on == fogOn) return;
-            fogOn = on;
+            // the map's own light turns the fog on whenever it takes over
+            if (on && RenderSettings.fog && airCleared) RenderSettings.fog = false;
+            if (on == airCleared) return;
+            airCleared = on;
+            Fx.MapLook.NoHaze = on;
             if (on)
             {
                 savedFog = RenderSettings.fog;
-                savedFogMode = RenderSettings.fogMode;
-                savedFogColor = RenderSettings.fogColor;
-                savedFogStart = RenderSettings.fogStartDistance;
-                savedFogEnd = RenderSettings.fogEndDistance;
-                savedFogDensity = RenderSettings.fogDensity;
-                RenderSettings.fog = true;
-                RenderSettings.fogMode = FogMode.Linear;
-                RenderSettings.fogColor = ThemeFog;
-                // MazeSight is what hides the maze: the engine's fog goes by the camera's distance, another in every view
-                RenderSettings.fogStartDistance = 60f;
-                RenderSettings.fogEndDistance = 120f;
+                RenderSettings.fog = false;
+                return;
             }
-            else
-            {
-                Fx.MazeSight.Hide();
-                RenderSettings.fog = savedFog;
-                RenderSettings.fogMode = savedFogMode;
-                RenderSettings.fogColor = savedFogColor;
-                RenderSettings.fogStartDistance = savedFogStart;
-                RenderSettings.fogEndDistance = savedFogEnd;
-                RenderSettings.fogDensity = savedFogDensity;
-                Fx.PartyAtmosphere.Relight();
-            }
+            RenderSettings.fog = savedFog;
+            Fx.PartyAtmosphere.Relight();
         }
 
         public override void PrepareRound()

@@ -35,17 +35,16 @@ The maze is grown in code each round from a seed. You are building a **modular k
 | Camera height over floor, from above | 13.0 m (below the 14 m wall tops) | 3.85 m (below the 4 m tops) |
 | Pitch | 87° below horizon | 87° |
 | Vertical FOV | 80° | 124° (very wide) |
-| Sight circle round the car, clear to / nothing past | 7.5 m / 11.5 m | 5.5 m / 9 m |
 
 Since 2026-12-26 the player picks one of three views with the camera key (`LabyrinthMode.View.cs`): from above with north
 up, from above turning with the car, from behind the car (5.2 m back, 2.5 m up, FOV 66°, kept in the corridor by a cast).
-**No view may show more than another:** every camera stays below the wall tops, and `Fx.MazeSight` paints solid mist past the
-sight circle, measured from the car, whatever the camera, aspect ratio or graphics settings. The engine's own fog is
-pushed out of the way. A new view must keep both rules.
+The behind view turns with the mouse and the pad's stick. **No view may show more than another:** every camera stays below the
+wall tops. Since 2026-12-27 there is no mist (owner's decision): neither a sight circle, nor engine fog, nor the haze other maps
+get, so a corridor is seen to its end.
 
-Mist colour as sRGB 0–1:
+Colour of the open sky and background, as sRGB 0–1:
 
-| Theme | Mist |
+| Theme | Colour |
 |---|---|
 | GDN | (0.68, 0.74, 0.74) cool grey |
 | CRN | (0.84, 0.78, 0.65) pale straw |
@@ -56,7 +55,7 @@ What this means for the art:
 
 - **Most of the screen is wall faces and corridor floor.** You look down into a 6 m trench. Floor fills the middle of the screen and wall faces fill the sides, steeply foreshortened. Spend detail, texture resolution and polygons there.
 - **The detail zone is the 0–8.5 m band** of 14 m walls, or the whole face of library walls. The 8.5–14 m band is only seen steeply from above: model it simply, keeping the same silhouette and materials. Wall tops are never seen from inside: a plain cap is enough.
-- Past the sight circle everything is mist, and anything past the next wall is hidden. Nothing outside the rim is ever seen, so build no backdrop.
+- Anything past the next wall is hidden, but a straight corridor is seen to its end: far walls need to hold up too. Outside the rim only the sky colour shows, through an exit.
 - **Readability.** The corridor floor must contrast clearly in value with the wall bases. The floor must stay low in contrast and calm so that cars, the green exit and the HUD arrows read. No busy high-frequency patterns.
 - There is no lightmapping, because everything is built at runtime. Bake ambient occlusion and contact darkening into the textures, especially at wall bases.
 

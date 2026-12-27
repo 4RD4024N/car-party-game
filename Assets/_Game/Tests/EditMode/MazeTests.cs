@@ -25,7 +25,6 @@ namespace CarParty.Tests
         [TearDown]
         public void Clear()
         {
-            CarParty.Fx.MazeSight.Hide();
             Object.DestroyImmediate(go);
         }
 

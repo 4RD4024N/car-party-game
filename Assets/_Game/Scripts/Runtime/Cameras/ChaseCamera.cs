@@ -310,6 +310,7 @@ namespace CarParty.Cameras
                 wasOverridden = true;
                 return true;
             }
+            if (gm && gm.Mode) gm.Mode.CameraLook = gm.Mode.CameraTurns ? LookAngles : Vector2.zero;
             if (target && gm && gm.IsSpawned && gm.State is GameState.Countdown or GameState.Playing && gm.Mode
                 && gm.Mode.CameraPose(target, out Vector3 position, out Quaternion rotation, out float fov))
             {
@@ -425,8 +426,12 @@ namespace CarParty.Cameras
         void CycleView()
         {
             if (!ModeOverride) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
-            else if (GameManager.Instance && GameManager.Instance.Mode) GameManager.Instance.Mode.NextCameraView();
+            else if (GameManager.Instance && GameManager.Instance.Mode && GameManager.Instance.Mode.NextCameraView()) mouseLook.Reset();
         }
+
+        // the hood view follows the car, not the mouse; a mode's own camera says so itself
+        bool CanLook => ModeOverride ? GameManager.Instance && GameManager.Instance.Mode && GameManager.Instance.Mode.CameraTurns
+            && !(CarParty.Modes.ChaosDrone.Instance && CarParty.Modes.ChaosDrone.Instance.Flying) : Mode != CarCameraMode.Hood;
 
         void ReadControls()
         {
@@ -436,7 +441,7 @@ namespace CarParty.Cameras
             {
                 looking = false;
                 bool turns = Application.isFocused && !UI.GameUI.KeyboardTaken && !Studio.StageDirector.HasMouse && Mouse.current != null;
-                if (Mode == CarCameraMode.Hood) mouseLook.Reset();
+                if (!CanLook) mouseLook.Reset();
                 else mouseLook.Step(turns ? Mouse.current.delta.ReadValue() : Vector2.zero, FilmClock.Delta);
                 return;
             }
@@ -469,7 +474,7 @@ namespace CarParty.Cameras
             if (ModeOverride) lookingBack = false;
             // d-pad up held: the right stick picks an emote instead
             Vector2 stick = pad != null && !pad.dpad.up.isPressed ? pad.rightStick.ReadValue() : Vector2.zero;
-            bool stickLook = target && stick != Vector2.zero && Mode != CarCameraMode.Hood && !ModeOverride;
+            bool stickLook = target && stick != Vector2.zero && CanLook;
             if (stickLook) mouseLook.StepStick(stick, FilmClock.Delta);
             var mouse = Mouse.current;
             // the stage's panel has the pointer: the right button held still looks around
@@ -489,8 +494,7 @@ namespace CarParty.Cameras
                 Cursor.visible = false;
                 return; // ignore the cursor warp on entering gameplay
             }
-            // hood view follows the car, not the mouse (nor a mode's fixed camera)
-            if (Mode == CarCameraMode.Hood || ModeOverride) mouseLook.Reset();
+            if (!CanLook) mouseLook.Reset();
             else if (!stickLook) mouseLook.Step(mouse.delta.ReadValue(), FilmClock.Delta);
         }
 

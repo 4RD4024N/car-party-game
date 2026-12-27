@@ -800,7 +800,7 @@
   "featunit.king.catch.one": "{n} kral yakalama",
   "featunit.king.catch.other": "{n} kral yakalama",
   "mode.maze.name": "LABİRENT",
-  "mode.maze.rules": "Sisli labirentten ilk çıkan sen ol. {Horn} ile bir kez önündeki duvarı kırabilirsin.",
+  "mode.maze.rules": "Labirentten ilk çıkan sen ol. {Horn} ile bir kez önündeki duvarı kırabilirsin.",
   "mode.maze.keys": "{Horn} öndeki duvarı kır, bir kez   ·   {Camera} kamerayı değiştir",
   "mode.maze.tip.corn": "Meydandaki korkuluk doğru çıkışa bakar.",
   "mode.maze.tip.temple": "Taş kapılar sırayla kapanır, yerdeki saati izle.",

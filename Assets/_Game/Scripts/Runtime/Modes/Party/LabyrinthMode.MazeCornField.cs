@@ -225,7 +225,7 @@ namespace CarParty.Modes
             air.transform.position = center;
             var fog = ThemeFog;
             air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky()
-                .Configure(new Vector3(47f, -62f, 0f), new Color(1f, 0.85f, 0.62f), 1.7f, fog, 0.002f, fog,
+                .Configure(new Vector3(47f, -62f, 0f), new Color(1f, 0.85f, 0.62f), 1.7f, fog, 0f, fog,
                     new Color(0.66f, 0.74f, 0.9f), new Color(0.92f, 0.84f, 0.66f), new Color(0.56f, 0.48f, 0.34f), 1.1f);
         }
 

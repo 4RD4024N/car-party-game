@@ -630,10 +630,13 @@ namespace CarParty.Fx
 
         // --- the haze pass
 
+        /// <summary>A mode that wants its air clear (the labyrinth), while it is played.</summary>
+        public static bool NoHaze { get; set; }
+
         void OnCamera(ScriptableRenderContext context, Camera camera)
         {
             if (camera.cameraType != CameraType.Game || camera != Camera.main || !Ready) return;
-            if (GraphicsOptions.Effects.Value < 0.5f) return;
+            if (GraphicsOptions.Effects.Value < 0.5f || NoHaze) return;
             Haze(camera, MapMood.Now, groundY, key == "Map_Lobby" || key == "Map_Combat_Gen_Summit");
         }
 

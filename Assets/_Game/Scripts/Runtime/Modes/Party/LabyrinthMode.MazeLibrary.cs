@@ -199,7 +199,7 @@ namespace CarParty.Modes
             air.transform.position = center;
             var fog = MazeLibraryFog;
             air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky().Sky(Fx.SkyStyle.Indoor)
-                .Configure(new Vector3(58f, -30f, 0f), new Color(0.66f, 0.74f, 1f), 0.75f, fog, 0.002f, fog,
+                .Configure(new Vector3(58f, -30f, 0f), new Color(0.66f, 0.74f, 1f), 0.75f, fog, 0f, fog,
                     new Color(0.42f, 0.44f, 0.6f), new Color(0.62f, 0.5f, 0.38f), new Color(0.32f, 0.24f, 0.18f), 1.15f);
         }
 

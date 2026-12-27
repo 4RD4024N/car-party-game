@@ -800,7 +800,7 @@
   "featunit.king.catch.one": "{n} king caught",
   "featunit.king.catch.other": "{n} kings caught",
   "mode.maze.name": "MAZE",
-  "mode.maze.rules": "Be the first out of the foggy maze. Press {Horn} once to smash the wall in front of you.",
+  "mode.maze.rules": "Be the first out of the maze. Press {Horn} once to smash the wall in front of you.",
   "mode.maze.keys": "{Horn} smash the wall ahead, once   ·   {Camera} change the camera",
   "mode.maze.tip.corn": "The scarecrow in the clearing faces the right exit.",
   "mode.maze.tip.temple": "The stone doors close in turn, so watch the clocks on the floor.",

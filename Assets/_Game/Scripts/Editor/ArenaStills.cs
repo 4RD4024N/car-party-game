@@ -165,7 +165,6 @@ namespace CarParty.EditorTools
                 if (!mode.CameraPose(car, out var p, out var r, out float fov)) continue;
                 MapStill.Shoot($"{stem}_{(view == 0 ? "top" : view == 1 ? "turn" : "car")}{i}_{tag}.jpg", p, p + r * Vector3.forward * 10f, fov, 1280, 720);
             }
-            MazeSight.Hide();
         }
 
         static List<(string, Vector3, Vector3, float)> DynoViews(GameMode mode)

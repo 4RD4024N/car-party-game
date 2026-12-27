@@ -1,20 +1,18 @@
 using CarParty.Cameras;
-using CarParty.Fx;
 using UnityEngine;
 
 namespace CarParty.Modes
 {
     /// <summary>The labyrinth's three views, cycled with the camera key: from above with north up, from above turning with the
-    /// car, from behind the car. Fair whichever is picked: all stay under the wall tops and show the same circle round the car (<see cref="MazeSight"/>)</summary>
+    /// car, from behind the car (that one looks round with the mouse). Fair whichever is picked: all stay under the wall tops</summary>
     public partial class LabyrinthMode
     {
         public enum MazeView { Above, Turning, Behind }
 
         const int Views = 3;
         const string ViewKey = "maze.view";
-        // the circle: clear up to the first, nothing past the second; the low library camera sees less far down its aisles
-        const float SightClear = 7.5f, SightEnd = 11.5f, LibrarySightClear = 5.5f, LibrarySightEnd = 9f;
         const float BehindBack = 5.2f, BehindUp = 2.5f, BehindFov = 66f;
+        const float BehindFocus = 1.2f, BehindLowest = 2f, BehindHighest = 65f; // the lens over the floor at rest, and how far the mouse tilts it (degrees)
 
         MazeView view;
         bool viewRead;
@@ -53,15 +51,11 @@ namespace CarParty.Modes
             _ => "hud.maze.view.above",
         };
 
-        float SightFrom => IsLibrary ? LibrarySightClear : SightClear;
-        float SightTo => IsLibrary ? LibrarySightEnd : SightEnd;
-
-        void ShowSight(Vector3 car) => MazeSight.Show(car, SightFrom, SightTo, ThemeFog);
+        public override bool CameraTurns => View == MazeView.Behind;
 
         public override bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
         {
             if (!target || !InMazeArea(target.position)) return base.CameraPose(target, out position, out rotation, out fieldOfView);
-            ShowSight(target.position);
             Vector3 ahead = Vector3.ProjectOnPlane(target.forward, Vector3.up);
             float heading = ahead.sqrMagnitude > 0.01f ? Quaternion.LookRotation(ahead).eulerAngles.y : viewYaw;
             // another car, another view or a pause: no swing round from the old heading
@@ -82,13 +76,18 @@ namespace CarParty.Modes
                 fieldOfView = cameraFieldOfView;
                 return true;
             }
-            var facing = Quaternion.Euler(0f, viewYaw, 0f);
-            Vector3 focus = target.position + Vector3.up * 1.2f;
-            Vector3 back = facing * new Vector3(0f, BehindUp - 1.2f, -BehindBack);
-            float wanted = back.magnitude;
-            position = focus + back / wanted * CameraOcclusion.ClearDistance(focus, back / wanted, wanted);
+            // the mouse swings the lens round the car
+            float rest = Mathf.Atan2(BehindUp - BehindFocus, BehindBack) * Mathf.Rad2Deg;
+            float tilt = Mathf.Clamp(rest + CameraLook.x, BehindLowest, BehindHighest);
+            var facing = Quaternion.Euler(0f, viewYaw + CameraLook.y, 0f);
+            Vector3 focus = target.position + Vector3.up * BehindFocus;
+            Vector3 back = facing * Quaternion.Euler(tilt, 0f, 0f) * Vector3.back;
+            float wanted = new Vector2(BehindUp - BehindFocus, BehindBack).magnitude;
+            position = focus + back * CameraOcclusion.ClearDistance(focus, back, wanted);
             position.y = Mathf.Min(position.y, center.y + wallHeight - 0.5f);
-            rotation = Quaternion.LookRotation(target.position + facing * Vector3.forward * 5f + Vector3.up * 0.7f - position);
+            // looks past the car down the way; from higher up, at the car
+            float past = 5f * (1f - Mathf.InverseLerp(rest, BehindHighest, tilt));
+            rotation = Quaternion.LookRotation(target.position + facing * Vector3.forward * past + Vector3.up * 0.7f - position);
             fieldOfView = BehindFov;
             return true;
         }

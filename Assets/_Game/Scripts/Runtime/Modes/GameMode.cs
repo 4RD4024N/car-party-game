@@ -517,6 +517,10 @@ namespace CarParty.Modes
 
         /// <summary>Any machine, the camera key while <see cref="CameraPose"/> holds the camera: on to the mode's next view; false: it has one only</summary>
         public virtual bool NextCameraView() => false;
+        /// <summary>Whether the mode's own view now turns with the mouse and the pad's stick: <see cref="CameraPose"/> then reads <see cref="CameraLook"/></summary>
+        public virtual bool CameraTurns => false;
+        /// <summary>How far the player has turned the view (degrees: x up over the car, y round it), set by the camera before <see cref="CameraPose"/></summary>
+        public Vector2 CameraLook { get; set; }
         /// <summary>The view's name for the key hints; null: the mode has one only</summary>
         public virtual string CameraViewName => null;
 
