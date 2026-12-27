@@ -60,7 +60,7 @@ namespace CarParty.Cars
         }
 
         // m: the light mesh takes over from here (at High detail; lower settings bring it nearer)
-        const float NearTo = 32f;
+        const float NearTo = 50f;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         /// <summary>Puts the street car under parent in this colour. drawnTo: not drawn past about this many metres (0: always).

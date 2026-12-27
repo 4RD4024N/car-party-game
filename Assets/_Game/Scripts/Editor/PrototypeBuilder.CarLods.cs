@@ -15,10 +15,10 @@ namespace CarParty.EditorTools
         const string CarLodCoatPath = CarLodFolder + "/_Coat.mat";
         // levels below the model; each about half the triangles of the one before
         const int CarLodLevels = 4;
-        const int CarFarTriangles = 2400;
+        const int CarFarTriangles = 9000;
         // the shadow shape is drawn in by this much (m), so it never darkens the body it stands in for
         const float CarShadowInset = 0.02f;
-        const int CarLodsVersion = 6;
+        const int CarLodsVersion = 7;
 
         static string CarLodStamp(CarModelLibrary.Entry entry)
         {
