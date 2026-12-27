@@ -58,6 +58,7 @@ namespace CarParty.EditorTools
             ("pickup-p703", "Tufan"),
             ("pickup-an120", "Yörük"),
             ("pickup-w470", "Kervan"),
+            ("pickup-c10", "Bozkır"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -491,6 +492,19 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 0.95f,
                 engineRecording = "truck",
                 turnHelp = 0.82f, turnRate = 0.89f, steerQuickness = 0.78f,
+            },
+            "pickup-c10" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Yetmişlerin krom burunlu, düz yanlı, kısa kasalı V8 kamyoneti; arkadan itişli. Kasası boş ve hafiftir: gaza basınca kuyruğu hemen gelir, virajda yatar.",
+                launchPull = 0.74f, driveGrip = 1.2f, dragScale = 1.85f,
+                massScale = 1.24f, powerScale = 1.66f, gripScale = 0.9f, steerScale = 0.9f,
+                suspensionScale = 0.8f, centerOfMassOffset = 0.05f, frontDriveShare = 0f, topSpeedScale = 1.03f,
+                boostScale = 0.8f, handbrakeScale = 1.25f, downforceScale = 0.5f, gearCount = 4, shiftTime = 0.42f,
+                antiRollScale = 0.65f, bodyRollPerG = 4.4f, bodyPitchPerG = 2.3f,
+                engineSound = EngineSound.V8, idlePitch = 0.52f, maxPitch = 1.85f, engineVolume = 1.15f,
+                engineRecording = "dodge-charger-1969",
+                wheelspin = 2.7f, turnHelp = 0.8f, turnRate = 0.94f, steerQuickness = 0.8f, throttleSlide = 2.3f, throttleSoftness = 0.2f, rearTyres = 1.08f,
             },
             "pony-60s" => new CarTuning
             {

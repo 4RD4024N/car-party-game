@@ -1815,6 +1815,8 @@
   "car.yoruk.summary": "Dizel, dört çeker iş kamyoneti; gücün çoğu arkaya gider. Ağırdır, zor itilir, gaza basınca kuyruğunu hafifçe salar.",
   "car.kervan": "Kervan",
   "car.kervan.summary": "Yolcu arabası gibi yumuşak hatlı, dört çeker dizel kamyonet; ağır ve dengeli, zor itilir.",
+  "car.bozkir": "Bozkır",
+  "car.bozkir.summary": "Yetmişlerin krom burunlu, düz yanlı, kısa kasalı V8 kamyoneti; arkadan itişli. Kasası boş ve hafiftir: gaza basınca kuyruğu hemen gelir, virajda yatar.",
   "badge.flag": "BAYRAK",
   "badge.cut": "İZ YOK",
   "badge.derby": "%{a}",

@@ -280,6 +280,7 @@ namespace CarParty.Cars
             ["pickup-p703"] = (0.483f, 0.501f, 1f, 1f),
             ["pickup-an120"] = (0.346f, 0.429f, 1f, 1f),
             ["pickup-w470"] = (0.433f, 0.425f, 1f, 1f),
+            ["pickup-c10"] = (0.268f, 0.246f, 1f, 1f),
         };
 
         // a modelled part with a place of its own for the rear plate
