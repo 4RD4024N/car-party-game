@@ -133,6 +133,8 @@ namespace CarParty.Cars
         public float driftYawLimit = 2.5f;
         [Tooltip("Lateral slide correction outside handbrake drifts, from 6 degrees of slip (1/s; 0: none).")]
         public float sidewaysStability = 0f;
+        [Tooltip("The same correction, added for rear-driven cars only and not in drift handling (1/s).")]
+        public float rearDriveStability = 1f;
         [Tooltip("A slide (from the handbrake, or a corner taken hard) held under throttle keeps this much of the drift's " +
                  "loose rear, until the throttle comes off or the car straightens (0: the handbrake alone drifts).")]
         [Range(0f, 1f)] public float powerDriftHold;

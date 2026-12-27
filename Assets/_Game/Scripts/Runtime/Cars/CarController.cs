@@ -907,6 +907,7 @@ namespace CarParty.Cars
             {
                 if (profile.frontDriveShare < .35f) profile.frontDriveShare = 0f;
                 else if (profile.frontDriveShare > .65f) profile.frontDriveShare = 1f;
+                if (profile.frontDriveShare <= 0f) profile.sidewaysStability += profile.rearDriveStability;
             }
             sim.MaxSteerAngle = driftHandling ? maxSteerAngle * DriftSteerLockScale : maxSteerAngle;
             if (driftHandling && DrivingVersion == DrivingVersion.V1)
