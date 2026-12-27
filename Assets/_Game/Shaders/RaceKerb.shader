@@ -80,14 +80,25 @@ Shader "CarParty/Race Kerb"
                 float grain = lerp(0.5, MapNoise(w * 13.0), fine);
                 paint *= (0.92 + 0.16 * mottle) * (0.94 + 0.12 * grain);
 
-                // chips where wheels hit: mostly the road half
-                // rubbed along the kerb in fine flakes, most where the wheels climb on and at the blocks' ends
-                float flake = MapNoise(float2(t * 13.0, along * 3.1) + 2.0) * 0.45 + MapNoise(w * 31.0 + 9.0) * 0.55;
-                float ends = 1.0 - smoothstep(0.0, 0.12, abs(frac(along / period * 2.0 + 0.5) - 0.5) );
-                float worn = _Wear * (1.05 - 0.85 * t) * (0.55 + 0.7 * MapFbm(w * 0.2)) + 0.12 * _Wear * ends;
-                float chip = 1.0 - smoothstep(worn - 0.04, worn + 0.04, 1.0 - flake);
-                chip = lerp(saturate(worn * 0.4), chip, small);
-                float3 albedo = lerp(paint, _Concrete.rgb * (0.85 + 0.3 * grain), chip);
+                // paint rubbed dull by tyres: fine lines that run along the kerb, bunched into the lanes wheels take
+                float across = RaceBeyondEdge(input.uv, width);
+                float lane = across + (MapNoise(float2(along * 0.35 + 3.0, 8.0)) - 0.5) * 0.25;
+                float lines = MapNoise(float2(lane * 26.0 + 2.0, along * 0.45 + 2.0)) * 0.6 + MapNoise(float2(lane * 61.0 + 7.0, along * 0.9 + 5.0)) * 0.4;
+                lines = lerp(0.5, lines, RaceKeep(fp, 0.035) * near);
+                float worn = _Wear * (1.1 - 0.65 * t) * (0.6 + 0.7 * MapFbm(w * 0.2));
+                float lanes = 0.45 + 0.55 * smoothstep(0.3, 0.7, MapNoise(float2(lane * 4.5 + 1.0, along * 0.12 + 4.0)));
+                float rubbed = 0.92 * (1.0 - exp(-worn * 4.2 * lanes * (0.1 + 2.5 * lines * sqrt(lines))));
+                float3 albedo = lerp(paint, paint * 0.45 + float3(0.048, 0.046, 0.042), rubbed);
+
+                // chips down to the concrete, dark and small, only where a wheel strikes an edge: the road side and the blocks' joints
+                float2 r = float2(0.8 * w.x + 0.6 * w.y, -0.6 * w.x + 0.8 * w.y);
+                float nibble = lerp(0.5, MapNoise(r * 31.0 + 9.0), RaceKeep(fp, 0.035));
+                float joint = abs(frac(along / period * 2.0 + 0.5) - 0.5) * _StripeLength;
+                float edge = min(joint * 1.3 + 0.12 * t, across + 0.015);
+                float bite = (MapNoise(r * 11.0 + 5.0) * 0.65 + nibble * 0.35 - 0.36) * 0.42 * saturate(_Wear * 2.6) - edge;
+                float soft = max(0.006, fwidth(bite) * 0.75); // never thinner than the pixel
+                float chip = smoothstep(-soft, soft, bite) * RaceKeep(fp, 0.07) * near * 0.9;
+                albedo = lerp(albedo, _Concrete.rgb * 0.55 * (0.75 + 0.5 * nibble), chip);
 
                 // rubber in streaks, heaviest at the road side
                 float streak = MapNoise(float2(t * 9.0 + w.x * 0.01, along * 0.08)) * MapNoise(float2(t * 3.0 + 7.0, along * 0.21 + w.y * 0.01));
@@ -98,7 +109,7 @@ Shader "CarParty/Race Kerb"
                 float dirt = smoothstep(0.65, 1.0, t + (MapNoise(w * 2.2) - 0.5) * 0.35) * _Dirt;
                 albedo = lerp(albedo, _DirtColor.rgb * (0.85 + 0.3 * mottle), dirt * 0.75);
 
-                float smoothness = lerp(_Smoothness, 0.18, chip);
+                float smoothness = lerp(lerp(_Smoothness, 0.26, rubbed), 0.18, chip);
                 smoothness = lerp(smoothness, 0.32, saturate(rubber));
                 smoothness = lerp(smoothness, 0.08, dirt);
 
