@@ -34,6 +34,9 @@ namespace CarParty.Cameras
         float overviewFov, headingVelocity;
         Vector3 previousTargetPosition;
         Vector3 focusVelocity, smoothedFocus;
+        // the smoothed focus with most of its speed lag taken out (ChaseTrail): what the view is built round
+        Vector3 viewFocus;
+        ChaseTrail trail;
         float clearDistance = float.MaxValue, clearVelocity;
         bool looking;
         LaunchFeedback cameraLaunch;
@@ -51,6 +54,7 @@ namespace CarParty.Cameras
         float transitionFromFov = 60f;
         // the lens opens with the car's own speed (a slow car near its top feels as fast as a quick one) and kicks wider on boost
         const float SpeedWidenDegrees = 10f, BoostWidenDegrees = 5f, MostWiden = 14f, WidestFov = 110f;
+        const float SurgeLift = 0.7f, BrakeNod = 0.45f; // degrees
         float transitionProgress = 1f;
         CarCameraMode transitionFromMode = CarCameraMode.Follow;
         CameraCarShell shell;
@@ -137,6 +141,9 @@ namespace CarParty.Cameras
             float stepAngle = Mathf.SmoothDampAngle(0f, signedAngle, ref headingVelocity,
                 1f / Mathf.Max(0.1f, sharpness), Mathf.Infinity, dt);
             heading = (Quaternion.AngleAxis(stepAngle, cameraUp) * heading).normalized;
+            // only along the way it looks: a slide still carries the car across the picture
+            float lag = Vector3.Dot(LastFocus - smoothedFocus, heading);
+            viewFocus = smoothedFocus + heading * trail.Step(lag, FollowBack, dt);
             var rawLaunch = targetCar ? targetCar.LaunchMotion : default;
             cameraLaunch = LaunchFeedback.Lerp(cameraLaunch, rawLaunch, 1f - Mathf.Exp(-dt / .10f));
             if (rawLaunch.preload > .05f || rawLaunch.kick > .05f) launchActive = true;
@@ -184,14 +191,16 @@ namespace CarParty.Cameras
                 float launchDown = Mathf.Max(0f, launchPullback) * 0.08f;
                 Vector3 launchOffset = -heading * launchBack - cameraUp * launchDown;
                 // car-following is smoothed; mouse orbit and launch offset apply at once
-                transform.position = smoothedFocus + Unblocked(smoothedFocus, OrbitOffset(followOffset + launchOffset) + launchTravel, dt);
-                transform.LookAt(smoothedFocus, cameraUp);
+                transform.position = viewFocus + Unblocked(viewFocus, OrbitOffset(followOffset + launchOffset) + launchTravel, dt);
+                transform.LookAt(viewFocus, cameraUp);
             }
             float vibScale = 0.45f + 0.35f * motion.TopSpeedRatio;
             Vector3 feedback = motion.Kick + (motion.Vibration(Time.time) * vibScale + motion.SwayOffset(Time.time) + motion.BrakeSwayOffset(Time.time)) * shakeSetting;
             Vector3 tiltAngles = (cameraLaunch.CameraTilt + cameraLaunch.CameraSwayAngles(Time.time, launchSpin)) * launchScale
                 + (motion.SwayAngles(Time.time) + motion.BrakeSwayAngles(Time.time)) * (feedbackScale * shakeSetting)
-                + new Vector3(-Mathf.Max(0f, launchPullback) * 0.65f * feedbackScale, 0f, 0f);
+                + new Vector3(-Mathf.Max(0f, launchPullback) * 0.65f * feedbackScale, 0f, 0f)
+                // the nose comes up pulling away and dips on the brakes
+                + new Vector3((BrakeNod * motion.BrakeRatio - SurgeLift * motion.Surge) * feedbackScale * shakeSetting, 0f, 0f);
             transform.rotation *= Quaternion.Euler(tiltAngles);
             transform.position += transform.rotation * (feedback * feedbackScale) + CameraShake.Offset * (feedbackScale * 0.45f);
             transform.rotation *= Quaternion.Euler(-motion.Kick.z * 3f * feedbackScale, 0f, -motion.Kick.x * 3f * feedbackScale)
@@ -248,7 +257,7 @@ namespace CarParty.Cameras
             Vector3 from = transform.position;
             local.y += lift;
             Vector3 to = target.TransformPoint(local);
-            Vector3 look = smoothedFocus - from, next = smoothedFocus - to;
+            Vector3 look = viewFocus - from, next = viewFocus - to;
             if (look.sqrMagnitude > 0.01f && next.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.FromToRotation(look, next) * transform.rotation;
             transform.position = to;
@@ -534,7 +543,8 @@ namespace CarParty.Cameras
             clearDistance = float.MaxValue;
             clearVelocity = 0f;
             LastFocus = target.position + cameraUp * FocusHeight();
-            smoothedFocus = LastFocus;
+            smoothedFocus = viewFocus = LastFocus;
+            trail = default;
             smoothedPosition = DesiredPosition();
             if (Mode == CarCameraMode.Hood)
             {
@@ -613,23 +623,24 @@ namespace CarParty.Cameras
             rotation = Quaternion.LookRotation(dir.normalized, cameraUp);
         }
 
+        // how far back this view sits before the car's size and the driving are added
+        float FollowBack => Mode == CarCameraMode.Far ? distance * 1.8f : Mode == CarCameraMode.Close ? distance * 0.62f : distance;
+
         Vector3 DesiredPosition()
         {
             float extraBack = targetCar ? targetCar.CameraDistanceOffset : 0f;
             float extraUp = targetCar ? targetCar.CameraHeightOffset : 0f;
             // Far sits higher and further back; Close tighter and lower
-            float back = (Mode == CarCameraMode.Far ? distance * 1.8f
-                : Mode == CarCameraMode.Close ? distance * 0.62f
-                : distance) + extraBack;
+            float back = FollowBack + extraBack;
             float up = (Mode == CarCameraMode.Far ? height * 2.3f
                 : Mode == CarCameraMode.Close ? height * 0.62f
                 : height) + extraUp;
             float pushScale = motion.Pushback < 0f
                 ? (Mode == CarCameraMode.Close ? 0.42f : 0.58f)
                 : (Mode == CarCameraMode.Close ? 0.28f : 0.42f);
-            float brakeLean = (Mode == CarCameraMode.Close ? 0.07f : 0.11f) * motion.BrakeRatio;
+            float brakeLean = (Mode == CarCameraMode.Close ? 0.16f : 0.26f) * motion.BrakeRatio;
             float brakeLift = 0.04f * motion.BrakeRatio;
-            float pushback = motion.Pushback * pushScale - brakeLean;
+            float pushback = motion.Pushback * pushScale - brakeLean + (Mode == CarCameraMode.Close ? 0.2f : 0.32f) * motion.Surge;
             return LastFocus - heading * (back + pushback) + cameraUp * (up + brakeLift - FocusHeight());
         }
 

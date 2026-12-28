@@ -29,6 +29,34 @@ namespace CarParty.Cameras
         }
     }
 
+    /// <summary>
+    /// Keeps a following camera from falling far behind as the car speeds up. The smoothing that steadies it leaves it behind by
+    /// about speed times its time: 3 m at 165 km/h, a third of the whole distance. Most of that is given back here.
+    /// </summary>
+    public struct ChaseTrail
+    {
+        /// <summary>Share of the camera's own distance it falls behind at most.</summary>
+        const float Room = 0.07f;
+        // eased: in a crash the camera carries on a little past the car's stop instead of stopping dead with it
+        const float EaseTime = 0.06f;
+
+        float lead, leadVelocity;
+
+        /// <summary>How much of a lag (m, minus: reversing) stays: about all of it at a crawl, then less and less, never past Room.</summary>
+        public static float Kept(float lag, float distance)
+        {
+            float room = Mathf.Max(0.01f, distance * Room);
+            return lag * room / (Mathf.Abs(lag) + room);
+        }
+
+        /// <summary>How far (m) to move the view up after the car this frame.</summary>
+        public float Step(float lag, float distance, float dt)
+        {
+            if (dt > 0f) lead = Mathf.SmoothDamp(lead, lag - Kept(lag, distance), ref leadVelocity, EaseTime, Mathf.Infinity, dt);
+            return lead;
+        }
+    }
+
     [Serializable]
     public class CameraLook
     {
@@ -147,6 +175,11 @@ namespace CarParty.Cameras
         public float TopSpeedRatio { get; private set; }
         /// <summary>0 at rest or off the brakes .. 1 while actively braking from road speed.</summary>
         public float BrakeRatio { get; private set; }
+        /// <summary>0 .. 1: pulling away hard from low speed. Quick to come, slow to go, gone by itself as the car gets going.</summary>
+        public float Surge { get; private set; }
+        const float SurgeFrom = 2f, SurgeFull = 7.5f;           // m/s² of pull
+        const float SurgeSlow = 9f, SurgeOver = 27f;            // m/s: whole up to the first, none past the second
+        float surgeVelocity, pull;
         float fovVelocity, pushVelocity, acceleration, previousSpeed, impactCooldown, speedRatioVelocity, topSpeedRatioVelocity, brakeRatioVelocity;
         Vector3 previousVelocity, kickVelocity;
         bool wasBraking;
@@ -160,7 +193,7 @@ namespace CarParty.Cameras
             float topRef = carTopSpeed > 1f ? carTopSpeed : fullFovSpeed;
             float swayStart = carTopSpeed > 32f ? 25f : topRef * 0.62f;
             TopSpeedRatio = Mathf.InverseLerp(swayStart, Mathf.Max(swayStart + 1f, topRef * 0.96f), forwardSpeed);
-            BrakeRatio = 0f;
+            BrakeRatio = Surge = surgeVelocity = pull = 0f;
             Fov = RestFov;
             Pushback = fovVelocity = pushVelocity = acceleration = impactCooldown = speedRatioVelocity = topSpeedRatioVelocity = brakeRatioVelocity = 0f;
             Kick = kickVelocity = Vector3.zero;
@@ -174,6 +207,10 @@ namespace CarParty.Cameras
             float forwardSpeed = Vector3.Dot(heading * Vector3.forward, velocity);
             float measuredAcceleration = Mathf.Clamp((speed - previousSpeed) / dt, -40f, 25f);
             acceleration = Mathf.Lerp(acceleration, measuredAcceleration, 1f - Mathf.Exp(-dt / 0.4f));
+            pull = Mathf.Lerp(pull, measuredAcceleration, 1f - Mathf.Exp(-dt / 0.1f));
+            float surge = throttle > 0.3f && forwardSpeed > 0.2f
+                ? Mathf.InverseLerp(SurgeFrom, SurgeFull, pull) * Mathf.InverseLerp(SurgeOver, SurgeSlow, forwardSpeed) : 0f;
+            Surge = Mathf.SmoothDamp(Surge, surge, ref surgeVelocity, surge > Surge ? 0.13f : 0.45f, Mathf.Infinity, dt);
             bool braking = speed > 2f && (handbrake || throttle * forwardSpeed < -0.5f);
             bool reversing = forwardSpeed < -0.4f || (throttle < -0.05f && forwardSpeed < 0.5f);
             float desiredSpeedRatio = Mathf.InverseLerp(10f, Mathf.Max(11f, fullFovSpeed), Mathf.Max(0f, forwardSpeed));
@@ -189,10 +226,10 @@ namespace CarParty.Cameras
             Fov = Mathf.SmoothDamp(Fov, desiredFov, ref fovVelocity, fovSmoothTime, Mathf.Infinity, dt);
 
             float drive = Mathf.Clamp01(Mathf.Max(0f, acceleration) / 16f + Mathf.Max(0f, throttle) * 0.15f);
-            float pull = braking || reversing ? -brakePull
+            float wanted = braking || reversing ? -brakePull
                 : throttle <= 0.05f && acceleration < -1f ? -brakePull * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(-acceleration / 12f))
                 : maxPushback * Mathf.SmoothStep(0f, 1f, drive);
-            Pushback = Mathf.SmoothDamp(Pushback, pull, ref pushVelocity, braking ? 0.26f : pushSmoothTime, Mathf.Infinity, dt);
+            Pushback = Mathf.SmoothDamp(Pushback, wanted, ref pushVelocity, braking ? 0.26f : pushSmoothTime, Mathf.Infinity, dt);
             impactCooldown = Mathf.Max(0f, impactCooldown - dt);
             Vector3 delta = Vector3.ProjectOnPlane(velocity - previousVelocity, Vector3.up);
             if (delta.magnitude > 3f && delta.magnitude / dt > 35f && impactCooldown <= 0f)
