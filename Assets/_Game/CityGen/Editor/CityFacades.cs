@@ -40,7 +40,7 @@ namespace CarParty.Cities.EditorTools
         }
 
         /// <summary>The palette cell the models' glass is painted in.</summary>
-        public static readonly Vector2Int GlassCell = new(5, 3);
+        public static readonly Vector2Int GlassCell = new(5, 3), ShopGlassCell = new(15, 4);
         // a pane bigger than this is a glass core seen through holes in the wall: rooms on a grid instead of one window
         const float LargestPane = 9f;
         // the grid of a core and the storeys panes are counted in (m)
@@ -55,7 +55,7 @@ namespace CarParty.Cities.EditorTools
             var glass = new List<int>();
             for (int i = 0; i < tri.Length; i += 3)
             {
-                bool pane = Cell(uv[tri[i]]) == GlassCell && Mathf.Abs(n[tri[i]].y) < 0.3f;
+                bool pane = Cell(uv[tri[i]]) is var cell && (cell == GlassCell || cell == ShopGlassCell) && Mathf.Abs(n[tri[i]].y) < 0.3f;
                 (pane ? glass : rest).AddRange(new[] { tri[i], tri[i + 1], tri[i + 2] });
             }
             var vertices = new List<Vector3>(v);
@@ -192,9 +192,9 @@ namespace CarParty.Cities.EditorTools
             }).ToArray();
         }
 
-        static Vector2Int Cell(Vector2 uv) => new(Mathf.Clamp((int)(uv.x * 16f), 0, 15), Mathf.Clamp((int)(uv.y * 16f), 0, 15));
+        public static Vector2Int Cell(Vector2 uv) => new(Mathf.Clamp((int)(uv.x * 16f), 0, 15), Mathf.Clamp((int)(uv.y * 16f), 0, 15));
 
-        static (Vector3[] v, Vector3[] n, Vector2[] uv, int[] tri) Read(Mesh mesh)
+        public static (Vector3[] v, Vector3[] n, Vector2[] uv, int[] tri) Read(Mesh mesh)
         {
             using var data = Mesh.AcquireReadOnlyMeshData(mesh);
             var d = data[0];

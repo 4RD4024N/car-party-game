@@ -208,6 +208,7 @@ namespace CarParty.Cities.Game
                     box.center = Vector3.back * (open * 0.5f);
                 }
                 var look = Model(go.transform, building.model.model, building.model.size, building.size);
+                var kit = definition.kit;
                 look.localPosition = Vector3.up * (building.foundation * 0.5f);
                 var looks = building.model.looks;
                 if (looks.Length > 0)
@@ -215,8 +216,8 @@ namespace CarParty.Cities.Game
                     var mesh = looks[building.look % looks.Length];
                     look.GetComponentInChildren<MeshFilter>().sharedMesh = mesh;
                     // its glass in the shared window shader (CarParty/Building Facade)
-                    if (mesh.subMeshCount > 1 && definition.kit.glass)
-                        look.GetComponentInChildren<MeshRenderer>().sharedMaterials = new[] { definition.kit.palette, definition.kit.glass };
+                    if (mesh.subMeshCount > 1 && kit.glass)
+                        look.GetComponentInChildren<MeshRenderer>().sharedMaterials = mesh.subMeshCount > 2 ? new[] { kit.paint, kit.glass, kit.lamp } : new[] { kit.paint, kit.glass };
                 }
                 if (building.model.flatRoof) RoofUnits(go.transform, building);
                 float step = building.model.overhang * building.size.z / building.model.size.z;
@@ -237,7 +238,7 @@ namespace CarParty.Cities.Game
                 var at = Child(units, "Unit");
                 at.localPosition = new Vector3(building.size.x * 0.3f * ((float)random.NextDouble() * 2f - 1f), (building.size.y + building.foundation + size.y) * 0.5f - 0.35f,
                     building.size.z * 0.3f * ((float)random.NextDouble() * 2f - 1f));
-                Model(at, unit.model, unit.size, size);
+                Model(at, unit.model, unit.size, size, unit);
             }
             Until(units.gameObject, 160f, 4f);
         }
@@ -249,7 +250,7 @@ namespace CarParty.Cities.Game
             if (board == null || !board.model || building.look % 5 != 0 || building.size.x < board.size.x + 1f) return;
             var at = Child(parent, "RoofBoard");
             at.localPosition = new Vector3(0f, (building.size.y + building.foundation + board.size.y) * 0.5f - 0.3f, building.size.z * 0.5f - 1.6f);
-            Model(at, board.model, board.size, board.size);
+            Model(at, board.model, board.size, board.size, board);
             Until(at.gameObject, 320f, board.size.x);
         }
 
@@ -264,7 +265,7 @@ namespace CarParty.Cities.Game
         }
 
         // the models' pivot is in the middle of their box and their front looks along -Z
-        Transform Model(Transform parent, GameObject model, Vector3 natural, Vector3 size)
+        Transform Model(Transform parent, GameObject model, Vector3 natural, Vector3 size, CityKit.Thing dress = null)
         {
             var look = Instantiate(model, parent, false);
             look.name = "Model";
@@ -274,8 +275,14 @@ namespace CarParty.Cities.Game
             foreach (var r in look.GetComponentsInChildren<Renderer>())
             {
                 var materials = r.sharedMaterials;
-                for (int i = 0; i < materials.Length; i++) materials[i] = definition.kit.palette;
+                for (int i = 0; i < materials.Length; i++) materials[i] = definition.kit.paint;
                 r.sharedMaterials = materials;
+            }
+            // its glass and lamps in materials of their own
+            if (dress != null && dress.mesh)
+            {
+                look.GetComponentInChildren<MeshFilter>().sharedMesh = dress.mesh;
+                look.GetComponentInChildren<MeshRenderer>().sharedMaterials = dress.materials;
             }
             return look.transform;
         }
@@ -363,6 +370,7 @@ namespace CarParty.Cities.Game
                     if (CityGeometry.Inside(Plan.land, p + away)) away = -away;
                     var rock = Instantiate(kinds[random.Next(kinds.Length)], parent, false);
                     rock.name = "Rock";
+                    foreach (var r in rock.GetComponentsInChildren<Renderer>()) r.sharedMaterial = definition.kit.rock;
                     rock.transform.SetLocalPositionAndRotation(V3(p + away * (0.8f + 2f * (float)random.NextDouble()), WaterLevel - 0.35f), Quaternion.Euler(0f, random.Next(360), 0f));
                     rock.transform.localScale *= 1.1f + 1.5f * (float)random.NextDouble();
                     foreach (var c in rock.GetComponentsInChildren<Collider>()) Remove(c);
@@ -372,7 +380,7 @@ namespace CarParty.Cities.Game
 
         // cells of the palette
         const int Stone = 0, Plinth = 1, Cream = 2, Brick = 3, Red = 4, White = 5, Hedge = 6, Wood = 7, DarkWood = 8;
-        static readonly Vector2Int[] SlabColours = { new(10, 4), new(5, 8), new(8, 3), new(13, 15), new(7, 8), new(15, 15), new(8, 15), new(4, 1), new(11, 2) };
+        static readonly Vector2Int[] SlabColours = { new(10, 4), new(5, 8), new(8, 3), new(7, 3), new(7, 8), new(15, 15), new(8, 15), new(4, 1), new(11, 2) };
         readonly Mesh[] slabs = new Mesh[9];
 
         /// <summary>A plain box of one palette colour; the mesh is one for all of that colour.</summary>
@@ -482,7 +490,7 @@ namespace CarParty.Cities.Game
                 var go = thing.solid == Vector3.zero ? Child(parent, prop.kind.ToString()).gameObject
                     : Solid(parent, prop.kind.ToString(), Vector3.zero, Vector3.forward, thing.solid, prop.kind is PropKind.Lamp or PropKind.BusStop ? ImpactSurface.MetalBarrier : ImpactSurface.Concrete);
                 go.transform.SetLocalPositionAndRotation(foot + Vector3.up * (thing.size.y * 0.5f), Quaternion.LookRotation(V3(prop.front)));
-                var model = Model(go.transform, thing.model, thing.size, thing.size);
+                var model = Model(go.transform, thing.model, thing.size, thing.size, thing);
                 // turned about: the model's front looks along -Z
                 model.localPosition = V3(thing.centre);
                 if (thing.breakSpeed > 0f && thing.solid != Vector3.zero) Knockable(go, model, thing);
@@ -525,7 +533,8 @@ namespace CarParty.Cities.Game
                 piece.transform.SetLocalPositionAndRotation(model.localPosition, model.localRotation);
                 piece.transform.localScale = model.localScale;
                 piece.AddComponent<MeshFilter>().sharedMesh = mesh;
-                piece.AddComponent<MeshRenderer>().sharedMaterial = definition.kit.palette;
+                piece.AddComponent<MeshRenderer>().sharedMaterial = thing.kind == PropKind.BusStop && Mathf.FloorToInt(mesh.uv[0].x * 16f) == 15 && Mathf.FloorToInt(mesh.uv[0].y * 16f) == 4
+                    ? definition.kit.pane : definition.kit.paint;
                 piece.SetActive(false);
                 pieces.Add(piece);
             }
@@ -621,6 +630,7 @@ namespace CarParty.Cities.Game
             if (kinds.Length == 0) return;
             var go = Instantiate(kinds[prop.variant % kinds.Length], parent, false);
             go.name = prop.kind.ToString();
+            if (!bush) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = definition.kit.rock;
             go.transform.SetLocalPositionAndRotation(foot + Vector3.down * (bush ? 0.05f : 0.15f), Quaternion.Euler(0f, prop.variant % 360, 0f));
             go.transform.localScale *= prop.height;
             foreach (var c in go.GetComponentsInChildren<Collider>()) Remove(c);
@@ -653,7 +663,7 @@ namespace CarParty.Cities.Game
                 Vector3 ahead = On(car.at + car.front * 1.4f) - On(car.at - car.front * 1.4f);
                 Vector2 side = CityGeometry.Left(car.front) * 0.8f;
                 Vector3 up = Vector3.Cross(ahead, On(car.at - side) - On(car.at + side));
-                float lift = Plan.blocks.Exists(b => b.kind == BlockKind.CarPark && b.plot.Count > 2 && CityGeometry.Inside(b.plot, car.at)) ? CityMeshBuilder.PlotHeight : 0.01f;
+                float lift = Plan.blocks.Exists(b => b.kind is BlockKind.CarPark or BlockKind.Police && b.plot.Count > 2 && CityGeometry.Inside(b.plot, car.at)) ? CityMeshBuilder.PlotHeight : 0.01f;
                 root.SetLocalPositionAndRotation(On(car.at, lift), Quaternion.LookRotation(ahead, up.y > 0f ? up : -up));
 
                 // the seed's choice, so every machine parks the same car in the same paint
@@ -664,7 +674,7 @@ namespace CarParty.Cities.Game
                 if (material) owned.Add(material);
                 foreach (var r in root.GetComponentsInChildren<Renderer>())
                     if (r.bounds.size.magnitude < 2.5f && r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                if (car.police && definition.kit.beacon)
+                if (car.police && !car.quiet && definition.kit.beacon)
                 {
                     var beacon = Instantiate(definition.kit.beacon, root.Find("Chassis"), false);
                     beacon.name = "Beacon";

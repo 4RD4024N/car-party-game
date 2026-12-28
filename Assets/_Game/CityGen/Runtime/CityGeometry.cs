@@ -555,6 +555,32 @@ namespace CarParty.Cities
             return current;
         }
 
+        /// <summary>Turns the side two triangles share wherever that leaves rounder ones: no thin slivers, which stand up steeply where the ground bends.</summary>
+        public static void Round(IReadOnlyList<Vector2> p, List<int> t)
+        {
+            bool turned = true;
+            for (int pass = 0; turned && pass < 12; pass++)
+            {
+                turned = false;
+                for (int i = 0; i < t.Count; i += 3)
+                    for (int j = i + 3; j < t.Count; j += 3)
+                        for (int e = 0; e < 3; e++)
+                        {
+                            int a = t[i + e], b = t[i + (e + 1) % 3], c = t[i + (e + 2) % 3], f = -1;
+                            for (int k = 0; k < 3; k++)
+                                if (t[j + k] == b && t[j + (k + 1) % 3] == a) f = t[j + (k + 2) % 3];
+                            if (f < 0) continue;
+                            // both new ones have to lie the right way round, and the two corners facing the side be wider than a half turn together
+                            if (Cross(p[f] - p[c], p[b] - p[c]) <= 1e-5f || Cross(p[a] - p[c], p[f] - p[c]) <= 1e-5f) continue;
+                            if (Vector2.Angle(p[a] - p[c], p[b] - p[c]) + Vector2.Angle(p[a] - p[f], p[b] - p[f]) < 180.1f) continue;
+                            (t[i], t[i + 1], t[i + 2]) = (c, f, b);
+                            (t[j], t[j + 1], t[j + 2]) = (c, a, f);
+                            turned = true;
+                            break;
+                        }
+            }
+        }
+
         static float Depth(Vector2 q, int side, float edge) => side switch { 0 => q.x - edge, 1 => edge - q.x, 2 => q.y - edge, _ => edge - q.y };
 
         /// <summary>The corners that matter: the rest lie within <paramref name="tolerance"/> of the lines between them.</summary>

@@ -190,6 +190,7 @@ namespace CarParty.Cities.EditorTools
             k.glass = WindowMaterial();
             k.setts = SettMaterial();
             k.earth = EarthMaterial();
+            CityDress.Materials(k);
             k.things = new List<CityKit.Thing>();
             void Thing(PropKind kind, string name, float x, float y, float z, Vector3? solid = null) =>
                 k.things.Add(new CityKit.Thing { kind = kind, model = Model(name), size = new Vector3(x, y, z), solid = solid ?? new Vector3(x, y, z) });
@@ -210,7 +211,6 @@ namespace CarParty.Cities.EditorTools
             Thing(PropKind.Simit, "TrafficIstSimit", 2.1f, 2.4f, 1.5f);
             Thing(PropKind.Hydrant, "CityGenHydrant", 0.5f, 0.9f, 0.5f);
             Thing(PropKind.Dumpster, "CityGenDumpster", 2f, 1.4f, 1.2f);
-            Thing(PropKind.Planter, "CityGenPlanter", 3f, 0.8f, 1.2f);
             Thing(PropKind.Playground, "TrafficSubPlayground", 14f, 4.2f, 9f);
             Thing(PropKind.Gazebo, "TrafficSubGazebo", 8f, 5.6f, 8f);
             Thing(PropKind.Container, "CityGenContainer", 6f, 2.6f, 2.5f);
@@ -221,7 +221,6 @@ namespace CarParty.Cities.EditorTools
             Loose(PropKind.Dumpster, 4.5f, 140f, 5);
             Loose(PropKind.Bench, 3f, 45f, 1);
             Loose(PropKind.Hydrant, 4f, 60f, 5);
-            Loose(PropKind.Planter, 4f, 80f, 3);
             Loose(PropKind.Simit, 3f, 50f, 1, pieces: 4);
             // lamps, signals, gates, fences, road works: the city's own prefabs
             CityPropKit.Use(k);
@@ -244,6 +243,8 @@ namespace CarParty.Cities.EditorTools
             k.trees = k.trees.Concat(leafy).ToArray();
             k.treeModelHeights = k.treeModelHeights.Concat(k.streetTreeModelHeights.Take(leafy.Length)).ToArray();
             Windows(k);
+            CityDress.Things(k, Save);
+            AssetDatabase.SaveAssets();
         }
 
         const string Meshes = Folder + "/Kit_Mahalle_Meshes.asset";
@@ -258,7 +259,7 @@ namespace CarParty.Cities.EditorTools
         // plaster, as Moda is painted: cream, butter, peach, white, sand, light blue, rose, sage
         static readonly Vector2Int[] Paints = { new(8, 3), new(10, 13), new(12, 13), new(2, 12), new(11, 3), new(8, 13), new(7, 13), new(0, 12) };
         // boards: the wooden houses are the colourful ones
-        static readonly Vector2Int[] Boards = { new(14, 14), new(2, 13), new(1, 13), new(13, 15), new(2, 12), new(10, 13) };
+        static readonly Vector2Int[] Boards = { new(14, 14), new(2, 13), new(1, 13), new(15, 8), new(2, 12), new(10, 13) };
         // and a mansion is white or nearly
         static readonly Vector2Int[] Pales = { new(15, 15), new(2, 12), new(8, 3), new(8, 13), new(10, 13), new(15, 15) };
         // doors, shutters and panels; awnings and boards over shops
@@ -312,6 +313,7 @@ namespace CarParty.Cities.EditorTools
                 {
                     if (done.TryGetValue(look, out var split)) return split;
                     split = CityFacades.Split(look, building.looks.Length > 0 ? look.name : building.model.name + "_glass");
+                    split = CityDress.House(split, building.model.name) ?? split;
                     Save(split);
                     return done[look] = split;
                 }).ToArray();

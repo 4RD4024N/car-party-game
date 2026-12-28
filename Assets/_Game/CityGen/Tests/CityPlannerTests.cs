@@ -32,6 +32,25 @@ namespace CarParty.Cities.Tests
                     .GetComponentsInChildren<UnityEngine.MonoBehaviour>(true).Any(c => c && c.GetType().Name == script), $"{prefab}: {script}");
         }
 
+        /// <summary>Green paint is not lawn, glass is see-through and lamps shine: every cut-out part of a model has its own material.</summary>
+        [Test]
+        public void ModelsHaveAMaterialForEveryPart()
+        {
+            var kit = With(1).kit;
+            Assert.AreEqual(0f, kit.paint.GetFloat("_Grass"), "the models' palette draws grass");
+            Assert.Greater(kit.palette.GetFloat("_Grass"), 0f, "the ground's palette lost its grass");
+            Assert.IsTrue(kit.pane && kit.lamp && kit.rock, "glass, lamp or rock material missing");
+            foreach (var thing in kit.things.Where(t => t.mesh))
+            {
+                Assert.AreEqual(thing.mesh.subMeshCount, thing.materials.Length, thing.kind.ToString());
+                Assert.IsTrue(thing.materials.All(m => m), thing.kind.ToString());
+            }
+            foreach (var kind in new[] { PropKind.Lanterns, PropKind.Kiosk, PropKind.BusStop }) CollectionAssert.Contains(kit.Find(kind).materials, kit.lamp, kind.ToString());
+            CollectionAssert.Contains(kit.Find(PropKind.BusStop).materials, kit.pane);
+            foreach (var kind in new[] { PropKind.Booth, PropKind.Excavator })
+                CollectionAssert.Contains(kit.Find(kind).model.GetComponentInChildren<UnityEngine.MeshRenderer>().sharedMaterials, kit.pane, kind.ToString());
+        }
+
         [Test]
         public void EverySeedIsWholeAndHasNoProblems()
         {
@@ -139,6 +158,41 @@ namespace CarParty.Cities.Tests
                 }
                 foreach (var way in plan.driveways)
                     Assert.IsFalse(plan.fences.Any(f => CityGeometry.Distance((way.from + way.to) * 0.5f, f.from, f.to) < 0.5f), $"seed {seed}: a fence shuts the way in at {way.to}");
+            }
+        }
+
+        /// <summary>Each side starts side by side on level ground, nothing before it out to the street.</summary>
+        [Test]
+        public void BothSidesStartSideBySideWithAClearWayOut()
+        {
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var plan = CityPlanner.Plan(With(seed), false);
+                var cops = new CityCopsPlan(plan, seed);
+                Assert.AreEqual(CityCopsPlan.Starts, plan.stalls.Count(s => s.side == CitySide.Police), $"seed {seed}: police stalls");
+                Assert.GreaterOrEqual(plan.stalls.Count(s => s.side == CitySide.Robbers), 5, $"seed {seed}: robbers' stalls");
+                foreach (var starts in new[] { cops.police, cops.robbers })
+                {
+                    Assert.AreEqual(CityCopsPlan.Starts, starts.Count, $"seed {seed}");
+                    foreach (var a in starts)
+                        foreach (var b in starts.Where(o => o.at != a.at))
+                        {
+                            var apart = b.at - a.at;
+                            Assert.IsFalse(UnityEngine.Mathf.Abs(UnityEngine.Vector2.Dot(apart, CityGeometry.Left(a.front))) < 2.4f && UnityEngine.Mathf.Abs(UnityEngine.Vector2.Dot(apart, a.front)) < 11f,
+                                $"seed {seed}: {b.at} starts behind {a.at}");
+                        }
+                }
+                foreach (var stall in plan.stalls.Where(s => s.side != CitySide.None))
+                {
+                    Assert.Less(UnityEngine.Mathf.Abs(plan.Height(stall.at + stall.front * 6f) - plan.Height(stall.at)), 0.15f, $"seed {seed}: the yard slopes at {stall.at}");
+                    for (float d = 0f; d < 8f; d += 1f)
+                    {
+                        var p = stall.at + stall.front * d;
+                        Assert.IsFalse(plan.fences.Any(f => CityGeometry.Distance(p, f.from, f.to) < 1f) || plan.walls.Any(w => CityGeometry.Distance(p, w.from, w.to) < 1f)
+                            || plan.props.Any(o => o.kind is not PropKind.Lanterns && UnityEngine.Vector2.Distance(o.at, p) < 1.2f) || plan.parked.Any(c => UnityEngine.Vector2.Distance(c.at, p) < 2.2f && CityGeometry.Inside(plan.blocks.Find(b => CityGeometry.Inside(b.plot, stall.at)).plot, c.at)),
+                            $"seed {seed}: something before the stall at {stall.at}, {d} m on");
+                    }
+                }
             }
         }
 

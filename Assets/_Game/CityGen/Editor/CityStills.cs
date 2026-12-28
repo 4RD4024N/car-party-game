@@ -59,7 +59,7 @@ namespace CarParty.Cities.EditorTools
                 var go = Object.Instantiate(b.model, row);
                 go.transform.localPosition = new Vector3(x + b.size.x * 0.5f, b.size.y * 0.5f, 0f);
                 go.GetComponentInChildren<MeshFilter>().sharedMesh = b.looks[i % b.looks.Length];
-                go.GetComponentInChildren<MeshRenderer>().sharedMaterials = new[] { kit.palette, kit.glass };
+                go.GetComponentInChildren<MeshRenderer>().sharedMaterials = new[] { kit.paint, kit.glass };
                 Vector3 middle = row.position + new Vector3(x + b.size.x * 0.5f, 0f, -b.size.z * 0.5f);
                 MapStill.Shoot(Path.Combine(folder, $"{prefix}_{b.model.name}.jpg"), middle + new Vector3(7f, 3.2f, -15f), middle + Vector3.up * b.size.y * 0.42f, 62f, 960, 960);
                 Object.DestroyImmediate(go);
@@ -114,6 +114,14 @@ namespace CarParty.Cities.EditorTools
                     views.Add((name, World(c - axis * (length * 0.5f + 11f), 7f), World(c, 1.5f), 62f));
                     views.Add((name + "_kus", World(c - axis * 30f, 40f), World(c, 0f), 62f));
                 }
+            foreach (var (side, name) in new[] { (CitySide.Police, "merkez"), (CitySide.Robbers, "siginak") })
+            {
+                var row = plan.stalls.Where(x => x.side == side).ToList();
+                if (row.Count == 0) continue;
+                Vector2 c = (row[0].at + row[^1].at) * 0.5f, f = row[0].front;
+                views.Add((name, World(c + f * 25f - CityGeometry.Left(f) * 13f, 5.5f), World(c, 1f), 62f));
+                views.Add((name + "_kus", World(c + f * 20f, 40f), World(c, 0f), 62f));
+            }
             n = 0;
             foreach (var barrier in plan.barriers.OrderByDescending(b => b.width).Take(3).Concat(plan.barriers.OrderBy(b => b.width).Take(1)))
                 views.Add(($"sinir{n++}", World(barrier.at + barrier.inward * 26f, 3.4f), World(barrier.at, 1.2f), 62f));

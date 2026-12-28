@@ -76,7 +76,7 @@ namespace CarParty.Cities
         // models the game had
         StopSign, Billboard, Jersey, Cone, Excavator, Crane, SiteFrame, Goal, Floodlight,
         // the kit asset holds these by number: new ones go last
-        Bollard, GardenGate, MenuBoard, Bin, Bush, Boulder,
+        Bollard, GardenGate, MenuBoard, Bin, Bush, Boulder, PoliceSign, Flag,
     }
 
     /// <summary>What a line of fence is made of (<see cref="CityKit.fences"/>): panels a car tears loose.</summary>
@@ -108,6 +108,8 @@ namespace CarParty.Cities
     {
         public Vector2 from, to;
         public float width;
+        /// <summary>Its own four corners, where it is a piece of a wide way over a slanting kerb; null: square across.</summary>
+        public Vector2[] corners;
     }
 
     /// <summary>A place to stand a car: a car park's stall, or a bay at the kerb (<see cref="kerb"/>: the way to it).</summary>
@@ -115,14 +117,42 @@ namespace CarParty.Cities
     {
         public Vector2 at, front;
         public Vector2 kerb;
+        /// <summary>The side of Hırsız Polis that starts here; its nose is to the way out.</summary>
+        public CitySide side;
+    }
+
+    public enum CitySide { None, Police, Robbers }
+
+    /// <summary>Ground made level for what stands on it, running into the slope around it.</summary>
+    public sealed class CityPad
+    {
+        readonly List<Vector2> edge;
+        readonly float level, grade;
+        readonly Rect box;
+
+        public CityPad(List<Vector2> edge, float level, float grade)
+        {
+            (this.edge, this.level, this.grade) = (edge, level, grade);
+            Vector2 min = edge[0], max = edge[0];
+            foreach (var p in edge) (min, max) = (Vector2.Min(min, p), Vector2.Max(max, p));
+            box = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        public float Height(Vector2 p, float ground)
+        {
+            if (CityGeometry.Beyond(box, p, grade)) return ground;
+            // the pavement round it is level too
+            float far = CityGeometry.Inside(edge, p) ? 0f : Mathf.Max(0f, CityGeometry.Distance(p, edge, true) - 3f);
+            return far >= grade - 3f ? ground : Mathf.Lerp(level, ground, Mathf.SmoothStep(0f, 1f, far / (grade - 3f)));
+        }
     }
 
     public struct CityParked
     {
         public Vector2 at, front;
         public int look;
-        /// <summary>A patrol car across a closed street, its lights going.</summary>
-        public bool police;
+        /// <summary>A patrol car, its lights going unless <see cref="quiet"/>.</summary>
+        public bool police, quiet;
     }
 
     public struct CityProp
@@ -203,7 +233,15 @@ namespace CarParty.Cities
         /// <summary>The crosswalk at that end of a road; s is 0 where it has none.</summary>
         public CityCrosswalk Crosswalk(CityRoad road, bool fromStart) => crosswalks.Find(c => c.road == road.id && c.fromStart == fromStart && c.s > 0f);
 
-        public float Height(Vector2 p) => skeleton.Height(p);
+        public float Height(Vector2 p)
+        {
+            float y = skeleton.Height(p);
+            foreach (var pad in pads) y = pad.Height(p, y);
+            return y;
+        }
+
+        /// <summary>Level ground under the police station and the hideout.</summary>
+        public readonly List<CityPad> pads = new();
         public readonly List<CityBarrier> barriers = new();
         public readonly List<Vector2> crossings = new();
         /// <summary>The land's outline, counter-clockwise, and the part of it that is shore.</summary>

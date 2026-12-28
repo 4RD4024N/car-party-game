@@ -19,12 +19,14 @@ namespace CarParty.Cities.EditorTools
     {
         const string Folder = "Assets/_Game/CityGen/Props", Meshes = Folder + "/CityProps.asset";
         const string Models = "Assets/_Game/Art/Resources/Party/";
+        const string PanePath = "Assets/_Game/CityGen/Cities/City_Pane.mat";
         const string FenceWire = "Assets/_Game/Art/TrackKit/Materials/M_Kit_Fence.mat";
 
         // paints (sRGB)
         static readonly Color32 Steel = new(74, 84, 92, 255), Pale = new(176, 184, 188, 255), Dark = new(34, 38, 44, 255), White = new(236, 234, 226, 255), Red = new(206, 52, 42, 255),
             Yellow = new(246, 190, 44, 255), Blue = new(34, 92, 178, 255), Concrete = new(168, 166, 158, 255), Cream = new(232, 216, 184, 255), Glass = new(58, 88, 108, 255),
-            Orange = new(236, 104, 34, 255), SandTone = new(206, 170, 112, 255), SandShade = new(184, 146, 92, 255), Warm = new(255, 196, 112, 255), Teal = new(38, 122, 132, 255);
+            Orange = new(236, 104, 34, 255), SandTone = new(206, 170, 112, 255), SandShade = new(184, 146, 92, 255), Warm = new(255, 196, 112, 255), Teal = new(38, 122, 132, 255),
+            Stone = new(188, 180, 164, 255), StonePale = new(214, 207, 192, 255), Soil = new(92, 68, 50, 255);
 
         [MenuItem("Car Party/City Generator/Build Street Props (lamps, signals, gates, fences)", priority = 60)]
         public static void BuildAndUse()
@@ -44,7 +46,8 @@ namespace CarParty.Cities.EditorTools
             readonly List<Vector3> vertices = new(), normals = new();
             readonly List<Color32> colours = new();
             readonly List<Vector2> uvs = new();
-            readonly List<int> coat = new(), wire = new();
+            readonly List<int> coat = new(), wire = new(), pane = new();
+            public bool Wired => wire.Count > 0;
 
             /// <summary>Smoothness (0..1), or a lamp's brightness (0..4) as the coat reads it.</summary>
             static Color32 As(Color32 c, float smooth, float lamp)
@@ -120,13 +123,34 @@ namespace CarParty.Cities.EditorTools
                 wire.AddRange(new[] { from, from + 1, from + 2, from, from + 2, from + 3 });
             }
 
+            /// <summary>A see-through pane.</summary>
+            public void Pane(params Vector3[] p)
+            {
+                int from = coat.Count;
+                Face(White, 0.9f, 0f, p);
+                pane.AddRange(coat.GetRange(from, coat.Count - from));
+                coat.RemoveRange(from, coat.Count - from);
+            }
+
+            /// <summary>A flat shape (corners in x, y seen from +Z, counter-clockwise, no hollows) as thick as <paramref name="depth"/>, turned by <paramref name="turn"/> about <paramref name="middle"/>.</summary>
+            public void Slab(Vector3 middle, Vector2[] shape, float depth, Color32 colour, Quaternion? turn = null, float smooth = 0.3f)
+            {
+                var q = turn ?? Quaternion.identity;
+                Vector3 P(int i, float z) => middle + q * new Vector3(shape[i % shape.Length].x, shape[i % shape.Length].y, z);
+                int n = shape.Length;
+                Face(colour, smooth, 0f, Enumerable.Range(0, n).Select(i => P(i, depth * 0.5f)).ToArray());
+                Face(colour, smooth, 0f, Enumerable.Range(0, n).Select(i => P(n - i, -depth * 0.5f)).ToArray());
+                for (int i = 0; i < n; i++) Face(colour, smooth, 0f, P(i + 1, depth * 0.5f), P(i, depth * 0.5f), P(i, -depth * 0.5f), P(i + 1, -depth * 0.5f));
+            }
+
             public Mesh Mesh(string name)
             {
-                var mesh = new Mesh { name = name, vertices = vertices.ToArray(), normals = normals.ToArray(), colors32 = colours.ToArray(), uv = uvs.ToArray(), subMeshCount = wire.Count > 0 ? 2 : 1 };
+                var second = wire.Count > 0 ? wire : pane;
+                var mesh = new Mesh { name = name, vertices = vertices.ToArray(), normals = normals.ToArray(), colors32 = colours.ToArray(), uv = uvs.ToArray(), subMeshCount = second.Count > 0 ? 2 : 1 };
                 mesh.SetTriangles(coat, 0);
-                if (wire.Count > 0) mesh.SetTriangles(wire, 1);
+                if (second.Count > 0) mesh.SetTriangles(second, 1);
                 mesh.RecalculateBounds();
-                return CoatBaker.Store(mesh, Meshes);
+                return Store(mesh);
             }
         }
 
@@ -138,9 +162,31 @@ namespace CarParty.Cities.EditorTools
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
             var coat = CoatBaker.Coat(lit);
-            renderer.sharedMaterials = mesh.subMeshCount > 1 ? new[] { coat, AssetDatabase.LoadAssetAtPath<Material>(FenceWire) } : new[] { coat };
+            renderer.sharedMaterials = mesh.subMeshCount > 1 ? new[] { coat, AssetDatabase.LoadAssetAtPath<Material>(shape.Wired ? FenceWire : PanePath) } : new[] { coat };
             renderer.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
             return go;
+        }
+
+        /// <summary>A mesh into the props' file under its name. One there already is filled again through the mesh's own calls and keeps its identity: copied over
+        /// as an asset, it would go on being drawn with its old shape until the editor is started anew.</summary>
+        static Mesh Store(Mesh mesh)
+        {
+            var old = AssetDatabase.LoadAllAssetsAtPath(Meshes).OfType<Mesh>().FirstOrDefault(m => m.name == mesh.name);
+            if (!old) return CoatBaker.Store(mesh, Meshes);
+            old.Clear();
+            old.indexFormat = mesh.indexFormat;
+            old.vertices = mesh.vertices;
+            old.normals = mesh.normals;
+            old.tangents = mesh.tangents;
+            old.colors32 = mesh.colors32;
+            old.uv = mesh.uv;
+            old.subMeshCount = mesh.subMeshCount;
+            for (int i = 0; i < mesh.subMeshCount; i++) old.SetTriangles(mesh.GetTriangles(i), i);
+            old.RecalculateBounds();
+            old.UploadMeshData(false);
+            EditorUtility.SetDirty(old);
+            Object.DestroyImmediate(mesh);
+            return old;
         }
 
         static void Save(GameObject go)
@@ -155,6 +201,8 @@ namespace CarParty.Cities.EditorTools
         {
             Directory.CreateDirectory(Folder);
             AssetDatabase.Refresh();
+            // the booth's and the digger's glass
+            CityDress.Materials(CityAssets.Shore().kit);
             Lamp("CityLamp", false);
             Lamp("CityLampDouble", true);
             Signal();
@@ -170,9 +218,14 @@ namespace CarParty.Cities.EditorTools
             Fences();
             Beacon();
             Bollard();
+            StopSign();
+            Excavator();
+            Planter();
             GardenGate();
             MenuBoard();
             Bin();
+            PoliceSign();
+            Flag();
             AssetDatabase.SaveAssets();
         }
 
@@ -282,12 +335,22 @@ namespace CarParty.Cities.EditorTools
             for (int i = 0; i < 6; i++) s.Box(new Vector3(-0.875f + 0.35f * i, 0.1f, 1.92f), new Vector3(0.35f, 0.18f, 0.1f), i % 2 == 0 ? Yellow : Dark);
             s.Box(new Vector3(0f, 0.65f, 0f), new Vector3(1.8f, 1f, 2f), Blue);
             s.Box(new Vector3(0f, 1.2f, 0f), new Vector3(1.88f, 0.12f, 2.08f), White);
-            s.Box(new Vector3(0f, 1.75f, 0f), new Vector3(1.66f, 1f, 1.86f), Glass, smooth: 0.88f);
+            // glass all round; inside a counter, a till and a chair
+            foreach (float m in new[] { 1f, -1f })
+            {
+                Vector3 G(float x, float y, float z) => new(x * m, y, z * m);
+                s.Pane(G(-0.83f, 1.25f, 0.93f), G(0.83f, 1.25f, 0.93f), G(0.83f, 2.2f, 0.93f), G(-0.83f, 2.2f, 0.93f));
+                s.Pane(G(0.83f, 1.25f, 0.93f), G(0.83f, 1.25f, -0.93f), G(0.83f, 2.2f, -0.93f), G(0.83f, 2.2f, 0.93f));
+            }
+            s.Box(new Vector3(0f, 1.27f, 0f), new Vector3(1.64f, 0.02f, 1.84f), Warm, lamp: 0.5f);
+            s.Box(new Vector3(0.35f, 1.34f, 0.55f), new Vector3(0.9f, 0.14f, 0.5f), Cream);
+            s.Box(new Vector3(0.4f, 1.55f, 0.55f), new Vector3(0.42f, 0.32f, 0.1f), Dark);
+            s.Box(new Vector3(-0.2f, 1.6f, -0.45f), new Vector3(0.5f, 0.66f, 0.12f), Red);
             foreach (float x in new[] { -1f, 1f })
                 foreach (float z in new[] { -1f, 1f }) s.Box(new Vector3(x * 0.83f, 1.75f, z * 0.93f), new Vector3(0.14f, 1f, 0.14f), White);
             foreach (float x in new[] { -1f, 1f }) s.Box(new Vector3(x * 0.84f, 1.75f, 0.1f), new Vector3(0.06f, 1f, 0.08f), White);
             // the lamp under the eaves shows who is in at night
-            s.Box(new Vector3(0f, 2.22f, 0f), new Vector3(1.72f, 0.07f, 1.92f), Warm, lamp: 1.5f);
+            s.Box(new Vector3(0f, 2.22f, 0f), new Vector3(1.72f, 0.07f, 1.92f), Warm, lamp: 2.6f);
             s.Box(new Vector3(0f, 2.36f, 0f), new Vector3(2.4f, 0.22f, 2.6f), White, taper: 0.06f);
             s.Box(new Vector3(0f, 2.5f, 0f), new Vector3(1.6f, 0.1f, 1.8f), Blue);
             Save(Part(null, "CityBooth", s));
@@ -471,6 +534,152 @@ namespace CarParty.Cities.EditorTools
             Save(Part(null, "CityBollard", s));
         }
 
+        // Turkey's stop sign on a post as thick as the other posts
+        static void StopSign()
+        {
+            var s = new Shape();
+            const float y = 2.45f;
+            s.Bar(Vector3.zero, Vector3.up * 0.12f, 0.13f, 0.11f, Dark);
+            s.Bar(Vector3.up * 0.12f, Vector3.up * 2.75f, 0.07f, 0.07f, Pale);
+            Vector2[] Octagon(float r) => Enumerable.Range(0, 8).Select(i => new Vector2(Mathf.Cos((i + 0.5f) * Mathf.PI / 4f), Mathf.Sin((i + 0.5f) * Mathf.PI / 4f)) * r).ToArray();
+            s.Slab(new Vector3(0f, y, 0.09f), Octagon(0.52f), 0.05f, White);
+            s.Slab(new Vector3(0f, y, 0.115f), Octagon(0.46f), 0.03f, Red, smooth: 0.5f);
+            s.Slab(new Vector3(0f, y, 0.06f), Octagon(0.46f), 0.03f, Steel);
+            // DUR, as read from the front (+X is on the reader's left)
+            void Stroke(float letter, float x, float up, float w, float h, float lean = 0f) =>
+                s.Box(new Vector3(-(letter + x), y + up, 0.135f), new Vector3(w, h, 0.02f), White, Quaternion.Euler(0f, 0f, lean));
+            const float t = 0.055f, half = 0.14f, side = 0.075f;
+            Stroke(-0.25f, -side, 0f, t, half * 2f);
+            Stroke(-0.25f, side, 0f, t, half * 1.35f);
+            foreach (float m in new[] { 1f, -1f }) Stroke(-0.25f, -0.015f, m * (half - t * 0.5f), 0.15f, t);
+            foreach (float m in new[] { 1f, -1f }) Stroke(0f, m * side, 0.01f, t, half * 2f - 0.02f);
+            Stroke(0f, 0f, -half + t * 0.5f, 0.15f, t);
+            Stroke(0.25f, -side, 0f, t, half * 2f);
+            Stroke(0.25f, side, half * 0.5f, t, half * 0.8f);
+            Stroke(0.25f, -0.01f, half - t * 0.5f, 0.15f, t);
+            Stroke(0.25f, -0.01f, -0.005f, 0.15f, t);
+            Stroke(0.25f, 0.045f, -half * 0.55f, t, half * 0.95f, -28f);
+            Save(Part(null, "CityStopSign", s));
+        }
+
+        // a tracked digger at rest, its bucket on the ground ahead
+        static void Excavator()
+        {
+            var s = new Shape();
+            var across = Quaternion.Euler(0f, 90f, 0f);
+            // seen from its side: x runs back to front once turned
+            Vector2[] Oval(float length, float height, float cut) => new[]
+            {
+                new Vector2(-length + cut, 0f), new Vector2(length - cut, 0f), new Vector2(length, height * 0.35f), new Vector2(length, height * 0.7f),
+                new Vector2(length - cut * 0.8f, height), new Vector2(-length + cut * 0.8f, height), new Vector2(-length, height * 0.7f), new Vector2(-length, height * 0.35f),
+            };
+            foreach (float x in new[] { -1.15f, 1.15f })
+            {
+                float o = Mathf.Sign(x);
+                s.Slab(new Vector3(x, 0f, 0f), Oval(2.05f, 1f, 0.42f), 0.62f, Dark, across, 0.15f);
+                s.Slab(new Vector3(x + o * 0.02f, 0.14f, 0f), Oval(1.82f, 0.72f, 0.36f), 0.62f, Steel, across);
+                foreach (float z in new[] { -1.45f, 1.45f }) s.Bar(new Vector3(x + o * 0.3f, 0.5f, z), new Vector3(x + o * 0.4f, 0.5f, z), 0.29f, 0.24f, Yellow);
+                for (int i = -2; i <= 2; i++) s.Bar(new Vector3(x + o * 0.3f, 0.3f, i * 0.48f), new Vector3(x + o * 0.38f, 0.3f, i * 0.48f), 0.16f, 0.13f, Dark, 6);
+                for (int i = -4; i <= 4; i++) s.Box(new Vector3(x, 1.01f, i * 0.36f), new Vector3(0.66f, 0.07f, 0.14f), Steel);
+            }
+            s.Box(new Vector3(0f, 0.62f, 0f), new Vector3(1.8f, 0.5f, 1.7f), Steel);
+            s.Bar(Vector3.up * 0.85f, Vector3.up * 1.2f, 0.8f, 0.8f, Dark, 12);
+            // the house: engine and counterweight behind, the cab at the front left
+            s.Box(new Vector3(0f, 1.32f, -0.35f), new Vector3(2.7f, 0.26f, 3.7f), Dark);
+            s.Box(new Vector3(0f, 1.98f, -1.15f), new Vector3(2.66f, 1.08f, 1.9f), Yellow, taper: 0.05f);
+            s.Slab(new Vector3(0f, 1.42f, -2.1f), new[] { new Vector2(-0.1f, 0f), new Vector2(0.32f, 0.08f), new Vector2(0.46f, 0.5f), new Vector2(0.32f, 1f), new Vector2(-0.1f, 1.04f) }, 2.62f, Dark, Quaternion.Euler(0f, 90f, 0f));
+            s.Box(new Vector3(0.75f, 1.9f, 0.55f), new Vector3(1.1f, 0.92f, 1.55f), Yellow, taper: 0.04f);
+            foreach (float x in new[] { -1f, 1f })
+                for (int i = 0; i < 4; i++) s.Box(new Vector3(x * 1.325f, 1.72f + i * 0.16f, -1.2f), new Vector3(0.06f, 0.08f, 1f), Dark);
+            s.Bar(new Vector3(0.8f, 2.5f, -1.5f), new Vector3(0.8f, 3f, -1.5f), 0.08f, 0.08f, Dark, 6);
+            const float l = -1.32f, r = -0.32f, b = -0.2f, f = 1.4f, sill = 1.95f, top = 3.05f;
+            s.Box(new Vector3((l + r) * 0.5f, 1.7f, (b + f) * 0.5f), new Vector3(r - l, 0.52f, f - b), Yellow);
+            s.Box(new Vector3((l + r) * 0.5f, top + 0.08f, (b + f) * 0.5f), new Vector3(r - l + 0.1f, 0.16f, f - b + 0.14f), Yellow, taper: 0.08f);
+            foreach (float x in new[] { l + 0.05f, r - 0.05f })
+                foreach (float z in new[] { b + 0.05f, f - 0.05f }) s.Box(new Vector3(x, (sill + top) * 0.5f, z), new Vector3(0.1f, top - sill, 0.1f), Dark);
+            s.Box(new Vector3((l + r) * 0.5f, 2.2f, 0.25f), new Vector3(0.5f, 0.75f, 0.16f), Dark);
+            s.Box(new Vector3((l + r) * 0.5f, 2.02f, 0.5f), new Vector3(0.5f, 0.16f, 0.5f), Dark);
+            s.Pane(new Vector3(l, sill, f), new Vector3(r, sill, f), new Vector3(r, top, f), new Vector3(l, top, f));
+            s.Pane(new Vector3(r, sill, b), new Vector3(l, sill, b), new Vector3(l, top, b), new Vector3(r, top, b));
+            s.Pane(new Vector3(l, sill, b), new Vector3(l, sill, f), new Vector3(l, top, f), new Vector3(l, top, b));
+            s.Pane(new Vector3(r, sill, f), new Vector3(r, sill, b), new Vector3(r, top, b), new Vector3(r, top, f));
+            // boom, arm and bucket in the machine's middle
+            void Beam(Vector3 a, Vector3 c, float thick, float wide, float taper, Color32 colour)
+            {
+                var turn = Quaternion.LookRotation(Vector3.right, c - a);
+                s.Box((a + c) * 0.5f, new Vector3(thick, Vector3.Distance(a, c), wide), colour, turn, taper: taper);
+            }
+            const float mid = 0.05f;
+            Vector3 At(float y, float z) => new(mid, y, z);
+            Vector3 root = At(1.75f, 0.9f), bend = At(4.1f, 2.6f), tip = At(3.75f, 4.7f), wrist = At(1.15f, 4.35f);
+            Beam(root, bend + new Vector3(0f, 0.12f, 0.08f), 0.62f, 0.44f, 0.05f, Yellow);
+            Beam(bend, tip, 0.55f, 0.42f, 0.25f, Yellow);
+            Beam(tip + new Vector3(0f, 0.55f, 0.12f), wrist, 0.44f, 0.34f, 0.3f, Yellow);
+            foreach (var pin in new[] { root, bend, tip, wrist }) s.Bar(pin + Vector3.left * 0.3f, pin + Vector3.right * 0.3f, 0.13f, 0.13f, Dark);
+            foreach (float x in new[] { -0.32f, 0.32f })
+            {
+                s.Bar(new Vector3(mid + x, 1.6f, 1.45f), new Vector3(mid + x, 2.5f, 2.05f), 0.11f, 0.11f, Dark, 6);
+                s.Bar(new Vector3(mid + x, 2.5f, 2.05f), new Vector3(mid + x, 3.25f, 2.45f), 0.06f, 0.06f, Pale, 6);
+            }
+            s.Bar(At(4.5f, 2.9f), At(4.5f, 3.9f), 0.12f, 0.12f, Dark, 6);
+            s.Bar(At(4.5f, 3.9f), At(4.25f, 4.75f), 0.07f, 0.07f, Pale, 6);
+            // the bucket curls towards the machine, open at the back
+            var bowl = new[] { new Vector2(4.6f, 1.25f), new Vector2(4.75f, 0.7f), new Vector2(4.45f, 0.18f), new Vector2(3.85f, 0.06f), new Vector2(3.4f, 0.25f) };
+            for (int i = 1; i < bowl.Length; i++)
+            {
+                Vector3 a = At(bowl[i - 1].y, bowl[i - 1].x), c = At(bowl[i].y, bowl[i].x);
+                Beam(a, c, 0.08f, 1.2f, 0f, Dark);
+            }
+            foreach (float x in new[] { -0.58f, 0.58f })
+                s.Slab(new Vector3(mid + x, 0f, 0f), bowl.Reverse().Append(new Vector2(4.15f, 1.2f)).Select(p => new Vector2(-p.x, p.y)).Reverse().ToArray(), 0.07f, Steel, across);
+            for (int i = 0; i < 5; i++) s.Box(new Vector3(mid - 0.48f + i * 0.24f, 0.27f, 3.32f), new Vector3(0.12f, 0.1f, 0.26f), Pale);
+            Save(Part(null, "CityExcavator", s));
+        }
+
+        // a stone trough of the bushes that grow in the gardens; from afar the bushes' far shapes
+        static void Planter()
+        {
+            Shape Trough()
+            {
+                var s = new Shape();
+                foreach (float x in new[] { -1f, 1f }) s.Box(new Vector3(x, 0.05f, 0f), new Vector3(0.3f, 0.1f, 0.8f), Steel);
+                // wider at the top
+                Vector2[] Side(float bottom, float top) => new[] { new Vector2(-bottom, 0.1f), new Vector2(bottom, 0.1f), new Vector2(top, 0.6f), new Vector2(-top, 0.6f) };
+                s.Slab(Vector3.zero, Side(1.3f, 1.44f), 1f, Stone);
+                s.Box(new Vector3(0f, 0.65f, 0f), new Vector3(3f, 0.12f, 1.2f), StonePale);
+                s.Box(new Vector3(0f, 0.69f, 0f), new Vector3(2.76f, 0.06f, 0.96f), Soil);
+                return s;
+            }
+            var go = new GameObject("CityPlanter");
+            var levels = new List<LOD>();
+            var bushes = new[] { "Bush_Round", "Bush_Flowering", "Bush_Wide" }.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>($"{CityFlora.Folder}/{n}.prefab")).ToArray();
+            var leaves = bushes[0].GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            foreach (int level in new[] { 0, 1 })
+            {
+                var trough = Trough().Mesh("CityPlanter_Trough" + level);
+                var green = new Mesh();
+                green.CombineMeshes(Enumerable.Range(0, 3).Select(i => new CombineInstance
+                {
+                    mesh = bushes[i].transform.Find("LOD" + level).GetComponent<MeshFilter>().sharedMesh,
+                    transform = Matrix4x4.TRS(new Vector3((i - 1) * 0.92f, 0.62f, 0f), Quaternion.Euler(0f, i * 70f, 0f), new Vector3(0.62f, 0.62f + 0.06f * (i % 2), 0.56f)),
+                }).ToArray(), true);
+                var mesh = new Mesh { name = "CityPlanter_" + level };
+                mesh.CombineMeshes(new[] { new CombineInstance { mesh = trough, transform = Matrix4x4.identity }, new CombineInstance { mesh = green, transform = Matrix4x4.identity } }, false);
+                mesh.name = "CityPlanter_" + level;
+                Object.DestroyImmediate(green);
+                var part = new GameObject("LOD" + level);
+                part.transform.SetParent(go.transform, false);
+                part.AddComponent<MeshFilter>().sharedMesh = Store(mesh);
+                var renderer = part.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials = new[] { CoatBaker.Coat(), leaves };
+                levels.Add(new LOD(level == 0 ? 0.2f : 0.05f, new Renderer[] { renderer }));
+            }
+            var group = go.AddComponent<LODGroup>();
+            group.SetLODs(levels.ToArray());
+            group.RecalculateBounds();
+            Save(go);
+        }
+
         // a leaf of iron between two plastered posts, one of them with the house's letter box
         static void GardenGate()
         {
@@ -509,6 +718,98 @@ namespace CarParty.Cities.EditorTools
             s.Bar(Vector3.up * 0.28f, Vector3.up * 0.95f, 0.2f, 0.25f, Teal, 8);
             s.Box(new Vector3(0f, 1.12f, 0f), new Vector3(0.74f, 0.07f, 0.5f), Dark);
             Save(Part(null, "CityBin", s));
+        }
+
+        // the station's blue board, its letters lit at night
+        static void PoliceSign()
+        {
+            var s = new Shape();
+            s.Box(new Vector3(0f, 0.2f, 0f), new Vector3(3.6f, 0.4f, 0.9f), Concrete, taper: 0.06f);
+            foreach (float x in new[] { -1.3f, 1.3f }) s.Box(new Vector3(x, 0.7f, 0f), new Vector3(0.22f, 0.7f, 0.22f), Steel);
+            s.Box(new Vector3(0f, 1.65f, 0f), new Vector3(3.4f, 1.3f, 0.26f), White);
+            foreach (float z in new[] { 1f, -1f })
+            {
+                s.Box(new Vector3(0f, 1.65f, z * 0.11f), new Vector3(3.24f, 1.14f, 0.08f), Blue, smooth: 0.5f);
+                const float t = 0.12f, h = 0.36f, w = 0.17f;
+                // read from its own side: +x is on that reader's left
+                void Bit(float letter, float x, float y, float wide, float high) => s.Box(new Vector3(-z * (letter + x), 1.62f + y, z * 0.165f), new Vector3(wide, high, 0.03f), White, lamp: 1.6f);
+                void P(float at)
+                {
+                    Bit(at, -w, 0f, t, h * 2f);
+                    Bit(at, w, h * 0.5f, t, h);
+                    Bit(at, 0f, h - t * 0.5f, w * 2f, t);
+                    Bit(at, 0f, 0f, w * 2f, t);
+                }
+                P(-1.14f);
+                foreach (float x in new[] { -w, w }) Bit(-0.52f, x, 0f, t, h * 2f);
+                foreach (float y in new[] { -1f, 1f }) Bit(-0.52f, 0f, y * (h - t * 0.5f), w * 2f, t);
+                Bit(0.1f, -w, 0f, t, h * 2f);
+                Bit(0.1f, 0f, -h + t * 0.5f, w * 2f, t);
+                Bit(0.58f, 0f, -0.05f, t, h * 2f - 0.1f);
+                // the dot of the capital I
+                Bit(0.58f, 0f, h + 0.05f, t, 0.09f);
+                foreach (float y in new[] { -h + t * 0.5f, 0f, h - t * 0.5f }) Bit(1.1f, 0f, y, w * 2f + t, t);
+                Bit(1.1f, -w, h * 0.5f, t, h);
+                Bit(1.1f, w, -h * 0.5f, t, h);
+            }
+            Save(Part(null, "CityPoliceSign", s));
+        }
+
+        // the flag of Turkey, a little wind in it
+        static void Flag()
+        {
+            var s = new Shape();
+            s.Bar(Vector3.zero, Vector3.up * 0.3f, 0.24f, 0.2f, Concrete);
+            s.Bar(Vector3.up * 0.3f, Vector3.up * 8.6f, 0.09f, 0.06f, Pale);
+            s.Bar(Vector3.up * 8.6f, Vector3.up * 8.78f, 0.1f, 0.05f, Yellow);
+            const float g = 1.8f, low = 6.6f;
+            Vector3 On(float x, float y, float off)
+            {
+                float a = x * 2.3f;
+                var normal = new Vector3(-Mathf.Cos(a) * 0.3f, 0f, 1f).normalized;
+                return new Vector3(0.08f + x, low + y - x * 0.05f, Mathf.Sin(a) * 0.13f) + normal * off;
+            }
+            const int steps = 9;
+            for (int i = 0; i < steps; i++)
+            {
+                float x0 = g * 1.5f * i / steps, x1 = g * 1.5f * (i + 1) / steps;
+                s.Face(Red, 0.2f, 0f, On(x0, 0f, 0f), On(x1, 0f, 0f), On(x1, g, 0f), On(x0, g, 0f));
+                s.Face(Red, 0.2f, 0f, On(x1, 0f, 0f), On(x0, 0f, 0f), On(x0, g, 0f), On(x1, g, 0f));
+            }
+            // crescent and star by the law's measures, on both faces
+            foreach (float face in new[] { 1f, -1f })
+            {
+                void Tri(Vector2 a, Vector2 b, Vector2 c)
+                {
+                    float o = face * 0.02f;
+                    bool turn = ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) * face < 0f;
+                    if (turn) (b, c) = (c, b);
+                    s.Face(White, 0.2f, 0f, On(a.x, a.y, o), On(b.x, b.y, o), On(c.x, c.y, o));
+                }
+                Vector2 big = new(g * 0.5f, g * 0.5f), small = big + Vector2.right * (g * 0.0625f);
+                float r1 = g * 0.25f, r2 = g * 0.2f;
+                // from one horn to the other round the hoist side: where the two circles meet
+                float d = g * 0.0625f, horn = Mathf.Acos((d * d + r1 * r1 - r2 * r2) / (2f * d * r1));
+                Vector2 meet = big + new Vector2(Mathf.Cos(horn), Mathf.Sin(horn)) * r1;
+                float inner = Mathf.Atan2(meet.y - small.y, meet.x - small.x);
+                const int n = 16;
+                Vector2 Outer(int i) { float a = Mathf.Lerp(horn, 2f * Mathf.PI - horn, i / (float)n); return big + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r1; }
+                Vector2 Inner(int i) { float a = Mathf.Lerp(inner, 2f * Mathf.PI - inner, i / (float)n); return small + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r2; }
+                for (int i = 0; i < n; i++)
+                {
+                    Tri(Outer(i), Outer(i + 1), Inner(i + 1));
+                    Tri(Outer(i), Inner(i + 1), Inner(i));
+                }
+                // one point of the star to the crescent
+                Vector2 star = new(g * (0.5f + 0.0625f - 0.2f + 1f / 3f + 0.125f), g * 0.5f);
+                Vector2 Point(int i)
+                {
+                    float a = Mathf.PI + i * Mathf.PI / 5f, r = g * 0.125f * (i % 2 == 0 ? 1f : 0.382f);
+                    return star + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                }
+                for (int i = 0; i < 10; i++) Tri(star, Point(i), Point((i + 1) % 10));
+            }
+            Save(Part(null, "CityFlag", s));
         }
 
         // ---------- into the kit ----------
@@ -551,11 +852,14 @@ namespace CarParty.Cities.EditorTools
             Own(PropKind.GardenGate, "CityGardenGate", V(2f, 1.3f, 0.45f), V(1.9f, 3.2f, 0.36f));
             Own(PropKind.MenuBoard, "CityMenuBoard", V(0.7f, 1.05f, 0.6f), V(0.66f, 1f, 0.5f), 1.5f, 9f, 1);
             Own(PropKind.Bin, "CityBin", V(0.76f, 1.16f, 0.5f), V(0.7f, 1.1f, 0.5f), 3f, 25f);
+            Own(PropKind.PoliceSign, "CityPoliceSign", V(3.6f, 2.3f, 0.9f), V(3.6f, 2.3f, 0.7f), sound: 3);
+            Own(PropKind.Flag, "CityFlag", V(2.8f, 8.8f, 0.5f), V(0.4f, 8f, 0.4f));
             Own(PropKind.Goal, "CityGoal", V(5.2f, 2.2f, 1.1f), V(5.1f, 2.1f, 0.6f), 5f, 70f);
             Own(PropKind.Floodlight, FloodlightKit.StandPath, V(1.6f, 7f, 1f), V(0.4f, 6.5f, 0.4f));
-            Old(PropKind.StopSign, "TrafficSubStopSign", V(0.74f, 2.67f, 0.1f), V(0.3f, 2.67f, 0.2f), 4f, 25f);
+            Own(PropKind.StopSign, "CityStopSign", V(0.96f, 2.95f, 0.2f), V(0.3f, 2.9f, 0.2f), 4f, 25f);
+            Own(PropKind.Planter, "CityPlanter", V(3f, 1.1f, 1.2f), V(3f, 0.7f, 1.2f), 4f, 80f, 3);
             Old(PropKind.Billboard, "CityGenBillboard", V(8f, 9f, 1f), V(8f, 9f, 1f));
-            Old(PropKind.Excavator, "QuarryExcavator", V(4.5f, 5f, 9f), V(4f, 4f, 7f));
+            Own(PropKind.Excavator, "CityExcavator", V(4.5f, 5f, 9f), V(3.2f, 4f, 7f));
             Old(PropKind.Crane, "RedLightSiteCrane", V(24f, 60f, 24f), V(5.9f, 60f, 5.9f));
             // its tower is not in the middle of its box: the jib is long on one side
             kit.Find(PropKind.Crane).centre = new Vector2(4.72f, 4.71f);

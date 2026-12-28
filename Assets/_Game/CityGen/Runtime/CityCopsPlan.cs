@@ -34,9 +34,9 @@ namespace CarParty.Cities
                 return;
             }
             Roads();
-            Yard(station, Centroid(station.plot), police);
+            Yard(station, Centroid(station.plot), police, CitySide.Police);
             Den(den);
-            Yard(den, hideout, robbers);
+            Yard(den, hideout, robbers, CitySide.Robbers);
             Exits(Centroid(station.plot));
             Bags(Centroid(station.plot));
             Check();
@@ -146,9 +146,18 @@ namespace CarParty.Cities
             _ => 1.6f,
         };
 
-        // side by side in the yard, noses to the nearest street; what does not fit there starts on the street outside
-        void Yard(CityBlock block, Vector2 near, List<(Vector2, Vector2)> starts)
+        // in the row of stalls before the building, from its middle outwards; what does not fit there elsewhere in the yard, then on the street outside
+        void Yard(CityBlock block, Vector2 near, List<(Vector2, Vector2)> starts, CitySide own)
         {
+            var row = plan.stalls.Where(s => s.side == own).ToList();
+            if (row.Count > 0)
+            {
+                Vector2 centre = row.Aggregate(Vector2.zero, (sum, s) => sum + s.at) / row.Count;
+                foreach (var s in row.OrderBy(s => Vector2.Distance(s.at, centre)).Take(Starts)) starts.Add((s.at, s.front));
+            }
+            if (starts.Count >= Starts) return;
+            // nobody right behind or before another
+            bool Queues(Vector2 p) => starts.Any(s => Mathf.Abs(Vector2.Dot(p - s.Item1, Left(s.Item2))) < 3.2f && Mathf.Abs(Vector2.Dot(p - s.Item1, s.Item2)) < 12f);
             var building = plan.buildings.Find(b => Inside(block.plot, b.at));
             Vector2 front = building.model != null ? building.front : Vector2.up, side = Left(front);
             var min = block.plot[0];
@@ -167,11 +176,12 @@ namespace CarParty.Cities
                     Vector2 p = middle + side * x + front * z;
                     if (Inside(block.plot, p + front * 2.2f) && Inside(block.plot, p - front * 2.2f) && Room(p + front * 1.4f, 1.5f) > 1.4f && Room(p - front * 1.4f, 1.5f) > 1.4f) free.Add(p);
                 }
-            foreach (var p in free.OrderBy(p => Vector2.Distance(p, near)).Take(Starts)) starts.Add((p, front));
+            foreach (var p in free.OrderBy(p => Vector2.Distance(p, near)))
+                if (starts.Count < Starts && !Queues(p)) starts.Add((p, front));
             foreach (var road in roads.OrderBy(r => Vector2.Distance(r.at, near)))
             {
                 if (starts.Count >= Starts) break;
-                if (!starts.Any(s => Vector2.Distance(s.Item1, road.at) < 5f) && Room(road.at) > 0.5f) starts.Add(road);
+                if (!Queues(road.at) && !starts.Any(s => Vector2.Distance(s.Item1, road.at) < 5f) && Room(road.at) > 0.5f) starts.Add(road);
             }
         }
 

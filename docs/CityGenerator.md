@@ -162,6 +162,10 @@ Deneme betiği `ArtSource/CityGen/kiyi_mahallesi_plan.py`, sonuç `citygen/kiyi_
   (`Hinterland`, tek mesh, çarpışmasız).
 - Otopark: kulübe, iki giriş ve bir çıkış kapısı, tel çit, bilet makinesi, kenar boyunca park yerleri. Semtin halı sahası ve şantiyesi de
   iskeletin `specials` listesindedir.
+- Polis merkezi ve sığınak (`CityPlanner.Yards.cs`): arsaları düzlenir (`CityPlan.pads`, çevredeki yokuşa 34 m'de karışır), bina arkaya yaslanır ve
+  8 arabalık sıra sığana kadar küçülebilir (en çok %60'a). Arabalar bu park yerlerinde **yan yana, burunları yola dönük** başlar (`CityStall.side`);
+  sıranın önü yola kadar boştur, kaldırım sıra boyunca asfaltla geçilir. Merkezin yerleri mavi zeminlidir; çit, nöbetçi kulübesi, POLİS tabelası, bayrak,
+  projektörler ve boşta iki devriye arabası sıranın yolunun dışında durur. Sıra sığmazsa kalanlar kimsenin arkasına düşmeyen boş yerlere konur.
 - Kendi eşyaları `CityGen/Props` altındaki prefab'lardır ve `CityPropKit` üretir (menü: *Build Street Props*). Lamba `TrackFloodlight` ile, trafik ışığı
   `CitySignal` ile çalışır: saat gece ya da gün batımı olduğunda ek bir ayar istemez. Trafik ışığı ortak saate (`PortClock`) bağlıdır, ağdan bir şey gönderilmez.
 - Çit paneli, kapı kolu ve tabelalar `CityKnockable`'dır: hızlı çarpınca kopar, geri sayımda yerine döner.
@@ -219,6 +223,11 @@ Her model `CityKit` asset'inde bir **role** bağlanır (KöşeBinası, SıraEv, 
 **Görünüm (2026-12-17):**
 - Evlerin camı ortak pencere shader'ıdır (`CarParty/Building Facade`, `Cities/City_Windows.mat`). Kit kurulurken her evin palet camı
   (hücre 5,3) ikinci alt mesh'e ayrılır (`CityFacades.Split`): tek cam bir pencere, duvar arkasındaki büyük cam çekirdek bir oda ızgarası olur.
+- Modellerin malzemeleri (2026-12-28, `CityDress`): zemin `City_Palette`, modeller `City_Paint` kullanır. İkisi aynı palettir; fark, `City_Paint`'te
+  yatık yeşilin çim çizmemesidir (`_Grass 0`). Kit kurulurken modelin camı `City_Pane` (saydam), gece yanan yerleri ortak ışıklı kaplama
+  (`M_Map_CoatLit`) olan ayrı alt mesh'lere ayrılır; hangi hücrenin yanacağı `CityDress.Lamps` tablosundadır. Bunlar yalnızca parlar, çevreyi
+  aydınlatmaz ve ek ışık maliyeti yoktur. Kıyı kayaları `City_Rock` alır; drift geçidinin koyu kayası değişmez.
+- Tuğla için paletin tuğla hücreleri (7,3 · 6,3 · 10,0) kullanılır; 13,15 aynı renkte ama **ahşap** kaplamadır.
 - Ağaç, çalı, çit ve çim yaprakları tek tek seçilen stilize modellerdir (`CityFlora`, `Art/Flora`): keskin yüzlü koyu bir göbek, üstünde
   ortadan katlanmış yapraklar, iki ton yeşil, rüzgârda salınır (`Map Foliage`, iki yüzü çizilir). Çim alanlarına 60 m'ye kadar çim öbekleri
   serpilir. Çit kaldırımdan içeride ve evlerin önünde biter, parçaların yüksekliği farklıdır (titreşmez). Parklarda çamlar yapraklılarla karışıktır.

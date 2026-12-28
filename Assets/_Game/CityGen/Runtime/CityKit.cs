@@ -49,9 +49,16 @@ namespace CarParty.Cities
             public int sound;
             [Tooltip("What it shatters into, in the model's own space (the model's mesh cut into its loose parts); empty: it comes loose whole.")]
             public Mesh[] pieces = Array.Empty<Mesh>();
+            [Tooltip("The model's mesh with its glass and lamps cut out, and a material for each part (CityDress). Empty: as modelled, all paint.")]
+            public Mesh mesh;
+            public Material[] materials = Array.Empty<Material>();
         }
 
         public Material palette;
+        [Tooltip("The palette for models: the same, but green lying flat is paint and not lawn.")]
+        public Material paint;
+        [Tooltip("See-through glass (shelters, booths), what shines at night, and the shore's rocks.")]
+        public Material pane, lamp, rock;
         public Material water;
         [Tooltip("The houses' glass, drawn with CarParty/Building Facade: rooms behind the panes, lit at random.")]
         public Material glass;

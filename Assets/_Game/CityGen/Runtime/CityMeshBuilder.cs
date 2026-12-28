@@ -26,7 +26,7 @@ namespace CarParty.Cities
         static Vector2 Cell(int x, int y) => new((x + 0.5f) / 16f, (y + 0.5f) / 16f);
 
         static readonly Vector2 Asphalt = Cell(3, 10), Kerb = Cell(4, 11), Pavement = Cell(14, 11), Grass = Cell(6, 15), Plaza = Cell(11, 4),
-            Yard = Cell(6, 11), Brick = Cell(12, 3), Joint = Cell(13, 1), WarmPavement = Cell(9, 5), White = Cell(15, 15), Yellow = Cell(12, 8), Quay = Cell(14, 11),
+            Yard = Cell(6, 11), Brick = Cell(12, 3), Joint = Cell(13, 1), WarmPavement = Cell(9, 5), White = Cell(15, 15), PoliceBlue = Cell(15, 3), Yellow = Cell(12, 8), Quay = Cell(14, 11),
             Earth = Cell(0, 8), Dug = Cell(2, 5), Turf = Cell(5, 15), Iron = Cell(3, 2), Bush = Cell(8, 15);
 
         /// <summary>A piece of ground as plain numbers, worked out on any thread; <see cref="Make"/> turns it into a mesh on the main one.</summary>
@@ -212,12 +212,8 @@ namespace CarParty.Cities
                     normals.Add(Up(p));
                     uvs.Add(colour);
                 }
-                if (poly.Count == 4)
-                {
-                    triangles.AddRange(new[] { first, first + 2, first + 1, first, first + 3, first + 2 });
-                    return;
-                }
-                var t = Triangulate(poly);
+                var t = poly.Count == 4 ? new List<int> { 0, 1, 2, 0, 2, 3 } : Triangulate(poly);
+                Round(poly, t);
                 // counter-clockwise on the plan is the wrong way round seen from above
                 for (int i = 0; i < t.Count; i += 3) triangles.AddRange(new[] { first + t[i], first + t[i + 2], first + t[i + 1] });
             }
@@ -626,7 +622,7 @@ namespace CarParty.Cities
             foreach (var way in plan.driveways)
             {
                 Vector2 dir = (way.to - way.from).normalized, side = Left(dir) * (way.width * 0.5f);
-                ways.Face(new[] { way.from - side, way.to - side, way.to + side, way.from + side }, KerbHeight + 0.014f, Asphalt);
+                ways.Face(way.corners ?? new[] { way.from - side, way.to - side, way.to + side, way.from + side }, KerbHeight + 0.014f, Asphalt);
                 Vector2 middle = (way.from + way.to) * 0.5f;
                 if (way.width < 8f || Vector2.Distance(way.from, way.to) < 1.5f) continue;
                 // in on the right, out on the left
@@ -646,6 +642,15 @@ namespace CarParty.Cities
                         paint.Line(p + stall.kerb * 1.1f, p - stall.kerb * 1.15f, 0.12f, PaintHeight, White);
                         paint.Line(p - stall.kerb * 1.15f, p - stall.kerb * 1.15f - stall.front * (Mathf.Sign(end) * 0.8f), 0.12f, PaintHeight, White);
                     }
+                    continue;
+                }
+                if (stall.side != CitySide.None)
+                {
+                    // a base's row: closed at the back, the police's on blue
+                    Vector2 back = stall.at - stall.front * 2.8f, nose = stall.at + stall.front * 2.8f, wide = side * 1.7f;
+                    if (stall.side == CitySide.Police) paint.Face(new[] { back - wide, nose - wide, nose + wide, back + wide }, PlotHeight + 0.01f, PoliceBlue);
+                    foreach (float w in new[] { -1f, 1f }) paint.Line(back + wide * w, nose + wide * w, 0.16f, PlotHeight + 0.018f, White);
+                    paint.Line(back - wide, back + wide, 0.16f, PlotHeight + 0.018f, White);
                     continue;
                 }
                 foreach (float w in new[] { -1.45f, 1.45f }) paint.Line(stall.at + side * w - stall.front * 2.5f, stall.at + side * w + stall.front * 2.5f, 0.13f, PlotHeight + 0.016f, White);

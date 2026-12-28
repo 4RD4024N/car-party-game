@@ -63,6 +63,7 @@ namespace CarParty.Cities
                 using (BuildClock.Step("Specials"))
                 {
                     Specials();
+                    Pads();
                     Barriers();
                     Crosswalks();
                     Medians();
@@ -507,13 +508,10 @@ namespace CarParty.Cities
                     case BlockKind.Pitch: Pitch(block); return;
                     case BlockKind.Site: Site(block); return;
                     case BlockKind.Police:
-                        One(block, d.kit ? d.kit.police : null);
-                        Along(block, PropKind.Planter, 12f, 1.4f, 0f, 5);
+                        Base(block, d.kit ? d.kit.police : null, CitySide.Police);
                         return;
                     case BlockKind.Hideout:
-                        One(block, d.kit ? d.kit.hideout : null);
-                        Along(block, PropKind.Container, 17f, 1.9f, 0f, 3);
-                        Along(block, PropKind.Dumpster, 15f, 1.2f, 6f, 3);
+                        Base(block, d.kit ? d.kit.hideout : null, CitySide.Robbers);
                         return;
                     case BlockKind.School:
                         One(block, d.kit ? d.kit.school : null);
@@ -638,7 +636,7 @@ namespace CarParty.Cities
                 Problem(block, "its building does not fit");
             }
 
-            bool Stand(CityBlock block, CityKit.Building model, Vector2 at, Vector2 front, Vector3 size)
+            static bool Holds(CityBlock block, Vector2 at, Vector2 front, Vector3 size)
             {
                 Vector2 r = Left(front);
                 // the plot's own line may bow in a little between its corners
@@ -648,6 +646,13 @@ namespace CarParty.Cities
                         Vector2 p = at + r * (size.x * x) + front * (size.z * z);
                         if (!Inside(block.plot, p) && Distance(p, block.plot, true) > 0.9f) return false;
                     }
+                return true;
+            }
+
+            bool Stand(CityBlock block, CityKit.Building model, Vector2 at, Vector2 front, Vector3 size)
+            {
+                Vector2 r = Left(front);
+                if (!Holds(block, at, front, size)) return false;
                 foreach (var other in standing)
                     if (Overlap(at, front, size, other)) return false;
                 // the door is level with the pavement in front; on a slope the foundation fills what is under the rest
