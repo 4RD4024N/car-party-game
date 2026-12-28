@@ -112,6 +112,12 @@ namespace CarParty.Cars
             return true;
         }
 
+        /// <summary>The shell that lights up as the tail lamp on this side (0 left, 1 right).</summary>
+        internal Renderer TailLamp(int side) => rearBrake?[side];
+
+        /// <summary>0-1: the boost lights the tail lamps as the headlights do, for the streaks that leave them (BoostTrails).</summary>
+        internal float BoostGlow { get; set; }
+
         /// <summary>Its lamps are on: it wants a share of the real lights (<see cref="CarLightBudget"/>).</summary>
         internal bool WantsLight => isActiveAndEnabled && car && car.IsInWorld && (HeadlightsOn || state.Burnout || ServiceBraking);
 
@@ -247,9 +253,10 @@ namespace CarParty.Cars
             Filament(ref brakeGlow, state.Burnout || CarController.IsServiceBraking(state.Throttle, car.ForwardSpeed));
 
             bool headlightsActive = headlightGlow > 0.005f;
-            bool runningLightActive = TailLights && headlightsActive;
+            float running = Mathf.Max(headlightGlow, BoostGlow);
+            bool runningLightActive = TailLights && running > 0.005f;
             bool tailActive = TailLights && (runningLightActive || brakeGlow > 0.005f);
-            float baseTailIntensity = (TailLights ? 0.84f : 0f) * headlightGlow;
+            float baseTailIntensity = (TailLights ? 0.84f : 0f) * running;
             // lenses shine out of the dark: the same strength by day would be a red card, at night it looks dead
             float lens = Mathf.Lerp(1f, NightLens, CarLightBudget.Darkness);
             float tailIntensity = Mathf.Lerp(baseTailIntensity * Mathf.Lerp(1f, NightTail, CarLightBudget.Darkness), 2.6f * lens, brakeGlow);

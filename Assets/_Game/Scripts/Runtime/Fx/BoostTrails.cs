@@ -4,39 +4,37 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>On boost the car's red tail lenses smear backwards into streaks of light, longer the faster it goes, drawn by
-    /// CarParty/Fx Lamp Streak. The streaks start where this car's own red lenses are on its model (a Formula's rain light
-    /// and wing-end lamps, a saloon's two clusters), not at the lamp rig's stand-in points; the rig's tail lamps only when
-    /// the model has no red lens. They fade out behind once the boost ends. Owned by <see cref="CarFx"/>; looks only.</summary>
+    /// <summary>On boost the car's tail lamps light up and smear backwards into short soft streaks, longer the faster it goes,
+    /// drawn by CarParty/Fx Lamp Streak. They start at the shells that light up as its tail lamps (LampRig Brake_L/R), split
+    /// into the separate lamps, and each is as wide as its lamp looks from the camera: a light bar leaves a band, a round
+    /// lamp a line. Owned by <see cref="CarFx"/>; looks only.</summary>
     sealed class BoostTrails
     {
         // seconds of travel a streak keeps at full speed, and the speed (m/s) it is that long at
-        const float MostTime = 0.2f, FullSpeed = 45f;
-        // streak width from the lens's size, within these (m)
-        const float NarrowWidth = 0.07f, WideWidth = 0.17f;
-        const int MostStreaks = 4;
-        // lens triangles closer than this (m) are one lamp; a lamp smaller than this share of the biggest draws no streak
-        const float SameLamp = 0.2f, SmallLamp = 0.12f;
+        const float MostTime = 0.12f, FullSpeed = 45f;
+        const float Narrowest = 0.05f;      // m
+        const int MostPerSide = 2;
+        // lit triangles whose boxes come this close (m) are one lamp; a lamp smaller than this share of the side's biggest
+        // draws no streak (a third brake light)
+        const float SameLamp = 0.05f, SmallLamp = 0.3f;
         // a lamp that jumps further than this in one frame was moved (respawn, teleport): no streak across the map
         const float Jump = 12f;
 
         static readonly Color Tail = new(1f, 0.1f, 0.05f, 1f);
 
-        // where a streak starts: a point on the part that holds the lens, so it moves with that part (dents, a lost bumper)
+        // where a streak starts
         struct Source
         {
-            public Renderer part;
-            public Vector3 local;
-            public float width;
-            public int side; // the rig's tail lamp on this side says whether it is broken: 0 left, 1 right
+            public int side;        // 0 left, 1 right
+            public Vector3 local;   // on the side's shell
+            public Vector2 size;    // the lamp's width and height on the car (m)
         }
 
         readonly List<Source> sources = new();
         readonly List<TrailRenderer> trails = new();
         readonly List<Vector3> last = new();
         readonly List<bool> had = new();
-        readonly List<float> shownWidth = new();
-        Transform measuredBody;
+        readonly Renderer[] shells = new Renderer[2];
         float share;
 
         public void Step(CarController car, CarLights lights, bool boosting, float dt)
@@ -44,12 +42,14 @@ namespace CarParty.Fx
             float speed = car ? Mathf.Max(0f, car.ForwardSpeed) : 0f;
             share = Mathf.MoveTowards(share, boosting ? 1f : 0f, dt * (boosting ? 8f : 3f));
             float time = MostTime * Mathf.Clamp01(speed / FullSpeed) * share;
-            if (car && (boosting || share > 0f)) Measure(car);
+            if (lights) lights.BoostGlow = share;
+            if (car && lights && share > 0f) Measure(car, lights);
+            var camera = share > 0f ? Camera.main : null;
 
             for (int i = 0; i < Mathf.Max(sources.Count, trails.Count); i++)
             {
                 Vector3 point = default;
-                bool lamp = i < sources.Count && lights && car && car.IsInWorld && Where(sources[i], lights, out point);
+                bool lamp = i < sources.Count && CarLights.TailLights && lights && car && car.IsInWorld && Where(sources[i], lights, out point);
                 var trail = i < trails.Count ? trails[i] : null;
                 if (!lamp)
                 {
@@ -65,17 +65,11 @@ namespace CarParty.Fx
                         trails.Add(null);
                         last.Add(default);
                         had.Add(false);
-                        shownWidth.Add(0f);
                     }
                     trail = trails[i] = Make();
                     if (!trail) continue;
                 }
-                float width = sources[i].width;
-                if (!Mathf.Approximately(shownWidth[i], width))
-                {
-                    shownWidth[i] = width;
-                    trail.widthCurve = new AnimationCurve(new Keyframe(0f, width), new Keyframe(1f, width * 0.35f));
-                }
+                if (camera) trail.widthMultiplier = Width(sources[i].size, car.transform, camera.transform.position - point);
                 if (had[i] && (point - last[i]).sqrMagnitude > Jump * Jump) trail.Clear();
                 last[i] = point;
                 had[i] = true;
@@ -86,131 +80,113 @@ namespace CarParty.Fx
             }
         }
 
-        // the streak's start now; false when its part is gone or hidden, or the tail lamp on its side is broken
-        static bool Where(Source source, CarLights lights, out Vector3 world)
+        // the lamp's size across its streak, as the camera sees it: its width from behind and above, its height from the side
+        static float Width(Vector2 size, Transform car, Vector3 toCamera)
         {
-            world = default;
-            if (source.part)
-            {
-                if (!source.part.enabled || !source.part.gameObject.activeInHierarchy) return false;
-                if (!lights.LampAt(2 + source.side, out _)) return false;
-                world = source.part.transform.TransformPoint(source.local);
-                return true;
-            }
-            return lights.LampAt(2 + source.side, out world);
+            Vector3 across = Vector3.Cross(car.forward, toCamera).normalized;
+            float width = Mathf.Abs(Vector3.Dot(across, car.right)) * size.x + Mathf.Abs(Vector3.Dot(across, car.up)) * size.y;
+            return Mathf.Max(Narrowest, width);
         }
 
-        // the red lenses on this body, once per body: rear-facing LensRed triangles gathered into lamps
-        void Measure(CarController car)
+        // the streak's start now; false when the tail lamp on its side is gone or broken
+        static bool Where(Source source, CarLights lights, out Vector3 world)
         {
-            var body = car.transform.Find("Body");
-            if (body == measuredBody && sources.Count > 0) return;
-            measuredBody = body;
+            if (!lights.LampAt(2 + source.side, out world)) return false;
+            var shell = lights.TailLamp(source.side);
+            if (!shell) return false;
+            world = shell.transform.TransformPoint(source.local);
+            return true;
+        }
+
+        // again whenever the car has other lamps (another body)
+        void Measure(CarController car, CarLights lights)
+        {
+            var left = lights.TailLamp(0);
+            var right = lights.TailLamp(1);
+            if (shells[0] == left && shells[1] == right) return;
+            shells[0] = left;
+            shells[1] = right;
             sources.Clear();
-            if (body) FindLenses(car.transform, body, sources);
-            if (sources.Count == 0)
-                for (int side = 0; side < 2; side++)
-                    sources.Add(new Source { side = side, width = 0.13f });
+            for (int side = 0; side < 2; side++)
+            {
+                if (!shells[side] || !shells[side].TryGetComponent(out MeshFilter filter) || !filter.sharedMesh) continue;
+                foreach (var lamp in LampsOf(filter, car.transform))
+                    sources.Add(new Source { side = side, local = lamp.Centre, size = lamp.size });
+            }
         }
 
         struct Lamp
         {
-            public Vector3 sum;     // area-weighted, in car space
+            public Vector3 sum;     // area-weighted, on the shell
             public float area;
-            public Vector3 min, max;
-            public Renderer part;
+            public Bounds bounds;   // in car space
+            public Vector2 size;
+            public List<Bounds> pieces;
             public Vector3 Centre => sum / Mathf.Max(area, 1e-8f);
         }
 
-        static readonly List<Vector3> Vertices = new();
-        static readonly List<int> Indices = new();
-        static readonly List<Material> Materials = new();
+        static readonly Dictionary<Mesh, List<Lamp>> Measured = new();
 
-        static void FindLenses(Transform car, Transform body, List<Source> into)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Forget() => Measured.Clear();
+
+        // the lamps of a shell, biggest first; the same for every car of a model
+        static List<Lamp> LampsOf(MeshFilter shell, Transform car)
         {
-            var lamps = new List<Lamp>();
-            var rig = body.Find("LampRig");
-            var toCar = car.worldToLocalMatrix;
-            foreach (var renderer in body.GetComponentsInChildren<MeshRenderer>(true))
+            var mesh = shell.sharedMesh;
+            if (Measured.TryGetValue(mesh, out var lamps)) return lamps;
+            lamps = new List<Lamp>();
+            var toCar = car.worldToLocalMatrix * shell.transform.localToWorldMatrix;
+            if (mesh.isReadable)
             {
-                if (rig && renderer.transform.IsChildOf(rig)) continue;
-                if (renderer.name.StartsWith("RearLens")) continue;
-                if (!renderer.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable) continue;
-                var mesh = filter.sharedMesh;
-                renderer.GetSharedMaterials(Materials);
-                Vertices.Clear();
-                bool loaded = false;
-                var partToCar = toCar * renderer.transform.localToWorldMatrix;
-                for (int sub = 0; sub < Mathf.Min(mesh.subMeshCount, Materials.Count); sub++)
+                var vertices = mesh.vertices;
+                var triangles = mesh.triangles;
+                for (int t = 0; t + 2 < triangles.Length; t += 3)
                 {
-                    var material = Materials[sub];
-                    if (!material || !material.name.StartsWith("LensRed")) continue;
-                    if (!loaded)
-                    {
-                        mesh.GetVertices(Vertices);
-                        loaded = true;
-                    }
-                    mesh.GetTriangles(Indices, sub);
-                    for (int t = 0; t + 2 < Indices.Count; t += 3)
-                    {
-                        Vector3 a = partToCar.MultiplyPoint3x4(Vertices[Indices[t]]);
-                        Vector3 b = partToCar.MultiplyPoint3x4(Vertices[Indices[t + 1]]);
-                        Vector3 c = partToCar.MultiplyPoint3x4(Vertices[Indices[t + 2]]);
-                        Vector3 cross = Vector3.Cross(b - a, c - a);
-                        float area = cross.magnitude * 0.5f;
-                        if (area < 1e-7f) continue;
-                        // facing back, either winding (a lens may be modelled inside out)
-                        float back = Mathf.Abs(cross.z) / (area * 2f);
-                        Vector3 centre = (a + b + c) / 3f;
-                        if (back < 0.35f) continue;
-                        Gather(lamps, renderer, centre, area);
-                    }
+                    Vector3 a = vertices[triangles[t]], b = vertices[triangles[t + 1]], c = vertices[triangles[t + 2]];
+                    var bounds = new Bounds(toCar.MultiplyPoint3x4(a), Vector3.zero);
+                    Vector3 toB = toCar.MultiplyPoint3x4(b) - bounds.center, toC = toCar.MultiplyPoint3x4(c) - bounds.center;
+                    Vector3 cross = Vector3.Cross(toB, toC);
+                    float area = cross.magnitude * 0.5f;
+                    // the part that faces back, either winding: not where the lamp wraps round the car's side
+                    if (area < 1e-7f || Mathf.Abs(cross.z) < 0.35f * 2f * area) continue;
+                    Vector3 corner = bounds.center;
+                    bounds.Encapsulate(corner + toB);
+                    bounds.Encapsulate(corner + toC);
+                    Gather(lamps, (a + b + c) / 3f, area, bounds);
                 }
             }
-            if (lamps.Count == 0) return;
-
-            // only the rear half's lenses: a red reflector up front is not a tail lamp
-            float rearmost = float.MaxValue, frontmost = float.MinValue;
-            foreach (var lamp in lamps)
-            {
-                rearmost = Mathf.Min(rearmost, lamp.min.z);
-                frontmost = Mathf.Max(frontmost, lamp.max.z);
-            }
-            lamps.RemoveAll(l => l.Centre.z > Mathf.Lerp(rearmost, frontmost, 0.5f) && frontmost - rearmost > 1f);
             lamps.Sort((x, y) => y.area.CompareTo(x.area));
-            float biggest = lamps.Count > 0 ? lamps[0].area : 0f;
-            foreach (var lamp in lamps)
+            float least = lamps.Count > 0 ? lamps[0].area * SmallLamp : 0f;
+            lamps.RemoveAll(l => l.area < least);
+            if (lamps.Count > MostPerSide) lamps.RemoveRange(MostPerSide, lamps.Count - MostPerSide);
+            if (lamps.Count == 0)
             {
-                if (into.Count >= MostStreaks || lamp.area < biggest * SmallLamp) break;
-                var centre = lamp.Centre;
-                // just behind the lens, so the streak leaves its face rather than its middle
-                var start = new Vector3(centre.x, centre.y, lamp.min.z - 0.02f);
-                var size = lamp.max - lamp.min;
-                float width = Mathf.Clamp(Mathf.Min(Mathf.Max(size.x, 0.01f), Mathf.Max(size.y, 0.01f)) * 1.1f, NarrowWidth, WideWidth);
-                into.Add(new Source
-                {
-                    part = lamp.part,
-                    local = lamp.part.transform.InverseTransformPoint(car.TransformPoint(start)),
-                    width = width,
-                    side = centre.x < 0f ? 0 : 1,
-                });
+                Vector3 size = toCar.MultiplyVector(mesh.bounds.size);
+                lamps.Add(new Lamp { sum = mesh.bounds.center, area = 1f, size = new Vector2(Mathf.Abs(size.x), Mathf.Abs(size.y)) });
             }
+            return Measured[mesh] = lamps;
         }
 
-        static void Gather(List<Lamp> lamps, Renderer part, Vector3 centre, float area)
+        // adds a triangle, joining every lamp it touches
+        static void Gather(List<Lamp> lamps, Vector3 centre, float area, Bounds bounds)
         {
-            for (int i = 0; i < lamps.Count; i++)
+            var lamp = new Lamp { sum = centre * area, area = area, bounds = bounds, pieces = new List<Bounds> { bounds } };
+            var reach = bounds;
+            reach.Expand(SameLamp * 2f);
+            for (int i = lamps.Count - 1; i >= 0; i--)
             {
-                var lamp = lamps[i];
-                if (lamp.part != part || (lamp.Centre - centre).sqrMagnitude > SameLamp * SameLamp) continue;
-                lamp.sum += centre * area;
-                lamp.area += area;
-                lamp.min = Vector3.Min(lamp.min, centre);
-                lamp.max = Vector3.Max(lamp.max, centre);
-                lamps[i] = lamp;
-                return;
+                var other = lamps[i];
+                if (!other.bounds.Intersects(reach) || !other.pieces.Exists(p => p.Intersects(reach))) continue;
+                lamp.sum += other.sum;
+                lamp.area += other.area;
+                lamp.bounds.Encapsulate(other.bounds);
+                other.pieces.AddRange(lamp.pieces);
+                lamp.pieces = other.pieces;
+                lamps.RemoveAt(i);
             }
-            lamps.Add(new Lamp { sum = centre * area, area = area, min = centre, max = centre, part = part });
+            lamp.size = new Vector2(lamp.bounds.size.x, lamp.bounds.size.y);
+            lamps.Add(lamp);
         }
 
         static Material streakMaterial;
@@ -234,7 +210,7 @@ namespace CarParty.Fx
             trail.textureMode = LineTextureMode.Stretch;
             trail.alignment = LineAlignment.View;
             trail.minVertexDistance = 0.2f;
-            trail.numCapVertices = 2;
+            trail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.7f));
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             trail.receiveShadows = false;
             trail.autodestruct = false;

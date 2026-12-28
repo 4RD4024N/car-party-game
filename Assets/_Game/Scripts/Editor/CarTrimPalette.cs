@@ -79,7 +79,7 @@ namespace CarParty.EditorTools
                    && !m.IsKeywordEnabled("_EMISSION") && !m.IsKeywordEnabled("_NORMALMAP") && !m.IsKeywordEnabled("_METALLICSPECGLOSSMAP") && !m.IsKeywordEnabled("_ALPHATEST_ON");
         }
 
-        // the unlit insides of a lamp: the lenses keep their own (BoostTrails looks for the red ones)
+        // the unlit insides of a lamp: the lenses keep their own
         static bool Housing(string n) => n.StartsWith("LampBlack") || n.StartsWith("LampCavity") || n.StartsWith("LampBezel") || n.StartsWith("LampSilver") || n.StartsWith("LampGuide");
 
         static Material[] Join(Mesh mesh, Material[] materials, List<Material> plain, Material palette)

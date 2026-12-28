@@ -118,7 +118,8 @@ namespace CarParty.Cars
             return true;
         }
 
-        static Mesh Box()
+        /// <summary>A unit cube of eight corners, for a shape laid on the ground by the depth texture.</summary>
+        internal static Mesh Box()
         {
             var corners = new Vector3[8];
             for (int i = 0; i < 8; i++) corners[i] = new Vector3((i & 1) - 0.5f, ((i >> 1) & 1) - 0.5f, ((i >> 2) & 1) - 0.5f);

@@ -6,8 +6,9 @@ namespace CarParty.Cars
 {
     /// <summary>
     /// Underglow (CarKit.Neon): glowing tubes under the sills and across the ends, and a pool of the same colour on the
-    /// ground under the car (one ray a frame), fading as the car leaves the ground. The few cars nearest the camera also give a
-    /// real light under them (no shadows), so sills, wheels and a polished or wet road catch it; the rest keep the pool alone.
+    /// ground under the car (one ray a frame; the shader lays it over the ground's own shape), fading as the car leaves the
+    /// ground. The few cars nearest the camera also give a real light under them (no shadows), so sills, wheels and a polished
+    /// or wet road catch it; the rest keep the pool alone.
     /// </summary>
     [DisallowMultipleComponent]
     public class NeonUnderglow : MonoBehaviour
@@ -26,6 +27,10 @@ namespace CarParty.Cars
         // and the heights (m, underside over the ground) it fades between
         const float PoolReach = 0.45f, PoolLight = 0.9f, PoolGlow = 0.12f, FadeFrom = 0.3f, FadeTo = 1.3f;
         const float RayUp = 0.4f, RayLength = 3f;
+        // m, how far up and down together the pool reaches for ground that falls away or climbs past the bumpers
+        const float PoolHeight = 2.2f;
+        // m, the most the tyres' feet may stand over the ground under the car's middle
+        const float MaxTyresOver = 0.45f;
         // the real lights: how many at once by the Detail setting, how far they reach, how bright, and past what distance from
         // the camera none is lit (the pool still shows)
         static readonly int[] LightsByDetail = { 0, 2, 4, 6 };
@@ -39,7 +44,7 @@ namespace CarParty.Cars
         static readonly int ColorId = Shader.PropertyToID("_Color"), FadeId = Shader.PropertyToID("_Fade"),
             SizeId = Shader.PropertyToID("_Size"), RectId = Shader.PropertyToID("_Rect"), ReachId = Shader.PropertyToID("_Reach"),
             LightId = Shader.PropertyToID("_Light"), GlowId = Shader.PropertyToID("_Glow");
-        static Mesh quad;
+        static Mesh box;
         static readonly RaycastHit[] Hits = new RaycastHit[8];
 
         CarController car;
@@ -115,18 +120,19 @@ namespace CarParty.Cars
             if (!shader) return;
             pool = new GameObject("NeonPool", typeof(MeshFilter), typeof(MeshRenderer));
             pool.transform.SetParent(transform, false);
-            pool.GetComponent<MeshFilter>().sharedMesh = Quad();
+            pool.GetComponent<MeshFilter>().sharedMesh = box ? box : box = CarContactShadow.Box();
             poolMaterial = new Material(shader) { name = "NeonPool" };
             // the light leaves the tube rectangle and dies out about three falloffs past it
             var rect = new Vector2(side, Mathf.Max(0.3f, (shape.front - shape.back) * 0.5f - 0.3f));
-            var size = (rect + Vector2.one * PoolReach * 3f) * 2f;
+            var reach = (rect + Vector2.one * PoolReach * 3f) * 2f;
+            var size = new Vector4(reach.x, reach.y, PoolHeight);
             poolMaterial.SetColor(ColorId, c);
             poolMaterial.SetVector(SizeId, size);
             poolMaterial.SetVector(RectId, rect);
             poolMaterial.SetFloat(ReachId, PoolReach);
             poolMaterial.SetFloat(LightId, PoolLight);
             poolMaterial.SetFloat(GlowId, PoolGlow);
-            pool.transform.localScale = new Vector3(size.x, 1f, size.y);
+            pool.transform.localScale = new Vector3(size.x, PoolHeight, size.y);
             var pr = pool.GetComponent<MeshRenderer>();
             pr.sharedMaterial = poolMaterial;
             pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -166,6 +172,20 @@ namespace CarParty.Cars
             for (int i = 0; i < Nearest.Count && i < budget; i++) Nearest[i].lampWanted = true;
         }
 
+        // how far the tyres' feet stand over the ground under the car's middle: up at the foot of a ramp (over a crest the ground itself is the higher, 0).
+        // The pool is measured from where the car stands, or the ground at its wheels would count as too high to be lit
+        float TyresOver(Vector3 ground, Vector3 up, float height)
+        {
+            if (!car || car.Wheels.Count == 0) return 0f;
+            float sum = 0f;
+            foreach (var wheel in car.Wheels)
+            {
+                if (!wheel.anchor || wheel.suspensionLength <= 0f) return 0f;
+                sum += Vector3.Dot(wheel.anchor.position - transform.up * (wheel.suspensionLength + car.WheelRadius) - ground, up);
+            }
+            return Mathf.Clamp(sum / car.Wheels.Count, 0f, MaxTyresOver) * (1f - Mathf.InverseLerp(FadeFrom, FadeTo, height));
+        }
+
         void LateUpdate()
         {
             if (!pool || !poolMaterial) return;
@@ -189,10 +209,13 @@ namespace CarParty.Cars
             {
                 float height = best - RayUp;
                 target = 1f - Mathf.InverseLerp(FadeFrom, FadeTo, height);
+                // on the ground the car itself leans as the slope does, and turns over a crest smoothly where the ground's
+                // normal under its middle jumps; in the air, or on its roof, the ground's own
                 Vector3 n = Hits[pick].normal;
+                if (Vector3.Dot(n, transform.up) > 0.7f) n = Vector3.Slerp(transform.up, n, Mathf.InverseLerp(FadeFrom, FadeTo * 0.6f, height));
                 Vector3 forward = Vector3.ProjectOnPlane(transform.forward, n);
                 if (forward.sqrMagnitude < 1e-4f) forward = Vector3.ProjectOnPlane(transform.up, n);
-                pool.transform.SetPositionAndRotation(Hits[pick].point + n * 0.02f, Quaternion.LookRotation(forward, n));
+                pool.transform.SetPositionAndRotation(Hits[pick].point + n * TyresOver(Hits[pick].point, n, height), Quaternion.LookRotation(forward, n));
             }
             fade = Mathf.MoveTowards(fade, target, Time.deltaTime * 6f);
             bool show = fade > 0.01f;
@@ -208,22 +231,6 @@ namespace CarParty.Cars
                 bool on = lamp.intensity > 0.01f;
                 if (lamp.enabled != on) lamp.enabled = on;
             }
-        }
-
-        // a unit quad in the XZ plane facing up
-        static Mesh Quad()
-        {
-            if (quad) return quad;
-            quad = new Mesh
-            {
-                name = "NeonPoolQuad",
-                vertices = new[] { new Vector3(-0.5f, 0f, -0.5f), new Vector3(-0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, -0.5f) },
-                uv = new[] { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) },
-                normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
-                triangles = new[] { 0, 1, 2, 0, 2, 3 },
-            };
-            quad.RecalculateBounds();
-            return quad;
         }
     }
 }
