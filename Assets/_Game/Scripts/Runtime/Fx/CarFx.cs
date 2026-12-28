@@ -12,7 +12,7 @@ namespace CarParty.Fx
 {
     /// <summary>Visual feedback for a car: boost flame, skid marks, tyre smoke, hit sparks, explosion. Reads visible state only.</summary>
     [RequireComponent(typeof(CarController))]
-    public class CarFx : MonoBehaviour
+    public partial class CarFx : MonoBehaviour
     {
         [SerializeField] Material glowMaterial;
         [SerializeField] Material smokeMaterial;
@@ -38,6 +38,7 @@ namespace CarParty.Fx
             public Vector3 at; // in the body's space
             public Quaternion facing;
             public float size; // against an ordinary pipe's flame
+            public float pop, popAge, popSeed; // the bang burning in it now (CarFx.Pops): strength (0: none), s since it lit
         }
 
         /// <summary>Radius of the pipe the flame and the smoke are drawn for (m).</summary>
@@ -842,6 +843,7 @@ namespace CarParty.Fx
             if (lit) nitroKick = 1f;
             nitroKick = Mathf.MoveTowards(nitroKick, 0f, Time.deltaTime * 3.5f);
             nitroBurn = Mathf.MoveTowards(nitroBurn, boosting ? 1f : 0f, Time.deltaTime * (boosting ? 12f : 5f));
+            StepPops(boosting);
             Vector3 mouths = Vector3.zero, ways = Vector3.zero;
             int mouthCount = 0;
             foreach (var fx in exhausts)
@@ -863,6 +865,7 @@ namespace CarParty.Fx
                 fx.idle.transform.SetPositionAndRotation(mouth, aim);
                 if (lit && fx.sparks) fx.sparks.Emit(Mathf.CeilToInt(14 * Share(exhausts.Count)));
                 if (nitroBurn > 0.01f && fx.nitro) DrawNitro(fx, mouth, aim);
+                if (fx.pop > 0f && fx.nitro) DrawPop(fx, mouth, aim);
                 mouths += mouth;
                 ways += aim * Vector3.forward;
                 mouthCount++;
@@ -882,10 +885,10 @@ namespace CarParty.Fx
         Light nitroLight;
         float nitroLightSeed;
 
-        // the flame lights the ground and whatever is behind: a short, flickering, shadowless light, stronger the darker the map
+        // the flame, nitro or a bang's, lights the ground and whatever is behind: a short, flickering, shadowless light, stronger the darker the map
         void NitroLight(Vector3 mouth, Vector3 way, bool any)
         {
-            bool on = any && nitroBurn > 0.01f;
+            bool on = any && (nitroBurn > 0.01f || popGlow > 0.01f);
             if (!on)
             {
                 if (nitroLight && nitroLight.enabled) nitroLight.enabled = false;
@@ -905,8 +908,9 @@ namespace CarParty.Fx
             float flicker = 0.82f + 0.18f * Mathf.PerlinNoise(Time.time * 17f, nitroLightSeed);
             nitroLight.enabled = true;
             nitroLight.transform.position = mouth + Vector3.ClampMagnitude(way, 1f) * 0.7f + transform.up * 0.25f;
-            nitroLight.color = Color.Lerp(NitroGas, NitroLighting, nitroKick * 0.7f);
-            nitroLight.intensity = nitroBurn * (1.6f + nitroKick * 2.4f) * flicker * dark;
+            float nitro = nitroBurn * (1.6f + nitroKick * 2.4f) * flicker, bang = popGlow * 3.4f;
+            nitroLight.color = Color.Lerp(NitroGas, NitroLighting, bang > nitro ? 1f : nitroKick * 0.7f);
+            nitroLight.intensity = Mathf.Max(nitro, bang) * dark;
             nitroLight.range = 5.5f + nitroKick * 2f;
         }
 

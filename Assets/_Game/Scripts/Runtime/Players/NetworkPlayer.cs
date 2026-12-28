@@ -551,6 +551,7 @@ namespace CarParty.Players
         {
             if (!Finite(position)) return;
             Audio.SoundBank.PlayAt(Audio.SoundBank.Backfire, transform.position, 1f);
+            if (fx) fx.Pop(1f, sound: false);
             revealedUntil = Time.time + RevealSeconds;
             ExhaustBanged?.Invoke(this);
         }

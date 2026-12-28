@@ -34,6 +34,8 @@ namespace CarParty.Audio
         NetworkPlayer player;
 
         public float VolumeScale => volumeScale;
+        /// <summary>The car the camera follows (or the studio films): heard up front.</summary>
+        public bool Focused => focused || filmed;
 
         static float duckDepth, duckStart = -10f, duckLength = 0.25f;
 

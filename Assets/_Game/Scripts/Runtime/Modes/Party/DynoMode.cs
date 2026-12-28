@@ -477,7 +477,7 @@ namespace CarParty.Modes
                         {
                             car.KickBodyLean(-24f - revs * 12f, Random.Range(-14f, 14f));
                             Smoke(b, car, revs, burst: true);
-                            if (revs > 0.22f) EmitBackfire(b, car, revs);
+                            if (revs > 0.22f) EmitBackfire(car, revs);
                         }
 
                         onRollers.Add(car);
@@ -651,36 +651,10 @@ namespace CarParty.Modes
             }
         }
 
-        void EmitBackfire(Bay b, CarController car, float revs)
+        // the car's own exhaust bang, without its sound: the runs have theirs
+        static void EmitBackfire(CarController car, float revs)
         {
-            if (!b.glow) b.glow = CreateGlow(car);
-            if (!b.glow) return;
-            if (!car.TryGetComponent(out CarParty.Fx.CarFx pipesOf) || pipesOf.ExhaustCount == 0) return;
-            // out of the car's own pipes; at low revs one of them spits
-            int pipes = revs > 0.55f ? pipesOf.ExhaustCount : 1, first = pipes == 1 ? Random.Range(0, pipesOf.ExhaustCount) : 0;
-            float share = pipes > 2 ? 2f / pipes : 1f;
-            for (int p = 0; p < pipes; p++)
-            {
-                pipesOf.ExhaustAt(first + p, out Vector3 pos, out Vector3 back, out float size);
-                var core = new ParticleSystem.EmitParams
-                {
-                    position = pos,
-                    velocity = back * Random.Range(7f, 12f) + Random.insideUnitSphere * 0.7f,
-                    startSize = Random.Range(0.24f, 0.42f) * size,
-                    startLifetime = Random.Range(0.08f, 0.15f),
-                    startColor = new Color(0.35f, 0.82f, 1f, 0.95f),
-                };
-                b.glow.Emit(core, Mathf.CeilToInt(Random.Range(3, 6) * share));
-                var flame = new ParticleSystem.EmitParams
-                {
-                    position = pos + back * 0.15f,
-                    velocity = back * Random.Range(5f, 10f) + Random.insideUnitSphere * 1.2f,
-                    startSize = Random.Range(0.38f, 0.68f) * (0.7f + revs * 0.5f) * size,
-                    startLifetime = Random.Range(0.14f, 0.26f),
-                    startColor = new Color(1f, Random.Range(0.45f, 0.72f), 0.12f, 0.9f),
-                };
-                b.glow.Emit(flame, Mathf.CeilToInt(Random.Range(5, 10) * share));
-            }
+            if (car.TryGetComponent(out CarParty.Fx.CarFx pipes)) pipes.Pop(revs, sound: false);
         }
 
         void EmitHighLoadFx(Bay b, CarController car, float revs)
@@ -707,7 +681,7 @@ namespace CarParty.Modes
             }
 
             if (revs > 0.76f && Random.value < 0.28f)
-                EmitBackfire(b, car, revs);
+                EmitBackfire(car, revs);
         }
 
         int LocalBayIndex()
@@ -735,7 +709,7 @@ namespace CarParty.Modes
             b.blip = 0.26f;
             car.KickBodyLean(-36f, Random.Range(-18f, 18f));
             SoundBank.PlayAt(SoundBank.Backfire, car.transform.position - car.transform.forward * 2f, 0.55f);
-            EmitBackfire(b, car, 0.92f);
+            EmitBackfire(car, 0.92f);
             Smoke(b, car, Mathf.Max(0.55f, b.revs), burst: true);
         }
 
