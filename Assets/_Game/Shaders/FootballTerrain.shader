@@ -10,6 +10,7 @@ Shader "CarParty/Football Terrain"
         _LowColor ("Low ground", Color) = (0.07, 0.14, 0.11, 1)
         _Slope ("Slope start, end (normal y)", Vector) = (0.55, 0.75, 0, 0)
         _Low ("Low ground: top (world y), blend (m), flat only", Vector) = (30, 15, 0, 0)
+        _Sets ("Texture sets: flat, slopes, low ground (MapSets.hlsl; -1 none)", Vector) = (3, 5, 0, 0)
         [HDR] _LowGlow ("Low ground glow", Color) = (0, 0, 0, 1)
     }
     SubShader
@@ -19,9 +20,11 @@ Shader "CarParty/Football Terrain"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             half4 _TopColor, _SlopeColor, _LowColor, _LowGlow;
-            float4 _Slope, _Low;
+            float4 _Slope, _Low, _Sets;
             float _Tile;
         CBUFFER_END
+        #include "MapShared.hlsl"
+        #include "MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -60,6 +63,15 @@ Shader "CarParty/Football Terrain"
                 half low = 1.0 - smoothstep(_Low.x - _Low.y, _Low.x, p.y + (coarse - 0.5) * _Low.y * 1.6);
                 low *= lerp(1.0, level, _Low.z);
                 albedo = lerp(albedo, _LowColor.rgb * (0.65 + 0.7 * grain), low);
+                // the ground the pixel mostly is; a mountain fills the picture, so only one set is read
+                [branch] if (_MapSetsOn > 0.5)
+                {
+                    float kind = low > 0.5 ? _Sets.z : level > 0.5 ? _Sets.x : _Sets.y;
+                    // three times the size: it is seen from hundreds of metres
+                    MapSet set = MapSetAt(max(kind, 0.0), p / 3.0, ddx(p) / 3.0, ddy(p) / 3.0, n, distance(_WorldSpaceCameraPos, p) / 3.0);
+                    albedo *= set.ratio;
+                    n = MapSetNormal(n, set.lean);
+                }
                 Light light = GetMainLight();
                 half3 color = albedo * (light.color * saturate(dot(n, light.direction)) + SampleSH(n)) + _LowGlow.rgb * (low * low * (0.4 + grain));
                 return half4(MixFog(color, input.fogFactor), 1);

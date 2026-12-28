@@ -58,6 +58,7 @@ namespace CarParty.Modes
             // the library's lit smoke and its fire in place of the plain puff and glow dot (kept when there is no library)
             CarParty.Fx.FxLibrary.Dress(dust, CarParty.Fx.FxKind.Smoke, 0.2f);
             CarParty.Fx.FxLibrary.Dress(hot, CarParty.Fx.FxKind.Fire, 0.25f);
+            CarParty.Fx.FxBursts.Earth(point, size, new Color(0.62f, 0.46f, 0.28f));
             // low fast ring reads even when the car hides the plume
             for (int i = 0; i < 36; i++)
             {

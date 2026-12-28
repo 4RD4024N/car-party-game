@@ -20,7 +20,9 @@ Shader "CarParty/Map Painted"
         _Mottle ("Slow shade", Range(0, 0.2)) = 0.05
         _DetailFar ("Detail gone by (m)", Float) = 70
         _DetailBump ("Joint depth (m)", Float) = 0.015
-        [Enum(Detail map, 0, Race asphalt, 1, Race grass, 2)] _Ground ("Ground drawing", Float) = 0
+        [Enum(Detail map, 0, Race asphalt, 1, Race grass, 2, Earth, 3, Sand, 4, Gravel, 5, Rock, 6, Snow, 7, Concrete, 8)] _Ground ("Ground drawing", Float) = 0
+        _GroundDrift ("Ground's dry and damp drifts", Range(0, 1)) = 1
+        _GroundAmount ("Ground's texture set", Range(0, 1)) = 1
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -36,7 +38,7 @@ Shader "CarParty/Map Painted"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor, _EmissionColor;
-            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull, _Ground;
+            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull, _Ground, _GroundDrift, _GroundAmount;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -47,6 +49,7 @@ Shader "CarParty/Map Painted"
         #define CARPARTY_RACE_DEPTH_PASSES
         #include "RaceShared.hlsl"
         #include "MapDetail.hlsl"
+        #include "MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -156,7 +159,22 @@ Shader "CarParty/Map Painted"
 
                 // asphalt and grass: the race tracks' drawing in the plane the face mostly lies in, round the material's colour
                 float3 groundN = n;
-                [branch] if (_Ground > 0.5)
+                half3 tint;
+                float named = MapGroundOf(_BaseColor.rgb, step(0.75, n.y), tint);
+                if (_Ground > 0.5) named = MAPSET_NONE;
+                albedo *= tint;
+                bool onSet = named > -0.5 || (_Ground > 0.5 && _MapSetsOn > 0.5);
+                float3 worldDx = ddx(p), worldDy = ddy(p);
+                [branch] if (onSet)
+                {
+                    const float sets[8] = { MAPSET_ASPHALT, MAPSET_TURF, MAPSET_EARTH, MAPSET_SAND, MAPSET_GRAVEL, MAPSET_CLIFF, MAPSET_DUNE, MAPSET_CONCRETE };
+                    float kind = named > -0.5 ? named : sets[clamp((int)(_Ground - 0.5), 0, 7)];
+                    MapSet set = MapSetFade(MapSetAt(kind, p, worldDx, worldDy, n, distance(_WorldSpaceCameraPos, p)), _GroundAmount);
+                    albedo = lerp(albedo, MapSetDrift(kind, p.xz + p.y * 0.6, albedo), _GroundDrift) * set.ratio;
+                    smoothness = (kind > 6.5 ? 0.24 : 0.12) * set.gloss;
+                    groundN = MapSetNormal(n, set.lean);
+                }
+                else if (_Ground > 0.5)
                 {
                     float3 an = abs(n);
                     float2 w = an.y >= max(an.x, an.z) ? p.xz : (an.x > an.z ? p.zy : p.xy);
@@ -175,7 +193,7 @@ Shader "CarParty/Map Painted"
                     smoothness = groundSmooth;
                 }
 
-                float strength = _DetailStrength * (1.0 - _MapPaintDetailOff) * RaceNear(p, _DetailFar) * step(_Ground, 0.5);
+                float strength = _DetailStrength * (1.0 - _MapPaintDetailOff) * RaceNear(p, _DetailFar) * (onSet || _Ground > 0.5 ? 0.0 : 1.0);
                 strength *= lerp(1.0, _FloorStrength, smoothstep(0.6, 0.85, n.y));
                 float3 dx = ddx(input.positionMS), dy = ddy(input.positionMS);
                 half3 d = half3(0.5, 1, 0.5);
@@ -192,7 +210,7 @@ Shader "CarParty/Map Painted"
                 // the object's axes in the world, without its scale; the map's own mips flatten the joints far off
                 float4x4 m = GetObjectToWorldMatrix();
                 float3 turned = SafeNormalize(m._m00_m10_m20) * lean.x + SafeNormalize(m._m01_m11_m21) * lean.y + SafeNormalize(m._m02_m12_m22) * lean.z;
-                float3 lit = _Ground > 0.5 ? groundN : normalize(n + turned - n * dot(turned, n));
+                float3 lit = onSet || _Ground > 0.5 ? groundN : normalize(n + turned - n * dot(turned, n));
                 // a slow shade over the whole surface, so big flat walls are not one colour edge to edge
                 float slow = MapFbm(p.xz * 0.04 + p.y * 0.06 + 1.7);
                 albedo *= 1.0 + (slow - 0.5) * 2.0 * _Mottle * (1.0 - _MapPaintDetailOff);

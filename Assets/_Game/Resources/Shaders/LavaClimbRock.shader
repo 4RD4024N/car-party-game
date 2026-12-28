@@ -32,6 +32,8 @@ Shader "CarParty/Lava Climb Rock"
 
         #define CALDERA_DEPTH_PASSES
         #include "TronCalderaShared.hlsl"
+        #include "Assets/_Game/Shaders/MapShared.hlsl"
+        #include "Assets/_Game/Shaders/MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -177,6 +179,9 @@ Shader "CarParty/Lava Climb Rock"
                     heat = joint * opened * beat * _CrackGlow;
                 }
                 heat += (near * near * 0.55 + bank * bank * 0.3) * (0.6 + 0.8 * h.x);
+
+                float gloss = 1.0;
+                MapSetOver(MAPSET_CLIFF, 0.7, p, albedo, gloss, n);
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;

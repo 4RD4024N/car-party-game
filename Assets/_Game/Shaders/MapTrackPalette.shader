@@ -103,6 +103,7 @@ Shader "CarParty/Map Track Palette"
         #include "RaceGround.hlsl"
         #include "MapDetail.hlsl"
         #include "RoadTexture.hlsl"
+        #include "MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -178,6 +179,24 @@ Shader "CarParty/Map Track Palette"
                 return d / max(used, 1e-4);
             }
 
+            // the texture set a bare cell is made of (same numbers as above): earth, gravel, sand and rock anywhere, concrete and
+            // plaster only where a car drives or a crowd stands; x the set, y how much of it
+            float2 CellSet(float kind, float up)
+            {
+                if (kind > 5.5 && kind < 6.5) return float2(MAPSET_EARTH, 1.0);
+                if (kind > 8.5 && kind < 9.5) return float2(MAPSET_GRAVEL, 1.0);
+                if (kind > 19.5 && kind < 20.5) return float2(MAPSET_SAND, 1.0);
+                if (kind > 17.5 && kind < 18.5) return float2(MAPSET_CLIFF, 1.0);
+                // cut stone: slabs underfoot, its own blocks on a wall (a map whose stone is rock says so in GroundTones)
+                if (kind > 20.5 && kind < 21.5) return float2(up > 0.5 ? MAPSET_CONCRETE : MAPSET_NONE, 1.0);
+                if (kind > 11.5 && kind < 12.5) return float2(MAPSET_DUNE, 0.6);
+                // straw lying down; needles, leaves and moss that stand up
+                if (up > 0.5 && kind > 9.5 && kind < 10.5) return float2(MAPSET_TURF, 0.9);
+                if ((kind > 6.5 && kind < 8.5) || (kind > 10.5 && kind < 11.5)) return float2(MAPSET_TURF, 0.8);
+                if (up > 0.5 && ((kind > 3.5 && kind < 5.5) || (kind > 15.5 && kind < 16.5))) return float2(MAPSET_CONCRETE, 1.0);
+                return float2(MAPSET_NONE, 0.0);
+            }
+
             half4 Frag(RaceVaryings input) : SV_Target
             {
                 RACE_LOD_FADE(input.positionCS);
@@ -206,6 +225,11 @@ Shader "CarParty/Map Track Palette"
                 // green paint is paint (a ferry's deck); bare land round a lot is grass
                 grass = _Grass < 0.5 ? 0.0 : _Grass > 1.5 ? up : grass;
                 asphalt *= step(_Grass, 1.5);
+                half3 tint;
+                float named = MapGroundOf(flat, up, tint);
+                flat *= tint;
+                asphalt *= step(named, -0.5);
+                grass *= step(named, -0.5);
 
                 float slow = MapFbm(w * 0.045 + p.y * 0.07 + 2.3);
                 float3 albedo = flat * (1.0 + (slow - 0.5) * 2.0 * _Mottle);
@@ -229,6 +253,16 @@ Shader "CarParty/Map Track Palette"
                     smoothness = 0.24 * lerp(1.0, set.gloss / max(_AsphaltSmooth, 1e-3), 0.8) + (worn.b - 0.5) * 0.6 * _WearAmount;
                     n = normalize(n + float3(lean.x, 0.0, lean.y));
                 }
+                else if (asphalt > 0.5 && _MapSetsOn > 0.5)
+                {
+                    float tone = clamp(pow(max(lum, 1e-4) / 0.027, _Patches), 0.82, 1.2);
+                    MapSet set = MapSetAt(MAPSET_ASPHALT, p, pdx, pdy, float3(0, 1, 0), distance(_WorldSpaceCameraPos, p));
+                    // drifts, repair patches and cracks as on the tracks, the stones from the set
+                    RaceAsphaltWorld(p, w, fp, _DetailFar, _Asphalt.rgb, _AsphaltAged.rgb, max(_Drift, 0.5), 0.0, 0.3, 0.4, n, albedo, smoothness);
+                    albedo *= lerp(1.0, set.ratio, 0.8) * tone;
+                    smoothness *= set.gloss;
+                    n = MapSetNormal(n, set.lean * 0.8);
+                }
                 else if (asphalt > 0.5)
                 {
                     // the model's own patches stay, pulled round the tracks' slate
@@ -250,7 +284,25 @@ Shader "CarParty/Map Track Palette"
                         smoothness *= g.gloss;
                         n = normalize(n + g.lean);
                     }
-                    else albedo = RaceGrassColour(w, fine, mid, hg) * tone;
+                    else
+                    {
+                        albedo = RaceGrassColour(w, _MapSetsOn > 0.5 ? 0.0 : fine, mid, hg) * tone;
+                        [branch] if (_MapSetsOn > 0.5)
+                        {
+                            MapSet set = MapSetAt(MAPSET_TURF, p, pdx, pdy, float3(0, 1, 0), distance(_WorldSpaceCameraPos, p));
+                            albedo *= set.ratio;
+                            smoothness *= set.gloss;
+                            n = MapSetNormal(n, set.lean);
+                        }
+                    }
+                }
+                else if (_MapSetsOn > 0.5 && _CellDetail > 0.01 && named > -1.5 && max(named, CellSet(id.r, up).x) > -0.5)
+                {
+                    float2 pick = named > -0.5 ? float2(named, 1.0) : CellSet(id.r, up);
+                    MapSet set = MapSetFade(MapSetAt(pick.x, p, pdx, pdy, n, distance(_WorldSpaceCameraPos, p)), pick.y);
+                    albedo = MapSetDrift(pick.x, w + p.y * 0.6, albedo) * set.ratio;
+                    smoothness = min(smoothness, 0.2) * set.gloss;
+                    n = MapSetNormal(n, set.lean);
                 }
                 else if (_CellDetail > 0.01 && _MapPaintDetailOff < 0.5)
                 {

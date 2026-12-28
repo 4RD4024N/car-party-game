@@ -37,6 +37,7 @@ Shader "CarParty/Map Night Palette"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
         #include "SpleefShared.hlsl"
+        #include "Assets/_Game/Shaders/MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -120,6 +121,8 @@ Shader "CarParty/Map Night Palette"
                     colour = lerp(colour, paving, paved);
                     height = ((fine - 0.5) * 0.05 + (grain - 0.5) * 0.012 * near + blades * 0.05 * grassy - rut * 0.05 + stone * 0.03) * (1.0 - paved) - joint * 0.02 * paved;
                     smoothness = lerp(0.1, 0.32, rut * 0.7 + paved * 0.5);
+                    float gloss = 1.0;
+                    MapSetOver(paved > 0.5 ? MAPSET_CONCRETE : grassy > 0.5 ? MAPSET_TURF : MAPSET_EARTH, 0.9, p, colour, gloss, n);
                 }
                 else
                 {

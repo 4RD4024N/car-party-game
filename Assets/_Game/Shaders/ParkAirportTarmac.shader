@@ -41,6 +41,7 @@ Shader "CarParty/Park Airport Tarmac"
 
         #define CARPARTY_MAP_DEPTH_PASSES
         #include "MapShared.hlsl"
+        #include "MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -96,6 +97,9 @@ Shader "CarParty/Park Airport Tarmac"
                 float2 toJoint = (0.5 - abs(frac(g) - 0.5)) * _SlabSize;
                 float joint = 1 - smoothstep(_JointWidth * 0.5, _JointWidth, min(toJoint.x, toJoint.y));
                 albedo *= 1 - joint * _JointDark * saturate(1 - far / max(_JointFade, 1));
+
+                float gloss = 1.0;
+                MapSetOver(MAPSET_CONCRETE, 1.0, p, albedo, gloss, n);
 
                 Light sun = GetMainLight(TransformWorldToShadowCoord(p));
                 half3 colour = albedo * (sun.color * (saturate(dot(n, sun.direction)) * sun.shadowAttenuation) + SampleSH(n));

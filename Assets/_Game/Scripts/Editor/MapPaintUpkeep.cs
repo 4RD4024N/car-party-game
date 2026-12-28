@@ -212,14 +212,14 @@ namespace CarParty.EditorTools
             return true;
         }
 
-        // painted before tile, plaster and paver existed: move those whose name says one of them, leave hand-picked maps alone
+        // painted before tile, plaster, paver and the bare grounds (earth, sand, rock...) existed: move those whose name says one of them, leave hand-picked maps alone
         static bool Restyle(Material material)
         {
             if (!material.shader || material.shader.name != MapPaint.ShaderName) return false;
             var map = material.GetTexture("_DetailMap");
             if (!map || !map.name.StartsWith("MapPaint_")) return false;
             if (!MapPaint.TryKind(material.name, out var kind)) return false;
-            if (kind != MapPaint.Kind.Tile && kind != MapPaint.Kind.Plaster && kind != MapPaint.Kind.Paver) return false;
+            if (kind != MapPaint.Kind.Tile && kind != MapPaint.Kind.Plaster && kind != MapPaint.Kind.Paver && kind <= MapPaint.Kind.Grass) return false;
             if (map.name == "MapPaint_" + kind) return false;
             MapPaint.Style(material, kind);
             EditorUtility.SetDirty(material);

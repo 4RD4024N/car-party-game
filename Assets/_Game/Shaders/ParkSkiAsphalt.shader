@@ -37,6 +37,7 @@ Shader "CarParty/ParkSki Asphalt"
 
         #define CARPARTY_MAP_DEPTH_PASSES
         #include "MapShared.hlsl"
+        #include "MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -105,6 +106,9 @@ Shader "CarParty/ParkSki Asphalt"
                 float salt = smoothstep(0.5, 0.72, MapFbm(p.xz / 2.7 + 40.3)) * (1 - wet) * _Salt;
                 albedo = lerp(albedo, _SaltColor.rgb, salt * 0.45);
                 albedo *= 1 - _Darken * wet;
+
+                float gloss = 1.0;
+                MapSetOver(MAPSET_ASPHALT, 0.8 * (1.0 - 0.8 * puddle), p, albedo, gloss, n);
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = p;

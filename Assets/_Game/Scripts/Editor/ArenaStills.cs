@@ -52,6 +52,7 @@ namespace CarParty.EditorTools
             ArenaKit.EditorArt = objects.SelectMany(g => g.GetComponentsInChildren<PartyArt>(true)).FirstOrDefault();
             var mode = objects.SelectMany(g => g.GetComponentsInChildren<GameMode>(true)).First(m => m.GetType().Name.StartsWith(name, StringComparison.OrdinalIgnoreCase));
             mode.SetMapChoice(map);
+            GroundTones.Use(mode.MapKey);
             var before = new HashSet<Renderer>(UnityEngine.Object.FindObjectsByType<Renderer>());
             // a maze stands only once its seed is known
             if (mode is LabyrinthMode) mode.GetType().GetMethod("Grow", Any).Invoke(mode, new object[] { int.Parse(Argument("-seed") ?? "7") });

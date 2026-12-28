@@ -35,6 +35,7 @@ Material:
     - _Low: {r: 38, g: 22, b: 1, a: 0}
     - _LowColor: {r: 0.05, g: 0.11, b: 0.09, a: 1}
     - _LowGlow: {r: 0, g: 0, b: 0, a: 1}
+    - _Sets: {r: 3, g: 5, b: 0, a: 0}
     - _Slope: {r: 0.52, g: 0.74, b: 0, a: 0}
     - _SlopeColor: {r: 0.27, g: 0.27, b: 0.31, a: 1}
     - _TopColor: {r: 0.8, g: 0.85, b: 0.95, a: 1}

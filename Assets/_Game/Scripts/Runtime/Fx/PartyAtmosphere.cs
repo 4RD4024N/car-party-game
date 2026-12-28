@@ -203,6 +203,7 @@ namespace CarParty.Fx
         void ApplyMapLighting(string key)
         {
             litKey = key;
+            GroundTones.Use(key);
             relight = false;
             var lighting = MapHours.At(MapHours.Shown, MapSky.LightingFor(key));
             MapHours.StyleShown = MapHours.Shown != MapHour.Own ? lighting.sky : null;

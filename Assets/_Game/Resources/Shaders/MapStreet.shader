@@ -22,6 +22,7 @@ Shader "CarParty/Map Street"
         CBUFFER_END
 
         #include "SpleefShared.hlsl"
+        #include "Assets/_Game/Shaders/MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -107,6 +108,15 @@ Shader "CarParty/Map Street"
                     smoothness = 0.2;
                 }
                 n = SpleefBump(n, p, height, 1.0);
+                // the stones, blades and pores themselves; the joints and the mower's lanes stay as drawn
+                [branch] if (_MapSetsOn > 0.5)
+                {
+                    float kind = _Kind < 0.5 ? MAPSET_ASPHALT : _Kind > 1.5 && _Kind < 2.5 ? MAPSET_TURF : MAPSET_CONCRETE;
+                    MapSet set = MapSetFade(MapSetAt(kind, p, ddx(p), ddy(p), float3(0, 1, 0), distance(_WorldSpaceCameraPos, p)), 0.85);
+                    colour *= set.ratio;
+                    smoothness *= set.gloss;
+                    n = MapSetNormal(n, set.lean);
+                }
                 return half4(SpleefLit(input, n, v, colour, 0.0, smoothness, 1.0, 0.0), 1);
             }
             ENDHLSL

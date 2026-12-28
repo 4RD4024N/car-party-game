@@ -35,6 +35,7 @@ Shader "CarParty/ParkFair Ground"
 
         #define CARPARTY_MAP_DEPTH_PASSES
         #include "MapShared.hlsl"
+        #include "MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -113,6 +114,8 @@ Shader "CarParty/ParkFair Ground"
                 float level = lerp(1 - puddle, 1, grass);
                 float3 push = float3(MapNoise(q * 5.0) - 0.5, 0, MapNoise(q * 5.0 + 17.3) - 0.5) * (_Relief * near * saturate(1 - foot * 5.0) * level);
                 float3 n = normalize(facet + push);
+
+                MapSetOver(grass > 0.5 ? MAPSET_TURF : MAPSET_GRAVEL, lerp(1.0 - puddle, 1.0, grass), p, albedo, smoothness, n);
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = p;

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7937d0fe2d365142b63e6d9177b9e43, type: 3}
+  m_Name: GroundSets
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Fx.GroundSets
+  albedo: {fileID: 18700000, guid: 272e741e12ada8c4c8f7548121094203, type: 2}
+  normal: {fileID: 18700000, guid: b6bae7527adfe7348a35c203f2bd52fa, type: 2}
+  table:
+  - {x: 3, y: 0.1686, z: 0.1908, w: 0}
+  - {x: 3, y: 0.2503, z: 0.1378, w: 0}
+  - {x: 3, y: 0.2977, z: 0.1317, w: 0}
+  - {x: 4, y: 0.2998, z: 0.1006, w: 0}
+  - {x: 2, y: 0.2789, z: 0.2124, w: 0}
+  - {x: 6, y: 0.2565, z: 0.2347, w: 0}
+  - {x: 6, y: 0.2533, z: 0.1519, w: 1}
+  - {x: 4, y: 0.2951, z: 0.2402, w: 1}
+  - {x: 3, y: 0.1784, z: 0.2976, w: 0}
+  - {x: 4, y: 0.2982, z: 0.222, w: 0}

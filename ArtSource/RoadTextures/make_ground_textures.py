@@ -193,7 +193,24 @@ def paving(tile=4.0, seed=127):
     write("Paving", tile, rgb, 0.24 + 0.10 * (dice[..., 1] - 0.5) - 0.12 * joint - 0.06 * worn + 0.02 * grit, height)
 
 
-SETS = {"Turf": turf, "Dune": dune, "Cliff": cliff, "Beds": bedded, "Gravel": gravel, "Paving": paving}
+def concrete(tile=4.0, seed=151):
+    """Poured concrete worn down to its stones: grit, pores, small chips, a few hairline cracks. No joints: a map lays its own."""
+    road.TILE = tile
+    grit, fine, cloud, patch = noise(700, seed + 1), noise(170, seed + 2, lo=45), noise(6, seed + 3), noise(26, seed + 4, lo=7)
+    pore = smooth(1.8, 2.4, noise(210, seed + 6))
+    chip, dice = stones(0.035, seed + 7, 0.2)
+    worn = smooth(-0.4, 1.0, noise(8, seed + 8) + 0.5 * patch)
+    shown = smooth(0.003, 0.007, chip) * (dice[..., 2] < 0.30) * worn
+    far, _ = stones(1.3, seed + 9, 0.06)
+    hair = smooth(0.0045, 0.0008, far + 0.0022 * fine + 0.0015 * patch) * smooth(0.4, 0.9, noise(3, seed + 10))
+    grey = 0.30 * (1 + 0.06 * grit + 0.055 * fine + 0.025 * cloud + 0.05 * patch + 0.45 * (dice[..., 0] - 0.45) * shown)
+    grey *= (1 - 0.35 * pore) * (1 - 0.45 * hair)
+    rgb = grey[..., None] * (1 + ((dice[..., 1] - 0.5) * 0.12 * shown)[..., None] * np.array([1, 0, -1]))
+    height = 0.0004 * grit + 0.0009 * fine + 0.0006 * patch + 0.0009 * shown - 0.0020 * pore - 0.003 * hair
+    write("Concrete", tile, rgb, 0.22 + 0.08 * shown - 0.12 * pore + 0.02 * grit, height)
+
+
+SETS = {"Concrete": concrete, "Turf": turf, "Dune": dune, "Cliff": cliff, "Beds": bedded, "Gravel": gravel, "Paving": paving}
 if __name__ == "__main__":
     for key, make in SETS.items():
         if not ONLY or key in ONLY:

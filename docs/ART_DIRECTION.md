@@ -55,7 +55,10 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 
 ### Yarış kapısı ve start
 - Kapı, start damalısı ve grid kutuları `RaceGateKit` ile kurulur; yeni yarış haritası bunları kullanır, kendi kapısını yapmaz.
-- Kapı sadedir: iki direk, tek renk bant, "CHECKPOINT" yazısı. Süs, ok ve numara eklenmez.
+- Kapı tek parça kalın bir portaldır: köşeleri yuvarlak lacivert gövde, beyaz dış kenar, çelik bilezikler, beton ayaklar. Işık gövdedeki
+  oluktadır, ortadaki armada iki ışıklı çavuş vardır. Yazı ve numara eklenmez. Startta oluk damalıdır.
+- Kapı yalnızca bacaklarının arasından ve kirişinin altından geçilince sayılır (`GateOpening`); yanından ya da üstünden geçmek sayılmaz.
+  Savaş yarışı bunun dışındadır: orada kapının yakınından ya da üstünden geçmek de sayılır (`CameByGate`).
 - Işıklı yüzün rengi anlam taşır: sarı sıradaki kapı, yeşil az önce geçilen, gri diğerleri. Bu, yarış kapısına özeldir;
   "Renk ve anlam" bölümündeki ışık kuralı buna uygulanmaz.
 - Toprakta boya olmaz: damalı yerine tek kireç çizgi, grid kutuları da silinmiş kireçtir (`RaceStartLime`). `StartPaint` bunu `onEarth` ile yapar.
@@ -127,6 +130,14 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
   Strip` ve `Race Asphalt` çizer (`RaceRagged`). 1,2 m'den dar kaçış şeridi çime döner, iğne gibi uç kalmaz (`BandAssigner.MinOuter`).
 - Unity arazisi gökyüzü yansıması almaz. Araziyle birleşen mat zemin shader'ı da almamalı (`_ENVIRONMENTREFLECTIONS_OFF`), yoksa yatık
   açıda sınır düz bir çizgi olarak görünür.
+
+- Aynı doku setleri bütün modların haritalarında okunur (sahibinin isteği, 2026-12-28; ölçüt `Map_Combat_Gen_Jungle`). On set tek dizide durur
+  (`Art/Surfaces/Resources/GroundSets.asset`), her haritaya birden bağlanır (`GroundSets.cs`) ve `MapSets.hlsl` ile okunur: `Map Track Palette`,
+  `Map Painted`, `Surface Triplanar`, `Map Ground`, `Football Terrain`, `Mine Sand`, `Map Street`, park zeminleri. Renk materyalin kalır, set
+  yalnızca taneyi, çatlağı ve kabartmayı verir. `Art/Ground` ya da `Art/Roads` dokusu değişince **Car Party → Roads → Pack Ground Sets** çalışır.
+- Palet hücresinin adı zeminin ne olduğunu her zaman söylemez (derbinin toprağı "tahta" hücresindedir). Haritaya özel karşılığı
+  `GroundTones.cs` tablosuna yazılır: renk → zemin, istenirse gösterilecek renk (güneşte bembeyaz yanan zemin için); `Keep` eskisi gibi bırakır.
+  Kesme taş duvar kaya setini almaz; taşı kaya olan harita bunu tabloda söyler. Buz, lav ve neon zeminler kendi shader'ında kalır.
 
 ### Yüzey detayı: nasıl eklenir
 Oyun stilizedir ama yüzeyleri çıplak değildir (sahibinin kararı, 2026-12-21). Asfaltta agrega, yama, lastik izi ve bilye; betonda derz;

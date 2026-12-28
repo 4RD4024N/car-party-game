@@ -43,6 +43,8 @@ Shader "CarParty/Mine Sand"
                 float4 _SandColor, _DeepColor;
                 float _Smoothness, _SurfaceIndex, _HasSand, _NormalStrength;
             CBUFFER_END
+            #include "Assets/_Game/Shaders/MapShared.hlsl"
+            #include "Assets/_Game/Shaders/MapSets.hlsl"
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float crater : TEXCOORD2; float fog : TEXCOORD3; half3 vertexSH : TEXCOORD4; };
             float Hash(float2 p) { return frac(sin(dot(p, float2(127.1,311.7))) * 43758.5453); }
@@ -71,7 +73,14 @@ Shader "CarParty/Mine Sand"
                 float crater = saturate(v.crater * (0.85 + mid * 0.25));
                 half3 sand = half3(0.66, 0.54, 0.38);
                 float3 n = normalize(v.normalWS);
-                if (_HasSand > 0.5)
+                [branch] if (_HasSand > 0.5 && _MapSetsOn > 0.5)
+                {
+                    half3 mean = SAMPLE_TEXTURE2D_ARRAY_LOD(_SurfaceAlbedo, sampler_SurfaceAlbedo, p, _SurfaceIndex, 10).rgb;
+                    MapSet set = MapSetAt(MAPSET_SAND, v.positionWS, ddx(v.positionWS), ddy(v.positionWS), n, distance(_WorldSpaceCameraPos, v.positionWS));
+                    sand = MapSetDrift(MAPSET_SAND, p, mean * _SandColor.rgb) * set.ratio;
+                    n = MapSetNormal(n, set.lean);
+                }
+                else if (_HasSand > 0.5)
                 {
                     float2 uv = p / 3.0;
                     float2 dx = ddx(uv), dy = ddy(uv);

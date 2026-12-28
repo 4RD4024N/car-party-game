@@ -14,6 +14,7 @@ namespace CarParty.EditorTools
         const string Textures = "Assets/_Game/Art/Ground";
         const string Race = "Assets/_Game/TrackGen/Materials/Race/M_Race_", Drift = "Assets/_Game/TrackGen/Materials/Drift/M_Drift_";
         const string Combat = "Assets/_Game/CombatGen/Materials/Ground/M_";
+        const string Front = "Assets/_Game/FrontGen/Materials/M_Front_";
         const string Marina = Race + "Marina_Terrain", Verge = "Assets/_Game/TrackGen/Biomes/GulfNight/Materials/GV_Verge";
 
         // file, tile (m), mean albedo (linear), mean smoothness, laid straight (slabs): ArtSource/RoadTextures/grounds.json, roads.json
@@ -27,7 +28,12 @@ namespace CarParty.EditorTools
             ["Paving"] = (Textures + "/T_Ground_Paving", new Vector4(4f, 0.2951f, 0.2402f, 1f)),
             ["Earth"] = ("Assets/_Game/Art/Roads/T_Road_Earth", new Vector4(3f, 0.2503f, 0.1378f, 0f)),
             ["Sand"] = ("Assets/_Game/Art/Roads/T_Road_Sand", new Vector4(3f, 0.2977f, 0.1317f, 0f)),
+            ["Asphalt"] = ("Assets/_Game/Art/Roads/T_Road_Street", new Vector4(3f, 0.1784f, 0.2976f, 0f)),
+            ["Concrete"] = (Textures + "/T_Ground_Concrete", new Vector4(4f, 0.2982f, 0.2220f, 0f)),
         };
+
+        /// <summary>A set's texture path (without _Albedo.png) and its values, for GroundSetsBuilder.</summary>
+        internal static (string file, Vector4 set) SetOf(string key) => Sets[key];
 
         // what lies where the paint says grass, earth and rock
         static readonly (string material, string grass, string dirt, string rock)[] Lands =
@@ -40,6 +46,7 @@ namespace CarParty.EditorTools
             (Drift + "Airport_Land", "Turf", "Earth", "Cliff"), (Drift + "Port_Land", "Paving", "Earth", "Cliff"),
             (Combat + "Meadow_Land", "Turf", "Earth", "Cliff"), (Combat + "Summit_Land", "Turf", "Earth", "Cliff"),
             (Combat + "Jungle_Land", "Turf", "Earth", "Cliff"), (Combat + "Military_Land", "Dune", "Sand", "Beds"),
+            (Front + "Desert_Land", "Dune", "Sand", "Beds"), (Front + "Mountain_Land", "Turf", "Earth", "Cliff"),
             (RoadLook.CityPalette.Replace(".mat", ""), "Turf", null, null),
         };
 

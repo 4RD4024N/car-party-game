@@ -37,6 +37,7 @@ Shader "CarParty/ParkSki Snow"
 
         #define CARPARTY_MAP_DEPTH_PASSES
         #include "MapShared.hlsl"
+        #include "MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -119,6 +120,9 @@ Shader "CarParty/ParkSki Snow"
                 float grit = MapFbm(float2(dot(p, side) * 1.3, p.y * 2.6));
                 float gritty = steep * _Grit * smoothstep(0.42, 0.72, grit) * saturate(1 - away / 110);
                 base = lerp(base, base * _GritColor.rgb, gritty);
+
+                float gloss = 1.0;
+                MapSetOver(MAPSET_DUNE, 0.6 * (1.0 - gritty), p, base, gloss, n);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(p);
                 Light sun = GetMainLight(shadowCoord);

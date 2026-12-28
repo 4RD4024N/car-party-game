@@ -8,7 +8,7 @@ namespace CarParty.Fx
     {
         public const string ShaderName = "CarParty/Map Painted";
 
-        public enum Kind { Paint, Concrete, Brick, Wood, Metal, Corrugated, Fabric, Roof, Stone, Tile, Plaster, Paver, Asphalt, Grass }
+        public enum Kind { Paint, Concrete, Brick, Wood, Metal, Corrugated, Fabric, Roof, Stone, Tile, Plaster, Paver, Asphalt, Grass, Earth, Sand, Gravel, Rock, Snow }
 
         // detail tile (m), strength, strength on upward faces
         static readonly (float tile, float strength, float floor)[] Looks =
@@ -28,6 +28,8 @@ namespace CarParty.Fx
             // no map: drawn as the race tracks' asphalt and grass (owner, 2026-12-16: no flat asphalt or grass)
             (4f, 0f, 0f),        // Asphalt
             (3f, 0f, 0f),        // Grass
+            // these read the ground texture sets (GroundSets)
+            (3f, 0f, 0f), (3f, 0f, 0f), (2f, 0f, 0f), (6f, 0f, 0f), (4f, 0f, 0f), // Earth, Sand, Gravel, Rock, Snow
         };
 
         // these keep their flat look: light, glass, people, plants, roads and lines, rubber, team colours
@@ -45,8 +47,12 @@ namespace CarParty.Fx
         // first match wins: metal before wood (a ship's painted deck), fabric before corrugated (a cargo tarp)
         static readonly (Kind kind, string[] words)[] Words =
         {
+            // not what they start with
+            (Kind.Fabric, new[] { "sandbag" }), (Kind.Metal, new[] { "rocket", "snowcat", "snowplough", "snowplow" }), (Kind.Corrugated, new[] { "container", "cargo" }),
             (Kind.Asphalt, new[] { "asphalt", "road", "tarmac", "street", "runway", "highway", "taxiway" }),
             (Kind.Grass, new[] { "grass", "verge", "lawn", "turf", "meadow" }),
+            (Kind.Rock, new[] { "rock", "boulder", "cliff", "sandstone", "basalt" }), (Kind.Snow, new[] { "snow" }), (Kind.Gravel, new[] { "gravel", "shingle" }),
+            (Kind.Earth, new[] { "dirt", "earth", "mud", "soil" }), (Kind.Sand, new[] { "sand", "beach", "dune" }),
             (Kind.Roof, new[] { "roof" }),
             (Kind.Brick, new[] { "brick" }),
             (Kind.Metal, new[] { "steel", "metal", "iron", "alumin", "galvan", "truss", "rust", "crane", "rack", "frame", "rim", "drum",
@@ -55,7 +61,7 @@ namespace CarParty.Fx
             (Kind.Wood, new[] { "wood", "timber", "plank", "pallet", "crate", "deck", "board", "cabin", "paddock", "fence", "barn", "bench", "log" }),
             (Kind.Fabric, new[] { "fabric", "tent", "banner", "flag", "tarp", "membrane", "canvas", "cloth", "cushion", "carton" }),
             (Kind.Corrugated, new[] { "container", "cargo", "corrug", "shed", "hangar", "warehouse" }),
-            (Kind.Stone, new[] { "stone", "rock", "boulder", "cliff", "cobble" }),
+            (Kind.Stone, new[] { "stone", "cobble" }),
             (Kind.Tile, new[] { "tile", "ceramic", "mosaic", "grout" }),
             (Kind.Plaster, new[] { "plaster", "render", "stucco", "facade", "adobe" }),
             (Kind.Paver, new[] { "paving", "paver", "pavement", "sidewalk", "plaza" }),
@@ -102,9 +108,9 @@ namespace CarParty.Fx
         public static void Style(Material material, Kind kind)
         {
             var look = Looks[(int)kind];
-            material.SetTexture("_DetailMap", kind is Kind.Asphalt or Kind.Grass ? null : Detail(kind));
-            material.SetTexture("_DetailNormal", kind is Kind.Asphalt or Kind.Grass ? null : Normal(kind));
-            material.SetFloat("_Ground", kind == Kind.Asphalt ? 1f : kind == Kind.Grass ? 2f : 0f);
+            material.SetTexture("_DetailMap", kind >= Kind.Asphalt ? null : Detail(kind));
+            material.SetTexture("_DetailNormal", kind >= Kind.Asphalt ? null : Normal(kind));
+            material.SetFloat("_Ground", kind >= Kind.Asphalt ? 1f + (kind - Kind.Asphalt) : 0f);
             material.SetFloat("_DetailTile", look.tile);
             material.SetFloat("_DetailStrength", look.strength);
             material.SetFloat("_FloorStrength", look.floor);

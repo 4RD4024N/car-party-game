@@ -1,4 +1,4 @@
-// flash of light: hot flat middle, uneven points in the particle colour, no halo
+// flash of light: a small white heart in a soft glow of the particle colour; _Glow 0 draws the older hard star
 // _Plus 1 draws the repair kit's cross; streams: TEXCOORD0.z age, .w random
 Shader "CarParty/Fx Flare"
 {
@@ -8,6 +8,7 @@ Shader "CarParty/Fx Flare"
         _Rays ("Rays", Range(0, 16)) = 7
         _RayStrength ("Ray strength", Range(0, 2)) = 0.55
         _Plus ("A cross, not a flash", Range(0, 1)) = 0
+        _Glow ("A soft glow, not a star", Range(0, 1)) = 1
         _SoftDistance ("Soft distance (0: off)", Float) = 0.8
     }
     SubShader
@@ -31,7 +32,7 @@ Shader "CarParty/Fx Flare"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
-                float _Rays, _RayStrength, _Plus, _SoftDistance;
+                float _Rays, _RayStrength, _Plus, _Glow, _SoftDistance;
             CBUFFER_END
 
             struct Attributes
@@ -75,6 +76,13 @@ Shader "CarParty/Fx Flare"
                     half arm = d <= 0.0 ? 1.0 : saturate(1.0 - d / 0.14) * 0.45;
                     half heart = exp(-r * r * 3.0);
                     rgb = tint * arm * (0.75 + 0.5 * heart) + half3(1.0, 1.0, 1.0) * peak * heart * step(d, 0.0) * 0.35;
+                }
+                else if (_Glow > 0.5)
+                {
+                    half rim = saturate(1.0 - r);
+                    half halo = exp(-r * r * 5.5) * rim * 0.6;
+                    half heart = exp(-r * r * 60.0);
+                    rgb = tint * halo + half3(1.0, 0.95, 0.86) * peak * heart * 0.9;
                 }
                 else
                 {

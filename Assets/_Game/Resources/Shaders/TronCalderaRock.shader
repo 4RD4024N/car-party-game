@@ -35,6 +35,8 @@ Shader "CarParty/Tron Caldera Rock"
 
         #define CALDERA_DEPTH_PASSES
         #include "TronCalderaShared.hlsl"
+        #include "Assets/_Game/Shaders/MapShared.hlsl"
+        #include "Assets/_Game/Shaders/MapSets.hlsl"
         ENDHLSL
 
         Pass
@@ -99,6 +101,9 @@ Shader "CarParty/Tron Caldera Rock"
                 half soak = CalderaNoise(float2(place.x + place.y * 0.5, place.z - place.y * 0.5) * 0.75);
                 half heat = lerp(_Heat, _FloodHeat, flooded) * exp(-max(place.y, 0.0) / climbs);
                 heat *= (0.55 + 0.45 * soak) * saturate(0.8 - 0.5 * faceN.y) * (0.88 + 0.12 * sin(_Time.y * 1.7 + soak * 9.0));
+
+                float gloss = 1.0;
+                MapSetOver(MAPSET_CLIFF, 0.9, place, albedo, gloss, n);
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;

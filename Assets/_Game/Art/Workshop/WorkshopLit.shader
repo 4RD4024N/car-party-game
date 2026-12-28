@@ -101,6 +101,8 @@ Shader "CarParty/Workshop Lit"
                 OUTPUT_SH(o.normalWS, o.vertexSH);
                 return o;
             }
+            #include "Assets/_Game/Shaders/MapShared.hlsl"
+            #include "Assets/_Game/Shaders/MapSets.hlsl"
             half4 Frag(V v):SV_Target
             {
                 float3 n = normalize(v.normalWS);
@@ -134,6 +136,12 @@ Shader "CarParty/Workshop Lit"
                 float3 turned = an.y >= max(an.x,an.z) ? float3(lean.x,0,lean.y) : an.z >= an.x ? float3(lean.x,lean.y,0) : float3(0,lean.y,lean.x);
                 float3 joints = turned - n*dot(turned,n);
                 n = normalize(normalize(abs(det)*n - grad + 1e-10*n) + joints);
+                // what the map up says is asphalt or concrete (GroundTones)
+                float gloss = 1;
+                half3 tint;
+                float named = MapGroundOf(_BaseColor.rgb, step(.75,n.y), tint);
+                if (_UseTexture < .5) albedo *= tint;
+                MapSetOver(_UseTexture > .5 ? MAPSET_NONE : named, .9, v.positionWS, albedo, gloss, n);
                 InputData inputData = (InputData)0;
                 inputData.positionWS = v.positionWS;
                 inputData.normalWS = n;

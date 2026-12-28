@@ -12,6 +12,12 @@ TEXTURE2D_ARRAY(_SurfaceDetail);
 TEXTURE2D_ARRAY(_SurfaceNormal);
 TEXTURE2D_ARRAY(_SurfaceMask);
 
+#ifndef CARPARTY_MAP_DEPTH_PASSES
+#define CARPARTY_MAP_DEPTH_PASSES
+#endif
+#include "Assets/_Game/Shaders/MapShared.hlsl"
+#include "Assets/_Game/Shaders/MapSets.hlsl"
+
 struct SurfaceResult { half3 albedo; half metallic; half smoothness; float3 normalWS; };
 
 float SurfaceHash(float2 p)
@@ -140,6 +146,20 @@ void FinishAndWeather(inout SurfaceResult r, float finish, float3 positionWS, fl
     r.smoothness = saturate(r.smoothness * (1 - dust * up * .45 * k) * (1 - streak * side * .2 * k));
 }
 
+// the ground texture set that stands in for a surface (surfaces.json's order), and how much of it; the rest keep their own maps
+float2 SurfaceSet(float index)
+{
+    if (index < 1.5) return float2(MAPSET_ASPHALT, .8);
+    if (index > 2.5 && index < 3.5) return float2(MAPSET_CONCRETE, 1);
+    if (index > 4.5 && index < 5.5) return float2(MAPSET_EARTH, 1);
+    if (index > 5.5 && index < 6.5) return float2(MAPSET_TURF, 1);
+    if (index > 6.5 && index < 7.5) return float2(MAPSET_TURF, .8);
+    if (index > 7.5 && index < 8.5) return float2(MAPSET_GRAVEL, 1);
+    if (index > 16.5 && index < 17.5) return float2(MAPSET_CLIFF, 1);
+    if (index > 18.5 && index < 19.5) return float2(MAPSET_SAND, 1);
+    return float2(MAPSET_NONE, 0);
+}
+
 // the surface index (as a detail over flat, or in its own colour) on a face of the colour flat; index < 0: flat as it is
 SurfaceResult SampleSurfaceAs(half3 flat, float index, bool asDetail, float3 positionWS, float3 normalWS)
 {
@@ -160,6 +180,20 @@ SurfaceResult SampleSurfaceAs(half3 flat, float index, bool asDetail, float3 pos
         float3 d = positionWS - UNITY_MATRIX_M._m03_m13_m23;
         p = float3(dot(d, ax), dot(d, ay), dot(d, az));
         n = float3(dot(normalWS, ax), dot(normalWS, ay), dot(normalWS, az));
+    }
+    half3 tint;
+    float named = MapGroundOf(flat, step(.75, normalWS.y), tint);
+    float2 pick = named > -.5 ? float2(named, 1) : named < -1.5 ? float2(MAPSET_NONE, 0) : SurfaceSet(index);
+    float3 pdx = ddx(p), pdy = ddy(p);
+    [branch] if (_MapSetsOn > .5 && pick.x > -.5)
+    {
+        MapSet s = MapSetFade(MapSetAt(pick.x, p, pdx, pdy, n, distance(_WorldSpaceCameraPos, positionWS)), pick.y * _SurfaceStrength);
+        half3 own = asDetail ? flat : SAMPLE_TEXTURE2D_ARRAY_LOD(_SurfaceAlbedo, sampler_SurfaceAlbedo, p.xz, index, 10).rgb;
+        r.albedo = MapSetDrift(pick.x, p.xz + p.y * .6, own * tint) * s.ratio;
+        r.smoothness = min(_Smoothness, .24) * s.gloss;
+        float3 lit = MapSetNormal(n, s.lean);
+        r.normalWS = normalize(lit.x * ax + lit.y * ay + lit.z * az);
+        return r;
     }
     p *= scale;
     float3 w = pow(abs(n), 4);

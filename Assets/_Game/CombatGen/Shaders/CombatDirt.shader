@@ -71,6 +71,7 @@ Shader "CarParty/Combat Dirt"
         #include "Assets/_Game/Shaders/RaceShared.hlsl"
         #include "Assets/_Game/Shaders/RaceGround.hlsl"
         #include "Assets/_Game/Shaders/RoadTexture.hlsl"
+        #include "Assets/_Game/Shaders/MapSets.hlsl"
 
         float Packing(float middle, float along, float halfWidth, out float rut, out float lane)
         {
@@ -224,6 +225,12 @@ Shader "CarParty/Combat Dirt"
                         bent += normalize((pX * my.y - pY * mx.y) / turn + 1e-6) * wearLean.x + normalize((pY * mx.x - pX * my.x) / turn + 1e-6) * wearLean.y;
                     n = normalize(bent);
                 }
+
+                // a yard laid without a road's own textures
+                float gloss = 1.0;
+                half3 bare = albedo;
+                [branch] if (_AsphaltMix < 0.01) MapSetOver(MAPSET_EARTH, 1.0 - 0.35 * packed, p, bare, gloss, n);
+                albedo = bare;
 
                 float alpha = 1.0;
                 if (_Seam > 0.5)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using CarParty.Fx;
 using UnityEditor;
@@ -105,6 +106,7 @@ namespace CarParty.EditorTools
             LitMaps(m, FootballTex("Pitch_" + theme, clamp: true, max: 4096), null, smoothness, false);
             LitFlat(m, smoothness);
             if (emission > 0f) LitEmission(m, FootballTex("Pitch_" + theme + "_E", clamp: true), Color.white * emission);
+            else GroundOnSet(m, theme == "Stadium" ? 2f : theme == "Beach" ? 4f : theme == "Street" ? 1f : 8f, theme == "Fjord" ? 0.35f : 0.8f, 0.3f);
             return m;
         }
 
@@ -115,7 +117,38 @@ namespace CarParty.EditorTools
             LitMaps(m, FootballTex("Ground_" + name), null, 0.3f, false);
             LitFlat(m, 0.3f);
             if (tint.HasValue) m.SetColor("_BaseColor", tint.Value);
+            if (FootballGrounds.TryGetValue(name, out var own))
+            {
+                m.SetTexture("_BaseMap", null);
+                m.SetColor("_BaseColor", own.colour);
+                GroundOnSet(m, own.ground, 1f, 1f);
+            }
+            else GroundOnSet(m, 8f, 0.9f, 0.5f);
             return m;
+        }
+
+        // the tiling pictures' colours, now on the ground texture sets (Map Painted's _Ground numbers)
+        static readonly Dictionary<string, (float ground, Color colour)> FootballGrounds = new()
+        {
+            ["Basalt"] = (6f, new Color(0.13f, 0.115f, 0.11f)), ["Lawn"] = (2f, new Color(0.17f, 0.32f, 0.09f)),
+            ["Sand"] = (4f, new Color(0.8f, 0.66f, 0.42f)), ["Snow"] = (7f, new Color(0.84f, 0.89f, 0.97f)),
+        };
+
+        // Map Painted keeps the picture (markings, slabs) and lays the set's stones or blades over it
+        static void GroundOnSet(Material m, float ground, float amount, float drift)
+        {
+            var colour = m.GetColor("_BaseColor");
+            var map = m.GetTexture("_BaseMap");
+            float smoothness = m.GetFloat("_Smoothness");
+            m.shader = Shader.Find(Fx.MapPaint.ShaderName);
+            m.SetColor("_BaseColor", colour);
+            m.SetTexture("_BaseMap", map);
+            m.SetFloat("_Smoothness", smoothness);
+            m.SetColor("_EmissionColor", Color.black);
+            m.SetFloat("_DetailStrength", 0f);
+            m.SetFloat("_Ground", ground);
+            m.SetFloat("_GroundAmount", amount);
+            m.SetFloat("_GroundDrift", drift);
         }
 
         // kept material back to plain matte: strip gloss, detail and glow maps of an earlier build
@@ -233,6 +266,7 @@ namespace CarParty.EditorTools
             m.SetVector("_Slope", slopeRange);
             m.SetVector("_Low", new Vector4(pitch.frame.position.y + lowTop, lowBlend, lowOnFlatOnly ? 1f : 0f, 0f));
             m.SetColor("_LowGlow", glow);
+            m.SetVector("_Sets", name == "Islands" ? new Vector4(0f, 5f, 2f, 0f) : name == "Caldera" ? new Vector4(5f, 5f, 5f, 0f) : new Vector4(3f, 5f, 0f, 0f));
             return m;
         }
 
