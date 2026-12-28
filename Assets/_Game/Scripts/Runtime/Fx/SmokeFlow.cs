@@ -15,10 +15,11 @@ namespace CarParty.Fx
             public Quaternion rotation;
             public Vector3 centre, half, velocity;
             public float drop; // how much lower the ends are than the roof (m)
+            public CarController car;
         }
 
         const int Most = 16; // the shader's array
-        const float Rounding = 0.6f, Reach = 0.7f;
+        const float Rounding = 0.6f, Reach = 0.7f, FreshEase = 0.8f;
 
         static readonly int CountId = Shader.PropertyToID("_SmokeCarCount"), ToLocalId = Shader.PropertyToID("_SmokeCarToLocal"),
             HalfId = Shader.PropertyToID("_SmokeCarHalf");
@@ -42,7 +43,7 @@ namespace CarParty.Fx
             var (centre, half, rotation) = car.BodyBox();
             return new Body
             {
-                centre = centre, half = half, rotation = rotation, velocity = car.Velocity,
+                car = car, centre = centre, half = half, rotation = rotation, velocity = car.Velocity,
                 toLocal = Matrix4x4.TRS(centre, rotation, Vector3.one).inverse,
                 // a van is as high at its ends
                 drop = half.y * 0.7f * Mathf.InverseLerp(1.7f, 1.4f, half.y * 2f),
@@ -81,8 +82,12 @@ namespace CarParty.Fx
             Shader.SetGlobalVectorArray(HalfId, halves);
         }
 
+        /// <summary>1 for a puff just off the tread .. 0 once it hangs in the air like any other.</summary>
+        public static float Fresh(float age) => Mathf.InverseLerp(1.4f, 0.6f, age);
+
         /// <summary>Call once a frame: parts this system's puffs (world space) round the cars.</summary>
-        public static void Part(ParticleSystem system)
+        /// <param name="maker">the car whose tyres make these puffs: they start under it and trail out from there</param>
+        public static void Part(ParticleSystem system, CarController maker = null)
         {
             float dt = Time.deltaTime;
             if (!system || dt <= 0f || system.particleCount == 0) return;
@@ -96,8 +101,10 @@ namespace CarParty.Fx
                 ref var puff = ref puffs[i];
                 Vector3 position = puff.position, velocity = puff.velocity;
                 bool moved = false;
+                float fresh = maker ? Fresh(puff.startLifetime - puff.remainingLifetime) : 0f;
                 for (int k = 0; k < count; k++)
-                    moved |= Deflect(ref position, ref velocity, puff.startSize, (puff.randomSeed & 1) == 0 ? -1f : 1f, bodies[k], dt);
+                    moved |= Deflect(ref position, ref velocity, puff.startSize, (puff.randomSeed & 1) == 0 ? -1f : 1f, bodies[k], dt,
+                        maker && bodies[k].car == maker ? fresh : 0f);
                 if (!moved) continue;
                 puff.position = position;
                 puff.velocity = velocity;
@@ -121,7 +128,9 @@ namespace CarParty.Fx
 
         /// <summary>One puff by one car; false when it is out of its reach.</summary>
         /// <param name="side">-1 or 1: the way a puff met square on by the nose goes</param>
-        public static bool Deflect(ref Vector3 position, ref Vector3 velocity, float size, float side, in Body body, float dt)
+        /// <param name="fresh">1: just off this very car's tyre. It is born inside the box, so parting it would shoot it out sideways, in a
+        /// slide even ahead of the car: it is left to trail behind and only eased out (the shader hides what lies in the body)</param>
+        public static bool Deflect(ref Vector3 position, ref Vector3 velocity, float size, float side, in Body body, float dt, float fresh = 0f)
         {
             Vector3 off = position - body.centre;
             float clear = Mathf.Clamp(size * 0.35f, 0.15f, 0.6f), reach = clear + Reach;
@@ -135,16 +144,20 @@ namespace CarParty.Fx
             Vector3 half = body.half;
             float x = p.x / half.x;
             if (Mathf.Abs(x) < 0.35f) x = Mathf.Lerp(x, 0.35f * side, 1f - Mathf.Abs(x) / 0.35f);
-            Vector3 way = new(x / half.x, Mathf.Max(0f, p.y / half.y) / half.y, 0.45f * p.z / (half.z * half.z));
+            // along the doors it is straight out: any lean forward there would turn the passing air outward
+            float end = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.7f, 1f, Mathf.Abs(p.z) / half.z));
+            Vector3 way = new(x / half.x, Mathf.Max(0f, p.y / half.y) / half.y, 0.45f * end * p.z / (half.z * half.z));
             way = body.rotation * way.normalized;
 
             // what would carry it into the skin is turned along it, more the nearer it is
             Vector3 past = velocity - body.velocity;
             float into = Vector3.Dot(past, way);
-            if (into < 0f) velocity -= way * (into * (1f - Mathf.Clamp01(distance / reach)));
+            if (into < 0f) velocity -= way * (into * (1f - Mathf.Clamp01(distance / reach)) * (1f - fresh));
             if (distance < clear)
             {
-                float most = 4f + 0.6f * past.magnitude; // eased out: a puff never jumps
+                float most = Mathf.Lerp(4f + 0.6f * past.magnitude, FreshEase, fresh); // eased out: a puff never jumps
+                // never up the stream: the side a slide leads with would push its own smoke ahead of the car
+                if (into < 0f) way -= past * (into * fresh / Mathf.Max(past.sqrMagnitude, 0.01f));
                 position += way * Mathf.Min((clear - distance) * (1f - Mathf.Exp(-12f * dt)), most * dt);
             }
             return true;

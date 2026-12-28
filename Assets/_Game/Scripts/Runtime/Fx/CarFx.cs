@@ -112,7 +112,7 @@ namespace CarParty.Fx
         void LateUpdate()
         {
             SmokeFlow.Gather();
-            SmokeFlow.Part(smoke);
+            SmokeFlow.Part(smoke, car);
         }
 
         void OnImpacted(in ImpactEvent e)
