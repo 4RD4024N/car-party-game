@@ -281,6 +281,9 @@ namespace CarParty.Cars
             ["pickup-an120"] = (0.346f, 0.429f, 1f, 1f),
             ["pickup-w470"] = (0.433f, 0.425f, 1f, 1f),
             ["pickup-c10"] = (0.268f, 0.246f, 1f, 1f),
+            ["coupe-v10"] = (0.49f, 0.635f, 0.8f, 1f),
+            ["hyper-v12"] = (0.290f, 0.488f, 0.8f, 1f),
+            ["gt-v8"] = (0.340f, 0.505f, 1f, 1f),
         };
 
         // a modelled part with a place of its own for the rear plate

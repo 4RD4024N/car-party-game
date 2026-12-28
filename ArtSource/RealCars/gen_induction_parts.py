@@ -33,7 +33,7 @@ car.mats |= set(MATS)
 BONNET, BOOT = "body_panel_bonnet", "body_panel_boot"
 BASE = dict(lid=BONNET, b=.85, t=.92, belt=-1)
 REAR = dict(lid=BOOT, belt=1)
-CARS = {n: REAR for n in ("fiat-126p-mavi", "porsche-911", "porsche-992", "lamborghini-countach", "rally-wedge", "race", "race-future")}
+CARS = {n: REAR for n in ("fiat-126p-mavi", "porsche-911", "porsche-992", "lamborghini-countach", "rally-wedge", "race", "race-future", "hyper-v12")}
 CARS["fiat-126p-mavi"] = dict(REAR, turn=90)                      # shallow bays: the unit lies across the car
 CARS["mitsubishi-l300"] = dict(turn=90)
 C = dict(BASE, turn=0)

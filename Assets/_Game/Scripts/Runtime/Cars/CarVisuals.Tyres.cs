@@ -16,7 +16,7 @@ namespace CarParty.Cars
             ["sedan-sports"] = TyreKind.Sport, ["hatchback-sports"] = TyreKind.Sport, ["race-future"] = TyreKind.Sport,
             ["lamborghini-countach"] = TyreKind.Sport, ["porsche-911"] = TyreKind.Sport, ["porsche-992"] = TyreKind.Sport,
             ["s13-coupe"] = TyreKind.Sport, ["s1-quattro"] = TyreKind.Sport, ["rally-sedan"] = TyreKind.Sport, ["rally-hatch"] = TyreKind.Sport, ["rally-wedge"] = TyreKind.Sport, ["roadster-90s"] = TyreKind.Sport, ["coupe-g22"] = TyreKind.Sport, ["muscle-s197"] = TyreKind.Sport,
-            ["coupe-fd"] = TyreKind.Sport, ["coupe-r34"] = TyreKind.Sport, ["coupe-a80"] = TyreKind.Sport,
+            ["coupe-fd"] = TyreKind.Sport, ["coupe-r34"] = TyreKind.Sport, ["coupe-a80"] = TyreKind.Sport, ["coupe-v10"] = TyreKind.Sport, ["hyper-v12"] = TyreKind.Sport, ["gt-v8"] = TyreKind.Sport,
             ["dodge-charger-1969"] = TyreKind.Classic, ["pony-60s"] = TyreKind.Classic, ["pickup-c10"] = TyreKind.Classic, ["fiat-126p-mavi"] = TyreKind.Classic,
             ["suv"] = TyreKind.Terrain, ["truck"] = TyreKind.Terrain, ["lada-niva"] = TyreKind.Terrain, ["creature"] = TyreKind.Terrain, ["pickup-p703"] = TyreKind.Terrain, ["pickup-an120"] = TyreKind.Terrain,
             ["race"] = TyreKind.Slick,

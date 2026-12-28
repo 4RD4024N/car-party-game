@@ -59,10 +59,13 @@ namespace CarParty.EditorTools
             ("pickup-an120", "Yörük"),
             ("pickup-w470", "Kervan"),
             ("pickup-c10", "Bozkır"),
+            ("coupe-v10", "Engerek"),
+            ("hyper-v12", "Küheylan"),
+            ("gt-v8", "Lord"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
-        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992", "coupe-g22", "muscle-s197", "interceptor", "pickup-p703", "pickup-an120" };
+        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992", "coupe-g22", "muscle-s197", "interceptor", "pickup-p703", "pickup-an120", "hyper-v12", "gt-v8" };
 
         static List<(string file, string name)> AllCarModels()
         {
@@ -609,6 +612,45 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.Diesel, idlePitch = 0.65f, maxPitch = 1.7f, engineVolume = 0.95f,
                 engineRecording = "van",
                 turnHelp = 0.85f, turnRate = 0.82f, steerQuickness = 0.65f, rearTyres = 1.05f,
+            },
+            "coupe-v10" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Önden motorlu dev V10, arkadan itişli; her devirde çok güçlü, gazda kuyruğu kolay kaçar.",
+                launchPull = 0.95f, driveGrip = 1.31f, dragScale = 1.36f,
+                massScale = 1.06f, powerScale = 1.45f, gripScale = 0.98f, steerScale = 0.97f,
+                suspensionScale = 1.2f, centerOfMassOffset = -0.04f, frontDriveShare = 0f, topSpeedScale = 1.10f,
+                boostScale = 0.68f, handbrakeScale = 1.15f, downforceScale = 1.1f, gearCount = 6, shiftTime = 0.32f,
+                antiRollScale = 1.4f, bodyRollPerG = 1.6f, bodyPitchPerG = 1.0f,
+                engineSound = EngineSound.V10, idlePitch = 0.6f, maxPitch = 2.0f, engineVolume = 1.15f,
+                engineRecording = "dodge-charger-1969",
+                wheelspin = 2.8f, turnHelp = 0.85f, turnRate = 1.0f, steerQuickness = 0.98f, throttleSlide = 2.3f, throttleSoftness = 0.2f, rearTyres = 1.09f,
+            },
+            "hyper-v12" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Ortadan motorlu hibrit V12, arkadan itişli; çok hızlı, yere yapışık ve keskin, ama gazı erken açanın kuyruğunu savurur.",
+                launchPull = 1.05f, driveGrip = 1.36f, dragScale = 1.32f,
+                massScale = 1.06f, powerScale = 1.46f, gripScale = 1.02f, steerScale = 1.05f,
+                suspensionScale = 1.35f, centerOfMassOffset = -0.07f, frontDriveShare = 0f, topSpeedScale = 1.11f,
+                boostScale = 0.66f, handbrakeScale = 1.12f, downforceScale = 2.1f, gearCount = 7, shiftTime = 0.18f,
+                antiRollScale = 1.8f, bodyRollPerG = 1f, bodyPitchPerG = 0.7f,
+                engineSound = EngineSound.V10, idlePitch = 0.82f, maxPitch = 2.85f, engineVolume = 1.1f,
+                engineRecording = "v10",
+                wheelspin = 2.2f, turnHelp = 0.92f, turnRate = 1.02f, steerQuickness = 1.10f, throttleSlide = 1.8f, throttleSoftness = 0.18f, rearTyres = 1.08f,
+            },
+            "gt-v8" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Uzun kaputlu, çift turbolu V8 kupe; arkadan itişli. Nazik gazda oturaklı, yüklenince kuyruğunu sallar.",
+                launchPull = 0.80f, driveGrip = 1.34f, dragScale = 1.34f,
+                massScale = 1.08f, powerScale = 1.50f, gripScale = 1.02f, steerScale = 1.04f,
+                suspensionScale = 1.18f, centerOfMassOffset = -0.03f, frontDriveShare = 0f, topSpeedScale = 1.12f,
+                boostScale = 0.75f, handbrakeScale = 1.1f, downforceScale = 1.15f, gearCount = 8, shiftTime = 0.20f,
+                antiRollScale = 1.3f, bodyRollPerG = 1.7f, bodyPitchPerG = 1.0f,
+                engineSound = EngineSound.V8, turbo = true, turboVoice = TurboVoice.TwinModern, idlePitch = 0.65f, maxPitch = 2.1f, engineVolume = 1.1f,
+                engineRecording = "dodge-charger-1969",
+                wheelspin = 2.1f, turnHelp = 0.92f, turnRate = 1.02f, steerQuickness = 1.05f, throttleSlide = 1.6f, throttleSoftness = 0.16f, rearTyres = 1.09f,
             },
             _ => new CarTuning(),
         };
