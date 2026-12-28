@@ -279,6 +279,12 @@ namespace CarParty.Cars
             }
             h.gone.Add(index);
             if (!piece) return;
+            if (damage.Quiet)
+            {
+                Destroy(piece);
+                return;
+            }
+            if (TryGetComponent(out CarDirt dirt)) dirt.LeaveOn(piece);
             Vector3 centre = piece.GetComponent<Renderer>().bounds.center;
             Vector3 away = centre - transform.position;
             away = Vector3.ProjectOnPlane(away, transform.up).normalized;

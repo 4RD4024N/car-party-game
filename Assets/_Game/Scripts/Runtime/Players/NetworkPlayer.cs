@@ -15,7 +15,7 @@ namespace CarParty.Players
 {
     /// <summary>Networked player: each machine simulates its own car, others see a kinematic proxy</summary>
     [RequireComponent(typeof(CarController), typeof(NetworkTransform), typeof(CarNetState))]
-    public class NetworkPlayer : NetworkBehaviour
+    public partial class NetworkPlayer : NetworkBehaviour
     {
         // one per slot, red and blue first for the two-team modes; CIELAB distance of every pair is at least
         // 15 under simulated protanopia and 19 under deuteranopia
@@ -102,6 +102,8 @@ namespace CarParty.Players
         readonly NetworkVariable<uint> wear = new();
         // a mode set this car on fire (CarController.Burning)
         readonly NetworkVariable<bool> burning = new();
+        /// <summary>CarDamage.LostPieces of the owner's car.</summary>
+        readonly NetworkVariable<uint> lostPieces = new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         // round trip in ms, 0 for the host or a bot
         readonly NetworkVariable<ushort> ping = new();
         // map load progress for the loading screen; bots follow the host
@@ -293,6 +295,7 @@ namespace CarParty.Players
             handling.OnValueChanged += OnHandlingChanged;
             wear.OnValueChanged += OnWearChanged;
             burning.OnValueChanged += OnBurningChanged;
+            lostPieces.OnValueChanged += OnLostPiecesChanged;
 
             if (IsServer && pendingBot != null)
             {
@@ -373,6 +376,7 @@ namespace CarParty.Players
             handling.OnValueChanged -= OnHandlingChanged;
             wear.OnValueChanged -= OnWearChanged;
             burning.OnValueChanged -= OnBurningChanged;
+            lostPieces.OnValueChanged -= OnLostPiecesChanged;
             car.Impacted -= OnImpacted;
             car.RemoteBumped -= OnRemoteBumped;
             car.RemotePushed -= OnRemotePushed;
@@ -396,6 +400,7 @@ namespace CarParty.Players
                 ApplyLook();
             }
             UpdateRespawnGhost();
+            SyncDamage();
 
             if (IsServer && Time.unscaledTime >= pingRefreshAt)
             {
@@ -597,8 +602,11 @@ namespace CarParty.Players
             // a hard crash of the player's own car rings in the ears
             if (this == Local) Audio.CrashDeafen.Crash(e.equivalent);
             var by = e.otherCar ? e.otherCar.GetComponent<NetworkPlayer>() : null;
-            e.ToNetwork(out ushort normal, out byte slide, out byte speed, out byte surface, out byte kind);
-            HitFxRpc(e.point, e.equivalent, by ? by.NetworkObjectId : ulong.MaxValue,
+            var onCar = e;
+            onCar.normal = transform.InverseTransformDirection(e.normal);
+            onCar.ToNetwork(out ushort normal, out byte slide, out byte speed, out byte surface, out byte kind);
+            // where on the car, not in the world: the others see it a little elsewhere
+            HitFxRpc(transform.InverseTransformPoint(e.point), e.equivalent, by ? by.NetworkObjectId : ulong.MaxValue,
                 by ? car.LastHitTheirSpeed : 0f, by ? car.LastHitMySpeed : 0f, normal, slide, speed, surface, kind);
         }
 
@@ -743,6 +751,8 @@ namespace CarParty.Players
             ulong sender = rpcParams.Receive.SenderClientId;
             if (sender != OwnerClientId && sender != NetworkManager.ServerClientId) return;
             if (!ImpactEvent.TryFromNetwork(point, impact, normal, slide, speed, surface, kind, MaxImpact, out var e)) return;
+            e.point = transform.TransformPoint(e.point);
+            e.normal = transform.TransformDirection(e.normal);
             var by = byObjectId != ulong.MaxValue ? GameManager.FindPlayer(byObjectId) : null;
             if (by == this) by = null;
             // a touch (CarController.CarTouch) is no collision to the modes

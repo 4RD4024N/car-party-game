@@ -10,12 +10,12 @@ namespace CarParty.UI
     /// </summary>
     public static class CarPins
     {
-        public const int Count = 11;
+        public const int Count = 12;
 
         /// <summary>
         /// Always on the car's right (the side the overview looks at), so no pin changes sides as the car or the camera turns: [0] door (paint), [1] under the nose (the front's parts), [2] grille (horn), [3] front wheel's hub (rims),
         /// [4] its tyre, [5] sill (the side's parts), [6] the floor beside the sill (underglow), [7] the rear corner (the rear's parts: the overview looks from the front, where the deck's middle hides behind the roof), [8] over the roof (hat),
-        /// [9] the aerial's foot, rear left (CarVisuals.Kit Aerial), [10] the front number plate's end.
+        /// [9] the aerial's foot, rear left (CarVisuals.Kit Aerial), [10] the front number plate's end, [11] over the engine.
         /// </summary>
         public static bool Points(CarController car, Vector3[] points)
         {
@@ -41,6 +41,8 @@ namespace CarParty.UI
             var plate = Find(t, CarPlate.FrontName);
             points[10] = plate ? t.InverseTransformPoint(plate.position) + new Vector3(CarPlate.Width * 0.4f, 0f, 0f)
                 : new Vector3(b.center.x + b.extents.x * 0.3f, b.min.y + h * 0.28f, b.max.z);
+            points[11] = car.TryGetComponent(out CarVisuals visuals) && visuals.EngineSpot(out var engine) ? engine + new Vector3(0f, 0.04f, 0f)
+                : new Vector3(b.center.x, b.min.y + h * 0.66f, b.center.z + len * 0.3f);
             for (int i = 0; i < Count; i++) points[i] = t.TransformPoint(points[i]);
             return true;
         }

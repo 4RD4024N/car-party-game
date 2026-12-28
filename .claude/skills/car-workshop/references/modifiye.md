@@ -77,6 +77,12 @@ Efektler egzozu **modeldeki işaretlerden** okur; hiçbir yerde koda ya da ayara
 - Denetim: `exhaust-*` parçada işaret yoksa betik `PART ERROR`, editör `[CarParty]` hatası verir ve parçayı almaz; işaret borudan 6 cm'den uzaksa
   ya da `_aim` yoksa da. `car_shots.py --mouths` ağızları gösterir, `CarPartsTests` takıp çıkarınca doğru ağızların kaldığını dener.
 
+## Turbo ve süperşarj (`engine-turbo`, `engine-supercharger`)
+Oynanabilen her arabada vardır; tek betikten çıkar: `gen_induction_parts.py -- <araba>.blend <parts klasörü>`. Yeni araba için `CARS` tablosuna yalnız
+farklıysa satır ekle: motorun üstündeki kapak (`lid`), yeri (`y`, `x`), boyu (`b`, `t`), dik kapakta eğimi (`tilt`). İki dosya da motorun üstünde durur ve
+kapaktaki kesikten çıkar: `body_turbo` / `body_blower` motorda kalır, `<kapak>_cut` kapakla kopar. Güç vermez, yalnız sesi değiştirir (`CarAudio` →
+`EngineSynth`: `TurboVoice.Open`, `Supercharged`). Atlas kullanmaz, kendi `Trim_Palette`'ini getirir.
+
 ## Parça üretme
 Ortak takım `ArtSource/RealCars/cartuning.py`. Her parça `@part("<yuva>-<varyant>")` ile işaretli bir fonksiyondur, betik `export()` ile
 biter. Arabaya iki yoldan ulaşılır:

@@ -23,7 +23,7 @@ namespace CarParty.Networking
         const float GripTime = 0.6f;         // s
         const float FadeTime = 0.25f;        // s
         const float MaxOffset = 6f;          // m
-        const float Jump = 10f;              // m between two states: a teleport, not a speed
+        const float Jump = 10f;              // m between two states, past what its speed explains: a teleport, not a speed
         const int MaxPending = 64;
         const float RttRefresh = 0.5f;       // s
 
@@ -213,7 +213,10 @@ namespace CarParty.Networking
             if (state.HasRotAngleY || state.QuaternionSync && state.HasRotAngleChange) yaw = state.GetRotation().eulerAngles.y;
             if (!Finite(position) || !float.IsFinite(yaw)) return;
 
-            bool teleport = !hasState || state.IsTeleportingNextFrame || (position - statePosition).sqrMagnitude > Jump * Jump;
+            // a few lost states at 200 km/h are 10 m by themselves
+            float travelled = stateVelocity.magnitude * Mathf.Clamp((stateNumber - stateTick) * tickDelta, 0f, MaxStateGap);
+            float jump = Jump + travelled;
+            bool teleport = !hasState || state.IsTeleportingNextFrame || (position - statePosition).sqrMagnitude > jump * jump;
             if (!teleport) CheckGuess(stateNumber, position);
             if (teleport)
             {

@@ -28,6 +28,7 @@ namespace CarParty.Cars
                 Char();
                 return;
             }
+            blastUntil = Time.time + BlastLasts;
             blowing = StartCoroutine(ComeApart());
         }
 
@@ -71,7 +72,8 @@ namespace CarParty.Cars
             int torn = 0;
             foreach (var panel in order)
             {
-                if (panel.off || panel.wheel && Wrecking == MatchRules.WreckLevel.NoWheels) continue;
+                // which two wheels go is the owner's draw
+                if (panel.off || panel.wheel && (FollowsOwner || Wrecking == MatchRules.WreckLevel.NoWheels)) continue;
                 blastThrow = Random.Range(0.6f, 1f);
                 if (panel.wheel) LoseWheel(panel);
                 else TearOff(panel, e);
@@ -117,6 +119,7 @@ namespace CarParty.Cars
         {
             if (blowing != null) StopCoroutine(blowing);
             blowing = null;
+            blastUntil = 0f;
             blastThrow = 0f;
             Snuff(blastFire);
             blastFire = null;

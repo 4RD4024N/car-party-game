@@ -125,6 +125,9 @@ namespace CarParty.Audio
                     case TurboVoice.Rally: // big rally turbo on a boxer four: late and heavy, loud low whistle, long dump
                         t.onLo = 0.25f; t.onHi = 0.66f; t.lagLow = 1.25f; t.lagHigh = 0.4f; t.hzBase = 1300f; t.hzRange = 3800f;
                         t.whistle = 0.07f; t.whoosh = 0.38f; t.bov = 0.55f; t.bovHz = 1800f; t.bovTau = 0.32f; break;
+                    case TurboVoice.Open: // the garage's: a big wheel out in the air, valve open to the sky, chopped as it closes
+                        t.onLo = 0.16f; t.onHi = 0.56f; t.lagLow = 0.95f; t.lagHigh = 0.32f; t.hzBase = 1150f; t.hzRange = 3500f;
+                        t.whistle = 0.085f; t.whoosh = 0.42f; t.bov = 0.7f; t.bovHz = 2100f; t.bovTau = 0.36f; t.flutter = 0.4f; break;
                 }
                 return t;
             }
@@ -165,6 +168,11 @@ namespace CarParty.Audio
         /// <summary>A turbo engine: boost builds with throttle and revs, whistles, and blows off when the throttle is let go
         /// (shifts included). Nothing to do with the boost button.</summary>
         public bool Turbocharged { get; set; }
+
+        /// <summary>A belt-driven blower: its gears whine with the revs and at once, louder with the throttle open; no lag, no valve.</summary>
+        public bool Supercharged { get; set; }
+        double blowerPhase, lobePhase;
+        float blowerDrift, blowerLow, blowerBand;
 
         /// <summary>Which turbo, after the real engine's: lag, whistle and blow-off (TurboVoice).</summary>
         public void SetTurbo(TurboVoice voice) => turboShape = TurboShape.For(voice);
@@ -232,6 +240,7 @@ namespace CarParty.Audio
             fireLevel = fireTarget = 1f;
             bodyLow = bodyBand = lp1 = lp2 = dcIn = dcOut = 0f;
             spool = turbine = whooshLow = whooshBand = blowOff = blowLow = blowBand = 0f;
+            blowerDrift = blowerLow = blowerBand = 0f;
             dumped = false;
             sub1 = sub2 = intakeLow = intakeHigh = growlLow = growlBand = boomLow = boomBand = 0f;
             wander = flutter = mechLow = mechBand = whirrLow = whirrSlow = 0f;
@@ -386,6 +395,7 @@ namespace CarParty.Audio
                 if (rec != null) s += Recorded(rec) * RecordingMix;
                 if (!v.electric) s += Gears(dt);
                 if (Turbocharged) s += Turbo(dt);
+                if (Supercharged) s += Blower(dt);
                 s += Rush(dt);
                 roomLow += (s - roomLow) * roomA;
                 room[roomWrite] = roomLow;
@@ -656,6 +666,31 @@ namespace CarParty.Audio
                 blowOff *= Mathf.Exp(-dt / t.bovTau);
             }
             return sound;
+        }
+
+        // a roots blower: geared to the crank, so its note is the engine's own, higher: it climbs and falls with the revs and never lags.
+        // the gears whine, the lobes beat under them, and with the throttle open the air roars through the scoop
+        const float BlowerHz = 1900f, BlowerIdle = 0.14f;
+
+        float Blower(float dt)
+        {
+            float n = Noise();
+            float turning = BlowerIdle + (1f - BlowerIdle) * Mathf.Clamp01(revs);
+            blowerDrift += (n - blowerDrift) * 0.0015f;
+            // the phase runs at half the gear note: the lower partial keeps it a growl and not a dentist's drill
+            float hz = 0.5f * BlowerHz * turning * (1f + lastDrift + 0.25f * blowerDrift) * doppler;
+            blowerPhase += hz * dt;
+            if (blowerPhase >= 1.0) blowerPhase -= 1.0;
+            lobePhase += hz * 0.125f * dt;
+            if (lobePhase >= 1.0) lobePhase -= 1.0;
+            float p = (float)(blowerPhase * 2.0 * Mathf.PI), lobe = Mathf.Sin((float)(lobePhase * 2.0 * Mathf.PI));
+            float tone = 0.55f * Mathf.Sin(p) + Mathf.Sin(2f * p) + 0.38f * Mathf.Sin(3f * p + 0.5f) + 0.2f * Mathf.Sin(4f * p + 1.1f);
+            float whine = tone * 0.06f * (0.25f + 0.75f * turning) * (0.3f + 0.7f * load) * (1f + 0.16f * lobe + 5f * blowerDrift);
+            float a = 1f - Mathf.Exp(-2f * Mathf.PI * (500f + 1300f * turning) / sampleRate);
+            blowerLow += (n - blowerLow) * a;
+            blowerBand += (blowerLow - blowerBand) * 0.02f;
+            float roar = (blowerLow - blowerBand) * 0.3f * load * turning * (1f + 0.35f * lobe);
+            return whine + roar;
         }
 
         // the gearbox: reverse's whine, and a thunk when a gear goes in

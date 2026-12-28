@@ -110,8 +110,8 @@ namespace CarParty.Fx
                 if (fx.glow)
                     fx.glow.Emit(new ParticleSystem.EmitParams
                     {
-                        // faint: the flare is a star, and a bright one shows its rays
-                        startColor = new Color(0.3f, 0.17f, 0.07f, 0.3f), startSize = Mathf.Lerp(0.25f, 0.5f, strength), startLifetime = 0.07f,
+                        // faint: the flame itself is the show, this only warms the pipe
+                        startColor = new Color(0.42f, 0.22f, 0.08f, 0.4f), startSize = Mathf.Lerp(0.3f, 0.6f, strength), startLifetime = 0.07f,
                     }, 1);
                 fx.flame.Emit(Mathf.CeilToInt(Mathf.Lerp(1f, 4f, strength) * share));
             }

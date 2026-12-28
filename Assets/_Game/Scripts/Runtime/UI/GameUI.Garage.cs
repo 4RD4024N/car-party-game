@@ -348,6 +348,7 @@ namespace CarParty.UI
         {
             CarPartArea.Front => "CarFront",
             CarPartArea.Rear => "CarRear",
+            CarPartArea.Engine => ShotOf(EngineShot),
             _ => "CarSide",
         };
 

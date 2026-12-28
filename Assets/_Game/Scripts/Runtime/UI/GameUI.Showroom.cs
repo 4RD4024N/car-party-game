@@ -159,6 +159,14 @@ namespace CarParty.UI
                     p = new Vector3(side * (halfW + 0.6f), ground + 1.2f, z + halfL + 2.2f);
                     aim = new Vector3(0f, ground + 0.6f, z + halfL * 0.25f);
                     break;
+                case "CarEngine":
+                    p = new Vector3(side * (halfW + 0.3f), ground + 2.1f, z + halfL + 1.3f);
+                    aim = new Vector3(0f, ground + 0.95f, z + halfL * 0.45f);
+                    break;
+                case "CarEngineRear":
+                    p = new Vector3(side * (halfW + 0.3f), ground + 2.1f, z - halfL - 1.3f);
+                    aim = new Vector3(0f, ground + 0.9f, z - halfL * 0.5f);
+                    break;
                 case "CarSide":
                     p = new Vector3(side * (halfW + 3.6f), ground + 1.35f, z + 0.6f);
                     aim = new Vector3(0f, ground + 0.55f, z);

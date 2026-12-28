@@ -138,7 +138,7 @@ namespace CarParty.Tests
                         var now = Nodes(go);
                         Assert.AreEqual(now.Distinct().Count(), now.Count, what + ": a node is there twice, so the stock one stayed");
                         Assert.IsFalse(stock.SequenceEqual(now) && Meshes(go).SetEquals(StockMeshes(entry)), what + " changed nothing");
-                        Assert.IsTrue(Materials(go).IsSubsetOf(materials), what + " brought materials of its own");
+                        if (part.slot != CarPartSlot.Engine) Assert.IsTrue(Materials(go).IsSubsetOf(materials), what + " brought materials of its own");
                     }
                     look.parts = default;
                     car.SetLook(look);
@@ -148,6 +148,28 @@ namespace CarParty.Tests
                     CollectionAssert.AreEqual(stock, Nodes(go), "an unknown part leaves the stock one on");
                 }
                 finally { Object.DestroyImmediate(go); }
+            }
+        }
+
+        [Test]
+        public void EveryCarHasATurboAndASuperchargerOverItsEngine()
+        {
+            var library = Library;
+            for (int i = 0; i < library.Count; i++)
+            {
+                var entry = library[i];
+                if (!entry.selectable) continue;
+                string what = entry.model.name;
+                foreach (string id in new[] { "engine-turbo", "engine-supercharger" })
+                {
+                    var part = entry.PartAt(CarPartSlot.Engine, entry.PartIndex(CarPartSlot.Engine, id));
+                    Assert.IsNotNull(part, what + " has no " + id);
+                    Assert.IsTrue(entry.PartBox(part, out var box), what + " " + id + ": neither body_turbo nor body_blower in it");
+                    var hull = new Bounds(entry.hullCenter, entry.hullSize);
+                    Assert.IsTrue(box.center.z < hull.max.z && box.center.z > hull.min.z, what + " " + id + " stands off the car");
+                    Assert.Less(box.size.magnitude, 1.1f, what + " " + id + ": the wrong size");
+                }
+                Assert.IsTrue(entry.EngineSpot(out _), what);
             }
         }
 

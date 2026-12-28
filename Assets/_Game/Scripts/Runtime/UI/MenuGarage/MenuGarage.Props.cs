@@ -781,6 +781,15 @@ namespace CarParty.UI
                     position = lift + fwd * 4.4f + right * 1.5f + up * 1.2f;
                     target = lift + up * 0.6f + fwd * 0.5f;
                     break;
+                case "CarEngine":
+                    // down onto the bonnet
+                    position = lift + fwd * 3.5f + right * 1.5f + up * 2.05f;
+                    target = lift + fwd * 1.05f + up * 0.9f;
+                    break;
+                case "CarEngineRear":
+                    position = lift - fwd * 3.5f - right * 1.7f + up * 2.05f;
+                    target = lift - fwd * 1.1f + up * 0.85f;
+                    break;
                 case "CarSide":
                     position = lift + right * 4.6f + fwd * 0.6f + up * 1.35f;
                     target = lift + up * 0.55f;

@@ -53,6 +53,7 @@ namespace CarParty.UI
             ("ui.garage.car", "CarFront", new[] { EditorPart.Car }, -1),
             ("editor.group.paint", "CarSide", new[] { EditorPart.Paint, EditorPart.Finish, EditorPart.Pearl }, 0),
             ("editor.group.front", "CarFront", PartsIn(CarPartArea.Front), 1),
+            ("part.engine", EngineShot, PartsIn(CarPartArea.Engine), 11),
             ("ui.garage.horn", "CarFront", new[] { EditorPart.Horn }, 2),
             ("editor.group.rims", "CarWheelRight", new[] { EditorPart.RimStyle, EditorPart.Rims }, 3),
             ("kit.tyre", "CarWheelRight", new[] { EditorPart.Tyre }, 4),
@@ -63,6 +64,17 @@ namespace CarParty.UI
             ("kit.topper", "CarRoof", new[] { EditorPart.Topper }, 9),
             ("ui.garage.plate", "CarFront", new[] { EditorPart.Plate }, 10),
         };
+
+        const string EngineShot = "CarEngine";
+
+        /// <summary>A pin's shot for the car now chosen: an engine behind the seats is looked at from behind.</summary>
+        static string ShotOf(string shot) => shot == EngineShot && EngineBehind() ? "CarEngineRear" : shot;
+
+        static bool EngineBehind()
+        {
+            var entry = CurrentEntry();
+            return entry != null && entry.EngineSpot(out var at) && at.z < entry.hullCenter.z;
+        }
 
         static int GroupOf(EditorPart part)
         {
@@ -375,7 +387,7 @@ namespace CarParty.UI
                 roomShot = null;
                 return;
             }
-            string shot = EditorGroups[editorGroup].shot;
+            string shot = ShotOf(EditorGroups[editorGroup].shot);
             roomShot = editorPart == EditorPart.Neon ? "CarLow" : shot switch
             {
                 "CarWheelRight" => "CarWheel",
@@ -443,7 +455,7 @@ namespace CarParty.UI
         void EditorShot(out Vector3 position, out Quaternion rotation, out float fov)
         {
             fov = GarageFov;
-            string shot = editorGroup < 0 ? "CarOverview" : EditorGroups[editorGroup].shot;
+            string shot = editorGroup < 0 ? "CarOverview" : ShotOf(EditorGroups[editorGroup].shot);
             // the hat's shot rises with a tall car so the whole hat stays in frame
             if (shot == "Hat") garage.HatShot(fov, out position, out rotation);
             else garage.CarShot(shot, out position, out rotation);
@@ -465,6 +477,7 @@ namespace CarParty.UI
             {
                 EditorPart.Car => lift + fwd * 2.2f + right * 1.0f + Vector3.up * 0.9f,
                 EditorPart.Rims or EditorPart.RimStyle or EditorPart.Tyre => lift + fwd * 1.3f + right * 0.9f + Vector3.up * 0.4f,
+                _ when editorPart == EditorPart.Parts + (int)CarPartSlot.Engine && EngineBehind() => lift - fwd * 0.9f + right * 1.1f + Vector3.up * 1.6f,
                 _ when GroupOf(editorPart) == GroupOf(EditorPart.Parts + (int)CarPartSlot.BumperRear) => lift - fwd * 1.2f + right * 1.5f + Vector3.up * 1.7f,
                 EditorPart.Hat or EditorPart.Topper => lift + Vector3.up * (HatPlateHeight() + 0.1f),
                 _ => lift - right * 0.9f + Vector3.up * 0.9f + fwd * 0.6f,

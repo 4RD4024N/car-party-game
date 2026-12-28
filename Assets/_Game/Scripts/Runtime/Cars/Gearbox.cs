@@ -28,6 +28,7 @@ namespace CarParty.Cars
         const float BlipFrom = 0.16f, BlipFull = 0.34f;            // revs of the gear taken: nobody blips at a walking pace
         // top gear's redline sits this far over top speed: the limiter is for pushing past it, not a cap
         const float TopGearHeadroom = 1.72f;
+        const float LongTopGear = 0.2f; // the top gear is this much longer again, the ones under it less: about 200 km/h needs the revs
         const float LimiterPeriod = 0.1f, LimiterCut = 0.45f;     // seconds a cut-and-catch takes, the share cut
         const float LimiterIn = 0.995f, LimiterOut = 0.975f;      // revs it engages at, and drops out under
         const float LimiterBounce = 0.035f;                        // how far the revs fall during a cut
@@ -96,7 +97,8 @@ namespace CarParty.Cars
         {
             int clamped = Mathf.Clamp(g, 1, gearCount);
             float bandScale = gearCount > 1 ? Mathf.Lerp(0.562f, 1f, (clamped - 1f) / (gearCount - 1f)) : 1f;
-            return topSpeed * TopGearHeadroom * bandScale * Mathf.Pow(clamped / (float)gearCount, 0.7f);
+            float climb = gearCount > 1 ? (clamped - 1f) / (gearCount - 1f) : 1f;
+            return topSpeed * TopGearHeadroom * (1f + LongTopGear * climb * climb) * bandScale * Mathf.Pow(clamped / (float)gearCount, 0.7f);
         }
 
         /// <summary>Without wheels to ask (a proxy without its owner's drivetrain): as if they rolled.</summary>

@@ -80,7 +80,7 @@ namespace CarParty.EditorTools
             foreach (var filter in part.GetComponentsInChildren<MeshFilter>(true))
                 if (filter.sharedMesh) triangles += filter.sharedMesh.triangles.Length / 3;
             var own = part.GetComponentsInChildren<Renderer>(true).Where(r => r.transform.parent && r.transform.parent.name != "LampRig")
-                .SelectMany(r => r.sharedMaterials).Where(m => m && !materials.Contains(m.name)).Select(m => m.name).Distinct().ToArray();
+                .SelectMany(r => r.sharedMaterials).Where(m => m && !materials.Contains(m.name) && !CarTrimPalette.Is(m)).Select(m => m.name).Distinct().ToArray();
             if (own.Length > 0)
                 Debug.LogWarning($"[CarParty] {path}: materials the car does not have ({string.Join(", ", own)}): they are drawn as they are, with their own texture");
             Debug.Log($"[CarParty] Part {path.Substring(RealCarsPath.Length + 1)}: {triangles} triangles, {string.Join(", ", says)}");

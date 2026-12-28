@@ -274,7 +274,7 @@ namespace CarParty.Cars
                 stepTorque += reaction;
             }
 
-            ApplyDriveResistance(hullUp);
+            ApplyDriveResistance(hullUp, onStuntSurface);
 
             float massShare = body.mass / Mathf.Max(1, wheels.Length);
             int grounded = 0;
@@ -664,20 +664,42 @@ namespace CarParty.Cars
             return count > 0 ? total / count : ground;
         }
 
+        // m/s. On the road the air thins from 100 km/h up, so the cars top out near 200, and thickens past that:
+        // nitro, a tow and a downhill go only a little over it.
+        const float ThinAirFrom = 28f, ThinAirFull = 40f, WallFrom = 55f, WallFull = 64f;
+        const float ThinAir = 0.57f, WallAir = 2.2f; // shares of dragArea
+        // held down over crests at speed (m/s²), and in the air pulled down so a jump goes no further than one taken at JumpSpeed
+        const float RoadHold = 4f, JumpSpeed = 48f, MaxJumpPull = 0.4f;
+        bool stuntRoad; // the last road under the wheels was a stunt one: loops and their jumps keep the plain air
+
+        /// <summary>Share of the drag area that meets a car on the road at <paramref name="speed"/> (m/s).</summary>
+        public static float RoadAirShare(float speed) => speed < WallFrom
+            ? Mathf.Lerp(1f, ThinAir, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(ThinAirFrom, ThinAirFull, speed)))
+            : Mathf.Lerp(ThinAir, WallAir, Mathf.InverseLerp(WallFrom, WallFull, speed));
+
+        /// <summary>Extra fall (m/s²) of a car in the air at <paramref name="speed"/> (m/s, level).</summary>
+        public static float JumpPull(float speed) =>
+            Mathf.Clamp(speed * speed / (JumpSpeed * JumpSpeed) - 1f, 0f, MaxJumpPull) * UnityEngine.Physics.gravity.magnitude;
+
         // aero drag ~ speed squared, rolling resistance constant; downforce adds grip with speed
-        void ApplyDriveResistance(Vector3 hullUp)
+        void ApplyDriveResistance(Vector3 hullUp, bool onStuntSurface)
         {
+            bool onRoad = GroundedCount >= 2;
+            if (onRoad || onStuntSurface) stuntRoad = onStuntSurface;
             Vector3 velocity = body.linearVelocity;
             float speed = velocity.magnitude;
             if (speed < 0.01f) return;
 
-            float aero = 0.5f * 1.225f * profile.dragArea * speed * speed;
+            float aero = 0.5f * 1.225f * profile.dragArea * (onRoad && !stuntRoad ? RoadAirShare(speed) : 1f) * speed * speed;
             float rolling = profile.rollingResistance * body.mass * UnityEngine.Physics.gravity.magnitude * Mathf.Clamp01(speed / 0.5f);
             Vector3 resistance = -velocity / speed * (aero + rolling);
             body.AddForce(resistance);
             AddedForce(resistance, body.worldCenterOfMass);
 
             Vector3 down = -hullUp * (0.5f * 1.225f * profile.downforceArea * speed * speed);
+            if (onRoad && !stuntRoad) down -= hullUp * (body.mass * RoadHold * Mathf.InverseLerp(ThinAirFull, WallFrom, speed));
+            else if (GroundedCount == 0 && !stuntRoad)
+                down += Vector3.down * (body.mass * JumpPull(Vector3.ProjectOnPlane(velocity, Vector3.up).magnitude));
             body.AddForce(down);
             AddedForce(down, body.worldCenterOfMass);
         }

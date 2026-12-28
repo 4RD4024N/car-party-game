@@ -86,6 +86,48 @@ namespace CarParty.Cars
                 return null;
             }
 
+            [NonSerialized] bool engineSought, engineFound;
+            [NonSerialized] Vector3 engineSpot;
+
+            /// <summary>Where this car's engine parts stand, car space (the middle of their top); false for a car that has none.</summary>
+            public bool EngineSpot(out Vector3 at)
+            {
+                if (!engineSought)
+                {
+                    engineSought = true;
+                    var part = PartAt(CarPartSlot.Engine, 0);
+                    if (part != null && part.model && PartBox(part, out var box))
+                    {
+                        engineFound = true;
+                        engineSpot = new Vector3(box.center.x, box.max.y, box.center.z);
+                    }
+                }
+                at = engineSpot;
+                return engineFound;
+            }
+
+            /// <summary>The engine part's box in car space, without the edge of the cut it stands in.</summary>
+            public bool PartBox(CarPart part, out Bounds box)
+            {
+                box = default;
+                bool any = false;
+                var toCar = Matrix4x4.TRS(localPosition, localRotation, Vector3.one * scale) * part.model.transform.worldToLocalMatrix;
+                foreach (var filter in part.model.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (!filter.sharedMesh || !(filter.name is "body_turbo" or "body_blower")) continue;
+                    var m = toCar * filter.transform.localToWorldMatrix;
+                    var own = filter.sharedMesh.bounds;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var corner = m.MultiplyPoint3x4(own.center + Vector3.Scale(own.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
+                        if (any) box.Encapsulate(corner);
+                        else box = new Bounds(corner, Vector3.zero);
+                        any = true;
+                    }
+                }
+                return any;
+            }
+
             /// <summary>Where an id stands in its slot's list; -1 (stock) when this car has no such part.</summary>
             public int PartIndex(CarPartSlot slot, string id)
             {

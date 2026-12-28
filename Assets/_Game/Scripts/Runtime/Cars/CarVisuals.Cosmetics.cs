@@ -191,7 +191,7 @@ namespace CarParty.Cars
 
         void OnHitTaken(in Impact.ImpactEvent e)
         {
-            if (e.equivalent >= HatKnockFrom) KnockHat(e.point, e.equivalent);
+            if (e.equivalent >= HatKnockFrom && !(TryGetComponent(out CarDamage damage) && damage.Quiet)) KnockHat(e.point, e.equivalent);
         }
 
         void Update()

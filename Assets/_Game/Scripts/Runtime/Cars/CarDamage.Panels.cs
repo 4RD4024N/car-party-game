@@ -17,7 +17,7 @@ namespace CarParty.Cars
     /// cavity behind it. A one-piece body has bumpers, bonnet and doors as regions instead; once one has taken enough dents
     /// its faces are copied into a loose piece that falls and tumbles, and the body under it is left bare metal, pushed in.
     /// Wheels go too, from hard hits only: the corner drops onto its hub and drags (SimWheel).
-    /// Decided from the same hits on every machine, so a door comes off everywhere; the piece itself is looks only.</summary>
+    /// Decided by the car's owner, the others follow (CarDamage.Sync), so a door comes off everywhere; the piece itself is looks only.</summary>
     public partial class CarDamage
     {
         const float PieceLife = 25f;     // s a piece lies about before it sinks away
@@ -289,7 +289,7 @@ namespace CarParty.Cars
                 float d = Mathf.Sqrt(panel.region.SqrDistance(localHit));
                 if (d >= shape.radius) continue;
                 panel.wear += shape.depth * frail * (1f - d / shape.radius);
-                if (panel.wear < panel.limit) continue;
+                if (panel.wear < panel.limit || FollowsOwner) continue;
                 if (panel.wheel) LoseWheel(panel);
                 else TearOff(panel, e);
             }
@@ -348,6 +348,12 @@ namespace CarParty.Cars
             TearOffMirror(panel.piece, e);
             PieceLost?.Invoke(panel.piece, panel.region.center - bodyCentre);
             if (!piece) return;
+            if (Quiet)
+            {
+                piece.AddComponent<LostPanel>(); // frees its meshes
+                Destroy(piece);
+                return;
+            }
 
             var bounds = new Bounds();
             bool any = false;
@@ -473,10 +479,10 @@ namespace CarParty.Cars
                     any = true;
                 }
             }
-            if (TryGetComponent(out Fx.CarFx wheelFx)) wheelFx.PartBurst(root.position, root.position - transform.position);
+            if (!Quiet && TryGetComponent(out Fx.CarFx wheelFx)) wheelFx.PartBurst(root.position, root.position - transform.position);
             hiddenWheels.Add((root, root.localScale));
             root.localScale = Vector3.zero;
-            if (!any)
+            if (!any || Quiet)
             {
                 Destroy(piece);
                 return;
@@ -520,6 +526,7 @@ namespace CarParty.Cars
         // leaves the car the way the car was going, thrown out from where it hung; never hits its own car
         void Launch(GameObject piece, Collider collider, float mass, Vector3 throwOut, Vector3 spin)
         {
+            if (TryGetComponent(out CarDirt dirt)) dirt.LeaveOn(piece);
             var rb = piece.AddComponent<Rigidbody>();
             rb.mass = mass;
             rb.linearDamping = 0.1f;

@@ -49,6 +49,23 @@ namespace CarParty.Cars
 
         public float Amount => amount;
 
+        Matrix4x4 Frame => Matrix4x4.Translate(new Vector3(0f, -ground, 0f)) * car.UnleanedBodyFrame();
+
+        /// <summary>A piece coming off keeps the grime and crash marks it wears now: it shares the car's materials, whose
+        /// frame drives on with the car.</summary>
+        public void LeaveOn(GameObject piece)
+        {
+            if (!car || !visuals || !bound) return;
+            var frame = Frame;
+            foreach (var renderer in piece.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.GetSharedMaterials(Scratch);
+                if (Scratch.Exists(m => m && (m == visuals.PaintMaterial || visuals.GrimedMaterials.Contains(m))))
+                    renderer.gameObject.AddComponent<LeftGrime>().Hold(renderer, frame);
+            }
+            Scratch.Clear();
+        }
+
         public void Clean()
         {
             amount = 0f;
@@ -129,7 +146,7 @@ namespace CarParty.Cars
 
             paint.SetFloat(DirtId, amount * MostShown);
             // crash marks are drawn in this frame too, so it is set on a clean car as well
-            var frame = Matrix4x4.Translate(new Vector3(0f, -ground, 0f)) * car.UnleanedBodyFrame();
+            var frame = Frame;
             paint.SetMatrix(DirtFrameId, frame);
             if (amount > 0f) paint.SetColor(DirtColorId, mud);
             foreach (var grimed in visuals.GrimedMaterials)
@@ -187,6 +204,37 @@ namespace CarParty.Cars
                 lowest = Mathf.Min(lowest, wheel.visualRestPosition.y - radius);
             }
             return float.IsFinite(lowest) ? lowest : 0f;
+        }
+    }
+
+    /// <summary>Holds a fallen piece's grime where it was on the car, however the piece tumbles.</summary>
+    public sealed class LeftGrime : MonoBehaviour
+    {
+        static readonly int DirtFrameId = Shader.PropertyToID("_DirtFrame");
+        static MaterialPropertyBlock block;
+
+        Renderer shown;
+        Matrix4x4 pieceToCar, last;
+
+        public void Hold(Renderer renderer, Matrix4x4 worldToCar)
+        {
+            shown = renderer;
+            pieceToCar = worldToCar * transform.localToWorldMatrix;
+            Write();
+        }
+
+        void LateUpdate()
+        {
+            if (shown && transform.worldToLocalMatrix != last) Write();
+        }
+
+        void Write()
+        {
+            last = transform.worldToLocalMatrix;
+            block ??= new MaterialPropertyBlock();
+            shown.GetPropertyBlock(block); // a tint may be set there already
+            block.SetMatrix(DirtFrameId, pieceToCar * last);
+            shown.SetPropertyBlock(block);
         }
     }
 }

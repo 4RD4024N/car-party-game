@@ -598,6 +598,11 @@ namespace CarParty.Cars
 
         void Break(Vector3 centre)
         {
+            if (damage && damage.Quiet)
+            {
+                damage.Soot(centre, 0.22f, 0.9f);
+                return;
+            }
             Vector3 outward = centre - transform.position;
             outward = outward.sqrMagnitude > 1e-4f ? outward.normalized : transform.forward;
             var shards = new Impact.ImpactEvent

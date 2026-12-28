@@ -10,7 +10,7 @@ namespace CarParty.Cars
     {
         [SerializeField] string parts = "";
 
-        const string PartBodyNode = "body";
+        const string PartBodyNode = "body", OwnPalette = "Trim_Palette";
         /// <summary>The back half of a car whose body comes in two (a van with a pickup's bed to choose).</summary>
         const string RearBodyNode = "body_rear";
 
@@ -66,6 +66,38 @@ namespace CarParty.Cars
             DressKit();
         }
 
+        /// <summary>The engine part this car wears, null for the stock engine.</summary>
+        CarPart EnginePart(CarModelLibrary.Entry entry) =>
+            entry == null || string.IsNullOrEmpty(parts) ? null : entry.PartAt(CarPartSlot.Engine, entry.PartIndex(CarPartSlot.Engine, Parts[CarPartSlot.Engine]));
+
+        public Induction Induction => !library || library.Count == 0 ? Induction.Stock : EnginePart(library[model])?.id switch
+        {
+            "engine-turbo" => Induction.Turbo,
+            "engine-supercharger" => Induction.Supercharger,
+            _ => Induction.Stock,
+        };
+
+        /// <summary>Where the car's engine is, car space, whatever it wears; false for a car without engine parts.</summary>
+        public bool EngineSpot(out Vector3 at)
+        {
+            at = default;
+            return library && library.Count > 0 && library[model].EngineSpot(out at);
+        }
+
+        // the hood view looks over an engine part that stands in its way
+        void LiftHoodCamera(Transform hood, CarModelLibrary.Entry entry)
+        {
+            const float Beside = 0.15f, Ahead = 0.1f, Over = 0.08f;
+            var part = EnginePart(entry);
+            if (part == null || !entry.PartBox(part, out var box)) return;
+            Vector3 at = transform.InverseTransformPoint(hood.position);
+            if (at.z > box.max.z + Ahead || at.z < box.min.z - 1.5f || Mathf.Abs(at.x - box.center.x) > box.extents.x + Beside) return;
+            // well above it already, or an engine behind the seats
+            if (box.center.z < entry.hullCenter.z || at.y >= box.max.y + Over) return;
+            at.y = box.max.y + Over;
+            hood.position = transform.TransformPoint(at);
+        }
+
         void FitParts(CarModelLibrary.Entry entry)
         {
             if (string.IsNullOrEmpty(parts) || entry.parts == null || entry.parts.Length == 0) return;
@@ -100,7 +132,8 @@ namespace CarParty.Cars
             {
                 var materials = r.sharedMaterials;
                 for (int i = 0; i < materials.Length; i++)
-                    if (materials[i] && own.TryGetValue(NameOf(materials[i]), out var car)) materials[i] = car;
+                    // a palette is its own file's: the columns of the car's stand for other colours
+                    if (materials[i] && !NameOf(materials[i]).StartsWith(OwnPalette) && own.TryGetValue(NameOf(materials[i]), out var car)) materials[i] = car;
                 r.sharedMaterials = materials;
             }
             // its pipes end where it says: every mouth of the pipes it takes the place of goes, however many there were

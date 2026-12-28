@@ -205,8 +205,9 @@ namespace CarParty.Cars
                 var renderer = filter.GetComponent<Renderer>();
                 if (renderer)
                 {
-                    if (!any) bounds = renderer.bounds;
-                    else bounds.Encapsulate(renderer.bounds);
+                    var box = InCar(renderer.localBounds, filter.transform);
+                    if (!any) bounds = box;
+                    else bounds.Encapsulate(box);
                     any = true;
                 }
                 var stock = StockOf(filter.sharedMesh);
@@ -221,7 +222,8 @@ namespace CarParty.Cars
             {
                 var source = skin.sharedMesh;
                 if (!source || !source.isReadable) continue;
-                if (!any) bounds = skin.bounds; else bounds.Encapsulate(skin.bounds);
+                var box = InCar(skin.localBounds, skin.rootBone ? skin.rootBone : skin.transform);
+                if (!any) bounds = box; else bounds.Encapsulate(box);
                 any = true;
                 var kept = StockOf(source);
                 var mesh = Instantiate(source);
@@ -244,10 +246,12 @@ namespace CarParty.Cars
                 }
                 parts.Add(NewPart(skin.transform, mesh, kept, bodyWeight));
             }
-            localCentre = transform.InverseTransformPoint(any ? bounds.center : body.position);
-            localExtents = any ? bounds.extents : Vector3.one;
+            localCentre = any ? bounds.center : transform.InverseTransformPoint(body.position);
+            localExtents = any ? Vector3.Scale(bounds.extents, transform.lossyScale) : Vector3.one;
             Amount = 0f;
             dents.Clear();
+            taken.Clear();
+            Builds++;
             scratchColorStrength = 0f;
             FindGlass();
             FindPanels(wheels);
@@ -259,6 +263,17 @@ namespace CarParty.Cars
             {
                 foreach (var part in fresh) part.source.grain = Grain(part.stock, part.scale);
             });
+        }
+
+        // the box in the car's own space: a world box would differ with the way the car faced when it was built
+        Bounds InCar(Bounds box, Transform space)
+        {
+            var to = transform.worldToLocalMatrix * space.localToWorldMatrix;
+            Vector3 e = box.extents, x = to.MultiplyVector(new Vector3(e.x, 0f, 0f)), y = to.MultiplyVector(new Vector3(0f, e.y, 0f)),
+                z = to.MultiplyVector(new Vector3(0f, 0f, e.z));
+            var half = new Vector3(Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x), Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y),
+                Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z));
+            return new Bounds(to.MultiplyPoint3x4(box.center), half * 2f);
         }
 
         void FindGlass()
@@ -317,6 +332,7 @@ namespace CarParty.Cars
                 {
                     // a wreck on a pane cracks it whatever the dents (a flat wall dents the bumper, not the glass)
                     if (!g.isCracked) Crack(g, localHit);
+                    if (Quiet) continue;
                     Vector3 outward = (worldCentre - transform.TransformPoint(localCentre)).normalized;
                     var shards = new ImpactEvent
                     {
@@ -543,6 +559,7 @@ namespace CarParty.Cars
             if (parts.Count == 0) return;
             // a hit far outside the car is not a hit on it (and bogus ones can't pile up dents)
             if ((transform.InverseTransformPoint(point) - localCentre).sqrMagnitude > 100f) return;
+            Remember(e);
             try { Dent(e); }
             finally { HitTaken?.Invoke(e); }
         }
@@ -833,6 +850,7 @@ namespace CarParty.Cars
             }
             Amount = 0f;
             dents.Clear();
+            taken.Clear();
             ClearPaint();
             Uncrack();
             MendPanels();

@@ -24,6 +24,7 @@ namespace CarParty.Cars
         TwinModern,   // two variable-geometry turbos, valve vents back inside: barely any lag, quiet (992)
         SmallModern,  // small modern turbo, recirculating diverter: early, faint, soft flutter on lift (Golf Mk5, K03)
         Rally,        // big rally turbo on a boxer four: deep loud whistle, big long dump (Poyraz)
+        Open,         // the garage's big turbo, on any engine: loud whistle, open valve, flutter on lift
     }
 
     /// <summary>Per-model scales and offsets on the base <see cref="SimCarProfile"/>, plus engine sound.</summary>

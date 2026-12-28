@@ -259,8 +259,12 @@ namespace CarParty.Audio
             if (tuning == null) return;
             engineLoudness = tuning.engineVolume;
             engine.SetVoice(tuning.engineSound, tuning.maxPitch / TypicalMaxPitch(tuning.engineSound), tuning.engineDepth, tuning.engineRecording);
-            engine.Turbocharged = tuning.turbo && tuning.engineSound != EngineSound.Electric;
-            engine.SetTurbo(tuning.turboVoice);
+            // the garage's turbo or supercharger takes the place of what the engine came with
+            var induction = TryGetComponent(out CarVisuals visuals) ? visuals.Induction : Induction.Stock;
+            engine.Turbocharged = induction == Induction.Turbo
+                                  || induction == Induction.Stock && tuning.turbo && tuning.engineSound != EngineSound.Electric;
+            engine.SetTurbo(induction == Induction.Turbo ? TurboVoice.Open : tuning.turboVoice);
+            engine.Supercharged = induction == Induction.Supercharger;
             engine.SetCharacter(tuning.summary, tuning.idlePitch / TypicalIdlePitch(tuning.engineSound));
         }
 

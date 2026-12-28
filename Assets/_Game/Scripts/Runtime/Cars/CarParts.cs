@@ -8,11 +8,14 @@ namespace CarParty.Cars
     /// <summary>Where a modelled part goes on a car. New ones go at the end.</summary>
     public enum CarPartSlot
     {
-        BumperFront, Lip, Bonnet, Grille, Headlamps, Skirts, Fenders, Mirrors, Spoiler, BumperRear, Taillamps, Exhaust, Roof, Body,
+        BumperFront, Lip, Bonnet, Grille, Headlamps, Skirts, Fenders, Mirrors, Spoiler, BumperRear, Taillamps, Exhaust, Roof, Body, Engine,
     }
 
     /// <summary>The garage pin a slot is changed from.</summary>
-    public enum CarPartArea { Front, Side, Rear }
+    public enum CarPartArea { Front, Side, Rear, Engine }
+
+    /// <summary>What feeds the engine, by the part in its slot: heard (CarAudio) and seen, never felt.</summary>
+    public enum Induction { Stock, Turbo, Supercharger }
 
     /// <summary>One modelled part of one car: Art/RealCars/&lt;car&gt;/parts/&lt;id&gt;.fbx. Found and listed by PrototypeBuilder.</summary>
     [Serializable]
@@ -61,6 +64,7 @@ namespace CarParty.Cars
             (CarPartSlot.Exhaust, "exhaust", CarPartArea.Rear),
             (CarPartSlot.Roof, "roof", CarPartArea.Rear),
             (CarPartSlot.Body, "body", CarPartArea.Rear), // everything behind the cab: a pickup's bed on a van
+            (CarPartSlot.Engine, "engine", CarPartArea.Engine), // a turbo or a supercharger through the lid over the engine
         };
 
         public static int Count => Table.Length;

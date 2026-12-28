@@ -153,6 +153,8 @@ namespace CarParty.Fx
         public void PartBurst(Vector3 at, Vector3 outward)
         {
             outward = Vector3.ProjectOnPlane(outward, Vector3.up).normalized;
+            if (!visuals) visuals = GetComponent<CarVisuals>();
+            if (FxBursts.Tear(at, outward, car.Velocity, visuals ? visuals.Color : Color.grey)) return;
             var grit = new ParticleSystem.EmitParams
             {
                 position = at, applyShapeToPosition = true, startColor = new Color(0.55f, 0.52f, 0.48f, 0.55f),

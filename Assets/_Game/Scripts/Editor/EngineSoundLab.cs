@@ -11,6 +11,7 @@ namespace CarParty.EditorTools
         EngineSound sound = EngineSound.Standard;
         float revs = 0.3f, load = 0.5f, revRange = 0.97f, volume = 0.5f;
         bool limiter, pull, turbo = true;
+        Induction induction;
         int gears = 5;
         float shiftTime = 0.25f, topSpeed = 50f, acceleration = 9f;
 
@@ -83,6 +84,7 @@ namespace CarParty.EditorTools
             sound = picked;
             revRange = EditorGUILayout.Slider(new GUIContent("Devir aralığı", "Kırmızı çizginin ne kadarına çıkılır (motor tipinin ayarı; araç farkı oyunda bunun üstüne eklenir)"), revRange, EngineSynth.MinRevRange, EngineSynth.MaxRevRange);
             if (EditorGUI.EndChangeCheck()) ApplyVoice();
+            induction = (Induction)EditorGUILayout.EnumPopup(new GUIContent("Motor parçası", "Garajdaki turbo ya da süperşarj; Stock: aşağıdaki Turbo kutusu"), induction);
             volume = EditorGUILayout.Slider("Ses", volume, 0f, 1f);
             EngineSynth.RecordingMix = EditorGUILayout.Slider(new GUIContent("Kayıt payı", "Gerçek motor kaydı (elektrikte kayıt yok)"), EngineSynth.RecordingMix, 0f, 1.5f);
             EngineSynth.SynthMix = EditorGUILayout.Slider(new GUIContent("Sentez payı", "Kaydın altındaki sentez"), EngineSynth.SynthMix, 0f, 1.5f);
@@ -141,6 +143,9 @@ namespace CarParty.EditorTools
             lastTime = now;
             if (!Playing) return;
 
+            synth.SetTurbo(induction == Induction.Turbo ? TurboVoice.Open : TurboVoice.Generic);
+            synth.Turbocharged = induction == Induction.Turbo || induction == Induction.Stock && turbo;
+            synth.Supercharged = induction == Induction.Supercharger;
             if (pull)
             {
                 gearbox.Configure(gears, shiftTime, topSpeed);
@@ -148,14 +153,12 @@ namespace CarParty.EditorTools
                 pullSpeed = Mathf.Max(0f, pullSpeed + (push - 0.8f) * dt);
                 gearbox.Step(pullSpeed, 1f, dt);
                 synth.Limiter = gearbox.Limiting;
-                synth.Turbocharged = turbo;
                 synth.Drive(Mathf.InverseLerp(0.12f, 1f, gearbox.Rpm), gearbox.DriveFactor, volume);
                 Repaint();
             }
             else
             {
                 synth.Limiter = limiter;
-                synth.Turbocharged = turbo;
                 synth.Drive(revs, load, volume);
             }
         }
