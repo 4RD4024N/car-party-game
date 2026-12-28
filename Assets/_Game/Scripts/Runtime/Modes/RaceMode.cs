@@ -160,8 +160,9 @@ namespace CarParty.Modes
 
         /// <summary>The room's laps for this mode (0: the mode's own).</summary>
         protected virtual int RulesLaps(MatchRules rules) => rules.RaceLaps;
-        /// <summary>Extra sideways reach (m) past a gate's pillars that still counts (open/jump-heavy combat courses widen this).</summary>
-        protected virtual float ExtraGateWidth => 0f;
+        /// <summary>Whether a car's way between two looks counts for a gate: only through its arch.</summary>
+        protected virtual bool Counts(RaceTrackSet.Track on, int gate, Vector3 from, Vector3 to) => on.WentThroughGate(gate, from, to);
+
         /// <summary>Gates to pass in total: every gate each lap, then the start gate once more to finish.</summary>
         public int TotalGates => TotalGatesOf(track);
 
@@ -229,7 +230,7 @@ namespace CarParty.Modes
                 Vector3 before = lastSeen.TryGetValue(p, out var seen) && !p.TeleportPending && (seen - here).sqrMagnitude < SteppedOver * SteppedOver ? seen : here;
                 lastSeen[p] = here;
                 bool through = track != null
-                    ? track.WentThroughGate(passed % gates.Length, before, here, ExtraGateWidth)
+                    ? Counts(track, passed % gates.Length, before, here)
                     : Vector3.Distance(p.transform.position, gate.position) <= checkpointRadius;
                 if (!through) continue;
 
@@ -817,6 +818,11 @@ namespace CarParty.Modes
             }
             var path = track.path;
             int i = ClosestOnLeg(track, passed, player.transform.position);
+            // before the gate it is due at, never just past it
+            var due = track.gates[passed % track.gates.Length];
+            int last = track.gatePathIndex[(passed - 1 + track.gates.Length) % track.gates.Length];
+            for (int k = 0; k < 6 && due.InverseTransformPoint(path[i]).z is > -5f and < 20f && i != last; k++)
+                i = (i - 1 + path.Length) % path.Length;
             Vector3 direction = Flat(path[(i + 1) % path.Length] - path[i]);
             if (direction.sqrMagnitude < 0.01f) direction = Flat(path[i] - path[(i - 1 + path.Length) % path.Length]);
             pathCursor.Remove(player);
@@ -887,7 +893,9 @@ namespace CarParty.Modes
             }
             else if (localReportedPassed > modeValue && Time.unscaledTime - localReportAt > LocalReportRetry)
             {
-                localReportedPassed = -1;
+                // the line is crossed only once: a report the host did not take (its word was on the way) is said again
+                localReportAt = Time.unscaledTime;
+                local.ReportToMode(ReportGate, modeValue + 1);
             }
 
             int passed = Mathf.Max(modeValue, localReportedPassed);
@@ -904,7 +912,7 @@ namespace CarParty.Modes
 
             int gateIndex = passed % gates.Length;
             bool through = shown != null
-                ? shown.WentThroughGate(gateIndex, before, here, ExtraGateWidth)
+                ? Counts(shown, gateIndex, before, here)
                 : Vector3.Distance(here, gates[gateIndex].position) <= checkpointRadius;
             if (!through) return;
 

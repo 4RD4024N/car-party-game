@@ -168,8 +168,13 @@ namespace CarParty.Tests
             Assert.Greater(checkpoints.Count, 8, "a track of many pieces");
             for (int i = 1; i < checkpoints.Count; i++)
             {
-                player.Teleport(checkpoints[i].position, checkpoints[i].rotation);
+                // through its arch, not only up to it
+                player.Teleport(checkpoints[i].position - checkpoints[i].rotation * Vector3.forward * 4f, checkpoints[i].rotation);
                 int reached = i;
+                yield return WaitUntil(() => !player.TeleportPending, 2f, $"put before checkpoint {i}");
+                yield return new WaitForSeconds(0.15f);
+                Assert.Less(player.ModeValue, reached, "standing before a checkpoint does not count");
+                player.Car.Body.linearVelocity = checkpoints[i].rotation * Vector3.forward * 20f;
                 yield return WaitUntil(() => player.ModeValue >= reached || gm.State != GameState.Playing, 2f, $"checkpoint {i}");
             }
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "finish");

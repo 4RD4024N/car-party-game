@@ -11,7 +11,7 @@ namespace CarParty.Modes
         {
             public string name;
             public Transform[] gates = Array.Empty<Transform>();
-            [Tooltip("For each gate, how far its pillars stand from the centre (it counts anywhere between them).")]
+            [Tooltip("For each gate, how far the road is open either side of the centre (it counts between its arch's legs: GateOpening).")]
             public float[] gateHalfWidths = Array.Empty<float>();
             public Renderer[] banners = Array.Empty<Renderer>();
             public Transform[] spawns = Array.Empty<Transform>();
@@ -30,22 +30,34 @@ namespace CarParty.Modes
                     forward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(forward.normalized) : Quaternion.identity);
             }
 
-            public bool IsThroughGate(int index, Vector3 position, float extraWidth = 0f)
+            /// <summary>A point on the gate's line lies between its legs and under its beam (no arch over it: within its half width).</summary>
+            public bool IsThroughGate(int index, Vector3 position)
             {
                 Vector3 local = gates[index].InverseTransformPoint(position);
-                float halfWidth = index < gateHalfWidths.Length ? gateHalfWidths[index] : 9f;
-                return Mathf.Abs(local.z) < 5f && Mathf.Abs(local.x) < halfWidth + 0.5f + extraWidth && local.y > -6f && local.y < 35f;
+                return Mathf.Abs(local.z) < 5f && InOpening(index, local);
             }
 
-            /// <summary>The car was through the gate at some point between two looks at it (a slow frame may step right over its depth).</summary>
-            public bool WentThroughGate(int index, Vector3 from, Vector3 to, float extraWidth = 0f)
+            /// <summary>The car drove through the gate between two looks at it: over its line, between the legs, under the beam. Beside it or over the top never counts.</summary>
+            public bool WentThroughGate(int index, Vector3 from, Vector3 to) =>
+                GateOpening.Meets(gates[index], from, to, out var at, out _) && InOpening(index, at);
+
+            /// <summary>The loose count (combat race): within 5 m of the gate's line, or over it, so far past the road's sides, at any height a jump reaches.</summary>
+            public bool CameByGate(int index, Vector3 from, Vector3 to, float extraWidth)
             {
-                if (IsThroughGate(index, to, extraWidth)) return true;
-                Vector3 a = gates[index].InverseTransformPoint(from), b = gates[index].InverseTransformPoint(to);
-                if (a.z * b.z >= 0f) return false;
-                Vector3 at = Vector3.Lerp(a, b, a.z / (a.z - b.z));
-                return IsThroughGate(index, gates[index].TransformPoint(at), extraWidth);
+                float half = (index < gateHalfWidths.Length ? gateHalfWidths[index] : 9f) + 0.5f + extraWidth;
+                bool Near(Vector3 local) => Mathf.Abs(local.z) < 5f && Mathf.Abs(local.x) < half && local.y > -6f && local.y < 35f;
+                return Near(gates[index].InverseTransformPoint(to)) || GateOpening.Meets(gates[index], from, to, out var at, out _) && Near(at);
             }
+
+            bool InOpening(int index, Vector3 local)
+            {
+                if (openings == null || openings.Length != gates.Length) openings = new GateOpening[gates.Length];
+                if (!openings[index]) gates[index].TryGetComponent(out openings[index]);
+                if (openings[index]) return openings[index].Holds(local);
+                float half = index < gateHalfWidths.Length ? gateHalfWidths[index] : 9f;
+                return Mathf.Abs(local.x) < half && local.y > -3f && local.y < 8f;
+            }
+            [NonSerialized] GateOpening[] openings;
 
             /// <summary>Metres between two points of the path, on average.</summary>
             public float PathStep

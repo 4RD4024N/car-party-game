@@ -235,11 +235,10 @@ namespace CarParty.Modes
             }
         }
 
-        // the race tracks' own arches: chequers over start and finish, a plain lit band over the rest
+        // the race tracks' own arches: chequers over start and finish, a lit portal over the rest
         static void Gates(StuntTrack track, Transform root, StuntCourse course)
         {
             var look = RaceGateLook.Instance;
-            if (!look || !look.sign) return;
             const float leg = StuntPieceKit.Half + 0.75f;
             Physics.SyncTransforms();
             for (int c = 0; c < track.Checkpoints.Count; c++)
@@ -252,8 +251,9 @@ namespace CarParty.Modes
                 var gate = new GameObject(start ? "StartGate" : finish ? "FinishGate" : "CheckpointGate").transform;
                 gate.SetParent(root, false);
                 gate.SetPositionAndRotation(place, at.rotation);
-                RaceGateKit.Arch(gate, start || finish ? 0 : c, leg, leg);
-                if (start || finish) RaceGateKit.StartPaint(root, gate, StuntPieceKit.Half - 0.95f, StuntPieceKit.Half - 0.95f, new List<Transform>());
+                track.Lights.Add(RaceGateKit.Arch(gate, start || finish ? 0 : c, leg, leg));
+                track.Gates.Add(gate.GetComponent<GateOpening>());
+                if ((start || finish) && look && look.paint) RaceGateKit.StartPaint(root, gate, StuntPieceKit.Half - 0.95f, StuntPieceKit.Half - 0.95f, new List<Transform>());
             }
         }
 

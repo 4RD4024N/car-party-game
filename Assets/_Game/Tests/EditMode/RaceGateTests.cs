@@ -66,6 +66,38 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void AGateCounts_OnlyBetweenItsLegs_AndUnderItsBeam()
+        {
+            var track = Track();
+            var gate = track.gates[2];
+            RaceGateKit.Arch(gate, 2, 7f, 9f);
+            var opening = gate.GetComponent<GateOpening>();
+            Assert.Greater(opening.top, 6f, "a car off a ramp fits under the beam");
+            bool Through(float x, float y, float from = -1.5f, float to = 1.5f) =>
+                track.WentThroughGate(2, gate.TransformPoint(new Vector3(x, y, from)), gate.TransformPoint(new Vector3(x, y, to)));
+
+            Assert.IsTrue(Through(0f, 0.5f), "down the middle");
+            Assert.IsTrue(Through(-6.5f, 0.5f) && Through(8.5f, 0.5f), "close by either leg");
+            Assert.IsTrue(Through(0f, 0.5f, 1.5f, -1.5f), "a car sent back to it may come through from behind");
+            Assert.IsFalse(Through(-7.5f, 0.5f) || Through(9.5f, 0.5f), "beside a leg, though the road runs on to the barrier");
+            Assert.IsFalse(Through(0f, opening.top + 0.5f), "over the top");
+            Assert.IsFalse(Through(0f, 0.5f, -4f, -0.1f), "up to it, not through");
+            Assert.IsFalse(opening.Crossed(gate.TransformPoint(0f, 0.5f, 1f), gate.TransformPoint(0f, 0.5f, -1f), forward: true), "the wrong way on a one-way course");
+        }
+
+        [Test]
+        public void InACombatRace_ComingByAGate_IsEnough()
+        {
+            var track = Track();
+            var gate = track.gates[2];
+            RaceGateKit.Arch(gate, 2, 7f, 9f);
+            bool By(float x, float y, float from, float to) =>
+                track.CameByGate(2, gate.TransformPoint(new Vector3(x, y, from)), gate.TransformPoint(new Vector3(x, y, to)), 18f);
+            Assert.IsTrue(By(29f, 0.5f, -1f, 1f) && By(0f, 30f, -1f, 1f) && By(0f, 0.5f, -7f, -4f) && By(0f, 0.5f, -8f, 8f), "wide, high, nearly there, in one step");
+            Assert.IsFalse(By(32f, 0.5f, -1f, 1f) || By(0f, 0.5f, -9f, -6f), "too far off");
+        }
+
+        [Test]
         public void DrivingPastTheDueGate_IsMissed_AndGoingBackBeforeItClearsIt()
         {
             var track = Track();

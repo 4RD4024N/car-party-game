@@ -16,6 +16,15 @@ namespace CarParty.Modes
         }
 
         public readonly List<Checkpoint> Checkpoints = new();
+        /// <summary>For each checkpoint, its arch's opening.</summary>
+        public readonly List<GateOpening> Gates = new();
+        /// <summary>For each checkpoint, its arch's light (none over the start and the finish).</summary>
+        public readonly List<Renderer> Lights = new();
+
+        /// <summary>A car drove through a checkpoint's arch between two looks, the way the course goes.</summary>
+        public bool WentThrough(int checkpoint, Vector3 from, Vector3 to) =>
+            checkpoint < Gates.Count && Gates[checkpoint] && Gates[checkpoint].Crossed(from, to, forward: true);
+
         public readonly List<Vector3> Line = new();
         /// <summary>For each <see cref="Line"/> point, the road's up there (tipped in a bank, on its side on a wall ride).</summary>
         public readonly List<Vector3> LineUp = new();

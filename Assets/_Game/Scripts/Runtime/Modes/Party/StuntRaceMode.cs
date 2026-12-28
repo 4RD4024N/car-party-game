@@ -12,8 +12,6 @@ namespace CarParty.Modes
     /// course is put together anew (<see cref="StuntAssembler"/>, docs/StuntCourse.md) from a seed the host draws; every machine builds the same one.</summary>
     public class StuntRaceMode : GameMode
     {
-        [Tooltip("How close to a checkpoint counts as through it (m).")]
-        [SerializeField] float checkpointRadius = 10f;
         [SerializeField] float fallBelowTrack = 30f;
         [Tooltip("Seconds the others get to finish once the first car is in (only the first scores).")]
         [SerializeField] float afterFirst = 20f;
@@ -29,6 +27,9 @@ namespace CarParty.Modes
 
         StuntTrack shownTrack;
         readonly Dictionary<NetworkPlayer, int> reached = new();
+        // where each car was at the last look; a longer step than a car can drive was a respawn
+        readonly Dictionary<NetworkPlayer, Vector3> lastSeen = new();
+        const float SteppedOver = 25f;
         readonly List<NetworkPlayer> finished = new();
         bool roundStarted;
 
@@ -94,6 +95,7 @@ namespace CarParty.Modes
             base.BeginRound(players);
             reached.Clear();
             finished.Clear();
+            lastSeen.Clear();
             roundStarted = false;
             foreach (var p in players)
             {
@@ -111,10 +113,16 @@ namespace CarParty.Modes
             if (track == null || Players == null) return;
             foreach (var p in Players)
             {
-                if (!p || !p.IsInWorld || p.TeleportPending || finished.Contains(p)) continue;
+                if (!p || !p.IsInWorld || p.TeleportPending || finished.Contains(p))
+                {
+                    if (p) lastSeen.Remove(p);
+                    continue;
+                }
                 int done = Mathf.Clamp(reached.GetValueOrDefault(p), 0, Goal);
                 int next = Mathf.Min(Goal, done + 1);
                 Vector3 position = p.transform.position;
+                Vector3 before = lastSeen.TryGetValue(p, out var seen) && (seen - position).sqrMagnitude < SteppedOver * SteppedOver ? seen : position;
+                lastSeen[p] = position;
                 float segmentFloor = Mathf.Min(track.Checkpoints[done].position.y, track.Checkpoints[next].minY) - 0.6f;
                 float killY = Mathf.Max(track.LowestY - fallBelowTrack, segmentFloor - 18f);
                 if (position.y < killY)
@@ -122,7 +130,7 @@ namespace CarParty.Modes
                     BackToCheckpoint(p);
                     continue;
                 }
-                if (done >= Goal || !ReachedCheckpoint(position, track.Checkpoints[next])) continue;
+                if (done >= Goal || !track.WentThrough(next, before, position)) continue;
                 reached[p] = next;
                 p.SetModeValue(next);
                 if (next < Goal) continue;
@@ -135,15 +143,29 @@ namespace CarParty.Modes
             }
         }
 
-        bool ReachedCheckpoint(Vector3 position, StuntTrack.Checkpoint cp)
+        // the race's colours: yellow is due, green the one just passed (RaceMode)
+        static readonly Color DueLight = new(1f, 0.85f, 0.2f), PassedLight = new(0.24f, 0.88f, 0.36f), OtherLight = new(0.35f, 0.35f, 0.4f);
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        MaterialPropertyBlock block;
+        StuntTrack litTrack;
+        int litFor = -1;
+
+        void Update()
         {
-            Vector3 delta = position - cp.position;
-            Vector3 forward = cp.rotation * Vector3.forward;
-            Vector3 right = cp.rotation * Vector3.right;
-            float longitudinal = Mathf.Abs(Vector3.Dot(delta, forward));
-            float lateral = Mathf.Abs(Vector3.Dot(delta, right));
-            float vertical = delta.y;
-            return longitudinal <= checkpointRadius && lateral <= 9.5f && vertical >= -3.5f && vertical <= 11f;
+            var track = Track;
+            var local = NetworkPlayer.Local;
+            int done = local ? local.ModeValue : 0;
+            if (track == litTrack && done == litFor) return;
+            litTrack = track;
+            litFor = done;
+            if (track == null) return;
+            block ??= new MaterialPropertyBlock();
+            for (int i = 0; i < track.Lights.Count; i++)
+            {
+                if (!track.Lights[i]) continue;
+                block.SetColor(BaseColorId, i == done + 1 ? DueLight : i == done ? PassedLight : OtherLight);
+                track.Lights[i].SetPropertyBlock(block);
+            }
         }
 
         void BackToCheckpoint(NetworkPlayer player)
@@ -214,6 +236,7 @@ namespace CarParty.Modes
         public override void OnPlayerLeft(NetworkPlayer player)
         {
             reached.Remove(player);
+            lastSeen.Remove(player);
             finished.Remove(player);
         }
 

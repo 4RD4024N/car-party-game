@@ -28,7 +28,7 @@ namespace CarParty.Modes
         readonly List<Drop> drops = new();
         readonly List<Burst> bursts = new();
         readonly Dictionary<NetworkPlayer, WeaponType> held = new();
-        // the second slot: taken when the hand is full, Q swaps it in, used next when the hand empties
+        // the second slot: taken when the hand is full, a tap on Q swaps it in, used next when the hand empties
         readonly Dictionary<NetworkPlayer, WeaponType> spare = new();
         readonly Dictionary<NetworkPlayer, float> heldSince = new();
         readonly Dictionary<NetworkPlayer, float> shieldUntil = new();
@@ -50,8 +50,9 @@ namespace CarParty.Modes
         public bool LogShots { get; set; }
 
         public override string DisplayName => Loc.T("mode.combat.name");
+        // jumps and hits throw cars wide and high here: coming by a gate is enough
+        protected override bool Counts(RaceTrackSet.Track on, int gate, Vector3 from, Vector3 to) => on.CameByGate(gate, from, to, 18f);
         protected override int RulesLaps(Core.MatchRules rules) => rules.CombatLaps;
-        protected override float ExtraGateWidth => 18f;
         public override string Instructions => Loc.Plural("mode.combat.rules", Laps);
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
@@ -251,6 +252,12 @@ namespace CarParty.Modes
                     forward.Aim = 1;
                     forward.BackAction = "FireBack";
                     forward.BackLit = HasTarget(local, type, true);
+                }
+                float going = net ? net.DiscardProgress : 0f;
+                if (going > 0f)
+                {
+                    forward.NameKey = "hud.slot.discard";
+                    forward.Cooldown = going;
                 }
                 into.Add(forward);
 
@@ -465,6 +472,22 @@ namespace CarParty.Modes
             ShowHeld(player);
         }
 
+        /// <summary>Host: throws away the power-up in hand, if it is still the one the player meant.</summary>
+        public void OnDiscard(NetworkPlayer player, WeaponType type)
+        {
+            if (!player || !player.IsInWorld || Players == null || type == WeaponType.None || Held(player) != type) return;
+            EmptyHand(player);
+        }
+
+        // the spare comes into the hand
+        void EmptyHand(NetworkPlayer player)
+        {
+            held[player] = Spare(player);
+            spare[player] = WeaponType.None;
+            heldSince[player] = clock;
+            ShowHeld(player);
+        }
+
         bool Shielded(NetworkPlayer p) => shieldUntil.TryGetValue(p, out float until) && clock < until;
 
         bool Ghosted(NetworkPlayer p) => (ghostUntil.TryGetValue(p, out float until) && clock < until) || (p && p.IsRespawnGhost);
@@ -479,10 +502,7 @@ namespace CarParty.Modes
             if (!player || !player.IsInWorld || !player.InputEnabled || Players == null) return;
             var type = Held(player);
             if (type == WeaponType.None) return;
-            held[player] = Spare(player);
-            spare[player] = WeaponType.None;
-            heldSince[player] = clock;
-            ShowHeld(player);
+            EmptyHand(player);
 
             var t = player.transform;
             // level even when the car is nose-up or on its side (no flat forward: use its up)

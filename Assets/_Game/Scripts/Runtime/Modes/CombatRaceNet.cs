@@ -123,7 +123,44 @@ namespace CarParty.Modes
 
         static bool FireBackPressed => !CarInput.Blocked && Controls.KeyBindings.WasPressed("FireBack");
 
-        static bool SwapPressed => !CarInput.Blocked && Controls.KeyBindings.WasPressed("SwapItem");
+        readonly ItemKey itemKey = new();
+
+        /// <summary>The local player is throwing away the power-up in hand: how far the key's hold is, 0 .. 1.</summary>
+        public float DiscardProgress => itemKey.Progress;
+
+        // tap: the two power-ups change places; hold: the one in hand is gone
+        void ReadItemKey(NetworkPlayer local, bool fired)
+        {
+            if (CarInput.Blocked || fired)
+            {
+                itemKey.Cancel();
+                return;
+            }
+            var hand = Weapons.FromName(local.Badge);
+            switch (itemKey.Update(Controls.KeyBindings.WasPressed("SwapItem"), Controls.KeyBindings.IsPressed("SwapItem"), hand, Time.deltaTime))
+            {
+                case ItemKey.Does.Swap when Weapons.SpareFromName(local.Badge) != WeaponType.None:
+                    SwapRpc();
+                    SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
+                    break;
+                case ItemKey.Does.Discard:
+                    DiscardRpc((byte)hand);
+                    SoundBank.PlayUi(SoundBank.UiSwoosh, 0.7f);
+                    break;
+            }
+        }
+
+        [Rpc(SendTo.Server)]
+        void DiscardRpc(byte type, RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            foreach (var p in NetworkPlayer.All)
+                if (p && p.OwnerClientId == sender && !p.IsBot)
+                {
+                    if (mode) mode.OnDiscard(p, (WeaponType)type);
+                    return;
+                }
+        }
 
         [Rpc(SendTo.Server)]
         void SwapRpc(RpcParams rpcParams = default)
@@ -241,14 +278,11 @@ namespace CarParty.Modes
         {
             if (Active && NetworkPlayer.Local && NetworkPlayer.Local.IsInWorld)
             {
-                if (FirePressed) FireRpc(false);
-                else if (FireBackPressed) FireRpc(true);
-                if (SwapPressed && Weapons.SpareFromName(NetworkPlayer.Local.Badge) != WeaponType.None)
-                {
-                    SwapRpc();
-                    SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
-                }
+                bool ahead = FirePressed, behind = !ahead && FireBackPressed;
+                if (ahead || behind) FireRpc(behind);
+                ReadItemKey(NetworkPlayer.Local, ahead || behind);
             }
+            else itemKey.Cancel();
 
             float dt = Time.deltaTime;
             float time = Time.time;
