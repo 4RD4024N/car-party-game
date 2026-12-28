@@ -821,7 +821,18 @@ namespace CarParty.Cities
                     plan.islands.Add((best, radius));
                     Prop(PropKind.LampDouble, best, Vector2.up, Size(PropKind.LampDouble).y, CityMeshBuilder.KerbHeight);
                 }
-                if (plan.roundaboutRadius > 0f) Prop(PropKind.Fountain, plan.roundabout, Vector2.up, Size(PropKind.Fountain).y, CityMeshBuilder.KerbHeight);
+                if (plan.roundaboutRadius > 0f)
+                {
+                    Prop(PropKind.Fountain, plan.roundabout, Vector2.up, Size(PropKind.Fountain).y, CityMeshBuilder.KerbHeight);
+                    // low planting round it, in four beds
+                    float ring = (Size(PropKind.Fountain).x * 0.5f + plan.islandRadius) * 0.5f;
+                    for (int i = 0; i < 12 && plan.islandRadius > 7f; i++)
+                    {
+                        float a = (i / 3 * 90f + 45f + (i % 3 - 1) * 15f) * Mathf.Deg2Rad;
+                        // added without the common dice: the rest of the city stays as it was
+                        plan.props.Add(new CityProp { kind = PropKind.Bush, at = plan.roundabout + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * ring, front = Vector2.up, height = i % 3 == 1 ? 0.95f : 0.75f, variant = i * 37 + i % 3, lift = CityMeshBuilder.KerbHeight });
+                    }
+                }
             }
 
             // what stands on the pavements: lamps and trees by turns at the kerb, the rest against the houses

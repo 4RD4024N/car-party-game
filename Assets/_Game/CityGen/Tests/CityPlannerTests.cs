@@ -196,6 +196,33 @@ namespace CarParty.Cities.Tests
             }
         }
 
+        /// <summary>The fountain is as round to run into as it looks, and a site's ground is earth and not paint.</summary>
+        [Test]
+        public void FountainAndSiteAreWhatTheyLook()
+        {
+            var kit = With(16).kit;
+            foreach (var kind in new[] { PropKind.Fountain, PropKind.Sand, PropKind.Spoil })
+            {
+                var thing = kit.Find(kind);
+                Assert.IsTrue(thing != null && thing.model && thing.solid == UnityEngine.Vector3.zero, $"{kind}: no box round a round thing");
+                var solids = thing.model.GetComponentsInChildren<UnityEngine.MeshCollider>();
+                Assert.IsNotEmpty(solids, kind.ToString());
+                var drawn = thing.model.GetComponentInChildren<UnityEngine.MeshFilter>().sharedMesh.bounds;
+                foreach (var solid in solids)
+                {
+                    Assert.IsTrue(solid.convex && solid.sharedMesh, kind.ToString());
+                    foreach (var v in solid.sharedMesh.vertices) Assert.LessOrEqual(new UnityEngine.Vector2(v.x, v.z).magnitude, drawn.extents.x + 0.02f, $"{kind}: runs into air");
+                }
+            }
+            Assert.IsTrue(kit.site && kit.sand && kit.marble && kit.fountain, "the kit's materials for sites and fountains");
+            var plan = CityPlanner.Plan(With(16), false);
+            var site = CityMeshBuilder.Build(plan).Where(p => p.name.StartsWith("Site_")).ToList();
+            Assert.IsNotEmpty(site);
+            foreach (var piece in site) Assert.IsTrue(piece.look == CityLook.Site && piece.ground == CityGround.Dirt && piece.road.Count == piece.vertices.Count, piece.name);
+            foreach (var prop in plan.props.Where(p => p.kind is PropKind.Bricks or PropKind.Pipes or PropKind.Spoil))
+                Assert.IsTrue(plan.tracks.All(t => CityGeometry.Distance(prop.at, t.from, t.to) > 2.5f), $"{prop.kind} in the way through the site");
+        }
+
         [Test]
         public void GardensHaveGatesPathsAndPlanting()
         {

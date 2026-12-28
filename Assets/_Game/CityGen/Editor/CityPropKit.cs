@@ -19,7 +19,7 @@ namespace CarParty.Cities.EditorTools
     {
         const string Folder = "Assets/_Game/CityGen/Props", Meshes = Folder + "/CityProps.asset";
         const string Models = "Assets/_Game/Art/Resources/Party/";
-        const string PanePath = "Assets/_Game/CityGen/Cities/City_Pane.mat";
+        const string Cities = "Assets/_Game/CityGen/Cities", PanePath = Cities + "/City_Pane.mat";
         const string FenceWire = "Assets/_Game/Art/TrackKit/Materials/M_Kit_Fence.mat";
 
         // paints (sRGB)
@@ -97,6 +97,33 @@ namespace CarParty.Cities.EditorTools
                     cap[i] = b + On(i, rb);
                 }
                 if (rb > 0.001f) Face(colour, smooth, lamp, cap);
+            }
+
+            /// <summary>A shape turned about its own +Y: (radius, height, colour from here on), up its outside, over the top and down its inside. Round to the
+            /// light all about, hard edges between the steps.</summary>
+            public void Turned(Vector3 at, Quaternion turn, int sides, float smooth, params (float r, float y, Color32 colour)[] line) => Turned(at, turn, sides, smooth, 0f, line);
+
+            public void Turned(Vector3 at, Quaternion turn, int sides, float smooth, float lamp, params (float r, float y, Color32 colour)[] line)
+            {
+                for (int k = 0; k < line.Length - 1; k++)
+                {
+                    var (a, b) = (line[k], line[k + 1]);
+                    var lean = new Vector2(b.y - a.y, a.r - b.r).normalized;
+                    int from = vertices.Count;
+                    for (int i = 0; i <= sides; i++)
+                    {
+                        float angle = i * Mathf.PI * 2f / sides;
+                        var out1 = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                        foreach (var (r, y, _) in new[] { a, b })
+                        {
+                            vertices.Add(at + turn * (out1 * r + Vector3.up * y));
+                            normals.Add(turn * (out1 * lean.x + Vector3.up * lean.y));
+                            colours.Add(As(a.colour, smooth, lamp));
+                            uvs.Add(Vector2.zero);
+                        }
+                        if (i < sides) coat.AddRange(new[] { from + i * 2, from + i * 2 + 1, from + i * 2 + 2, from + i * 2 + 2, from + i * 2 + 1, from + i * 2 + 3 });
+                    }
+                }
             }
 
             /// <summary>A flat disc looking along +Z.</summary>
@@ -180,6 +207,7 @@ namespace CarParty.Cities.EditorTools
             old.tangents = mesh.tangents;
             old.colors32 = mesh.colors32;
             old.uv = mesh.uv;
+            old.uv3 = mesh.uv3;
             old.subMeshCount = mesh.subMeshCount;
             for (int i = 0; i < mesh.subMeshCount; i++) old.SetTriangles(mesh.GetTriangles(i), i);
             old.RecalculateBounds();
@@ -212,6 +240,10 @@ namespace CarParty.Cities.EditorTools
             PayMachine();
             WorkSign();
             Sand();
+            Spoil();
+            Bricks();
+            Pipes();
+            Fountain();
             Jersey();
             Cone();
             Goal();
@@ -417,21 +449,282 @@ namespace CarParty.Cities.EditorTools
             Save(go);
         }
 
-        static void Sand()
+        static void Sand() => Heap("CitySand", "City_Sand", 1.75f, 1.3f, 3);
+        static void Spoil() => Heap("CitySpoil", "City_Site", 2.3f, 1.55f, 8);
+
+        /// <summary>A tipped heap at the slope loose ground rests at, in the ground's own material; its collider is a steep-sided block of the same outline.</summary>
+        static void Heap(string name, string material, float radius, float height, int seed)
+        {
+            const int sides = 26, rings = 8;
+            List<Vector3> v = new() { };
+            var t = new List<int>();
+            float Out(float a) => 0.86f + 0.24f * Mathf.PerlinNoise(seed + Mathf.Cos(a) * 1.1f + 5f, seed + Mathf.Sin(a) * 1.1f + 5f);
+            // tipped twice: a second, lower top beside the first
+            var second = new Vector2(Mathf.Cos(seed), Mathf.Sin(seed)) * (radius * 0.42f);
+            float High(Vector2 p, float share)
+            {
+                float one = Mathf.Max(0f, 1f - share), two = Mathf.Max(0f, 0.72f - Vector2.Distance(p, second) / radius);
+                float top = Mathf.Max(one, two) + 0.35f * Mathf.Min(one, two);
+                // blunt on top, running out at the foot
+                top = top > 0.78f ? 0.78f + (top - 0.78f) * 0.45f : top;
+                return height * (top * 1.12f + 0.13f * (Mathf.PerlinNoise(p.x * 1.9f + seed + 9f, p.y * 1.9f + 9f) - 0.5f) * Mathf.Clamp01((1f - share) * 4f));
+            }
+            for (int k = 0; k <= rings; k++)
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = i * Mathf.PI * 2f / sides, share = k / (float)rings;
+                    var p = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (radius * share * Out(a));
+                    v.Add(new Vector3(p.x, k == rings ? -0.16f : High(p, share), p.y));
+                }
+            for (int k = 0; k < rings; k++)
+                for (int i = 0; i < sides; i++)
+                {
+                    int a = k * sides + i, b = k * sides + (i + 1) % sides, c = a + sides, e = b + sides;
+                    if (k > 0) t.AddRange(new[] { a, b, c });
+                    t.AddRange(new[] { b, e, c });
+                }
+            // all the first ring's corners are the top itself
+            for (int i = 0; i < t.Count; i++) if (t[i] < sides) t[i] = 0;
+            var mesh = new Mesh { name = name, vertices = v.ToArray(), triangles = t.ToArray(), colors32 = v.Select(_ => new Color32(255, 255, 255, 255)).ToArray(),
+                uv = v.Select(p => new Vector2(50f, p.x + p.z)).ToArray(), uv3 = v.Select(_ => new Vector2(2.4f, 50f)).ToArray() };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh = Store(mesh);
+            var go = new GameObject(name);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{Cities}/{material}.mat");
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            // the ground's material casts no shadow: the coat does it
+            var shadow = new GameObject("Shadow");
+            shadow.transform.SetParent(go.transform, false);
+            shadow.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var dark = shadow.AddComponent<MeshRenderer>();
+            dark.sharedMaterial = CoatBaker.Coat();
+            dark.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            Round(go, name + "_Solid", 12, (radius * 0.74f, -0.3f), (radius * 0.66f, height * 0.62f));
+            Save(go);
+        }
+
+        /// <summary>A convex collider turned about the middle: (radius, height) from the bottom up.</summary>
+        static void Round(GameObject go, string name, int sides, params (float r, float y)[] rings)
+        {
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            foreach (var (r, y) in rings)
+                for (int i = 0; i < sides; i++) v.Add(new Vector3(Mathf.Cos(i * Mathf.PI * 2f / sides) * r, y, Mathf.Sin(i * Mathf.PI * 2f / sides) * r));
+            for (int k = 0; k < rings.Length - 1; k++)
+                for (int i = 0; i < sides; i++)
+                {
+                    int a = k * sides + i, b = k * sides + (i + 1) % sides;
+                    t.AddRange(new[] { a, a + sides, b, b, a + sides, b + sides });
+                }
+            int top = (rings.Length - 1) * sides;
+            for (int i = 1; i < sides - 1; i++) t.AddRange(new[] { 0, i, i + 1, top, top + i + 1, top + i });
+            var mesh = new Mesh { name = name, vertices = v.ToArray(), triangles = t.ToArray() };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var c = go.AddComponent<MeshCollider>();
+            c.convex = true;
+            c.sharedMesh = Store(mesh);
+        }
+
+        static void Bricks()
         {
             var s = new Shape();
-            var random = new System.Random(3);
-            const int sides = 11;
-            var rings = new[] { (r: 1.7f, y: 0f), (r: 1.15f, y: 0.62f), (r: 0.45f, y: 1.12f) }.Select(k => Enumerable.Range(0, sides).Select(i =>
+            var random = new System.Random(5);
+            Color32 one = new(178, 84, 58, 255), two = new(160, 70, 48, 255), three = new(194, 102, 72, 255), wood = new(176, 134, 86, 255);
+            foreach (var (x, courses) in new[] { (-0.68f, 6), (0.68f, 4) })
             {
-                float a = i * Mathf.PI * 2f / sides, r = k.r * (0.86f + 0.28f * (float)random.NextDouble());
-                return new Vector3(Mathf.Cos(a) * r, k.y * (0.9f + 0.2f * (float)random.NextDouble()), Mathf.Sin(a) * r * 0.9f);
-            }).ToArray()).ToArray();
-            for (int k = 0; k < 2; k++)
-                for (int i = 0; i < sides; i++)
-                    s.Face((i + k) % 3 == 0 ? SandShade : SandTone, 0.05f, 0f, rings[k][i], rings[k + 1][i], rings[k + 1][(i + 1) % sides], rings[k][(i + 1) % sides]);
-            for (int i = 0; i < sides; i++) s.Face(SandTone, 0.05f, 0f, rings[2][i], new Vector3(0f, 1.24f, 0f), rings[2][(i + 1) % sides]);
-            Save(Part(null, "CitySand", s));
+                foreach (float z in new[] { -0.45f, 0f, 0.45f }) s.Box(new Vector3(x, 0.05f, z), new Vector3(1.2f, 0.1f, 0.12f), wood);
+                foreach (float bx in new[] { -0.48f, -0.16f, 0.16f, 0.48f }) s.Box(new Vector3(x + bx, 0.12f, 0f), new Vector3(0.24f, 0.05f, 1.08f), wood);
+                for (int k = 0; k < courses; k++)
+                    for (int i = 0; i < 4; i++)
+                        for (int j = 0; j < 2; j++)
+                        {
+                            bool turned = k % 2 == 1;
+                            float u = (i - 1.5f) * 0.27f, w = (j - 0.5f) * 0.52f;
+                            s.Box(new Vector3(x + (turned ? w : u), 0.24f + k * 0.165f, turned ? u : w), turned ? new Vector3(0.5f, 0.15f, 0.25f) : new Vector3(0.25f, 0.15f, 0.5f),
+                                random.Next(3) switch { 0 => one, 1 => two, _ => three }, smooth: 0.08f);
+                        }
+            }
+            Save(Part(null, "CityBricks", s));
+        }
+
+        // three concrete pipes, wedged
+        static void Pipes()
+        {
+            var s = new Shape();
+            Color32 inside = new(104, 104, 100, 255), wood = new(176, 134, 86, 255);
+            foreach (var (x, y) in new[] { (-0.52f, 0.6f), (0.52f, 0.6f), (0f, 1.5f) })
+                s.Turned(new Vector3(x, y, -1.2f), Quaternion.Euler(90f, 0f, 0f), 18, 0.12f, (0.5f, 0f, Concrete), (0.5f, 2.1f, Concrete), (0.58f, 2.12f, Concrete), (0.58f, 2.4f, Concrete), (0.4f, 2.4f, inside), (0.4f, 0f, Concrete), (0.5f, 0f, Concrete));
+            foreach (float z in new[] { -0.8f, 0.8f }) s.Box(new Vector3(0f, 0.05f, z), new Vector3(2.3f, 0.1f, 0.16f), wood);
+            foreach (float x in new[] { -1.1f, 1.1f })
+                foreach (float z in new[] { -0.8f, 0.8f }) s.Box(new Vector3(x, 0.18f, z), new Vector3(0.16f, 0.2f, 0.16f), wood);
+            Save(Part(null, "CityPipes", s));
+        }
+
+        /// <summary>The town's fountain: a round pool with a tiled band, two bowls on a turned stem, water spilling from each into the one below and eight jets.
+        /// Stone in the maps' painted stone, tiles and lamps in the coat, all water in one mesh (CarParty/City Fountain). As round to drive into as it looks.</summary>
+        static void Fountain()
+        {
+            var go = new GameObject("CityFountain");
+            var near = Fountain(go.transform, "Near", 28, true);
+            // from down the street: its outline and the falling water
+            var far = Fountain(go.transform, "Far", 12, false);
+            var lods = go.AddComponent<LODGroup>();
+            // CityMap sets the distances: they hang on the player's detail setting
+            lods.SetLODs(new[] { new LOD(0.15f, near), new LOD(0.025f, far) });
+            lods.fadeMode = LODFadeMode.CrossFade;
+            lods.animateCrossFading = true;
+            lods.RecalculateBounds();
+            Round(go, "CityFountain_Pool", 20, (3.62f, -0.6f), (3.62f, 0.8f));
+            Round(go, "CityFountain_Stem", 12, (1.6f, 0.5f), (1.62f, 1.95f), (0.9f, 2.95f), (0.2f, 3.35f));
+            Save(go);
+        }
+
+        static Renderer[] Fountain(Transform parent, string name, int sides, bool near)
+        {
+            const float level = 0.62f, bowl1 = 1.86f, bowl2 = 2.86f;
+            int stem = near ? 14 : 8;
+            var stone = new Shape();
+            var none = White;
+            // sunk, so a sloping island shows no gap under it
+            stone.Turned(Vector3.zero, Quaternion.identity, sides, 0.3f, (3.78f, -0.6f, none), (3.78f, 0.12f, none), (3.72f, 0.18f, none), (3.4f, 0.18f, none), (3.36f, 0.3f, none), (3.28f, 0.34f, none));
+            stone.Turned(Vector3.zero, Quaternion.identity, sides, 0.3f, (3.28f, 0.58f, none), (3.36f, 0.62f, none), (3.54f, 0.68f, none), (3.58f, 0.74f, none), (3.54f, 0.82f, none), (3.12f, 0.82f, none), (3.06f, 0.78f, none), (3.04f, 0.3f, none));
+            // stem, bowl, stem, bowl, finial
+            stone.Turned(Vector3.zero, Quaternion.identity, stem, 0.3f, (0.86f, 0.3f, none), (0.86f, 0.78f, none), (0.7f, 0.86f, none), (0.44f, 1f, none), (0.36f, 1.2f, none), (0.46f, 1.4f, none), (0.62f, 1.5f, none));
+            stone.Turned(Vector3.zero, Quaternion.identity, sides, 0.3f, (0.62f, 1.5f, none), (1.1f, 1.58f, none), (1.46f, 1.74f, none), (1.66f, 1.92f, none), (1.62f, 1.97f, none), (1.52f, 1.93f, none), (1.3f, 1.78f, none), (0.4f, 1.72f, none));
+            stone.Turned(Vector3.zero, Quaternion.identity, near ? 18 : 10, 0.3f, (0.36f, 1.72f, none), (0.34f, 1.98f, none), (0.2f, 2.12f, none), (0.18f, 2.34f, none), (0.3f, 2.52f, none), (0.6f, 2.62f, none), (0.84f, 2.78f, none), (0.92f, 2.92f, none), (0.88f, 2.96f, none), (0.8f, 2.92f, none), (0.68f, 2.8f, none), (0.18f, 2.76f, none));
+            stone.Turned(Vector3.zero, Quaternion.identity, near ? 10 : 6, 0.3f, (0.16f, 2.76f, none), (0.12f, 3.02f, none), (0.2f, 3.14f, none), (0.16f, 3.28f, none), (0.05f, 3.36f, none));
+            for (int i = 0; near && i < 16; i++)
+            {
+                // piers between the tiles
+                var turn = Quaternion.Euler(0f, i * 22.5f, 0f);
+                stone.Box(turn * new Vector3(0f, 0.46f, 3.3f), new Vector3(0.24f, 0.28f, 0.16f), none, turn);
+            }
+            var go = Part(parent, name, stone);
+            go.GetComponent<MeshRenderer>().sharedMaterials = new[] { AssetDatabase.LoadAssetAtPath<Material>(Cities + "/City_Marble.mat") };
+
+            var tiles = new Shape();
+            Color32 blue = new(38, 96, 164, 255), aqua = new(60, 158, 172, 255);
+            int band = near ? 56 : 12;
+            for (int i = 0; i < band; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / band, a1 = (i + 1) * Mathf.PI * 2f / band;
+                Vector3 P(float a, float r, float y) => new(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+                tiles.Face(i % 2 == 0 ? blue : aqua, 0.7f, 0f, P(a1, 3.285f, 0.33f), P(a0, 3.285f, 0.33f), P(a0, 3.285f, 0.6f), P(a1, 3.285f, 0.6f));
+            }
+            // the pool's floor, and lamps under the jets
+            tiles.Turned(Vector3.zero, Quaternion.identity, sides, 0.4f, (3.05f, 0.34f, aqua), (0.8f, 0.34f, aqua));
+            for (int i = 0; near && i < 8; i++)
+            {
+                var at = Quaternion.Euler(0f, i * 45f, 0f) * new Vector3(0f, 0f, 2.78f);
+                tiles.Bar(at + Vector3.up * 0.34f, at + Vector3.up * (level + 0.08f), 0.07f, 0.05f, new Color32(150, 116, 62, 255), 8, 0.6f);
+                tiles.Turned(at, Quaternion.identity, 10, 0f, 1.5f, (0.17f, level + 0.012f, Warm), (0.07f, level + 0.012f, Warm));
+            }
+            var tiled = Part(go.transform, "Tiles" + name, tiles, false, false);
+
+            var water = new Water();
+            water.Pool(level, 0.84f, 3.05f, 1.98f, sides);
+            water.Pool(bowl1, 0.36f, 1.5f, 1.08f, sides);
+            water.Pool(bowl2, 0.17f, 0.78f, 0.4f, near ? 16 : 8);
+            water.Fall(0.05f, 3.62f, 0.44f, bowl2, near ? 14 : 8, 0.35f);
+            water.Fall(0.9f, 2.96f, 1.12f, bowl1, near ? 24 : 12, 0.22f);
+            water.Fall(1.64f, 1.97f, 1.98f, level, sides, 0.12f);
+            for (int i = 0; near && i < 8; i++) water.Jet(Quaternion.Euler(0f, i * 45f, 0f), 2.78f, 2.08f, level, 0.85f);
+            var wet = new GameObject("Water");
+            wet.transform.SetParent(go.transform, false);
+            wet.AddComponent<MeshFilter>().sharedMesh = Store(water.Mesh("CityFountain_Water" + name));
+            var r = wet.AddComponent<MeshRenderer>();
+            r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Cities + "/City_Fountain.mat");
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            return new Renderer[] { go.GetComponent<MeshRenderer>(), tiled.GetComponent<MeshRenderer>(), r };
+        }
+
+        /// <summary>What CarParty/City Fountain draws: see its head for what the corners carry.</summary>
+        sealed class Water
+        {
+            readonly List<Vector3> v = new(), n = new();
+            readonly List<Vector2> uv = new();
+            readonly List<Color32> c = new();
+            readonly List<int> t = new();
+
+            int Corner(Vector3 at, Vector3 normal, Vector2 map, bool falls, float foam, float solid)
+            {
+                v.Add(at);
+                n.Add(normal);
+                uv.Add(map);
+                c.Add(new Color(falls ? 1f : 0f, Mathf.Clamp01(foam), 0f, Mathf.Clamp01(solid)));
+                return v.Count - 1;
+            }
+
+            void Grid(int from, int around, int down)
+            {
+                for (int k = 0; k < down; k++)
+                    for (int i = 0; i < around; i++)
+                    {
+                        int a = from + k * (around + 1) + i, b = a + around + 1;
+                        t.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });
+                    }
+            }
+
+            /// <summary>A round surface, white where water comes down on it.</summary>
+            public void Pool(float y, float inner, float outer, float falls, int sides)
+            {
+                int from = v.Count;
+                var rings = new[] { inner, Mathf.Max(inner + 0.05f, falls - (outer - inner) * 0.16f), falls, falls + (outer - inner) * 0.16f, outer };
+                var foam = new[] { 0.35f, 0.45f, 1f, 0.35f, 0.12f };
+                for (int k = 0; k < rings.Length; k++)
+                    for (int i = 0; i <= sides; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / sides;
+                        var p = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * rings[k];
+                        Corner(new Vector3(p.x, y, p.y), Vector3.up, p, false, foam[k], 0.86f);
+                    }
+                Grid(from, sides, rings.Length - 1);
+            }
+
+            /// <summary>A sheet over a round lip (r0, y0) down to (r1, y1).</summary>
+            public void Fall(float r0, float y0, float r1, float y1, int sides, float foam)
+            {
+                const int down = 6;
+                int from = v.Count;
+                for (int k = 0; k <= down; k++)
+                    for (int i = 0; i <= sides; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / sides, s = k / (float)down, r = Mathf.Lerp(r0, r1, s), y = Mathf.Lerp(y0, y1, s * s);
+                        var out1 = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                        // whole turns of the noise do not meet: the seam is one streak's edge
+                        Corner(out1 * r + Vector3.up * y, out1, new Vector2(a * r1, y0 - y), true, foam + 0.5f * s * s, k == 0 ? 0.75f : 1f);
+                    }
+                Grid(from, sides, down);
+            }
+
+            /// <summary>An arc from the rim inwards, two ribbons crossed.</summary>
+            public void Jet(Quaternion turn, float r0, float r1, float y, float high)
+            {
+                const int steps = 9;
+                Vector3 On(float s) => new(0f, y + 0.06f * (1f - s) + 4f * high * s * (1f - s), Mathf.Lerp(r0, r1, s));
+                foreach (bool flat in new[] { true, false })
+                {
+                    int from = v.Count;
+                    for (int k = 0; k <= steps; k++)
+                    {
+                        float s = k / (float)steps, wide = Mathf.Lerp(0.035f, 0.1f, s);
+                        Vector3 p = On(s), along = (On(s + 0.01f) - On(s - 0.01f)).normalized, side = flat ? Vector3.right : Vector3.Cross(along, Vector3.right).normalized;
+                        foreach (float e in new[] { -1f, 1f }) Corner(turn * (p + side * (wide * e)), turn * Vector3.up, new Vector2(e * 0.12f + r0, s * 1.6f), true, 0.7f, 0.95f);
+                    }
+                    Grid(from, 1, steps);
+                }
+            }
+
+            public Mesh Mesh(string name)
+            {
+                var mesh = new Mesh { name = name, vertices = v.ToArray(), normals = n.ToArray(), uv = uv.ToArray(), colors32 = c.ToArray(), triangles = t.ToArray() };
+                mesh.RecalculateBounds();
+                return mesh;
+            }
         }
 
         // a row of them closes a street: concrete, with bands a headlight picks out
@@ -844,7 +1137,12 @@ namespace CarParty.Cities.EditorTools
             Own(PropKind.ParkingSign, "CityParkingSign", V(1.6f, 4.5f, 0.3f), V(0.3f, 4.5f, 0.3f), 6f, 60f);
             Own(PropKind.PayMachine, "CityPayMachine", V(0.8f, 1.7f, 0.6f), V(0.66f, 1.7f, 0.5f), 5f, 90f);
             Own(PropKind.WorkSign, "CityWorkSign", V(1.6f, 2.7f, 0.5f), V(1.3f, 2.4f, 0.4f), 2.5f, 20f);
-            Own(PropKind.Sand, "CitySand", V(3.4f, 1.3f, 3.2f), V(2.3f, 1f, 2.1f), sound: 3);
+            // round things: their prefabs' own colliders
+            Own(PropKind.Sand, "CitySand", V(3.4f, 1.3f, 3.4f), Vector3.zero);
+            Own(PropKind.Spoil, "CitySpoil", V(4.4f, 1.6f, 4.4f), Vector3.zero);
+            Own(PropKind.Fountain, "CityFountain", V(7.6f, 4.1f, 7.6f), Vector3.zero);
+            Own(PropKind.Bricks, "CityBricks", V(2.6f, 1.2f, 1.2f), V(2.5f, 1.05f, 1.1f), 5f, 320f, 3);
+            Own(PropKind.Pipes, "CityPipes", V(2.4f, 2.1f, 2.4f), V(2.2f, 1.9f, 2.4f), sound: 3);
             Own(PropKind.Jersey, "CityJersey", V(0.8f, 1f, 5.9f), V(0.5f, 1f, 5.9f), sound: 3);
             Own(PropKind.Cone, "CityCone", V(0.5f, 0.85f, 0.5f), V(0.4f, 0.85f, 0.4f), 0.6f, 3f, 1);
             Own(PropKind.Bollard, "CityBollard", V(0.3f, 0.94f, 0.3f), V(0.26f, 0.94f, 0.26f), 3f, 22f);

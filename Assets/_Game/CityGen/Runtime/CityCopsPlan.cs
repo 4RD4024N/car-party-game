@@ -142,7 +142,7 @@ namespace CarParty.Cities
             PropKind.SiteFrame => 9f,
             PropKind.Excavator or PropKind.Billboard or PropKind.Crane => 4.6f,
             PropKind.Container or PropKind.Jersey or PropKind.Goal => 3.6f,
-            PropKind.Gate => 3f,
+            PropKind.Gate or PropKind.Spoil or PropKind.Bricks or PropKind.Pipes => 3f,
             _ => 1.6f,
         };
 

@@ -141,7 +141,8 @@ namespace CarParty.Cities.Game
                 var go = Child(parent, piece.name).gameObject;
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var renderer = go.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = piece.look == CityLook.Setts && definition.kit.setts ? definition.kit.setts : piece.look == CityLook.Earth && definition.kit.earth ? definition.kit.earth : definition.kit.palette;
+                renderer.sharedMaterial = piece.look == CityLook.Setts && definition.kit.setts ? definition.kit.setts : piece.look == CityLook.Earth && definition.kit.earth ? definition.kit.earth
+                    : piece.look == CityLook.Site && definition.kit.site ? definition.kit.site : definition.kit.palette;
                 renderer.enabled = !piece.unseen;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 if (!piece.collider) continue;
@@ -510,13 +511,22 @@ namespace CarParty.Cities.Game
             }
             else
                 go = Solid(parent, prop.kind.ToString(), foot + Vector3.up * (thing.solid.y * 0.5f), V3(prop.front), thing.solid,
-                    prop.kind is PropKind.Booth or PropKind.Sand ? ImpactSurface.Concrete : ImpactSurface.MetalBarrier);
+                    prop.kind is PropKind.Booth or PropKind.Bricks or PropKind.Pipes ? ImpactSurface.Concrete : ImpactSurface.MetalBarrier);
             var look = Instantiate(thing.model, go.transform, false);
             look.name = "Model";
             look.transform.localPosition = Vector3.down * (thing.solid.y * 0.5f);
+            // no box: what is round brings colliders of its own shape
+            if (thing.solid == Vector3.zero && look.GetComponentInChildren<Collider>()) ImpactSurfaceTag.Set(go, ImpactSurface.Concrete);
             if (look.TryGetComponent(out CitySignal signal)) signal.Setup(prop.variant);
             if (look.TryGetComponent(out CityGate gate)) gate.Setup(prop.variant % 2 == 0);
             if (thing.breakSpeed > 0f && thing.solid != Vector3.zero) go.AddComponent<CityKnockable>().Setup(thing.breakSpeed, thing.mass, (ImpactSound)thing.sound, null, null);
+            if (prop.kind == PropKind.Fountain && look.TryGetComponent(out LODGroup steps))
+            {
+                // its fine model to 45 m, the plain one to 260 m, whatever the detail setting
+                var lods = steps.GetLODs();
+                for (int i = 0; i < lods.Length; i++) lods[i].screenRelativeTransitionHeight = Mathf.Clamp(steps.size / ((i == 0 ? 45f : 260f) * 1.155f) * QualitySettings.lodBias, 0.003f, i == 0 ? 0.8f : 0.5f);
+                steps.SetLODs(lods);
+            }
             if (!go.GetComponentInChildren<LODGroup>())
                 // a post or a bin is a few pixels long before a gate is
                 Until(go, thing.size.y > 4f ? 260f : Mathf.Max(thing.size.x, thing.size.y, thing.size.z) < 1.3f ? 60f : 110f, Mathf.Max(thing.size.x, thing.size.y, thing.size.z));

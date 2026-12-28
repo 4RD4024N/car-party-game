@@ -76,7 +76,7 @@ namespace CarParty.Cities
         // models the game had
         StopSign, Billboard, Jersey, Cone, Excavator, Crane, SiteFrame, Goal, Floodlight,
         // the kit asset holds these by number: new ones go last
-        Bollard, GardenGate, MenuBoard, Bin, Bush, Boulder, PoliceSign, Flag,
+        Bollard, GardenGate, MenuBoard, Bin, Bush, Boulder, PoliceSign, Flag, Spoil, Bricks, Pipes,
     }
 
     /// <summary>What a line of fence is made of (<see cref="CityKit.fences"/>): panels a car tears loose.</summary>
@@ -200,6 +200,8 @@ namespace CarParty.Cities
         public readonly List<CityStall> stalls = new();
         /// <summary>Dug-up ground.</summary>
         public readonly List<List<Vector2>> dug = new();
+        /// <summary>Where lorries drive through a building site: its wheel ruts.</summary>
+        public readonly List<(Vector2 from, Vector2 to)> tracks = new();
         /// <summary>Football pitches, corner by corner; the goals stand on the sides 1-2 and 3-0.</summary>
         public readonly List<Vector2[]> pitches = new();
         /// <summary>From a garden's gate to the front door.</summary>

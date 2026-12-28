@@ -9,7 +9,7 @@ namespace CarParty.Cities
     public enum CityGround { Asphalt, Pavement, Grass, Stone, Dirt }
 
     /// <summary>What a piece is drawn with: the palette, or a material that reads how far across and along its road a point is.</summary>
-    public enum CityLook { Palette, Setts, Earth }
+    public enum CityLook { Palette, Setts, Earth, Site }
 
     /// <summary>
     /// The city's ground. The land is one asphalt floor and every block a kerbed slab on it, so crossings of any shape come out
@@ -503,11 +503,18 @@ namespace CarParty.Cities
                 BlockKind.Pitch => (Grass, CityGround.Grass),
                 _ => (Yard, CityGround.Pavement),
             };
-            var plot = new Builder(plan);
+            var plot = new Builder(plan, block.kind == BlockKind.Site ? CityLook.Site : CityLook.Palette);
             var rim = Dense(block.plot);
             var bed = Shrink(rim, PlotSkirt);
             plot.Band(rim, KerbHeight - 0.002f, bed, PlotHeight, colour);
             plot.Face(bed, PlotHeight, colour);
+            if (plot.look == CityLook.Site)
+            {
+                // ruts where the lorries go through, loose ground beside them
+                int lane = plan.tracks.FindIndex(t => Inside(block.plot, (t.from + t.to) * 0.5f));
+                Vector2 from = lane < 0 ? Vector2.one * 1e4f : plan.tracks[lane].from, on = lane < 0 ? Vector2.up : (plan.tracks[lane].to - from).normalized, side = Left(on);
+                plot.Lay(p => (Vector2.Dot(p - from, side), Vector2.Dot(p - from, on), 2.4f, 1f));
+            }
             add(plot, $"{block.kind}_{index:000}", ground, true);
         }
 
@@ -682,12 +689,9 @@ namespace CarParty.Cities
                 }
             }
             add(paint, "LotPaint", CityGround.Asphalt, false);
-            var pits = new Builder(plan);
-            foreach (var pit in plan.dug)
-            {
-                pits.Face(pit, 0.022f, Earth);
-                pits.Face(Shrink(pit, 1.1f), 0.03f, Dug);
-            }
+            var pits = new Builder(plan, CityLook.Site);
+            foreach (var pit in plan.dug) pits.Face(pit, 0.022f, Earth);
+            pits.Lay(p => (50f, p.x + p.y, 2.4f, 1f));
             add(pits, "Dug", CityGround.Dirt, false);
         }
 

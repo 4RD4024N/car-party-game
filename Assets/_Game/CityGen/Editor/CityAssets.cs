@@ -204,7 +204,6 @@ namespace CarParty.Cities.EditorTools
                 thing.sound = sound;
                 thing.pieces = pieces > 0 ? KeptPieces(CityFacades.Pieces(thing.model.GetComponentInChildren<MeshFilter>().sharedMesh, thing.model.name, pieces)) : System.Array.Empty<Mesh>();
             }
-            Thing(PropKind.Fountain, "TrafficFountain", 7f, 1f, 7f);
             Thing(PropKind.Kiosk, "CityGenKiosk", 3f, 3f, 3f);
             Thing(PropKind.BusStop, "CityGenBusStop", 4f, 3f, 1.6f);
             Thing(PropKind.Bench, "TrafficBench", 2f, 0.9f, 0.7f);

@@ -357,6 +357,7 @@ namespace CarParty.Cities
                 Vector2 way = Leaves(block.plot, c - across * width * 0.12f, axis), back = Leaves(block.plot, c - across * width * 0.12f, -axis);
                 Driveway(block, way, axis, 6f);
                 Driveway(block, back, -axis, 6f);
+                plan.tracks.Add((back, way));
                 FenceRound(block.plot, FenceKind.Hoarding, 0.3f, new List<(Vector2, float)> { (way - axis * 0.3f, 6.6f), (back + axis * 0.3f, 6.6f) });
                 var taken = new List<Vector2>();
                 bool Room(Vector2 p, float r, float edge) => Inside(block.plot, p) && Distance(p, block.plot, true) > edge && Distance(p, way, back) > r + 2.2f && taken.All(t => Vector2.Distance(t, p) > r + 2.5f);
@@ -382,7 +383,7 @@ namespace CarParty.Cities
                     }
                     if (stands) break;
                 }
-                foreach (var (kind, r) in new[] { (PropKind.Crane, 2.6f), (PropKind.Excavator, 3.6f), (PropKind.Sand, 2f), (PropKind.Sand, 2f), (PropKind.Cone, 1.4f) })
+                foreach (var (kind, r) in new[] { (PropKind.Crane, 2.6f), (PropKind.Excavator, 3.6f), (PropKind.Sand, 2f), (PropKind.Spoil, 2f), (PropKind.Cone, 1.4f) })
                     for (int tries = 0; tries < (kind == PropKind.Crane ? 400 : 90); tries++)
                     {
                         Vector2 p = c + axis * R(rLots, -length * 0.5f, length * 0.5f) + across * R(rLots, -width * 0.5f, width * 0.5f);
@@ -391,6 +392,17 @@ namespace CarParty.Cities
                         taken.Add(p);
                         float a = R(rLots, 0f, Mathf.PI * 2f);
                         Prop(kind, p, kind == PropKind.Crane ? axis : new Vector2(Mathf.Cos(a), Mathf.Sin(a)), Size(kind).y);
+                        break;
+                    }
+                // what lies ready to be built in, squared up; by dice of its own, so the rest of the city stays as it was
+                var stock = new System.Random(d.seed * 31 + 7);
+                foreach (var (kind, r) in new[] { (PropKind.Bricks, 1.5f), (PropKind.Pipes, 1.6f), (PropKind.Bricks, 1.5f) })
+                    for (int tries = 0; tries < 120; tries++)
+                    {
+                        Vector2 p = c + axis * R(stock, -length * 0.5f, length * 0.5f) + across * R(stock, -width * 0.5f, width * 0.5f);
+                        if (!Room(p, r - 0.8f, r)) continue;
+                        taken.Add(p);
+                        plan.props.Add(new CityProp { kind = kind, at = p, front = stock.Next(2) == 0 ? axis : across, height = Size(kind).y, lift = CityMeshBuilder.PlotHeight });
                         break;
                     }
             }

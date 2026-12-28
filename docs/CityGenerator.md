@@ -166,6 +166,10 @@ Deneme betiği `ArtSource/CityGen/kiyi_mahallesi_plan.py`, sonuç `citygen/kiyi_
   8 arabalık sıra sığana kadar küçülebilir (en çok %60'a). Arabalar bu park yerlerinde **yan yana, burunları yola dönük** başlar (`CityStall.side`);
   sıranın önü yola kadar boştur, kaldırım sıra boyunca asfaltla geçilir. Merkezin yerleri mavi zeminlidir; çit, nöbetçi kulübesi, POLİS tabelası, bayrak,
   projektörler ve boşta iki devriye arabası sıranın yolunun dışında durur. Sıra sığmazsa kalanlar kimsenin arkasına düşmeyen boş yerlere konur.
+- Şantiye ve yol kazıları düz boya değil topraktır (`CityLook.Site`, `City_Site.mat`): kamyon yolunda (`CityPlan.tracks`) tekerlek izi, kenarında taş.
+  Kum ve hafriyat yığınları, tuğla paletleri ve borular geçiş yolunun dışında durur; tuğla duvarlar Ayrıntı ayarı "Düşük" iken de tuğla görünür.
+- Fıskiye (`CityFountain.prefab`): taş gövde, çini bant, tek mesh'te akan su (`CarParty/City Fountain`). Kutusu yoktur; yuvarlak havuzun ve ortadaki
+  gövdenin kendi biçiminde iki collider'ı vardır (kum yığınları da böyle). 45 m'den sonra hafif modeli çizilir.
 - Kendi eşyaları `CityGen/Props` altındaki prefab'lardır ve `CityPropKit` üretir (menü: *Build Street Props*). Lamba `TrackFloodlight` ile, trafik ışığı
   `CitySignal` ile çalışır: saat gece ya da gün batımı olduğunda ek bir ayar istemez. Trafik ışığı ortak saate (`PortClock`) bağlıdır, ağdan bir şey gönderilmez.
 - Çit paneli, kapı kolu ve tabelalar `CityKnockable`'dır: hızlı çarpınca kopar, geri sayımda yerine döner.

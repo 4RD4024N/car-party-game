@@ -42,6 +42,25 @@ namespace CarParty.Cities.EditorTools
                 if (thing.prefab || !thing.model) continue;
                 string name = thing.model.name;
                 var source = thing.model.GetComponentInChildren<MeshFilter>().sharedMesh;
+                if (thing.kind == PropKind.SiteFrame)
+                {
+                    // a wall this size needs its courses and a net its weave from across the street: materials of their own, seen further than the palette's detail
+                    var (v, n, uv, tri) = CityFacades.Read(source);
+                    var cells = new[] { new Vector2Int(-1, -1), new Vector2Int(7, 3), new Vector2Int(8, 15) };
+                    var parts = cells.Select(_ => new List<int>()).ToArray();
+                    for (int i = 0; i < tri.Length; i += 3) parts[Mathf.Max(0, System.Array.IndexOf(cells, CityFacades.Cell(uv[tri[i]])))].AddRange(new[] { tri[i], tri[i + 1], tri[i + 2] });
+                    // the bricks are laid in the wall's own metres: they show on the low detail setting too, which drops the painted detail
+                    foreach (int i in parts[1].Distinct()) uv[i] = (Mathf.Abs(n[i].y) > 0.7f ? new Vector2(v[i].x, v[i].z) : Mathf.Abs(n[i].x) > 0.7f ? new Vector2(v[i].z, v[i].y) : new Vector2(v[i].x, v[i].y)) / 2.4f;
+                    var frame = new Mesh { name = name + "_dressed", vertices = v, normals = n, uv = uv, subMeshCount = 3 };
+                    for (int i = 0; i < 3; i++) frame.SetTriangles(parts[i], i);
+                    frame.RecalculateBounds();
+                    thing.mesh = frame;
+                    var brick = Surface(kit, "City_Brick", Color.white, "Concrete", 3f, 0.4f, 60f);
+                    brick.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Surfaces/BrickWall/BrickWall_BaseColor.png"));
+                    thing.materials = new[] { kit.paint, brick, Surface(kit, "City_Net", new Color32(52, 128, 74, 255), "Fabric", 1.2f, 0.8f, 90f) };
+                    save(frame);
+                    continue;
+                }
                 if (thing.kind == PropKind.Ferry)
                 {
                     // rooms behind a ship's windows, as in the houses
@@ -154,7 +173,55 @@ namespace CarParty.Cities.EditorTools
             kit.rock.SetFloat("_Mottle", 0.1f);
             kit.rock.enableInstancing = true;
             kit.rock.SetShaderPassEnabled("MOTIONVECTORS", false);
-            foreach (var m in new[] { kit.paint, kit.pane, kit.rock }) EditorUtility.SetDirty(m);
+
+            kit.site = Dug("City_Site", "826850", "584636", "96795F", "8F8778", 0.9f, 0.9f);
+            kit.sand = Dug("City_Sand", "CBB189", "B0956C", "CBB189", "CBB189", 0f, 0f);
+            // a fountain's pale stone, and its water
+            kit.marble = Of("City_Marble", kit.rock.shader);
+            kit.marble.CopyPropertiesFromMaterial(kit.rock);
+            kit.marble.SetColor("_BaseColor", new Color32(192, 180, 157, 255));
+            kit.marble.SetFloat("_DetailTile", 2.2f);
+            kit.marble.SetFloat("_DetailStrength", 0.22f);
+            kit.marble.SetFloat("_Smoothness", 0.3f);
+            kit.marble.SetFloat("_Mottle", 0.06f);
+            kit.marble.SetShaderPassEnabled("MOTIONVECTORS", false);
+            kit.fountain = Of("City_Fountain", Shader.Find("CarParty/City Fountain"));
+            foreach (var m in new[] { kit.paint, kit.pane, kit.rock, kit.marble, kit.fountain }) EditorUtility.SetDirty(m);
+            EditorUtility.SetDirty(kit);
+        }
+
+        /// <summary>One colour with one of the maps' painted details (Art/MapPaint) on it.</summary>
+        static Material Surface(CityKit kit, string name, Color32 colour, string map, float tile, float strength, float far)
+        {
+            const string maps = "Assets/_Game/Art/MapPaint/Resources/MapPaint/MapPaint_";
+            var m = Of(name, kit.rock.shader);
+            m.CopyPropertiesFromMaterial(kit.rock);
+            m.SetColor("_BaseColor", colour);
+            m.SetTexture("_DetailMap", AssetDatabase.LoadAssetAtPath<Texture2D>(maps + map + ".png"));
+            m.SetTexture("_DetailNormal", AssetDatabase.LoadAssetAtPath<Texture2D>(maps + map + "_N.png"));
+            m.SetFloat("_DetailTile", tile);
+            m.SetFloat("_DetailStrength", strength);
+            m.SetFloat("_DetailFar", far);
+            m.SetShaderPassEnabled("MOTIONVECTORS", false);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>The park's earth as solid ground of its own: no crumbling edge, other colours.</summary>
+        static Material Dug(string name, string earth, string dark, string packed, string stone, float stones, float ruts)
+        {
+            var from = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/City_Earth.mat");
+            var m = Of(name, from.shader);
+            m.CopyPropertiesFromMaterial(from);
+            foreach (var (property, hex) in new[] { ("_Earth", earth), ("_EarthDark", dark), ("_Packed", packed), ("_RockColor", stone), ("_DirtColor", dark) })
+                if (ColorUtility.TryParseHtmlString("#" + hex, out var c)) m.SetColor(property, c);
+            foreach (var (property, value) in new[] { ("_Stones", stones), ("_Ruts", ruts), ("_Seam", 0f), ("_Shoulder", 0f), ("_EdgeReach", 0f), ("_SrcBlend", 1f), ("_DstBlend", 0f), ("_ZWrite", 1f) }) m.SetFloat(property, value);
+            m.SetOverrideTag("RenderType", "Opaque");
+            m.renderQueue = 2000;
+            foreach (string pass in new[] { "DepthOnly", "DepthNormals" }) m.SetShaderPassEnabled(pass, true);
+            m.SetShaderPassEnabled("MOTIONVECTORS", false);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Material Of(string name, Shader shader)
