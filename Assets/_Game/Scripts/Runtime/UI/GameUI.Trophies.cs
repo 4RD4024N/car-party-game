@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CarParty.Audio;
 using CarParty.Localization;
 using CarParty.Players;
+using CarParty.UI.Hud;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -295,7 +296,7 @@ namespace CarParty.UI
             SetText(plaqueText, a.Description);
             int have = Achievements.ShownProgress(a), need = a.Target;
             SetText(plaqueProgress, earned ? Loc.T("ui.trophy.done") : Loc.T("ui.trophy.progress", ("a", have), ("b", need)));
-            plaqueFill.style.width = Length.Percent(100f * have / Mathf.Max(1, need));
+            SmoothBar.Width(plaqueFill, (float)have / Mathf.Max(1, need));
             plaque.EnableInClassList("trophy-plaque--locked", !earned);
             foreach (var tier in Tiers) plaque.EnableInClassList(TierClass(tier), tier == a.Tier);
             plaqueNew.style.display = spotting == trophyFocus ? DisplayStyle.Flex : DisplayStyle.None;

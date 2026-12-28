@@ -337,7 +337,7 @@ namespace CarParty.UI
                 if (muffle)
                 {
                     float tank = myCar.MuffleNormalized;
-                    muffleFill.style.width = Length.Percent(tank * 100f);
+                    SmoothBar.Width(muffleFill, tank);
                     muffleFill.EnableInClassList("bar-fill--muffle-on", myCar.IsMuffled);
                     muffleText.EnableInClassList("muffle-text--empty", tank <= 0.01f);
                     SetText(muffleText, Loc.T(myCar.IsMuffled ? "ui.muffle.on" : tank <= 0.01f ? "ui.muffle.empty" : "ui.muffle.ready", ("a", 40)));

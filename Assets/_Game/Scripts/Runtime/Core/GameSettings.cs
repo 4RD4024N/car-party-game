@@ -104,8 +104,18 @@ namespace CarParty.Core
         static void Set(string key, float value)
         {
             PlayerPrefs.SetFloat(key, Mathf.Clamp01(value));
-            PlayerPrefs.Save();
+            saveAt = Time.unscaledTime + 0.5f;
             Changed?.Invoke();
+        }
+
+        static float saveAt = -1f;
+
+        /// <summary>Per frame. A dragged slider sets its value every frame; the disk is written once, after it rests.</summary>
+        public static void SaveWhenSettled()
+        {
+            if (saveAt < 0f || Time.unscaledTime < saveAt) return;
+            saveAt = -1f;
+            PlayerPrefs.Save();
         }
     }
 }

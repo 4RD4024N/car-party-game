@@ -16,6 +16,7 @@ namespace CarParty.UI.Hud
         readonly VisualElement[] segments = new VisualElement[MaxShares];
         readonly Label comboPoints, comboChain, comboNote, zoneChip, tandemChip;
         readonly HudRing bankRing;
+        readonly VisualElement flick, flickFill;
 
         public VisualElement Strip { get; }
 
@@ -48,7 +49,13 @@ namespace CarParty.UI.Hud
             chips.Add(zoneChip);
             chips.Add(tandemChip);
             comboNote = NewLabel("hud-text", "drift-combo-note");
+            // fills while one side is held; full: swing the other way and the multiplier goes up
+            flick = Make(new VisualElement(), "drift-flick");
+            flickFill = Make(new VisualElement(), "drift-flick-fill");
+            flickFill.Add(Make(new VisualElement(), "drift-flick-knob"));
+            flick.Add(flickFill);
             Combo.Add(row);
+            Combo.Add(flick);
             Combo.Add(chips);
             Combo.Add(comboNote);
             Show(Combo, false);
@@ -74,7 +81,7 @@ namespace CarParty.UI.Hud
                 bool used = i < shares.Count;
                 Show(segments[i], used);
                 if (!used) continue;
-                segments[i].style.width = Length.Percent(Mathf.Clamp01(shares[i].share) * 100f);
+                SmoothBar.Width(segments[i], shares[i].share);
                 segments[i].style.backgroundColor = shares[i].color;
             }
         }
@@ -102,12 +109,18 @@ namespace CarParty.UI.Hud
             Set(comboPoints, (banked ? "+" : string.Empty) + Loc.Number(shown));
             Set(comboChain, "x" + c.Chain);
             Show(comboChain, !banked && !lost);
-            bankRing.Value = banked ? 1f : lost ? 0f : c.Bank;
+            SmoothBar.Fill(bankRing, banked ? 1f : lost ? 0f : c.Bank);
+            bool climbing = !banked && !lost && c.Chain < DriftRun.MaxChain;
+            bool ready = climbing && c.FlickReady >= 1f;
+            Show(flick, climbing);
+            if (climbing) SmoothBar.Width(flickFill, c.FlickReady);
+            Combo.EnableInClassList("drift-combo--ready", ready);
             Show(zoneChip, c.Zone && !banked && !lost);
             Show(tandemChip, c.Tandem && !banked && !lost);
             string note = banked ? "hud.drift.banked.sub"
                 : lost ? (c.LostBySpin ? "hud.drift.lost.spin" : "hud.drift.lost.crash")
-                : c.Chain < DriftRun.MaxChain ? "hud.drift.flick" : null;
+                : ready ? (c.Side > 0 ? "hud.drift.flick.right" : "hud.drift.flick.left")
+                : climbing ? "hud.drift.hold" : null;
             Set(comboNote, note == null ? string.Empty : Loc.T(note, ("a", c.Chain + 1)));
             Show(comboNote, note != null);
         }

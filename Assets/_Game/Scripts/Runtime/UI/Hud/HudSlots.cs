@@ -115,7 +115,7 @@ namespace CarParty.UI.Hud
                 Show(slot.Info, named || !string.IsNullOrEmpty(d.Action));
                 Set(slot.Count, d.Count >= 0 ? "×" + d.Count : string.Empty);
                 Show(slot.Count, d.Count >= 0);
-                slot.Ring.Value = d.Cooldown;
+                SmoothBar.Fill(slot.Ring, d.Cooldown);
                 slot.Root.EnableInClassList("hud-slot--cooling", d.Cooldown > 0f);
                 slot.Root.EnableInClassList("hud-slot--lit", d.Lit && d.Cooldown <= 0f);
                 slot.Root.EnableInClassList("hud-slot--empty", d.Count == 0);

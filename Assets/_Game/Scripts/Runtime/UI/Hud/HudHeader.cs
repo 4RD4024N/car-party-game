@@ -70,7 +70,7 @@ namespace CarParty.UI.Hud
             Show(fuse, hasFuse);
             if (hasFuse)
             {
-                fuseFill.style.width = Length.Percent(Mathf.Clamp01(objective.Fuse) * 100f);
+                SmoothBar.Width(fuseFill, objective.Fuse);
                 fuse.EnableInClassList("hud-fuse--short", objective.Fuse < 0.25f);
             }
         }

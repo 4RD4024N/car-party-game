@@ -4260,8 +4260,6 @@
 
 .paint-strip-part {
     height: 100%;
-    transition-property: width;
-    transition-duration: 0.25s;
 }
 
 .drift-combo {
@@ -4313,6 +4311,51 @@
     text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--navy);
+}
+
+.drift-flick {
+    width: 260px;
+    height: 10px;
+    margin: 6px 8px 6px 8px;
+    border-radius: 5px;
+    background-color: var(--well-strong);
+}
+
+.drift-flick-fill {
+    height: 100%;
+    border-radius: 5px;
+    background-color: var(--accent);
+    transition-property: background-color;
+    transition-duration: 0.15s;
+}
+
+.drift-flick-knob {
+    position: absolute;
+    right: -8px;
+    top: -4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    background-color: var(--text);
+    transition-property: scale, background-color;
+    transition-duration: 0.15s;
+}
+
+.drift-combo--ready {
+    border-color: var(--green-lit);
+}
+
+.drift-combo--ready .drift-flick-fill,
+.drift-combo--ready .drift-flick-knob {
+    background-color: var(--green-lit);
+}
+
+.drift-combo--ready .drift-flick-knob {
+    scale: 1.35 1.35;
+}
+
+.drift-combo--ready .drift-combo-note {
+    color: var(--green-text);
 }
 
 .drift-combo-chips {

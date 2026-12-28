@@ -167,7 +167,7 @@ namespace CarParty.UI.Hud
 
             bool bar = e.Max > 0f;
             Show(r.Bar, bar);
-            if (bar) r.Fill.style.width = Length.Percent(Mathf.Clamp01(e.Value / e.Max) * 100f);
+            if (bar) SmoothBar.Width(r.Fill, e.Value / e.Max);
 
             var badge = e.Badge > HudIcon.None ? e.Badge : done ? (e.Rank == 1 ? HudIcon.Trophy : HudIcon.Finish) : HudIcon.None;
             if (r.ShownBadge != badge)

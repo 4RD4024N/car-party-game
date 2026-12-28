@@ -268,6 +268,9 @@ namespace CarParty.UI
 
         void Update()
         {
+            SmoothBar.Tick();
+            TickNudge();
+            GameSettings.SaveWhenSettled();
             if (root != null && root.layout.width > 0f) root.EnableInClassList("cp-narrow", root.layout.width < NarrowWidth);
             var current = CurrentView();
             if (current != view)
@@ -522,7 +525,7 @@ namespace CarParty.UI
             on.RegisterCallback<ChangeEvent<float>>(e =>
             {
                 // sliders only (a scroll view's bar is a slider too)
-                if (e.target is not VisualElement slider || !slider.ClassListContains("slider")) return;
+                if (e.target is not VisualElement slider || !slider.ClassListContains("slider") || slider == nudged) return;
                 if (Time.unscaledTime - lastSliderTick < 0.06f) return;
                 lastSliderTick = Time.unscaledTime;
                 SoundBank.PlayUi(SoundBank.UiTick, 0.4f);

@@ -606,6 +606,9 @@ namespace CarParty.Modes
             public int Combo, Chain;
             public bool Zone, Tandem;
             public float Bank;
+            // 0..1, and which way the car is sliding now: 1 left, -1 right
+            public float FlickReady;
+            public int Side;
             public int LastBanked;
             public float SinceBanked, SinceLost;
             public bool LostBySpin;
@@ -631,6 +634,8 @@ namespace CarParty.Modes
             view.Zone = localRun.InZone;
             view.Tandem = localRun.InTandem;
             view.Bank = localRun.BankProgress;
+            view.FlickReady = localRun.FlickReady;
+            view.Side = localRun.Side;
             view.LastBanked = (int)localRun.LastBanked;
             view.SinceBanked = now - localRun.BankedAt;
             view.SinceLost = now - localRun.LostAt;
@@ -750,6 +755,31 @@ namespace CarParty.Modes
         public override bool BotsMindTheEdge => false;
     }
 
+    /// <summary>The multiplier's rule: hold a slide to one side for <see cref="HoldSeconds"/>, then swing to the other side, and it goes up one.</summary>
+    public struct DriftFlick
+    {
+        public const float HoldSeconds = 1.5f;
+
+        float held;
+
+        /// <summary>Side of the last slide: 1 / -1, 0 before the first.</summary>
+        public int Side { get; private set; }
+
+        /// <summary>0..1; at 1 the next swing to the other side counts.</summary>
+        public float Ready => Mathf.Clamp01(held / HoldSeconds);
+
+        /// <summary>A step spent sliding to this side; true when it is the swing that raises the multiplier.</summary>
+        public bool Slide(int side, float dt)
+        {
+            bool swung = Side != 0 && side != Side;
+            bool counts = swung && held >= HoldSeconds;
+            if (swung) held = 0f;
+            Side = side;
+            held += dt;
+            return counts;
+        }
+    }
+
     /// <summary>One car's drift combo, counted where the car is simulated: flicks raise the multiplier, straight banks it, a crash or spin loses it.</summary>
     public sealed class DriftRun
     {
@@ -758,8 +788,6 @@ namespace CarParty.Modes
         // most points a second: zone and tandem at the top multiplier (the host clamps reports to it)
         public const float MaxRate = 45f * 6f * MaxChain * 2f * TandemBonus;
         const float MinSpeed = 7f, MinAngle = 12f, SpinAngle = 110f, BankAfter = 1.1f;
-        // seconds a slide must hold one side before a flick counts, so wheel wiggles don't
-        const float MinSideTime = 0.35f;
 
         public float Banked { get; private set; }
         public float Combo { get; private set; }
@@ -772,10 +800,14 @@ namespace CarParty.Modes
         /// <summary>Sideways enough to score, this step.</summary>
         public bool Sliding { get; private set; }
         public int Chain => 1 + Mathf.Min(MaxChain - 1, switches);
+        /// <summary>How near the multiplier is to going up (<see cref="DriftFlick.Ready"/>), and the side being held.</summary>
+        public float FlickReady => flick.Ready;
+        public int Side => flick.Side;
         public float BankProgress => Combo > 0f ? Mathf.Clamp01(gapTime / BankAfter) : 0f;
 
-        float gapTime, sideTime;
-        int switches, side; // side: tail direction 1 / -1, 0 before the first slide
+        float gapTime;
+        int switches;
+        DriftFlick flick;
         CarController attached;
 
         public void Attach(CarController car)
@@ -793,8 +825,9 @@ namespace CarParty.Modes
 
         public void Reset()
         {
-            Banked = Combo = LastBanked = gapTime = sideTime = 0f;
-            switches = side = 0;
+            Banked = Combo = LastBanked = gapTime = 0f;
+            switches = 0;
+            flick = default;
             InZone = InTandem = Sliding = false;
             BankedAt = LostAt = -10f;
         }
@@ -825,15 +858,8 @@ namespace CarParty.Modes
             if (sliding)
             {
                 gapTime = 0f;
-                // tail out the other way than the last slide: a flick
-                int now = Vector3.Cross(forward, velocity).y >= 0f ? 1 : -1;
-                if (side != 0 && now != side)
-                {
-                    if (sideTime >= MinSideTime) switches++;
-                    sideTime = 0f;
-                }
-                side = now;
-                sideTime += dt;
+                // 1: nose to the left of the travel, a left-hand slide
+                if (flick.Slide(Vector3.Cross(forward, velocity).y >= 0f ? 1 : -1, dt)) switches++;
                 float rate = Mathf.Min(speed, 45f) * Mathf.Sin(Mathf.Min(angle, 90f) * Mathf.Deg2Rad) * 6f;
                 Combo += rate * Chain * (inZone ? 2f : 1f) * (tandem ? TandemBonus : 1f) * dt;
             }
@@ -844,8 +870,8 @@ namespace CarParty.Modes
             }
             else
             {
-                switches = side = 0;
-                sideTime = 0f;
+                switches = 0;
+                flick = default;
             }
         }
 
@@ -854,8 +880,9 @@ namespace CarParty.Modes
             LastBanked = Combo;
             BankedAt = Time.time;
             Banked += Combo;
-            Combo = gapTime = sideTime = 0f;
-            switches = side = 0;
+            Combo = gapTime = 0f;
+            switches = 0;
+            flick = default;
         }
 
         void Lose(bool spin)
@@ -865,8 +892,9 @@ namespace CarParty.Modes
                 LostAt = Time.time;
                 LostBySpin = spin;
             }
-            Combo = gapTime = sideTime = 0f;
-            switches = side = 0;
+            Combo = gapTime = 0f;
+            switches = 0;
+            flick = default;
         }
     }
 }

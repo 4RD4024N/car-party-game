@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Controls;
+using CarParty.Audio;
 using CarParty.Core;
 using CarParty.Localization;
 using CarParty.Networking;
@@ -207,12 +208,42 @@ namespace CarParty.UI
             return best;
         }
 
-        static bool NudgeSlider(VisualElement e, float x)
+        const float NudgeSeconds = 0.14f;
+        Slider nudged;
+        float nudgeTo, nudgeSet, nudgeSpeed;
+
+        // a press moves the handle on by a step: it slides there, a mouse taking hold of it ends that
+        void TickNudge()
+        {
+            if (nudged == null) return;
+            if (nudged.panel == null || !Mathf.Approximately(nudged.value, nudgeSet))
+            {
+                nudged = null;
+                return;
+            }
+            nudgeSet = Mathf.MoveTowards(nudgeSet, nudgeTo, nudgeSpeed * Time.unscaledDeltaTime);
+            nudged.value = nudgeSet;
+            if (nudgeSet == nudgeTo) nudged = null;
+        }
+
+        bool NudgeSlider(VisualElement e, float x)
         {
             switch (e)
             {
                 case Slider slider:
-                    slider.value = Mathf.Clamp(slider.value + Mathf.Sign(x) * (slider.highValue - slider.lowValue) / 20f, slider.lowValue, slider.highValue);
+                    float from = nudged == slider ? nudgeTo : slider.value;
+                    float to = Mathf.Clamp(from + Mathf.Sign(x) * (slider.highValue - slider.lowValue) / 20f, slider.lowValue, slider.highValue);
+                    // the stage's own clock writes this one every frame
+                    if (slider == stageTime)
+                    {
+                        slider.value = to;
+                        return true;
+                    }
+                    nudged = slider;
+                    nudgeTo = to;
+                    nudgeSet = slider.value;
+                    nudgeSpeed = Mathf.Abs(to - nudgeSet) / NudgeSeconds;
+                    SoundBank.PlayUi(SoundBank.UiTick, 0.4f);
                     return true;
                 case SliderInt sliderInt:
                     sliderInt.value = Mathf.Clamp(sliderInt.value + (int)Mathf.Sign(x), sliderInt.lowValue, sliderInt.highValue);

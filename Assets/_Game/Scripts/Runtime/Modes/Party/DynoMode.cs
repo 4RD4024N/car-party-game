@@ -173,6 +173,8 @@ namespace CarParty.Modes
             public ulong owner = ulong.MaxValue;
             public int power;
             public int peakPower;
+            // the wall column glides after the power, which comes in steps
+            public float shownFill, shownPeakFill;
             public float revs, blip, nextPuff, nextSpark, nextFume, misfireFlash = -10f;
             // misses as seen here (its power fell), and the blast
             public int hurt;
@@ -545,8 +547,9 @@ namespace CarParty.Modes
                     : revs > 0.72f ? new Color(1f, 0.42f, 0.28f)
                     : player ? Color.white : new Color(0.42f, 0.46f, 0.54f);
             }
-            float fillShare = player ? Mathf.Clamp01(power / 750f) : 0.03f;
-            float peakShare = player ? Mathf.Clamp01(shownPeak / 750f) : 0.03f;
+            float follow = 1f - Mathf.Exp(-Time.deltaTime * 9f);
+            float fillShare = b.shownFill = Mathf.Lerp(b.shownFill, player ? Mathf.Clamp01(power / 750f) : 0.03f, follow);
+            float peakShare = b.shownPeakFill = Mathf.Lerp(b.shownPeakFill, player ? Mathf.Clamp01(shownPeak / 750f) : 0.03f, follow);
             Color barColor = !player ? new Color(0.14f, 0.18f, 0.26f)
                 : fillShare < 0.4f ? Color.Lerp(new Color(0.16f, 0.72f, 1f), new Color(0.3f, 0.95f, 0.42f), fillShare / 0.4f)
                 : Color.Lerp(new Color(0.95f, 0.76f, 0.18f), new Color(1f, 0.28f, 0.22f), (fillShare - 0.4f) / 0.6f);
