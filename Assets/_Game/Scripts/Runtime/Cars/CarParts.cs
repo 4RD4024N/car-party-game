@@ -64,7 +64,7 @@ namespace CarParty.Cars
             (CarPartSlot.Exhaust, "exhaust", CarPartArea.Rear),
             (CarPartSlot.Roof, "roof", CarPartArea.Rear),
             (CarPartSlot.Body, "body", CarPartArea.Rear), // everything behind the cab: a pickup's bed on a van
-            (CarPartSlot.Engine, "engine", CarPartArea.Engine), // a turbo or a supercharger through the lid over the engine
+            (CarPartSlot.Engine, "engine", CarPartArea.Engine), // a turbo or a supercharger, under the lid over the engine
         };
 
         public static int Count => Table.Length;

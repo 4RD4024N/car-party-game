@@ -152,7 +152,7 @@ namespace CarParty.Tests
         }
 
         [Test]
-        public void EveryCarHasATurboAndASuperchargerOverItsEngine()
+        public void EveryCarHasATurboAndASuperchargerUnderItsLid()
         {
             var library = Library;
             for (int i = 0; i < library.Count; i++)
@@ -164,10 +164,18 @@ namespace CarParty.Tests
                 {
                     var part = entry.PartAt(CarPartSlot.Engine, entry.PartIndex(CarPartSlot.Engine, id));
                     Assert.IsNotNull(part, what + " has no " + id);
-                    Assert.IsTrue(entry.PartBox(part, out var box), what + " " + id + ": neither body_turbo nor body_blower in it");
+                    Assert.IsTrue(entry.PartBox(part, out var box), what + " " + id + ": neither a _turbo nor a _blower node in it");
                     var hull = new Bounds(entry.hullCenter, entry.hullSize);
                     Assert.IsTrue(box.center.z < hull.max.z && box.center.z > hull.min.z, what + " " + id + " stands off the car");
                     Assert.Less(box.size.magnitude, 1.1f, what + " " + id + ": the wrong size");
+                    var nodes = part.model.GetComponentsInChildren<MeshFilter>(true);
+                    Assert.IsTrue(nodes.All(n => n.name.StartsWith(CarDamage.InnerPrefix)), what + " " + id + ": drawn with the lid shut");
+                    // the lid's own top, in the same space
+                    string lid = CarDamage.PanelPrefix + (nodes[0].name.Contains("rear") ? "boot" : "bonnet");
+                    var toCar = Matrix4x4.TRS(entry.localPosition, entry.localRotation, Vector3.one * entry.scale) * entry.model.transform.worldToLocalMatrix;
+                    float top = entry.model.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name.StartsWith(lid))
+                        .SelectMany(f => f.sharedMesh.vertices.Select(v => (toCar * f.transform.localToWorldMatrix).MultiplyPoint3x4(v).y)).Max();
+                    Assert.Less(box.max.y, top, what + " " + id + " stands out of the " + lid);
                 }
                 Assert.IsTrue(entry.EngineSpot(out _), what);
             }

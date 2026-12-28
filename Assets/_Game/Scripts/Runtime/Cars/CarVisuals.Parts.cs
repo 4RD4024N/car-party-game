@@ -84,20 +84,6 @@ namespace CarParty.Cars
             return library && library.Count > 0 && library[model].EngineSpot(out at);
         }
 
-        // the hood view looks over an engine part that stands in its way
-        void LiftHoodCamera(Transform hood, CarModelLibrary.Entry entry)
-        {
-            const float Beside = 0.15f, Ahead = 0.1f, Over = 0.08f;
-            var part = EnginePart(entry);
-            if (part == null || !entry.PartBox(part, out var box)) return;
-            Vector3 at = transform.InverseTransformPoint(hood.position);
-            if (at.z > box.max.z + Ahead || at.z < box.min.z - 1.5f || Mathf.Abs(at.x - box.center.x) > box.extents.x + Beside) return;
-            // well above it already, or an engine behind the seats
-            if (box.center.z < entry.hullCenter.z || at.y >= box.max.y + Over) return;
-            at.y = box.max.y + Over;
-            hood.position = transform.TransformPoint(at);
-        }
-
         void FitParts(CarModelLibrary.Entry entry)
         {
             if (string.IsNullOrEmpty(parts) || entry.parts == null || entry.parts.Length == 0) return;

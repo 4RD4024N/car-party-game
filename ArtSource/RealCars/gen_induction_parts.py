@@ -1,16 +1,18 @@
 """
-The turbo and the supercharger of every car: engine-turbo.fbx and engine-supercharger.fbx. Both stand on the engine and come up through
-a cut in the lid over it (bonnet, or the engine lid of a rear or mid engine), so they are seen with the lid shut. Looks and sound only.
+The turbo and the supercharger of every car: engine-turbo.fbx and engine-supercharger.fbx. Both sit in the engine bay, all of them under
+the shut lid (bonnet, or the engine lid of a rear or mid engine): seen when the garage opens it or a crash takes it off. Looks and sound only.
 
   blender -b --python gen_induction_parts.py -- <car .blend> <folder for the .fbx files> [<id> ...]
 
-One model of each, sized and placed by CARS. Nodes: body_turbo / body_blower stay with the engine when the lid comes off;
-<lid>_cut (the dark cut and its rubber edge, laid on the lid's own surface) goes with the lid.
+One model of each. fit() finds its place: as high as the lid lets it, where most of it shows with the lid off, nothing through the car's
+skin or a wheel. CARS only says which lid and which way round.
+Nodes: body_inner_front_turbo / body_inner_front_blower (.._rear_.. behind the seats): the game draws body_inner_* with the lid open or off.
 Plain materials, not the car's atlas: the import joins them into the part's own Trim_Palette (CarTrimPalette).
-Unit space: x across, -y toward the car's nose, z up, the origin on the lid.
+Unit space: x across, -y toward the car's nose, z up.
 """
 import math, os, sys
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import carparts as cp
@@ -27,87 +29,105 @@ for m in MATS:
         cp.mat(m, *cp.PALETTE[m])
 car.mats |= set(MATS)
 
-# lid: the node over the engine. y: how far back the unit stands on it (0 its nose end .. 1 its tail end). x: the turbo's place across (+ left).
-# b, t: the blower's and the turbo's size. up: metres higher than the lid says. belt: the end the belt is on (-1 nose, 1 tail)
-# tilt: degrees it leans toward the nose (- the tail), for a lid that stands steep. cut: False on a lid narrower than the cut
+# lid: the node over the engine. belt: the end the blower's belt is on (-1 nose, 1 tail). b, t: the most the blower and the turbo may be sized
 BONNET, BOOT = "body_panel_bonnet", "body_panel_boot"
-BASE = dict(lid=BONNET, y=.50, x=-.20, b=.85, t=.92, up=0.0, belt=-1, tilt=0, cut=True)
-CARS = {
-    "fiat-126p-mavi": dict(lid=BOOT, y=.45, x=0, b=.55, t=.60, belt=1, tilt=-48),
-    "porsche-911": dict(lid=BOOT, y=.45, x=0, b=.72, t=.80, belt=1),
-    "porsche-992": dict(lid=BOOT, y=.45, belt=1),
-    "lamborghini-countach": dict(lid=BOOT, y=.45, x=0, b=.75, t=.80, belt=1),
-    "rally-wedge": dict(lid=BOOT, y=.45, x=0, b=.75, t=.80, belt=1),
-    "race": dict(lid=BOOT, y=.42, x=0, b=.60, t=.62, belt=1, up=-.06, cut=False),
-    "race-future": dict(lid=BOOT, y=.4, x=0, b=.72, t=.80, belt=1),
-    "mitsubishi-l300": dict(b=.55, t=.62, tilt=40),
-    "rally-sedan": dict(y=.30),
-    "van": dict(b=.7, t=.75),
-}
-C = dict(BASE, **CARS.get(NAME, {}))
+BASE = dict(lid=BONNET, b=.85, t=.92, belt=-1)
+REAR = dict(lid=BOOT, belt=1)
+CARS = {n: REAR for n in ("fiat-126p-mavi", "porsche-911", "porsche-992", "lamborghini-countach", "rally-wedge", "race", "race-future")}
+CARS["fiat-126p-mavi"] = dict(REAR, turn=90)                      # shallow bays: the unit lies across the car
+CARS["mitsubishi-l300"] = dict(turn=90)
+C = dict(BASE, turn=0)
+C.update(CARS.get(NAME, {}))
+NODE = "body_inner_rear_" if C["lid"] == BOOT else "body_inner_front_"
+UNDER = .022                                                      # clear of the lid
 
 
-def lid_box():
+def tree(objects):
+    vs, fs = [], []
+    for o in objects:
+        base = len(vs)
+        vs += [o.matrix_world @ v.co for v in o.data.vertices]
+        fs += [[base + i for i in p.vertices] for p in o.data.polygons]
+    return BVHTree.FromPolygons(vs, fs)
+
+
+MESHES = [o for o in car.root.children_recursive if o.type == 'MESH' and not any(p.name == "LampRig" for p in ct._parents(o))]
+LID = tree([o for o in MESHES if o.name.startswith(C["lid"]) and "spoiler" not in o.name])
+REST = tree([o for o in MESHES if not o.name.startswith(C["lid"])])
+WHEELS = []
+for o in MESHES:
+    if o.name.startswith("wheel"):
+        b = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        WHEELS.append([(min(p[i] for p in b) - .03, max(p[i] for p in b) + .03) for i in range(3)])
+UP, DOWN = Vector((0, 0, 1)), Vector((0, 0, -1))
+
+
+def ceiling(x, y):
+    """The underside of the lid at (x, y), or of whatever covers the car there."""
+    for t, thick in ((LID, 0), (REST, .03)):
+        hit = t.ray_cast(Vector((x, y, 4)), DOWN)[0]
+        if hit is None:
+            continue
+        top = low = hit.z
+        while True:
+            hit = t.ray_cast(Vector((x, y, low - .001)), DOWN)[0]
+            if hit is None or top - hit.z > .06:
+                return low - thick
+            low = hit.z
+    return None
+
+
+def fit(g, most, sides):
+    """The unit (a Geo in its own space) put in the bay, no larger than 'most'. sides: whether it may stand beside the engine."""
+    if C["turn"]:
+        t = Geo()
+        t.stamp(g, Matrix.Rotation(math.radians(C["turn"]), 4, 'Z'))
+        g.bm.free()
+        g = t
+    V = [v.co.copy() for v in g.bm.verts]
+    tops = [v for v in V if v.z > .02][::max(1, len(V) // 260)] + [max(V, key=lambda v: v.z)]
     P = [car.objects[C["lid"]].matrix_world @ v.co for v in car.objects[C["lid"]].data.vertices]
-    return min(p.y for p in P), max(p.y for p in P)
-
-
-Y0, Y1 = lid_box()
-YC = lerp(Y0, Y1, C["y"])
-
-
-def seat(x):
-    """The unit's own space on the car: on the lid at (x, YC), leaning by tilt."""
-    return Matrix.Translation((x, YC, car.height(x, YC) + C["up"])) @ Matrix.Rotation(math.radians(C["tilt"]), 4, 'X')
-
-
-def place(g, x, s):
-    """The unit (a Geo in its own space) on the car, s its size."""
+    x1, y0, y1 = max(p.x for p in P), min(p.y for p in P), max(p.y for p in P)
+    best = None
+    for k in range(8):
+        s = most * (1 - .08 * k)
+        for i in range(13 if sides else 5):
+            x = lerp(-.7, .7, i / 12) * x1 if sides else lerp(-.08, .08, i / 4)
+            for j in range(12):
+                y = lerp(y0 - .05, y1 + .05, j / 11)
+                drop, spots = -9, []
+                for v in tops:
+                    q = Vector((x + v.x * s, y + v.y * s, v.z * s))
+                    c = ceiling(q.x, q.y)
+                    if c is None:
+                        break
+                    drop = max(drop, q.z - c + UNDER)
+                    spots.append(q)
+                else:
+                    seen = 0
+                    for q in spots:
+                        q.z -= drop
+                        if any(all(a <= u <= b for u, (a, b) in zip(q, w)) for w in WHEELS):
+                            break
+                        if any(REST.ray_cast(q, Vector(w))[0] is None and LID.ray_cast(q, Vector(w))[0] is None for w in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0))):
+                            break                                 # out through the car's side or its nose
+                        seen += REST.ray_cast(q, UP)[0] is None
+                    else:
+                        over = sum(LID.ray_cast(Vector((q.x, q.y, 4)), DOWN)[0] is not None for q in spots) / len(spots)
+                        score = 2 * seen / len(spots) * over + (.5 if sides else 1.6) * s / most - .1 * abs(j / 11 - .5) - (0 if sides else abs(x))
+                        if best is None or score > best[0]:
+                            best = score, s, Vector((x, y, -drop)), seen / len(spots), over
+    if best is None:
+        raise SystemExit("PART ERROR %s: no room under %s" % (NAME, C["lid"]))
+    _, s, at, seen, over = best
+    print("FIT %-22s size %.2f of %.2f at (%.2f %.2f %.2f) seen %.0f%% under the lid %.0f%%" % (NAME, s, most, *at, seen * 100, over * 100))
     out = Geo()
-    out.stamp(g, seat(x) @ Matrix.Scale(s, 4))
+    out.stamp(g, Matrix.Translation(at) @ Matrix.Scale(s, 4))
     g.bm.free()
+    for v in out.bm.verts:                                        # its pipes end inside the car's floor, not under it
+        hit = REST.ray_cast(Vector((v.co.x, v.co.y, -1)), UP)[0]
+        v.co.z = max(v.co.z, .14, hit.z + .012 if hit and hit.z < v.co.z + .4 else 0)
     return out
-
-
-def cut(h, x, hx, y0, y1):
-    """The cut in the lid: a dark floor laid on its surface and a rubber edge round it. hx, y0, y1 in car metres about the unit."""
-    if not C["cut"]:
-        return
-    M = seat(x)
-    I, up = M.inverted(), (M.to_3x3() @ Vector((0, 0, 1))).normalized()
-
-    def top(px, py):                                              # the lid under a place of the unit's plane, in the unit's space
-        hit = car._ray(M @ Vector((px, py, .5)), -up)
-        z = (I @ hit).z if hit else 0
-        return Vector((px, py, z if abs(z) < .15 else 0))
-    n, r = 5, min(.035, hx * .4)
-    ring = []
-    for cx, cy, a in ((hx - r, y1 - r, 0), (-hx + r, y1 - r, 90), (-hx + r, y0 + r, 180), (hx - r, y0 + r, 270)):
-        for k in range(n):
-            t = math.radians(a + 90 * k / (n - 1))
-            ring.append((cx + r * math.cos(t), cy + r * math.sin(t)))
-    pts = []
-    for i, a in enumerate(ring):                                  # the long sides follow the lid's curve
-        b = ring[(i + 1) % len(ring)]
-        m = max(1, round(math.dist(a, b) / .05))
-        pts += [(lerp(a[0], b[0], k / m), lerp(a[1], b[1], k / m)) for k in range(m)]
-    mid = (0, (y0 + y1) / 2)
-    g = Geo()
-    rows = [[top(lerp(mid[0], p[0], f), lerp(mid[1], p[1], f)) + Vector((0, 0, .006)) for p in pts] for f in (.02, .35, .7, 1)]
-    g.grid(rows, "GrilleDark", (0, 0, 1), closed=True)
-    # the edge's section: out over the lid, up, and down into the cut
-    def off(p, d):
-        v = Vector((p[0] - mid[0], p[1] - mid[1]))
-        v = Vector((v.x / hx, v.y / ((y1 - y0) / 2))).normalized() * d
-        return p[0] + v.x, p[1] + v.y
-    rows = []
-    for d, z in ((.013, -.004), (.012, .008), (.004, .014), (-.006, .013), (-.008, .002)):
-        rows.append([top(*off(p, d)) + Vector((0, 0, z)) for p in pts])
-    g.grid(rows, "Rubber", (0, 0, 1), closed=True)
-    out = Geo()
-    out.stamp(g, M)
-    g.bm.free()
-    Part().geo(out).build(C["lid"] + "_cut", h)
 
 
 def bolts(g, places, way, r=.0065, mat="Chrome"):
@@ -116,7 +136,7 @@ def bolts(g, places, way, r=.0065, mat="Chrome"):
         g.cyl(p, Vector(p) + way * .007, r, mat, 6, smooth=False)
 
 
-# ---- the supercharger: a two-rotor blower with its toothed belt and a three-mouth scoop -----------------------------------------
+# ---- the supercharger: a two-rotor blower with its toothed belt under a low plenum -----------------------------------------
 def blower():
     g = Geo()
     L, W = .185, .118                                             # half length and half width of the case
@@ -163,52 +183,30 @@ def blower():
     g.solid(g.grid(rows, "Rubber", smooth=False))
     g.cyl((.092, y0, -.012), (.092, y1, -.012), .024, "EngineMetal", 14)                 # the tensioner, against the belt's slack side
     g.cyl((.092, y1, -.012), (.092, y1 + f * .006, -.012), .010, "Chrome", 8)
-    # the scoop: a deck, then a body rising to its three mouths at the nose end
-    zt = zc + .074
-    g.rbox((-.105, -.150, zt - .006), (.105, .160, zt + .012), "EngineMetal", .004, 1)
-    bolts(g, [(sx * .096, y, zt + .012) for sx in (1, -1) for y in (-.12, 0, .13)], (0, 0, 1), .006)
-    zb = zt + .012
-    rows = []
-    for y, hw, ht in ((.150, .070, .012), (.135, .086, .034), (.080, .100, .064), (-.010, .122, .098), (-.110, .142, .116), (-.165, .148, .118)):
-        r = min(.024, ht * .45)
-        line = [(hw * .93, 0), (hw, ht * .12)]
-        line += [(hw - r + r * math.cos(math.radians(a)), ht - r + r * math.sin(math.radians(a))) for a in (0, 30, 60, 90)]
-        line += [(-u, v) for u, v in reversed(line)]
-        rows.append([Vector((u, y - .10 * (.118 - v) * (y < -.1), zb + v)) for u, v in line])
-    g.grid(rows, "Chrome", smooth=True)
-    g.poly(rows[0], "Chrome", (0, 1, .3))
-    face = rows[-1]
-    g.poly(face, "EngineBright", (0, -1, 0))
-    g.poly([rows[k][j] for k, j in [(i, 0) for i in range(len(rows))] + [(i, -1) for i in reversed(range(len(rows)))]], "EngineMetal", (0, 0, -1))
-    mz, my = zb + .060, -.170
-    for x in (-.092, 0, .092):
-        o = (x, my, mz)
-        g.lathe([(-.004, .043), (.018, .044), (.022, .041), (.018, .038), (-.002, .036)], ["Chrome"] * 4, o, (0, -1, 0), 22)
-        g.disc((x, my - .003, mz), (0, -1, 0), .038, "GrilleDark", 22)
-        # the butterfly: a red plate, a little open, on its shaft
-        t = math.radians(14)
-        g.lathe([(0, 0), (0, .033), (.003, .033), (.003, 0)], "CapRed", (x, my - .009, mz), (0, -math.cos(t), math.sin(t)), 20)
-        g.cyl((x - .034, my - .013, mz), (x + .034, my - .013, mz), .0035, "Chrome", 6)
-    # the throttle's cross shaft and arm
-    g.cyl((-.158, -.150, zb + .060), (.158, -.150, zb + .060), .006, "EngineMetal", 8)
-    for sx in (1, -1):
-        g.bar((sx * .154, -.150, zb + .060), (sx * .154, -.105, zb + .020), .013, .005, "Chrome", (1, 0, 0))
-    g.tube([(.154, -.108, zb + .022), (.150, .02, zb + .012), (.125, .150, zt - .02), (.10, .19, .02), (.09, .19, -.10)], .0045, "EngineMetal", 6)
+    # the plenum on it: low, ribbed, the charge pipe out of its tail
+    zt = zc + .066
+    g.rbox((-.108, -.160, zt - .004), (.108, .160, zt + .010), "EngineMetal", .004, 1)
+    bolts(g, [(sx * .099, y, zt + .010) for sx in (1, -1) for y in (-.145, -.05, .05, .145)], (0, 0, 1), .006)
+    zb = zt + .010
+    g.rbox((-.086, -.142, zb - .002), (.086, .142, zb + .026), "CapRed", .010, 2)
+    for x in (-.060, -.036, -.012, .012, .036, .060):
+        g.slab((x, 0, zb + .027), (0, 1, 0), (0, 0, 1), (.118, .003, .0045), "EngineBright")
+    g.tube([(0, f * -.13, zb + .004), (0, f * -.19, zb + .000), (.02, f * -.225, zb - .040), (.05, f * -.235, zb - .110), (.06, f * -.235, -.12)], .036, "Chrome", 14)
+    for q, w in (((0, f * -.165, zb + .003), (0, f * -1, -.1)), ((.05, f * -.235, zb - .105), (.1, 0, -1))):
+        g.torus(q, w, .037, .0032, "ChromeDark", 16, 4)
     # fuel: a rail each side of the deck, braided lines with blue ends
     for sx in (1, -1):
         g.cyl((sx * .126, -.095, zt + .006), (sx * .126, .125, zt + .006), .009, "CapBlue", 10)
         for y in (-.095, .125):
             g.cyl((sx * .126, y, zt + .006), (sx * .126, y + math.copysign(.012, y), zt + .006), .0115, "Chrome", 6, smooth=False)
-        path = [(sx * .126, .137, zt + .006), (sx * .132, .175, zt - .004), (sx * .135, .200, zt - .050), (sx * .110, .205, .030), (sx * .090, .19, -.10)]
+        path = [(sx * .126, .137, zt + .006), (sx * .132, .175, zt - .004), (sx * .135, .200, zt - .050), (sx * .118, .205, .030), (sx * .110, .19, -.10)]
         g.tube(path, .0075, "Hose", 7)
         for y in (-.055, .015, .085):
             g.tube([(sx * .126, y, zt + .010), (sx * .120, y, zt + .024), (sx * .104, y, zt + .030)], .004, "Chrome", 6)
-    # the pop-off valve's cap at the back of the case
-    g.lathe([(0, .020), (.018, .020), (.024, .014), (.024, 0)], "CapRed", (0, .165, zb + .006), (0, .55, .83), 14)
     return g
 
 
-# ---- the turbo: a big single, its open mouth to the wind ------------------------------------------------------------------------
+# ---- the turbo: a big single, its open mouth to the nose ------------------------------------------------------------------------
 def snail(g, y, r0, r1, core, way, mat, tail, N=11, steps=22):
     """A volute about the y axis at y: its tube grows from r0 to r1 round the core, then leaves straight down for 'tail'.
     way: 1 the outlet on the left (+x), -1 on the right."""
@@ -276,12 +274,9 @@ def turbo():
     for y, r in ((-.052, .060), (.030, .066), (.138, .058)):
         g.torus((0, y, ZT), (0, 1, 0), r, .0055, "Chrome", 20, 4)
         g.slab((0, y, ZT + r + .008), (1, 0, 0), (0, 1, 0), (.012, .005, .006), "ChromeDark")
-    # the dump: out of the back, up and cut open to the sky
-    bend = [Vector((0, .130, ZT)), Vector((0, .165, ZT + .004)), Vector((0, .195, ZT + .020)), Vector((0, .215, ZT + .048)), Vector((0, .226, ZT + .082)), Vector((0, .232, ZT + .118))]
-    g.tube(bend[:4], .052, "EngineHeader", 16, caps=False)
-    g.tube(bend[3:], .052, "Exhaust", 16, caps=False)
-    d = (bend[-1] - bend[-2]).normalized()
-    g.lathe([(0, .0525), (.004, .052), (.004, .046), (-.050, .044), (-.055, 0)], ["Exhaust", "Chrome", "GrilleDark", "GrilleDark"], bend[-1], d, 16)
+    # the downpipe: out of the back and down
+    bend = [Vector((0, .130, ZT)), Vector((0, .165, ZT - .002)), Vector((0, .195, ZT - .016)), Vector((0, .216, ZT - .044)), Vector((0, .224, ZT - .080)), Vector((0, .226, -.18))]
+    g.tube(bend, .052, "EngineHeader", 16)
     for i in (1, 3):
         g.torus(bend[i], (bend[i + 1] - bend[i - 1]).normalized(), .0525, .0025, "EngineIron", 16, 4)      # weld beads
     # the wastegate on its own little pipe, a red cap on top
@@ -296,24 +291,12 @@ def turbo():
 
 @part("engine-supercharger")
 def supercharger(h):
-    s = C["b"]
-    g = place(blower(), 0, s)
-    Part().geo(g).build("body_blower", h)
-    a, b = -.215, .225
-    if C["belt"] < 0:
-        a = -.350
-    else:
-        b = .350
-    cut(h, 0, .165 * s, a * s, b * s)
+    Part().geo(fit(blower(), C["b"], False)).build(NODE + "blower", h)
 
 
 @part("engine-turbo")
 def turbocharger(h):
-    s = C["t"]
-    x = C["x"]
-    g = place(turbo(), x, s)
-    Part().geo(g).build("body_turbo", h)
-    cut(h, x, .175 * s, -.205 * s, .215 * s)
+    Part().geo(fit(turbo(), C["t"], True)).build(NODE + "turbo", h)
 
 
 ct.export(car, os.path.abspath(ARGS[1]), ARGS[2:], ground=0.05)

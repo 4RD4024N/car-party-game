@@ -435,6 +435,7 @@ namespace CarParty.UI
         void TickRoomEditor()
         {
             if (!editorInRoom) return;
+            OpenEngineLid();
             if (!RoomEditorOpen || editorPlate.panel == null)
             {
                 editorInRoom = false;
@@ -462,6 +463,12 @@ namespace CarParty.UI
             // breathing, never still
             float t = Time.unscaledTime;
             position += rotation * new Vector3(Mathf.Sin(t * 0.19f) * 0.04f, Mathf.Sin(t * 0.15f + 1f) * 0.02f, 0f);
+        }
+
+        // the bonnet (or engine lid) stands open while the turbo and the supercharger under it are being picked
+        void OpenEngineLid()
+        {
+            if (editorGroup >= 0 && editorPart == EditorPart.Parts + (int)CarPartSlot.Engine && EditorCar) CarLid.HoldOpen(EditorCar);
         }
 
         // how high the car and its hat stand over the lift
@@ -492,6 +499,7 @@ namespace CarParty.UI
             if (garageEditor == null || garageEditor.style.display == DisplayStyle.None || !garageCam || editorInRoom) return;
             // pop-up headlamps stand up while they are being picked
             if (editorPart == EditorPart.Parts + (int)CarPartSlot.Headlamps) CarPopups.HoldOpen();
+            OpenEngineLid();
             PlaceHotspots();
             if (editorGroup < 0) return;
             // seen from the shot itself: turning the car by hand leaves the plate where it is

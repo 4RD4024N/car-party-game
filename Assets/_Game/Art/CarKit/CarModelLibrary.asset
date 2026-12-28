@@ -70,7 +70,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: a7d13fd79790a3745bf29c26c4077b3e, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: cf384e5cf5ce7fe45bff24dd5c9a0665, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.04871154}
     hullSize: {x: 1.8, y: 0.7, z: 4.5624905}
@@ -276,7 +284,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 6810bacc98f61ad4781a8d4bd842da4f, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: f654456d53993cb43a17ab9d2bf1a134, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.012500048}
     hullSize: {x: 1.8799999, y: 0.7, z: 4.295}
@@ -450,7 +466,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: e834e5d5a05efd74f95117df3620b320, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 04efdcde682a00a4d8bfe3680ebf87d0, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: 0.067545295}
     hullSize: {x: 1.77, y: 0.7, z: 3.8550112}
@@ -650,7 +674,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: e4866f92e4560cd49a6b73e77fb8d161, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 7815ccd6b55ade74489bd3a4c101cef3, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000017881393, y: 0.65, z: 0.2792703}
     hullSize: {x: 1.719847, y: 0.7, z: 4.281461}
@@ -790,7 +822,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 98a31fd40ba77ca49bb469cc0f54f1ca, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 7e4299bed481b474a90d534c712c3463, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.0039155483}
     hullSize: {x: 1.7680447, y: 0.7, z: 4.0599546}
@@ -986,7 +1026,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 554da4b903eda124e94805310a91c43d, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 9bf6998bba3b78a41b7b2c9202b18901, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.12006712}
     hullSize: {x: 1.9799998, y: 0.7, z: 4.8493843}
@@ -1174,7 +1222,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 56121cf10b0eba6439cc1dd683841184, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 3f0966e99882fff4cb911d68b8483c85, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.15549994}
     hullSize: {x: 1.8599999, y: 0.7, z: 5.0790005}
@@ -1342,7 +1398,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 6a38ff4a2ad10784e98094a5c3d943dc, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 7a6530bc5697fa94ca06f44f37e5cbde, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: 0.029999733}
     hullSize: {x: 2, y: 0.7, z: 4.8}
@@ -1540,7 +1604,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 18691205c80f9a44281a5ccce8635ae2, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 5c85925356e86ea44991c7832857e029, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.04400003}
     hullSize: {x: 1.34, y: 0.7, z: 2.632}
@@ -1871,7 +1943,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 827d697c7d5139f47b5ab5fea4926853, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 0b468f741b711bf47b36ca79398c8650, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.13362932}
     hullSize: {x: 2.1052923, y: 0.7, z: 5.155871}
@@ -2049,7 +2129,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 727f0653d979bdb4b84d42c1134d28d1, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 02db468978eed4b47b63ca178044fe0e, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.11599994}
     hullSize: {x: 1.696, y: 0.7, z: 4.568001}
@@ -2241,7 +2329,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: dfde3d76e0c76c449b898d6f95ebb06d, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: a9544aa2355643b4c81bc3e21596874f, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.002499938}
     hullSize: {x: 1.62, y: 0.7, z: 3.5440004}
@@ -2461,6 +2557,14 @@ MonoBehaviour:
       slot: 12
       model: {fileID: 919132149155446097, guid: 2960b83db4a5aaa4692de3d93879cb72, type: 3}
       without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 5b6456b39411cb345ba3e1391403cb55, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 4f99139652372a546a6b0d41828fdc37, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.056355715}
     hullSize: {x: 1.872, y: 0.7, z: 3.9967115}
@@ -2601,7 +2705,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 51ef3322a2f0dae42a888a631f822002, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 9248cb426b1da074b9d74125626710da, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: 0.06899941}
     hullSize: {x: 1.6099999, y: 0.7, z: 3.7219987}
@@ -2788,6 +2900,14 @@ MonoBehaviour:
       slot: 13
       model: {fileID: 919132149155446097, guid: 0ad297a96c37b4cad9b3a668d1a39e71, type: 3}
       without: 090000000c000000080000000a000000i
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: b10065ef1a99e8241ad2d23b7a21478c, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 8dc8c4feb51ef094bba7299d5c72cb4c, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.05489993}
     hullSize: {x: 1.7639999, y: 0.7, z: 4.2502003}
@@ -2969,7 +3089,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: d420905aef77c2b44bd2baabc2ba4876, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 3e854ab83cf91ad4d97e5ee509d6bc21, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.10899997}
     hullSize: {x: 1.6099999, y: 0.7, z: 4.0500007}
@@ -3213,6 +3341,14 @@ MonoBehaviour:
       slot: 11
       model: {fileID: 919132149155446097, guid: c6f2d19eacf6947359fe152cb3fde843, type: 3}
       without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: c25d6693fe1aa25489fba493cc62a6e1, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 8f91656f540ed914e840f577a16b4b62, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.0501132}
     hullSize: {x: 1.8069379, y: 0.7, z: 4.267227}
@@ -3431,6 +3567,14 @@ MonoBehaviour:
     - id: exhaust-quad
       slot: 11
       model: {fileID: 919132149155446097, guid: 2f48713ec12734ee2b481c9bd18dd55d, type: 3}
+      without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 89a69b76ac9ef4d4b9ddefa37dbfbf6e, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: ac4fd43c404b95d43bd84b46dc9a20be, type: 3}
       without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.0071697235}
@@ -3681,6 +3825,14 @@ MonoBehaviour:
       slot: 11
       model: {fileID: 919132149155446097, guid: e8bcb0a41751c42e0a71991c4143943c, type: 3}
       without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: f8a97e556dff81d418fa24e9723a39b3, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 9f2cdbf7a3f39c54ea5fa2b3f2cb28fa, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: 0.036495924}
     hullSize: {x: 1.804858, y: 0.7, z: 4.0021915}
@@ -3884,6 +4036,14 @@ MonoBehaviour:
     - id: spoiler-rally
       slot: 8
       model: {fileID: 919132149155446097, guid: 951aff66c71ce492f82871a7275dacdb, type: 3}
+      without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 45810a64ed024b6478876273c8ba4a85, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 31d635e88930806469e89d818195339a, type: 3}
       without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.029808044}
@@ -4140,6 +4300,14 @@ MonoBehaviour:
       slot: 12
       model: {fileID: 919132149155446097, guid: 3d3361a08121b4b599a401fbab7046e3, type: 3}
       without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: bf4535d1786bc8a4388beb697453dc4f, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 9de5ac1c0418d7d45a81f4244faa3018, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.1170001}
     hullSize: {x: 1.7154456, y: 0.7, z: 4.2280006}
@@ -4395,6 +4563,14 @@ MonoBehaviour:
       slot: 12
       model: {fileID: 919132149155446097, guid: 861d6e8c60637924199147e6832480da, type: 3}
       without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 44127da1bb9398e4d9f84dd4ee2fd76c, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 46c2212b2bb517143ac68225e8ea37f5, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.059999943}
     hullSize: {x: 1.6540004, y: 0.7, z: 4.016}
@@ -4598,6 +4774,14 @@ MonoBehaviour:
     - id: exhaust-twin
       slot: 11
       model: {fileID: 919132149155446097, guid: 34277f7c57355794abf86e602c3e3ffb, type: 3}
+      without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: ed0464c1e95b0b443bd4f9337d300592, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 384144c704ed297429b522990ac4ac6f, type: 3}
       without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: 0.08913565}
@@ -4851,6 +5035,14 @@ MonoBehaviour:
       slot: 11
       model: {fileID: 919132149155446097, guid: 1ec41cd3c28d04127bcc9d1cd9c409ee, type: 3}
       without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 3757b680958e71043a734171df75294c, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 3d837e281c23b614a8c153976226334f, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.054955244}
     hullSize: {x: 1.9306271, y: 0.7, z: 4.581711}
@@ -5043,7 +5235,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: b79b9a7ffb7ea5d4387805851ac3f64d, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: a9239054d8c70f8409a3f1ae24fb681f, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.06507158}
     hullSize: {x: 1.8231852, y: 0.7, z: 4.5821443}
@@ -5300,6 +5500,14 @@ MonoBehaviour:
       slot: 12
       model: {fileID: 919132149155446097, guid: 477c415a70d19f34bb26d0cb0f8b8c25, type: 3}
       without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: e0120ec2d7d8f7f4badbefb6555be024, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 33baaefd7173da943858ccb2b3b39382, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.05796516}
     hullSize: {x: 1.7090173, y: 0.7, z: 3.67827}
@@ -5549,6 +5757,14 @@ MonoBehaviour:
       slot: 12
       model: {fileID: 919132149155446097, guid: b56cfeaefb617f84998d1b40c047649d, type: 3}
       without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 87dfefb3f170e24489e9b178cf88cb98, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 498ff9ced8948c54aafe25ea814be1ff, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: 0.06500006}
     hullSize: {x: 1.6300004, y: 0.7, z: 3.6260002}
@@ -5774,6 +5990,14 @@ MonoBehaviour:
     - id: roof-speedster
       slot: 12
       model: {fileID: 919132149155446097, guid: 9f0c6cb10f10117469801c637607517e, type: 3}
+      without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 89a234048cf8dc24aa12535dc1e0a0ab, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: e7dbd9976e94b9648b93f8c7510eeee5, type: 3}
       without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.05740249}
@@ -6326,7 +6550,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 7b802603360a6f34ca99cf27476a648c, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 1b704165ad2ec624ab3ccdfea2c22e3c, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.046000004}
     hullSize: {x: 1.8020003, y: 0.7, z: 4.497}
@@ -6517,7 +6749,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 6611412f765f5a54d9c493ccda2654d1, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 85c6b9fdb7e65294cac6dedd48361066, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.10097003}
     hullSize: {x: 1.7399999, y: 0.7, z: 4.083541}
@@ -6699,7 +6939,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: dcc8d8c2098172d4a904a820056db276, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 84fcd73e4eb495e45ab0aadc6d1e19ec, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.04218936}
     hullSize: {x: 1.7514254, y: 0.7, z: 4.369379}
@@ -6875,7 +7123,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 37f4eb12030eba04aa448e6b34229c9c, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 6fe9e2062514b3b438ea273366518823, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.021000147}
     hullSize: {x: 1.7927566, y: 0.7, z: 4.3120003}
@@ -7055,7 +7311,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 96c18de979b1bf7449b2eff58a569821, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: c15593be1991ffd489e21378f871a093, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.18304181}
     hullSize: {x: 2.008, y: 0.7, z: 5.164523}
@@ -7238,7 +7502,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 1
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: c22f214c5609f5149842a1e4ca53f0de, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 3a679b091c9f651448d41dadd58dd22e, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0.00000011920929, y: 0.65, z: -0.12758207}
     hullSize: {x: 1.8519928, y: 0.7, z: 5.1356544}
@@ -7421,7 +7693,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: fe3d74474f502e14cbdc7beb4e311cb4, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 80510a3da4cc55449bb8c5c6b930ffaf, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.20689988}
     hullSize: {x: 1.8840001, y: 0.7, z: 5.1562004}
@@ -7609,7 +7889,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ledLamps: 0
-    parts: []
+    parts:
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: fec912fefb1026f4e90421c4dfad2d0e, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 5b2b44e25a98c6745a4801d72e499716, type: 3}
+      without: 
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.118817806}
     hullSize: {x: 2.001345, y: 0.7, z: 4.6056366}

@@ -230,7 +230,7 @@ namespace CarParty.Cars
         void ShowInners()
         {
             if (inners.Count == 0) return;
-            bool front = false, rear = false;
+            bool front = lidOpen && !lidBehind, rear = lidOpen && lidBehind;
             foreach (var panel in panels)
             {
                 if (!panel.off) continue;
@@ -239,6 +239,16 @@ namespace CarParty.Cars
             }
             foreach (var (node, isFront) in inners)
                 if (node) node.gameObject.SetActive(isFront ? front : rear);
+        }
+
+        bool lidOpen, lidBehind;
+
+        /// <summary>The garage has the lid over the engine open: what is under it is drawn though no panel is off.</summary>
+        public void ShowUnderLid(bool open, bool behind)
+        {
+            if (lidOpen == open && lidBehind == behind) return;
+            (lidOpen, lidBehind) = (open, behind);
+            ShowInners();
         }
 
         static CarPiece Sided(CarPiece piece, bool left) => piece switch

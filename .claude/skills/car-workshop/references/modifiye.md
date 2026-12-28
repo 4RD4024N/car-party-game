@@ -78,10 +78,11 @@ Efektler egzozu **modeldeki işaretlerden** okur; hiçbir yerde koda ya da ayara
   ya da `_aim` yoksa da. `car_shots.py --mouths` ağızları gösterir, `CarPartsTests` takıp çıkarınca doğru ağızların kaldığını dener.
 
 ## Turbo ve süperşarj (`engine-turbo`, `engine-supercharger`)
-Oynanabilen her arabada vardır; tek betikten çıkar: `gen_induction_parts.py -- <araba>.blend <parts klasörü>`. Yeni araba için `CARS` tablosuna yalnız
-farklıysa satır ekle: motorun üstündeki kapak (`lid`), yeri (`y`, `x`), boyu (`b`, `t`), dik kapakta eğimi (`tilt`). İki dosya da motorun üstünde durur ve
-kapaktaki kesikten çıkar: `body_turbo` / `body_blower` motorda kalır, `<kapak>_cut` kapakla kopar. Güç vermez, yalnız sesi değiştirir (`CarAudio` →
-`EngineSynth`: `TurboVoice.Open`, `Supercharged`). Atlas kullanmaz, kendi `Trim_Palette`'ini getirir.
+Oynanabilen her arabada vardır; tek betikten çıkar: `gen_induction_parts.py -- <araba>.blend <parts klasörü>`. İkisi de **kapağın altındadır**, kapaktan
+hiçbir şey çıkmaz. Yerini ve boyunu `fit()` bulur: kapağın 2 cm altı, kapak açıkken en çok göründüğü yer, dış yüzeyi ve tekeri delmeden. `CARS` tablosuna
+yalnız motoru arkada olan (`REAR`) ya da bölmesi sığ olan (`turn=90`) araba yazılır. Günlükteki `FIT` satırı ne kadarının göründüğünü söyler.
+Node `body_inner_front_turbo` / `_blower` (arkada `body_inner_rear_`): oyun kapak açılınca ya da kopunca çizer. Garajda MOTOR seçilince kapağı `CarLid`
+açar. Güç vermez, yalnız sesi değiştirir (`CarAudio` → `EngineSynth`: `TurboVoice.Open`, `Supercharged`). Atlas kullanmaz, kendi `Trim_Palette`'ini getirir.
 
 ## Parça üretme
 Ortak takım `ArtSource/RealCars/cartuning.py`. Her parça `@part("<yuva>-<varyant>")` ile işaretli bir fonksiyondur, betik `export()` ile

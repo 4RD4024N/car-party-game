@@ -106,7 +106,7 @@ namespace CarParty.Cars
                 return engineFound;
             }
 
-            /// <summary>The engine part's box in car space, without the edge of the cut it stands in.</summary>
+            /// <summary>The engine part's box in car space.</summary>
             public bool PartBox(CarPart part, out Bounds box)
             {
                 box = default;
@@ -114,7 +114,7 @@ namespace CarParty.Cars
                 var toCar = Matrix4x4.TRS(localPosition, localRotation, Vector3.one * scale) * part.model.transform.worldToLocalMatrix;
                 foreach (var filter in part.model.GetComponentsInChildren<MeshFilter>(true))
                 {
-                    if (!filter.sharedMesh || !(filter.name is "body_turbo" or "body_blower")) continue;
+                    if (!filter.sharedMesh || !(filter.name.EndsWith("_turbo") || filter.name.EndsWith("_blower"))) continue;
                     var m = toCar * filter.transform.localToWorldMatrix;
                     var own = filter.sharedMesh.bounds;
                     for (int i = 0; i < 8; i++)

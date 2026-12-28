@@ -421,7 +421,6 @@ namespace CarParty.Cars
                 Vector3 localPos = entry.hoodCamera.sqrMagnitude > 0.01f ? entry.hoodCamera : DefaultHoodCamera();
                 hood.position = transform.TransformPoint(localPos);
                 hood.rotation = transform.rotation;
-                LiftHoodCamera(hood, entry);
             }
         }
 
