@@ -12,7 +12,6 @@ namespace CarParty.EditorTools
     {
         const string CityFolder = Root + "/Art/City";
         const string CityPalettePath = CityFolder + "/city_palette.png";
-        const string SumoModelPath = Root + "/Art/Arenas/SumoArenas.fbx";
 
         // kg per breakable type (BRK_<type>_nn); cars are ~800-1900 kg
         static readonly Dictionary<string, float> BreakableMass = new()
@@ -125,7 +124,6 @@ namespace CarParty.EditorTools
         public static void ReportArenas()
         {
             foreach (var map in FootballMaps) ReportPrefixedModel(FootballMapModel(map.theme));
-            ReportPrefixedModel(SumoModelPath);
         }
 
         static void ReportPrefixedModel(string path)

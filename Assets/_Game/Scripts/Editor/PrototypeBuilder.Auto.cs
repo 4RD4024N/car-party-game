@@ -60,7 +60,6 @@ namespace CarParty.EditorTools
                         modelImportsDue.Add(path);
                         playgroundDue = true;
                     }
-                    else if (path.EndsWith(SumoModelPath)) playgroundDue = true;
                     else if (path.EndsWith(LobbyModelPath)) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Hill")) playgroundDue = true;
                     else if (IsSumoMapModel(path)) playgroundDue = true;
@@ -195,8 +194,7 @@ namespace CarParty.EditorTools
             bool mapsInside = MapScenes.Any(m => m.roots.Any(roots.Contains)) || SplitMapsDue();
             bool artChanged = PartyArtOutOfDate(text);
             bool weaponsChanged = WeaponModelsOutOfDate(text);
-            bool sumoChanged = !mapsInside && SumoMapsOutOfDate();
-            if (!modesMissing && !mapsInside && !artChanged && !weaponsChanged && !sumoChanged) return;
+            if (!modesMissing && !mapsInside && !artChanged && !weaponsChanged) return;
 
             var setup = EditorSceneManager.GetSceneManagerSetup();
             try
@@ -210,7 +208,6 @@ namespace CarParty.EditorTools
                     EditorSceneManager.SaveScene(scene);
                 }
                 if (mapsInside) SplitMapsIntoScenes();
-                if (sumoChanged) RebuildSumoMaps();
             }
             finally
             {

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The sumo arenas (SumoArenas.fbx, one ARENA_ root each): centres, starts, floor height and optional hill ring.</summary>
+    /// <summary>The arenas of a sumo or King of the Hill map: centres, starts, floor height and optional hill ring.</summary>
     public class SumoArenaSet : MonoBehaviour
     {
         [Serializable]

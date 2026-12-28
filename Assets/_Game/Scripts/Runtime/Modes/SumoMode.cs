@@ -19,7 +19,7 @@ namespace CarParty.Modes
         [Tooltip("Eliminated this far below the arena's floor.")]
         [SerializeField] float eliminationDepth = 3f;
         [SerializeField] float spawnLift = 0.3f;
-        [Tooltip("Always this map (its scene's name, e.g. Map_Sumo_Pinball), to try one out; empty: another each time.")]
+        [Tooltip("Always this map (its scene's name, e.g. Map_Sumo_Paddock), to try one out; empty: another each time.")]
         [SerializeField] string onlyMap = string.Empty;
 
         SumoArenaSet.Arena arena;
@@ -27,15 +27,13 @@ namespace CarParty.Modes
         // map scenes whose names the tables have ("map." + scene; unknown scene: no name); the editor's upkeep lists them (PrototypeBuilder.SumoMaps)
         static readonly HashSet<string> MapScenes = new()
         {
-            "Map_Sumo_01_dohyo", "Map_Sumo_Pinball", "Map_Sumo_Roof", "Map_Sumo_Station", "Map_Sumo_05_tiers", "Map_Sumo_06_market",
+            "Map_Sumo_Ice", "Map_Sumo_Paddock", "Map_Sumo_Dock", "Map_Sumo_Cove", "Map_Sumo_Canyon", "Map_Sumo_RoofPark",
         };
 
         public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
-        // a word on a map's twist a player wouldn't guess before the floor goes ("mode.sumo.tip." + scene)
-        static readonly HashSet<string> MapTips = new() { "Map_Sumo_01_dohyo", "Map_Sumo_Pinball", "Map_Sumo_Station" };
-
-        string MapTip => MapTips.Contains(MapScene ?? string.Empty) ? " " + Loc.T("mode.sumo.tip." + MapScene) : string.Empty;
+        // and a word on where each one is lost ("mode.sumo.tip." + scene)
+        string MapTip => MapScenes.Contains(MapScene ?? string.Empty) ? " " + Loc.T("mode.sumo.tip." + MapScene) : string.Empty;
 
         /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
         public override int PickMapChoice()
@@ -363,43 +361,15 @@ namespace CarParty.Modes
         }
 
         // bots ram the car easiest to knock off but never drive at an edge: with no floor ahead they head back to the nearest start spot
-        // the driver dodges the rest (BotDriver). Map-specific no-floor rules: SumoStationRig, SumoPikapRig, SumoPinballRig
+        // the driver dodges the rest (BotDriver)
 
-        // holes with floor past them (station pits, market canals, a ring's middle) and ledges with a drop on three sides (turntable deck): a bot looks at the ground all the way ahead and backs out of a dead end
+        // holes with floor past them (a ring's middle, a channel between piers) and ledges with a drop on three sides: a bot looks at the ground all the way ahead and backs out of a dead end
         public override bool BotsMindGaps => true;
-
-        // maps too narrow for a ram at full boost, and the bots' top speed there (m/s, no boost)
-        static readonly Dictionary<string, float> NarrowMapRam = new()
-        {
-            { "Map_Sumo_Roof", 15f },
-            { "Map_Sumo_Station", 17f },
-        };
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var goal = Plan(bot);
-            // rams at full boost took both cars off within seconds there
-            if (NarrowMapRam.TryGetValue(MapScene ?? string.Empty, out float ram))
-            {
-                goal.Speed = Mathf.Min(goal.Speed, ram);
-                goal.Boost = false;
-            }
             KeepOffFloorHazard(bot, ref goal);
-            // station gangways: off one whose lights turned red, before its leaves drop
-            var station = SumoStationRig.Instance;
-            if (station && station.LeavingSoon(bot.transform.position, out Vector3 deck)) goal = BotGoal.DriveTo(deck, 22f, boost: true);
-            // turntable tonearm: out from between it and the edge while the needle is down, before it sweeps back; round its head while it lies across the way
-            var pikap = SumoPikapRig.Instance;
-            if (pikap)
-            {
-                Vector3 at = bot.transform.position;
-                // no ram speed or boost: near the arm the deck's edge is close
-                if (pikap.SweptSoon(at, out Vector3 clear)) goal = BotGoal.DriveTo(clear, 11f);
-                else if (goal.Active && pikap.Detour(at, goal.Target, out Vector3 round)) goal.Target = round;
-            }
-            // pinball flippers: out of the sweep of one whose lights turned red, up the table, before it bats or sweeps cars into the drain
-            var pinball = SumoPinballRig.Instance;
-            if (pinball && pinball.LeaveSoon(bot.transform.position, out Vector3 upTable)) goal = BotGoal.DriveTo(upTable, 18f, boost: true);
             return goal;
         }
 
@@ -522,15 +492,6 @@ namespace CarParty.Modes
         // Solid, fixed ground under a point (props and cars don't count).
         bool FloorAt(Vector3 point)
         {
-            // station gangway with red lights is no floor, however level
-            var station = SumoStationRig.Instance;
-            if (station && station.Unsafe(point)) return false;
-            // nor the turntable's ledges round its platter, or its deck between the tonearm and the edge the arm is about to sweep
-            var pikap = SumoPikapRig.Instance;
-            if (pikap && pikap.Unsafe(point)) return false;
-            // nor the pinball outlane, where flippers lie, or a flipper's sweep while its lights are red
-            var pinball = SumoPinballRig.Instance;
-            if (pinball && pinball.Unsafe(point)) return false;
             float floor = arena != null ? arena.FloorY : EliminationHeight + 3f;
             var origin = new Vector3(point.x, Mathf.Max(point.y, floor) + 4f, point.z);
             return Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 7f + Mathf.Max(0f, point.y - floor), ~0,

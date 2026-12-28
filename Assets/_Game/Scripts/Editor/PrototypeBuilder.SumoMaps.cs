@@ -8,59 +8,15 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>The sumo's six maps: Kıyamet Stadyumu comes from the set, the rest have own scenes; the upkeep builds stale ones, lists them in SumoMapOrder and registers the build.</summary>
+    /// <summary>The sumo's six maps (<see cref="SumoPlans"/>), each a scene of its own: the upkeep builds stale ones and gives them to the mode and the build in order.</summary>
     public static partial class PrototypeBuilder
     {
-        const int SumoSetVersion = 1;
-        const string SumoSetStampPrefix = "SumoArenas #";
-
-        static readonly string[] SumoMapOrder =
-        {
-            SumoPikapScene,
-            SumoPinballScene,
-            SumoRoofScene,
-            SumoStationScene,
-            "Map_Sumo_05_tiers",
-            SumoMarketScene,
-        };
-
-        /// <summary>Set islands that are no map any more (old turntable, old station); left out when built and checked</summary>
-        static readonly string[] SumoRetiredArenas = { "ARENA_01_dohyo", "ARENA_04_donut" };
-
-        /// <summary>Retired sumo scenes, kept out of the build (the splitter puts every scene of the folder in)</summary>
-        static readonly string[] SumoRetiredScenes = { "Map_Sumo_02_hexagon", "Map_Sumo_03_cross", "Map_Sumo_04_donut", "Map_Sumo_06_islands" };
-
-        static bool IsSumoMapModel(string path) =>
-            path.EndsWith(SumoModelPath) || path.EndsWith(SumoPikapModelPath) || path.EndsWith(SumoRuinModelPath)
-            || path.EndsWith(SumoPinballModel) || path.EndsWith(SumoRoofModelPath) || path.EndsWith(SumoMarketModelPath)
-            || path.EndsWith(SumoStationModelPath);
-
-        // the old turntable model was part of the set's stamp; its hash stays so the remaining scene is not seen as stale
-        const string SumoSetLegacyPikap = "WfUwF7/Dqm5hOo2WV5MCsg==";
-
-        static string SumoSetStamp()
-        {
-            using var md5 = System.Security.Cryptography.MD5.Create();
-            string Hash(string path) => File.Exists(path) ? System.Convert.ToBase64String(md5.ComputeHash(File.ReadAllBytes(path))) : "-";
-            return Hash128.Compute(Hash(SumoModelPath) + "|" + SumoSetLegacyPikap + "|" + Hash(SumoRuinModelPath) + "|v" + SumoSetVersion)
-                .ToString().Substring(0, 10);
-        }
-
-        static void StampSumoSet(Transform setRoot)
-        {
-            var stamp = new GameObject(SumoSetStampPrefix + SumoSetStamp());
-            stamp.transform.SetParent(setRoot, false);
-        }
-
-        static bool SumoSetSceneStale(string sceneText) => !sceneText.Contains("m_Name: " + SumoSetStampPrefix + SumoSetStamp());
+        static bool IsSumoMapModel(string path) => path.Contains("/Art/Arenas/Sumo/") && path.EndsWith(".fbx");
 
         public static void UpdateSumoMaps()
         {
-            BuildSumoPikapIfOutOfDate();
-            BuildSumoPinballIfOutOfDate();
-            BuildSumoRoofIfOutOfDate();
-            BuildSumoStationIfOutOfDate();
-            BuildSumoMarketIfOutOfDate();
+            var stale = Enumerable.Range(0, SumoPlans.Length).Where(i => SumoPlanOutOfDate(SumoPlans[i])).ToArray();
+            if (stale.Length > 0) KeepingOpenScenes(() => System.Array.ForEach(stale, BuildSumoPlan));
             RegisterSumoMaps();
         }
 
@@ -68,16 +24,19 @@ namespace CarParty.EditorTools
         public static void RebuildAllSumoMaps()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            KeepingOpenScenes(() =>
+            {
+                for (int i = 0; i < SumoPlans.Length; i++) BuildSumoPlan(i);
+            });
+            RegisterSumoMaps();
+        }
+
+        static void KeepingOpenScenes(System.Action work)
+        {
             var setup = EditorSceneManager.GetSceneManagerSetup();
             try
             {
-                RebuildSumoMaps();
-                BuildSumoPikapScene();
-                BuildSumoPinballScene();
-                BuildSumoRoofScene();
-                BuildSumoStationScene();
-                BuildSumoMarketScene();
-                RegisterSumoMaps();
+                work();
             }
             finally
             {
@@ -86,7 +45,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        static string[] SumoMapScenesBuilt() => SumoMapOrder.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
+        static string[] SumoMapScenesBuilt() => SumoPlans.Select(p => p.scene).Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
 
         static string[] SumoModeMapScenesInFile(string playgroundText)
         {
@@ -96,6 +55,10 @@ namespace CarParty.EditorTools
             return match.Groups[1].Value.Split('\n').Where(l => l.StartsWith("  - ")).Select(l => l.Substring(4).Trim()).ToArray();
         }
 
+        /// <summary>A sumo scene of the build that is no longer played, or whose file is gone</summary>
+        static bool OldSumoMap(EditorBuildSettingsScene b) =>
+            b.path.StartsWith(MapsFolder + "/Map_Sumo") && !SumoPlans.Any(p => b.path == SumoPlanScene(p));
+
         /// <summary>Gives SumoMode every built map in order and the build the same; no-op when it all holds, so the upkeep calls it each time</summary>
         public static void RegisterSumoMaps()
         {
@@ -103,11 +66,10 @@ namespace CarParty.EditorTools
             if (scenes.Length == 0 || !File.Exists(PlaygroundScenePath)) return;
 
             var paths = scenes.Select(s => $"{MapsFolder}/{s}.unity").ToArray();
-            var retired = SumoRetiredScenes.Select(s => $"{MapsFolder}/{s}.unity").ToArray();
             if (!paths.All(p => EditorBuildSettings.scenes.Any(b => b.path == p && b.enabled))
-                || EditorBuildSettings.scenes.Any(b => retired.Contains(b.path)))
+                || EditorBuildSettings.scenes.Any(OldSumoMap))
             {
-                var builds = EditorBuildSettings.scenes.Where(b => !retired.Contains(b.path)).ToList();
+                var builds = EditorBuildSettings.scenes.Where(b => !OldSumoMap(b)).ToList();
                 foreach (string path in paths)
                 {
                     var entry = builds.FirstOrDefault(b => b.path == path);

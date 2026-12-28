@@ -21,12 +21,6 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Maps/Map_Lobby.unity
     guid: 426cfbad4ea1f564fbc6ab67a9876902
   - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Sumo_01_dohyo.unity
-    guid: 19b8708e0c27b6342aa7ea20d50a6da9
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Sumo_05_tiers.unity
-    guid: a88a7d187bb8cb8479e8e98007d82268
-  - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Dyno.unity
     guid: 81b9718ae8d8d442dab7dc416e17d0f3
   - enabled: 1
@@ -69,20 +63,11 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Maps/Map_Hill_02.unity
     guid: 21fb660217e35ef4d993725260a1af86
   - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Sumo_Pinball.unity
-    guid: 676f54fda4a1e3c4a91b918fc8fd36ba
-  - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Football_Volcano.unity
     guid: 9a029392376d634479223f213756eaf8
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Football_Fjord.unity
     guid: ec3aa4f099f447d459a087d364f0316f
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Sumo_Roof.unity
-    guid: 1c31212d1ee85c84e942be73e37dcd40
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Sumo_06_market.unity
-    guid: 323218f9049ed614581ef7da43d0a7ac
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Hill_03.unity
     guid: 1cc68a45015dafa42b4548d08b26616c
@@ -95,9 +80,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Park_Stop.unity
     guid: fd44565b520f7834f872872858273eea
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Sumo_Station.unity
-    guid: 4aacec0f74c898643a84f41ccfc49637
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Race_Meadow.unity
     guid: 30eab2bee518e427683ef08eb15e0af3
@@ -182,5 +164,23 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Mine_Gen_Desert.unity
     guid: f1d3c2feea6174d4faa85a5dc221c74b
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_Ice.unity
+    guid: b752816011633a24dae4e8418bb97eb6
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_Dock.unity
+    guid: 0b341214a9e8a4d408323eb371d4d4d0
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_Canyon.unity
+    guid: 2ef721e00c9b2ef4898dd45a230d0f33
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_Paddock.unity
+    guid: 1f82acbc32f23ed4690c7a0c9e130b2b
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_Cove.unity
+    guid: 155e59ad14d8adf4a93c6160543747b1
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_RoofPark.unity
+    guid: a5dba2b2bcc09d54e91bc18ad8f1ed8d
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

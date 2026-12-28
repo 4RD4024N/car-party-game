@@ -18,7 +18,7 @@ namespace CarParty.EditorTools
         static readonly (string scene, string[] roots, System.Type[] modes)[] MapScenes =
         {
             // king of the hill: HillMaps
-            ("Map_Sumo", new[] { "SumoArenas" }, new[] { typeof(SumoMode) }),
+            // sumo: SumoMaps
             // combat race: CombatMaps
             ("Map_Race", new[] { "RaceTracks" }, new[] { typeof(RaceMode) }),
             // football: FootballMaps
@@ -27,10 +27,9 @@ namespace CarParty.EditorTools
                 System.Array.Empty<System.Type>()),
         };
 
-        /// <summary>Multi-part maps (sumo islands, race tracks): one scene per part, {scene}_{part}</summary>
+        /// <summary>Multi-part maps (race tracks): one scene per part, {scene}_{part}</summary>
         static readonly (string scene, string root, System.Type set, string list, (System.Type mode, bool needsHill)[] modes)[] SplitMaps =
         {
-            ("Map_Sumo", "SumoArenas", typeof(SumoArenaSet), "arenas", new[] { (typeof(SumoMode), false) }),
             ("Map_Race", "RaceTracks", typeof(RaceTrackSet), "tracks", new[] { (typeof(RaceMode), false) }),
         };
 
@@ -38,7 +37,7 @@ namespace CarParty.EditorTools
         static bool SplitMapsDue() => SplitMaps.Any(m => AssetDatabase.LoadAssetAtPath<SceneAsset>($"{MapsFolder}/{m.scene}.unity"));
 
         /// <summary>Hand-edited map scenes: the scene is the master, never rewritten from its model</summary>
-        public static readonly HashSet<string> HandKeptMapScenes = new() { "Map_Sumo_05_tiers" };
+        public static readonly HashSet<string> HandKeptMapScenes = new() { };
 
         static bool ignoreHandKept;
 

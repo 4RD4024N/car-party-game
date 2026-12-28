@@ -18,7 +18,7 @@ The status column uses these labels:
 | # | Mode (Turkish UI) | Maps (status) | How built |
 |---|---|---|---|
 | 1 | FUTBOL | Stadyum (K), Plaj Kupası (R), Sokak Kafesi (K), Volkan Kalderası (N), Buz Fiyordu (N) | scenes |
-| 2 | SUMO | Dev Pikap (its own turntable deck, was 01 dohyo), Dev Langırt (its own pinball playfield, was 02 hexagon), Gökdelen Tepesi (T of 03 cross), Yörünge İstasyonu (its own wheel, was 04 donut), Kıyamet Stadyumu (T of 05 tiers), Yüzen Pazar (T of 06 islands) | scenes + SumoArenas.fbx |
+| 2 | SUMO | Frozen strait, forest paddock, container port, black sand cove, red canyon, rooftop car park (3.2) | scenes + `Art/Arenas/Sumo/<id>.fbx` |
 | 3 | TAÇ KAPMA (King of the Hill) | Sirk Çadırı (N), Dev Doğum Günü Pastası (N), Dev Satranç Parkı (N), Deniz Feneri Kayası (N) | new scenes + HillArenas.fbx |
 | 4 | YARIŞ | Anadolu Grand Prix (K), Ege Sahil Yolu (K), Kartal Geçidi (K), İskoç Yaylaları (N) | scenes |
 | 5 | SAVAŞ YARIŞI | Askeri Poligon (N), Pamukkale Travertenleri (N), Dinozor Vadisi (N), Gelecek Şehri (N) | scenes. Shipped: it no longer shares the race tracks. |
@@ -56,7 +56,7 @@ float at y = 300 in the sky, each at its own XZ, so the arenas never overlap.
 | Mode | Script | Maps today | Gameplay constraint the layout must provide | Fall handling today |
 |---|---|---|---|---|
 | Futbol | FootballMode.cs | Map_Football (stadium), Map_Football_Beach, Map_Football_Street (night cage) | Pitch on X: red goal at -X, blue at +X. Goals whose posts slide in during the last minute (NarrowTo). Space under the pitch to park `ball2`. `ballOutHeight`. A closed box so the ball never leaves. | Ball: `ballOutHeight`. Cars: none. The walls are the only guard. **Z-fighting reported by the user.** |
-| Sumo | SumoMode.cs + SumoArenaSet | 6 scenes `Map_Sumo_01..06`, all the same "sky islands" look | `ARENA_` roots in SumoArenas.fbx: `ROAD_` floor, `SOLID_` rim and obstacles, `rot` rotators, `brk` breakables, 8 spawns, hill ring, `rmax`. Hazards: heave patch, sweep bar, wind, boulders, sudden death. | Below `EliminationHeight` is out. Falling off is the game. |
+| Sumo | SumoMode.cs + SumoArenaSet | 6 scenes `Map_Sumo_*` (3.2) | Built from a plan file; 8 spawns, wind, boulders, sudden death. | Below `EliminationHeight` is out. Falling off is the game. |
 | Taç Kapma | KingOfTheHillMode.cs | Shares Sumo 01, 02 and 05 | A ring at the centre (`hill`, `hill_r`), room for 8, a platform you can be shoved off. Gusts and boulders through the ring. | `fallHeight`, then respawn. |
 | Yarış | RaceMode.cs + RaceTrackSet | GrandPrix, CoastalRoad, MountainPass | Closed loop, checkpoint gates, `fallY` per track, a reset to the last gate. | `fallY`, then the last gate. |
 | Savaş Yarışı | CombatRaceMode.cs | Same 3 race scenes | As race, plus rows of pickup boxes every ~170 m (`pickupLateral` 4.5 m): needs road at least 12 m wide and straights for aiming. | As race. |
@@ -325,232 +325,29 @@ Move them onto the height ladder (2.2).
   modes give up the theme.
 - **Edge:** boards 1.2 m plus glass 4 m, then a ceiling net at 16 m.
 
-### 3.2 SUMO (scenes; wave 1)
-Keep the six shapes. They are already distinct: round, hexagon with bumpers, cross with a sweeper, donut, tiers,
-islands. Give each a **unique theme**, re-dressed in `sumo_arenas_a/b.py`. `ROAD_`, `SOLID_`, the spawns and `rmax`
-stay, so SumoArenaSet keeps working; 8 players fit already. KotH stops using these (see 3.3). Each arena exports its
-own backdrop (`DECO_<name>_env_*`) instead of the shared clouds and islets.
+### 3.2 SUMO (six scenes, made again on 2026-12-29)
+The old six (turntable, pinball, roof, station, stadium, market) are gone. Twelve layouts were drawn and scored for play,
+look and cost; the best six that did not repeat each other were kept. Two looks were turned down by the owner: quiet villages (too real) and
+giant toys (too childish). The look that stays is that of the race tracks: real places at real size, dark worn ground, colour from nature.
 
-The edge on all six is **Drop**:
-- the lip;
-- the kill plane at `EliminationHeight` (8 m below the floor);
-- a themed backdrop under it.
+| Scene | Plan | Theme | Shape |
+|---|---|---|---|
+| `Map_Sumo_Ice` | `ice-hole` | Frozen strait, icebreaker | A lopsided loop round an off-centre hole |
+| `Map_Sumo_Paddock` | `paddock` | Old circuit in the woods | Two yards joined by two bridges |
+| `Map_Sumo_Dock` | `container-dock` | Container port | Three long lanes on two levels, four staggered bridges |
+| `Map_Sumo_Cove` | `black-cove` | Black sand in a volcanic bay | An S of three lobes joined by two necks |
+| `Map_Sumo_Canyon` | `red-canyon` | Red canyon | Four terraces winding up round a pool |
+| `Map_Sumo_RoofPark` | `roof-parking` | Top of a car park, evening | A low yard between two raised decks |
 
-**1. Dev Pikap (made again from scratch; was the retheme of 01 dohyo)**
-- **Theme / mood:** a giant DJ turntable in a night club. Violet haze, three spots from the lighting rig on the deck,
-  neon on the walls, laser fans overhead; the dance floor and its crowd 40 m below.
-- **Layout (as built):** a turntable's whole deck, not a plain disc.
-  - The **deck** is a rounded rectangle 51 x 42 m, every edge of it a drop.
-  - The **platter** (r 18.7 m: the record, r 17 m, and the rim with its four rows of strobe dots) is set flush into
-    the deck, its middle the arena's. It turns and carries round whatever stands on it.
-  - The platter comes within 2.1 m (a car's width) of the deck's **front, back and left edges**: three stretches of
-    rim, their edge lights pink, where a shove off the record is a shove off the deck.
-  - Between them the deck's two **left corners**: the strobe lamp with the START-STOP, 33 and 45 pads in the front
-    one, the 45 adapter (a chrome puck) in the back one.
-  - On the right the **arm board**, 11 m wide: the pitch fader's knob, the cue lever's housing, the tonearm's tower
-    in the back corner.
-  - The **tonearm** (30 m of it) rests along the right edge, 1.3 m in: a rail nobody is shoved through.
-  - Cover: the spindle, the strobe lamp, the adapter, the pitch knob, the target light, the cue housing, the arm's
-    rest post. Six loose yellow 45 adapters are the breakables.
-  - Starts 1 to 8 stand on the record, a ring of r 13 m (opposite pairs first), each facing in past the spindle the
-    way the record turns: the first seconds are a swirl round the middle.
-- **Twist:** the record turns and the tonearm plays it (`SumoPikapRig`). Both run off `GameManager.RoundElapsed`
-  (the server's clock), so nothing is synced.
-  - The **platter** spins up over 2.5 s to 9°/s (2.9 m/s at its rim). Once a 32 s cycle it is pulled back: the **rewind**
-    is announced for 1.5 s (the LED ring round the platter blinks amber), then the record runs at -12°/s for 5 s (the
-    ring turns magenta and runs the other way), 1.2 s of ramp either side. Through the sumo's sudden death it turns
-    at 45 for 33 (x 1.35).
-  - The **tonearm** is cued 6 s into the round and every 32 s after: 2.5 s of alarm (the rail's lamps red and
-    blinking, the target light on), it swings in over the arm board in 2 s (25 degrees: what stands there is batted
-    onto the record), drops its needle and tracks in to the label over 7 s (22 degrees more: a wall across the
-    record's flow), lifts for 1.2 s (the chevrons on the arm board blink) and comes back in 2.6 s - sweeping whatever
-    is between it and the right edge off the deck. The rewind falls between two of its turns: the arm is home.
-- **Set pieces & animation:** the stage on the hall's front wall with the DJ (6 m of him, nodding; he scratches
-  through a rewind) behind his booth, an LED wall of sixteen equalizer bars over it; four speaker towers on the
-  gallery and the sound system's centre cluster under the rig's hub, pumping on the beat; the octagonal truss rig with
-  moving heads, cans, blinders, two line arrays and six laser fans; eight light cones from the dance floor; the
-  crowd (430 of them, the floor and the gallery) jumping in three groups; the dance floor's tiles lit in turn; a bar,
-  neon signs (a record, a car, a cocktail glass). No mirror ball: that is Disko's (section 6).
-- **Parts (in `SumoPikap.fbx`, all `SumoPikap*`):** `ROAD_...Plinth` (the deck), `COL_...Platter` (the still floor
-  under the record) and `COL_...ArmTower`, `SOLID_` `Lip`, `Spindle`, `Strobe`, `Pads`, `Adapter`, `PitchKnob`,
-  `Target`, `ArmBase`, `Cue`; `SPIN_` `Record` and `Platter` (drawn turning); `ARM_...Tonearm` (Unity makes its
-  kinematic body and two box colliders from the `MK_PIKAP_` markers); `LAMP_` (the LED ring's three groups, the rail,
-  the chevrons, the pads' lights, the target lens, the stylus: the rig colours them); `BRK_adapter45_1..6`; and the
-  club: `Hall_*`, `Stage`, `Booth`, `Screen`, `Podium`, `Truss`, `Rig`, `Body`, `Glow_*` (lit by itself), with `SPK_`,
-  `EQ_`, `CROWD_`, `TILE_`, `DJ_`, `LASER_`, `BEAM_` for what the rig moves. 56 k triangles, 103 objects.
-- **Edge:** Drop, with the lip (a rubber kerb 8 cm high) and the edge lights. Nothing below the deck has a collider,
-  and nothing a falling car could meet lies between -3.4 m and +7 m within 22 m of the deck's edge (the build script
-  fails if something does). The turntable's body, the flight case it stands on and the podium are under the deck.
-- **Bots:** they take the ledges round the platter and the two left corners for no floor to plan on, and the arm board
-  too while the needle is down; they leave the arm's sweep as soon as it is down and drive round its head when it lies
-  across their way (`SumoPikapRig.Unsafe` / `SweptSoon` / `Detour`, asked by `SumoMode`). In sumo the bot driver now
-  also backs out of a dead end - no ground ahead nor to either side - instead of creeping on over the edge
-  (`GameMode.BotsMindGaps`).
-- **Axes it differs on:** outline (a deck with a round turning inset), route (a carousel between fixed corners),
-  chokepoints (the three thin stretches of rim, the arm when it is down), moving hazard (the floor carries you; the
-  arm bats in and sweeps out), cover (the deck's own furniture, and the arm at rest).
-- **Distinct from Disko (Sayı Kapmaca):** a machine to stand on, not a dance floor; the dance floor here is 40 m
-  below and nobody drives on it.
-
-**2. Dev Langırt (made again from scratch; was the retheme of 02 hexagon)**
-- **Theme / mood:** a giant pinball table in an arcade after hours. Two warm pendant lamps over the table, the
-  backglass's glow down its top end, the drain's red; round it the dark: a black-light carpet, the other machines'
-  screens, neon on the walls.
-- **Layout (as built):** a pinball playfield, not a hexagon.
-  - The **field** is a slab 42 m wide and 63 m long with an arched top. Its two sides and its arch are drops with a
-    white rubber lip: 141 m of open edge.
-  - The **drain** is a pit in the field's front, between the two apron blocks and behind the lockdown bar (walls).
-    Its upper edge is a V; the two **flippers** (8 m) lie along the V as its gates, and the **mouth** between their
-    tips (7.7 m) is always open.
-  - The **slingshots**, two rubber-banded triangles above the flippers, make with them the **funnel** that leads a
-    shoved car down to the mouth. Outside each runs an **outlane**: a ledge 4.7 m wide between the slingshot's back
-    and the drop. The left one goes down to the front corner, the right one to a dead end at the **shooter lane**,
-    where the steel ball waits on the plunger.
-  - The **jackpot dome** (r 6 m, half a metre high: a hill to drive over) is the arena's middle. Starts 1 to 8 are
-    numbered lenses in a ring of r 13 m round it (opposite pairs first), each facing in a little to the right of the
-    middle.
-  - Up the table: the **bumper nest** (three pop bumpers, 9 to 15 m apart), the **top lanes** (four guides: three car-wide
-    chutes out to the arch's edge), three rubber posts along each flank of the arch a car's width apart, the
-    **orbit road** painted round it all. A fourth bumper guards the right edge, the target bank the left one; the
-    spinner's gate and the wire ramps' tower stand by the right side. Six gold arcade tokens are the breakables.
-- **Twist:** what stands on the table kicks, and the drain's gates open (`SumoPinballRig`).
-  - A **pop bumper** kicks a car that touches its skirt straight away from its middle at 9 m/s, a **slingshot** off
-    its long face across the funnel at 10 m/s; the car keeps a quarter of its own speed. The host decides (it sees
-    every car) and knocks the car where it is driven (`NetworkPlayer.Knock`); every machine hears of it
-    (`PartyModeNet.SplashPing`) and flashes the cap, slams the ring, snaps the kicker. Through the sumo's sudden
-    death they kick 1.3 times as hard.
-  - The **flippers** run off `GameManager.RoundElapsed` (the server's clock), so nothing is synced. The left one
-    warns 6 s into the round and every 12 s after (1.5 s: its lights red and blinking, an alarm), flicks up in 0.4 s
-    (58 degrees: what leans on it is batted up the table), stands up for 2.2 s - the drain's edge under it bare -
-    and drops back in 0.8 s, sweeping what is under it into the drain. The right one goes 6 s after the left: never
-    both at once.
-  - The posts, the lane guides, the targets and the slingshots' bands are rubber: a car bounces off them.
-- **Set pieces & animation:** the backbox 22.5 m behind the arch (48 x 36 m): the lit backglass (the name, a steel
-  ball, a car leaping off a flipper) throbbing with every kick, 74 chase bulbs round it, the display under it (the
-  name; JACKPOT after a kick; a warning while an edge of the drain is bare), a beacon turning on top. The orbit's
-  running arrows, the dome's lights, the bonus ladder, the top lanes lit under a car, flashers on the arch's
-  plastics; the spinner turning as a car goes under it; two wire ramps overhead. Under the field the cabinet on four
-  legs, coin door and all; the arcade 36 m below and around, to the table's own scale: a pinball machine either
-  side, six upright cabinets (their screens flickering), a claw machine, basketball, air hockey, skee-ball, a
-  gumball machine, the prize counter, six players some 60 m tall swaying at the machines.
-- **Parts (in `SumoPinball.fbx`, all `SumoPinball*`):** `ROAD_...Field` and `Dome`; `SOLID_` `Lip`, `Apron` (with
-  the lockdown bar), `Lane`, `Ball`, `Sling_L/R`, `Bumper_1..4`, `Guides`, `Bank`, `Posts`, `SpinnerPosts`, `Tower`;
-  `COL_...Drain` (the pit's upright walls); `FLIP_...Flipper_L/R` (Unity makes each a kinematic body with a convex
-  collider, turned about the `MK_PINBALL_FLIP_` markers); `KICK_`, `RING_`, `CAP_` (what a kick moves and lights);
-  `LAMP_` (lights the rig colours: the flippers' and their gates', SHOOT AGAIN, the outlane's), `LIT_` (lights in
-  their own printed colours that the rig dims and flashes), `BULB_`, `DMD_`, `SPIN_`, `PERSON_`; `BRK_token_1..6`;
-  and what is only looked at: `Art_*` (the print, a rung of the ladder to each layer), `Plastics`, `Ramps`,
-  `Plunger`, `Drain`, `Cabinet`, `Shelf`, `Head`, `Arcade_*`, `Glow_*` (lit by itself). 35 k triangles, 105 objects.
-- **Edge:** Drop, with the lip. Nothing below the field has a collider but the drain's own walls (upright, 4.6 m
-  down: they keep a car that flies across the pit in it; there is nothing of them to land on), and nothing a falling
-  car could meet lies between -3.4 m and +7 m within 22 m beyond an open edge (the build script fails if something
-  does): the cabinet goes straight down from the edge, its back shelf lies 4.2 m under the field, the backbox stands
-  beyond the reach.
-- **Bots:** they take the outlanes, where a flipper lies and - while its lights are red - a flipper's whole sweep for
-  no floor to plan on, and drive up the table out of a sweep whose lights turn red (`SumoPinballRig.Unsafe` /
-  `LeaveSoon`, asked by `SumoMode`).
-- **Axes it differs on:** outline (a tombstone with a pit in its front), route (a funnel down to the drain, an orbit
-  round the top, chutes out through the lanes), chokepoints (the mouth, the outlanes, the gaps between the bumpers
-  and between the flank posts), moving hazard (things that kick when touched; gates that bat and then bare the
-  drain), cover (what there is to hide behind bites or bounces).
-- **Distinct from Dev Pikap:** warm lamps on blue, red and yellow print, not violet haze; a machine that kicks, not
-  one that carries. **From Oyuncak Odası and Dev Mayın Avcısı:** an arcade's machine room, not a bedroom's toys or
-  a computer's desktop.
-
-**3. Gökdelen Tepesi (T of 03 cross)**
-- **Theme / mood:** a skyscraper crown at sunset, the city lights coming on far below.
-- **Layout:** the cross is the roof plus four balcony arms. The rotating sweeper is the **window-washer gondola
-  crane**, swinging its boom round. The barrels are AC units and the crates are water tanks: the breakables.
-- **Set pieces & animation:**
-  - A helicopter circles at a distance.
-  - The antenna mast at the centre blinks red.
-  - The cross arms end in glass balustrades: low, 0.4 m lips.
-- **New parts:**
-  - `SumoRoofCrane` (28 x 2 x 6)
-  - `SumoRoofAC` (2.4 x 2.4 x 1.8)
-  - `SumoRoofTank` (3 dia x 3)
-  - `SumoRoofAntenna` (2 x 2 x 18, at the centre, no collider above 3 m)
-  - `SumoRoofCityBackdrop` (ring 600 m, skyline cards)
-
-**4. Yörünge İstasyonu (made again from scratch; was the retheme of 04 donut)**
-- **Theme / mood:** the top deck of a wheel-shaped orbital station. The Earth stands over the horizon on one side and
-  turns; the Sun is hard and white in a black sky; stars and the Milky Way.
-- **Layout (as built):** a wheel, not a plain ring.
-  - The **ring** (r 16.5 to 30 m, 13.5 m wide) is the main deck: a loop to joust round, open to space outside and to
-    four pits inside.
-  - The **hub** (r 10.5 m) sits in the middle under the antenna tower's four legs.
-  - Four **gangways** (8 m wide) cross the pits from the ring to the hub.
-  - Four **airlock gates** stand across the ring on the diagonals (10 m between the pillars): cover, and the roots of
-    the four solar wings.
-  - Four **docking ports** on the outer rim, one at the end of each gangway's line, each with a parapet either side
-    (40 % of the rim): a car cannot be shoved off there, only along the wall to where it ends.
-  - Starts 1 to 4 are on the ring in line with the gangways, facing the hub, a port's wall behind them. Starts 5 to 8
-    are just before the gates, facing along the ring.
-- **Twist:** each gangway is two door leaves that **swing down like bay doors**, an opposite pair at a time
-  (`SumoStationRig`). The pair's threshold lights turn red and blink and an alarm sounds for 2 s, the leaves drop,
-  hang open for 5 s and come up again; the other pair follows 15 s later. The first warning comes 6 s into the round.
-  The timetable runs off `GameManager.RoundElapsed` (the server's clock), so nothing is synced. The pits are 6 m
-  across: a car at full boost can jump one.
-- **Set pieces & animation:** the Earth and its clouds turning, its air a thin glow past the limb; the radar dish
-  turning on the mast; the gates' amber beacons; the solar wings tracking a few degrees; a shuttle keeping station; a
-  satellite; someone out on a wing's boom. Oxygen canisters and cargo pods are the breakables.
-- **Parts (in `SumoStation.fbx`, all `SumoStation*`):** `Hub`, `Ring_1..4` (floors), `Rim` (the hazard lip),
-  `Gate_1..4`, `Port_1..4`, `TowerLeg_1..4` (solid); `GATE_SumoStationGangway_<E|N|W|S>_<hub|ring>` (the leaves) and
-  `LAMP_...` (their threshold lights); `Tower`, `Dish`, `Wing_1..4`, `Hull_*`, `Earth`, `EarthClouds`, `EarthAir`,
-  `Moon`, `Shuttle`, `Sat`, `Astronaut` (looked at only); `Glow_*` (lit by itself).
-- **Edge:** Drop, with the lip. Nothing below the deck has a collider and nothing a falling car could meet lies
-  above -3.2 m.
-- **Bots:** on this map they keep to 17 m/s without boost, leave a gangway whose lights turn red, and take a red-lit
-  gangway for no floor (`SumoMode`). In sumo the bot driver looks at the ground all the way ahead
-  (`GameMode.BotsMindGaps`): a pit with floor past it is a drop too.
-- **Axes it differs on:** outline (wheel), route (loop plus cross shortcuts), chokepoints (gates, gangways), moving
-  hazard (the floor itself opens), cover (ports and gates).
-- **Distinct from Mars Üssü (CTF):** this one is black space, white panels and orbit. Mars is red dust and a planet
-  surface.
-
-**5. Kıyamet Stadyumu (T of 05 tiers)**
-- **Theme / mood:** a post-apocalyptic ruined stadium under a smoky orange afternoon. Overgrown, burning barrels.
-- **Layout:** the tiers become collapsing **terraces of a stadium bowl**. The top deck is the old pitch, raised, with a
-  broken scoreboard; the ramps are fallen stand sections. The breakables are rusted car wrecks. **Twist:** one of
-  four **terrace sections collapses** (`brk` slab) in sudden death.
-- **Set pieces & animation:** a leaning floodlight mast that flickers, crows, burning barrels (emissive and smoke).
-- **New parts:**
-  - `SumoRuinTerrace` (one per tier)
-  - `SumoRuinWreck` (4.4 x 2 x 1.5)
-  - `SumoRuinFloodlight` (3 x 3 x 30, no collider above the rim)
-  - `SumoRuinScoreboard` (14 x 2 x 7)
-  - `SumoRuinBarrel` (1 dia x 1.2)
-- **Distinct from Football Stadyum:** this one is ruined, overgrown and post-war. The football one is new and clean.
-
-**6. Yüzen Pazar (T of 06 islands)**
-- **Theme / mood:** a Thai floating market on a bright morning. Wooden boat platforms, fruit, parasols.
-- **Layout:** the islets are moored barges. Each **bobs** gently (heave hazard, ±0.2 m, out of phase). The gaps are
-  canals. A **long-tail boat** runs through one canal every 30 s: a moving SOLID that knocks.
-- **Set pieces & animation:** parasols spinning slowly, hanging lanterns swaying, fruit-crate breakables.
-- **New parts:**
-  - `SumoMarketBarge` (per islet)
-  - `SumoMarketParasol` (3 dia x 3)
-  - `SumoMarketCrate` (1.2 x 1.2 x 1)
-  - `SumoMarketBoat` (2 x 10 x 1.5)
-  - `SumoMarketStilts` (backdrop houses on stilts)
-- **Below:** the water plane 6 m down. The kill plane sits under it; the splash is the elimination effect.
-  - *As built:* the water is 0.8 m under the decks, not 6 m, because SumoMode eliminates at FloorY - 3 m. A car
-    sinks through the water (no collider) and is out at -3 m, so the splash shows.
-
-**Wiring (as built, wave 1):** SumoMode plays six scenes in this order (`onlyMap` takes a scene name):
-`Map_Sumo_01_dohyo` (Dev Pikap), `Map_Sumo_Pinball` (Dev Langırt), `Map_Sumo_Roof` (Gökdelen Tepesi),
-`Map_Sumo_Station` (Yörünge İstasyonu), `Map_Sumo_05_tiers` (Kıyamet Stadyumu), `Map_Sumo_06_market` (Yüzen Pazar).
-The set (SumoArenas.fbx) gives only 05 now: the turntable and the station are models and scenes of their own
-(`SumoPikap.fbx`, `PrototypeBuilder.SumoPikap`; `SumoStation.fbx`, `PrototypeBuilder.SumoStation`), as the pinball
-table (`SumoPinball.fbx`, `PrototypeBuilder.SumoPinball`: made again too, where the set's second island stood, 150 m
-along), the roof and the market are. The turntable's scene keeps its old name, `Map_Sumo_01_dohyo`, so the mode's
-order, the build list and the map's name on screen did not change. It stands in the sumo row's free place, 300 m
-along from the arena top (where the set's third island stood; the roof is on the row's other side), not on the first
-island's spot: the hill's cake, circus and lighthouse share that one, and a check that loads every map at once
-(`ArenaTests`) would find their ramps in its starts. The exported SumoArenas.fbx still holds the old
-`ARENA_01_dohyo` and `ARENA_04_donut` until `build_sumo.py` is run again; the editor leaves those nodes out
-(`SumoRetiredArenas`). `PrototypeBuilder.SumoMaps` lists all six. The old `Map_Sumo_02_hexagon`, `_03_cross` and
-`_06_islands` scenes are retired and kept out of the build (`SumoRetiredScenes`); `Map_Sumo_04_donut` is deleted.
+- **Source:** the plan (`ArtSource/Maps/SumoPlans/<id>.json`: floors, heights, solids, starts) is one file for the picture and the
+  physics. `sumo_plan.py` reads it, `SumoKit.py` has the shared shapes, `SumoMaps.py` dresses each theme and writes
+  `Assets/_Game/Art/Arenas/Sumo/<id>.fbx` and `<id>.built.json` (props, starts, spinning parts).
+- **Editor:** `PrototypeBuilder.SumoPlans.cs` builds a scene from the two, `.SumoPlans.Maps.cs` lists the maps with their light and
+  water, `.SumoMaps.cs` gives them to the mode and the build.
+- **Size:** 76-94 m long, 3300-4800 m2 of floor; eight starts each.
+- **Edge:** Drop, 3 m below the floor is out. The edge is a change of colour and a lip, not a barrier.
+- **Rules for a new one:** a real place, no giant toys, no candy colours on the floor, no moving machinery the
+  round depends on. Add the plan, a recipe in `SumoMaps.py` and a row in the table.
 
 ### 3.3 TAÇ KAPMA (scenes; wave 1)
 KotH gets its **own** arena set: a new `HillArenas.fbx`, built by `build_hill.py` on `sumo_lib`, with scenes

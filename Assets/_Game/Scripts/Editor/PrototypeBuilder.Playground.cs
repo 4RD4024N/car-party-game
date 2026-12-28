@@ -156,14 +156,14 @@ namespace CarParty.EditorTools
             playerFx.ApplyModifiedPropertiesWithoutUndo();
 
             var lobby = BuildLobby();
-            var sumoArenas = BuildSumoArenas(PlaygroundArenaTop);
             var bombSpawns = CreateSpawnRing("BombSpawnPoints", new Vector3(0f, 0f, 10f), 12f);
 
             var systems = NewGameSystems();
             var copsAndRobbers = AddCopsAndRobbers(systems);
             FinishGameSystems(systems, lobby.spawns,
-                AddMode<SumoMode>(systems, System.Array.Empty<Transform>(), ("arenas", sumoArenas)),
-                AddMode<KingOfTheHillMode>(systems, System.Array.Empty<Transform>(), ("arenas", sumoArenas)),
+                // their arenas come with each map (MapLinks)
+                AddMode<SumoMode>(systems, System.Array.Empty<Transform>()),
+                AddMode<KingOfTheHillMode>(systems, System.Array.Empty<Transform>()),
                 // pitch, balls and starts come with each football map (MapLinks)
                 AddMode<FootballMode>(systems, System.Array.Empty<Transform>(),
                     ("goalLine", FootballGoalLine), ("goalHalfWidth", FootballGoalHalfWidth), ("goalHeight", FootballGoalHeight)),
@@ -238,11 +238,6 @@ namespace CarParty.EditorTools
             camera.transform.SetPositionAndRotation(FootballFieldCenter + new Vector3(0f, 30f, -38f), Quaternion.Euler(38f, 0f, 0f));
             Render(camera, Path.Combine(folder, "playground_football.png"));
 
-            camera.farClipPlane = 1200f;
-            camera.transform.SetPositionAndRotation(PlaygroundArenaTop + new Vector3(-20f, 30f, -45f), Quaternion.Euler(32f, 25f, 0f));
-            Render(camera, Path.Combine(folder, "playground_sumo.png"));
-            camera.transform.SetPositionAndRotation(PlaygroundArenaTop + new Vector3(-300f, 35f, -55f), Quaternion.Euler(30f, 0f, 0f));
-            Render(camera, Path.Combine(folder, "playground_sumo_cross.png"));
         }
 
         static void Render(Camera camera, string path)

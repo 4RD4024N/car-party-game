@@ -1,0 +1,592 @@
+{
+ "id": "paddock",
+ "name_tr": "Orman Padoku",
+ "name_en": "Forest Paddock",
+ "idea": "Two yards face each other over the water and are joined by two very different bridges: a broad humped concrete one with rails, and a flat, narrower steel one with no rail. You circle through both yards, and every crossing is a choice between the safe slow hump and the open short cut.",
+ "theme": "The two yards of an old circuit in the woods, joined over a river by a concrete and a steel bridge.",
+ "palette": [
+  "#6cc24a",
+  "#ffffff",
+  "#e8453c",
+  "#2f9be0"
+ ],
+ "floors": [
+  {
+   "poly": [
+    [
+     -12.0,
+     7.92
+    ],
+    [
+     -12.0,
+     -7.92
+    ],
+    [
+     -12.4,
+     -15.24
+    ],
+    [
+     -13.6,
+     -21.36
+    ],
+    [
+     -15.2,
+     -24.24
+    ],
+    [
+     -18.8,
+     -26.76
+    ],
+    [
+     -21.04,
+     -27.76
+    ],
+    [
+     -24.16,
+     -28.24
+    ],
+    [
+     -27.12,
+     -28.04
+    ],
+    [
+     -32.88,
+     -26.96
+    ],
+    [
+     -35.8,
+     -25.84
+    ],
+    [
+     -38.8,
+     -23.56
+    ],
+    [
+     -40.88,
+     -20.88
+    ],
+    [
+     -44.12,
+     -15.12
+    ],
+    [
+     -45.52,
+     -11.6
+    ],
+    [
+     -46.48,
+     -6.8
+    ],
+    [
+     -46.68,
+     -2.32
+    ],
+    [
+     -46.32,
+     6.32
+    ],
+    [
+     -45.8,
+     10.6
+    ],
+    [
+     -44.6,
+     14.8
+    ],
+    [
+     -43.12,
+     17.52
+    ],
+    [
+     -39.88,
+     21.48
+    ],
+    [
+     -37.76,
+     23.36
+    ],
+    [
+     -34.64,
+     25.04
+    ],
+    [
+     -31.56,
+     25.96
+    ],
+    [
+     -25.44,
+     27.04
+    ],
+    [
+     -22.4,
+     27.28
+    ],
+    [
+     -19.4,
+     26.92
+    ],
+    [
+     -17.44,
+     26.08
+    ],
+    [
+     -14.56,
+     23.92
+    ],
+    [
+     -13.28,
+     21.2
+    ],
+    [
+     -12.32,
+     15.2
+    ]
+   ],
+   "y": 0,
+   "ground": "Paving",
+   "color": "#a8a08e",
+   "what": "west square, church side"
+  },
+  {
+   "poly": [
+    [
+     13.0,
+     12.12
+    ],
+    [
+     13.0,
+     -9.12
+    ],
+    [
+     13.28,
+     -18.88
+    ],
+    [
+     14.12,
+     -26.92
+    ],
+    [
+     15.24,
+     -30.56
+    ],
+    [
+     17.76,
+     -33.44
+    ],
+    [
+     19.4,
+     -34.64
+    ],
+    [
+     21.8,
+     -35.36
+    ],
+    [
+     24.16,
+     -35.36
+    ],
+    [
+     28.84,
+     -34.64
+    ],
+    [
+     31.2,
+     -33.68
+    ],
+    [
+     33.6,
+     -31.52
+    ],
+    [
+     35.24,
+     -28.88
+    ],
+    [
+     37.76,
+     -23.12
+    ],
+    [
+     38.8,
+     -19.76
+    ],
+    [
+     39.4,
+     -15.44
+    ],
+    [
+     39.36,
+     -11.6
+    ],
+    [
+     38.64,
+     -4.4
+    ],
+    [
+     38.48,
+     -0.56
+    ],
+    [
+     38.72,
+     3.76
+    ],
+    [
+     39.28,
+     7.12
+    ],
+    [
+     40.72,
+     12.88
+    ],
+    [
+     41.16,
+     15.96
+    ],
+    [
+     41.04,
+     19.44
+    ],
+    [
+     40.4,
+     22.16
+    ],
+    [
+     38.6,
+     26.84
+    ],
+    [
+     37.28,
+     29.12
+    ],
+    [
+     35.12,
+     31.28
+    ],
+    [
+     32.84,
+     32.6
+    ],
+    [
+     28.16,
+     34.4
+    ],
+    [
+     25.64,
+     35.0
+    ],
+    [
+     22.76,
+     35.0
+    ],
+    [
+     20.48,
+     34.4
+    ],
+    [
+     16.52,
+     32.6
+    ],
+    [
+     14.76,
+     29.44
+    ],
+    [
+     13.44,
+     21.76
+    ]
+   ],
+   "y": 0,
+   "ground": "Earth",
+   "color": "#9a8768",
+   "what": "east bank, long mill yard"
+  },
+  {
+   "box": [
+    0.5,
+    12,
+    5,
+    14,
+    0
+   ],
+   "y": 1.2,
+   "ground": "Stone",
+   "color": "#b5ae9c",
+   "what": "crown of the stone bridge"
+  },
+  {
+   "box": [
+    0.5,
+    -15.5,
+    29,
+    12.5,
+    0
+   ],
+   "y": 0,
+   "ground": "WoodPlanks",
+   "color": "#8a6b4a",
+   "what": "timber bridge"
+  }
+ ],
+ "ramps": [
+  {
+   "a": [
+    -12.9,
+    12
+   ],
+   "b": [
+    -1.7,
+    12
+   ],
+   "width": 14,
+   "y0": 0,
+   "y1": 1.2,
+   "ground": "Stone",
+   "color": "#b5ae9c"
+  },
+  {
+   "a": [
+    14,
+    12
+   ],
+   "b": [
+    2.7,
+    12
+   ],
+   "width": 14,
+   "y0": 0,
+   "y1": 1.2,
+   "ground": "Stone",
+   "color": "#b5ae9c"
+  }
+ ],
+ "solids": [
+  {
+   "box": [
+    -27.5,
+    1,
+    5,
+    7,
+    20
+   ],
+   "h": 9,
+   "what": "small stone chapel with a bell gable, the pivot of the west square",
+   "color": "#6a6257"
+  },
+  {
+   "box": [
+    -46,
+    3,
+    6,
+    24,
+    0
+   ],
+   "h": 6,
+   "what": "row of houses closing the west side",
+   "color": "#7c5a4c"
+  },
+  {
+   "box": [
+    41,
+    8,
+    6,
+    12,
+    -8
+   ],
+   "h": 6,
+   "what": "mill house closing part of the east side",
+   "color": "#7c5a4c"
+  },
+  {
+   "circle": [
+    25.5,
+    -9,
+    1.8
+   ],
+   "h": 1.2,
+   "what": "round stone well"
+  },
+  {
+   "box": [
+    28,
+    15,
+    3,
+    7,
+    20
+   ],
+   "h": 2.2,
+   "what": "stacked timber"
+  }
+ ],
+ "rails": [
+  {
+   "path": [
+    [
+     -12.9,
+     19
+    ],
+    [
+     -5,
+     19
+    ]
+   ],
+   "h": 1,
+   "what": "upstream parapet, whole length of the stone bridge"
+  },
+  {
+   "path": [
+    [
+     6,
+     19
+    ],
+    [
+     14,
+     19
+    ]
+   ],
+   "h": 1,
+   "what": "upstream parapet, whole length of the stone bridge"
+  },
+  {
+   "path": [
+    [
+     -12.4,
+     5
+    ],
+    [
+     -5,
+     5
+    ]
+   ],
+   "h": 1,
+   "what": "downstream parapet, west end"
+  },
+  {
+   "path": [
+    [
+     6,
+     5
+    ],
+    [
+     13.4,
+     5
+    ]
+   ],
+   "h": 1,
+   "what": "downstream parapet, east end; the crown between them is open"
+  },
+  {
+   "path": [
+    [
+     -36.3,
+     24.3
+    ],
+    [
+     -29,
+     26.3
+    ],
+    [
+     -21,
+     27.2
+    ]
+   ],
+   "h": 1,
+   "what": "low wall on the north of the west square"
+  },
+  {
+   "path": [
+    [
+     21.5,
+     -35.3
+    ],
+    [
+     26.5,
+     -34.9
+    ],
+    [
+     31.5,
+     -33.6
+    ]
+   ],
+   "h": 1,
+   "what": "low wall at the south end of the mill yard"
+  }
+ ],
+ "patches": [
+  {
+   "circle": [
+    -27.5,
+    1,
+    8.5
+   ],
+   "color": "#978d7b",
+   "what": "darker paving ring round the chapel"
+  },
+  {
+   "box": [
+    25.5,
+    -9,
+    9,
+    9,
+    45
+   ],
+   "color": "#8a7a5e",
+   "what": "trodden stone apron at the well"
+  }
+ ],
+ "movers": [],
+ "spawns": [
+  [
+   -21,
+   18,
+   -90
+  ],
+  [
+   -36,
+   -6,
+   180
+  ],
+  [
+   -25,
+   -19,
+   70
+  ],
+  [
+   -19.5,
+   -3,
+   25
+  ],
+  [
+   21,
+   -25,
+   0
+  ],
+  [
+   32,
+   -12,
+   180
+  ],
+  [
+   29,
+   3,
+   -60
+  ],
+  [
+   31,
+   25,
+   -90
+  ]
+ ],
+ "below": "Shallow river with gravel banks 6 m below, running between the squares and bending round both; land joins only behind the house rows",
+ "scenery": [
+  "tiled village houses on the far banks",
+  "stone retaining walls under both yards",
+  "willows and bushes along the water",
+  "rocks and gravel bars in the river",
+  "low hills with trees",
+  "wooden fences and a barn behind the mill"
+ ],
+ "landmark": "The chapel with its bell gable, seen from everywhere on the map",
+ "edge_look": "A light kerb of large stones, 0.5 m wide, runs along every open edge; the timber bridge has a pale edge beam. The river is visible beyond.",
+ "tip_tr": "Beton köprünün korkuluğu var, çelik köprünün yok.",
+ "risks": "Hump hides the car coming the other way (1.2 m, so the roof is still seen). With 2 cars they may circle the loop: the short cross routes past the chapel and the well are there to cut it. No ball in most directions, so the wind must carry sudden death.",
+ "tip_en": "The concrete bridge has rails, the steel one has none."
+}

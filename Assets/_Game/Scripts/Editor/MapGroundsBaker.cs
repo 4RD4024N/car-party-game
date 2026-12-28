@@ -90,17 +90,6 @@ namespace CarParty.EditorTools
             },
             new() { model = Arenas + "ParkStop.fbx", meshes = new[] { "SOLID_ParkStop_islands" }, grounds = ParkIsland },
             new() { model = Arenas + "ParkAirport.fbx", meshes = new[] { "SOLID_ParkAirport_islands" }, grounds = ParkIsland },
-            // sumo
-            new()
-            {
-                model = Arenas + "SumoRoof.fbx", meshes = new[] { "ROAD_SumoRoof_floor" },
-                grounds = new[] { ("Wood", "B07A45 C48D55"), ("Concrete", "9A9A94 8E8D86 3B4F60 2F4468") },
-            },
-            new()
-            {
-                model = Arenas + "SumoMarket.fbx",
-                meshes = new[] { "ROAD_SumoMarketBridge_*" }, grounds = new[] { ("Wood", "") },
-            },
         };
 
         // a listed model that comes in again has other triangles

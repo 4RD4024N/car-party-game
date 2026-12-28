@@ -134,8 +134,7 @@ namespace CarParty.Fx
         /// <summary>Sky the table names for a map with its own light (Auto: read from that light).</summary>
         public static SkyStyle StyleFor(string sceneName) => sceneName switch
         {
-            "Map_Sumo_01_dohyo" or "Map_Sumo_Pinball" or "Map_Hill_01" or "Map_Dyno" => SkyStyle.Indoor,
-            "Map_Sumo_Station" => SkyStyle.Space,
+            "Map_Hill_01" or "Map_Dyno" => SkyStyle.Indoor,
             "Map_Football_Volcano" => SkyStyle.Dusk,
             _ => SkyStyle.Auto,
         };
