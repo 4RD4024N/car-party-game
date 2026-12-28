@@ -779,6 +779,47 @@
    "fit_scale": 1.0,
    "tris_before": 272,
    "turned_by_recalc": 0
+  },
+  "Icon_Repair": {
+   "size_xyz": [
+    0.7082,
+    0.243,
+    0.7865
+   ],
+   "bbox": [
+    [
+     -38.3541,
+     -37.6459
+    ],
+    [
+     -0.1215,
+     0.1215
+    ],
+    [
+     -0.3932,
+     0.3932
+    ]
+   ],
+   "tris": 588,
+   "bbox_centre": [
+    -38.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "faces": 588,
+   "fit_scale": 1.0,
+   "tris_before": 0,
+   "turned_by_recalc": 0
   }
  }
 }

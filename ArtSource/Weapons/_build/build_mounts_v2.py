@@ -1,6 +1,7 @@
 
-# Combat race power-up kits (the 9 old Mount_* models rebuilt plus 9 later ones)
+# Combat race power-up kits (the 9 old Mount_* models rebuilt plus 10 later ones)
 # blender -b --factory-startup --python build_mounts_v2.py [-- --dry | --check | --sheet | --out <dir>]
+# MOUNT_KEYS=Mount_Repair,... exports only those
 # as build_mounts.py: DECO_<Key> mesh, metres, Z up, scale 1, car nose = Blender -Y
 # roof kits: origin = base centre; tail kits: origin on the tail, extend to +Y; the game turns the whole model to aim it
 # (Modes/CombatKit.cs), so kits that turn stand on a round turntable
@@ -741,6 +742,65 @@ def mount_mirror():
         lat(mb, AZ(0, 0, 0.47), [(0.262, 0.03, GD), (0.285, 0.03, G), (0.30, 0.012, GL), (0.315, 0.0)], 6)
     return mb
 
+def mount_repair():
+    """an open toolbox with a big spanner standing in it; lid open as modelled, the game shuts it"""
+    mb = KB()
+    C, CD, CL = "2e9e45", "266b33", "4cf26a"
+    HX, HY, Z0, Z1, T = 0.29, 0.165, 0.045, 0.27, 0.018
+    base_plate(mb, 0.35, 0.225)
+    for sx in (-1, 1):
+        cb(mb, sx * 0.2 - 0.03, sx * 0.2 + 0.03, -0.19, 0.19, 0.026, 0.05, STEEL, b=0.006)
+    # the tub: a floor and four walls, dark inside
+    mb.box(-HX + T, HX - T, -HY + T, HY - T, Z0, Z0 + 0.02, BLACK)
+    for sy in (-1, 1):
+        cb(mb, -HX, HX, sy * (HY - T / 2) - T / 2, sy * (HY - T / 2) + T / 2, Z0, Z1, C, b=0.006)
+        cb(mb, -HX - 0.006, HX + 0.006, sy * HY - 0.012, sy * HY + 0.012, Z1 - 0.03, Z1 - 0.004, CL, b=0.005)
+        plus = [(-0.022, -0.066), (0.022, -0.066), (0.022, -0.022), (0.066, -0.022), (0.066, 0.022), (0.022, 0.022), (0.022, 0.066), (-0.022, 0.066),
+                (-0.022, 0.022), (-0.066, 0.022), (-0.066, -0.022), (-0.022, -0.022)]
+        extr(mb, (AB if sy > 0 else AF)(0, sy * HY, 0.145), plus, -0.004, 0.012, WHITE, bev=0.004)
+        for sx in (-1, 1):
+            cb(mb, sx * 0.265 - 0.03, sx * 0.265 + 0.03, sy * HY - 0.01, sy * HY + 0.01, Z0 - 0.002, Z0 + 0.05, STEEL_L, b=0.006)
+            bolt(mb, (sx * 0.265, sy * (HY + 0.01), Z0 + 0.025), (0, sy, 0), r=0.01, h=0.007)
+    for sx in (-1, 1):
+        x = sx * (HX - T / 2)
+        cb(mb, x - T / 2, x + T / 2, -HY + 0.004, HY - 0.004, Z0, Z1 - 0.002, CD, b=0.006)
+        hose(mb, [(sx * HX, -0.07, 0.19), (sx * (HX + 0.045), -0.06, 0.19), (sx * (HX + 0.045), 0.06, 0.19), (sx * HX, 0.07, 0.19)], 0.012, STEEL_L, n=6, sub=3)
+    # what lies in it, all below the shut lid: a hammer, two screwdrivers, sockets
+    cyl(mb, (-0.2, -0.03, 0.08), (-0.2, 0.02, 0.27), 0.015, "c46a45", n=6)
+    cb(mb, -0.225, -0.175, -0.05, 0.09, 0.262, 0.305, STEEL, b=0.008)
+    for x, col in ((0.15, HAZ), (0.215, RED)):
+        cyl(mb, (x, 0.05, 0.08), (x, 0.05, 0.2), 0.008, STEEL_L, n=6)
+        lat(mb, AZ(x, 0.05, 0.2), [(0.0, 0.016, col), (0.015, 0.024, col), (0.08, 0.024, col), (0.095, 0.014)], 6, cap1=col)
+    for x in (0.14, 0.2):
+        lat(mb, AZ(x, -0.07, 0.065), [(0.0, 0.028, SILVER), (0.17, 0.028, STEEL), (0.17, 0.018, BLACK), (0.14, 0.018)], 8, cap1=BLACK)
+    with mb.part("Lid", pivot=(0, HY, Z1)):  # hinge along the box's rear edge (local X)
+        with mb.xf(loc=(0, HY, Z1), rx=math.radians(-112)):
+            d, h = 2 * HY, 0.062
+            cb(mb, -HX, HX, -d, 0.0, h - 0.016, h, C, b=0.006)
+            for y in (-d + T / 2, -T / 2):
+                cb(mb, -HX, HX, y - T / 2, y + T / 2, 0.004, h - 0.008, C, b=0.005)
+            for sx in (-1, 1):
+                x = sx * (HX - T / 2)
+                cb(mb, x - T / 2, x + T / 2, -d + 0.004, -0.004, 0.004, h - 0.008, CD, b=0.005)
+                cb(mb, sx * 0.17 - 0.026, sx * 0.17 + 0.026, -d - 0.014, -d + 0.004, -0.022, 0.04, SILVER, b=0.005)
+            mb.box(-HX + T, HX - T, -d + T, -T, h - 0.021, h - 0.015, IRON)
+            extr(mb, AZ(0, -d / 2, h), [(x * 1.35, y * 1.35) for x, y in plus], -0.004, 0.012, WHITE, bev=0.004)
+    with mb.part("Spanner", pivot=(0, -0.01, 0.12)):  # stands in the box; leaps out along local Z and turns about it
+        A = AF(0, -0.01, 0)
+        zc, R = 0.6, 0.105
+        tilt = math.radians(-15)
+        head = []
+        for k in range(15):  # the jaw's outside, open at the top
+            a = math.radians(90 + 36 + (360 - 72) * k / 14)
+            head.append((R * math.cos(a), R * math.sin(a)))
+        head += [(0.047, 0.045), (0.047, -0.012), (0.0, -0.04), (-0.047, -0.012), (-0.047, 0.045)]
+        head = [(x * math.cos(tilt) - z * math.sin(tilt), zc + x * math.sin(tilt) + z * math.cos(tilt)) for x, z in head]
+        extr(mb, A, head, -0.03, 0.03, SILVER, wall=STEEL_L, bev=0.009, bevcol=WHITE)
+        extr(mb, A, [(-0.034, 0.17), (0.034, 0.17), (0.034, zc - 0.075), (-0.034, zc - 0.075)], -0.021, 0.021, STEEL_L, wall=STEEL, bev=0.007, bevcol=SILVER)
+        extr(mb, A, [(-0.015, 0.25), (0.015, 0.25), (0.015, zc - 0.14), (-0.015, zc - 0.14)], -0.024, 0.024, C, bev=0.002)
+        hexring(mb, AF(0, -0.01, 0.13), 0.066, 0.036, 0.027, 0.008, 12, SILVER, STEEL_L, STEEL, bevc=WHITE)
+    return mb
+
 def mine_body(mb, y):
     a = AZ(0, y, 0.016)
     lat(mb, a, [(0.0, 0.152, METAL), (0.012, 0.165, METAL), (0.036, 0.165, IRON), (0.05, 0.146, GRAY), (0.056, 0.12, GRAY), (0.056, 0.102, C_MINE),
@@ -933,7 +993,7 @@ MODELS = [("Mount_Rocket", mount_rocket), ("Mount_Homing", mount_homing), ("Moun
           ("Mount_Shockwave", mount_shock), ("Mount_Nitro", mount_nitro), ("Mount_Shield", mount_shield), ("Mount_Emp", mount_emp),
           ("Mount_Teleport", mount_teleport), ("Mount_Leader", mount_leader), ("Mount_Hook", mount_hook), ("Mount_Ghost", mount_ghost),
           ("Mount_Smoke", mount_smoke), ("Mount_FakeBox", mount_fakebox), ("Mount_Jump", mount_jump), ("Mount_BoostThief", mount_thief),
-          ("Mount_Mirror", mount_mirror)]
+          ("Mount_Mirror", mount_mirror), ("Mount_Repair", mount_repair)]
 TAIL = ("Mount_Mine", "Mount_Oil", "Mount_Nitro", "Mount_Smoke", "Mount_FakeBox", "Mount_Jump")
 
 def family(ob):
@@ -1076,7 +1136,7 @@ def sheet(out_dir, objs):
     cd.type = "ORTHO"; cd.clip_start = 0.05; cd.clip_end = 200; sc.camera = cam
     DX, DZ, COLS, ROWS = 1.5, 1.3, 3, 3
     keep = [(ob, ob.location.copy()) for ob, _ in objs]
-    for half in range(2):
+    for half in range((len(objs) + 8) // 9):
         part = objs[half * 9:(half + 1) * 9]
         for ob, _ in objs:
             for o in family(ob):
@@ -1112,8 +1172,10 @@ if __name__ == "__main__":
     if "--dry" not in argv:
         new = L.finish(OUT_BLEND)
         assert not new
+        keys = [k.strip() for k in os.environ.get("MOUNT_KEYS", "").split(",") if k.strip()]
         for ob, x in objs:
-            export_kit(ob)
+            if not keys or ob.name[5:] in keys:
+                export_kit(ob)
     if "--sheet" in argv:
         sheet(out_dir, objs)
     INFO["_palette_new_cells"] = dict(L._P["new"])

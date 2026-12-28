@@ -1,4 +1,4 @@
-# Combat race power-up icons, second generation: all 19 plus the mystery box '?'
+# Combat race power-up icons, second generation: all 20 plus the mystery box '?'
 # blender -b --factory-startup --python build_icons_v2.py [-- --dry | --check | --sheet <png>]
 # rules as build_weapons.py / build_icons_new.py: DECO_<Key> mesh, metres, Z up, scale 1, palette cells only, longest side <= 0.8 m
 # chamfers use the colour's light tint, walls and recesses its dark shade; marks are plates raised PL_H with a PL_B chamfer
@@ -662,13 +662,40 @@ def icon_mirror():
         relief(mb, [(s * 0.03, -0.16), (s * 0.105, -0.105), (s * 0.04, -0.10)], [(0, 0.022, None), (0.006, 0.030, GOLD_L)], GOLD, GOLD_D, tag="leaf")
     return mb
 
+def icon_repair():
+    """a green cog with a white plus on a big spanner"""
+    mb = MB()
+    G, GL, GD = "2e9e45", "4cf26a", "266b33"
+    def turned(poly, deg=-40):
+        c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        return [(x * c - z * s, x * s + z * c) for x, z in poly]
+    jaw = lambda sg: [(sg * (0.047), sg * 0.31), (sg * 0.047, sg * 0.255), (0.0, sg * 0.225), (sg * -0.047, sg * 0.255), (sg * -0.047, sg * 0.31)]
+    def outside(sg):
+        return [(sg * 0.112 * math.cos(math.radians(a)), sg * (0.27 + 0.112 * math.sin(math.radians(a)))) for a in (-60, -35, -10, 15, 40, 62)], \
+               [(sg * 0.112 * math.cos(math.radians(a)), sg * (0.27 + 0.112 * math.sin(math.radians(a)))) for a in (118, 140, 165, 190, 215, 240)]
+    r1, l1 = outside(1)
+    r2, l2 = outside(-1)
+    spanner = r1 + jaw(1) + l1 + r2 + jaw(-1) + l2
+    slab(mb, turned(spanner), 0.042, "b6bdc4", WHITE, "9aa0a8", tag="spanner")
+    cog = []
+    for k in range(8):
+        a = 2 * math.pi * k / 8 + math.pi / 8
+        for da, r in ((-0.27, 0.168), (-0.17, 0.212), (0.17, 0.212), (0.27, 0.168)):
+            cog.append((r * math.cos(a + da), r * math.sin(a + da)))
+    slab(mb, cog, 0.078, G, GL, GD, tag="cog")
+    w, l = 0.032, 0.1
+    plate(mb, [(-w, -l), (w, -l), (w, -w), (l, -w), (l, w), (w, w), (w, l), (-w, l), (-w, w), (-l, w), (-l, -w), (-w, -w)], 0.078, WHITE, "e6e6ea", h=0.02, tag="plus")
+    for v in mb.bm.verts:
+        v.co *= 1.24
+    return mb
+
 MODELS = [("Icon_Rocket", icon_rocket), ("Icon_Homing", icon_homing), ("Icon_Gun", icon_gun), ("Icon_Mine", icon_mine), ("Icon_Oil", icon_oil),
           ("Icon_Shockwave", icon_shock), ("Icon_Nitro", icon_nitro), ("Icon_Shield", icon_shield), ("Icon_Emp", icon_emp), ("Icon_Mystery", icon_mystery),
           ("Icon_Teleport", icon_teleport), ("Icon_Leader", icon_leader), ("Icon_Hook", icon_hook), ("Icon_Ghost", icon_ghost), ("Icon_Smoke", icon_smoke),
-          ("Icon_FakeBox", icon_fakebox), ("Icon_Jump", icon_jump), ("Icon_BoostThief", icon_thief), ("Icon_Mirror", icon_mirror)]
+          ("Icon_FakeBox", icon_fakebox), ("Icon_Jump", icon_jump), ("Icon_BoostThief", icon_thief), ("Icon_Mirror", icon_mirror), ("Icon_Repair", icon_repair)]
 TRIS_BEFORE = {"Icon_Rocket": 226, "Icon_Homing": 430, "Icon_Gun": 220, "Icon_Mine": 148, "Icon_Oil": 240, "Icon_Shockwave": 608, "Icon_Nitro": 354,
                "Icon_Shield": 72, "Icon_Emp": 244, "Icon_Mystery": 472, "Icon_Teleport": 100, "Icon_Leader": 330, "Icon_Hook": 268, "Icon_Ghost": 224,
-               "Icon_Smoke": 372, "Icon_FakeBox": 276, "Icon_Jump": 98, "Icon_BoostThief": 192, "Icon_Mirror": 272}
+               "Icon_Smoke": 372, "Icon_FakeBox": 276, "Icon_Jump": 98, "Icon_BoostThief": 192, "Icon_Mirror": 272, "Icon_Repair": 0}
 
 def triangulate(ob):
     """concave caps are cut here, not left to the importer; flat shading keeps coplanar triangles one facet"""

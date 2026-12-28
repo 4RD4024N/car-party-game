@@ -26,12 +26,13 @@ namespace CarParty.Modes
         Jump,
         BoostThief, // drains the boost tank of the car ahead
         Mirror,     // sends rockets back, an EMP and a theft too
+        Repair,     // the car as new, an EMP over, half a boost tank
     }
 
     /// <summary>Names, colours and tuning shared by the mode (host) and the presentation (every machine).</summary>
     public static class Weapons
     {
-        public const int Count = 18;
+        public const int Count = 19;
 
         /// <summary>The power-up's id on the wire (a car's badge carries it), same on every machine whatever the language. Not for the screen: see <see cref="NameKey"/>.</summary>
         public static string Name(WeaponType type) => type switch
@@ -54,6 +55,7 @@ namespace CarParty.Modes
             WeaponType.Jump => "ZIPLA",
             WeaponType.BoostThief => "BOOST HIRSIZI",
             WeaponType.Mirror => "AYNA",
+            WeaponType.Repair => "TAMİR",
             _ => "",
         };
 
@@ -87,6 +89,7 @@ namespace CarParty.Modes
             WeaponType.Jump => HudIcon.Jump,
             WeaponType.BoostThief => HudIcon.BoostThief,
             WeaponType.Mirror => HudIcon.Mirror,
+            WeaponType.Repair => HudIcon.Repair,
             _ => HudIcon.None,
         };
 
@@ -140,6 +143,7 @@ namespace CarParty.Modes
             WeaponType.Jump => new Color(0.55f, 1f, 0.3f),
             WeaponType.BoostThief => new Color(1f, 0.55f, 0.95f),
             WeaponType.Mirror => new Color(0.85f, 0.95f, 1f),
+            WeaponType.Repair => new Color(0.1f, 0.82f, 0.42f),
             _ => UnityEngine.Color.white,
         };
 
@@ -164,6 +168,7 @@ namespace CarParty.Modes
             WeaponType.Jump => 0.8f,
             WeaponType.BoostThief => 0.8f,
             WeaponType.Mirror => 0.6f,
+            WeaponType.Repair => 0.8f,
             _ => 0f,
         };
 
@@ -260,8 +265,15 @@ namespace CarParty.Modes
         public const float EmpTime = 4f, EmpRange = 80f, EmpCone = 40f;
         /// <summary>Teleport: range (m) and cone (degrees off the nose or tail).</summary>
         public const float TeleportRange = 90f, TeleportCone = 35f;
-        /// <summary>Leader missile: speed (m/s) and flight time (s).</summary>
-        public const float LeaderSpeed = 58f, LeaderLife = 16f;
+        /// <summary>Leader missile: speed off the car, cruising and closing in (m/s), flight time (s). Even the slowest beats a boosting car.</summary>
+        public const float LeaderSpeed = 80f, LeaderCruise = 130f, LeaderClose = 95f, LeaderLife = 16f;
+
+        /// <summary>The leader missile's speed (m/s) at <paramref name="age"/> s of flight and <paramref name="distance"/> m from its car: slower at the end, so it can turn into it. Same on the host and in the show.</summary>
+        public static float LeaderPace(float age, float distance) =>
+            Mathf.Min(Mathf.Lerp(LeaderSpeed, LeaderCruise, age / 0.7f), Mathf.Lerp(LeaderClose, LeaderCruise, (distance - 30f) / 60f));
+
+        /// <summary>Repair: share of the boost tank it gives.</summary>
+        public const float RepairBoost = 0.5f;
         /// <summary>Hook: range (m), cone, max pull on the user (m/s) and the share of speed the hooked car keeps.</summary>
         public const float HookRange = 70f, HookCone = 30f, HookPull = 16f, HookDrag = 0.72f;
         public const float GhostTime = 3.5f;

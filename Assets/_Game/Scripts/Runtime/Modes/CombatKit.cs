@@ -163,6 +163,7 @@ namespace CarParty.Modes
             WeaponType.Nitro => 1.45f,
             WeaponType.Jump or WeaponType.Shockwave => 0.9f,
             WeaponType.Shield or WeaponType.Oil => 0.85f,
+            WeaponType.Repair => 1.05f,
             WeaponType.Teleport or WeaponType.Leader or WeaponType.Ghost or WeaponType.Mirror => 0.8f,
             WeaponType.BoostThief => hit ? 0.9f : 0.55f,
             WeaponType.Smoke => 0.75f,
@@ -212,6 +213,7 @@ namespace CarParty.Modes
                 WeaponType.Ghost => P("Ghost").Point(new Vector3(0f, 0.2f, 0f), out point),
                 WeaponType.Mirror => P("Glass").Point(Vector3.zero, out point),
                 WeaponType.Jump => P("Cap").Point(Vector3.zero, out point),
+                WeaponType.Repair => P("Spanner").Point(new Vector3(0f, 0.2f, 0f), out point),
                 _ => P(string.Empty).Point(Vector3.zero, out point),
             };
             if (found) return point;
@@ -563,6 +565,28 @@ namespace CarParty.Modes
                     float flip = u < 0f ? 8f * Mathf.Sin(h * 1.7f) : 720f * OutCubic(Mathf.Clamp01(u / 0.55f));
                     P("Glass").Pose(default, new Vector3(flip, 0f, 0f), u < 0f ? 1f : 1f + 0.45f * Bump(u, 0.4f));
                     if (At(0.05f)) FxBursts.Glint(Muzzle(), 2f);
+                    break;
+                }
+                case WeaponType.Repair:
+                {
+                    // held: lid thrown open, the big spanner rocks in the box; used: it jumps out, works three nuts in jerks (the
+                    // sound's ratchet), drops back in and the lid claps shut
+                    float shut = u < 0.8f ? 1f - d : InOut((u - 0.8f) / 0.1f);
+                    float clap = u > 0.9f ? Punch(u - 0.9f, 0.12f, 14f) : 0f;
+                    P("Lid").Pose(default, new Vector3(112f * shut - 6f * clap, 0f, 0f));
+                    var spanner = P("Spanner");
+                    if (u < 0f) spanner.Pose(new Vector3(0f, 0.01f * Mathf.Sin(h * 3f), 0f), new Vector3(0f, 0f, 9f * Mathf.Sin(h * 2.2f)), Mathf.Max(0.001f, d));
+                    else
+                    {
+                        float up = OutBack(Mathf.Clamp01(u / 0.14f)) * (1f - InOut((u - 0.66f) / 0.14f));
+                        float turn = 0f;
+                        for (int i = 0; i < 3; i++) turn += 120f * OutCubic(Mathf.Clamp01((u - 0.12f - 0.18f * i) / 0.13f));
+                        float left = 1f - 0.999f * InOut((u - 0.7f) / 0.12f);
+                        spanner.Pose(new Vector3(0f, 0.3f * up, 0f), new Vector3(0f, turn, 0f), left * (1f + 0.25f * Mathf.Clamp01(up)));
+                        for (int i = 0; i < 3; i++)
+                            if (At(0.14f + 0.18f * i)) FxBursts.Glint(Muzzle(), 1.1f);
+                    }
+                    Jolt(0f, 3f * clap);
                     break;
                 }
             }

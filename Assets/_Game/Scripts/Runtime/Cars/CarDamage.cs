@@ -954,6 +954,12 @@ namespace CarParty.Cars
             var gm = GameManager.Instance;
             if (mended < 3 || !gm || gm.State != GameState.Playing) return;
             RepairPaint();
+            ShowMend();
+        }
+
+        /// <summary>Green crosses off the body and a line of light over it: a repair kit at work. The mending is <see cref="Repair"/>'s.</summary>
+        public void ShowMend()
+        {
             var at = transform.TransformPoint(localCentre);
             FxBursts.Repair(at, Mathf.Max(2f, localExtents.magnitude));
             mendShell = new CarShell(gameObject);

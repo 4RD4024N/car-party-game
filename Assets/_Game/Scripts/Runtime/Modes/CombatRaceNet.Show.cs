@@ -41,7 +41,7 @@ namespace CarParty.Modes
 
         static bool OnRoof(WeaponType type) => type is WeaponType.Gun or WeaponType.Rocket or WeaponType.Homing
             or WeaponType.Shield or WeaponType.Shockwave or WeaponType.Emp or WeaponType.Teleport or WeaponType.Leader
-            or WeaponType.Hook or WeaponType.Ghost or WeaponType.BoostThief or WeaponType.Mirror;
+            or WeaponType.Hook or WeaponType.Ghost or WeaponType.BoostThief or WeaponType.Mirror or WeaponType.Repair;
 
         /// <summary>Every car shows what it holds: a kit on roof or tail while the badge says so; once out of the hand it plays on (the event may trail the badge, see CombatKit.Retire)</summary>
         void UpdateKits(float dt)
@@ -242,6 +242,7 @@ namespace CarParty.Modes
                 go.transform.GetChild(0).localRotation = Quaternion.Euler(90f, 0f, 0f);
             }
             view.go = go;
+            FlySound(go, leader);
             var exhaust = FxEmitters.RocketExhaust(go.transform, Vector3.back * 0.55f, colour, leader ? 1.3f : 1f);
             if (exhaust)
             {
@@ -278,6 +279,24 @@ namespace CarParty.Modes
             if (car && car == NetworkPlayer.Local) CameraShake.Push(-velocity, leader ? 0.16f : 0.1f);
         }
 
+        // its motor for as long as it flies: heard coming from behind, and dropping in pitch as it passes
+        static void FlySound(GameObject go, bool leader)
+        {
+            var clip = leader ? SoundBank.LeaderFly : SoundBank.RocketFly;
+            if (!clip) return;
+            var source = go.AddComponent<AudioSource>();
+            SoundBank.Configure3D(source);
+            source.clip = clip;
+            source.loop = true;
+            source.dopplerLevel = 0.8f;
+            source.minDistance = leader ? 9f : 5f;
+            source.maxDistance = leader ? 170f : 80f;
+            source.volume = (leader ? 0.9f : 0.55f) * Core.GameSettings.EffectsVolume;
+            source.pitch = Random.Range(0.95f, 1.05f);
+            source.time = Random.value * clip.length * 0.9f;
+            source.Play();
+        }
+
         void UpdateProjectiles(float dt)
         {
             List<int> finished = null;
@@ -289,6 +308,7 @@ namespace CarParty.Modes
                 bool leader = p.kind == WeaponType.Leader;
                 var target = p.kind == WeaponType.Homing || leader ? Find(p.target) : null;
                 Vector3 before = p.position, was = p.velocity;
+                if (leader && target) p.velocity = was.normalized * Weapons.LeaderPace(p.age, Vector3.Distance(before, target.transform.position));
                 Step(ref p.position, ref p.velocity, target ? AimPoint(target) : (Vector3?)null, dt, out bool hitWorld, out _);
                 if (leader && hitWorld) p.position = before + p.velocity * dt;
                 Fly(p, was, dt);
@@ -843,6 +863,17 @@ namespace CarParty.Modes
                 float strength = Mathf.Clamp01(n.age / 0.08f) * (1f - CombatKit.InOut((n.age - 0.85f) / (NitroTime - 0.85f)));
                 foreach (var f in n.flames) FxEmitters.SetStrength(f, strength);
             }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void RepairRpc(ulong player)
+        {
+            var car = Find(player);
+            if (!car) return;
+            KitFor(player, WeaponType.Repair)?.Use();
+            // the body itself is mended by NetworkPlayer.MakeWhole; this is what is seen and heard of it
+            if (car.TryGetComponent(out CarDamage damage)) damage.ShowMend();
+            SoundBank.PlayAt(SoundBank.Repair, car.transform.position, 0.95f);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

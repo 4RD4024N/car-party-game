@@ -49,6 +49,14 @@ namespace CarParty.Audio
         public static AudioClip MirrorOff => TakeOr("MirrorOff", 0.97f, 1.03f, null);
         public static AudioClip Nitro => TakeOr("Nitro", 0.97f, 1.03f, () => Launch);
         public static AudioClip Jump => TakeOr("Jump", 0.95f, 1.05f, () => Launch);
+        public static AudioClip Repair => TakeOr("Repair", 0.98f, 1.03f, () => Ratchet);
+        /// <summary>A rocket's motor in flight (loops)</summary>
+        public static AudioClip RocketFly => TakeOr("RocketFly", 1f, 1f, null);
+        public static AudioClip LeaderFly => TakeOr("LeaderFly", 1f, 1f, () => RocketFly);
+        /// <summary>The guides' beep from the parking bay: bright and broken, so a blind driver hears which way it is</summary>
+        public static AudioClip GuideBeep => TakeOr("GuideBeep", 1f, 1f, () => Beep);
+        public static AudioClip GatePass => TakeOr("GatePass", 0.99f, 1.01f, () => Ding);
+        public static AudioClip BoostPad => TakeOr("BoostPad", 0.96f, 1.05f, () => Launch);
         public static AudioClip JumpLand => TakeOr("JumpLand", 0.94f, 1.06f, () => Bump);
     }
 }

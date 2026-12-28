@@ -19,6 +19,7 @@ namespace CarParty.Modes
             "Icon_Rocket", "Icon_Homing", "Icon_Gun", "Icon_Mine", "Icon_Oil", "Icon_Shockwave", "Icon_Nitro", "Icon_Shield", "Icon_Emp",
             // missing models fall back to shapes
             "Icon_Teleport", "Icon_Leader", "Icon_Hook", "Icon_Ghost", "Icon_Smoke", "Icon_FakeBox", "Icon_Jump", "Icon_BoostThief", "Icon_Mirror",
+            "Icon_Repair",
         };
 
         public static readonly string[] MountModels =
@@ -26,6 +27,7 @@ namespace CarParty.Modes
             "Mount_Rocket", "Mount_Homing", "Mount_Gun", "Mount_Mine", "Mount_Oil", "Mount_Shockwave", "Mount_Nitro", "Mount_Shield", "Mount_Emp",
             // missing models fall back to shapes
             "Mount_Teleport", "Mount_Leader", "Mount_Hook", "Mount_Ghost", "Mount_Smoke", "Mount_FakeBox", "Mount_Jump", "Mount_BoostThief", "Mount_Mirror",
+            "Mount_Repair",
         };
 
         [Header("Materials (from the project, so a build keeps their shaders)")]
@@ -211,6 +213,7 @@ namespace CarParty.Modes
         public void Ghost(ulong player, float seconds) => GhostRpc(player, seconds);
         public void Mirror(ulong player, float seconds) => MirrorRpc(player, seconds);
         public void Jump(ulong player) => JumpRpc(player);
+        public void Repair(ulong player) => RepairRpc(player);
         public void OilSpin(ulong player) => OilSpinRpc(player);
         public void Thief(ulong into, ulong from, bool struck, ulong user) => ThiefRpc(into, from, struck, user);
         public void RemoveShot(int id) => RemoveShotRpc(id);
@@ -569,6 +572,11 @@ namespace CarParty.Modes
                 case WeaponType.Mirror:
                     Add(PrimitiveType.Cylinder, dark, new Vector3(0.1f, 0.2f, 0.1f), new Vector3(0f, 0.2f, 0f), Vector3.zero);
                     Add(PrimitiveType.Cylinder, c, new Vector3(0.65f, 0.03f, 0.65f), new Vector3(0f, 0.55f, 0f), new Vector3(90f, 0f, 0f), glow: true);
+                    break;
+                case WeaponType.Repair:
+                    Add(PrimitiveType.Cube, c, new Vector3(0.6f, 0.3f, 0.35f), new Vector3(0f, 0.15f, 0f), Vector3.zero);
+                    Add(PrimitiveType.Cube, Color.white, new Vector3(0.06f, 0.18f, 0.37f), new Vector3(0f, 0.15f, 0f), Vector3.zero);
+                    Add(PrimitiveType.Cube, Color.white, new Vector3(0.18f, 0.06f, 0.37f), new Vector3(0f, 0.15f, 0f), Vector3.zero);
                     break;
             }
             return kit;
@@ -1045,6 +1053,10 @@ namespace CarParty.Modes
                     Part(PrimitiveType.Cylinder, color, Vector3.zero, new Vector3(0.52f, 0.03f, 0.52f), turn: new Vector3(90f, 0f, 0f));
                     foreach (float side in new[] { 1f, -1f })
                         Part(PrimitiveType.Cube, Color.white, new Vector3(0.04f, 0.04f, side * 0.035f), new Vector3(0.06f, 0.36f, 0.01f), -35f);
+                    break;
+                case WeaponType.Repair:
+                    Part(PrimitiveType.Cube, color, Vector3.zero, new Vector3(0.6f, 0.2f, 0.16f));
+                    Part(PrimitiveType.Cube, color, Vector3.zero, new Vector3(0.2f, 0.6f, 0.16f));
                     break;
                 default:
                     Destroy(icon);

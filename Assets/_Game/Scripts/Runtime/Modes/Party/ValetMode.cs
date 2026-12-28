@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Blind valet: one driver at a time parks in a dark car park, seeing only their headlights; the others watch it lit and guide by voice and beeps</summary>
+    /// <summary>Blind valet: one driver at a time parks a car park they cannot see, only their own car; the others watch it lit and guide by voice and beeps</summary>
     // replicated: phase (low two bits) and turn number (above) in PartyModeNet.Phase, the driver's slot + 1 in Pick,
     // the target bay in cells (1 target, 2 missed, 3 + points parked), the driver's hits in the slot items
     public partial class ValetMode : GameMode
@@ -16,8 +16,8 @@ namespace CarParty.Modes
 
         [Header("Rules")]
         [Tooltip("Seconds a driver has to park, up to 6 players (7-8 get the shorter one).")]
-        [SerializeField] float turnTime = 30f;
-        [SerializeField] float crowdedTurnTime = 25f;
+        [SerializeField] float parkTime = 60f;
+        [SerializeField] float crowdedParkTime = 45f;
         [Tooltip("Seconds between turns: the next driver is placed, then the result shows.")]
         [SerializeField] float readyTime = 3f;
         [SerializeField] float resultTime = 3.5f;
@@ -56,7 +56,7 @@ namespace CarParty.Modes
 
         protected override bool BuildsMap => true;
 
-        float TurnLength(int players) => players >= 7 ? crowdedTurnTime : turnTime;
+        float TurnLength(int players) => players >= 7 ? crowdedParkTime : parkTime;
 
         float TurnSlot => readyTime + turnSeconds + resultTime;
 

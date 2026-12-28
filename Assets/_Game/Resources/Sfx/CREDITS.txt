@@ -98,5 +98,10 @@ were cut, made mono and normalised by a script (loops cross-faded seamless):
 The .wav hits and metal scrapes are the clips above, cut to start right at the blow, the scrapes' steady tone pressed
 down (ArtSource/Sfx/_build/tighten_impacts.py).
 
+Second pass, 2026-12-28 (ArtSource/Sfx/_build/improve_sfx.py): blasts given overtones and debris so small speakers carry them,
+hissing clips (MirrorOn, Nitro, HookCatch, HookMiss, Teleport, Zap, BoostSteal) turned down on top and given body, GunShot a
+kick, late starts cut, levels within a set evened. Synthesised there: RocketFly, LeaderFly, GuideBeep, GatePass, BoostPad_1-2,
+Repair_1-2 (with a Clank take in it).
+
 Everything else (engine, tyres, the remaining menu and match sounds...) is synthesised in code
 (Scripts/Runtime/Audio/SoundBank*.cs).

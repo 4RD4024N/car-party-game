@@ -944,7 +944,7 @@ namespace CarParty.Modes
             {
                 greenGate = (value - 1) % gateCount;
                 greenUntil = Time.time + GreenFor;
-                Audio.SoundBank.Play2D(Audio.SoundBank.Ding, 0.35f);
+                Audio.SoundBank.Play2D(Audio.SoundBank.GatePass, 0.45f);
             }
             cueValue = value;
 

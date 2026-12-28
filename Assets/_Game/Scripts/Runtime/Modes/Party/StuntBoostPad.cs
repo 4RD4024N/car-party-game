@@ -42,7 +42,7 @@ namespace CarParty.Modes
                 if (onPad.Add(car))
                 {
                     car.AddBoost(BoostTopUp);
-                    SoundBank.PlayAt(SoundBank.Launch, car.transform.position, 0.5f);
+                    SoundBank.PlayAt(SoundBank.BoostPad, car.transform.position, 0.5f);
                 }
                 float along = Vector3.Dot(car.Body.linearVelocity, forward);
                 if (along < target) car.Body.AddForce(forward * Push, ForceMode.Acceleration);

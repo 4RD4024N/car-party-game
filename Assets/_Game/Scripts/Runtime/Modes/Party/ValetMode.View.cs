@@ -10,18 +10,15 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    // every machine: the driver's own night (only their headlights), the target's glow for the watchers,
+    // every machine: the driver's blindness (nothing but their own car), the target's glow for the watchers,
     // the watchers' high camera behind the driver, beeps, hits and the HUD, all from replicated state
     public partial class ValetMode
     {
-        [Header("Blind driver's night")]
-        [SerializeField] Color nightFog = new(0.015f, 0.016f, 0.022f);
-        [SerializeField] float nightFogDensity = 0.07f;
-        [SerializeField] Color nightAmbient = new(0.012f, 0.012f, 0.016f);
-        [Tooltip("The driver's headlights: a cone a little way ahead, nothing round it.")]
-        [SerializeField] float beamIntensity = 70f;
-        [SerializeField] float beamRange = 26f;
-        [SerializeField] float beamAngle = 62f;
+        [Header("Blind driver")]
+        [Tooltip("What little light there is on the driver's own car, the only thing they see.")]
+        [SerializeField] Color blindAmbient = new(0.16f, 0.17f, 0.2f);
+        [SerializeField] float ownKeyLight = 16f;
+        [SerializeField] float ownFillLight = 7f;
 
         [Header("Watchers' camera")]
         [SerializeField] float watchPitch = 58f;
@@ -35,16 +32,21 @@ namespace CarParty.Modes
 
         bool nightOn;
         bool savedFog;
-        FogMode savedFogMode;
-        Color savedFogColor, savedAmbient;
-        float savedFogDensity, savedReflections;
+        Color savedAmbient;
+        float savedReflections;
         UnityEngine.Rendering.AmbientMode savedAmbientMode;
         Material savedSkybox;
         Camera savedCamera;
         CameraClearFlags savedClear;
         Color savedBackground;
+        int savedMask;
         readonly List<(Light light, float intensity)> savedSuns = new();
-        Light beamLight, fillLight;
+        Light keyLight, fillLight;
+
+        // the driver's camera draws this layer only; their own car's meshes are put on it for the turn (30: unused, no name)
+        const int OwnCarLayer = 30;
+        readonly List<(GameObject go, int layer)> ownMeshes = new();
+        float nextOwnMeshes;
 
         CarController hookedCar;
         float lastHitReport, localBeepReady;
@@ -122,7 +124,7 @@ namespace CarParty.Modes
             shownTarget = -1;
         }
 
-        /// <summary>The target's green lines (lit: the driver finds them in the headlights) and, for the watchers, its pulsing glow</summary>
+        /// <summary>The target's green lines and its pulsing glow, for the watchers</summary>
         void ShowTarget(int bay, byte cell, bool glow)
         {
             if (bay != shownTarget)
@@ -173,95 +175,117 @@ namespace CarParty.Modes
             }
         }
 
-        // the driver's machine only: no sun, no sky, black fog; their own headlight cone and a faint glow on their car
+        // the driver's machine only: black all round, their own car alone in it, under a little light of its own
         void SetNight(bool on, NetworkPlayer local)
         {
-            if (on && (!beamLight || beamLight.transform.parent != local.transform)) MakeBeams(local);
-            if (on == nightOn) return;
-            nightOn = on;
             if (on)
             {
-                savedFog = RenderSettings.fog;
-                savedFogMode = RenderSettings.fogMode;
-                savedFogColor = RenderSettings.fogColor;
-                savedFogDensity = RenderSettings.fogDensity;
-                savedAmbientMode = RenderSettings.ambientMode;
-                savedAmbient = RenderSettings.ambientLight;
-                savedReflections = RenderSettings.reflectionIntensity;
-                savedSkybox = RenderSettings.skybox;
-                savedSuns.Clear();
-                foreach (var light in FindObjectsByType<Light>())
-                    if (light.type == LightType.Directional && light.enabled)
-                    {
-                        savedSuns.Add((light, light.intensity));
-                        light.intensity = 0f;
-                    }
-                savedCamera = Camera.main;
-                if (savedCamera)
-                {
-                    savedClear = savedCamera.clearFlags;
-                    savedBackground = savedCamera.backgroundColor;
-                    savedCamera.clearFlags = CameraClearFlags.SolidColor;
-                    savedCamera.backgroundColor = nightFog;
-                }
-                RenderSettings.fog = true;
-                RenderSettings.fogMode = FogMode.ExponentialSquared;
-                RenderSettings.fogColor = nightFog;
-                RenderSettings.fogDensity = nightFogDensity;
-                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-                RenderSettings.ambientLight = nightAmbient;
-                RenderSettings.reflectionIntensity = 0.03f;
-                RenderSettings.skybox = null;
-                return;
+                if (!keyLight || keyLight.transform.parent != local.transform) LightOwnCar(local);
+                ShowOwnCar(local);
             }
+            if (on != nightOn)
+            {
+                nightOn = on;
+                if (on) DarkenWorld();
+                else RestoreWorld();
+            }
+            if (on) BlindCamera(Camera.main);
+        }
+
+        void DarkenWorld()
+        {
+            savedFog = RenderSettings.fog;
+            savedAmbientMode = RenderSettings.ambientMode;
+            savedAmbient = RenderSettings.ambientLight;
+            savedReflections = RenderSettings.reflectionIntensity;
+            savedSkybox = RenderSettings.skybox;
+            savedSuns.Clear();
+            foreach (var light in FindObjectsByType<Light>())
+                if (light.type == LightType.Directional && light.enabled)
+                {
+                    savedSuns.Add((light, light.intensity));
+                    light.intensity = 0f;
+                }
+            RenderSettings.fog = false;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = blindAmbient;
+            RenderSettings.reflectionIntensity = 0.15f;
+            RenderSettings.skybox = null;
+        }
+
+        void RestoreWorld()
+        {
             RenderSettings.fog = savedFog;
-            RenderSettings.fogMode = savedFogMode;
-            RenderSettings.fogColor = savedFogColor;
-            RenderSettings.fogDensity = savedFogDensity;
             RenderSettings.ambientMode = savedAmbientMode;
             RenderSettings.ambientLight = savedAmbient;
             RenderSettings.reflectionIntensity = savedReflections;
             RenderSettings.skybox = savedSkybox;
             foreach (var (light, intensity) in savedSuns) if (light) light.intensity = intensity;
             savedSuns.Clear();
-            if (savedCamera)
-            {
-                savedCamera.clearFlags = savedClear;
-                savedCamera.backgroundColor = savedBackground;
-            }
-            savedCamera = null;
-            if (beamLight) Destroy(beamLight.gameObject);
+            BlindCamera(null);
+            foreach (var (go, layer) in ownMeshes)
+                if (go && go.layer == OwnCarLayer) go.layer = layer;
+            ownMeshes.Clear();
+            nextOwnMeshes = 0f;
+            if (keyLight) Destroy(keyLight.gameObject);
             if (fillLight) Destroy(fillLight.gameObject);
-            beamLight = fillLight = null;
+            keyLight = fillLight = null;
             Fx.PartyAtmosphere.Relight();
         }
 
-        void MakeBeams(NetworkPlayer local)
+        // held every frame: another camera may take over mid-turn; null gives the last one its sight back
+        void BlindCamera(Camera camera)
         {
-            if (beamLight) Destroy(beamLight.gameObject);
+            if (camera != savedCamera)
+            {
+                if (savedCamera)
+                {
+                    savedCamera.clearFlags = savedClear;
+                    savedCamera.backgroundColor = savedBackground;
+                    savedCamera.cullingMask = savedMask;
+                }
+                savedCamera = camera;
+                if (camera) (savedClear, savedBackground, savedMask) = (camera.clearFlags, camera.backgroundColor, camera.cullingMask);
+            }
+            if (!camera) return;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            camera.cullingMask = 1 << OwnCarLayer;
+        }
+
+        // the car's meshes only: its smoke, dust and tyre marks would tell the ground. A mesh with a collider keeps its layer (physics)
+        void ShowOwnCar(NetworkPlayer local)
+        {
+            if (Time.time < nextOwnMeshes) return;
+            nextOwnMeshes = Time.time + 0.25f;
+            foreach (var r in local.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is not (MeshRenderer or SkinnedMeshRenderer) || r.gameObject.layer == OwnCarLayer || r.TryGetComponent<Collider>(out _)) continue;
+                ownMeshes.Add((r.gameObject, r.gameObject.layer));
+                r.gameObject.layer = OwnCarLayer;
+            }
+        }
+
+        void LightOwnCar(NetworkPlayer local)
+        {
+            if (keyLight) Destroy(keyLight.gameObject);
             if (fillLight) Destroy(fillLight.gameObject);
-            var beam = new GameObject("ValetBeam");
-            beam.transform.SetParent(local.transform, false);
-            beam.transform.localPosition = new Vector3(0f, 0.8f, 2f);
-            beam.transform.localRotation = Quaternion.Euler(7f, 0f, 0f);
-            beamLight = beam.AddComponent<Light>();
-            beamLight.type = LightType.Spot;
-            beamLight.color = new Color(1f, 0.95f, 0.85f);
-            beamLight.intensity = beamIntensity;
-            beamLight.range = beamRange;
-            beamLight.spotAngle = beamAngle;
-            beamLight.innerSpotAngle = beamAngle * 0.45f;
-            beamLight.shadows = LightShadows.Soft;
-            // just enough to see one's own car and what it touches
-            var fill = new GameObject("ValetFill");
-            fill.transform.SetParent(local.transform, false);
-            fill.transform.localPosition = new Vector3(0f, 2.5f, 0f);
-            fillLight = fill.AddComponent<Light>();
-            fillLight.type = LightType.Point;
-            fillLight.color = new Color(0.7f, 0.78f, 1f);
-            fillLight.intensity = 1.2f;
-            fillLight.range = 5.5f;
-            fillLight.shadows = LightShadows.None;
+            Light Lamp(string name, Vector3 at, Color colour, float intensity)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(local.transform, false);
+                go.transform.localPosition = at;
+                var light = go.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = colour;
+                light.intensity = intensity;
+                light.range = 10f;
+                light.shadows = LightShadows.None;
+                return light;
+            }
+            // over the driver's shoulder, where the camera is, and a cooler one over the nose
+            keyLight = Lamp("ValetKey", new Vector3(1.8f, 3.6f, -3.2f), new Color(1f, 0.96f, 0.9f), ownKeyLight);
+            fillLight = Lamp("ValetFill", new Vector3(-2f, 3.2f, 2.6f), new Color(0.7f, 0.8f, 1f), ownFillLight);
         }
 
         // the driver's own machine simulates their car: a bump into anything but the floor is a hit
@@ -285,7 +309,7 @@ namespace CarParty.Modes
         void OnSplash(byte kind, Vector3 point, float size, int color)
         {
             if (kind != PartyModeNet.SplashPing || color < BeepCode || color >= BeepCode + 64 || !RoundShown(out _)) return;
-            SoundBank.PlayBig(SoundBank.Beep, point, 1f, 12f, 150f);
+            SoundBank.PlayBig(SoundBank.GuideBeep, point, 1f, 12f, 150f);
             int slot = color - BeepCode;
             var guide = NetworkPlayer.All.FirstOrDefault(p => p && p.Slot == slot);
             if (guide) HudEvents.Raise(HudEvent.Feed(HudIcon.Noise, guide));

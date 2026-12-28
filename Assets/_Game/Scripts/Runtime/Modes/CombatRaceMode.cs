@@ -620,6 +620,12 @@ namespace CarParty.Modes
                     mirrorUntil[player] = clock + Weapons.MirrorTime;
                     if (net) net.Mirror(player.NetworkObjectId, Weapons.MirrorTime);
                     break;
+                case WeaponType.Repair:
+                    player.MakeWhole();
+                    player.Scramble(0f, steerOnly: true);
+                    player.AddBoost(Weapons.RepairBoost);
+                    if (net) net.Repair(player.NetworkObjectId);
+                    break;
                 case WeaponType.Smoke:
                 case WeaponType.FakeBox:
                 {
@@ -713,6 +719,8 @@ namespace CarParty.Modes
                     shot.target = leader;
                 }
                 Vector3? aim = (shot.kind == WeaponType.Homing || leaderMissile) && shot.target ? CombatRaceNet.AimPoint(shot.target) : null;
+                if (leaderMissile && shot.target)
+                    shot.velocity = shot.velocity.normalized * Weapons.LeaderPace(shot.age, Vector3.Distance(shot.position, shot.target.transform.position));
                 Vector3 from = shot.position;
                 CombatRaceNet.Step(ref shot.position, ref shot.velocity, aim, dt, out bool hitWorld, out Vector3 hitPoint);
                 // flies over the rails and through the others for its one car
@@ -1178,6 +1186,9 @@ namespace CarParty.Modes
                     break;
                 case WeaponType.Mirror:
                     fire = Threatened(bot) || holding > 35f;
+                    break;
+                case WeaponType.Repair:
+                    fire = holding > 8f;
                     break;
                 case WeaponType.Smoke:
                 case WeaponType.FakeBox:

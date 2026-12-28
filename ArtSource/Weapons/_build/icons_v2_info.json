@@ -1040,6 +1040,61 @@
   "tris_before": 272,
   "ok": true
  },
+ "Icon_Repair": {
+  "size_xyz": [
+   0.7082,
+   0.243,
+   0.7865
+  ],
+  "bbox": [
+   [
+    -0.3541,
+    0.3541
+   ],
+   [
+    -0.1215,
+    0.1215
+   ],
+   [
+    -0.3932,
+    0.3932
+   ]
+  ],
+  "tris": 588,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 588,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Repair",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 7,
+  "colours": [
+   "266b33",
+   "2e9e45",
+   "4cf26a",
+   "9aa0a8",
+   "b6bdc4",
+   "e6e6ea",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 34988,
+  "longest_edge": 0.7865,
+  "tris_before": 0,
+  "ok": true
+ },
  "_palette_new_cells": {},
  "_failed": []
 }
