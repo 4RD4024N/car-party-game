@@ -38,7 +38,7 @@ namespace CarParty.Fx
             public Vector3 at; // in the body's space
             public Quaternion facing;
             public float size; // against an ordinary pipe's flame
-            public float pop, popAge, popSeed; // the bang burning in it now (CarFx.Pops): strength (0: none), s since it lit
+            public readonly PopFlame[] pops = new PopFlame[4]; // the bangs burning in it now (CarFx.Pops)
         }
 
         /// <summary>Radius of the pipe the flame and the smoke are drawn for (m).</summary>
@@ -867,7 +867,7 @@ namespace CarParty.Fx
                 fx.idle.transform.SetPositionAndRotation(mouth, aim);
                 if (lit && fx.sparks) fx.sparks.Emit(Mathf.CeilToInt(14 * Share(exhausts.Count)));
                 if (nitroBurn > 0.01f && fx.nitro) DrawNitro(fx, mouth, aim);
-                if (fx.pop > 0f && fx.nitro) DrawPop(fx, mouth, aim);
+                DrawPops(fx, mouth, aim);
                 mouths += mouth;
                 ways += aim * Vector3.forward;
                 mouthCount++;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CarParty.Audio;
 using CarParty.Cars;
 using CarParty.Core;
@@ -5,19 +6,26 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>The bang in the exhaust: a short orange tongue out of the pipe with sparks, a wisp of smoke, a flash and its sound.</summary>
+    /// <summary>The bang in the exhaust: a burst of flame out of the pipe (a flipbook, CarParty/Fx Exhaust Pop) with sparks, a wisp of smoke, a flash and its sound.</summary>
     public partial class CarFx
     {
         /// <summary>m from the camera past which a bang is neither drawn nor heard.</summary>
         const float PopReach = 80f;
-        const float PopShortest = 0.11f, PopLongest = 0.19f; // s
+        const float PopShortest = 0.15f, PopLongest = 0.26f; // s
         const float PopGlowTime = 0.16f;
         // flashes that light the road at once, over all cars
         static readonly float[] popLights = new float[3];
 
-        static readonly Color PopHeart = new(2.4f, 1.75f, 0.95f), PopFlame = new(2.5f, 0.85f, 0.13f), PopTail = new(2f, 0.28f, 0.04f);
-        static readonly int PopHotId = Shader.PropertyToID("_HotColor"), PopColorId = Shader.PropertyToID("_Color"),
-            PopTailId = Shader.PropertyToID("_TailColor"), PopDiamondsId = Shader.PropertyToID("_Diamonds"), PopRaggedId = Shader.PropertyToID("_Ragged");
+        /// <summary>One burst burning at a pipe.</summary>
+        struct PopFlame
+        {
+            public float strength, age, seed; // 0: out; s since it lit (below 0: about to); picks the picture and its turn
+        }
+
+        static readonly int PopAgeId = Shader.PropertyToID("_Age");
+        static Material popMaterial;
+        static Mesh popMesh;
+        static bool popMissing;
 
         ExhaustPops pops;
         CarTuning popsOf;
@@ -82,19 +90,19 @@ namespace CarParty.Fx
             }
             if (!sound) return;
             if (!voice) TryGetComponent(out voice);
-            float volume = Mathf.Lerp(0.2f, 0.6f, strength) * (voice ? voice.VolumeScale * (voice.Focused ? 1f : 0.75f) : 1f);
+            float volume = Mathf.Lerp(0.3f, 0.6f, strength) * (voice ? voice.VolumeScale * (voice.Focused ? 1f : 0.75f) : 1f);
             if (volume < 0.01f) return;
-            var clip = SoundBank.Backfire;
-            // a small one is a quick high crack, a hard one the recording as it is
+            // never the single bang's recording: a few of those in a row are a machine gun
+            var clip = SoundBank.ExhaustCrackle;
             ExhaustAt(first, out Vector3 at, out _, out _);
-            OneShotPool.Play(clip, at, volume, SoundBank.PitchOf(clip) * Mathf.Lerp(1.45f, 1f, strength), far: PopReach);
+            OneShotPool.Play(clip, at, volume, SoundBank.PitchOf(clip) * Mathf.Lerp(1.12f, 0.92f, strength), far: PopReach);
         }
 
         void Ignite(ExhaustFx fx, float strength, float share)
         {
-            fx.pop = strength;
-            fx.popAge = 0f;
-            fx.popSeed = Random.value * 10f;
+            Light(fx, strength, 0f);
+            // the patter that is heard: a small lick or two after the burst
+            for (int i = Random.Range(0, 3); i > 0; i--) Light(fx, strength * Random.Range(0.25f, 0.55f), Random.Range(0.05f, 0.15f));
             // where the pipe is now: they still stand where the last frame left them, and at speed that is half a metre back
             if (exhaustBody)
             {
@@ -105,7 +113,7 @@ namespace CarParty.Fx
                 if (fx.sparks) fx.sparks.transform.SetPositionAndRotation(mouth, aim);
                 if (fx.glow) fx.glow.transform.SetPositionAndRotation(mouth, aim);
             }
-            if (fx.nitro)
+            if (PopReady())
             {
                 if (fx.glow)
                     fx.glow.Emit(new ParticleSystem.EmitParams
@@ -113,7 +121,6 @@ namespace CarParty.Fx
                         // faint: the flame itself is the show, this only warms the pipe
                         startColor = new Color(0.42f, 0.22f, 0.08f, 0.4f), startSize = Mathf.Lerp(0.3f, 0.6f, strength), startLifetime = 0.07f,
                     }, 1);
-                fx.flame.Emit(Mathf.CeilToInt(Mathf.Lerp(1f, 4f, strength) * share));
             }
             else fx.flame.Emit(Mathf.CeilToInt(Mathf.Lerp(4f, 12f, strength) * share));
             if (fx.sparks) fx.sparks.Emit(Mathf.CeilToInt(Mathf.Lerp(1f, 9f, strength * strength) * share));
@@ -123,34 +130,77 @@ namespace CarParty.Fx
             }, strength > 0.55f ? 2 : 1);
         }
 
-        void DrawPop(ExhaustFx fx, Vector3 mouth, Quaternion aim)
+        // into a slot that is out, or over the oldest
+        static void Light(ExhaustFx fx, float strength, float wait)
         {
-            float t = fx.popAge / Mathf.Lerp(PopShortest, PopLongest, fx.pop);
-            fx.popAge += Time.deltaTime;
-            if (t >= 1f)
+            int at = 0;
+            for (int i = 0; i < fx.pops.Length; i++)
             {
-                fx.pop = 0f;
-                return;
+                if (fx.pops[i].strength <= 0f)
+                {
+                    at = i;
+                    break;
+                }
+                if (fx.pops[i].age > fx.pops[at].age) at = i;
             }
-            // there at once, largest a moment later, then it burns off
-            float burn = t < 0.2f ? Mathf.Lerp(0.75f, 1f, t / 0.2f) : Mathf.Pow(1f - (t - 0.2f) / 0.8f, 0.8f);
-            Vector3 wind = Quaternion.Inverse(aim) * -car.Velocity;
-            var bend = Vector2.ClampMagnitude(new Vector2(wind.x, wind.y) / NitroGasSpeed, 0.55f);
-            popBlock ??= new MaterialPropertyBlock();
-            popBlock.SetColor(PopHotId, PopHeart);
-            popBlock.SetColor(PopColorId, PopFlame);
-            popBlock.SetColor(PopTailId, PopTail);
-            popBlock.SetFloat(PopDiamondsId, 0.4f);
-            popBlock.SetFloat(PopRaggedId, 1.1f);
-            popBlock.SetFloat(NitroStrengthId, burn);
-            popBlock.SetFloat(NitroKickId, (1f - t) * (1f - t) * 0.8f);
-            popBlock.SetVector(NitroBendId, bend);
-            popBlock.SetFloat(NitroSeedId, fx.popSeed);
-            popBlock.SetFloat(NitroLengthId, Mathf.Lerp(0.3f, 1.1f, fx.pop));
-            popBlock.SetFloat(NitroWidthId, Mathf.Lerp(0.055f, 0.125f, fx.pop));
-            popBlock.SetFloat(NitroBrightnessId, Mathf.Lerp(0.36f, 0.5f, fx.pop));
-            Graphics.DrawMesh(nitroMesh, Matrix4x4.TRS(mouth, aim, Vector3.one * fx.size), nitroMaterial, gameObject.layer, null, 0, popBlock,
-                UnityEngine.Rendering.ShadowCastingMode.Off, false);
+            fx.pops[at] = new PopFlame { strength = strength, age = -wait, seed = Random.value };
+        }
+
+        // the drawn burst (CarParty/Fx Exhaust Pop and its flipbook, Tools/fx/exhaust_pop.py); false without them, and the particle flame spits instead
+        static bool PopReady()
+        {
+            if (popMaterial) return true;
+            if (popMissing) return false;
+            var shader = Shader.Find("CarParty/Fx Exhaust Pop");
+            var sheet = Resources.Load<Texture2D>("Fx/T_ExhaustPop");
+            if (!shader || !shader.isSupported || !sheet)
+            {
+                popMissing = true;
+                return false;
+            }
+            popMaterial = new Material(shader) { name = "FxExhaustPop", mainTexture = sheet };
+            if (popMesh) return true;
+            // two cards, the shader stands them up: UV z 0 the one seen from the side, 1 the one from behind
+            var uvs = new List<Vector3>();
+            for (int i = 0; i < 8; i++) uvs.Add(new Vector3(i & 1, (i >> 1) & 1, i >> 2));
+            popMesh = new Mesh { name = "FxExhaustPop", vertices = new Vector3[8], triangles = new[] { 0, 2, 1, 1, 2, 3, 4, 6, 5, 5, 6, 7 } };
+            popMesh.SetUVs(0, uvs);
+            popMesh.bounds = new Bounds(new Vector3(0f, 0f, 0.8f), new Vector3(2.4f, 2.4f, 2.4f));
+            return true;
+        }
+
+        void DrawPops(ExhaustFx fx, Vector3 mouth, Quaternion aim)
+        {
+            for (int i = 0; i < fx.pops.Length; i++)
+            {
+                ref var pop = ref fx.pops[i];
+                if (pop.strength <= 0f) continue;
+                float t = pop.age / Mathf.Lerp(PopShortest, PopLongest, pop.strength);
+                pop.age += Time.deltaTime;
+                if (t < 0f) continue;
+                if (t >= 1f || !PopReady())
+                {
+                    pop.strength = 0f;
+                    continue;
+                }
+                Vector3 wind = Quaternion.Inverse(aim) * -car.Velocity;
+                popBlock ??= new MaterialPropertyBlock();
+                DressPop(popBlock, pop.strength, t, pop.seed, Vector2.ClampMagnitude(new Vector2(wind.x, wind.y) / NitroGasSpeed, 0.55f));
+                Graphics.DrawMesh(popMesh, Matrix4x4.TRS(mouth, aim, Vector3.one * fx.size), popMaterial, gameObject.layer, null, 0, popBlock,
+                    UnityEngine.Rendering.ShadowCastingMode.Off, false);
+            }
+        }
+
+        static void DressPop(MaterialPropertyBlock block, float strength, float t, float seed, Vector2 bend)
+        {
+            float length = Mathf.Lerp(0.5f, 1.4f, strength);
+            block.SetFloat(PopAgeId, t);
+            block.SetFloat(NitroSeedId, seed);
+            block.SetVector(NitroBendId, bend);
+            block.SetFloat(NitroLengthId, length);
+            // the pictures are twice as long as wide
+            block.SetFloat(NitroWidthId, length * 0.5f);
+            block.SetFloat(NitroBrightnessId, Mathf.Lerp(0.8f, 1.15f, strength));
         }
     }
 }

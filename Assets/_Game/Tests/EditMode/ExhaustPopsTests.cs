@@ -55,10 +55,27 @@ namespace CarParty.Tests
         }
 
         [Test]
-        public void A_flat_out_change_up_bangs_once_and_a_gentle_one_never()
+        public void A_gear_change_bangs_only_now_and_then()
         {
-            Assert.That(Average(EngineSound.Sport, true, At(0.7f, 1f, gear: 4), 1f), Is.InRange(0.5f, 1f));
-            Assert.AreEqual(0f, Average(EngineSound.Sport, true, At(0.5f, 1f, gear: 4), 1f, before: 0.6f));
+            int bangs = 0, down = 0;
+            for (int seed = 0; seed < 200; seed++)
+            {
+                var pops = new ExhaustPops(EngineSound.V10, true, seed);
+                for (int gear = 1; gear <= 6; gear++)
+                {
+                    bangs += Run(pops, At(0.95f, 1f, gear), 1.5f).Count;
+                    Assert.IsEmpty(Run(pops, At(0.99f, 1f, gear, limiting: true), 0.55f), "a slide sits on the limiter before the change");
+                }
+                Run(pops, At(0.95f, 1f, 6), 1f);
+
+                pops = new ExhaustPops(EngineSound.V10, true, seed);
+                Run(pops, At(0.8f, 1f, 5), 3f);
+                Run(pops, At(0.7f, 0.3f, 5), 0.6f);
+                for (int gear = 4; gear >= 2; gear--) down += Run(pops, At(0.65f, 0f, gear), 0.4f).Count;
+                Assert.IsEmpty(Run(pops, At(0.35f, 0f, 1), 0.4f), "low revs");
+            }
+            Assert.That(bangs / 200f, Is.InRange(0.4f, 1.2f), "of five changes in a run through the gears");
+            Assert.That(down / 200f, Is.InRange(0.2f, 0.7f), "of three on the way down");
         }
 
         [Test]
