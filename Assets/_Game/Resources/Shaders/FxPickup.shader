@@ -42,6 +42,11 @@ Shader "CarParty/Fx Pickup"
                 float _Glow, _Bands, _Speed, _Fake, _Mine, _Beat;
             CBUFFER_END
 
+            // 1 on a night map, 0.5 at dusk (MapLook)
+            float _MapNight;
+            // share of the box's glow kept at night: the night's exposure is opened up and its bloom starts lower
+            static const half NightGlow = 0.2;
+
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings
             {
@@ -85,7 +90,8 @@ Shader "CarParty/Fx Pickup"
                 if (_Mine > 0.5)
                     rgb += _GlowColor.rgb * _Glow * (0.04 + _Beat * (0.3 + rim * 0.9 + saturate(n.y) * 0.5));
                 else
-                    rgb += _BaseColor.rgb * _Glow * (rim * 1.1 + band * 0.8) * breath * (1.0 - 0.85 * stutter);
+                    rgb += _BaseColor.rgb * _Glow * (rim * 1.1 + band * 0.8) * breath * (1.0 - 0.85 * stutter)
+                         * lerp(1.0, NightGlow, smoothstep(0.0, 0.8, _MapNight));
                 rgb = MixFog(rgb, i.positionWS.w);
                 return half4(rgb, 1);
             }
