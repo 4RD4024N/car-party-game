@@ -47,6 +47,8 @@ namespace CarParty.Cities.EditorTools
             if (main) cam.CopyFrom(main);
             cam.fieldOfView = 60f;
             cam.farClipPlane = 1500f;
+            // the picture's own shape, not the editor window's: what is counted is what is drawn
+            cam.aspect = width / (float)height;
             try
             {
                 var views = new List<(string name, Vector3 eye, Quaternion look)>();

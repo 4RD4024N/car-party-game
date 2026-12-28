@@ -43,12 +43,12 @@ namespace CarParty.Cities.Game
             work.grass = new Grass[work.pieces.Count];
             if (clump == null) return work;
             for (int i = 0; i < work.grass.Length; i++)
-                if (work.pieces[i].collider && work.pieces[i].ground == CityGround.Grass) work.grass[i] = GrassOn(work.pieces[i], clump, definition);
+                if (work.pieces[i].collider && work.pieces[i].ground == CityGround.Grass && work.pieces[i].name != "Pitch") work.grass[i] = GrassOn(work.pieces[i], clump, definition, work.plan);
             return work;
         }
 
         /// <summary>Grass clumps dotted over a piece of grass, in one mesh: the same on every machine (seeded by the piece).</summary>
-        static Grass GrassOn(CityMeshBuilder.Piece piece, Clump clump, CityDefinition definition)
+        static Grass GrassOn(CityMeshBuilder.Piece piece, Clump clump, CityDefinition definition, CityPlan plan)
         {
             var v = piece.vertices;
             var t = piece.triangles;
@@ -84,6 +84,7 @@ namespace CarParty.Cities.Game
                 Vector3 at = a + (b - a) * r1 + (c - a) * r2;
                 var turn = Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f);
                 float size = 0.75f + 0.6f * (float)random.NextDouble();
+                if (plan.Bare(new Vector2(at.x, at.z))) continue;
                 int first = vertices.Count;
                 foreach (var p in clump.vertices) vertices.Add(at + turn * (p * size));
                 foreach (var n in clump.normals) normals.Add(turn * n);

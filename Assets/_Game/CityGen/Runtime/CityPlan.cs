@@ -27,6 +27,16 @@ namespace CarParty.Cities
         public List<int> sides;
         /// <summary>The kerb line and, inside the pavement, the plot. Empty when the streets leave no room.</summary>
         public List<Vector2> kerb = new(), plot = new();
+        Rect box;
+        int boxed;
+        public Rect Box
+        {
+            get
+            {
+                if (boxed != kerb.Count) (box, boxed) = (CityGeometry.Bounds(kerb), kerb.Count);
+                return box;
+            }
+        }
     }
 
     public struct CityBuilding
@@ -47,17 +57,72 @@ namespace CarParty.Cities
         public Vector2 from, to;
         public float height, thickness;
         public int look;
+        /// <summary>What a car runs into is this high (m), when that is more than what is seen: a low garden edge nobody jumps.</summary>
+        public float solid;
+    }
+
+    /// <summary>A trodden way over the grass, or a track cars take: earth, its edges ragged.</summary>
+    public sealed class CityTrail
+    {
+        public List<Vector2> line;
+        public float half;
     }
 
     public enum PropKind
     {
         Lamp, Tree, StreetTree, Fountain, Kiosk, BusStop, Bench, Simit, Hydrant, Dumpster, Planter, Playground, Gazebo, Ferry, Skyline, Container, RoofUnit, Lanterns, Parasol,
+        // prefabs of the city's own (CityPropKit): their pivot at the foot, their front along +Z
+        LampDouble, Signal, Gate, Booth, ParkingSign, PayMachine, WorkSign, Sand,
+        // models the game had
+        StopSign, Billboard, Jersey, Cone, Excavator, Crane, SiteFrame, Goal, Floodlight,
+        // the kit asset holds these by number: new ones go last
+        Bollard, GardenGate, MenuBoard, Bin, Bush, Boulder,
+    }
+
+    /// <summary>What a line of fence is made of (<see cref="CityKit.fences"/>): panels a car tears loose.</summary>
+    public enum FenceKind { Chain, ChainHigh, Hoarding }
+
+    /// <summary>A pedestrian crossing at a street's end; its stop line, lights and signs, the lines before it and the gap in the median all go by it.</summary>
+    public struct CityCrosswalk
+    {
+        public int road;
+        public bool fromStart;
+        /// <summary>From that end of the road to its middle (m).</summary>
+        public float s;
+        public Vector2 at;
+        /// <summary>The way cars come up to it, at the crossing.</summary>
+        public Vector2 toward;
+        public bool lights;
+        /// <summary>The crossing's place in <see cref="CityPlan.junctions"/>, or -1.</summary>
+        public int junction;
+    }
+
+    public struct CityFence
+    {
+        public Vector2 from, to;
+        public FenceKind kind;
+    }
+
+    /// <summary>A way in over the pavement, from the plot's edge to the kerb.</summary>
+    public struct CityDriveway
+    {
+        public Vector2 from, to;
+        public float width;
+    }
+
+    /// <summary>A place to stand a car: a car park's stall, or a bay at the kerb (<see cref="kerb"/>: the way to it).</summary>
+    public struct CityStall
+    {
+        public Vector2 at, front;
+        public Vector2 kerb;
     }
 
     public struct CityParked
     {
         public Vector2 at, front;
         public int look;
+        /// <summary>A patrol car across a closed street, its lights going.</summary>
+        public bool police;
     }
 
     public struct CityProp
@@ -71,9 +136,12 @@ namespace CarParty.Cities
         public bool afloat;
     }
 
-    /// <summary>A closed street's end: a barrier across it.</summary>
+    public enum CityEnd { Police, RoadWorks }
+
+    /// <summary>A closed street's end: something that is in the way there, before a row of concrete blocks from house to house.</summary>
     public struct CityBarrier
     {
+        public CityEnd kind;
         public Vector2 at, along;
         /// <summary>Towards the played side.</summary>
         public Vector2 inward;
@@ -93,7 +161,47 @@ namespace CarParty.Cities
         public readonly List<List<Vector2>> medians = new();
         /// <summary>Planted islands where a crossing would be one wide sheet of asphalt.</summary>
         public readonly List<(Vector2 at, float radius)> islands = new();
+        public readonly List<CityCrosswalk> crosswalks = new();
+        /// <summary>Crossings with traffic lights.</summary>
+        public readonly List<Vector2> junctions = new();
+        public readonly List<CityFence> fences = new();
+        public readonly List<CityDriveway> driveways = new();
+        /// <summary>Stalls of car parks and bays at kerbs, painted whether a car stands there or not.</summary>
+        public readonly List<CityStall> stalls = new();
+        /// <summary>Dug-up ground.</summary>
+        public readonly List<List<Vector2>> dug = new();
+        /// <summary>Football pitches, corner by corner; the goals stand on the sides 1-2 and 3-0.</summary>
+        public readonly List<Vector2[]> pitches = new();
+        /// <summary>From a garden's gate to the front door.</summary>
+        public readonly List<CityDriveway> walks = new();
+        /// <summary>Planted ground, laid over a plot: front gardens, and the green middle of a block.</summary>
+        public readonly List<List<Vector2>> beds = new(), greens = new();
+        /// <summary>Paving round a house that stands on a lawn.</summary>
+        public readonly List<List<Vector2>> aprons = new();
+        public readonly List<CityTrail> trails = new();
+        /// <summary>Bare earth under trees and tables.</summary>
+        public readonly List<(Vector2 at, float radius)> earths = new();
         public CitySkeleton skeleton;
+
+        /// <summary>No grass grows there: trodden earth.</summary>
+        public bool Bare(Vector2 p)
+        {
+            foreach (var (at, radius) in earths)
+                if ((p - at).sqrMagnitude < radius * radius * 0.8f) return true;
+            foreach (var trail in trails)
+                if (CityGeometry.Distance(p, trail.line) < trail.half) return true;
+            return false;
+        }
+
+        public bool OnBlock(Vector2 p)
+        {
+            foreach (var block in blocks)
+                if (block.kerb.Count > 2 && !CityGeometry.Beyond(block.Box, p, 0f) && CityGeometry.Inside(block.kerb, p)) return true;
+            return false;
+        }
+
+        /// <summary>The crosswalk at that end of a road; s is 0 where it has none.</summary>
+        public CityCrosswalk Crosswalk(CityRoad road, bool fromStart) => crosswalks.Find(c => c.road == road.id && c.fromStart == fromStart && c.s > 0f);
 
         public float Height(Vector2 p) => skeleton.Height(p);
         public readonly List<CityBarrier> barriers = new();
@@ -105,6 +213,10 @@ namespace CarParty.Cities
         public float roundaboutRadius, islandRadius;
         public readonly List<string> problems = new();
         public double milliseconds;
+
+        HashSet<int> cobbledRoads;
+        /// <summary><see cref="Cobbled"/>, once the blocks have their kinds.</summary>
+        public HashSet<int> CobbledRoads => cobbledRoads ??= Cobbled();
 
         /// <summary>The market's own streets, laid in stone.</summary>
         public HashSet<int> Cobbled()

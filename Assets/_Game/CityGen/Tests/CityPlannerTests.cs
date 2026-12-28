@@ -17,6 +17,21 @@ namespace CarParty.Cities.Tests
             return city;
         }
 
+        /// <summary>A component that shares its file with another one is saved as an empty slot: the gate then never opens and nothing says so.</summary>
+        [Test]
+        public void StreetPropsKeepTheirScripts()
+        {
+            var paths = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Game/CityGen/Props" }).Select(AssetDatabase.GUIDToAssetPath).ToList();
+            Assert.IsNotEmpty(paths);
+            var bad = paths.Where(p => AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(p).GetComponentsInChildren<UnityEngine.Transform>(true)
+                .Any(t => GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject) > 0)).ToList();
+            Assert.IsEmpty(bad, string.Join("\n", bad));
+            foreach (var (prefab, script) in new[] { ("CityGate", "CityGate"), ("CityGate", "CityKnockable"), ("CitySignal", "CitySignal"), ("CityBeacon", "CityBlink"),
+                         ("CityWorkSign", "CityBlink"), ("CityLamp", "TrackFloodlight"), ("CityLampDouble", "TrackFloodlight") })
+                Assert.IsTrue(AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>($"Assets/_Game/CityGen/Props/{prefab}.prefab")
+                    .GetComponentsInChildren<UnityEngine.MonoBehaviour>(true).Any(c => c && c.GetType().Name == script), $"{prefab}: {script}");
+        }
+
         [Test]
         public void EverySeedIsWholeAndHasNoProblems()
         {
@@ -76,6 +91,142 @@ namespace CarParty.Cities.Tests
                     area += CityGeometry.Cross(block.kerb[t[i + 1]] - block.kerb[t[i]], block.kerb[t[i + 2]] - block.kerb[t[i]]) * 0.5f;
                 Assert.AreEqual(CityGeometry.Area(block.kerb), area, 0.5f);
             }
+        }
+
+        [Test]
+        public void CrossingsRunFromPavementToPavement()
+        {
+            foreach (int seed in new[] { 1, 7, 16, 23 })
+            {
+                var plan = CityPlanner.Plan(With(seed), false);
+                Assert.Greater(plan.crosswalks.Count, 20, $"seed {seed}");
+                foreach (var walk in plan.crosswalks)
+                {
+                    var side = CityGeometry.Left(walk.toward) * (plan.roads[walk.road].Half + 0.5f);
+                    Assert.IsTrue(plan.OnBlock(walk.at + side) && plan.OnBlock(walk.at - side), $"seed {seed}: crossing at {walk.at} ends on the road");
+                    Assert.IsFalse(plan.OnBlock(walk.at), $"seed {seed}: crossing at {walk.at} is not on a road");
+                }
+            }
+        }
+
+        [Test]
+        public void LightsAndSignsStandOnThePavementNotInAWayIn()
+        {
+            foreach (int seed in new[] { 1, 7, 16, 23 })
+            {
+                var plan = CityPlanner.Plan(With(seed), false);
+                Assert.IsTrue(plan.props.Any(p => p.kind == PropKind.Signal), $"seed {seed}: no lights");
+                foreach (var post in plan.props.Where(p => p.kind is PropKind.Signal or PropKind.StopSign))
+                    Assert.IsTrue(plan.OnBlock(post.at), $"seed {seed}: {post.kind} at {post.at} stands on the road");
+                foreach (var thing in plan.props.Where(p => p.kind is PropKind.Lamp or PropKind.StreetTree or PropKind.Bench or PropKind.BusStop))
+                    foreach (var way in plan.driveways)
+                        Assert.Greater(CityGeometry.Distance(thing.at, way.from, way.to), way.width * 0.5f, $"seed {seed}: {thing.kind} in the way in at {way.to}");
+            }
+        }
+
+        [Test]
+        public void CarParksHaveStallsGatesAndAFenceWithWaysThrough()
+        {
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var plan = CityPlanner.Plan(With(seed), false);
+                var lots = plan.blocks.Where(b => !b.outside && b.kind == BlockKind.CarPark).ToList();
+                Assert.IsNotEmpty(lots, $"seed {seed}");
+                foreach (var lot in lots)
+                {
+                    Assert.AreEqual(3, plan.props.Count(p => p.kind == PropKind.Gate && CityGeometry.Inside(lot.plot, p.at)), $"seed {seed}: gates");
+                    Assert.Greater(plan.stalls.Count(s => CityGeometry.Inside(lot.plot, s.at)), 3, $"seed {seed}: stalls of the lot at {CityGeometry.Centroid(lot.plot)}");
+                }
+                foreach (var way in plan.driveways)
+                    Assert.IsFalse(plan.fences.Any(f => CityGeometry.Distance((way.from + way.to) * 0.5f, f.from, f.to) < 0.5f), $"seed {seed}: a fence shuts the way in at {way.to}");
+            }
+        }
+
+        [Test]
+        public void GardensHaveGatesPathsAndPlanting()
+        {
+            foreach (int seed in new[] { 1, 7, 16, 23 })
+            {
+                var plan = CityPlanner.Plan(With(seed), false);
+                Assert.Greater(plan.beds.Count, 10, $"seed {seed}: beds");
+                Assert.AreEqual(plan.walks.Count, plan.props.Count(p => p.kind == PropKind.GardenGate), $"seed {seed}: a path without its gate");
+                foreach (var walk in plan.walks)
+                    Assert.IsFalse(plan.walls.Any(w => w.solid > 0f && CityGeometry.Distance((walk.from + walk.to) * 0.5f, w.from, w.to) < 0.4f), $"seed {seed}: an edge across the path at {walk.to}");
+            }
+        }
+
+        [Test]
+        public void TheParksEarthRoadIsClear()
+        {
+            foreach (int seed in new[] { 1, 7, 16, 23 })
+            {
+                var plan = CityPlanner.Plan(With(seed), false);
+                var tracks = plan.roads.Where(r => r.kind == RoadKind.Promenade).ToList();
+                Assert.IsNotEmpty(tracks, $"seed {seed}");
+                Assert.IsNotEmpty(plan.trails, $"seed {seed}: trails");
+                foreach (var thing in plan.props.Where(p => p.kind is PropKind.StreetTree or PropKind.Tree or PropKind.Bench or PropKind.Boulder or PropKind.Parasol or PropKind.Bin))
+                    foreach (var road in tracks)
+                        Assert.Greater(CityGeometry.Distance(thing.at, road.line), road.Half, $"seed {seed}: {thing.kind} at {thing.at} on the earth road");
+                foreach (var tree in plan.props.Where(p => p.kind is PropKind.StreetTree or PropKind.Tree))
+                    foreach (var trail in plan.trails)
+                        Assert.Greater(CityGeometry.Distance(tree.at, trail.line), trail.half, $"seed {seed}: a tree on the path at {tree.at}");
+                foreach (var post in plan.props.Where(p => p.kind == PropKind.Bollard))
+                    Assert.IsTrue(plan.OnBlock(post.at), $"seed {seed}: bollard at {post.at} on the road");
+            }
+        }
+
+        [Test]
+        public void StoneAndEarthKnowTheirRoad()
+        {
+            var pieces = CityMeshBuilder.Build(CityPlanner.Plan(With(16), false));
+            foreach (var look in new[] { CityLook.Setts, CityLook.Earth }) Assert.IsTrue(pieces.Any(p => p.look == look), look.ToString());
+            foreach (var piece in pieces.Where(p => p.look != CityLook.Palette))
+            {
+                Assert.AreEqual(piece.vertices.Count, piece.road.Count, piece.name);
+                Assert.AreEqual(piece.vertices.Count, piece.colours.Count, piece.name);
+            }
+            var kit = AssetDatabase.LoadAssetAtPath<CityDefinition>(Path).kit;
+            Assert.IsTrue(kit.setts && kit.earth, "the kit's materials for stone streets and earth");
+        }
+
+        /// <summary>A hollow outline cut by a square used to leave a green sliver on the road beside it.</summary>
+        [Test]
+        public void ACutOutlineCoversNothingOutsideItself()
+        {
+            var outline = new System.Collections.Generic.List<UnityEngine.Vector2> { new(-0.7f, -3f), new(0.3f, 0f), new(-0.16f, 1.4f), new(-1.6f, 6f), new(-9f, 6f), new(-9f, -3f) };
+            var part = CityGeometry.ClipToRect(outline, new UnityEngine.Rect(0f, 0f, 4f, 4f));
+            var t = CityGeometry.Triangulate(part);
+            float area = 0f;
+            for (int i = 0; i < t.Count; i += 3)
+                area += UnityEngine.Mathf.Abs(CityGeometry.Cross(part[t[i + 1]] - part[t[i]], part[t[i + 2]] - part[t[i]])) * 0.5f;
+            Assert.AreEqual(CityGeometry.Area(part), area, 1e-3f);
+            Assert.Less(area, 0.2f);
+        }
+
+        [Test]
+        public void KerbsAreRampsACarRollsUp()
+        {
+            var plan = CityPlanner.Plan(With(16), false);
+            var pieces = CityMeshBuilder.Build(plan);
+            var ramps = pieces.Where(p => p.unseen).ToList();
+            Assert.IsNotEmpty(ramps);
+            var bad = new System.Collections.Generic.List<string>();
+            foreach (var piece in ramps)
+            {
+                Assert.IsTrue(piece.collider);
+                for (int i = 0; i < piece.triangles.Count; i += 3)
+                {
+                    var a = piece.vertices[piece.triangles[i]];
+                    var (e, f) = (piece.vertices[piece.triangles[i + 1]] - a, piece.vertices[piece.triangles[i + 2]] - a);
+                    var normal = UnityEngine.Vector3.Cross(e, f);
+                    // a sliver lower than 2 cm is no step, however it faces
+                    if (normal.magnitude < 0.02f * UnityEngine.Mathf.Max(e.magnitude, f.magnitude, (f - e).magnitude)) continue;
+                    // (a flat piece facing down is the ground's cutting into cells: another lies over it)
+                    if (UnityEngine.Mathf.Abs(normal.normalized.y) < 0.82f) bad.Add($"{piece.name} at {a}: {normal.normalized.y:0.00}, {normal.magnitude * 0.5f:0.000} m2, edges {e.magnitude:0.00} {f.magnitude:0.00} {(f - e).magnitude:0.00}");
+                }
+            }
+            Assert.IsEmpty(bad, "faces steeper than a ramp:\n" + string.Join("\n", bad.Take(12)));
+            Assert.IsFalse(pieces.Any(p => p.collider && !p.unseen && p.name.StartsWith("Pavement")), "the drawn kerb is not driven on");
         }
     }
 }

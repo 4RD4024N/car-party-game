@@ -141,7 +141,8 @@ namespace CarParty.Cities.Game
                 var go = Child(parent, piece.name).gameObject;
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var renderer = go.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = definition.kit.palette;
+                renderer.sharedMaterial = piece.look == CityLook.Setts && definition.kit.setts ? definition.kit.setts : piece.look == CityLook.Earth && definition.kit.earth ? definition.kit.earth : definition.kit.palette;
+                renderer.enabled = !piece.unseen;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 if (!piece.collider) continue;
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
@@ -184,7 +185,7 @@ namespace CarParty.Cities.Game
 
         static void Tag(GameObject go, CityGround ground)
         {
-            string name = ground switch { CityGround.Asphalt => "Asphalt", CityGround.Grass => "Grass", CityGround.Stone => "Stone", _ => "Concrete" };
+            string name = ground switch { CityGround.Asphalt => "Asphalt", CityGround.Grass => "Grass", CityGround.Stone => "Stone", CityGround.Dirt => "Dirt", _ => "Concrete" };
             var surface = DriveSurfaceRegistry.Instance ? DriveSurfaceRegistry.Instance.Find(name) : null;
             if (surface) DriveSurfaceTag.Set(go, surface);
             else Debug.LogError($"[City] No drive surface {name}.");
@@ -198,6 +199,14 @@ namespace CarParty.Cities.Game
                 float floor = building.floor + CityMeshBuilder.KerbHeight;
                 var go = Solid(parent, building.model.model.name, V3(building.at, floor + (building.size.y - building.foundation) * 0.5f), V3(building.front),
                     building.size + Vector3.up * building.foundation);
+                // under balconies and awnings there is only air
+                if (building.model.overhang > 0f)
+                {
+                    float open = building.model.overhang * building.size.z / building.model.size.z;
+                    var box = go.GetComponent<BoxCollider>();
+                    box.size -= Vector3.forward * open;
+                    box.center = Vector3.back * (open * 0.5f);
+                }
                 var look = Model(go.transform, building.model.model, building.model.size, building.size);
                 look.localPosition = Vector3.up * (building.foundation * 0.5f);
                 var looks = building.model.looks;
@@ -210,7 +219,8 @@ namespace CarParty.Cities.Game
                         look.GetComponentInChildren<MeshRenderer>().sharedMaterials = new[] { definition.kit.palette, definition.kit.glass };
                 }
                 if (building.model.flatRoof) RoofUnits(go.transform, building);
-                Slab(go.transform, Vector3.down * (building.size.y * 0.5f), new Vector3(building.size.x - 0.1f, building.foundation, building.size.z - 0.1f), 1);
+                float step = building.model.overhang * building.size.z / building.model.size.z;
+                Slab(go.transform, new Vector3(0f, building.size.y * -0.5f, step * -0.5f), new Vector3(building.size.x - 0.1f, building.foundation, building.size.z - step - 0.1f), 1);
             }
         }
 
@@ -218,6 +228,7 @@ namespace CarParty.Cities.Game
         {
             var unit = definition.kit.Find(PropKind.RoofUnit);
             if (unit == null || !unit.model || building.outside) return;
+            RoofBoard(parent, building);
             var random = new System.Random(building.look);
             var units = Child(parent, "RoofUnits");
             for (int i = 1 + random.Next(3); i > 0; i--)
@@ -229,6 +240,17 @@ namespace CarParty.Cities.Game
                 Model(at, unit.model, unit.size, size);
             }
             Until(units.gameObject, 160f, 4f);
+        }
+
+        // an advertisement over the street on a flat roof here and there
+        void RoofBoard(Transform parent, CityBuilding building)
+        {
+            var board = definition.kit.Find(PropKind.Billboard);
+            if (board == null || !board.model || building.look % 5 != 0 || building.size.x < board.size.x + 1f) return;
+            var at = Child(parent, "RoofBoard");
+            at.localPosition = new Vector3(0f, (building.size.y + building.foundation + board.size.y) * 0.5f - 0.3f, building.size.z * 0.5f - 1.6f);
+            Model(at, board.model, board.size, board.size);
+            Until(at.gameObject, 320f, board.size.x);
         }
 
         /// <summary>A box to run into, its +Z along <paramref name="front"/>.</summary>
@@ -264,7 +286,7 @@ namespace CarParty.Cities.Game
             foreach (var wall in Plan.walls)
             {
                 if (wall.look % 5 < 3) HedgeRow(parent, wall);
-                else Wall(parent, wall.from, wall.to, wall.height, wall.thickness, wall.height, wall.look % 3 == 0 ? Stone : wall.look % 3 == 1 ? Cream : Brick);
+                else Wall(parent, wall.from, wall.to, wall.height, wall.thickness, Mathf.Max(wall.solid, wall.height), wall.look % 3 == 0 ? Stone : wall.look % 3 == 1 ? Cream : Brick);
             }
             // low to look over, high enough that no jump clears it
             foreach (var line in Plan.shore)
@@ -279,16 +301,40 @@ namespace CarParty.Cities.Game
                     from = line[i];
                 }
             }
-            // road works: red and white by turns
+            // a closed street's concrete blocks (props) are low to look over; no jump clears what stands in them
             foreach (var barrier in Plan.barriers)
             {
-                Vector2 across = CityGeometry.Left(barrier.along) * (barrier.width * 0.5f);
-                int bands = Mathf.Max(3, Mathf.RoundToInt(barrier.width / 1.8f));
-                for (int i = 0; i < bands; i++)
-                    Wall(parent, barrier.at + across * (i * 2f / bands - 1f), barrier.at + across * ((i + 1) * 2f / bands - 1f), 1.1f, 0.6f, 6f, i % 2 == 0 ? Red : White);
+                Vector2 across = CityGeometry.Left(barrier.along) * (barrier.width * 0.5f), at = barrier.at - barrier.inward * (barrier.kind == CityEnd.Police ? 5.2f : 0f);
+                Wall(parent, at - across, at + across, 1f, 0.6f, 6f, -1);
             }
+            // not among the edges: those are melted into batches when the map loads, and a panel has to come loose
+            var fences = Child(parent.parent, "Fences");
+            foreach (var fence in Plan.fences) Fence(fences, fence);
             foreach (var pier in definition.skeleton.piers) Pier(parent, pier);
             Rocks(parent);
+        }
+
+        /// <summary>Panels end to end along the ground, each one a car can tear loose.</summary>
+        void Fence(Transform parent, CityFence fence)
+        {
+            var kit = definition.kit;
+            var panel = (int)fence.kind < kit.fences.Length ? kit.fences[(int)fence.kind] : null;
+            if (!panel) return;
+            float height = fence.kind == FenceKind.ChainHigh ? 4.2f : fence.kind == FenceKind.Chain ? 1.9f : 2.2f;
+            int count = Mathf.Max(1, Mathf.RoundToInt(Vector2.Distance(fence.from, fence.to) / CityKit.FencePanel));
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 a = On(Vector2.Lerp(fence.from, fence.to, i / (float)count), CityMeshBuilder.PlotHeight), b = On(Vector2.Lerp(fence.from, fence.to, (i + 1f) / count), CityMeshBuilder.PlotHeight);
+                float length = Vector3.Distance(a, b);
+                if (length < 0.3f) continue;
+                var go = Solid(parent, "Fence", (a + b) * 0.5f + Vector3.up * (height * 0.5f), b - a, new Vector3(0.16f, height, length), ImpactSurface.MetalBarrier);
+                var look = Instantiate(panel, go.transform, false);
+                look.name = "Model";
+                look.transform.localPosition = Vector3.down * (height * 0.5f);
+                look.transform.localScale = new Vector3(1f, 1f, length / CityKit.FencePanel);
+                go.AddComponent<CityKnockable>().Setup(3.5f, 28f, fence.kind == FenceKind.Hoarding ? ImpactSound.Wood : ImpactSound.Metal, null, null, true);
+                Until(go, 150f, 3f);
+            }
         }
 
         void Pier(Transform parent, CitySkeleton.Pier pier)
@@ -373,7 +419,7 @@ namespace CarParty.Cities.Game
             var kit = definition.kit;
             if (kit.hedges.Length == 0)
             {
-                Wall(parent, wall.from, wall.to, wall.height, 0.7f, wall.height, Hedge);
+                Wall(parent, wall.from, wall.to, wall.height, 0.7f, Mathf.Max(wall.solid, wall.height), Hedge);
                 return;
             }
             float total = Vector2.Distance(wall.from, wall.to);
@@ -383,7 +429,7 @@ namespace CarParty.Cities.Game
             Vector2 inward = CityGeometry.Left(dir) * 0.15f;
             Vector2 from = wall.from + inward + dir * 0.25f, to = wall.to + inward - dir * 0.25f;
             float length = Vector2.Distance(from, to);
-            Wall(parent, from, to, wall.height, 0.8f, wall.height, -1);
+            Wall(parent, from, to, wall.height, 0.8f, Mathf.Max(wall.solid, wall.height), -1);
             if (length < 0.4f) return;
             int count = Mathf.Max(1, Mathf.RoundToInt(length / 3f));
             float each = length / count;
@@ -421,15 +467,51 @@ namespace CarParty.Cities.Game
                     Parasol(parent, foot, prop.variant);
                     continue;
                 }
+                if (prop.kind is PropKind.Bush or PropKind.Boulder)
+                {
+                    Wild(parent, prop, foot);
+                    continue;
+                }
                 var thing = kit.Find(prop.kind);
                 if (thing == null || !thing.model) continue;
+                if (thing.prefab)
+                {
+                    Finished(parent, prop, thing, foot);
+                    continue;
+                }
                 var go = thing.solid == Vector3.zero ? Child(parent, prop.kind.ToString()).gameObject
                     : Solid(parent, prop.kind.ToString(), Vector3.zero, Vector3.forward, thing.solid, prop.kind is PropKind.Lamp or PropKind.BusStop ? ImpactSurface.MetalBarrier : ImpactSurface.Concrete);
                 go.transform.SetLocalPositionAndRotation(foot + Vector3.up * (thing.size.y * 0.5f), Quaternion.LookRotation(V3(prop.front)));
                 var model = Model(go.transform, thing.model, thing.size, thing.size);
+                // turned about: the model's front looks along -Z
+                model.localPosition = V3(thing.centre);
                 if (thing.breakSpeed > 0f && thing.solid != Vector3.zero) Knockable(go, model, thing);
-                if (prop.kind is not (PropKind.Skyline or PropKind.Ferry)) Until(go, thing.size.y > 4f ? 200f : 90f, Mathf.Max(thing.size.x, thing.size.y, thing.size.z));
+                if (prop.kind is not (PropKind.Skyline or PropKind.Ferry or PropKind.Crane)) Until(go, thing.size.y > 4f ? 200f : 90f, Mathf.Max(thing.size.x, thing.size.y, thing.size.z));
             }
+        }
+
+        /// <summary>A prefab of the city's own as it is: lamps that light the road at night, lights that change, gates that open.</summary>
+        void Finished(Transform parent, CityProp prop, CityKit.Thing thing, Vector3 foot)
+        {
+            var turn = Quaternion.LookRotation(V3(prop.front));
+            GameObject go;
+            if (thing.solid == Vector3.zero)
+            {
+                go = Child(parent, prop.kind.ToString()).gameObject;
+                go.transform.SetLocalPositionAndRotation(foot, turn);
+            }
+            else
+                go = Solid(parent, prop.kind.ToString(), foot + Vector3.up * (thing.solid.y * 0.5f), V3(prop.front), thing.solid,
+                    prop.kind is PropKind.Booth or PropKind.Sand ? ImpactSurface.Concrete : ImpactSurface.MetalBarrier);
+            var look = Instantiate(thing.model, go.transform, false);
+            look.name = "Model";
+            look.transform.localPosition = Vector3.down * (thing.solid.y * 0.5f);
+            if (look.TryGetComponent(out CitySignal signal)) signal.Setup(prop.variant);
+            if (look.TryGetComponent(out CityGate gate)) gate.Setup(prop.variant % 2 == 0);
+            if (thing.breakSpeed > 0f && thing.solid != Vector3.zero) go.AddComponent<CityKnockable>().Setup(thing.breakSpeed, thing.mass, (ImpactSound)thing.sound, null, null);
+            if (!go.GetComponentInChildren<LODGroup>())
+                // a post or a bin is a few pixels long before a gate is
+                Until(go, thing.size.y > 4f ? 260f : Mathf.Max(thing.size.x, thing.size.y, thing.size.z) < 1.3f ? 60f : 110f, Mathf.Max(thing.size.x, thing.size.y, thing.size.z));
         }
 
         /// <summary>Makes a street thing one a hard hit knocks loose, or shatters into the kit's pieces of it (asleep under it until then).</summary>
@@ -463,7 +545,7 @@ namespace CarParty.Cities.Game
             look.SetLocalPositionAndRotation(Vector3.down * 0.4f, Quaternion.Euler(0f, variant % 45, 0f));
             look.gameObject.AddComponent<MeshFilter>().sharedMesh = parasols[kind];
             look.gameObject.AddComponent<MeshRenderer>().sharedMaterial = definition.kit.palette;
-            Until(go, 110f, 2.8f);
+            Until(go, 85f, 2.8f);
             go.AddComponent<CityKnockable>().Setup(2.5f, 25f, ImpactSound.Wood, null, null);
         }
 
@@ -531,6 +613,21 @@ namespace CarParty.Cities.Game
             }
         }
 
+        /// <summary>A bush a car brushes through, or a boulder it does not.</summary>
+        void Wild(Transform parent, CityProp prop, Vector3 foot)
+        {
+            bool bush = prop.kind == PropKind.Bush;
+            var kinds = bush ? definition.kit.bushes : definition.kit.rocks;
+            if (kinds.Length == 0) return;
+            var go = Instantiate(kinds[prop.variant % kinds.Length], parent, false);
+            go.name = prop.kind.ToString();
+            go.transform.SetLocalPositionAndRotation(foot + Vector3.down * (bush ? 0.05f : 0.15f), Quaternion.Euler(0f, prop.variant % 360, 0f));
+            go.transform.localScale *= prop.height;
+            foreach (var c in go.GetComponentsInChildren<Collider>()) Remove(c);
+            if (!go.GetComponentInChildren<LODGroup>()) Until(go, bush ? 65f : 90f, prop.height * 1.3f);
+            if (!bush) Solid(parent, "BoulderBox", foot + Vector3.up * (0.4f * prop.height), Vector3.forward, Vector3.one * (1.1f * prop.height));
+        }
+
         /// <summary>Not drawn beyond about this many metres (at a 60 degree view).</summary>
         static void Until(GameObject go, float metres, float size)
         {
@@ -548,9 +645,10 @@ namespace CarParty.Cities.Game
         {
             var library = definition.kit.carLibrary as CarModelLibrary;
             if (!library || library.Count == 0) return;
+            var patrol = Enumerable.Range(0, library.Count).Where(i => library[i].model && System.Array.IndexOf(CopsAndRobbersMode.PoliceCars, library[i].model.name) >= 0).ToList();
             foreach (var car in Plan.parked)
             {
-                var root = Child(parent, "ParkedCar");
+                var root = Child(parent, car.police ? "PatrolCar" : "ParkedCar");
                 // its wheels on the slope, both along and across
                 Vector3 ahead = On(car.at + car.front * 1.4f) - On(car.at - car.front * 1.4f);
                 Vector2 side = CityGeometry.Left(car.front) * 0.8f;
@@ -560,12 +658,18 @@ namespace CarParty.Cities.Game
 
                 // the seed's choice, so every machine parks the same car in the same paint
                 var random = new System.Random(car.look);
-                int model = library.Selectable(random.Next(library.Count));
-                var bounds = TrafficCar.Dress(root, library, model, TrafficSim.Palette[random.Next(TrafficSim.Palette.Length)], out _, out var material,
+                int model = car.police && patrol.Count > 0 ? patrol[car.look % patrol.Count] : library.Selectable(random.Next(library.Count));
+                var bounds = TrafficCar.Dress(root, library, model, car.police ? (Color)CopsAndRobbersMode.PoliceBlue : TrafficSim.Palette[random.Next(TrafficSim.Palette.Length)], out _, out var material,
                     drawnTo: 110f);
                 if (material) owned.Add(material);
                 foreach (var r in root.GetComponentsInChildren<Renderer>())
                     if (r.bounds.size.magnitude < 2.5f && r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (car.police && definition.kit.beacon)
+                {
+                    var beacon = Instantiate(definition.kit.beacon, root.Find("Chassis"), false);
+                    beacon.name = "Beacon";
+                    beacon.transform.position = root.TransformPoint(new Vector3(bounds.center.x, bounds.max.y - 0.03f, bounds.center.z - 0.1f));
+                }
                 var box = root.gameObject.AddComponent<BoxCollider>();
                 box.center = bounds.center;
                 box.size = bounds.size;

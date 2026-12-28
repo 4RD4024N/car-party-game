@@ -154,6 +154,18 @@ bağlandığı için çıkmaz oluşmaz. Yeni sokak karşıdaki kavşağa 20 m'de
 Oynanan alanın sınırı kare değildir: kıyı, dere ve arterler çizer; doku sınırın dışında dekor olarak sürer.
 Deneme betiği `ArtSource/CityGen/kiyi_mahallesi_plan.py`, sonuç `citygen/kiyi_mahallesi_plan_v3.png`.
 
+**Sokak düzeni ve sınır (2026-12-28, `CityPlanner.Streets.cs`):**
+- Yaya geçidi, iki kaldırımı da düz giden ilk yere konur. Üç arterin birleştiği yerde trafik ışığı ve sarı taralı kavşak, cadde ağzında dur tabelası
+  vardır. Dur çizgisinden önce şerit çizgisi kesintisizdir, geniş yolda dönüş okları bulunur. Kaldırım kenarındaki arabalar çizili ceplerde durur.
+- Oynanan yola dışarıdan sokak bağlanmaz: karşı kenarı evler kapatır. Kalan yol ağızları sırayla **polis kordonu** ve **yol çalışması** ile kapanır;
+  beton blokların üstünde görünmeyen 6 m'lik duvar vardır. Kaçış noktaları yol çalışması tarafına konur. Karada son evlerin ardında tepeler yükselir
+  (`Hinterland`, tek mesh, çarpışmasız).
+- Otopark: kulübe, iki giriş ve bir çıkış kapısı, tel çit, bilet makinesi, kenar boyunca park yerleri. Semtin halı sahası ve şantiyesi de
+  iskeletin `specials` listesindedir.
+- Kendi eşyaları `CityGen/Props` altındaki prefab'lardır ve `CityPropKit` üretir (menü: *Build Street Props*). Lamba `TrackFloodlight` ile, trafik ışığı
+  `CitySignal` ile çalışır: saat gece ya da gün batımı olduğunda ek bir ayar istemez. Trafik ışığı ortak saate (`PortClock`) bağlıdır, ağdan bir şey gönderilmez.
+- Çit paneli, kapı kolu ve tabelalar `CityKnockable`'dır: hızlı çarpınca kopar, geri sayımda yerine döner.
+
 **Neden hazır iskelet, neden tam rastgele değil:** elle kurulmuş omurga karakteri ve oynanışı garanti eder, seed tekrarı azaltır. Yeni bir şehir
 tipi yeni bir asset'tir.
 
@@ -167,10 +179,13 @@ Modeller şimdilik var olanlardır. Zemin ise baştan doğru kurulur, çünkü s
 | Parça | Geometri ve çarpışma | Görünüm | `DriveSurface` |
 |---|---|---|---|
 | Taşıt yolu, kavşak | Tek parça mesh, `MeshCollider` | `Map Track Palette` asfalt | Asphalt |
-| Kaldırım | **12 cm** yüksek, kenarı pahlı | Palet, açık gri | Concrete |
+| Kaldırım | **12 cm** yüksek, görünen kenarı pahlı ve çarpışmasız; araba görünmeyen **18°'lik rampaya** çıkar (`CityMeshBuilder.Ramp`) | Palet, açık gri | Concrete |
 | Meydan | Kaldırımla aynı kot | Palet, krem taş | Stone |
 | Park | Çim | `Palette_Track_Meadow` | Grass |
-| Ara geçit | Yol kotunda | Palet, koyu taş ya da beton | Concrete |
+| Sahil parkının yolu | Yol kotunda toprak şerit, kenarında kaldırım taşı yerine toprak eğim | `Cities/City_Earth.mat` (`Combat Dirt`, kenarı köşe saydamlığıyla dağılır) | Dirt |
+| Patika, ağaç altı, çay bahçesi | Çimin üstünde ince toprak katman | `City_Earth.mat` | Dirt |
+| Çarşı sokağı, ara geçit | Yol kotunda parke taşı, kenarında ve birkaç metrede bir açık renk şerit | `Cities/City_Setts.mat` (`City Setts`) | Stone |
+| Ev bloğu | Taş döşeme; bahçe tarhları ve bloğun ortası yeşil | Palet | Stone |
 | Çizgi, yaya geçidi | İnce mesh, çarpışmasız | Palet beyazı ve sarısı | yok |
 | Kerb | Yalnızca keskin viraj ve dönel ada | `Park_Kerb` | yok (görsel) |
 | Deniz | Altında kurtarma alanı | `Map Water` | yok |
@@ -180,13 +195,22 @@ Modeller şimdilik var olanlardır. Zemin ise baştan doğru kurulur, çünkü s
 - Gerçekçi kir, leke ve çatlak dokusu kullanılmaz. Ton farkı paletten gelir.
 - Binalar `Palette_Track` kullanır. Eski `ArenaKit.Lit` zemini yeni şehirde kullanılmaz.
 
+### Evlerin önü ve sahil parkı (2026-12-28)
+Kaynak: Kadıköy ve Moda fotoğrafları (yalnızca bakıldı). Kod: `CityPlanner.Gardens.cs`.
+- Ev artık çimin üstünde durmaz. Ana caddede ev kaldırıma dayanır; ara sokakta 2,7 m geride durur, önünde alçak çit ya da duvar, her kapıda
+  demir bahçe kapısı, kapıya giden taş yol ve çalılı tarh vardır. Kapının yeri `CityKit.Building.door`'dan gelir.
+- Alçak bahçe kenarı ve kapısı göründüğünden yüksek bir engeldir (`CityWall.solid`): araba evle çit arasına düşüp kalmaz.
+- Çarşı sokağında bazı cepheler 2,3 m geride: şemsiyeli masalar, menü tahtası, saksılar. Kaldırım kenarında araba çarpınca devrilen babalar.
+- Sahil parkı: toprak yol, patikalar, kendi toprak zemininde ağaç kümeleri, denize bakan banklar, çay bahçesi ve tuğla şeritli kıyı yolu.
+  Çim öbekleri toprağın üstüne serpilmez (`CityPlan.Bare`).
+
 ### Geçici modeller
 Her model `CityKit` asset'inde bir **role** bağlanır (KöşeBinası, SıraEv, Dükkân, Simge, Lamba, Ağaç...). Kod model adı bilmez; sonradan yalnızca asset değişir.
 
 | Rol | Şimdilik |
 |---|---|
-| Konut | `TrafficApartment`, `CityGenRowHouse`, `CityGenMidrise` |
-| Çarşı, köşe | `TrafficShop`, `CityGenCornerShop`, `CityGenBank` |
+| Konut | `ModaApartment`, `ModaGardenFlats`, `ModaCumba`, `ModaStone`, `ModaBlock`, `ModaMansion` (`CityHouseKit`, menü: *Build Houses*), `CityGenMidrise` |
+| Çarşı, köşe | `ModaShop`, `ModaCafe`, `CityGenBank` |
 | Merkez | `TrafficOffice`, `TrafficTowerA/B` |
 | Sanayi | `CityGenWarehouse`, `CityGenContainer`, `CityGenWaterTower` |
 | Özel | `TrafficPoliceStation`, `CityGenHideout`, `CityGenTunnelPortal` |

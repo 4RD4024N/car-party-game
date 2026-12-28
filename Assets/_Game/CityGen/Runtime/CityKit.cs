@@ -22,6 +22,10 @@ namespace CarParty.Cities
             public Mesh[] looks = Array.Empty<Mesh>();
             [Tooltip("Air units stand on its roof.")]
             public bool flatRoof;
+            [Tooltip("How much of the depth, at the front, is only balconies, awnings and steps (m): nothing to run into.")]
+            public float overhang;
+            [Tooltip("Where the front door is, along the front from its middle (m, local +X of a front along +Z).")]
+            public float door;
         }
 
         [Serializable]
@@ -29,8 +33,12 @@ namespace CarParty.Cities
         {
             public PropKind kind;
             public GameObject model;
+            [Tooltip("A finished prefab: its own materials, colliders and scripts, pivot at the foot, front along +Z. Else a palette model, pivot in the middle, front along -Z.")]
+            public bool prefab;
             [Tooltip("The model's box (its pivot in the middle).")]
             public Vector3 size = Vector3.one;
+            [Tooltip("Where in the model (x, z) it stands on the ground, when that is not the middle of its box.")]
+            public Vector2 centre;
             [Tooltip("The box a car runs into; zero: nothing to run into.")]
             public Vector3 solid = Vector3.one;
             [Tooltip("Closing speed (m/s) that knocks it loose; 0: it never moves.")]
@@ -47,6 +55,8 @@ namespace CarParty.Cities
         public Material water;
         [Tooltip("The houses' glass, drawn with CarParty/Building Facade: rooms behind the panes, lit at random.")]
         public Material glass;
+        [Tooltip("The market's stone streets (CarParty/City Setts), and earth roads and trails (CarParty/Combat Dirt, its edge fading by the vertices).")]
+        public Material setts, earth;
         public List<Building> buildings = new();
         public Building police, hideout, school, mosque, petrol;
 
@@ -79,6 +89,13 @@ namespace CarParty.Cities
 
         [Tooltip("Rocks along the water.")]
         public GameObject[] rocks = Array.Empty<GameObject>();
+
+        [Tooltip("A panel of each FenceKind (prefabs, 3 m along +Z, pivot at the foot's middle).")]
+        public GameObject[] fences = Array.Empty<GameObject>();
+        public const float FencePanel = 3f;
+
+        [Tooltip("Two lenses over a patrol car's light bar, flashing.")]
+        public GameObject beacon;
 
         public Thing Find(PropKind kind) => things.Find(t => t.kind == kind);
     }

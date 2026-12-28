@@ -12,7 +12,7 @@ namespace CarParty.Cities
     /// until the blocks have their district's size. A dividing street always ends on two others, so there are no dead ends.
     /// Only <see cref="System.Random"/> from the seed, a stream per stage.
     /// </summary>
-    public static class CityPlanner
+    public static partial class CityPlanner
     {
         /// <summary>Two crossings on one street are never nearer than this (m); a street landing nearer lines up with the other.</summary>
         public const float CrossingGap = 20f;
@@ -26,26 +26,13 @@ namespace CarParty.Cities
             return plan;
         }
 
-        /// <summary>A car park's stalls: the middles, and the way a car stands in them.</summary>
-        public static IEnumerable<(Vector2 at, Vector2 across)> Stalls(List<Vector2> plot)
-        {
-            Box(plot, out var axis, out float length, out float width);
-            Vector2 c = Centroid(plot), across = Left(axis);
-            foreach (float row in new[] { -width * 0.5f + 5f, width * 0.5f - 5f })
-                for (float x = -length * 0.5f + 3f; x < length * 0.5f - 2f; x += 2.9f)
-                {
-                    Vector2 p = c + axis * x + across * row;
-                    if (Inside(plot, p + across * 2.5f) && Inside(plot, p - across * 2.5f)) yield return (p, across);
-                }
-        }
-
-        sealed class Planner
+        sealed partial class Planner
         {
             readonly CityDefinition d;
             readonly CitySkeleton sk;
             readonly CityPlan plan = new();
             readonly Dictionary<string, CitySkeleton.Node> nodes = new();
-            readonly System.Random rStreets, rBuild, rProps;
+            readonly System.Random rStreets, rOutside, rBuild, rProps, rLots;
             readonly List<(string a, string b, CityRoad road)> edges = new();
 
             public Planner(CityDefinition definition)
@@ -55,6 +42,8 @@ namespace CarParty.Cities
                 rStreets = Stream(1);
                 rBuild = Stream(2);
                 rProps = Stream(3);
+                rOutside = Stream(4);
+                rLots = Stream(5);
             }
 
             System.Random Stream(int stage) => new(unchecked(d.seed * 486187739 + stage * 16777619 + 7));
@@ -75,8 +64,10 @@ namespace CarParty.Cities
                 {
                     Specials();
                     Barriers();
+                    Crosswalks();
                     Medians();
                     Islands();
+                    Signs();
                 }
                 using (BuildClock.Step("Block fill"))
                     foreach (var block in plan.blocks) Fill(block);
@@ -235,7 +226,7 @@ namespace CarParty.Cities
             void Divide(Area2 area, int level = 0)
             {
                 Box(area.poly, out var axis, out float length, out _);
-                if (area.kind == BlockKind.Shore || Reserved(area) || Area(area.poly) < d.Target(area.kind) * R(rStreets, 0.85f, 1.35f) || length < 46f || !Split(area, axis, length, level))
+                if (area.kind == BlockKind.Shore || Reserved(area) || Area(area.poly) < d.Target(area.kind) * R(area.outside ? rOutside : rStreets, 0.85f, 1.35f) || length < 46f || !Split(area, axis, length, level))
                     plan.blocks.Add(new CityBlock { kind = area.kind, outside = area.outside, middles = area.poly, sides = area.sides });
             }
 
@@ -248,12 +239,13 @@ namespace CarParty.Cities
 
             bool Split(Area2 area, Vector2 axis, float length, int level)
             {
+                var random = area.outside ? rOutside : rStreets;
                 Vector2 middle = Centroid(area.poly);
                 float size = Area(area.poly);
                 for (int tries = 0; tries < 260; tries++)
                 {
-                    Vector2 at = middle + axis * (length * R(rStreets, -0.13f, 0.13f) * Mathf.Min(2.6f, 1f + tries / 40f));
-                    float tilt = Gauss(rStreets, 5f + Mathf.Min(tries, 120) * 0.22f) * Mathf.Deg2Rad;
+                    Vector2 at = middle + axis * (length * R(random, -0.13f, 0.13f) * Mathf.Min(2.6f, 1f + tries / 40f));
+                    float tilt = Gauss(random, 5f + Mathf.Min(tries, 120) * 0.22f) * Mathf.Deg2Rad;
                     Vector2 across = Left(axis);
                     across = new Vector2(across.x * Mathf.Cos(tilt) - across.y * Mathf.Sin(tilt), across.x * Mathf.Sin(tilt) + across.y * Mathf.Cos(tilt));
                     if (!Ends(area, at, across, tries > 24, out int i, out var p, out int j, out var q)) continue;
@@ -270,8 +262,10 @@ namespace CarParty.Cities
 
                     float span = Vector2.Distance(p, q);
                     var kind = span > 85f || (level < 2 && area.kind != BlockKind.Market) ? RoadKind.Street : RoadKind.Lane;
-                    double roll = rStreets.NextDouble();
+                    double roll = random.NextDouble();
                     if (area.kind == BlockKind.Market && level >= 2 && roll < 0.45 || area.kind == BlockKind.Housing && level >= 3 && roll < 0.3) kind = RoadKind.Alley;
+                    // out there nobody drives: rather one block than two of which one has no room
+                    if (area.outside && !(Holds(one, id, kind) && Holds(two, id, kind))) continue;
                     var road = AddRoad(kind, new List<Vector2> { p, q }, area.outside);
                     (road.onStart, road.onEnd) = (area.sides[i], area.sides[j]);
                     plan.crossings.Add(p);
@@ -281,6 +275,13 @@ namespace CarParty.Cities
                     return true;
                 }
                 return false;
+            }
+
+            // whether pavements are left between its streets, the new one (id) among them
+            bool Holds(Area2 half, int id, RoadKind kind)
+            {
+                var kerb = Inset(half.poly, half.sides, side => side == id ? RoadSizes.Half(kind) : plan.roads[side].Half, 4f);
+                return kerb.Count > 2 && Simple(kerb);
             }
 
             // where a line across the area meets its sides, nearest the middle each way
@@ -321,6 +322,8 @@ namespace CarParty.Cities
                 p = Cm(p);
                 var kind = plan.roads[area.sides[i]].kind;
                 if (!RoadSizes.Drivable(kind)) return area.outside;
+                // no scenery street opens onto a played one: houses close its far side, not a barrier at every corner
+                if (area.outside && !plan.roads[area.sides[i]].outside) return false;
                 int near = -1;
                 float best = CrossingGap;
                 for (int c = 0; c < plan.crossings.Count; c++)
@@ -377,7 +380,7 @@ namespace CarParty.Cities
             {
                 foreach (var block in plan.blocks)
                 {
-                    block.kerb = Inset(block.middles, block.sides, id => plan.roads[id].Half, block.kind == BlockKind.Shore ? 6f : 5f);
+                    block.kerb = Inset(block.middles, block.sides, id => plan.roads[id].Half, block.kind == BlockKind.Shore ? 6f : 4f);
                     block.plot = Inset(block.middles, block.sides, id => plan.roads[id].Half + RoadSizes.Walk(plan.roads[id].kind), 1.5f);
                     if (plan.roundaboutRadius > 0f)
                     {
@@ -404,7 +407,7 @@ namespace CarParty.Cities
                     float score = float.MaxValue;
                     foreach (var block in plan.blocks)
                     {
-                        if (block.outside || block.kind is not (BlockKind.Housing or BlockKind.Market or BlockKind.Centre or BlockKind.Villas) || block.plot.Count == 0) continue;
+                        if (block.outside || block.kind is not (BlockKind.Housing or BlockKind.Market or BlockKind.Centre or BlockKind.Villas) || block.plot.Count < 3) continue;
                         float area = Area(block.plot), far = Vector2.Distance(Centroid(block.plot), special.near);
                         // a size that does not suit counts as distance: every city gets its police station
                         if (area < special.minArea) far += (special.minArea - area) * 0.4f;
@@ -443,7 +446,10 @@ namespace CarParty.Cities
             void Close(CityRoad road, float s, bool fromStart)
             {
                 Vector2 at = At(road.line, fromStart ? s : road.Length - s, out var dir);
-                plan.barriers.Add(new CityBarrier { at = at, along = dir, inward = fromStart ? -dir : dir, width = (road.Half + RoadSizes.Walk(road.kind)) * 2f + 1f });
+                var end = new CityBarrier { at = at, along = dir, inward = fromStart ? -dir : dir, width = (road.Half + RoadSizes.Walk(road.kind)) * 2f + 1f,
+                    kind = plan.barriers.Count % 2 == 0 ? CityEnd.Police : CityEnd.RoadWorks };
+                plan.barriers.Add(end);
+                CloseOff(end, road);
             }
 
             /// <summary>How far from its end a road is clear of the others' pavements (m).</summary>
@@ -478,9 +484,7 @@ namespace CarParty.Cities
                 standing.Clear();
                 switch (block.kind)
                 {
-                    case BlockKind.Shore:
-                        Trees(block, 260f, 5f);
-                        return;
+                    case BlockKind.Shore: ShorePark(block); return;
                     case BlockKind.Park:
                         Middle(block, rProps.NextDouble() < 0.5 ? PropKind.Playground : PropKind.Gazebo);
                         Along(block, PropKind.Bench, 14f, 1.2f);
@@ -499,7 +503,9 @@ namespace CarParty.Cities
                         return;
                     case BlockKind.Petrol: One(block, d.kit ? d.kit.petrol : null); return;
                     case BlockKind.Bazaar: Kiosks(block); return;
-                    case BlockKind.CarPark: return;
+                    case BlockKind.CarPark: CarPark(block); return;
+                    case BlockKind.Pitch: Pitch(block); return;
+                    case BlockKind.Site: Site(block); return;
                     case BlockKind.Police:
                         One(block, d.kit ? d.kit.police : null);
                         Along(block, PropKind.Planter, 12f, 1.4f, 0f, 5);
@@ -531,6 +537,7 @@ namespace CarParty.Cities
                 var corners = Corners(block.plot, 0.8f);
                 int n = corners.Count;
                 var rows = new List<(float from, float to)>[n];
+                var back = SetBacks(block, corners);
                 // the wide streets get the house fronts first, then the long sides
                 foreach (int side in Enumerable.Range(0, n).OrderByDescending(i => Vector2.Distance(corners[i], corners[(i + 1) % n]) * (OnArtery(block, (corners[i] + corners[(i + 1) % n]) * 0.5f) ? 3f : 1f)))
                 {
@@ -557,7 +564,7 @@ namespace CarParty.Cities
                             foreach (float depth in new[] { 1f, 0.8f, 0.64f })
                             {
                                 var size = new Vector3(w, height, model.size.z * depth);
-                                stands = Stand(block, model, a + along * (s + w * 0.5f) + inward * ((block.kind == BlockKind.Villas ? 3f : 0.15f) + size.z * 0.5f), -inward, size);
+                                stands = Stand(block, model, a + along * (s + w * 0.5f) + inward * (back[side] + size.z * 0.5f), -inward, size);
                                 if (stands || model.size.x > 14f) break;
                             }
                             if (!stands) continue;
@@ -572,6 +579,7 @@ namespace CarParty.Cities
                 // market and centre yards stay open: short cuts between the shops
                 if (block.kind is BlockKind.Market or BlockKind.Centre)
                 {
+                    Terraces(block, corners, back);
                     Along(block, PropKind.Parasol, 5.5f, 2.2f, 0f, 7);
                     Along(block, PropKind.Planter, 9f, 1.2f, 3f, 6);
                     if (Area(block.plot) > 700f) Trees(block, 190f, 2f);
@@ -582,6 +590,11 @@ namespace CarParty.Cities
                 // garden walls close the gaps, so nobody drives into a yard there is no way out of
                 for (int side = 0; side < n; side++)
                 {
+                    if (back[side] > 1f)
+                    {
+                        FrontGarden(block, corners[side], corners[(side + 1) % n], back[side], look);
+                        continue;
+                    }
                     Vector2 a = corners[side], b = corners[(side + 1) % n], along = (b - a).normalized;
                     float s = 0f, length = Vector2.Distance(a, b);
                     foreach (var (from, to) in rows[side].Append((length, length)))
@@ -591,7 +604,7 @@ namespace CarParty.Cities
                         s = to;
                     }
                 }
-                if (Area(block.plot) > 500f) Trees(block, block.outside ? 260f : 110f, 1.5f);
+                Courtyard(block);
             }
 
             bool OnArtery(CityBlock block, Vector2 p)
@@ -688,6 +701,9 @@ namespace CarParty.Cities
                     if (sk.sets.Any(set => set.foot <= -100f && Vector2.Distance(set.at, p) < 10f)) continue;
                     if (standing.Any(b => Overlap(p, Vector2.up, new Vector3(4f, 1f, 4f), b))) continue;
                     if (sk.fences.Any(f => Distance(p, f.from, f.to) < 3f)) continue;
+                    // on a paved plot trees grow in its green middle
+                    if (block.kind == BlockKind.Housing && !plan.greens.Any(g => Inside(g, p))) continue;
+                    if (block.kind == BlockKind.Villas && plan.walks.Any(w => Distance(p, w.from, w.to) < 2.2f)) continue;
                     taken.Add(p);
                     bool leafy = block.kind is not BlockKind.Shore ? rProps.NextDouble() < 0.7 : rProps.NextDouble() < 0.3;
                     Prop(leafy ? PropKind.StreetTree : PropKind.Tree, p, Vector2.up, d.kit ? R(rProps, d.kit.treeHeight.x, d.kit.treeHeight.y) : 7f);
@@ -746,15 +762,17 @@ namespace CarParty.Cities
                 {
                     if (road.kind != RoadKind.Boulevard) continue;
                     float length = road.Length;
+                    // never over a crossing on foot
+                    float first = plan.Crosswalk(road, true).s + 2.6f, last = length - plan.Crosswalk(road, false).s - 2.6f;
                     var run = new List<(Vector2 p, Vector2 dir)>();
                     for (float s = 2f; ; s += 2f)
                     {
                         bool open = s < length - 2f;
                         Vector2 dir = default, p = open ? At(road.line, s, out dir) : default;
-                        open = open && Free(p, road, o => o.Half + 7.5f) && !plan.barriers.Any(b => Vector2.Distance(b.at, p) < 3f);
+                        open = open && s > first && s < last && Free(p, road, o => o.Half + (RoadSizes.Artery(o.kind) ? 7.5f : 3f)) && !plan.barriers.Any(b => Vector2.Distance(b.at, p) < 3f);
                         if (open) run.Add((p, dir));
                         if (open) continue;
-                        if (run.Count >= 6)
+                        if (run.Count >= 8)
                         {
                             var ring = new List<Vector2>();
                             foreach (var (q, t) in run) ring.Add(q - Left(t) * half);
@@ -763,7 +781,7 @@ namespace CarParty.Cities
                             ring.Add(run[0].p - run[0].dir * half * 0.8f);
                             plan.medians.Add(ring);
                             // lamps only: a tree in the middle of the road hides it
-                            for (int i = 7; i < run.Count - 1; i += 10) Prop(PropKind.Lamp, run[i].p, Left(run[i].dir), Size(PropKind.Lamp).y, CityMeshBuilder.KerbHeight);
+                            for (int i = 5; i < run.Count - 1; i += 12) Prop(PropKind.LampDouble, run[i].p, Left(run[i].dir), Size(PropKind.LampDouble).y, CityMeshBuilder.KerbHeight);
                         }
                         run.Clear();
                         if (s >= length - 2f) break;
@@ -794,9 +812,9 @@ namespace CarParty.Cities
                             if (near > room && !kerbs.Any(k => !Beyond(k.box, p, 0f) && Inside(k.line, p))) (room, best) = (near, p);
                         }
                     float radius = Mathf.Min(room - 7.2f, 4.5f);
-                    if (radius < 1.8f || plan.barriers.Any(b => Vector2.Distance(b.at, best) < radius + 9f)) continue;
+                    if (radius < 3.4f || plan.junctions.Any(j => Vector2.Distance(j, node.at) < 1f) || plan.barriers.Any(b => Vector2.Distance(b.at, best) < radius + 9f)) continue;
                     plan.islands.Add((best, radius));
-                    if (radius <= 2.4f) Prop(PropKind.Lamp, best, Vector2.up, Size(PropKind.Lamp).y, CityMeshBuilder.KerbHeight);
+                    Prop(PropKind.LampDouble, best, Vector2.up, Size(PropKind.LampDouble).y, CityMeshBuilder.KerbHeight);
                 }
                 if (plan.roundaboutRadius > 0f) Prop(PropKind.Fountain, plan.roundabout, Vector2.up, Size(PropKind.Fountain).y, CityMeshBuilder.KerbHeight);
             }
@@ -825,7 +843,7 @@ namespace CarParty.Cities
                         {
                             Vector2 p = At(road.line, s, out var dir), out1 = Left(dir) * side;
                             Vector2 kerb = p + out1 * (road.Half + 0.7f), wall = p + out1 * (road.Half + walk - 0.7f);
-                            if (!Free(kerb, road, o => o.Half + 2.5f)) continue;
+                            if (!Free(kerb, road, o => o.Half + 2.5f) || posts.Any(q => Vector2.Distance(q, kerb) < 2.6f) || plan.driveways.Any(w => Distance(kerb, w.from, w.to) < w.width * 0.5f + 1.6f)) continue;
                             // where a corner is rounded off the kerb has already turned away
                             if (!plan.blocks.Any(b => b.kerb.Count > 2 && Inside(b.kerb, kerb) && Distance(kerb, b.kerb, true) > 0.45f)) continue;
                             if (slot % 3 == 0)
@@ -834,11 +852,7 @@ namespace CarParty.Cities
                                 continue;
                             }
                             if (road.outside) continue;
-                            if (road.kind == RoadKind.Promenade)
-                            {
-                                if (slot % 3 == 1) Prop(PropKind.Bench, p + out1 * (road.Half + walk + 0.8f), out1, Size(PropKind.Bench).y);
-                                continue;
-                            }
+                            if (road.kind == RoadKind.Promenade) continue;
                             if (leafy && slot % 3 == 1)
                             {
                                 Prop(PropKind.StreetTree, kerb, -out1, R(rProps, 5f, 7f), CityMeshBuilder.KerbHeight);
@@ -858,6 +872,7 @@ namespace CarParty.Cities
                         }
                     }
                 }
+                Bollards();
             }
 
             // cars left at the kerb, a few in a row, never near a crossing; and in the car parks
@@ -865,31 +880,34 @@ namespace CarParty.Cities
             {
                 foreach (var road in plan.roads)
                 {
-                    if (road.kind is not (RoadKind.Avenue or RoadKind.Street)) continue;
+                    if (road.kind is not (RoadKind.Avenue or RoadKind.Street) || plan.CobbledRoads.Contains(road.id)) continue;
                     float length = road.Length, side = rProps.NextDouble() < 0.5 ? 1f : -1f;
-                    float s = R(rProps, 10f, 26f);
-                    while (s < length - 10f)
+                    float first = Mathf.Max(10f, plan.Crosswalk(road, true).s + 9f), last = length - Mathf.Max(10f, plan.Crosswalk(road, false).s + 9f);
+                    float s = first + R(rProps, 0f, 8f);
+                    while (s < last)
                     {
-                        int row = rProps.Next(1, road.outside ? 2 : 5);
-                        for (int i = 0; i < row && s < length - 10f; i++, s += 5.9f)
+                        int row = rProps.Next(3, road.outside ? 4 : 8);
+                        for (int i = 0; i < row && s < last; i++, s += 5.9f)
                         {
                             Vector2 p = At(road.line, s, out var dir);
-                            if (!Free(p, road, o => o.Half + 9f) || plan.barriers.Any(b => Vector2.Distance(b.at, p) < 6f)) continue;
+                            if (!Free(p, road, o => o.Half + 9f) || plan.barriers.Any(b => Vector2.Distance(b.at, p) < 14f)) continue;
+                            Vector2 aside = Left(dir) * side, at = p + aside * (road.Half - 1.2f);
+                            if (plan.driveways.Any(w => Distance(at, w.from, w.to) < w.width * 0.5f + 3.4f)) continue;
                             // each side parks the way it drives
-                            plan.parked.Add(new CityParked { at = p + Left(dir) * side * (road.Half - 1.2f), front = dir * -side, look = rProps.Next(1 << 16) });
+                            if (!road.outside) plan.stalls.Add(new CityStall { at = at, front = dir * -side, kerb = aside });
+                            if (rProps.NextDouble() < 0.62) plan.parked.Add(new CityParked { at = at, front = dir * -side, look = rProps.Next(1 << 16) });
                         }
-                        s += R(rProps, 14f, 40f);
+                        s += R(rProps, 12f, 30f);
                         if (road.kind == RoadKind.Avenue && rProps.NextDouble() < 0.5) side = -side;
                     }
                 }
-                foreach (var block in plan.blocks)
-                    if (block.kind == BlockKind.CarPark && block.plot.Count > 0)
-                        foreach (var (at, across) in Stalls(block.plot))
-                            if (rProps.NextDouble() < 0.4) plan.parked.Add(new CityParked { at = at, front = rProps.NextDouble() < 0.5 ? across : -across, look = rProps.Next(1 << 16) });
             }
 
-            void Prop(PropKind kind, Vector2 at, Vector2 front, float height, float lift = CityMeshBuilder.PlotHeight) =>
-                plan.props.Add(new CityProp { kind = kind, at = at, front = front, height = height, variant = rProps.Next(1 << 16), lift = lift });
+            void Prop(PropKind kind, Vector2 at, Vector2 front, float height, float lift = CityMeshBuilder.PlotHeight, int variant = -1)
+            {
+                int look = rProps.Next(1 << 16);
+                plan.props.Add(new CityProp { kind = kind, at = at, front = front, height = height, variant = variant < 0 ? look : variant, lift = lift });
+            }
 
             // ---------- check ----------
 

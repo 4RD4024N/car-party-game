@@ -25,7 +25,9 @@ namespace CarParty.Cars
                 // steep hillside / valley bank hit by the hull (not a drivable ramp > 0.82, not a vertical wall < 0.15)
                 if (contact.normal.y > 0.15f && contact.normal.y < 0.82f)
                 {
-                    slope = true;
+                    // a kerb's own bevel is as steep as a bank: flat ground a step up behind it tells them apart
+                    if (contact.point.y - bottom <= kerbContactHeight && LevelBehind(contact, bottom)) kerb = true;
+                    else slope = true;
                     continue;
                 }
                 if (contact.point.y - bottom <= kerbContactHeight) kerb = true;
@@ -34,7 +36,9 @@ namespace CarParty.Cars
 
             Vector3 velocity = rb.linearVelocity;
             float liftCap = slope && !kerb ? Mathf.Max(kerbMaxLift, 5.5f) : kerbMaxLift;
-            float allowed = Mathf.Max(lastVelocity.y, 0f) + liftCap;
+            // one kerb, one lift: its later contacts do not each add theirs
+            if (kerb && Time.time - kerbLiftedAt > KerbLiftTime) (kerbLiftedAt, kerbLiftFrom) = (Time.time, Mathf.Max(lastVelocity.y, 0f));
+            float allowed = (kerb ? kerbLiftFrom : Mathf.Max(lastVelocity.y, 0f)) + liftCap;
             if (velocity.y > allowed)
             {
                 velocity.y = allowed;
@@ -51,6 +55,20 @@ namespace CarParty.Cars
             local.x = Mathf.Clamp(local.x, -Mathf.Abs(before.x) - 0.5f, Mathf.Abs(before.x) + 0.5f);
             local.z = Mathf.Clamp(local.z, -Mathf.Abs(before.z) - 0.5f, Mathf.Abs(before.z) + 0.5f);
             rb.angularVelocity = transform.TransformDirection(local);
+        }
+
+        const float KerbLiftTime = 0.25f;
+        float kerbLiftedAt = -10f, kerbLiftFrom;
+
+        // past the slanted face the car touches: drivable and level, no more than a kerb's step above the wheels (a bank goes on climbing)
+        bool LevelBehind(ContactPoint contact, float bottom)
+        {
+            var into = -new Vector3(contact.normal.x, 0f, contact.normal.z);
+            if (into.sqrMagnitude < 0.001f) return false;
+            Vector3 probe = contact.point + into.normalized;
+            probe.y = bottom + kerbStepHeight + 0.3f;
+            return Physics.Raycast(probe, Vector3.down, out RaycastHit top, kerbStepHeight + 0.6f, ~0, QueryTriggerInteraction.Ignore)
+                && !top.rigidbody && top.normal.y > 0.9f && top.point.y - bottom <= kerbStepHeight;
         }
 
         // a kerb the body runs into instead of over: low fixed edge, drivable top within kerbStepHeight of the wheel bottoms, room above

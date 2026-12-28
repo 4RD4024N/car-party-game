@@ -27,12 +27,15 @@ namespace CarParty.Cities.Game
         Vector3 homePosition;
         Quaternion homeRotation;
         readonly List<(Transform t, Vector3 position, Quaternion rotation)> pieceHomes = new();
+        [Tooltip("Long and flat (a fence panel, a gate's arm): what counts is the speed across it, wherever along it the car comes.")]
+        [SerializeField] bool panel;
         bool loose;
 
         public bool Loose => loose;
 
-        public void Setup(float breakAt, float kg, ImpactSound knock, GameObject shown, GameObject[] parts)
+        public void Setup(float breakAt, float kg, ImpactSound knock, GameObject shown, GameObject[] parts, bool flat = false)
         {
+            panel = flat;
             breakSpeed = breakAt;
             mass = kg;
             sound = knock;
@@ -63,6 +66,8 @@ namespace CarParty.Cities.Game
             Vector3 toMe = transform.position - car.transform.position;
             toMe.y = 0f;
             float closing = toMe.sqrMagnitude > 0.01f ? Vector3.Dot(velocity, toMe.normalized) : velocity.magnitude;
+            // it runs along its forward; its across is its right
+            if (panel) closing = Mathf.Max(Mathf.Abs(Vector3.Dot(velocity, transform.right)), velocity.magnitude * 0.2f);
             if (closing < breakSpeed) return false;
             Knock(car, velocity);
             return true;

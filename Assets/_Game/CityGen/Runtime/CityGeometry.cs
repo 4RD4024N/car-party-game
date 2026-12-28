@@ -538,6 +538,20 @@ namespace CarParty.Cities
             }
             for (int i = current.Count - 1; i >= 0 && current.Count > 0; i--)
                 if (Vector2.Distance(current[i], current[(i + 1) % current.Count]) < 1e-3f) current.RemoveAt(i);
+            // where a hollow outline leaves the square and comes back, it runs up the side and down again: an ear cut there would lie outside the outline
+            for (int i = 0, clean = 0; current.Count > 3 && clean < current.Count; i = (i + 1) % current.Count)
+            {
+                int n = current.Count;
+                Vector2 to = current[i] - current[(i + n - 1) % n], on = current[(i + 1) % n] - current[i];
+                if (Mathf.Abs(Cross(to, on)) > 1e-5f * to.magnitude * on.magnitude + 1e-9f || Vector2.Dot(to, on) > 0f)
+                {
+                    clean++;
+                    continue;
+                }
+                current.RemoveAt(i);
+                clean = 0;
+                i = (i + current.Count - 2) % current.Count;
+            }
             return current;
         }
 

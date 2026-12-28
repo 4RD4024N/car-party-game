@@ -4,6 +4,7 @@
     "references": [
         "CarParty.CityGen",
         "CarParty.TrackGen",
+        "CarParty.TrackGen.Editor",
         "CarParty.CityGen.Game",
         "CarParty.Runtime",
         "CarParty.Editor"

@@ -113,7 +113,7 @@ namespace CarParty.Cities
                 room = Mathf.Min(room, x > 0f && z > 0f ? Mathf.Sqrt(x * x + z * z) : Mathf.Max(x, z));
             }
             foreach (var prop in plan.props)
-                if (!prop.afloat && prop.kind != PropKind.Lanterns) room = Mathf.Min(room, Vector2.Distance(p, prop.at) - (prop.kind is PropKind.Playground or PropKind.Gazebo or PropKind.Fountain ? 7f : prop.kind is PropKind.Container ? 3.6f : 1.6f));
+                if (!prop.afloat && prop.kind != PropKind.Lanterns) room = Mathf.Min(room, Vector2.Distance(p, prop.at) - Reach(prop.kind));
             foreach (var car in plan.parked) room = Mathf.Min(room, Vector2.Distance(p, car.at) - 2.4f);
             foreach (var wall in plan.walls)
             {
@@ -122,6 +122,12 @@ namespace CarParty.Cities
                     || p.y > Mathf.Max(wall.from.y, wall.to.y) + far) continue;
                 room = Mathf.Min(room, Distance(p, wall.from, wall.to) - 0.3f);
             }
+            foreach (var fence in plan.fences)
+            {
+                if (p.x < Mathf.Min(fence.from.x, fence.to.x) - room || p.x > Mathf.Max(fence.from.x, fence.to.x) + room || p.y < Mathf.Min(fence.from.y, fence.to.y) - room
+                    || p.y > Mathf.Max(fence.from.y, fence.to.y) + room) continue;
+                room = Mathf.Min(room, Distance(p, fence.from, fence.to) - 0.2f);
+            }
             foreach (var barrier in plan.barriers)
             {
                 Vector2 across = Left(barrier.along) * (barrier.width * 0.5f);
@@ -129,6 +135,16 @@ namespace CarParty.Cities
             }
             return room;
         }
+
+        static float Reach(PropKind kind) => kind switch
+        {
+            PropKind.Playground or PropKind.Gazebo or PropKind.Fountain => 7f,
+            PropKind.SiteFrame => 9f,
+            PropKind.Excavator or PropKind.Billboard or PropKind.Crane => 4.6f,
+            PropKind.Container or PropKind.Jersey or PropKind.Goal => 3.6f,
+            PropKind.Gate => 3f,
+            _ => 1.6f,
+        };
 
         // side by side in the yard, noses to the nearest street; what does not fit there starts on the street outside
         void Yard(CityBlock block, Vector2 near, List<(Vector2, Vector2)> starts)
@@ -187,8 +203,11 @@ namespace CarParty.Cities
         void Exits(Vector2 station)
         {
             var ends = new List<Vector2>();
+            // out past the road works, not through the cordon, while there are enough of those
+            bool quiet = plan.barriers.Count(b => b.kind != CityEnd.Police) >= Escapes;
             foreach (var barrier in plan.barriers)
             {
+                if (quiet && barrier.kind == CityEnd.Police) continue;
                 var road = plan.roads.Where(r => RoadSizes.Drivable(r.kind)).OrderBy(r => Distance(barrier.at, r.line)).First();
                 if (RoadSizes.Artery(road.kind)) ends.Add(barrier.at + barrier.inward * 10f);
             }

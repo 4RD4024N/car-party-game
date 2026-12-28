@@ -7,7 +7,7 @@ namespace CarParty.Cities
     /// <summary>Boulevard..Alley and Promenade are driven; Shore and Frame only close the land's outline.</summary>
     public enum RoadKind { Boulevard, Avenue, Street, Lane, Alley, Promenade, Shore, Frame }
 
-    public enum BlockKind { Housing, Market, Centre, Outside, Shore, Park, Square, Police, Hideout, CarPark, School, Bazaar, Villas, Mosque, Petrol }
+    public enum BlockKind { Housing, Market, Centre, Outside, Shore, Park, Square, Police, Hideout, CarPark, School, Bazaar, Villas, Mosque, Petrol, Pitch, Site }
 
     public static class RoadSizes
     {
@@ -31,7 +31,8 @@ namespace CarParty.Cities
             RoadKind.Street => 1.8f,
             RoadKind.Lane => 1.4f,
             RoadKind.Alley => 0.5f,
-            RoadKind.Promenade => 1.4f,
+            // a dirt road: the grass starts at its edge
+            RoadKind.Promenade => 0.4f,
             RoadKind.Shore => 5f,
             _ => 0.5f,
         };

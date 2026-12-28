@@ -51,6 +51,18 @@ namespace CarParty.Cities.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>The drawn skeleton's special lots into the asset, the rest of it untouched.</summary>
+        public static void UpdateSpecials()
+        {
+            var city = Shore();
+            var drawn = ScriptableObject.CreateInstance<CitySkeleton>();
+            FillSkeleton(drawn);
+            city.skeleton.specials = drawn.specials;
+            Object.DestroyImmediate(drawn);
+            EditorUtility.SetDirty(city.skeleton);
+            AssetDatabase.SaveAssets();
+        }
+
         static T Make<T>(string path, System.Action<T> fill) where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -104,6 +116,9 @@ namespace CarParty.Cities.EditorTools
             Special(BlockKind.CarPark, 120, -160, 900, 2500);
             Special(BlockKind.School, 170, -165, 1000, 3000);
             Special(BlockKind.Park, 60, 25, 500, 2000);
+            Special(BlockKind.Site, 150, 40, 600, 2200);
+            Special(BlockKind.Pitch, 30, -90, 1000, 2600);
+            Special(BlockKind.CarPark, 70, 70, 600, 1800);
             // the quarter climbs from the shore, as Moda does
             s.hills = new List<CitySkeleton.Hill>
             {
@@ -148,24 +163,21 @@ namespace CarParty.Cities.EditorTools
             k.water = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Arenas/ParkFerry_Water.mat");
             k.buildings = new List<CityKit.Building>
             {
-                Building("TrafficIstHouse", 12f, 13.5f, 11f, 1f, home, far, shop),
-                Building("TrafficIstHouseB", 9f, 16f, 11f, 1f, home, far, shop, centre),
-                Building("TrafficIstHouseC", 12f, 11f, 11f, 1f, home, far, shop),
-                Building("TrafficIstHouseD", 10f, 14f, 11f, 1f, home, far, centre),
-                Building("CityGenRowHouse", 10f, 12f, 14f, 1f, home, far),
-                Building("TrafficApartment", 10f, 16f, 22f, 0.7f, home, far, centre),
-                Building("TrafficShop", 10f, 7f, 10f, 1.6f, shop, centre),
-                Building("CityGenCornerShop", 12f, 8f, 12f, 1f, shop, home),
+                CityHouseKit.Building("ModaApartment", 1.3f, home, far, centre),
+                CityHouseKit.Building("ModaCumba", 1.5f, home, far, shop),
+                CityHouseKit.Building("ModaStone", 1f, home, far, shop, centre),
+                CityHouseKit.Building("ModaBlock", 0.7f, home, far, centre),
+                CityHouseKit.Building("ModaShop", 1.6f, shop, centre, far),
+                CityHouseKit.Building("ModaCafe", 1.5f, shop, home),
+                CityHouseKit.Building("ModaMansion", 1.4f, villa),
+                CityHouseKit.Building("ModaGardenFlats", 0.8f, villa, home),
                 Building("CityGenBank", 24f, 14f, 18f, 2f, centre),
                 Building("TrafficOffice", 22f, 20f, 22f, 4f, centre),
                 Building("CityGenMidrise", 22f, 24f, 22f, 3f, centre),
                 Building("CityGenMidrise", 22f, 24f, 22f, 0.25f, home, far),
-                Building("TrafficSubHouseA", 15.2f, 6f, 10.8f, 1f, villa),
-                Building("TrafficSubHouseB", 13f, 9.1f, 10.8f, 1f, villa),
-                Building("TrafficSubHouseC", 16f, 7.3f, 11f, 1f, villa),
             };
             foreach (var building in k.buildings)
-                building.flatRoof = building.model && building.model.name is "TrafficShop" or "CityGenCornerShop" or "TrafficOffice" or "CityGenMidrise" or "TrafficApartment" or "CityGenBank";
+                building.flatRoof = building.model && building.model.name is "ModaShop" or "TrafficOffice" or "CityGenMidrise" or "CityGenBank";
             k.rocks = new[] { "Boulder0", "Boulder1" }.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>(Pines + n + ".prefab")).Where(r => r).ToArray();
             Colours(k);
             Cars(k);
@@ -176,6 +188,8 @@ namespace CarParty.Cities.EditorTools
             k.mosque = null;
             k.petrol = Building("CityGenGasStation", 18f, 6f, 12f, 1f);
             k.glass = WindowMaterial();
+            k.setts = SettMaterial();
+            k.earth = EarthMaterial();
             k.things = new List<CityKit.Thing>();
             void Thing(PropKind kind, string name, float x, float y, float z, Vector3? solid = null) =>
                 k.things.Add(new CityKit.Thing { kind = kind, model = Model(name), size = new Vector3(x, y, z), solid = solid ?? new Vector3(x, y, z) });
@@ -189,7 +203,6 @@ namespace CarParty.Cities.EditorTools
                 thing.sound = sound;
                 thing.pieces = pieces > 0 ? KeptPieces(CityFacades.Pieces(thing.model.GetComponentInChildren<MeshFilter>().sharedMesh, thing.model.name, pieces)) : System.Array.Empty<Mesh>();
             }
-            Thing(PropKind.Lamp, "TrafficStreetLamp", 1.6f, 7f, 0.4f, new Vector3(0.36f, 7f, 0.36f));
             Thing(PropKind.Fountain, "TrafficFountain", 7f, 1f, 7f);
             Thing(PropKind.Kiosk, "CityGenKiosk", 3f, 3f, 3f);
             Thing(PropKind.BusStop, "CityGenBusStop", 4f, 3f, 1.6f);
@@ -210,6 +223,8 @@ namespace CarParty.Cities.EditorTools
             Loose(PropKind.Hydrant, 4f, 60f, 5);
             Loose(PropKind.Planter, 4f, 80f, 3);
             Loose(PropKind.Simit, 3f, 50f, 1, pieces: 4);
+            // lamps, signals, gates, fences, road works: the city's own prefabs
+            CityPropKit.Use(k);
             k.trees = new[] { "Pine0", "Pine1", "Pine2" }.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>(Pines + n + ".prefab")).Where(t => t).ToArray();
             k.treeModelHeights = k.trees.Select(t => t.GetComponentsInChildren<Renderer>(true).Max(r => r.bounds.max.y)).ToArray();
             // the street trees, bushes and hedges are the plants every generated map shares (CityFlora, Art/Flora)
@@ -236,16 +251,19 @@ namespace CarParty.Cities.EditorTools
         // the cell a model's walls are painted in, and what it is painted in instead: cells of the 16 x 16 palette
         static readonly (string model, Vector2Int wall)[] Walls =
         {
-            ("TrafficIstHouse", new(12, 0)), ("TrafficIstHouseB", new(8, 3)), ("TrafficIstHouseC", new(13, 15)), ("TrafficIstHouseD", new(0, 12)),
-            ("CityGenRowHouse", new(7, 3)), ("TrafficApartment", new(8, 3)), ("TrafficShop", new(11, 3)), ("CityGenCornerShop", new(8, 3)), ("CityGenMidrise", new(8, 3)),
-            ("TrafficSubHouseA", new(6, 12)), ("TrafficSubHouseB", new(14, 3)), ("TrafficSubHouseC", new(8, 3)),
+            ("ModaApartment", CityHouseKit.Wall), ("ModaCumba", CityHouseKit.Wall), ("ModaStone", CityHouseKit.Wall), ("ModaBlock", CityHouseKit.Wall), ("ModaShop", CityHouseKit.Wall),
+            ("ModaCafe", CityHouseKit.Wall), ("ModaMansion", CityHouseKit.Wall), ("ModaGardenFlats", CityHouseKit.Wall), ("CityGenMidrise", new(8, 3)),
         };
 
-        // cream, butter, peach, terracotta, brick, sage, slate blue, light blue, white, rose, teal
-        static readonly Vector2Int[] Paints =
-        {
-            new(8, 3), new(10, 13), new(12, 13), new(2, 13), new(13, 15), new(0, 12), new(14, 14), new(0, 2), new(2, 12), new(7, 13), new(1, 13),
-        };
+        // plaster, as Moda is painted: cream, butter, peach, white, sand, light blue, rose, sage
+        static readonly Vector2Int[] Paints = { new(8, 3), new(10, 13), new(12, 13), new(2, 12), new(11, 3), new(8, 13), new(7, 13), new(0, 12) };
+        // boards: the wooden houses are the colourful ones
+        static readonly Vector2Int[] Boards = { new(14, 14), new(2, 13), new(1, 13), new(13, 15), new(2, 12), new(10, 13) };
+        // and a mansion is white or nearly
+        static readonly Vector2Int[] Pales = { new(15, 15), new(2, 12), new(8, 3), new(8, 13), new(10, 13), new(15, 15) };
+        // doors, shutters and panels; awnings and boards over shops
+        static readonly Vector2Int[] Doors = { new(12, 1), new(8, 2), new(3, 11), new(7, 12), new(15, 3), new(12, 0) };
+        static readonly Vector2Int[] Cloths = { new(1, 3), new(2, 8), new(1, 7), new(7, 12), new(9, 7), new(3, 11) };
 
         /// <summary>Every row house in six paints, half of them with darker roof tiles: the model's mesh with its palette cells moved, saved as one asset.</summary>
         static void Colours(CityKit kit)
@@ -266,7 +284,13 @@ namespace CarParty.Cities.EditorTools
                 building.looks = new Mesh[6];
                 for (int i = 0; i < 6; i++)
                 {
-                    var cells = new Dictionary<Vector2Int, Vector2Int> { [Walls[known].wall] = Paints[(known * 3 + i * 5) % Paints.Length] };
+                    var paints = Walls[known].model switch { "ModaCumba" or "ModaCafe" => Boards, "ModaMansion" => Pales, _ => Paints };
+                    var cells = new Dictionary<Vector2Int, Vector2Int> { [Walls[known].wall] = paints[(known * 3 + i * (paints.Length == 8 ? 5 : 1)) % paints.Length] };
+                    if (Walls[known].model.StartsWith("Moda"))
+                    {
+                        cells[CityHouseKit.Door] = Doors[(known + i) % Doors.Length];
+                        cells[CityHouseKit.Cloth] = Cloths[(known * 2 + i) % Cloths.Length];
+                    }
                     if (i % 2 == 1) cells[new Vector2Int(13, 3)] = new Vector2Int(12, 3);
                     var mesh = Painted(source, cells);
                     mesh.name = $"{building.model.name}_{i}";
@@ -306,6 +330,43 @@ namespace CarParty.Cities.EditorTools
         {
             foreach (var piece in pieces) Save(piece);
             return pieces;
+        }
+
+        /// <summary>The market streets' granite.</summary>
+        static Material SettMaterial()
+        {
+            const string path = Folder + "/City_Setts.mat", maps = "Assets/_Game/Art/MapPaint/Resources/MapPaint/MapPaint_Paver";
+            var shader = Shader.Find("CarParty/City Setts");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m) AssetDatabase.CreateAsset(m = new Material(shader) { name = "City_Setts" }, path);
+            m.shader = shader;
+            m.SetTexture("_SettMap", AssetDatabase.LoadAssetAtPath<Texture2D>(maps + ".png"));
+            m.SetTexture("_SettNormal", AssetDatabase.LoadAssetAtPath<Texture2D>(maps + "_N.png"));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>The park's earth: the race maps' dirt that crumbles over what is under it, in a Moda park's reddish brown.</summary>
+        static Material EarthMaterial()
+        {
+            const string path = Folder + "/City_Earth.mat", from = "Assets/_Game/CombatGen/Materials/Ground/M_Meadow_Seam.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m)
+            {
+                m = new Material(AssetDatabase.LoadAssetAtPath<Material>(from)) { name = "City_Earth" };
+                foreach (string pass in new[] { "DepthOnly", "DepthNormals", "MOTIONVECTORS" }) m.SetShaderPassEnabled(pass, false);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            void Colour(string property, string hex)
+            {
+                if (ColorUtility.TryParseHtmlString("#" + hex, out var c)) m.SetColor(property, c);
+            }
+            Colour("_Earth", "94775A");
+            Colour("_EarthDark", "786048");
+            Colour("_Packed", "AA8E6C");
+            m.SetFloat("_Stones", 0.55f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         const string WindowPath = Folder + "/City_Windows.mat";
