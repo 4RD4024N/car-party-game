@@ -1,0 +1,140 @@
+== Map_Combat_Gen_Meadow pass 1  2423 ms
+== Map_Combat_Gen_Meadow pass 2  1326 ms
+       583 ms  Land
+       404 ms  Smoothing and rain
+       397 ms  Rain
+       235 ms  Scatter
+       226 ms  Plan
+        99 ms  Terrain data
+        78 ms  Distance field
+        50 ms  SetHeights
+        34 ms  CombatDriveSurfaces
+        30 ms  Banks
+        29 ms  Vegetation
+        20 ms  Scatter colliders
+        17 ms  Hills
+        13 ms  Paint
+        13 ms  CombatRaceSetup
+        13 ms  Land shaper
+         8 ms  SetAlphamaps
+         8 ms  Build rules
+         7 ms  Pieces
+   prints heights c2597b916b3bdc9f | paint 9f1e1f06dca8bfe2 | trees 14430:2ec497bb71bcbb6d | grass 3628eccced2d2aa1 | grass 585b504b83fab152 | meshes 197:cefa48d324fea4c0 places 6649667c150fbedf colliders 773e0727c6d23d39
+== Map_Combat_Gen_Meadow pass 3  553 ms, ahead 2882 ms
+       260 ms  Scatter
+       106 ms  Terrain data
+        62 ms  SetHeights
+        44 ms  Vegetation
+        25 ms  Scatter colliders
+        23 ms  CombatDriveSurfaces
+        14 ms  Paint
+        12 ms  CombatRaceSetup
+        10 ms  SetAlphamaps
+         8 ms  Build rules
+         8 ms  Pieces
+         7 ms  SetTreeInstances
+   prints heights c2597b916b3bdc9f | paint 9f1e1f06dca8bfe2 | trees 14430:2ec497bb71bcbb6d | grass 3628eccced2d2aa1 | grass 585b504b83fab152 | meshes 197:cefa48d324fea4c0 places 6649667c150fbedf colliders 773e0727c6d23d39
+== Map_Race_Summit pass 1  865 ms
+== Map_Race_Summit pass 2  790 ms
+       202 ms  Land
+       187 ms  Scatter
+       142 ms  Smoothing and rain
+       137 ms  Rain
+        43 ms  Vegetation
+        37 ms  Distance field
+        24 ms  Terrain data
+        24 ms  Venue
+        13 ms  SetHeights
+         8 ms  Banks
+         6 ms  Trackside
+   prints heights 1c4cd3bd54015b6e | paint d1b725e2ad74030 | trees 33806:31ea5103da1be8cd | grass a5e31f79f5c632a1 | grass 279ca9facd661153 | meshes 392:8d7b57093a00e76e places 30b5eb13a250789d colliders 52e5165ab383b7b9
+== Map_Race_Summit pass 3  575 ms, ahead 1031 ms
+       170 ms  Scatter
+        42 ms  Vegetation
+        32 ms  Venue
+        21 ms  Terrain data
+        12 ms  SetHeights
+   prints heights 1c4cd3bd54015b6e | paint d1b725e2ad74030 | trees 33806:31ea5103da1be8cd | grass a5e31f79f5c632a1 | grass 279ca9facd661153 | meshes 392:8d7b57093a00e76e places 30b5eb13a250789d colliders 52e5165ab383b7b9
+== Map_Lobby pass 1  409 ms
+== Map_Lobby pass 2  360 ms
+       101 ms  Land
+        71 ms  Scatter
+        53 ms  Smoothing and rain
+        52 ms  Rain
+        33 ms  Terrain data
+        33 ms  TrackLobbySetup
+        29 ms  Distance field
+        22 ms  Venue
+        12 ms  SetHeights
+        10 ms  Vegetation
+         8 ms  Paint
+   prints heights a2bdca9e6dfe50ee | paint 5d33115429446822 | trees 2763:78c2ad79f247514a | grass 311e4d18b5038b61 | grass ee4aa5b4ae5649f2 | meshes 402:72e767b368fbf986 places 6bf39141a604c424 colliders a1f68027cb578f49
+== Map_Lobby pass 3  339 ms, ahead 458 ms
+       101 ms  Scatter
+        46 ms  TrackLobbySetup
+        36 ms  Terrain data
+        22 ms  Venue
+        13 ms  SetHeights
+        12 ms  Vegetation
+         9 ms  Paint
+   prints heights a2bdca9e6dfe50ee | paint 5d33115429446822 | trees 2763:78c2ad79f247514a | grass 311e4d18b5038b61 | grass ee4aa5b4ae5649f2 | meshes 402:72e767b368fbf986 places 6bf39141a604c424 colliders a1f68027cb578f49
+== Map_Drift_Gen_Rize pass 1  889 ms
+== Map_Drift_Gen_Rize pass 2  896 ms
+       222 ms  Vegetation
+       209 ms  Land
+       117 ms  TeaTerraces
+        90 ms  Distance field
+        90 ms  Terrain data
+        52 ms  SetHeights
+        31 ms  Scatter
+        31 ms  Venue
+        30 ms  Land shaper
+        29 ms  Banks
+        12 ms  Paint
+        12 ms  Hills
+        10 ms  Flat zones
+         8 ms  SetAlphamaps
+         7 ms  Smoothing and rain
+   prints heights c02d146ce31d24a1 | paint 28d409ac6e3a430d | trees 5406:c46a6aab36dcd165 | grass ca4c9c5c49005 | grass 884f06040cd08084 | meshes 184:eab1f42b9312a473 places 3c3a298e7bcfaba5 colliders c8d9ad719bfccca
+== Map_Drift_Gen_Rize pass 3  750 ms, ahead 227 ms
+       254 ms  Vegetation
+       125 ms  TeaTerraces
+        91 ms  Terrain data
+        61 ms  Land
+        53 ms  SetHeights
+        32 ms  Land shaper
+        19 ms  Venue
+        17 ms  Scatter
+        13 ms  Paint
+         8 ms  SetAlphamaps
+         5 ms  SetDetailLayer
+   prints heights c02d146ce31d24a1 | paint 28d409ac6e3a430d | trees 5406:c46a6aab36dcd165 | grass ca4c9c5c49005 | grass 884f06040cd08084 | meshes 184:eab1f42b9312a473 places 3c3a298e7bcfaba5 colliders c8d9ad719bfccca
+== Map_Drift_Gen_Airport pass 1  763 ms
+== Map_Drift_Gen_Airport pass 2  771 ms
+       299 ms  Land
+       157 ms  Flat zones
+        89 ms  Terrain data
+        88 ms  Vegetation
+        57 ms  Distance field
+        51 ms  SetHeights
+        38 ms  Venue
+        38 ms  AirfieldGround
+        28 ms  Scatter
+        23 ms  Banks
+        17 ms  Smoothing and rain
+        13 ms  Paint
+        11 ms  Hills
+         7 ms  SetAlphamaps
+         5 ms  SetDetailLayer
+   prints heights 96a08b82e794517e | paint 19f6ca1a16726fcc | trees 3971:490e4aaada16b358 | grass da9a393560fe5204 | grass 9690a7266cbcd5c7 | meshes 236:6d8808fac759a765 places 59191fd363bc6ebe colliders 28e41dda532eee39
+== Map_Drift_Gen_Airport pass 3  507 ms, ahead 355 ms
+        87 ms  Terrain data
+        82 ms  Vegetation
+        50 ms  SetHeights
+        40 ms  AirfieldGround
+        37 ms  Venue
+        36 ms  Land
+        30 ms  Scatter
+        13 ms  Paint
+         7 ms  SetAlphamaps
+   prints heights 96a08b82e794517e | paint 19f6ca1a16726fcc | trees 3971:490e4aaada16b358 | grass da9a393560fe5204 | grass 9690a7266cbcd5c7 | meshes 236:6d8808fac759a765 places 59191fd363bc6ebe colliders 28e41dda532eee39

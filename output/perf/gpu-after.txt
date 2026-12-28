@@ -1,0 +1,9 @@
+Map_Mine_Gen_Mountain: 4 views, Ground 1025 err 5 base 1000 trees 29211 layers 4 CarParty/Race Terrain, 0 meshes
+  all                          4K   6,68 ms (  0,00)   small   2,49 ms (  0,00)
+  no ground                    4K   2,65 ms ( -4,03)   small   2,24 ms ( -0,25)
+Map_Drift_Gen_Rize: 4 views, Terrain 1025 err 5 base 1000 trees 5406 layers 3 CarParty/Race Terrain, 921 meshes
+  all                          4K   7,38 ms (  0,00)   small   2,55 ms (  0,00)
+  no ground                    4K   4,06 ms ( -3,32)   small   2,49 ms ( -0,06)
+Map_Race_Summit: 4 views, Terrain 513 err 5 base 1000 trees 33806 layers 3 CarParty/Race Terrain, 0 meshes
+  all                          4K   7,61 ms (  0,00)   small   4,02 ms (  0,00)
+  no ground                    4K   4,50 ms ( -3,11)   small   3,85 ms ( -0,18)

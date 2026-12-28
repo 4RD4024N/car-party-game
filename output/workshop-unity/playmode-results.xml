@@ -1,39 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-03 18:44:38Z" end-time="2026-12-03 18:44:47Z" duration="8,8377461">
-  <test-suite type="TestSuite" id="1321" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="257" result="Passed" start-time="2026-12-03 18:44:38Z" end-time="2026-12-03 18:44:47Z" duration="8.837746" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-26 23:37:49Z" end-time="2026-12-26 23:38:47Z" duration="58,3618477">
+  <test-suite type="TestSuite" id="1341" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="269" result="Passed" start-time="2026-12-26 23:37:49Z" end-time="2026-12-26 23:38:47Z" duration="58.361848" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties>
       <property name="platform" value="PlayMode" />
     </properties>
-    <test-suite type="Assembly" id="1315" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="257" result="Passed" start-time="2026-12-03 18:44:38Z" end-time="2026-12-03 18:44:47Z" duration="8.826614" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1335" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="269" result="Passed" start-time="2026-12-26 23:37:49Z" end-time="2026-12-26 23:38:47Z" duration="58.348027" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="33192" />
+        <property name="_PID" value="6816" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="PlayMode" />
         <property name="EditorOnly" value="False" />
       </properties>
-      <test-suite type="TestSuite" id="1316" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="257" result="Passed" start-time="2026-12-03 18:44:38Z" end-time="2026-12-03 18:44:47Z" duration="8.825025" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestSuite" id="1336" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="269" result="Passed" start-time="2026-12-26 23:37:49Z" end-time="2026-12-26 23:38:47Z" duration="58.345779" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-suite type="TestSuite" id="1317" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="257" result="Passed" start-time="2026-12-03 18:44:38Z" end-time="2026-12-03 18:44:47Z" duration="8.823638" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <test-suite type="TestSuite" id="1337" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="269" result="Passed" start-time="2026-12-26 23:37:49Z" end-time="2026-12-26 23:38:47Z" duration="58.343692" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
           <properties />
-          <test-suite type="TestFixture" id="1211" name="SimCarPhysicsTests" fullname="CarParty.Tests.SimCarPhysicsTests" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" testcasecount="28" result="Passed" start-time="2026-12-03 18:44:38Z" end-time="2026-12-03 18:44:47Z" duration="8.820254" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1322" name="TmpGrdLab" fullname="CarParty.Tests.TmpGrdLab" classname="CarParty.Tests.TmpGrdLab" runstate="Explicit" testcasecount="2" result="Passed" start-time="2026-12-26 23:37:49Z" end-time="2026-12-26 23:38:47Z" duration="58.336727" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1238" name="TireSound_ChirpsOnceOnAHardLaunch" fullname="CarParty.Tests.SimCarPhysicsTests.TireSound_ChirpsOnceOnAHardLaunch" methodname="TireSound_ChirpsOnceOnAHardLaunch" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="2098364298" result="Passed" start-time="2026-12-03 18:44:38Z" end-time="2026-12-03 18:44:41Z" duration="3.127332" asserts="0">
+            <test-case id="1324" name="Compare" fullname="CarParty.Tests.TmpGrdLab.Compare" methodname="Compare" classname="CarParty.Tests.TmpGrdLab" runstate="Runnable" seed="1998996217" result="Passed" start-time="2026-12-26 23:37:49Z" end-time="2026-12-26 23:38:47Z" duration="58.325357" asserts="0">
               <properties>
                 <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="2147483647" />
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
-              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
-[SimCarPhysicsTests] chirps on a hard launch: 1
-]]></output>
-            </test-case>
-            <test-case id="1237" name="TireSound_QuietDrivingStraight_LoudDrifting" fullname="CarParty.Tests.SimCarPhysicsTests.TireSound_QuietDrivingStraight_LoudDrifting" methodname="TireSound_QuietDrivingStraight_LoudDrifting" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="398016988" result="Passed" start-time="2026-12-03 18:44:41Z" end-time="2026-12-03 18:44:47Z" duration="5.681291" asserts="0">
-              <properties>
-                <property name="_JOINTYPE" value="UnityCombinatorial" />
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-              <output><![CDATA[[SimCarPhysicsTests] tyre sound: straight 0,000, handbrake drift 0,86
+              <output><![CDATA[
+IgnoreFailingMessages:true
+GRDLAB strip KeepAll
 Saving results to: output/workshop-unity/playmode-results.xml
 ]]></output>
             </test-case>
