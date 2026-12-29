@@ -6,7 +6,7 @@ namespace CarParty.Fx
     public class GroundSets : ScriptableObject
     {
         /// <summary>In the order of MapSets.hlsl's MAPSET_ numbers.</summary>
-        public enum Kind { None = -1, Turf, Earth, Sand, Dune, Gravel, Cliff, Beds, Paving, Asphalt, Concrete }
+        public enum Kind { None = -1, Turf, Earth, Sand, Dune, Gravel, Cliff, Beds, Paving, Asphalt, Concrete, Screed, Deck, Plate, Basalt }
 
         public const string ResourceName = "GroundSets";
 

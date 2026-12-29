@@ -1,0 +1,101 @@
+{
+ "id": "carrier",
+ "name_tr": "Uçak Gemisi",
+ "name_en": "Aircraft Carrier",
+ "idea": "The forward flight deck of a carrier at sea, 21 m over the water. One lift is down, so there is a square hole in the starboard edge. Now and then a jet goes off the catapult, the whole length of the red-lined lane.",
+ "floors": [
+  {
+   "poly": [
+    [
+     -19,
+     46
+    ],
+    [
+     15,
+     46
+    ],
+    [
+     24,
+     30
+    ],
+    [
+     24,
+     19
+    ],
+    [
+     12.5,
+     19
+    ],
+    [
+     12.5,
+     5
+    ],
+    [
+     26,
+     5
+    ],
+    [
+     26,
+     -36
+    ],
+    [
+     -34,
+     -36
+    ],
+    [
+     -34,
+     8
+    ],
+    [
+     -19,
+     30
+    ]
+   ],
+   "y": 0,
+   "ground": "Metal",
+   "what": "flight deck"
+  }
+ ],
+ "spawns": [
+  [
+   -15,
+   39,
+   160
+  ],
+  [
+   8,
+   36,
+   200
+  ],
+  [
+   13.5,
+   21,
+   235
+  ],
+  [
+   21,
+   -2,
+   265
+  ],
+  [
+   10,
+   -28,
+   340
+  ],
+  [
+   -13,
+   -19,
+   20
+  ],
+  [
+   -30,
+   -8,
+   70
+  ],
+  [
+   -26,
+   13,
+   110
+  ]
+ ]
+}

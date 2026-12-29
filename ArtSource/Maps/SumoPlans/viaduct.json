@@ -1,0 +1,105 @@
+{
+ "id": "viaduct",
+ "name_tr": "Tren Viyadüğü",
+ "name_en": "Railway Viaduct",
+ "idea": "A goods yard on a steel arch bridge over a gorge, 90 m up. The line runs through the middle, and so does the train: horn, red lamps, and five seconds to be off the boards.",
+ "floors": [
+  {
+   "poly": [
+    [
+     -40,
+     -9
+    ],
+    [
+     -34,
+     -9
+    ],
+    [
+     -34,
+     -30
+    ],
+    [
+     14,
+     -30
+    ],
+    [
+     14,
+     -9
+    ],
+    [
+     40,
+     -9
+    ],
+    [
+     40,
+     9
+    ],
+    [
+     34,
+     9
+    ],
+    [
+     34,
+     28
+    ],
+    [
+     -14,
+     28
+    ],
+    [
+     -14,
+     9
+    ],
+    [
+     -40,
+     9
+    ]
+   ],
+   "y": 0,
+   "ground": "Concrete",
+   "what": "yards either side of the line"
+  }
+ ],
+ "spawns": [
+  [
+   -25.5,
+   -21,
+   25
+  ],
+  [
+   -16,
+   -14,
+   15
+  ],
+  [
+   8,
+   -24,
+   -25
+  ],
+  [
+   4,
+   -11.5,
+   -10
+  ],
+  [
+   25,
+   20,
+   205
+  ],
+  [
+   16,
+   13,
+   195
+  ],
+  [
+   -8,
+   22,
+   155
+  ],
+  [
+   -5,
+   12,
+   170
+  ]
+ ]
+}

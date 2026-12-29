@@ -19,7 +19,7 @@ namespace CarParty.Modes
         [Tooltip("Eliminated this far below the arena's floor.")]
         [SerializeField] float eliminationDepth = 3f;
         [SerializeField] float spawnLift = 0.3f;
-        [Tooltip("Always this map (its scene's name, e.g. Map_Sumo_Paddock), to try one out; empty: another each time.")]
+        [Tooltip("Always this map (its scene's name, e.g. Map_Sumo_Tower), to try one out; empty: another each time.")]
         [SerializeField] string onlyMap = string.Empty;
 
         SumoArenaSet.Arena arena;
@@ -27,7 +27,7 @@ namespace CarParty.Modes
         // map scenes whose names the tables have ("map." + scene; unknown scene: no name); the editor's upkeep lists them (PrototypeBuilder.SumoMaps)
         static readonly HashSet<string> MapScenes = new()
         {
-            "Map_Sumo_Ice", "Map_Sumo_Paddock", "Map_Sumo_Dock", "Map_Sumo_Cove", "Map_Sumo_Canyon", "Map_Sumo_RoofPark",
+            "Map_Sumo_Tower", "Map_Sumo_Carrier", "Map_Sumo_Volcano", "Map_Sumo_Viaduct", "Map_Sumo_Dam", "Map_Sumo_Launch",
         };
 
         public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
@@ -211,8 +211,8 @@ namespace CarParty.Modes
             shove.by.SetModeValue(count);
         }
 
-        // only in sudden death: a gust pushing every car one way and, where the floor runs flat across, a boulder rolling edge to edge,
-        // one after the other, never the same twice. The floor's riser and sweeping bar are gone (owner, 2026-12-16)
+        // what the map does by itself (SumoStage) comes all through the round. The rest only in sudden death: a gust pushing every car one way and,
+        // on a map without one, where the floor runs flat across, a boulder rolling edge to edge; one after the other, never the same twice. The floor's riser and sweeping bar are gone (owner, 2026-12-16)
         readonly HazardClock hazards = new(new Vector2(10f, 16f));
         const float GustPush = 6.5f;      // m/s² at full blow
         const float BoulderSize = 3.4f;   // m across
@@ -222,7 +222,7 @@ namespace CarParty.Modes
         // sudden death: the next one a couple of seconds after the last, a bit stronger (this clock, not the round's)
         const float SuddenGustScale = 1.3f;
         static readonly Vector2 SuddenGap = new(1.5f, 3f);
-        static readonly byte[] SuddenKinds = { ArenaHazard.Gust, ArenaHazard.Boulder };
+        static readonly byte[] SuddenKinds = { ArenaHazard.Gust, ArenaHazard.Boulder }, SuddenStage = { ArenaHazard.Gust, ArenaHazard.Stage };
         bool sudden;
         double suddenNextAt;
 
@@ -246,10 +246,17 @@ namespace CarParty.Modes
                 var now = net.Hazard;
                 suddenNextAt = (now.Kind != ArenaHazard.None ? System.Math.Max(net.ServerNow, now.StartsAt + now.Duration) : net.ServerNow) + 1.0;
             }
-            if (!sudden || !net.IsSpawned || net.ServerNow < suddenNextAt) return;
+            if (!sudden)
+            {
+                if (SumoStage.Here && hazards.Due) StartStage();
+                return;
+            }
+            if (!net.IsSpawned || net.ServerNow < suddenNextAt) return;
             var started = StartHazard();
             if (sudden) suddenNextAt = started.StartsAt + started.Duration + Random.Range(SuddenGap.x, SuddenGap.y);
         }
+
+        ArenaHazard StartStage() => hazards.Start(SumoStage.Here.Next(sudden ? 1.25f : 1f));
 
         ArenaHazard StartHazard()
         {
@@ -257,6 +264,11 @@ namespace CarParty.Modes
             float radius = ArenaRadius(middle);
             float floor = arena != null ? arena.FloorY : middle.y;
             byte kind = NextKind();
+            if (kind == ArenaHazard.Stage)
+            {
+                lastKind = kind;
+                return StartStage();
+            }
             ArenaHazard? hazard = kind switch
             {
                 ArenaHazard.Boulder => Boulder(middle, radius, floor),
@@ -273,9 +285,10 @@ namespace CarParty.Modes
         byte NextKind()
         {
             byte kind;
+            var kinds = SumoStage.Here ? SuddenStage : SuddenKinds;
             do
             {
-                kind = SuddenKinds[Random.Range(0, SuddenKinds.Length)];
+                kind = kinds[Random.Range(0, kinds.Length)];
             } while (kind == lastKind);
             return kind;
         }

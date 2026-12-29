@@ -18,11 +18,15 @@
 #define MAPSET_PAVING 7.0
 #define MAPSET_ASPHALT 8.0
 #define MAPSET_CONCRETE 9.0
+#define MAPSET_SCREED 10.0
+#define MAPSET_DECK 11.0
+#define MAPSET_PLATE 12.0
+#define MAPSET_BASALT 13.0
 
 TEXTURE2D_ARRAY(_MapSetAlbedo); SAMPLER(sampler_MapSetAlbedo);
 TEXTURE2D_ARRAY(_MapSetNormal);
 float _MapSetsOn;
-float4 _MapSetTable[10];    // tile (m), mean albedo, mean smoothness, 1 = laid straight
+float4 _MapSetTable[14];    // tile (m), mean albedo, mean smoothness, 1 = laid straight
 
 // colours that are another ground on the map that is up than their palette cell says (GroundTones.cs): linear colour, the set
 // in alpha (100 more: on standing faces too); and what the colour is multiplied by, for ground its light burns white

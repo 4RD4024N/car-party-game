@@ -18,11 +18,12 @@ namespace CarParty.Modes
     /// <item><see cref="Riser"/>: a round floor patch <see cref="Size"/> across at <see cref="A"/> heaves up <see cref="B"/>.y m, then sinks.</item>
     /// <item><see cref="Bar"/>: a beam <see cref="Size"/> long, <see cref="B"/>.y tall, rises at <see cref="A"/> along <see cref="Yaw"/>, turns for <see cref="Duration"/>, sinks.</item>
     /// <item><see cref="Shell"/>: a stray firework shell dives onto <see cref="B"/> (from <see cref="Yaw"/>'s side) and bursts there, a ring <see cref="Size"/> wide marks where; nothing stays.</item>
+    /// <item><see cref="Stage"/>: what the map does by itself (<see cref="SumoStage"/>), told by <see cref="B"/> and <see cref="Yaw"/> in its own way.</item>
     /// </list>
     /// </summary>
     public struct ArenaHazard : IEquatable<ArenaHazard>, INetworkSerializeByMemcpy
     {
-        public const byte None = 0, Gust = 1, Boulder = 2, Drop = 3, Riser = 4, Bar = 5, Shell = 6;
+        public const byte None = 0, Gust = 1, Boulder = 2, Drop = 3, Riser = 4, Bar = 5, Shell = 6, Stage = 7;
 
         public byte Kind;
         public ushort Id;

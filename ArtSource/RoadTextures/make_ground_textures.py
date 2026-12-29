@@ -210,7 +210,116 @@ def concrete(tile=4.0, seed=151):
     write("Concrete", tile, rgb, 0.22 + 0.08 * shown - 0.12 * pore + 0.02 * grit, height)
 
 
-SETS = {"Concrete": concrete, "Turf": turf, "Dune": dune, "Cliff": cliff, "Beds": bedded, "Gravel": gravel, "Paving": paving}
+def screed(tile=8.0, seed=171):
+    """A power-trowelled slab: the machine's arcs, water that dried in clouds with a darker rim, crazing, tyre rubber ground in."""
+    road.TILE = tile
+    grit, fine = noise(1100, seed), noise(260, seed + 1, lo=70)
+    cloud, damp = noise(4, seed + 2), noise(7, seed + 3) + 0.35 * noise(30, seed + 4, lo=8)
+    r = np.random.default_rng(seed)
+    arcs = np.zeros((N, N))
+    for _ in range(90):
+        x, y, rad = r.random(), r.random(), r.uniform(0.05, 0.085)
+        du, dv = (U - x + 0.5) % 1 - 0.5, (V - y + 0.5) % 1 - 0.5
+        d, a = np.hypot(du, dv), np.arctan2(dv, du) - r.uniform(-np.pi, np.pi)
+        part = smooth(1.5, 0.7, np.abs((a + np.pi) % (2 * np.pi) - np.pi))
+        for k in range(4):
+            arcs += r.uniform(-1, 1) * smooth(0.0035, 0.0, np.abs(d - rad * (1 - 0.13 * k))) * part
+    pool = smooth(0.35, 0.75, damp)
+    rim = smooth(0.12, 0.0, np.abs(damp - 0.42))
+    far, _ = stones(1.7, seed + 9, 0.10)
+    hair = smooth(0.008, 0.001, far + 0.004 * fine) * smooth(0.2, 0.7, noise(3, seed + 10))
+    small, _ = stones(0.22, seed + 11, 0.2)
+    craze = smooth(0.0035, 0.0, small) * smooth(0.5, 1.2, noise(5, seed + 12))
+    pore = smooth(2.1, 2.7, noise(330, seed + 6))
+    scuff = smooth(0.7, 2.0, noise(40, seed + 14, stretch=0.10, lo=6)) * smooth(0.0, 1.0, noise(3, seed + 15))
+    grey = 0.30 * (1 + 0.035 * grit + 0.04 * fine + 0.055 * cloud + 0.05 * np.clip(arcs, -1.5, 1.5))
+    grey *= (1 - 0.13 * pool) * (1 - 0.10 * rim) * (1 - 0.55 * hair) * (1 - 0.22 * craze) * (1 - 0.3 * pore) * (1 - 0.16 * scuff)
+    rgb = grey[..., None] * (1 + (0.010 * cloud + 0.04 * rim)[..., None] * np.array([1, 0.2, -1]))
+    height = 0.00012 * grit + 0.00015 * fine + 0.0005 * np.clip(arcs, -1.5, 1.5) - 0.006 * hair - 0.0012 * craze - 0.002 * pore
+    write("Screed", tile, rgb, 0.24 + 0.16 * pool + 0.05 * np.clip(arcs, -1, 1) - 0.15 * hair - 0.1 * pore + 0.02 * grit, height)
+
+
+def deck(tile=6.0, seed=191):
+    """A flight deck: coarse non-skid rolled on in lanes, plate welds under it, tie-down cups every two metres, rubber and oil."""
+    road.TILE = tile
+    grit, coarse, fine = noise(620, seed), noise(210, seed + 1, lo=80), noise(900, seed + 2)
+    cloud, patch = noise(4, seed + 3), noise(14, seed + 4, lo=4)
+    lane = np.floor(U * 8).astype(int) % 8
+    tone = np.random.default_rng(seed).uniform(-1, 1, 8)[lane]
+    seam = np.abs((U * 8 + 0.5) % 1 - 0.5) / 8 * tile
+    lap = smooth(0.035, 0.0, seam + 0.006 * coarse)
+    ridge = np.sin((V * tile / 0.045 + 0.35 * noise(30, seed + 5)) * 2 * np.pi)      # what the roller leaves
+    weld = smooth(0.016, 0.006, np.abs(np.abs((V * 2 + 0.5) % 1 - 0.5) / 2 * tile + 0.0015 * coarse))
+    cx, cy = ((U * 3) % 1 - 0.5) / 3 * tile, ((V * 3) % 1 - 0.5) / 3 * tile
+    d = np.hypot(cx, cy)
+    cup, ring = smooth(0.100, 0.090, d), smooth(0.022, 0.012, np.abs(d - 0.115))
+    bar = cup * np.maximum(smooth(0.020, 0.012, np.abs(cx)), smooth(0.020, 0.012, np.abs(cy)))
+    rub = smooth(0.5, 1.9, noise(130, seed + 7, stretch=13, lo=20)) * smooth(-0.6, 0.8, noise(3, seed + 8))
+    oil = smooth(1.5, 2.1, noise(9, seed + 9) + 0.25 * coarse)
+    bare = 0.55 * smooth(1.5, 2.3, noise(60, seed + 10, stretch=5, lo=10) + 0.35 * coarse) * (1 - cup)
+    grey = 0.24 * (1 + 0.11 * grit + 0.10 * coarse + 0.045 * ridge + 0.05 * tone + 0.06 * cloud + 0.10 * lap)
+    grey *= (1 - 0.22 * rub) * (1 - 0.13 * oil) * (1 + 0.16 * bare) * (1 + 0.22 * weld) * (1 - 0.66 * cup) * (1 + 0.5 * ring)
+    grey = grey * (1 - bar) + 0.30 * bar
+    warm = 0.008 * cloud + 0.10 * bare + 0.12 * ring + 0.35 * smooth(0.24, 0.10, d) * (1 - cup) * smooth(-0.3, 1.2, patch)
+    rgb = grey[..., None] * (1 + warm[..., None] * np.array([1, 0.15, -0.8]))
+    height = 0.0005 * grit + 0.0006 * coarse + 0.0004 * ridge + 0.0014 * lap + 0.004 * weld - 0.022 * cup + 0.012 * bar + 0.003 * ring - 0.0015 * bare
+    write("Deck", tile, rgb, 0.17 + 0.16 * oil + 0.12 * rub + 0.14 * bare + 0.2 * bar + 0.03 * fine, height)
+
+
+def plate(tile=3.0, seed=211):
+    """Tread plate: raised lozenges turned about each other, bolted sheets of a metre and a half, bright where wheels polish it."""
+    road.TILE = tile
+    grit, cloud, blot = noise(900, seed), noise(5, seed + 1), noise(24, seed + 2, lo=5)
+    n = 36                                                      # cells a tile, 8 cm
+    x, y = U * n, V * n
+    odd = (np.floor(x) + np.floor(y)).astype(int) % 2
+    a, c = (x % 1 - 0.5), (y % 1 - 0.5)
+    q = np.where(odd == 0, 1, -1)
+    along, across = (a + q * c) / np.sqrt(2), (a - q * c) / np.sqrt(2)
+    loz = smooth(0.0, 0.11, 0.17 * (1 - (np.abs(along) / 0.56) ** 2) - np.abs(across))
+    sheet = np.minimum(np.abs((U * 2 + 0.5) % 1 - 0.5), np.abs((V * 2 + 0.5) % 1 - 0.5)) / 2 * tile
+    gap, flat = smooth(0.010, 0.004, sheet), smooth(0.075, 0.068, sheet)
+    loz = loz * (1 - flat)
+    bu, bv = np.abs((U * 2) % 1 - 0.5) / 2 * tile, np.abs((V * 2) % 1 - 0.5) / 2 * tile
+    bolt = np.zeros((N, N))
+    for ox, oy in ((0.71, 0.71), (0.71, 0.0), (0.0, 0.71), (0.71, 0.36), (0.36, 0.71)):
+        bolt = np.maximum(bolt, smooth(0.024, 0.018, np.hypot(bu - ox, bv - oy)))
+    dice = np.random.default_rng(seed).uniform(-1, 1, (2, 2))[np.floor(V * 2).astype(int) % 2, np.floor(U * 2).astype(int) % 2]
+    worn = smooth(0.0, 1.4, cloud + 0.4 * blot)
+    grime = smooth(0.12, 0.0, sheet + 0.02 * blot) * (1 - gap)
+    rust = 0.75 * smooth(0.055, 0.0, sheet + 0.022 * blot + 0.006 * grit) * (1 - gap)
+    grey = 0.28 * (1 + 0.035 * grit + 0.05 * dice + 0.05 * cloud + loz * (0.16 + 0.24 * worn) + 0.30 * bolt)
+    grey *= (1 - 0.72 * gap) * (1 - 0.20 * grime) * (1 - 0.22 * rust * (1 - loz))
+    rgb = grey[..., None] * (1 + (0.55 * rust * (1 - 0.7 * loz))[..., None] * np.array([1, 0.05, -0.75]))
+    height = 0.0048 * loz + 0.007 * bolt - 0.012 * gap + 0.0002 * grit
+    write("Plate", tile, rgb, 0.36 + 0.24 * loz * worn - 0.22 * rust - 0.12 * grime - 0.3 * gap + 0.03 * grit, height)
+
+
+def basalt(tile=7.0, seed=233):
+    """Lava that has set: slabs with rounded shoulders and a wrinkled skin, split deep. The gaps have no smoothness: Map Painted lets heat out there."""
+    road.TILE = tile
+    e1, r1 = stones(1.75, seed, 0.20)
+    e2, r2 = stones(0.58, seed + 20, 0.20)
+    grit, crumb, cloud = noise(800, seed + 40), noise(150, seed + 41, lo=30), noise(5, seed + 42)
+    bend = noise(5, seed + 43) + 0.4 * noise(14, seed + 44)
+    turn = r1[..., 0] * np.pi
+    rope = np.sin((np.cos(turn) * np.round(U * 1) + bend * 1.25 + (r1[..., 1] * 6)) * 2 * np.pi * 1.6)
+    rope = np.where(r1[..., 2] > 0.35, rope, 0) * smooth(0.02, 0.22, e1)
+    split = (r1[..., 2] < 0.62) * smooth(0.0, 0.05, e1)
+    gap1 = smooth(0.050, 0.018, e1 - 0.014 * crumb)
+    gap2 = smooth(0.016, 0.003, e2 - 0.006 * crumb) * split
+    dome = smooth(0.0, 0.30, e1)
+    hole = smooth(1.7, 2.3, noise(260, seed + 45)) * (r1[..., 0] > 0.4)
+    ash = smooth(0.4, 1.5, cloud + 0.5 * crumb) * (1 - dome * 0.5)
+    grey = 0.24 * (1 + 0.22 * (r1[..., 0] - 0.5) + 0.12 * (r2[..., 0] - 0.5) * split + 0.06 * grit + 0.07 * crumb + 0.035 * rope + 0.16 * ash)
+    grey *= (1 - 0.70 * gap1) * (1 - 0.40 * gap2) * (1 - 0.35 * hole) * (0.86 + 0.14 * dome)
+    rgb = grey[..., None] * (1 + (0.05 * (r1[..., 1] - 0.5) + 0.04 * ash)[..., None] * np.array([1, 0, -1]))
+    height = 0.055 * dome + 0.0035 * rope + 0.0028 * crumb + 0.0008 * grit - 0.05 * gap1 - 0.012 * gap2 - 0.004 * hole
+    gloss = (0.26 + 0.05 * rope + 0.03 * grit - 0.08 * ash) * (1 - gap1) * (1 - 0.6 * gap2)
+    write("Basalt", tile, rgb, gloss, height, ((r1[..., 0] - 0.5) * 0.22, (r1[..., 2] - 0.5) * 0.22))
+
+
+SETS = {"Screed": screed, "Deck": deck, "Plate": plate, "Basalt": basalt, "Concrete": concrete, "Turf": turf, "Dune": dune, "Cliff": cliff, "Beds": bedded, "Gravel": gravel, "Paving": paving}
 if __name__ == "__main__":
     for key, make in SETS.items():
         if not ONLY or key in ONLY:

@@ -1,0 +1,131 @@
+{
+"starts": [
+-17.5,
+0,
+-15.5,
+48,
+2,
+0,
+-20.5,
+0,
+15,
+0,
+-19.5,
+-38,
+28.5,
+0,
+-6,
+-78,
+28.5,
+0,
+11,
+-110,
+13,
+0,
+21,
+-150,
+-6,
+0,
+20.5,
+165,
+-19.5,
+0,
+14.5,
+125
+],
+"props": [
+{
+"prefab": "Art/Drift/Prefabs/Individual/CableReel",
+"x": 7.4,
+"y": 0,
+"z": -2.6,
+"yaw": 90,
+"scale": 1.0,
+"solid": [
+1.4,
+1.5,
+1.6
+]
+},
+{
+"prefab": "Art/Drift/Prefabs/Individual/Generator",
+"x": -7.7,
+"y": 0,
+"z": 1.6,
+"yaw": 90,
+"scale": 1.0,
+"solid": [
+2.6,
+1.6,
+1.5
+]
+},
+{
+"prefab": "CityGen/Props/CityPipes",
+"x": 30.5,
+"y": 0,
+"z": 22.6,
+"yaw": 90,
+"scale": 1.0,
+"solid": []
+},
+{
+"prefab": "CityGen/Props/CityBricks",
+"x": -30.6,
+"y": 0,
+"z": 17.5,
+"yaw": 4,
+"scale": 1.0,
+"solid": []
+},
+{
+"prefab": "CityGen/Props/CitySand",
+"x": -30.4,
+"y": 0,
+"z": -18.8,
+"yaw": 0,
+"scale": 1.0,
+"solid": []
+},
+{
+"prefab": "CityGen/Props/CityCone",
+"x": 21.4,
+"y": 0,
+"z": -14.6,
+"yaw": 0,
+"scale": 1.2,
+"solid": []
+},
+{
+"prefab": "CityGen/Props/CityCone",
+"x": 21.4,
+"y": 0,
+"z": -11.8,
+"yaw": 0,
+"scale": 1.2,
+"solid": []
+},
+{
+"prefab": "CityGen/Props/CityCone",
+"x": 18.2,
+"y": 0,
+"z": -22.6,
+"yaw": 0,
+"scale": 1.2,
+"solid": []
+},
+{
+"prefab": "CityGen/Props/CityCone",
+"x": 18.2,
+"y": 0,
+"z": -14.6,
+"yaw": 0,
+"scale": 1.2,
+"solid": []
+}
+],
+"spin": {},
+"run": {},
+"jets": {},
+"lights": []
+}

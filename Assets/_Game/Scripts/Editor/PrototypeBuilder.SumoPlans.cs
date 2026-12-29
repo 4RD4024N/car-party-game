@@ -27,8 +27,14 @@ namespace CarParty.EditorTools
         const string SumoPlanStampPrefix = "SumoPlan #";
         const float SumoLandReach = 290f; // m round the middle: the map's own light
 
-        [Serializable] class SumoBuilt { public float[] starts; public SumoBuiltProp[] props; public SumoBuiltSpin spin; }
+        [Serializable] class SumoBuilt { public float[] starts; public SumoBuiltProp[] props; public SumoBuiltSpin spin; public SumoBuiltRun run; public SumoBuiltJets jets; public float[] lights; }
         [Serializable] class SumoBuiltSpin { public float x, y, z, speed; public float[] axis; }
+
+        /// <summary>What goes across (RUN_ parts, drawn from their nose at the origin): where the nose is at the strike, its way, and its boxes as six numbers each.</summary>
+        [Serializable] class SumoBuiltRun { public float x, y, z, yaw, speed, push, lead, lane, length, width; public float[] boxes; }
+
+        /// <summary>zones: x y z, yaw, width height depth, push x y z, ten numbers each. JET_n_ parts show zone n, GATE_n_ parts let it out.</summary>
+        [Serializable] class SumoBuiltJets { public bool water; public float run, lasts, lift; public int few; public float[] zones; }
 
         [Serializable]
         class SumoBuiltProp
@@ -46,13 +52,14 @@ namespace CarParty.EditorTools
             public float sunPower, haze;
             public SkyStyle style;
             public Color shallow, deep;     // its water
-            public float clarity = 1.4f, ripple = 0.22f, foam = 0.12f;
+            public float clarity = 1.4f, ripple = 0.22f, foam = 0.12f, wave;
+            public float wet, runs = 0.55f; // standing water on its floors, rain runs down its walls
         }
 
         static Color Hue(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out var c) ? c : Color.magenta;
 
         /// <summary>Apart from each other: a check that loads every map at once finds each one's floor alone.</summary>
-        static Vector3 SumoPlanOrigin(int i) => new(-2400f + 600f * (i % 3), 300f, 3200f + 600f * (i / 3));
+        static Vector3 SumoPlanOrigin(int i) => new(-2400f + 2200f * (i % 3), 300f, 5900f + 2200f * (i / 3));
 
         static string SumoPlanModel(SumoPlan plan) => $"{SumoPlanFolder}/{plan.id}.fbx";
         static string SumoPlanList(SumoPlan plan) => $"{SumoPlanLists}/{plan.id}.built.json";
@@ -82,6 +89,11 @@ namespace CarParty.EditorTools
 
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>()) DressSumoPart(plan, r);
             SpinSumoParts(root.transform, list.spin);
+            SetUpSumoCrane(root.transform);
+            SetUpSumoRunner(root.transform, list.run);
+            SetUpSumoPlates(root.transform);
+            SetUpSumoJets(root.transform, list.jets);
+            LightSumoPlan(root.transform, list.lights);
 
             var middle = new GameObject("MK_ARENA_CENTER").transform;
             middle.SetParent(root.transform, false);
@@ -153,9 +165,16 @@ namespace CarParty.EditorTools
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 return;
             }
-            r.sharedMaterial = SumoPlanMaterial(kind);
+            if (part.StartsWith("PLATE_"))
+            {
+                AddMeshCollider(go);
+                DriveSurfaceTag.Set(go, AssetDatabase.LoadAssetAtPath<DriveSurface>($"{Root}/Resources/DriveSurfaces/Stone.asset"));
+            }
+            r.sharedMaterial = SumoPlanMaterial(kind, plan);
+            if (kind.StartsWith("Flow") || kind.StartsWith("Plume") || kind.StartsWith("Fire") || kind.StartsWith("Lava")) r.shadowCastingMode = ShadowCastingMode.Off;
             if (part.StartsWith("DECO_land") || part.StartsWith("FLOOR_")) r.shadowCastingMode = ShadowCastingMode.Off;
-            if (!part.StartsWith("SPIN_")) MakeStatic(go);
+            if (part.StartsWith("DECO_city") || part.StartsWith("DECO_paint") || part.StartsWith("DECO_lines")) r.shadowCastingMode = ShadowCastingMode.Off;
+            if (!new[] { "SPIN_", "JIB_", "HOOK_", "CABLE_", "RUN_", "PLATE_", "JET_", "GATE_" }.Any(part.StartsWith)) MakeStatic(go);
         }
 
         /// <summary>Parts named SPIN_ are drawn round their own hub and turn on it.</summary>
@@ -170,9 +189,146 @@ namespace CarParty.EditorTools
             hub.gameObject.AddComponent<DriftSpin>().Configure(new Vector3(spin.axis[0], spin.axis[1], spin.axis[2]), spin.speed, 0f);
         }
 
-        /// <summary>One material for a kind of ground or stuff in one colour, shared by the maps: Turf_8a8f5a, Wood_7d6248, Glow_ffd9a0.</summary>
-        static Material SumoPlanMaterial(string kind)
+        /// <summary>JIB_, HOOK_ and CABLE_ parts are a tower crane over the middle of the map: what slews, what hangs from it, and a metre of its rope.</summary>
+        static void SetUpSumoCrane(Transform root)
         {
+            Transform jib = GatherSumoParts(root, "JIB_"), load = GatherSumoParts(root, "HOOK_"), rope = GatherSumoParts(root, "CABLE_");
+            if (!jib || !load || !rope) return;
+            var box = load.gameObject.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.8f, 0f);
+            box.size = new Vector3(2.1f, 1.6f, 7.5f);
+            CarriedSumoBody(load);
+            var beacon = load.GetComponentsInChildren<Renderer>().FirstOrDefault(r => r.name.StartsWith("HOOK_beacon"));
+            root.gameObject.AddComponent<SumoCrane>().Configure(jib, load, rope, beacon, 15f, 31.6f);
+        }
+
+        /// <summary>The parts of one prefix under a hub of their own at the map's middle; null when there are none.</summary>
+        static Transform GatherSumoParts(Transform root, string prefix)
+        {
+            var parts = root.GetComponentsInChildren<MeshRenderer>().Where(r => r.name.StartsWith(prefix)).Select(r => r.transform).ToArray();
+            if (parts.Length == 0) return null;
+            var hub = new GameObject("Moves " + prefix.Trim('_').ToLowerInvariant()).transform;
+            hub.SetParent(root, false);
+            foreach (var part in parts) part.SetParent(hub, false);
+            return hub;
+        }
+
+        static Rigidbody CarriedSumoBody(Transform hub)
+        {
+            var body = hub.gameObject.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            return body;
+        }
+
+        static void SetUpSumoRunner(Transform root, SumoBuiltRun run)
+        {
+            var hub = GatherSumoParts(root, "RUN_");
+            if (!hub || run?.boxes is not { Length: > 0 }) return;
+            for (int i = 0; i + 5 < run.boxes.Length; i += 6)
+            {
+                var box = hub.gameObject.AddComponent<BoxCollider>();
+                box.center = new Vector3(run.boxes[i], run.boxes[i + 1], run.boxes[i + 2]);
+                box.size = new Vector3(run.boxes[i + 3], run.boxes[i + 4], run.boxes[i + 5]);
+            }
+            var plumes = hub.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("RUN_plume")).ToArray();
+            var lamps = root.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("DECO_alarm")).ToArray();
+            root.gameObject.AddComponent<SumoRunner>().Configure(CarriedSumoBody(hub), plumes, lamps, new Vector3(run.x, run.y, run.z), Quaternion.Euler(0f, run.yaw, 0f),
+                run.speed, run.push, run.lead, run.lane, run.length, run.width);
+        }
+
+        static void SetUpSumoPlates(Transform root)
+        {
+            var hubs = new List<Rigidbody>();
+            var looks = new List<Renderer>();
+            for (int i = 0; GatherSumoParts(root, $"PLATE_{i}_") is { } hub; i++)
+            {
+                hubs.Add(CarriedSumoBody(hub));
+                looks.Add(hub.GetComponentsInChildren<Renderer>().First(r => r.name.Contains("_top")));
+            }
+            if (hubs.Count > 0) root.gameObject.AddComponent<SumoPlates>().Configure(hubs.ToArray(), looks.ToArray());
+        }
+
+        static void SetUpSumoJets(Transform root, SumoBuiltJets jets)
+        {
+            if (jets?.zones is not { Length: > 0 }) return;
+            var zones = new SumoJets.Zone[jets.zones.Length / 10];
+            for (int i = 0; i < zones.Length; i++)
+            {
+                float N(int k) => jets.zones[i * 10 + k];
+                var shows = GatherSumoParts(root, $"JET_{i}_");
+                zones[i] = new SumoJets.Zone
+                {
+                    middle = new Vector3(N(0), N(1), N(2)), yaw = N(3), size = new Vector3(N(4), N(5), N(6)), push = new Vector3(N(7), N(8), N(9)),
+                    shows = shows ? shows.GetComponentsInChildren<Renderer>() : Array.Empty<Renderer>(), gate = GatherSumoParts(root, $"GATE_{i}_"),
+                };
+                foreach (var show in zones[i].shows) show.enabled = false;
+            }
+            root.gameObject.AddComponent<SumoJets>().Configure(zones, jets.water, jets.run, jets.lasts, jets.lift, jets.few);
+        }
+
+        /// <summary>Lamps: x y z, pitch, yaw, spot angle (0: all round), r g b, intensity, range: eleven numbers each.</summary>
+        static void LightSumoPlan(Transform root, float[] lights)
+        {
+            for (int i = 0; lights != null && i + 10 < lights.Length; i += 11)
+            {
+                var light = new GameObject("Lamp").AddComponent<Light>();
+                light.transform.SetParent(root, false);
+                light.transform.SetLocalPositionAndRotation(new Vector3(lights[i], lights[i + 1], lights[i + 2]), Quaternion.Euler(lights[i + 3], lights[i + 4], 0f));
+                light.type = lights[i + 5] > 0f ? LightType.Spot : LightType.Point;
+                light.spotAngle = Mathf.Max(1f, lights[i + 5]);
+                light.innerSpotAngle = light.spotAngle * 0.55f;
+                light.color = new Color(lights[i + 6], lights[i + 7], lights[i + 8]);
+                light.intensity = lights[i + 9];
+                light.range = lights[i + 10];
+                light.shadows = LightShadows.None;
+            }
+        }
+
+        static Material SumoShaderMaterial(string kind, string shader, Action<Material> set)
+        {
+            string path = $"{SumoPlanFolder}/Materials/Sumo_{kind}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m)
+            {
+                Directory.CreateDirectory($"{SumoPlanFolder}/Materials");
+                m = new Material(Shader.Find(shader));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            else m.shader = Shader.Find(shader);
+            set(m);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Material SumoLava(string kind, string from, Action<Material> set) => SumoShaderMaterial(kind, "CarParty/Football Lava", m =>
+        {
+            m.CopyPropertiesFromMaterial(AssetDatabase.LoadAssetAtPath<Material>($"{Root}/Art/Arenas/FootballMat/FootballLava_{from}.mat"));
+            set(m);
+        });
+
+        /// <summary>One material for a kind of ground or stuff in one colour, shared by the maps: Turf_8a8f5a, Wood_7d6248, Glow_ffd9a0. A third
+        /// word is what the map makes of it: Screed_979b9e_wet, Basalt_3a3436_hot.</summary>
+        static Material SumoPlanMaterial(string kind, SumoPlan plan)
+        {
+            switch (kind.Split('_')[0])
+            {
+                case "Lava": return SumoLava(kind, "Lake", m => { m.SetFloat("_Tile", 44f); m.SetFloat("_Glow", 3.4f); m.SetFloat("_Heat", 0.44f); });
+                case "LavaFall": return SumoLava(kind, "Fall", m => m.SetFloat("_Glow", 3.6f));
+                case "Plume": return SumoShaderMaterial(kind, "CarParty/Fx Jet", m => m.SetColor("_Color", Hue(kind.Split('_')[1]) * 1.7f));
+                case "Fire": return SumoShaderMaterial(kind, "CarParty/Sumo Fire", _ => { });
+                case "Flow":
+                    return SumoShaderMaterial(kind, "CarParty/Sumo Flow", m =>
+                    {
+                        m.SetColor("_BaseColor", Hue(kind.Split('_')[1]));
+                        m.SetTexture("_FoamNoise", AssetDatabase.LoadAssetAtPath<Material>($"{Root}/Resources/MapLook/MapWaterTemplate.mat").GetTexture("_FoamNoise"));
+                        m.SetFloat("_White", kind.EndsWith("white") ? 0.8f : 0.6f);
+                        m.SetFloat("_Width", kind.EndsWith("side") ? 7f : kind.EndsWith("wake") ? 42f : 0f);
+                        m.SetFloat("_Fade", kind.EndsWith("wake") ? 300f : 0f);
+                    });
+            }
+            // the city's walls: the shared ones, windows drawn by their shader
+            if (kind.StartsWith("Facade")) return AssetDatabase.LoadAssetAtPath<Material>($"{Root}/TrackGen/Biomes/GulfNight/Materials/GV_{kind}.mat");
             string path = $"{SumoPlanFolder}/Materials/Sumo_{kind}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             var part = kind.Split('_');
@@ -193,7 +349,16 @@ namespace CarParty.EditorTools
             MapPaint.Style(m, paint);
             m.SetFloat("_GroundAmount", 1f);
             m.SetFloat("_GroundDrift", 0.7f);
-            if (part[0] == "Glow") m.SetColor("_EmissionColor", Hue(part[1]) * 0.3f);
+            if (part[0] == "Glow") m.SetColor("_EmissionColor", Hue(part[1]) * (part.Length <= 2 ? 0.3f : part[1].StartsWith("fff") || part[1].StartsWith("ffd") || part[1].StartsWith("ffe") ? 2.4f : 1.15f));
+            string extra = part.Length > 2 ? part[2] : "";
+            m.SetFloat("_Wet", extra == "wet" ? 0.75f : extra == "damp" ? 0.4f : 0f);
+            m.SetColor("_Heat", extra == "hot" ? new Color(2.2f, 0.32f, 0.02f, 0.1f) : extra == "warm" ? new Color(1.1f, 0.2f, 0.02f, 0f) : Color.clear);
+            m.SetFloat("_Runs", extra == "runs" ? plan.runs : 0f);
+            bool land = extra.StartsWith("cap");
+            var cap = land ? Hue(extra.Substring(3)) : Color.clear;
+            m.SetColor("_Cap", new Color(cap.r, cap.g, cap.b, land ? 0.8f : 0f));
+            if (land) m.SetFloat("_GroundAmount", 0.55f);
+            if (paint is MapPaint.Kind.Deck or MapPaint.Kind.Plate or MapPaint.Kind.Screed) m.SetFloat("_GroundDrift", 0.4f);
             // the shelves these floors are: the pattern reads from the car, not only up close
             if (paint is MapPaint.Kind.Wood or MapPaint.Kind.Paver or MapPaint.Kind.Stone) m.SetFloat("_FloorStrength", 0.85f);
             m.enableInstancing = true;
@@ -222,7 +387,14 @@ namespace CarParty.EditorTools
             m.SetFloat("_FoamStrength", 0.6f);
             m.SetFloat("_RippleStrength", plan.ripple);
             m.SetFloat("_RippleSize", 6f);
-            m.SetFloat("_Reflection", 0.5f);
+            if (plan.wave > 0f)
+            {
+                m.SetFloat("_WaveHeight", plan.wave);
+                m.SetFloat("_WaveLength", 46f);
+                m.SetFloat("_CrestFoam", 0.5f);
+                m.SetFloat("_RippleSize", 11f);
+            }
+            m.SetFloat("_Reflection", plan.wave > 0f ? 0.28f : 0.5f);
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -264,6 +436,14 @@ namespace CarParty.EditorTools
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
                 go.transform.SetLocalPositionAndRotation(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0f, p.yaw, 0f) * prefab.transform.localRotation);
                 go.transform.localScale = prefab.transform.localScale * p.scale;
+                // trees across a gorge are small on the screen and still what makes it a slope
+                if (new Vector2(p.x, p.z).magnitude > 55f)
+                    foreach (var group in go.GetComponentsInChildren<LODGroup>())
+                    {
+                        var steps = group.GetLODs();
+                        for (int i = 0; i < steps.Length; i++) steps[i].screenRelativeTransitionHeight = i == steps.Length - 1 ? 0.004f : Mathf.Max(0.35f - 0.1f * i, steps[i].screenRelativeTransitionHeight);
+                        group.SetLODs(steps);
+                    }
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.sharedMaterials = r.sharedMaterials.Select(CalmLeaves).ToArray();
                 // looked at only, unless the plan gives it a box
                 foreach (var c in go.GetComponentsInChildren<Collider>()) c.enabled = false;

@@ -1,0 +1,3055 @@
+{
+"starts": [
+-25.5,
+0,
+-21,
+25,
+-16,
+0,
+-14,
+15,
+8,
+0,
+-24,
+-25,
+4,
+0,
+-11.5,
+-10,
+25,
+0,
+20,
+205,
+16,
+0,
+13,
+195,
+-8,
+0,
+22,
+155,
+-5,
+0,
+12,
+170
+],
+"props": [
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -278.5,
+"y": 59.18,
+"z": -28.87,
+"yaw": 234.8,
+"scale": 12.15,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -165.12,
+"y": 29.52,
+"z": -258.45,
+"yaw": 308.7,
+"scale": 14.27,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 208.49,
+"y": 41.39,
+"z": 37.07,
+"yaw": 75.1,
+"scale": 13.11,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 228.49,
+"y": 57.35,
+"z": -180.08,
+"yaw": 39.7,
+"scale": 10.09,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -158.56,
+"y": 44.65,
+"z": 92.63,
+"yaw": 109.5,
+"scale": 9.51,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -256.74,
+"y": 57.62,
+"z": -187.59,
+"yaw": 333.3,
+"scale": 15.38,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 181.46,
+"y": 28.92,
+"z": 228.07,
+"yaw": 168.6,
+"scale": 11.24,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -108.39,
+"y": 37.04,
+"z": 120.73,
+"yaw": 108.8,
+"scale": 13.08,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -179.94,
+"y": 29.66,
+"z": -93.81,
+"yaw": 263.2,
+"scale": 12.27,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -202.67,
+"y": 42.28,
+"z": -54.67,
+"yaw": 194.1,
+"scale": 12.12,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -148.93,
+"y": 41.73,
+"z": 137.59,
+"yaw": 121.9,
+"scale": 16.84,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -86.89,
+"y": 14.18,
+"z": 275.26,
+"yaw": 149.8,
+"scale": 14.55,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 151.59,
+"y": 29.05,
+"z": 174.89,
+"yaw": 123.2,
+"scale": 16.84,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 225.3,
+"y": 52.35,
+"z": -172.58,
+"yaw": 0.6,
+"scale": 16.43,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 125.67,
+"y": 29.46,
+"z": -153.59,
+"yaw": 301.3,
+"scale": 14.0,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 247.16,
+"y": 43.78,
+"z": 141.06,
+"yaw": 186.6,
+"scale": 15.28,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -217.71,
+"y": 43.94,
+"z": -157.05,
+"yaw": 244.8,
+"scale": 16.64,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 215.34,
+"y": 54.83,
+"z": -238.88,
+"yaw": 151.5,
+"scale": 13.65,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -67.97,
+"y": -60.55,
+"z": -40.59,
+"yaw": 67.7,
+"scale": 10.1,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 87.58,
+"y": 14.15,
+"z": -83.23,
+"yaw": 333.8,
+"scale": 15.04,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -197.36,
+"y": 47.84,
+"z": 66.42,
+"yaw": 52.2,
+"scale": 14.53,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 182.08,
+"y": 38.09,
+"z": 82.28,
+"yaw": 33.6,
+"scale": 12.4,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 244.87,
+"y": 59.1,
+"z": -146.33,
+"yaw": 141.8,
+"scale": 10.29,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 191.21,
+"y": 45.0,
+"z": -235.76,
+"yaw": 252.6,
+"scale": 11.65,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 164.51,
+"y": 29.0,
+"z": 77.52,
+"yaw": 263.2,
+"scale": 15.06,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -149.35,
+"y": 37.16,
+"z": 205.27,
+"yaw": 31.2,
+"scale": 15.47,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 311.53,
+"y": 73.81,
+"z": -57.43,
+"yaw": 67.5,
+"scale": 16.94,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -74.76,
+"y": -1.11,
+"z": 119.08,
+"yaw": 332.0,
+"scale": 14.32,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -191.18,
+"y": 43.01,
+"z": 24.94,
+"yaw": 239.5,
+"scale": 14.85,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -226.35,
+"y": 57.76,
+"z": 45.87,
+"yaw": 272.5,
+"scale": 16.1,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 215.05,
+"y": 43.56,
+"z": 225.07,
+"yaw": 1.9,
+"scale": 9.94,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 205.97,
+"y": 53.57,
+"z": -234.97,
+"yaw": 272.7,
+"scale": 11.09,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -257.03,
+"y": 47.15,
+"z": -59.94,
+"yaw": 30.9,
+"scale": 16.41,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 101.22,
+"y": 13.89,
+"z": -116.6,
+"yaw": 240.6,
+"scale": 12.2,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -209.99,
+"y": 42.57,
+"z": -78.56,
+"yaw": 209.3,
+"scale": 13.4,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 145.79,
+"y": 43.55,
+"z": -266.31,
+"yaw": 4.3,
+"scale": 16.61,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 85.9,
+"y": -76.71,
+"z": 81.72,
+"yaw": 20.4,
+"scale": 10.96,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -286.34,
+"y": 58.41,
+"z": 25.48,
+"yaw": 209.3,
+"scale": 11.3,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -213.9,
+"y": 57.79,
+"z": 53.67,
+"yaw": 40.3,
+"scale": 11.36,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -236.42,
+"y": 43.71,
+"z": -48.66,
+"yaw": 265.2,
+"scale": 12.07,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -247.73,
+"y": 57.52,
+"z": -187.14,
+"yaw": 76.1,
+"scale": 12.86,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 240.08,
+"y": 44.57,
+"z": 107.01,
+"yaw": 235.8,
+"scale": 15.84,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 201.71,
+"y": 30.06,
+"z": 42.76,
+"yaw": 136.5,
+"scale": 13.4,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 80.65,
+"y": -1.99,
+"z": -250.05,
+"yaw": 343.2,
+"scale": 15.43,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 197.71,
+"y": 43.78,
+"z": -164.45,
+"yaw": 303.1,
+"scale": 15.36,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -124.56,
+"y": 37.8,
+"z": 133.64,
+"yaw": 272.2,
+"scale": 9.9,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 206.93,
+"y": 45.74,
+"z": -51.3,
+"yaw": 141.7,
+"scale": 9.63,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -132.41,
+"y": -16.75,
+"z": -183.42,
+"yaw": 160.9,
+"scale": 9.03,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 194.59,
+"y": 43.81,
+"z": -34.09,
+"yaw": 66.5,
+"scale": 13.99,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -56.23,
+"y": -46.96,
+"z": 261.29,
+"yaw": 145.8,
+"scale": 13.0,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 132.62,
+"y": -3.12,
+"z": 297.05,
+"yaw": 77.3,
+"scale": 9.37,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -187.36,
+"y": 30.64,
+"z": -90.45,
+"yaw": 25.2,
+"scale": 12.17,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 312.93,
+"y": 58.34,
+"z": 94.56,
+"yaw": 134.5,
+"scale": 13.67,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 76.75,
+"y": -30.58,
+"z": -297.47,
+"yaw": 88.5,
+"scale": 13.61,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -170.19,
+"y": 44.87,
+"z": 220.37,
+"yaw": 266.3,
+"scale": 11.61,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -318.29,
+"y": 73.0,
+"z": -73.89,
+"yaw": 205.5,
+"scale": 15.55,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -103.75,
+"y": 28.66,
+"z": 305.06,
+"yaw": 124.8,
+"scale": 16.89,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -248.93,
+"y": 58.03,
+"z": 46.01,
+"yaw": 218.4,
+"scale": 12.06,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -282.07,
+"y": 72.9,
+"z": 171.01,
+"yaw": 98.8,
+"scale": 11.99,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -211.9,
+"y": 50.41,
+"z": 123.06,
+"yaw": 165.5,
+"scale": 14.89,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 277.34,
+"y": 59.08,
+"z": 111.84,
+"yaw": 1.5,
+"scale": 12.14,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 69.79,
+"y": -32.68,
+"z": -296.23,
+"yaw": 229.0,
+"scale": 13.8,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 143.84,
+"y": 30.52,
+"z": -54.58,
+"yaw": 356.7,
+"scale": 12.92,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -191.31,
+"y": 30.54,
+"z": -111.92,
+"yaw": 96.2,
+"scale": 14.12,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -96.3,
+"y": -75.72,
+"z": -276.24,
+"yaw": 340.1,
+"scale": 12.29,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 84.27,
+"y": -62.19,
+"z": 313.16,
+"yaw": 173.5,
+"scale": 10.66,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -81.55,
+"y": -75.65,
+"z": -181.1,
+"yaw": 223.3,
+"scale": 15.76,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -130.6,
+"y": -15.93,
+"z": -146.8,
+"yaw": 49.6,
+"scale": 12.87,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 147.64,
+"y": 41.93,
+"z": -104.8,
+"yaw": 222.0,
+"scale": 13.3,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -249.37,
+"y": 58.39,
+"z": 110.59,
+"yaw": 128.5,
+"scale": 13.24,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -302.22,
+"y": 66.73,
+"z": -94.11,
+"yaw": 273.7,
+"scale": 9.64,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 121.77,
+"y": 28.24,
+"z": -167.11,
+"yaw": 317.0,
+"scale": 12.2,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 149.7,
+"y": 13.62,
+"z": 226.23,
+"yaw": 316.8,
+"scale": 11.28,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 51.25,
+"y": -45.98,
+"z": -195.08,
+"yaw": 291.5,
+"scale": 12.88,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -204.27,
+"y": 57.72,
+"z": 151.5,
+"yaw": 193.0,
+"scale": 14.65,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -153.11,
+"y": 14.22,
+"z": -81.82,
+"yaw": 52.4,
+"scale": 11.58,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 111.73,
+"y": 28.78,
+"z": -285.84,
+"yaw": 322.7,
+"scale": 9.39,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -67.9,
+"y": -61.0,
+"z": 22.76,
+"yaw": 141.3,
+"scale": 12.73,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 249.17,
+"y": 61.34,
+"z": -71.05,
+"yaw": 241.5,
+"scale": 10.9,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 215.77,
+"y": 57.86,
+"z": -87.04,
+"yaw": 5.7,
+"scale": 15.1,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 131.17,
+"y": -1.45,
+"z": 190.42,
+"yaw": 64.4,
+"scale": 10.3,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -100.36,
+"y": -75.77,
+"z": -298.42,
+"yaw": 233.6,
+"scale": 16.78,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 41.46,
+"y": -47.28,
+"z": -183.48,
+"yaw": 141.6,
+"scale": 16.47,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -118.71,
+"y": 29.4,
+"z": 306.24,
+"yaw": 84.5,
+"scale": 15.7,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -185.78,
+"y": 28.62,
+"z": -132.18,
+"yaw": 239.5,
+"scale": 14.5,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -154.32,
+"y": 43.29,
+"z": 84.81,
+"yaw": 105.4,
+"scale": 10.69,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 210.85,
+"y": 42.7,
+"z": 136.32,
+"yaw": 259.5,
+"scale": 13.35,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -291.25,
+"y": 58.57,
+"z": -59.27,
+"yaw": 347.4,
+"scale": 11.13,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 268.56,
+"y": 58.59,
+"z": -53.81,
+"yaw": 326.9,
+"scale": 13.5,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 246.06,
+"y": 50.62,
+"z": -40.3,
+"yaw": 164.7,
+"scale": 11.9,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -185.28,
+"y": 29.19,
+"z": -230.12,
+"yaw": 247.8,
+"scale": 13.5,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -135.29,
+"y": 36.11,
+"z": 241.44,
+"yaw": 39.6,
+"scale": 11.72,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -286.57,
+"y": 76.82,
+"z": 99.81,
+"yaw": 182.9,
+"scale": 14.91,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 238.9,
+"y": 58.48,
+"z": -166.7,
+"yaw": 262.5,
+"scale": 14.53,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -139.5,
+"y": 30.81,
+"z": 224.99,
+"yaw": 338.8,
+"scale": 15.62,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 135.93,
+"y": -1.67,
+"z": 85.97,
+"yaw": 126.7,
+"scale": 14.69,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -53.22,
+"y": -78.08,
+"z": -10.69,
+"yaw": 46.4,
+"scale": 14.31,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 253.74,
+"y": 61.41,
+"z": -194.26,
+"yaw": 266.8,
+"scale": 10.99,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -131.47,
+"y": 42.9,
+"z": 94.27,
+"yaw": 289.0,
+"scale": 12.18,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -131.79,
+"y": 14.16,
+"z": 41.68,
+"yaw": 248.0,
+"scale": 16.29,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 147.96,
+"y": 13.56,
+"z": 141.22,
+"yaw": 3.0,
+"scale": 14.39,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -85.33,
+"y": -0.42,
+"z": 316.79,
+"yaw": 216.3,
+"scale": 12.56,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -322.46,
+"y": 73.49,
+"z": -20.41,
+"yaw": 195.8,
+"scale": 11.44,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -320.13,
+"y": 73.4,
+"z": -41.14,
+"yaw": 353.1,
+"scale": 9.89,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 126.43,
+"y": 30.59,
+"z": -137.38,
+"yaw": 224.6,
+"scale": 10.69,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 62.21,
+"y": -30.66,
+"z": -157.95,
+"yaw": 37.1,
+"scale": 11.45,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 133.18,
+"y": 29.2,
+"z": -197.65,
+"yaw": 116.4,
+"scale": 15.76,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 144.04,
+"y": -0.88,
+"z": 288.92,
+"yaw": 208.2,
+"scale": 15.59,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -76.45,
+"y": -30.35,
+"z": 197.08,
+"yaw": 154.2,
+"scale": 10.65,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -162.92,
+"y": 39.91,
+"z": 174.48,
+"yaw": 207.7,
+"scale": 11.48,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 239.43,
+"y": 58.86,
+"z": -119.17,
+"yaw": 60.3,
+"scale": 10.6,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -181.45,
+"y": 32.15,
+"z": -263.86,
+"yaw": 299.8,
+"scale": 16.16,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 85.2,
+"y": -16.8,
+"z": -292.14,
+"yaw": 310.0,
+"scale": 13.96,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -103.39,
+"y": 28.09,
+"z": 295.56,
+"yaw": 6.1,
+"scale": 11.63,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 31.99,
+"y": -61.86,
+"z": -235.26,
+"yaw": 146.0,
+"scale": 13.11,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 195.08,
+"y": 43.2,
+"z": -66.73,
+"yaw": 221.2,
+"scale": 12.07,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -211.12,
+"y": 53.47,
+"z": 159.73,
+"yaw": 178.2,
+"scale": 11.82,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -218.37,
+"y": 57.06,
+"z": 226.79,
+"yaw": 262.5,
+"scale": 12.81,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -159.9,
+"y": 13.24,
+"z": -189.93,
+"yaw": 235.4,
+"scale": 10.19,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 182.47,
+"y": 52.81,
+"z": -260.96,
+"yaw": 220.5,
+"scale": 9.53,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -104.68,
+"y": 28.27,
+"z": 286.63,
+"yaw": 358.5,
+"scale": 16.61,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 187.32,
+"y": 29.14,
+"z": 261.11,
+"yaw": 171.4,
+"scale": 10.87,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -122.47,
+"y": 27.64,
+"z": 167.09,
+"yaw": 290.0,
+"scale": 12.92,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -211.93,
+"y": 46.0,
+"z": 180.16,
+"yaw": 178.9,
+"scale": 11.93,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -275.82,
+"y": 57.59,
+"z": -52.52,
+"yaw": 333.2,
+"scale": 13.29,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -262.88,
+"y": 59.33,
+"z": 73.92,
+"yaw": 86.2,
+"scale": 12.14,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -209.47,
+"y": 42.18,
+"z": -199.87,
+"yaw": 335.8,
+"scale": 12.76,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 228.51,
+"y": 59.2,
+"z": -121.1,
+"yaw": 51.2,
+"scale": 15.79,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -45.2,
+"y": -60.67,
+"z": 206.78,
+"yaw": 331.9,
+"scale": 13.61,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -196.56,
+"y": 42.56,
+"z": -177.62,
+"yaw": 198.7,
+"scale": 16.96,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -275.05,
+"y": 58.23,
+"z": -105.34,
+"yaw": 134.5,
+"scale": 9.31,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 176.71,
+"y": 35.18,
+"z": -56.98,
+"yaw": 183.3,
+"scale": 16.56,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -193.45,
+"y": 57.92,
+"z": 155.44,
+"yaw": 8.1,
+"scale": 12.01,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 186.09,
+"y": 29.31,
+"z": 251.41,
+"yaw": 188.1,
+"scale": 13.49,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -120.5,
+"y": -46.04,
+"z": -282.74,
+"yaw": 345.9,
+"scale": 11.31,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -251.84,
+"y": 60.68,
+"z": 199.98,
+"yaw": 117.5,
+"scale": 13.1,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 213.72,
+"y": 43.08,
+"z": 41.21,
+"yaw": 330.3,
+"scale": 13.1,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 216.59,
+"y": 42.27,
+"z": 62.98,
+"yaw": 301.7,
+"scale": 9.48,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 213.25,
+"y": 38.81,
+"z": 116.78,
+"yaw": 55.2,
+"scale": 12.16,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -251.88,
+"y": 59.5,
+"z": 184.87,
+"yaw": 249.9,
+"scale": 12.56,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -145.07,
+"y": 29.24,
+"z": 181.44,
+"yaw": 43.6,
+"scale": 11.33,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -194.71,
+"y": 42.54,
+"z": -22.27,
+"yaw": 306.1,
+"scale": 14.16,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -221.46,
+"y": 43.12,
+"z": -88.23,
+"yaw": 164.5,
+"scale": 15.93,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 254.6,
+"y": 59.39,
+"z": -144.41,
+"yaw": 244.9,
+"scale": 13.33,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -220.52,
+"y": 44.48,
+"z": 186.88,
+"yaw": 112.2,
+"scale": 14.28,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -185.44,
+"y": 45.86,
+"z": 96.92,
+"yaw": 72.3,
+"scale": 15.8,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -130.53,
+"y": 12.92,
+"z": -215.0,
+"yaw": 52.1,
+"scale": 9.64,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -162.27,
+"y": 14.52,
+"z": -196.0,
+"yaw": 31.1,
+"scale": 16.85,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 231.9,
+"y": 44.12,
+"z": 32.16,
+"yaw": 180.4,
+"scale": 13.04,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -181.17,
+"y": 27.95,
+"z": -158.8,
+"yaw": 326.7,
+"scale": 10.02,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 177.61,
+"y": 28.54,
+"z": 121.92,
+"yaw": 240.0,
+"scale": 13.94,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 214.0,
+"y": 43.19,
+"z": 165.85,
+"yaw": 346.2,
+"scale": 15.08,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 99.53,
+"y": -0.72,
+"z": -52.94,
+"yaw": 85.9,
+"scale": 11.77,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 196.18,
+"y": 32.16,
+"z": 142.07,
+"yaw": 327.7,
+"scale": 11.97,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 106.21,
+"y": -47.86,
+"z": 248.67,
+"yaw": 45.0,
+"scale": 13.8,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -186.51,
+"y": 29.33,
+"z": -119.42,
+"yaw": 12.7,
+"scale": 16.81,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -61.81,
+"y": -76.21,
+"z": 27.62,
+"yaw": 128.5,
+"scale": 16.23,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -274.36,
+"y": 73.01,
+"z": 128.02,
+"yaw": 32.6,
+"scale": 9.56,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 246.67,
+"y": 44.9,
+"z": 114.94,
+"yaw": 84.5,
+"scale": 11.55,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -195.91,
+"y": 43.05,
+"z": -63.89,
+"yaw": 35.1,
+"scale": 9.79,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -176.91,
+"y": 29.43,
+"z": -66.11,
+"yaw": 96.0,
+"scale": 11.3,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 267.96,
+"y": 44.53,
+"z": 151.46,
+"yaw": 1.9,
+"scale": 13.89,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -229.9,
+"y": 44.53,
+"z": -95.82,
+"yaw": 124.7,
+"scale": 10.84,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 102.3,
+"y": 12.8,
+"z": -223.14,
+"yaw": 234.7,
+"scale": 14.92,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -159.18,
+"y": 28.44,
+"z": -107.41,
+"yaw": 73.0,
+"scale": 11.71,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 157.05,
+"y": 28.4,
+"z": 71.64,
+"yaw": 292.6,
+"scale": 10.01,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -266.45,
+"y": 57.87,
+"z": -193.95,
+"yaw": 350.7,
+"scale": 13.07,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 228.61,
+"y": 44.74,
+"z": 22.64,
+"yaw": 330.7,
+"scale": 9.61,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -204.59,
+"y": 33.75,
+"z": -116.68,
+"yaw": 79.3,
+"scale": 10.48,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -191.59,
+"y": 29.48,
+"z": -260.96,
+"yaw": 0.5,
+"scale": 14.3,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 137.3,
+"y": 30.25,
+"z": -290.98,
+"yaw": 230.7,
+"scale": 11.58,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 182.92,
+"y": 39.45,
+"z": -63.3,
+"yaw": 239.7,
+"scale": 16.56,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -169.18,
+"y": 28.47,
+"z": -92.8,
+"yaw": 284.8,
+"scale": 9.57,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -286.91,
+"y": 61.75,
+"z": -43.65,
+"yaw": 313.6,
+"scale": 13.93,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -115.72,
+"y": 14.28,
+"z": 188.03,
+"yaw": 273.0,
+"scale": 13.88,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -67.52,
+"y": -30.0,
+"z": 297.63,
+"yaw": 211.2,
+"scale": 12.89,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 159.27,
+"y": 45.82,
+"z": -257.51,
+"yaw": 33.5,
+"scale": 15.86,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 254.44,
+"y": 72.94,
+"z": -101.12,
+"yaw": 189.3,
+"scale": 15.58,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 197.95,
+"y": 44.71,
+"z": -180.82,
+"yaw": 1.5,
+"scale": 14.88,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -162.48,
+"y": 28.78,
+"z": -273.8,
+"yaw": 302.4,
+"scale": 14.77,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -266.35,
+"y": 53.8,
+"z": -163.13,
+"yaw": 140.5,
+"scale": 14.84,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -247.47,
+"y": 45.06,
+"z": -61.74,
+"yaw": 95.6,
+"scale": 11.82,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -243.03,
+"y": 57.03,
+"z": 23.95,
+"yaw": 150.7,
+"scale": 15.84,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 32.03,
+"y": -74.86,
+"z": -202.26,
+"yaw": 158.7,
+"scale": 12.37,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 215.47,
+"y": 43.05,
+"z": 248.11,
+"yaw": 357.2,
+"scale": 13.12,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -130.06,
+"y": 30.26,
+"z": 259.16,
+"yaw": 157.7,
+"scale": 10.91,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -115.24,
+"y": -15.63,
+"z": -211.64,
+"yaw": 148.6,
+"scale": 16.73,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 57.2,
+"y": -32.26,
+"z": -188.27,
+"yaw": 87.7,
+"scale": 9.7,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 283.18,
+"y": 58.91,
+"z": -31.3,
+"yaw": 108.4,
+"scale": 12.96,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 250.5,
+"y": 59.24,
+"z": -151.98,
+"yaw": 227.7,
+"scale": 12.37,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 124.74,
+"y": -16.9,
+"z": 300.27,
+"yaw": 320.6,
+"scale": 13.35,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -143.03,
+"y": 30.14,
+"z": 68.92,
+"yaw": 7.3,
+"scale": 16.47,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 259.69,
+"y": 58.09,
+"z": 15.97,
+"yaw": 322.7,
+"scale": 15.19,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -137.52,
+"y": 30.46,
+"z": 296.92,
+"yaw": 239.3,
+"scale": 14.14,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 264.51,
+"y": 73.24,
+"z": -104.91,
+"yaw": 24.9,
+"scale": 14.02,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 113.81,
+"y": -17.77,
+"z": 160.3,
+"yaw": 245.0,
+"scale": 9.59,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 230.85,
+"y": 43.67,
+"z": 66.59,
+"yaw": 67.8,
+"scale": 9.02,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -39.84,
+"y": -75.65,
+"z": 193.74,
+"yaw": 51.8,
+"scale": 13.04,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 138.69,
+"y": 37.0,
+"z": -83.41,
+"yaw": 240.4,
+"scale": 15.11,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 200.42,
+"y": 44.91,
+"z": -251.38,
+"yaw": 118.6,
+"scale": 15.73,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 215.64,
+"y": 43.35,
+"z": 202.01,
+"yaw": 235.8,
+"scale": 12.45,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -123.96,
+"y": 0.14,
+"z": -213.86,
+"yaw": 65.5,
+"scale": 11.54,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -66.4,
+"y": -75.34,
+"z": -47.52,
+"yaw": 216.7,
+"scale": 14.92,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 105.59,
+"y": -47.98,
+"z": 103.55,
+"yaw": 38.5,
+"scale": 9.5,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -188.87,
+"y": 28.1,
+"z": -146.83,
+"yaw": 334.1,
+"scale": 15.24,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 251.16,
+"y": 69.66,
+"z": -86.25,
+"yaw": 222.0,
+"scale": 9.42,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 288.6,
+"y": 58.71,
+"z": 100.75,
+"yaw": 79.5,
+"scale": 12.29,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 264.21,
+"y": 44.47,
+"z": 172.87,
+"yaw": 140.6,
+"scale": 15.81,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -200.84,
+"y": 46.0,
+"z": 239.16,
+"yaw": 121.4,
+"scale": 15.1,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -188.48,
+"y": 44.38,
+"z": 189.59,
+"yaw": 316.7,
+"scale": 13.55,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 251.43,
+"y": 45.69,
+"z": 192.92,
+"yaw": 180.5,
+"scale": 15.03,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 22.67,
+"y": -75.79,
+"z": -256.77,
+"yaw": 275.9,
+"scale": 12.42,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 209.51,
+"y": 44.7,
+"z": -174.86,
+"yaw": 13.9,
+"scale": 13.5,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -242.03,
+"y": 43.18,
+"z": -223.15,
+"yaw": 340.1,
+"scale": 9.52,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -96.28,
+"y": -46.25,
+"z": -226.7,
+"yaw": 276.4,
+"scale": 9.11,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -305.48,
+"y": 72.54,
+"z": 59.08,
+"yaw": 64.4,
+"scale": 11.37,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -151.15,
+"y": 13.82,
+"z": -46.37,
+"yaw": 283.2,
+"scale": 12.33,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 79.8,
+"y": -15.7,
+"z": -134.62,
+"yaw": 36.8,
+"scale": 10.49,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -244.9,
+"y": 58.76,
+"z": 126.47,
+"yaw": 129.0,
+"scale": 14.48,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -153.78,
+"y": 37.72,
+"z": 218.37,
+"yaw": 150.0,
+"scale": 11.54,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 114.45,
+"y": -46.01,
+"z": 198.6,
+"yaw": 295.3,
+"scale": 15.98,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 252.97,
+"y": 59.05,
+"z": 49.37,
+"yaw": 194.7,
+"scale": 9.58,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -84.54,
+"y": 14.48,
+"z": 94.64,
+"yaw": 3.8,
+"scale": 11.87,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -241.59,
+"y": 57.62,
+"z": 132.86,
+"yaw": 29.3,
+"scale": 16.93,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 191.9,
+"y": 29.72,
+"z": 223.09,
+"yaw": 197.5,
+"scale": 9.73,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -295.85,
+"y": 73.97,
+"z": 144.28,
+"yaw": 97.9,
+"scale": 13.72,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 207.73,
+"y": 43.49,
+"z": 195.07,
+"yaw": 35.4,
+"scale": 11.71,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -220.64,
+"y": 56.07,
+"z": 71.46,
+"yaw": 159.7,
+"scale": 12.73,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -216.78,
+"y": 42.93,
+"z": -58.92,
+"yaw": 258.4,
+"scale": 11.85,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 237.88,
+"y": 44.48,
+"z": 139.65,
+"yaw": 283.8,
+"scale": 14.14,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -153.96,
+"y": 42.59,
+"z": 250.31,
+"yaw": 130.6,
+"scale": 10.43,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -40.29,
+"y": -86.35,
+"z": -37.69,
+"yaw": 206.3,
+"scale": 12.33,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -227.87,
+"y": 43.78,
+"z": -110.95,
+"yaw": 302.0,
+"scale": 10.01,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 254.28,
+"y": 48.06,
+"z": 84.08,
+"yaw": 343.1,
+"scale": 12.48,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 186.7,
+"y": 32.55,
+"z": 208.15,
+"yaw": 12.9,
+"scale": 16.19,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 199.95,
+"y": 57.82,
+"z": -110.89,
+"yaw": 250.6,
+"scale": 9.93,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -209.46,
+"y": 34.83,
+"z": -112.0,
+"yaw": 129.0,
+"scale": 13.1,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -254.08,
+"y": 58.55,
+"z": -100.37,
+"yaw": 336.6,
+"scale": 10.93,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 40.93,
+"y": -61.1,
+"z": -133.16,
+"yaw": 90.9,
+"scale": 13.21,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -305.41,
+"y": 60.37,
+"z": -82.71,
+"yaw": 99.7,
+"scale": 16.28,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 110.03,
+"y": 29.08,
+"z": -144.71,
+"yaw": 308.6,
+"scale": 16.1,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -320.57,
+"y": 74.04,
+"z": -55.35,
+"yaw": 88.1,
+"scale": 16.7,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 116.3,
+"y": -32.94,
+"z": 250.7,
+"yaw": 120.6,
+"scale": 14.3,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -275.89,
+"y": 57.81,
+"z": -125.58,
+"yaw": 105.8,
+"scale": 13.66,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -181.45,
+"y": 29.61,
+"z": -105.99,
+"yaw": 159.9,
+"scale": 13.03,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 103.73,
+"y": 12.96,
+"z": -301.58,
+"yaw": 166.5,
+"scale": 14.12,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -205.69,
+"y": 50.5,
+"z": 174.61,
+"yaw": 128.3,
+"scale": 12.5,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -92.84,
+"y": 12.95,
+"z": 59.34,
+"yaw": 290.0,
+"scale": 16.65,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -222.01,
+"y": 57.64,
+"z": 51.17,
+"yaw": 228.5,
+"scale": 10.17,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 210.81,
+"y": 49.04,
+"z": -204.4,
+"yaw": 262.8,
+"scale": 11.85,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -103.11,
+"y": -15.92,
+"z": -25.59,
+"yaw": 134.9,
+"scale": 11.71,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -118.95,
+"y": 42.96,
+"z": 115.11,
+"yaw": 19.0,
+"scale": 12.19,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -205.37,
+"y": 43.26,
+"z": -167.0,
+"yaw": 254.4,
+"scale": 12.19,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 242.19,
+"y": 59.15,
+"z": -191.5,
+"yaw": 282.2,
+"scale": 11.01,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 284.81,
+"y": 58.32,
+"z": 74.79,
+"yaw": 18.8,
+"scale": 11.84,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 168.06,
+"y": 43.58,
+"z": -272.73,
+"yaw": 209.7,
+"scale": 16.25,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -255.89,
+"y": 59.26,
+"z": 173.79,
+"yaw": 98.9,
+"scale": 14.16,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 318.31,
+"y": 73.32,
+"z": -18.98,
+"yaw": 204.4,
+"scale": 11.62,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -213.78,
+"y": 43.63,
+"z": -46.76,
+"yaw": 280.5,
+"scale": 11.33,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -183.58,
+"y": 29.78,
+"z": -215.81,
+"yaw": 142.4,
+"scale": 15.85,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -289.19,
+"y": 58.18,
+"z": -145.77,
+"yaw": 25.7,
+"scale": 16.17,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 198.24,
+"y": 42.81,
+"z": 165.35,
+"yaw": 200.6,
+"scale": 10.99,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 229.04,
+"y": 57.11,
+"z": -34.52,
+"yaw": 224.6,
+"scale": 16.45,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 234.94,
+"y": 59.71,
+"z": -73.58,
+"yaw": 322.3,
+"scale": 12.92,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 198.04,
+"y": 31.42,
+"z": 150.67,
+"yaw": 293.2,
+"scale": 11.77,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -316.47,
+"y": 72.41,
+"z": 39.16,
+"yaw": 121.5,
+"scale": 12.82,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -102.39,
+"y": -31.79,
+"z": -219.25,
+"yaw": 185.2,
+"scale": 9.75,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -243.0,
+"y": 55.91,
+"z": -173.86,
+"yaw": 334.6,
+"scale": 14.39,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -213.09,
+"y": 53.4,
+"z": 150.07,
+"yaw": 10.1,
+"scale": 11.85,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -111.47,
+"y": -31.69,
+"z": -199.79,
+"yaw": 198.6,
+"scale": 13.78,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 283.61,
+"y": 58.26,
+"z": 147.32,
+"yaw": 73.1,
+"scale": 11.59,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 326.34,
+"y": 74.63,
+"z": -48.49,
+"yaw": 217.3,
+"scale": 12.91,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -161.41,
+"y": 43.03,
+"z": 147.82,
+"yaw": 13.5,
+"scale": 16.22,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -65.59,
+"y": -61.3,
+"z": 16.14,
+"yaw": 16.7,
+"scale": 16.86,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 145.19,
+"y": -16.7,
+"z": 103.97,
+"yaw": 22.1,
+"scale": 9.44,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -91.07,
+"y": -32.47,
+"z": -39.36,
+"yaw": 8.7,
+"scale": 13.38,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 113.55,
+"y": 30.21,
+"z": -86.71,
+"yaw": 334.3,
+"scale": 16.24,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 278.58,
+"y": 72.91,
+"z": 39.3,
+"yaw": 195.7,
+"scale": 15.24,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -93.02,
+"y": -76.15,
+"z": -76.05,
+"yaw": 353.7,
+"scale": 13.71,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -257.92,
+"y": 58.1,
+"z": 26.26,
+"yaw": 98.8,
+"scale": 14.15,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 158.37,
+"y": 29.48,
+"z": -175.39,
+"yaw": 102.4,
+"scale": 14.48,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 285.99,
+"y": 71.93,
+"z": -126.62,
+"yaw": 162.2,
+"scale": 16.95,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -155.46,
+"y": 42.76,
+"z": 241.86,
+"yaw": 38.7,
+"scale": 11.54,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 178.79,
+"y": 35.37,
+"z": 176.63,
+"yaw": 313.4,
+"scale": 14.73,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 154.08,
+"y": 28.68,
+"z": 195.21,
+"yaw": 83.0,
+"scale": 15.84,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -325.0,
+"y": 73.17,
+"z": 14.11,
+"yaw": 259.5,
+"scale": 10.35,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 254.02,
+"y": 59.66,
+"z": -162.93,
+"yaw": 181.5,
+"scale": 12.46,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -158.56,
+"y": 28.5,
+"z": -257.08,
+"yaw": 328.4,
+"scale": 11.29,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 185.06,
+"y": 50.48,
+"z": -224.06,
+"yaw": 306.1,
+"scale": 11.33,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 107.79,
+"y": 28.71,
+"z": -97.11,
+"yaw": 118.9,
+"scale": 11.31,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -155.98,
+"y": 29.0,
+"z": -98.03,
+"yaw": 29.5,
+"scale": 15.77,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -305.5,
+"y": 72.27,
+"z": -18.82,
+"yaw": 325.2,
+"scale": 11.54,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -282.98,
+"y": 58.24,
+"z": -127.56,
+"yaw": 142.2,
+"scale": 14.59,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 145.33,
+"y": 37.15,
+"z": -112.71,
+"yaw": 193.0,
+"scale": 13.84,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 224.29,
+"y": 56.07,
+"z": -216.76,
+"yaw": 136.5,
+"scale": 11.32,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 113.2,
+"y": 12.57,
+"z": -25.41,
+"yaw": 44.4,
+"scale": 15.45,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 220.86,
+"y": 43.37,
+"z": 69.24,
+"yaw": 240.9,
+"scale": 15.15,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -112.16,
+"y": -45.59,
+"z": -79.77,
+"yaw": 97.0,
+"scale": 13.92,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 256.65,
+"y": 73.16,
+"z": -94.2,
+"yaw": 303.5,
+"scale": 12.21,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 268.83,
+"y": 63.61,
+"z": -134.41,
+"yaw": 70.1,
+"scale": 11.53,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -243.63,
+"y": 59.12,
+"z": 192.97,
+"yaw": 222.6,
+"scale": 9.21,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -259.85,
+"y": 57.46,
+"z": -19.36,
+"yaw": 72.7,
+"scale": 13.48,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 199.27,
+"y": 37.55,
+"z": 100.82,
+"yaw": 242.2,
+"scale": 10.12,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -265.55,
+"y": 61.53,
+"z": 167.25,
+"yaw": 320.4,
+"scale": 15.96,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 164.47,
+"y": 30.79,
+"z": 190.83,
+"yaw": 105.8,
+"scale": 12.15,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -145.73,
+"y": 29.94,
+"z": 189.45,
+"yaw": 130.8,
+"scale": 16.81,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 74.93,
+"y": -3.25,
+"z": -86.72,
+"yaw": 65.6,
+"scale": 11.37,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -274.68,
+"y": 57.54,
+"z": -156.98,
+"yaw": 237.5,
+"scale": 16.19,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -79.06,
+"y": -46.47,
+"z": 12.91,
+"yaw": 329.4,
+"scale": 11.15,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 123.14,
+"y": 29.93,
+"z": -272.93,
+"yaw": 301.1,
+"scale": 9.52,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 79.7,
+"y": -46.29,
+"z": -6.3,
+"yaw": 283.3,
+"scale": 16.98,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -197.74,
+"y": 29.54,
+"z": -257.51,
+"yaw": 98.6,
+"scale": 13.39,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -164.71,
+"y": 44.32,
+"z": 129.05,
+"yaw": 305.8,
+"scale": 11.48,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 154.32,
+"y": 28.05,
+"z": 161.25,
+"yaw": 299.2,
+"scale": 12.39,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -150.79,
+"y": 44.46,
+"z": 99.38,
+"yaw": 347.8,
+"scale": 11.67,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 189.63,
+"y": 45.93,
+"z": -248.97,
+"yaw": 169.1,
+"scale": 12.51,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -133.12,
+"y": -1.05,
+"z": -254.08,
+"yaw": 261.4,
+"scale": 9.86,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 103.62,
+"y": -61.34,
+"z": 209.69,
+"yaw": 73.3,
+"scale": 14.03,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 212.88,
+"y": 49.29,
+"z": -219.2,
+"yaw": 47.3,
+"scale": 11.19,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 156.1,
+"y": 13.6,
+"z": 261.41,
+"yaw": 163.6,
+"scale": 16.65,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -148.9,
+"y": 44.23,
+"z": 116.94,
+"yaw": 313.7,
+"scale": 15.44,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -42.33,
+"y": -60.19,
+"z": 123.74,
+"yaw": 339.9,
+"scale": 11.14,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 72.77,
+"y": -16.48,
+"z": -120.9,
+"yaw": 138.4,
+"scale": 10.34,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -153.28,
+"y": 14.87,
+"z": -291.56,
+"yaw": 59.7,
+"scale": 13.57,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 219.37,
+"y": 43.83,
+"z": 240.78,
+"yaw": 282.4,
+"scale": 16.39,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 114.17,
+"y": 28.23,
+"z": -160.11,
+"yaw": 299.2,
+"scale": 10.95,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 175.75,
+"y": 29.0,
+"z": 17.67,
+"yaw": 176.1,
+"scale": 9.04,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -255.31,
+"y": 44.77,
+"z": -33.91,
+"yaw": 132.0,
+"scale": 13.0,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 128.21,
+"y": 28.22,
+"z": -192.17,
+"yaw": 68.2,
+"scale": 14.09,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 163.47,
+"y": 27.95,
+"z": 249.77,
+"yaw": 312.4,
+"scale": 12.76,
+"solid": []
+}
+],
+"spin": {},
+"run": {
+"x": -40,
+"y": 0,
+"z": 0,
+"yaw": 90,
+"speed": 20,
+"push": 0,
+"lead": 112,
+"lane": 80,
+"length": 73.0,
+"width": 6.4,
+"boxes": [
+0,
+2.2,
+-8.4,
+3.0,
+4.2,
+16.4,
+0,
+2.1,
+-24.0,
+2.8,
+4.0,
+13.2,
+0,
+2.1,
+-37.9,
+2.8,
+4.0,
+13.2,
+0,
+2.1,
+-51.8,
+2.8,
+4.0,
+13.2,
+0,
+2.1,
+-65.69999999999999,
+2.8,
+4.0,
+13.2
+]
+},
+"jets": {},
+"lights": []
+}

@@ -20,9 +20,13 @@ Shader "CarParty/Map Painted"
         _Mottle ("Slow shade", Range(0, 0.2)) = 0.05
         _DetailFar ("Detail gone by (m)", Float) = 70
         _DetailBump ("Joint depth (m)", Float) = 0.015
-        [Enum(Detail map, 0, Race asphalt, 1, Race grass, 2, Earth, 3, Sand, 4, Gravel, 5, Rock, 6, Snow, 7, Concrete, 8)] _Ground ("Ground drawing", Float) = 0
+        [Enum(Detail map, 0, Race asphalt, 1, Race grass, 2, Earth, 3, Sand, 4, Gravel, 5, Rock, 6, Snow, 7, Concrete, 8, Screed, 9, Deck, 10, Tread plate, 11, Basalt, 12, Bedded rock, 13)] _Ground ("Ground drawing", Float) = 0
         _GroundDrift ("Ground's dry and damp drifts", Range(0, 1)) = 1
         _GroundAmount ("Ground's texture set", Range(0, 1)) = 1
+        _Wet ("Standing water", Range(0, 1)) = 0
+        _Runs ("Rain runs on upright faces", Range(0, 1)) = 0
+        [HDR] _Heat ("Heat out of its gaps (basalt)", Color) = (0, 0, 0, 0)
+        _Cap ("What grows or lies on its shelves (A how level it must be, 0: nothing)", Color) = (0, 0, 0, 0)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -38,7 +42,8 @@ Shader "CarParty/Map Painted"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor, _EmissionColor;
-            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull, _Ground, _GroundDrift, _GroundAmount;
+            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull, _Ground, _GroundDrift, _GroundAmount, _Wet, _Runs;
+            half4 _Heat, _Cap;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -156,6 +161,7 @@ Shader "CarParty/Map Painted"
                 half3 albedo = _BaseColor.rgb * SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvLightmap.xy).rgb;
                 half smoothness = _Smoothness;
                 half occlusion = 1;
+                half3 heat = 0;
 
                 // asphalt and grass: the race tracks' drawing in the plane the face mostly lies in, round the material's colour
                 float3 groundN = n;
@@ -167,12 +173,36 @@ Shader "CarParty/Map Painted"
                 float3 worldDx = ddx(p), worldDy = ddy(p);
                 [branch] if (onSet)
                 {
-                    const float sets[8] = { MAPSET_ASPHALT, MAPSET_TURF, MAPSET_EARTH, MAPSET_SAND, MAPSET_GRAVEL, MAPSET_CLIFF, MAPSET_DUNE, MAPSET_CONCRETE };
-                    float kind = named > -0.5 ? named : sets[clamp((int)(_Ground - 0.5), 0, 7)];
+                    const float sets[13] = { MAPSET_ASPHALT, MAPSET_TURF, MAPSET_EARTH, MAPSET_SAND, MAPSET_GRAVEL, MAPSET_CLIFF, MAPSET_DUNE, MAPSET_CONCRETE,
+                        MAPSET_SCREED, MAPSET_DECK, MAPSET_PLATE, MAPSET_BASALT, MAPSET_BEDS };
+                    float kind = named > -0.5 ? named : sets[clamp((int)(_Ground - 0.5), 0, 12)];
                     MapSet set = MapSetFade(MapSetAt(kind, p, worldDx, worldDy, n, distance(_WorldSpaceCameraPos, p)), _GroundAmount);
                     albedo = lerp(albedo, MapSetDrift(kind, p.xz + p.y * 0.6, albedo), _GroundDrift) * set.ratio;
-                    smoothness = (kind > 6.5 ? 0.24 : 0.12) * set.gloss;
+                    smoothness = (kind > 12.5 ? 0.2 : kind > 11.5 ? 0.42 : kind > 9.5 && kind < 10.5 ? 0.34 : kind > 7.5 ? 0.24 : 0.12) * set.gloss;
                     groundN = MapSetNormal(n, set.lean);
+                    [branch] if (_Cap.a > 0.0)
+                    {
+                        // a mountainside: beds metres thick, no two alike, and turf or scree where it is level enough to stay
+                        float bend = MapFbm(p.xz * 0.02 + 2.1) * 16.0;
+                        float beds = smoothstep(0.3, 0.7, MapFbm(float2((p.y + bend) * 0.24, 3.7))), wide = smoothstep(0.3, 0.7, MapFbm(float2((p.y + bend) * 0.055, 8.1)));
+                        float broken = MapFbm(float2((p.x + p.z) * 0.17, p.y * 0.035)) * 0.6 + MapFbm(float2((p.x - p.z) * 0.45, p.y * 0.11)) * 0.4;
+                        albedo *= (0.74 + 0.30 * beds + 0.24 * wide) * (0.72 + 0.56 * broken) * lerp(half3(1.0, 1.0, 1.0), half3(1.06, 0.97, 0.88), wide);
+                        float level = n.y + (MapFbm(p.xz * 0.06 + p.y * 0.05) - 0.5) * 0.42 + (MapFbm(p.xz * 0.6) - 0.5) * 0.14;
+                        float grown = smoothstep(_Cap.a - 0.05, _Cap.a + 0.05, level);
+                        [branch] if (grown > 0.004)
+                        {
+                            float cover = _Cap.g > max(_Cap.r, _Cap.b) ? MAPSET_TURF : MAPSET_GRAVEL;
+                            MapSet top = MapSetAt(cover, p, worldDx, worldDy, n, distance(_WorldSpaceCameraPos, p));
+                            albedo = lerp(albedo, MapSetDrift(cover, p.xz, _Cap.rgb) * top.ratio, grown);
+                            groundN = normalize(lerp(groundN, MapSetNormal(n, top.lean), grown));
+                        }
+                    }
+                    [branch] if (kind > 12.5 && _Heat.r > 0.0)
+                    {
+                        // the gaps have no smoothness of their own: there it glows, breathing, more in some places than others
+                        float where = MapFbm(p.xz * 0.055 + 4.3), breath = 0.8 + 0.2 * sin(_Time.y * 0.9 + where * 25.0);
+                        heat = _Heat.rgb * (smoothstep(0.62, 0.24, set.gloss) * smoothstep(0.36, 0.62, where + _Heat.a) * breath);
+                    }
                 }
                 else if (_Ground > 0.5)
                 {
@@ -215,6 +245,22 @@ Shader "CarParty/Map Painted"
                 float slow = MapFbm(p.xz * 0.04 + p.y * 0.06 + 1.7);
                 albedo *= 1.0 + (slow - 0.5) * 2.0 * _Mottle * (1.0 - _MapPaintDetailOff);
                 albedo = RaceGroundDust(p, n, albedo);
+                [branch] if (_Runs > 0.0 && n.y < 0.5)
+                {
+                    // rain runs: narrow, long, starting at uneven heights
+                    float along = dot(p.xz, normalize(float2(n.z, -n.x) + 1e-4));
+                    float run = MapFbm(float2(along * 0.9, p.y * 0.045 + 7.1)) * 0.65 + MapFbm(float2(along * 3.7 + 3.0, p.y * 0.10)) * 0.35;
+                    albedo *= 1.0 - _Runs * 0.55 * smoothstep(0.46, 0.72, run);
+                }
+                [branch] if (_Wet > 0.0 && n.y > 0.7)
+                {
+                    // water stands in the low places, its rim only damp
+                    float low = MapFbm(p.xz * 0.11 + 21.0) + (MapFbm(p.xz * 0.6) - 0.5) * 0.25;
+                    float damp = smoothstep(0.62 - _Wet * 0.3, 0.72 - _Wet * 0.3, low), pool = smoothstep(0.70 - _Wet * 0.3, 0.74 - _Wet * 0.3, low);
+                    albedo *= 1.0 - 0.38 * damp;
+                    smoothness = lerp(lerp(smoothness, 0.55, damp), 0.93, pool);
+                    lit = normalize(lerp(lit, n, pool * 0.94));
+                }
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = p;
@@ -238,7 +284,7 @@ Shader "CarParty/Map Painted"
                 surface.normalTS = half3(0, 0, 1);
                 surface.occlusion = occlusion;
                 surface.alpha = 1;
-                surface.emission = _EmissionColor.rgb;
+                surface.emission = _EmissionColor.rgb + heat;
                 half3 colour = RaceSunTone(UniversalFragmentPBR(inputData, surface).rgb, p, lit, inputData.shadowCoord)
                     + RaceRim(n, inputData.viewDirectionWS);
                 colour = MixFog(colour, input.fog);

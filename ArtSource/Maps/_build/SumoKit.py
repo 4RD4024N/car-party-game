@@ -154,6 +154,8 @@ class Builder:
         self.plan, self.ground, self.parts = plan, Ground(plan), {}
         self.random = random.Random(seed)
         self.props = []     # prefabs for Unity: path, x, y, z, yaw, scale
+        self.uvs = {}       # part -> a UV list per face, for what runs (water, lava, flames)
+        self.lights = []    # eleven numbers each, see LightSumoPlan
         self.deadly = []    # stretches of edge with a drop behind them: ((x, z), (x, z), y)
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o)
@@ -185,6 +187,21 @@ class Builder:
             for i in range(n if closed else n - 1):
                 j = (i + 1) % n
                 faces.append((k + r * n + i, k + (r + 1) * n + i, k + (r + 1) * n + j, k + r * n + j))
+
+    def sheet(self, part, rows, uvs, far=None):
+        """Lines of points with their UVs. far: a point behind it; without one it faces up."""
+        for r in range(len(rows) - 1):
+            for i in range(len(rows[r]) - 1):
+                f, t = [rows[r][i], rows[r + 1][i], rows[r + 1][i + 1], rows[r][i + 1]], [uvs[r][i], uvs[r + 1][i], uvs[r + 1][i + 1], uvs[r][i + 1]]
+                v = [Vector(p) for p in f]
+                n = (v[2] - v[0]).cross(v[3] - v[1])
+                if n.dot(sum(v, Vector()) / 4 - Vector(far) if far else Vector((0, 1, 0))) < 0:
+                    f, t = f[::-1], t[::-1]
+                self.face(part, f)
+                self.uvs.setdefault(part, []).append(t)
+
+    def lamp(self, x, y, z, colour, power, reach, pitch=90, yaw=0, spot=0):
+        self.lights += [x, y, z, pitch, yaw, spot, *colour, power, reach]
 
     def box(self, part, x, y, z, w, h, d, yaw=0, taper=0.0, bottom=False):
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
@@ -568,7 +585,13 @@ class Builder:
             # Unity's importer turns the model half round: undone here, so plan metres are scene metres.
             # Plan axes are left handed and Blender's are not, so the faces turn over with them.
             mesh.from_pydata([(-x, -z, y) for x, y, z in verts], [], [f[::-1] for f in faces])
-            mesh.validate()
+            if name in self.uvs:
+                layer = mesh.uv_layers.new(name='UVMap')
+                for f, t in zip(mesh.polygons, self.uvs[name]):
+                    for l, q in zip(f.loop_indices, t[::-1]):
+                        layer.data[l].uv = q
+            else:
+                mesh.validate()
             smooth = name.startswith('DECO_land') or '_smooth_' in name
             if smooth:
                 import bmesh
@@ -580,6 +603,8 @@ class Builder:
                 for p in mesh.polygons:
                     p.use_smooth = True
             kind = name.split('__')[1]
+            if kind.startswith('Facade'):
+                windows(mesh, kind)
             mat = bpy.data.materials.get(kind) or bpy.data.materials.new(kind)
             if '_' in kind:
                 h = kind.split('_')[1]
@@ -595,6 +620,30 @@ class Builder:
             bpy.context.scene.collection.objects.link(o)
             made.append(o)
         return made
+
+
+# bay width and storey height of the city's wall materials (CarParty/Building Facade), m
+WINDOWS = {'FacadeGlass': (3.25, 3.6), 'Facade': (3.0, 3.6), 'FacadeHotel': (3.0, 3.3), 'FacadeBrick': (3.4, 3.9), 'FacadeMetal': (3.0, 3.6)}
+
+
+def windows(mesh, kind):
+    """What the window shader reads, for walls that are upright rectangles: UV0 the wall in metres, UV1 its bays and storeys (below 0: no windows)."""
+    metres, cells = mesh.uv_layers.new(name='UVMap'), mesh.uv_layers.new(name='Windows')
+    bay, storey = WINDOWS[kind]
+    for f in mesh.polygons:
+        n = f.normal
+        along = Vector((-n.y, n.x, 0))
+        points = [mesh.vertices[mesh.loops[l].vertex_index].co for l in f.loop_indices]
+        if abs(n.z) > 0.5:
+            for l, p in zip(f.loop_indices, points):
+                metres.data[l].uv, cells.data[l].uv = (p.x, p.y), (-1, -1)
+            continue
+        u, v = [p.dot(along) for p in points], [p.z for p in points]
+        wide, high = max(u) - min(u), max(v) - min(v)
+        bays, storeys = max(1, round(wide / bay)), max(1, round(high / storey))
+        for l, a, c in zip(f.loop_indices, u, v):
+            a, c = a - min(u), c - min(v)
+            metres.data[l].uv, cells.data[l].uv = (a, c), (a / wide * bays, c / high * storeys)
 
 
 def export(objects, path):

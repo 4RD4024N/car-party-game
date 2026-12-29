@@ -10,39 +10,39 @@ namespace CarParty.EditorTools
         {
             new()
             {
-                scene = "Map_Sumo_Ice", id = "ice-hole", style = SkyStyle.Day, sun = new Vector3(22f, 118f, 0f), sunColour = Hue("FFE3C2"), sunPower = 1.35f,
-                fog = Hue("B4CBDC"), haze = 0.0022f, sky = Hue("4C86BD"), above = Hue("7FA6CB"), side = Hue("C2CED8"), under = Hue("62798B"),
-                shallow = Hue("2C6E8C"), deep = Hue("0C3148"), clarity = 1.0f, ripple = 0.12f, foam = 0.1f,
+                scene = "Map_Sumo_Tower", id = "skyscraper", style = SkyStyle.GoldenHour, sun = new Vector3(21f, -128f, 0f), sunColour = Hue("FFD9AE"), sunPower = 1.7f,
+                fog = Hue("B4BCCB"), haze = 0.0013f, sky = Hue("4377B8"), above = Hue("8AA4C8"), side = Hue("B7B9BF"), under = Hue("4A505E"),
+                shallow = Hue("4B7F92"), deep = Hue("1C4258"), clarity = 1.2f, ripple = 0.2f, foam = 0.05f,
             },
             new()
             {
-                scene = "Map_Sumo_Paddock", id = "paddock", style = SkyStyle.Day, sun = new Vector3(34f, -48f, 0f), sunColour = Hue("FFEBCB"), sunPower = 1.5f,
-                fog = Hue("B7CBD6"), haze = 0.0016f, sky = Hue("3F86CE"), above = Hue("7FA6D0"), side = Hue("C4CDBB"), under = Hue("4F5F41"),
-                shallow = Hue("4C8A8A"), deep = Hue("17424C"), clarity = 1.3f, ripple = 0.16f, foam = 0.12f,
+                scene = "Map_Sumo_Carrier", id = "carrier", style = SkyStyle.Day, sun = new Vector3(24f, 64f, 0f), sunColour = Hue("FFE2BC"), sunPower = 1.65f,
+                fog = Hue("AFC4D2"), haze = 0.0016f, sky = Hue("4A86BC"), above = Hue("8FA9BF"), side = Hue("B2BBBE"), under = Hue("44525A"),
+                shallow = Hue("245A6B"), deep = Hue("0A2536"), clarity = 1f, ripple = 0.5f, foam = 0.6f, wave = 1.5f,
             },
             new()
             {
-                scene = "Map_Sumo_Dock", id = "container-dock", style = SkyStyle.Day, sun = new Vector3(27f, 214f, 0f), sunColour = Hue("FFE2BC"), sunPower = 1.55f,
-                fog = Hue("B9C6CC"), haze = 0.0018f, sky = Hue("4B87BE"), above = Hue("8FA9BE"), side = Hue("C4C6BF"), under = Hue("50585A"),
-                shallow = Hue("2F6B78"), deep = Hue("0F3247"), clarity = 1.0f, ripple = 0.26f, foam = 0.12f,
+                scene = "Map_Sumo_Volcano", id = "volcano", style = SkyStyle.Dusk, sun = new Vector3(17f, 148f, 0f), sunColour = Hue("FFC49A"), sunPower = 1.25f,
+                fog = Hue("85584A"), haze = 0.0034f, sky = Hue("54485A"), above = Hue("948480"), side = Hue("A06C52"), under = Hue("A04A24"),
+                shallow = Hue("4C8A8A"), deep = Hue("17424C"),
             },
             new()
             {
-                scene = "Map_Sumo_Cove", id = "black-cove", style = SkyStyle.Day, sun = new Vector3(40f, -122f, 0f), sunColour = Hue("FFF0D2"), sunPower = 1.45f,
-                fog = Hue("AACBD3"), haze = 0.0015f, sky = Hue("2F85CC"), above = Hue("74A8CF"), side = Hue("C0CDBE"), under = Hue("3F4B3A"),
-                shallow = Hue("2FA8A8"), deep = Hue("0A4F68"), clarity = 2.4f, ripple = 0.24f, foam = 0.35f,
+                scene = "Map_Sumo_Viaduct", id = "viaduct", style = SkyStyle.Day, sun = new Vector3(33f, -52f, 0f), sunColour = Hue("FFEAC9"), sunPower = 1.55f,
+                fog = Hue("B9CCDA"), haze = 0.0024f, sky = Hue("3F7DBE"), above = Hue("86A8C8"), side = Hue("B8C4C2"), under = Hue("4E5C54"),
+                shallow = Hue("4E9A9C"), deep = Hue("1A5560"), clarity = 1.4f, ripple = 0.35f, foam = 0.5f,
             },
             new()
             {
-                scene = "Map_Sumo_Canyon", id = "red-canyon", style = SkyStyle.Day, sun = new Vector3(30f, 38f, 0f), sunColour = Hue("FFE0B4"), sunPower = 1.5f,
-                fog = Hue("D3B79A"), haze = 0.0018f, sky = Hue("4A86BE"), above = Hue("86A4C4"), side = Hue("CDAE8C"), under = Hue("6B4636"),
-                shallow = Hue("4F9C92"), deep = Hue("1C5358"), clarity = 1.5f, ripple = 0.1f, foam = 0.08f,
+                scene = "Map_Sumo_Dam", id = "dam", style = SkyStyle.Day, sun = new Vector3(38f, 28f, 0f), sunColour = Hue("FFF0D6"), sunPower = 1.6f,
+                fog = Hue("BCCBD0"), haze = 0.0016f, sky = Hue("3B82C6"), above = Hue("84AACC"), side = Hue("C2C0B2"), under = Hue("5E5A4C"),
+                shallow = Hue("2F8C92"), deep = Hue("0C4654"), clarity = 1.8f, ripple = 0.3f, foam = 0.3f, runs = 0.9f,
             },
             new()
             {
-                scene = "Map_Sumo_RoofPark", id = "roof-parking", style = SkyStyle.GoldenHour, sun = new Vector3(20f, -62f, 0f), sunColour = Hue("FFD3A4"), sunPower = 1.5f,
-                fog = Hue("C6BCAE"), haze = 0.0022f, sky = Hue("5F86B4"), above = Hue("98A5AF"), side = Hue("C6BAA6"), under = Hue("4C4F55"),
-                shallow = Hue("4FB3D6"), deep = Hue("15567F"), clarity = 1.6f, ripple = 0.16f, foam = 0.1f,
+                scene = "Map_Sumo_Launch", id = "launchpad", style = SkyStyle.Night, sun = new Vector3(42f, -40f, 0f), sunColour = Hue("A9C0EE"), sunPower = 0.75f,
+                fog = Hue("1D2A40"), haze = 0.0020f, sky = Hue("0E1B33"), above = Hue("3A4C6E"), side = Hue("36435C"), under = Hue("20283A"),
+                shallow = Hue("17405A"), deep = Hue("061523"), clarity = 0.8f, ripple = 0.45f, foam = 0.4f, wave = 1.1f,
             },
         };
     }

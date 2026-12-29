@@ -8,7 +8,7 @@ namespace CarParty.Fx
     {
         public const string ShaderName = "CarParty/Map Painted";
 
-        public enum Kind { Paint, Concrete, Brick, Wood, Metal, Corrugated, Fabric, Roof, Stone, Tile, Plaster, Paver, Asphalt, Grass, Earth, Sand, Gravel, Rock, Snow }
+        public enum Kind { Paint, Concrete, Brick, Wood, Metal, Corrugated, Fabric, Roof, Stone, Tile, Plaster, Paver, Asphalt, Grass, Earth, Sand, Gravel, Rock, Snow, Slab, Screed, Deck, Plate, Basalt, Strata }
 
         // detail tile (m), strength, strength on upward faces
         static readonly (float tile, float strength, float floor)[] Looks =
@@ -30,6 +30,7 @@ namespace CarParty.Fx
             (3f, 0f, 0f),        // Grass
             // these read the ground texture sets (GroundSets)
             (3f, 0f, 0f), (3f, 0f, 0f), (2f, 0f, 0f), (6f, 0f, 0f), (4f, 0f, 0f), // Earth, Sand, Gravel, Rock, Snow
+            (4f, 0f, 0f), (8f, 0f, 0f), (6f, 0f, 0f), (3f, 0f, 0f), (7f, 0f, 0f), (6f, 0f, 0f), // Slab (worn concrete), Screed (trowelled), Deck (non-skid), Plate (tread plate), Basalt, Strata (bedded rock)
         };
 
         // these keep their flat look: light, glass, people, plants, roads and lines, rubber, team colours

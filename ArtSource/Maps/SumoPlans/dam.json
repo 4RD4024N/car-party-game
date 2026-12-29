@@ -1,0 +1,105 @@
+{
+ "id": "dam",
+ "name_tr": "Baraj",
+ "name_en": "Dam",
+ "idea": "The spillway crest of a dam, the lake held back by four steel gates on one side and 118 m of air on the other. When a gate goes up the water takes everything in its bay over the lip.",
+ "floors": [
+  {
+   "poly": [
+    [
+     -44,
+     21
+    ],
+    [
+     -44,
+     -20
+    ],
+    [
+     -23.5,
+     -20
+    ],
+    [
+     -23.5,
+     -8
+    ],
+    [
+     -16.5,
+     -8
+    ],
+    [
+     -16.5,
+     -20
+    ],
+    [
+     16.5,
+     -20
+    ],
+    [
+     16.5,
+     -8
+    ],
+    [
+     23.5,
+     -8
+    ],
+    [
+     23.5,
+     -20
+    ],
+    [
+     44,
+     -20
+    ],
+    [
+     44,
+     21
+    ]
+   ],
+   "y": 0,
+   "ground": "Concrete",
+   "what": "the crest"
+  }
+ ],
+ "spawns": [
+  [
+   -34,
+   5,
+   115
+  ],
+  [
+   -34,
+   -13,
+   60
+  ],
+  [
+   -20,
+   3,
+   90
+  ],
+  [
+   -7,
+   -14,
+   20
+  ],
+  [
+   7,
+   -14,
+   -20
+  ],
+  [
+   20,
+   3,
+   -90
+  ],
+  [
+   34,
+   -13,
+   -60
+  ],
+  [
+   34,
+   5,
+   -115
+  ]
+ ]
+}

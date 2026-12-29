@@ -30,6 +30,10 @@ namespace CarParty.EditorTools
             ["Sand"] = ("Assets/_Game/Art/Roads/T_Road_Sand", new Vector4(3f, 0.2977f, 0.1317f, 0f)),
             ["Asphalt"] = ("Assets/_Game/Art/Roads/T_Road_Street", new Vector4(3f, 0.1784f, 0.2976f, 0f)),
             ["Concrete"] = (Textures + "/T_Ground_Concrete", new Vector4(4f, 0.2982f, 0.2220f, 0f)),
+            ["Screed"] = (Textures + "/T_Ground_Screed", new Vector4(8f, 0.2839f, 0.2867f, 0f)),
+            ["Deck"] = (Textures + "/T_Ground_Deck", new Vector4(6f, 0.2400f, 0.1873f, 1f)),
+            ["Plate"] = (Textures + "/T_Ground_Plate", new Vector4(3f, 0.2728f, 0.3353f, 1f)),
+            ["Basalt"] = (Textures + "/T_Ground_Basalt", new Vector4(7f, 0.2130f, 0.2236f, 0f)),
         };
 
         /// <summary>A set's texture path (without _Albedo.png) and its values, for GroundSetsBuilder.</summary>

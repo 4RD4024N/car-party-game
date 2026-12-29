@@ -326,28 +326,28 @@ Move them onto the height ladder (2.2).
 - **Edge:** boards 1.2 m plus glass 4 m, then a ceiling net at 16 m.
 
 ### 3.2 SUMO (six scenes, made again on 2026-12-29)
-The old six (turntable, pinball, roof, station, stadium, market) are gone. Twelve layouts were drawn and scored for play,
-look and cost; the best six that did not repeat each other were kept. Two looks were turned down by the owner: quiet villages (too real) and
-giant toys (too childish). The look that stays is that of the race tracks: real places at real size, dark worn ground, colour from nature.
+Real places, high up or out at sea, each with one big event the round turns on. The six quiet layouts before these (strait, paddock, port, cove, canyon,
+car park) were turned down by the owner for their looks, shapes, play and themes; the skyscraper was the one that was liked and the rest follow it.
 
-| Scene | Plan | Theme | Shape |
+| Scene | Plan | Theme | What happens |
 |---|---|---|---|
-| `Map_Sumo_Ice` | `ice-hole` | Frozen strait, icebreaker | A lopsided loop round an off-centre hole |
-| `Map_Sumo_Paddock` | `paddock` | Old circuit in the woods | Two yards joined by two bridges |
-| `Map_Sumo_Dock` | `container-dock` | Container port | Three long lanes on two levels, four staggered bridges |
-| `Map_Sumo_Cove` | `black-cove` | Black sand in a volcanic bay | An S of three lobes joined by two necks |
-| `Map_Sumo_Canyon` | `red-canyon` | Red canyon | Four terraces winding up round a pool |
-| `Map_Sumo_RoofPark` | `roof-parking` | Top of a car park, evening | A low yard between two raised decks |
+| `Map_Sumo_Tower` | `skyscraper` | Top floor of a building site | The crane swings its load round the floor |
+| `Map_Sumo_Carrier` | `carrier` | Flight deck at sea | A jet goes off the catapult across the deck |
+| `Map_Sumo_Volcano` | `volcano` | Crust in a crater | Plates glow, sink into the lava and rise again |
+| `Map_Sumo_Viaduct` | `viaduct` | Goods yard on a railway bridge | A goods train runs through the middle |
+| `Map_Sumo_Dam` | `dam` | Crest of a dam | Gates open and the water sweeps a bay |
+| `Map_Sumo_Launch` | `launchpad` | Rocket platform at night | Fire comes up through the gratings |
 
 - **Source:** the plan (`ArtSource/Maps/SumoPlans/<id>.json`: floors, heights, solids, starts) is one file for the picture and the
-  physics. `sumo_plan.py` reads it, `SumoKit.py` has the shared shapes, `SumoMaps.py` dresses each theme and writes
-  `Assets/_Game/Art/Arenas/Sumo/<id>.fbx` and `<id>.built.json` (props, starts, spinning parts).
+  physics. `sumo_plan.py` reads it, `SumoKit.py` has the shared shapes, `SumoTower.py` and `SumoPlaces.py` dress each theme, `SumoMaps.py` writes
+  `Assets/_Game/Art/Arenas/Sumo/<id>.fbx` and `<id>.built.json` (props, starts, moving parts).
 - **Editor:** `PrototypeBuilder.SumoPlans.cs` builds a scene from the two, `.SumoPlans.Maps.cs` lists the maps with their light and
   water, `.SumoMaps.cs` gives them to the mode and the build.
 - **Size:** 76-94 m long, 3300-4800 m2 of floor; eight starts each.
 - **Edge:** Drop, 3 m below the floor is out. The edge is a change of colour and a lip, not a barrier.
-- **Rules for a new one:** a real place, no giant toys, no candy colours on the floor, no moving machinery the
-  round depends on. Add the plan, a recipe in `SumoMaps.py` and a row in the table.
+- **Events:** `SumoStage` and what derives from it (`SumoCrane`, `SumoRunner`, `SumoPlates`, `SumoJets`), started by the host as an arena hazard.
+- **Rules for a new one:** a real place, no giant toys, no candy colours on the floor; one event, announced by sound, lamps and a mark on the
+  floor at least 3 s ahead. Add the plan, a recipe in `SumoPlaces.py` and a row in the table.
 
 ### 3.3 TAÇ KAPMA (scenes; wave 1)
 KotH gets its **own** arena set: a new `HillArenas.fbx`, built by `build_hill.py` on `sumo_lib`, with scenes

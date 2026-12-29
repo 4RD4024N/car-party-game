@@ -1,0 +1,11 @@
+{
+ "id": "skyscraper",
+ "name_tr": "Gökdelen İnşaatı",
+ "name_en": "Skyscraper Site",
+ "idea": "The top floor of a tower still being built, 190 m over the city. A tower crane stands in the lift core and now and then swings a bundle of steel girders once round the floor, along the ring painted on it: get in against the core, get out to the edge, or get swept.",
+ "floors": [
+  {"poly": [[-34, -25], [20, -25], [20, -13], [34, -13], [34, 25], [-34, 25]], "y": 0, "ground": "Concrete", "what": "the floor, one corner open for the hoist"},
+  {"poly": [[7, 24.9], [19, 24.9], [19, 33], [7, 33]], "y": 0, "ground": "Metal", "what": "loading platform"}
+ ],
+ "spawns": [[-17.5, -15.5, 48], [2, -20.5, 0], [15, -19.5, -38], [28.5, -6, -78], [28.5, 11, -110], [13, 21, -150], [-6, 20.5, 165], [-19.5, 14.5, 125]]
+}

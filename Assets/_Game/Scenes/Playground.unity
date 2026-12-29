@@ -1340,12 +1340,12 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes:
-  - Map_Sumo_Ice
-  - Map_Sumo_Paddock
-  - Map_Sumo_Dock
-  - Map_Sumo_Cove
-  - Map_Sumo_Canyon
-  - Map_Sumo_RoofPark
+  - Map_Sumo_Tower
+  - Map_Sumo_Carrier
+  - Map_Sumo_Volcano
+  - Map_Sumo_Viaduct
+  - Map_Sumo_Dam
+  - Map_Sumo_Launch
   eliminationHeight: 5
   arenas: {fileID: 0}
   eliminationDepth: 3
