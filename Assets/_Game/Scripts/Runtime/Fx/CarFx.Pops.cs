@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Fx
 {
-    /// <summary>The bang in the exhaust: a burst of flame out of the pipe (a flipbook, CarParty/Fx Exhaust Pop) with sparks, a wisp of smoke, a flash and its sound.</summary>
+    /// <summary>The bang in the exhaust: a burst of flame out of the pipe (a flipbook, CarParty/Fx Exhaust Pop) with a wisp of smoke, a flash and its sound.</summary>
     public partial class CarFx
     {
         /// <summary>m from the camera past which a bang is neither drawn nor heard.</summary>
@@ -110,7 +110,6 @@ namespace CarParty.Fx
                 Quaternion aim = exhaustBody.rotation * fx.facing;
                 fx.flame.transform.SetPositionAndRotation(mouth, aim);
                 fx.idle.transform.SetPositionAndRotation(mouth, aim);
-                if (fx.sparks) fx.sparks.transform.SetPositionAndRotation(mouth, aim);
                 if (fx.glow) fx.glow.transform.SetPositionAndRotation(mouth, aim);
             }
             if (PopReady())
@@ -123,7 +122,6 @@ namespace CarParty.Fx
                     }, 1);
             }
             else fx.flame.Emit(Mathf.CeilToInt(Mathf.Lerp(4f, 12f, strength) * share));
-            if (fx.sparks) fx.sparks.Emit(Mathf.CeilToInt(Mathf.Lerp(1f, 9f, strength * strength) * share));
             fx.idle.Emit(new ParticleSystem.EmitParams
             {
                 startColor = new Color(0.4f, 0.39f, 0.38f, Mathf.Lerp(0.2f, 0.42f, strength)), startSize = Mathf.Lerp(0.16f, 0.3f, strength),
