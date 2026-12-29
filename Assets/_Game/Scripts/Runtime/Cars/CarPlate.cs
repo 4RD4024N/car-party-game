@@ -286,6 +286,7 @@ namespace CarParty.Cars
             ["gt-v8"] = (0.340f, 0.505f, 1f, 1f),
             ["muscle-70"] = (0.375f, 0.425f, 1f, 1f),
             ["muscle-66"] = (0.365f, 0.475f, 1f, 1f),
+            ["hatch-80s"] = (0.447f, 0.858f, 0.9f, 1f),
         };
 
         // a modelled part with a place of its own for the rear plate

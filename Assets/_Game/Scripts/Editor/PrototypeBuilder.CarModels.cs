@@ -64,6 +64,7 @@ namespace CarParty.EditorTools
             ("gt-v8", "Lord"),
             ("muscle-70", "Korsan"),
             ("muscle-66", "Kabadayı"),
+            ("hatch-80s", "Afacan"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -723,6 +724,20 @@ namespace CarParty.EditorTools
                 engineDepth = 0.85f,
                 wheelspin = 3.1f, turnHelp = 0.74f, turnRate = 1.0f, steerQuickness = 0.86f, throttleSlide = 2.4f, throttleSoftness = 0.20f, rearTyres = 1.10f,
                 suspensionBounce = 0.64f, brakeScale = 0.68f, liftBrake = 1.5f, tyreSlack = 1.03f,
+            },
+            "hatch-80s" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Seksenlerin köşeli, üç kapılı kaçığı; önden çekişli, turbosuz. Gücü az ama tüy gibi: virajda iç arka tekeri kalkar, arkası oynar, tuttuğu yerden fırlar.",
+                launchPull = 0.74f, driveGrip = 1.50f, dragScale = 1.33f,
+                massScale = 0.84f, powerScale = 1.16f, gripScale = 0.98f, steerScale = 1.16f,
+                suspensionScale = 1.0f, centerOfMassOffset = 0f, frontDriveShare = 1f, topSpeedScale = 1.02f,
+                boostScale = 0.98f, handbrakeScale = 1.3f, downforceScale = 0.8f, gearCount = 5, shiftTime = 0.34f,
+                antiRollScale = 0.95f, bodyRollPerG = 3.0f, bodyPitchPerG = 1.6f,
+                engineSound = EngineSound.Buzzy, idlePitch = 0.92f, maxPitch = 2.6f, engineVolume = 1f,
+                engineRecording = "hatchback-sports",
+                wheelspin = 2.6f, turnHelp = 0.92f, turnRate = 1.2f, steerQuickness = 1.35f,
+                suspensionBounce = 0.85f, brakeScale = 0.88f, liftBrake = 1.2f, tyreSlack = 1.02f,
             },
             _ => new CarTuning(),
         };

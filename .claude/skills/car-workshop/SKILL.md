@@ -32,7 +32,8 @@ tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.
 [references/ornek-l300.md](references/ornek-l300.md), sayı tablosundan kurulan sedan ve polis donanımı için
 [references/ornek-polis.md](references/ornek-polis.md), burnu boydan boya tek ağızlı, dört yuvarlak farlı, krom tamponlu kupe için
 [references/ornek-muscle-70.md](references/ornek-muscle-70.md), üst üste farlı, arka camı gömük kupe için
-[references/ornek-muscle-66.md](references/ornek-muscle-66.md). Oradaki ölçüler **o arabanındır**;
+[references/ornek-muscle-66.md](references/ornek-muscle-66.md), köşeli, üç kapılı seksenler hatchback'i için
+[references/ornek-hatch-80s.md](references/ornek-hatch-80s.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 
 **Dosyalar** (`ArtSource/RealCars/`)
