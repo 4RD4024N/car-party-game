@@ -14,7 +14,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2123051372988870684, guid: 32cfb2019fd61134c92573888e5fe088, type: 3}
       propertyPath: m_AnimateCrossFading
-      value: 1
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2123051372988870684, guid: 32cfb2019fd61134c92573888e5fe088, type: 3}
+      propertyPath: m_LODs.Array.data[0].fadeTransitionWidth
+      value: 0.123971276
+      objectReference: {fileID: 0}
+    - target: {fileID: 2123051372988870684, guid: 32cfb2019fd61134c92573888e5fe088, type: 3}
+      propertyPath: m_LODs.Array.data[1].fadeTransitionWidth
+      value: 0.12962961
       objectReference: {fileID: 0}
     - target: {fileID: 2123051372988870684, guid: 32cfb2019fd61134c92573888e5fe088, type: 3}
       propertyPath: m_LODs.Array.data[0].screenRelativeHeight

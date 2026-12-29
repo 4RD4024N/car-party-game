@@ -45,15 +45,15 @@ LODGroup:
   m_LocalReferencePoint: {x: -0.05766678, y: 6.3656654, z: 0.052966714}
   m_Size: 13.268669
   m_FadeMode: 1
-  m_AnimateCrossFading: 1
+  m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.48040834
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.35956204
     renderers:
     - renderer: {fileID: 2573046935579372209}
   - screenRelativeHeight: 0.035229944
-    fadeTransitionWidth: 0
+    fadeTransitionWidth: 0.030775376
     renderers:
     - renderer: {fileID: 9089292589857047957}
   m_Enabled: 1
