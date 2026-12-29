@@ -17,11 +17,11 @@ namespace CarParty.Cars
         public static EngineCharacter Of(EngineSound engine) => engine switch
         {
             EngineSound.Electric => new(0.5f, 0f),
-            EngineSound.Diesel => new(0.55f, 0.16f),
-            EngineSound.V8 => new(0.68f, 0.14f),
-            EngineSound.Sport => new(0.84f, 0.22f),
-            EngineSound.Buzzy => new(0.86f, 0.24f),
-            EngineSound.V10 => new(0.9f, 0.28f),
+            EngineSound.Diesel => new(0.5f, 0.18f),
+            EngineSound.V8 => new(0.6f, 0.16f),
+            EngineSound.Sport => new(0.85f, 0.3f),
+            EngineSound.Buzzy => new(0.88f, 0.34f),
+            EngineSound.V10 => new(0.92f, 0.38f),
             _ => new(0.78f, 0.18f),
         };
 

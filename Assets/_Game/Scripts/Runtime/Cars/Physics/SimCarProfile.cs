@@ -89,6 +89,7 @@ namespace CarParty.Cars
 
         // a model's character (CarTuning), set on its copy
         [NonSerialized] public float wheelspin = 1f, turnHelp = 1f, rearGrip = 1f;
+        [NonSerialized] public float turnInHelp = 1f; // share of the yaw help that turns the nose in; what stops a spin stays whole
         [NonSerialized] public float throttleSoftness; // s for the gas to come in fully, when longer than throttleRampTime
 
         [Header("Steering")]

@@ -35,7 +35,7 @@ MonoBehaviour:
       gripScale: 1.07
       driveGrip: 1.48
       steerScale: 1
-      suspensionScale: 1
+      suspensionScale: 0.95
       centerOfMassOffset: 0
       frontDriveShare: 1
       topSpeedScale: 1.05
@@ -46,11 +46,15 @@ MonoBehaviour:
       antiRollScale: 1
       wheelspin: 2.5
       turnHelp: 0.7
-      turnRate: 0.95
-      steerQuickness: 1
+      turnRate: 0.94
+      steerQuickness: 0.9
       throttleSlide: 1
       rearTyres: 1
       throttleSoftness: 0
+      suspensionBounce: 0.9
+      brakeScale: 0.86
+      liftBrake: 0.9
+      tyreSlack: 1.1
       bodyRollPerG: 2.5
       bodyPitchPerG: 1.2
       freeBodyLean: 0
@@ -249,7 +253,7 @@ MonoBehaviour:
       gripScale: 0.92
       driveGrip: 1.31
       steerScale: 1.05
-      suspensionScale: 1.15
+      suspensionScale: 1.2
       centerOfMassOffset: -0.03
       frontDriveShare: 0
       topSpeedScale: 1.07
@@ -259,12 +263,16 @@ MonoBehaviour:
       downforceScale: 1.5
       antiRollScale: 1.3
       wheelspin: 2
-      turnHelp: 0.92
+      turnHelp: 0.88
       turnRate: 1
-      steerQuickness: 1
+      steerQuickness: 1.05
       throttleSlide: 1.7
       rearTyres: 1.08
       throttleSoftness: 0.18
+      suspensionBounce: 1.05
+      brakeScale: 1
+      liftBrake: 1.2
+      tyreSlack: 0.95
       bodyRollPerG: 1.5
       bodyPitchPerG: 0.8
       freeBodyLean: 0
@@ -431,7 +439,7 @@ MonoBehaviour:
       gripScale: 0.98
       driveGrip: 1.52
       steerScale: 1.15
-      suspensionScale: 1.1
+      suspensionScale: 1.2
       centerOfMassOffset: 0
       frontDriveShare: 1
       topSpeedScale: 1.06
@@ -441,12 +449,16 @@ MonoBehaviour:
       downforceScale: 1
       antiRollScale: 1.1
       wheelspin: 3
-      turnHelp: 0.75
-      turnRate: 1.12
-      steerQuickness: 1.15
+      turnHelp: 0.8
+      turnRate: 1.18
+      steerQuickness: 1.35
       throttleSlide: 1
       rearTyres: 1
       throttleSoftness: 0
+      suspensionBounce: 1
+      brakeScale: 0.98
+      liftBrake: 1.1
+      tyreSlack: 0.95
       bodyRollPerG: 2.2
       bodyPitchPerG: 1
       freeBodyLean: 0
@@ -639,7 +651,7 @@ MonoBehaviour:
       gripScale: 1.02
       driveGrip: 1.41
       steerScale: 1.1
-      suspensionScale: 1.4
+      suspensionScale: 1.6
       centerOfMassOffset: -0.08
       frontDriveShare: 0
       topSpeedScale: 1.11
@@ -649,12 +661,16 @@ MonoBehaviour:
       downforceScale: 2.5
       antiRollScale: 2.5
       wheelspin: 2.6
-      turnHelp: 0.95
+      turnHelp: 1.05
       turnRate: 1
-      steerQuickness: 1.25
+      steerQuickness: 1.6
       throttleSlide: 3
       rearTyres: 1.05
       throttleSoftness: 0.14
+      suspensionBounce: 1.3
+      brakeScale: 1.1
+      liftBrake: 1.8
+      tyreSlack: 0.95
       bodyRollPerG: 0.3
       bodyPitchPerG: 0.2
       freeBodyLean: 0
@@ -787,7 +803,7 @@ MonoBehaviour:
       gripScale: 0.91
       driveGrip: 1.15
       steerScale: 1.05
-      suspensionScale: 1.2
+      suspensionScale: 1.25
       centerOfMassOffset: -0.05
       frontDriveShare: 0.5
       topSpeedScale: 1.05
@@ -797,12 +813,16 @@ MonoBehaviour:
       downforceScale: 2.5
       antiRollScale: 1.5
       wheelspin: 1
-      turnHelp: 1.15
+      turnHelp: 1.25
       turnRate: 1
-      steerQuickness: 1
+      steerQuickness: 1.3
       throttleSlide: 0.2
       rearTyres: 1
       throttleSoftness: 0
+      suspensionBounce: 1.2
+      brakeScale: 1.05
+      liftBrake: 2.8
+      tyreSlack: 0.85
       bodyRollPerG: 1
       bodyPitchPerG: 0.6
       freeBodyLean: 0
@@ -991,7 +1011,7 @@ MonoBehaviour:
       gripScale: 0.94
       driveGrip: 1.07
       steerScale: 0.92
-      suspensionScale: 0.8
+      suspensionScale: 0.72
       centerOfMassOffset: 0.08
       frontDriveShare: 0.45
       topSpeedScale: 1.03
@@ -1002,11 +1022,15 @@ MonoBehaviour:
       antiRollScale: 0.6
       wheelspin: 1
       turnHelp: 0.8
-      turnRate: 0.9
-      steerQuickness: 0.8
+      turnRate: 0.87
+      steerQuickness: 0.7
       throttleSlide: 1
       rearTyres: 1
       throttleSoftness: 0
+      suspensionBounce: 0.7
+      brakeScale: 0.7
+      liftBrake: 1.2
+      tyreSlack: 1.12
       bodyRollPerG: 4.5
       bodyPitchPerG: 2
       freeBodyLean: 0
@@ -1187,7 +1211,7 @@ MonoBehaviour:
       gripScale: 0.93
       driveGrip: 1.18
       steerScale: 0.9
-      suspensionScale: 0.75
+      suspensionScale: 0.7
       centerOfMassOffset: 0.08
       frontDriveShare: 0
       topSpeedScale: 1.01
@@ -1197,12 +1221,16 @@ MonoBehaviour:
       downforceScale: 0.5
       antiRollScale: 0.6
       wheelspin: 1.6
-      turnHelp: 0.85
-      turnRate: 0.88
-      steerQuickness: 0.75
+      turnHelp: 0.88
+      turnRate: 0.87
+      steerQuickness: 0.68
       throttleSlide: 1.2
       rearTyres: 1.08
       throttleSoftness: 0.25
+      suspensionBounce: 0.7
+      brakeScale: 0.65
+      liftBrake: 1.6
+      tyreSlack: 1.08
       bodyRollPerG: 4.5
       bodyPitchPerG: 2
       freeBodyLean: 0
@@ -1363,7 +1391,7 @@ MonoBehaviour:
       gripScale: 1
       driveGrip: 1.06
       steerScale: 0.85
-      suspensionScale: 0.8
+      suspensionScale: 0.72
       centerOfMassOffset: 0.1
       frontDriveShare: 0
       topSpeedScale: 0.98
@@ -1375,10 +1403,14 @@ MonoBehaviour:
       wheelspin: 1
       turnHelp: 0.85
       turnRate: 0.82
-      steerQuickness: 0.65
+      steerQuickness: 0.66
       throttleSlide: 1
       rearTyres: 1.05
       throttleSoftness: 0
+      suspensionBounce: 0.8
+      brakeScale: 0.67
+      liftBrake: 1.2
+      tyreSlack: 1.1
       bodyRollPerG: 5
       bodyPitchPerG: 2.2
       freeBodyLean: 0
@@ -1569,7 +1601,7 @@ MonoBehaviour:
       gripScale: 0.97
       driveGrip: 1.4
       steerScale: 1.15
-      suspensionScale: 0.85
+      suspensionScale: 0.8
       centerOfMassOffset: 0.03
       frontDriveShare: 0
       topSpeedScale: 1.04
@@ -1580,11 +1612,15 @@ MonoBehaviour:
       antiRollScale: 0.7
       wheelspin: 1.6
       turnHelp: 1.12
-      turnRate: 1.03
-      steerQuickness: 1.1
+      turnRate: 1.08
+      steerQuickness: 1.25
       throttleSlide: 0.6
       rearTyres: 1.16
       throttleSoftness: 0.14
+      suspensionBounce: 0.65
+      brakeScale: 0.76
+      liftBrake: 1.2
+      tyreSlack: 1
       bodyRollPerG: 4.5
       bodyPitchPerG: 2
       freeBodyLean: 0
@@ -1908,7 +1944,7 @@ MonoBehaviour:
       gripScale: 0.88
       driveGrip: 1.24
       steerScale: 0.88
-      suspensionScale: 0.85
+      suspensionScale: 0.75
       centerOfMassOffset: 0.04
       frontDriveShare: 0
       topSpeedScale: 1.09
@@ -1918,12 +1954,16 @@ MonoBehaviour:
       downforceScale: 0.5
       antiRollScale: 0.75
       wheelspin: 3.6
-      turnHelp: 0.72
-      turnRate: 1
-      steerQuickness: 0.85
+      turnHelp: 0.78
+      turnRate: 0.95
+      steerQuickness: 0.72
       throttleSlide: 3
       rearTyres: 1.09
       throttleSoftness: 0.2
+      suspensionBounce: 0.65
+      brakeScale: 0.68
+      liftBrake: 1.5
+      tyreSlack: 1
       bodyRollPerG: 4
       bodyPitchPerG: 2.2
       freeBodyLean: 1
@@ -2094,7 +2134,7 @@ MonoBehaviour:
       gripScale: 1
       driveGrip: 1.17
       steerScale: 0.95
-      suspensionScale: 0.95
+      suspensionScale: 0.85
       centerOfMassOffset: 0
       frontDriveShare: 0
       topSpeedScale: 1.04
@@ -2104,12 +2144,16 @@ MonoBehaviour:
       downforceScale: 1
       antiRollScale: 1
       wheelspin: 1.7
-      turnHelp: 0.95
-      turnRate: 1
-      steerQuickness: 0.9
+      turnHelp: 0.98
+      turnRate: 0.94
+      steerQuickness: 0.74
       throttleSlide: 1.4
       rearTyres: 1.07
       throttleSoftness: 0.22
+      suspensionBounce: 0.85
+      brakeScale: 0.85
+      liftBrake: 0.8
+      tyreSlack: 1.1
       bodyRollPerG: 2.8
       bodyPitchPerG: 1.4
       freeBodyLean: 0
@@ -2294,7 +2338,7 @@ MonoBehaviour:
       gripScale: 1.01
       driveGrip: 1
       steerScale: 1
-      suspensionScale: 0.85
+      suspensionScale: 0.75
       centerOfMassOffset: 0.02
       frontDriveShare: 0.5
       topSpeedScale: 1.02
@@ -2304,12 +2348,16 @@ MonoBehaviour:
       downforceScale: 0.4
       antiRollScale: 1.05
       wheelspin: 1
-      turnHelp: 0.8
-      turnRate: 0.97
-      steerQuickness: 0.85
+      turnHelp: 0.82
+      turnRate: 0.92
+      steerQuickness: 0.7
       throttleSlide: 1
       rearTyres: 1
       throttleSoftness: 0
+      suspensionBounce: 0.55
+      brakeScale: 0.7
+      liftBrake: 1.4
+      tyreSlack: 1.2
       bodyRollPerG: 2.8
       bodyPitchPerG: 1.6
       freeBodyLean: 0
@@ -2441,7 +2489,7 @@ MonoBehaviour:
       gripScale: 0.94
       driveGrip: 1.31
       steerScale: 0.95
-      suspensionScale: 1.3
+      suspensionScale: 1.5
       centerOfMassOffset: -0.06
       frontDriveShare: 0
       topSpeedScale: 1.09
@@ -2451,12 +2499,16 @@ MonoBehaviour:
       downforceScale: 2
       antiRollScale: 1.8
       wheelspin: 2.8
-      turnHelp: 0.85
-      turnRate: 1
+      turnHelp: 0.82
+      turnRate: 0.95
       steerQuickness: 1
       throttleSlide: 2.4
       rearTyres: 1.07
       throttleSoftness: 0.22
+      suspensionBounce: 1.2
+      brakeScale: 1
+      liftBrake: 1.7
+      tyreSlack: 0.8
       bodyRollPerG: 1
       bodyPitchPerG: 0.7
       freeBodyLean: 0
@@ -2681,11 +2733,15 @@ MonoBehaviour:
       antiRollScale: 1
       wheelspin: 1
       turnHelp: 1.1
-      turnRate: 1.05
-      steerQuickness: 1.1
+      turnRate: 1.12
+      steerQuickness: 1.3
       throttleSlide: 0.6
       rearTyres: 1
       throttleSoftness: 0
+      suspensionBounce: 0.9
+      brakeScale: 0.98
+      liftBrake: 1.1
+      tyreSlack: 1.05
       bodyRollPerG: 2.2
       bodyPitchPerG: 1.1
       freeBodyLean: 0
@@ -2860,7 +2916,7 @@ MonoBehaviour:
       gripScale: 0.9
       driveGrip: 1.29
       steerScale: 0.85
-      suspensionScale: 0.8
+      suspensionScale: 0.74
       centerOfMassOffset: 0.1
       frontDriveShare: 0
       topSpeedScale: 0.98
@@ -2871,11 +2927,15 @@ MonoBehaviour:
       antiRollScale: 0.6
       wheelspin: 1
       turnHelp: 0.85
-      turnRate: 0.85
-      steerQuickness: 0.7
+      turnRate: 0.84
+      steerQuickness: 0.64
       throttleSlide: 1
       rearTyres: 1.07
       throttleSoftness: 0
+      suspensionBounce: 0.75
+      brakeScale: 0.64
+      liftBrake: 1.5
+      tyreSlack: 1.1
       bodyRollPerG: 5.5
       bodyPitchPerG: 2.4
       freeBodyLean: 0
@@ -3054,7 +3114,7 @@ MonoBehaviour:
       gripScale: 1.03
       driveGrip: 1.42
       steerScale: 1.12
-      suspensionScale: 1.1
+      suspensionScale: 1.15
       centerOfMassOffset: -0.03
       frontDriveShare: 0
       topSpeedScale: 1.06
@@ -3064,12 +3124,16 @@ MonoBehaviour:
       downforceScale: 0.9
       antiRollScale: 1.2
       wheelspin: 1.3
-      turnHelp: 0.82
-      turnRate: 1.04
-      steerQuickness: 1.12
+      turnHelp: 0.78
+      turnRate: 1.1
+      steerQuickness: 1.35
       throttleSlide: 0.5
       rearTyres: 1
       throttleSoftness: 0.12
+      suspensionBounce: 0.95
+      brakeScale: 1.05
+      liftBrake: 1.6
+      tyreSlack: 0.95
       bodyRollPerG: 1.8
       bodyPitchPerG: 1.3
       freeBodyLean: 0
@@ -3265,7 +3329,7 @@ MonoBehaviour:
       gripScale: 0.94
       driveGrip: 1.31
       steerScale: 1.12
-      suspensionScale: 1.12
+      suspensionScale: 1.15
       centerOfMassOffset: -0.03
       frontDriveShare: 0
       topSpeedScale: 1.04
@@ -3276,11 +3340,15 @@ MonoBehaviour:
       antiRollScale: 1.2
       wheelspin: 2
       turnHelp: 0.9
-      turnRate: 1.03
-      steerQuickness: 1.12
+      turnRate: 1.07
+      steerQuickness: 1.25
       throttleSlide: 1.5
       rearTyres: 1.05
       throttleSoftness: 0.15
+      suspensionBounce: 1
+      brakeScale: 0.95
+      liftBrake: 1.1
+      tyreSlack: 1
       bodyRollPerG: 1.9
       bodyPitchPerG: 1.1
       freeBodyLean: 0
@@ -3492,7 +3560,7 @@ MonoBehaviour:
       gripScale: 1.05
       driveGrip: 1.46
       steerScale: 1.08
-      suspensionScale: 1.15
+      suspensionScale: 1.2
       centerOfMassOffset: -0.04
       frontDriveShare: 0
       topSpeedScale: 1.08
@@ -3502,12 +3570,16 @@ MonoBehaviour:
       downforceScale: 1.05
       antiRollScale: 1.25
       wheelspin: 1.2
-      turnHelp: 0.85
-      turnRate: 1.03
-      steerQuickness: 1.1
+      turnHelp: 0.92
+      turnRate: 1.04
+      steerQuickness: 1.2
       throttleSlide: 0.45
       rearTyres: 1
       throttleSoftness: 0.14
+      suspensionBounce: 1.1
+      brakeScale: 1.1
+      liftBrake: 1
+      tyreSlack: 0.92
       bodyRollPerG: 1.5
       bodyPitchPerG: 1.1
       freeBodyLean: 0
@@ -3737,7 +3809,7 @@ MonoBehaviour:
       gripScale: 1.02
       driveGrip: 1.54
       steerScale: 1.1
-      suspensionScale: 1.12
+      suspensionScale: 1.15
       centerOfMassOffset: -0.01
       frontDriveShare: 1
       topSpeedScale: 1.06
@@ -3747,12 +3819,16 @@ MonoBehaviour:
       downforceScale: 1
       antiRollScale: 1.15
       wheelspin: 2.4
-      turnHelp: 0.82
-      turnRate: 1.07
-      steerQuickness: 1.12
+      turnHelp: 0.85
+      turnRate: 1.08
+      steerQuickness: 1.15
       throttleSlide: 1
       rearTyres: 1
       throttleSoftness: 0
+      suspensionBounce: 1.1
+      brakeScale: 1
+      liftBrake: 0.9
+      tyreSlack: 0.95
       bodyRollPerG: 2.1
       bodyPitchPerG: 1.1
       freeBodyLean: 0
@@ -4008,11 +4084,15 @@ MonoBehaviour:
       antiRollScale: 1.15
       wheelspin: 1
       turnHelp: 1
-      turnRate: 1.04
-      steerQuickness: 1.1
+      turnRate: 1.06
+      steerQuickness: 1.2
       throttleSlide: 0.65
       rearTyres: 1
       throttleSoftness: 0.1
+      suspensionBounce: 0.95
+      brakeScale: 1
+      liftBrake: 1.2
+      tyreSlack: 1.1
       bodyRollPerG: 2
       bodyPitchPerG: 1.1
       freeBodyLean: 0
@@ -4196,7 +4276,7 @@ MonoBehaviour:
       gripScale: 1.01
       driveGrip: 1.17
       steerScale: 1.04
-      suspensionScale: 1
+      suspensionScale: 0.92
       centerOfMassOffset: -0.01
       frontDriveShare: 0
       topSpeedScale: 1.04
@@ -4206,12 +4286,16 @@ MonoBehaviour:
       downforceScale: 0.95
       antiRollScale: 1
       wheelspin: 1.9
-      turnHelp: 0.95
-      turnRate: 1.03
-      steerQuickness: 1
+      turnHelp: 0.97
+      turnRate: 1.02
+      steerQuickness: 0.95
       throttleSlide: 1.6
       rearTyres: 1.05
       throttleSoftness: 0.2
+      suspensionBounce: 0.8
+      brakeScale: 0.84
+      liftBrake: 1
+      tyreSlack: 1.08
       bodyRollPerG: 2.7
       bodyPitchPerG: 1.4
       freeBodyLean: 0
@@ -4463,7 +4547,7 @@ MonoBehaviour:
       gripScale: 1.02
       driveGrip: 1.46
       steerScale: 1.1
-      suspensionScale: 1.08
+      suspensionScale: 1.05
       centerOfMassOffset: -0.02
       frontDriveShare: 0.5
       topSpeedScale: 1.04
@@ -4473,12 +4557,16 @@ MonoBehaviour:
       downforceScale: 1.25
       antiRollScale: 1.1
       wheelspin: 1
-      turnHelp: 1
-      turnRate: 1.08
-      steerQuickness: 1.15
+      turnHelp: 0.95
+      turnRate: 1.14
+      steerQuickness: 1.3
       throttleSlide: 0.7
       rearTyres: 1
       throttleSoftness: 0.1
+      suspensionBounce: 0.8
+      brakeScale: 0.98
+      liftBrake: 1.5
+      tyreSlack: 1.15
       bodyRollPerG: 2.3
       bodyPitchPerG: 1.4
       freeBodyLean: 0
@@ -4675,7 +4763,7 @@ MonoBehaviour:
       gripScale: 1.02
       driveGrip: 1.51
       steerScale: 1.14
-      suspensionScale: 1
+      suspensionScale: 0.9
       centerOfMassOffset: 0
       frontDriveShare: 1
       topSpeedScale: 1
@@ -4685,12 +4773,16 @@ MonoBehaviour:
       downforceScale: 1
       antiRollScale: 1
       wheelspin: 1.9
-      turnHelp: 0.85
-      turnRate: 1.1
-      steerQuickness: 1.15
+      turnHelp: 0.9
+      turnRate: 1.2
+      steerQuickness: 1.4
       throttleSlide: 1
       rearTyres: 1
       throttleSoftness: 0
+      suspensionBounce: 0.85
+      brakeScale: 0.9
+      liftBrake: 0.8
+      tyreSlack: 1
       bodyRollPerG: 2.6
       bodyPitchPerG: 1.3
       freeBodyLean: 0
@@ -4947,7 +5039,7 @@ MonoBehaviour:
       gripScale: 1
       driveGrip: 1.33
       steerScale: 1.07
-      suspensionScale: 1.18
+      suspensionScale: 1.25
       centerOfMassOffset: -0.03
       frontDriveShare: 0
       topSpeedScale: 1.06
@@ -4957,12 +5049,16 @@ MonoBehaviour:
       downforceScale: 1.2
       antiRollScale: 1.3
       wheelspin: 1.9
-      turnHelp: 0.95
-      turnRate: 1.03
-      steerQuickness: 1.08
+      turnHelp: 0.98
+      turnRate: 1
+      steerQuickness: 1.05
       throttleSlide: 1.4
       rearTyres: 1.07
       throttleSoftness: 0.15
+      suspensionBounce: 1.15
+      brakeScale: 1.05
+      liftBrake: 0.9
+      tyreSlack: 0.88
       bodyRollPerG: 1.7
       bodyPitchPerG: 0.9
       freeBodyLean: 0
@@ -5200,7 +5296,7 @@ MonoBehaviour:
       gripScale: 0.96
       driveGrip: 1.28
       steerScale: 0.98
-      suspensionScale: 1.05
+      suspensionScale: 1.02
       centerOfMassOffset: 0
       frontDriveShare: 0
       topSpeedScale: 1.08
@@ -5210,12 +5306,16 @@ MonoBehaviour:
       downforceScale: 0.9
       antiRollScale: 1.05
       wheelspin: 2.7
-      turnHelp: 0.85
-      turnRate: 1
-      steerQuickness: 0.98
+      turnHelp: 0.87
+      turnRate: 0.97
+      steerQuickness: 0.85
       throttleSlide: 2.1
       rearTyres: 1.08
       throttleSoftness: 0.18
+      suspensionBounce: 0.9
+      brakeScale: 0.95
+      liftBrake: 1.3
+      tyreSlack: 1
       bodyRollPerG: 2.6
       bodyPitchPerG: 1.5
       freeBodyLean: 0
@@ -5419,11 +5519,15 @@ MonoBehaviour:
       antiRollScale: 1.15
       wheelspin: 1
       turnHelp: 1
-      turnRate: 1.09
-      steerQuickness: 1.18
+      turnRate: 1.17
+      steerQuickness: 1.45
       throttleSlide: 0.65
       rearTyres: 1
       throttleSoftness: 0.1
+      suspensionBounce: 0.95
+      brakeScale: 1
+      liftBrake: 1.2
+      tyreSlack: 1
       bodyRollPerG: 2.1
       bodyPitchPerG: 1.2
       freeBodyLean: 0
@@ -5641,7 +5745,7 @@ MonoBehaviour:
       gripScale: 0.99
       driveGrip: 1.4
       steerScale: 1.14
-      suspensionScale: 1.15
+      suspensionScale: 1.2
       centerOfMassOffset: -0.05
       frontDriveShare: 0
       topSpeedScale: 1.05
@@ -5651,12 +5755,16 @@ MonoBehaviour:
       downforceScale: 1.2
       antiRollScale: 1.3
       wheelspin: 1.9
-      turnHelp: 0.85
-      turnRate: 1.1
-      steerQuickness: 1.2
+      turnHelp: 0.8
+      turnRate: 1.2
+      steerQuickness: 1.55
       throttleSlide: 1.5
       rearTyres: 1.05
       throttleSoftness: 0.16
+      suspensionBounce: 1
+      brakeScale: 1
+      liftBrake: 1.6
+      tyreSlack: 0.95
       bodyRollPerG: 1.7
       bodyPitchPerG: 1.1
       freeBodyLean: 0
@@ -5875,7 +5983,7 @@ MonoBehaviour:
       gripScale: 0.98
       driveGrip: 1.3
       steerScale: 1.13
-      suspensionScale: 1.05
+      suspensionScale: 1
       centerOfMassOffset: -0.04
       frontDriveShare: 0
       topSpeedScale: 1
@@ -5885,12 +5993,16 @@ MonoBehaviour:
       downforceScale: 1
       antiRollScale: 1.1
       wheelspin: 1.6
-      turnHelp: 0.95
-      turnRate: 1.07
-      steerQuickness: 1.16
+      turnHelp: 0.97
+      turnRate: 1.15
+      steerQuickness: 1.4
       throttleSlide: 1.35
       rearTyres: 1.03
       throttleSoftness: 0.14
+      suspensionBounce: 0.85
+      brakeScale: 0.95
+      liftBrake: 1.1
+      tyreSlack: 1
       bodyRollPerG: 2.3
       bodyPitchPerG: 1.2
       freeBodyLean: 0
@@ -6146,7 +6258,7 @@ MonoBehaviour:
       gripScale: 0.97
       driveGrip: 1.21
       steerScale: 0.94
-      suspensionScale: 0.9
+      suspensionScale: 0.8
       centerOfMassOffset: 0.01
       frontDriveShare: 0
       topSpeedScale: 1.05
@@ -6156,12 +6268,16 @@ MonoBehaviour:
       downforceScale: 0.9
       antiRollScale: 0.9
       wheelspin: 2
-      turnHelp: 0.92
-      turnRate: 0.96
-      steerQuickness: 0.9
+      turnHelp: 0.95
+      turnRate: 0.92
+      steerQuickness: 0.74
       throttleSlide: 1.6
       rearTyres: 1.08
       throttleSoftness: 0.2
+      suspensionBounce: 0.7
+      brakeScale: 0.78
+      liftBrake: 1.1
+      tyreSlack: 1.12
       bodyRollPerG: 3.3
       bodyPitchPerG: 1.7
       freeBodyLean: 0
@@ -6330,9 +6446,9 @@ MonoBehaviour:
       gripScale: 1
       driveGrip: 1.4
       steerScale: 0.98
-      suspensionScale: 1.08
+      suspensionScale: 1.1
       centerOfMassOffset: -0.01
-      frontDriveShare: 0.3
+      frontDriveShare: 0.36
       topSpeedScale: 1.07
       dragScale: 1.5
       boostScale: 0.76
@@ -6340,12 +6456,16 @@ MonoBehaviour:
       downforceScale: 1.05
       antiRollScale: 1.1
       wheelspin: 1
-      turnHelp: 0.92
-      turnRate: 0.99
-      steerQuickness: 1
+      turnHelp: 0.96
+      turnRate: 0.95
+      steerQuickness: 0.95
       throttleSlide: 0.9
       rearTyres: 1.05
       throttleSoftness: 0.14
+      suspensionBounce: 1.1
+      brakeScale: 1.02
+      liftBrake: 1.1
+      tyreSlack: 1
       bodyRollPerG: 2.4
       bodyPitchPerG: 1.3
       freeBodyLean: 0
@@ -6515,7 +6635,7 @@ MonoBehaviour:
       gripScale: 0.91
       driveGrip: 1.25
       steerScale: 0.93
-      suspensionScale: 0.92
+      suspensionScale: 0.85
       centerOfMassOffset: 0.02
       frontDriveShare: 0
       topSpeedScale: 1.07
@@ -6525,12 +6645,16 @@ MonoBehaviour:
       downforceScale: 0.6
       antiRollScale: 0.85
       wheelspin: 3.1
-      turnHelp: 0.8
-      turnRate: 1.02
-      steerQuickness: 0.92
+      turnHelp: 0.84
+      turnRate: 1
+      steerQuickness: 0.8
       throttleSlide: 2.6
       rearTyres: 1.08
       throttleSoftness: 0.19
+      suspensionBounce: 0.68
+      brakeScale: 0.72
+      liftBrake: 1.4
+      tyreSlack: 1
       bodyRollPerG: 3.4
       bodyPitchPerG: 1.9
       freeBodyLean: 1
@@ -6714,7 +6838,7 @@ MonoBehaviour:
       gripScale: 1.02
       driveGrip: 1.38
       steerScale: 1.14
-      suspensionScale: 1.12
+      suspensionScale: 1.15
       centerOfMassOffset: -0.04
       frontDriveShare: 0
       topSpeedScale: 1.07
@@ -6724,12 +6848,16 @@ MonoBehaviour:
       downforceScale: 1
       antiRollScale: 1.2
       wheelspin: 1.7
-      turnHelp: 0.9
-      turnRate: 1.03
-      steerQuickness: 1.12
+      turnHelp: 0.88
+      turnRate: 1.08
+      steerQuickness: 1.35
       throttleSlide: 1.2
       rearTyres: 1.05
       throttleSoftness: 0.15
+      suspensionBounce: 1.05
+      brakeScale: 1
+      liftBrake: 0.7
+      tyreSlack: 0.9
       bodyRollPerG: 1.7
       bodyPitchPerG: 1.1
       freeBodyLean: 0
@@ -6904,9 +7032,9 @@ MonoBehaviour:
       gripScale: 1.04
       driveGrip: 1.43
       steerScale: 1.06
-      suspensionScale: 1.17
+      suspensionScale: 1.25
       centerOfMassOffset: -0.03
-      frontDriveShare: 0.32
+      frontDriveShare: 0.38
       topSpeedScale: 1.07
       dragScale: 1.36
       boostScale: 0.92
@@ -6914,12 +7042,16 @@ MonoBehaviour:
       downforceScale: 1.2
       antiRollScale: 1.28
       wheelspin: 1.2
-      turnHelp: 0.97
-      turnRate: 1.03
-      steerQuickness: 1.09
+      turnHelp: 1.02
+      turnRate: 0.98
+      steerQuickness: 1
       throttleSlide: 0.8
       rearTyres: 1.03
       throttleSoftness: 0.12
+      suspensionBounce: 1.15
+      brakeScale: 1.02
+      liftBrake: 1.1
+      tyreSlack: 0.95
       bodyRollPerG: 1.7
       bodyPitchPerG: 1
       freeBodyLean: 0
@@ -7098,12 +7230,16 @@ MonoBehaviour:
       downforceScale: 1.25
       antiRollScale: 1.2
       wheelspin: 2.1
-      turnHelp: 0.9
-      turnRate: 1.01
-      steerQuickness: 1.05
+      turnHelp: 0.88
+      turnRate: 0.96
+      steerQuickness: 0.9
       throttleSlide: 1.6
       rearTyres: 1.07
       throttleSoftness: 0.15
+      suspensionBounce: 1
+      brakeScale: 0.98
+      liftBrake: 1.1
+      tyreSlack: 1
       bodyRollPerG: 1.9
       bodyPitchPerG: 1.1
       freeBodyLean: 0
@@ -7276,9 +7412,9 @@ MonoBehaviour:
       gripScale: 0.94
       driveGrip: 1.1
       steerScale: 0.92
-      suspensionScale: 0.75
+      suspensionScale: 0.66
       centerOfMassOffset: 0.08
-      frontDriveShare: 0.35
+      frontDriveShare: 0.38
       topSpeedScale: 1.03
       dragScale: 1.88
       boostScale: 1.2
@@ -7287,11 +7423,15 @@ MonoBehaviour:
       antiRollScale: 0.65
       wheelspin: 1
       turnHelp: 0.85
-      turnRate: 0.9
-      steerQuickness: 0.8
+      turnRate: 0.88
+      steerQuickness: 0.7
       throttleSlide: 0.4
       rearTyres: 1
       throttleSoftness: 0
+      suspensionBounce: 0.68
+      brakeScale: 0.71
+      liftBrake: 1.1
+      tyreSlack: 1.12
       bodyRollPerG: 4.2
       bodyPitchPerG: 2.2
       freeBodyLean: 0
@@ -7467,9 +7607,9 @@ MonoBehaviour:
       gripScale: 0.935
       driveGrip: 1.14
       steerScale: 0.91
-      suspensionScale: 0.78
+      suspensionScale: 0.72
       centerOfMassOffset: 0.08
-      frontDriveShare: 0.3
+      frontDriveShare: 0.37
       topSpeedScale: 1.02
       dragScale: 1.92
       boostScale: 1.1
@@ -7478,11 +7618,15 @@ MonoBehaviour:
       antiRollScale: 0.6
       wheelspin: 1.4
       turnHelp: 0.83
-      turnRate: 0.89
-      steerQuickness: 0.78
+      turnRate: 0.86
+      steerQuickness: 0.66
       throttleSlide: 1.2
       rearTyres: 1.06
       throttleSoftness: 0.25
+      suspensionBounce: 0.7
+      brakeScale: 0.66
+      liftBrake: 1.5
+      tyreSlack: 1.12
       bodyRollPerG: 4.5
       bodyPitchPerG: 2
       freeBodyLean: 0
@@ -7658,7 +7802,7 @@ MonoBehaviour:
       gripScale: 0.94
       driveGrip: 1.1
       steerScale: 0.91
-      suspensionScale: 0.78
+      suspensionScale: 0.7
       centerOfMassOffset: 0.08
       frontDriveShare: 0.4
       topSpeedScale: 1.02
@@ -7668,12 +7812,16 @@ MonoBehaviour:
       downforceScale: 0.5
       antiRollScale: 0.6
       wheelspin: 1
-      turnHelp: 0.82
-      turnRate: 0.89
-      steerQuickness: 0.78
+      turnHelp: 0.83
+      turnRate: 0.86
+      steerQuickness: 0.68
       throttleSlide: 1
       rearTyres: 1
       throttleSoftness: 0
+      suspensionBounce: 0.85
+      brakeScale: 0.68
+      liftBrake: 1.3
+      tyreSlack: 1.1
       bodyRollPerG: 4.3
       bodyPitchPerG: 2
       freeBodyLean: 0
@@ -7854,7 +8002,7 @@ MonoBehaviour:
       gripScale: 0.9
       driveGrip: 1.2
       steerScale: 0.9
-      suspensionScale: 0.8
+      suspensionScale: 0.68
       centerOfMassOffset: 0.05
       frontDriveShare: 0
       topSpeedScale: 1.03
@@ -7864,12 +8012,16 @@ MonoBehaviour:
       downforceScale: 0.5
       antiRollScale: 0.65
       wheelspin: 2.7
-      turnHelp: 0.8
-      turnRate: 0.94
-      steerQuickness: 0.8
+      turnHelp: 0.88
+      turnRate: 0.88
+      steerQuickness: 0.68
       throttleSlide: 2.3
       rearTyres: 1.08
       throttleSoftness: 0.2
+      suspensionBounce: 0.6
+      brakeScale: 0.66
+      liftBrake: 1.4
+      tyreSlack: 1
       bodyRollPerG: 4.4
       bodyPitchPerG: 2.3
       freeBodyLean: 0
@@ -8050,7 +8202,7 @@ MonoBehaviour:
       gripScale: 0.98
       driveGrip: 1.31
       steerScale: 0.97
-      suspensionScale: 1.2
+      suspensionScale: 1.3
       centerOfMassOffset: -0.04
       frontDriveShare: 0
       topSpeedScale: 1.1
@@ -8060,12 +8212,16 @@ MonoBehaviour:
       downforceScale: 1.1
       antiRollScale: 1.4
       wheelspin: 2.8
-      turnHelp: 0.85
-      turnRate: 1
-      steerQuickness: 0.98
+      turnHelp: 0.82
+      turnRate: 0.95
+      steerQuickness: 0.9
       throttleSlide: 2.3
       rearTyres: 1.09
       throttleSoftness: 0.2
+      suspensionBounce: 1.1
+      brakeScale: 1
+      liftBrake: 1.7
+      tyreSlack: 0.9
       bodyRollPerG: 1.6
       bodyPitchPerG: 1
       freeBodyLean: 0
@@ -8263,7 +8419,7 @@ MonoBehaviour:
       gripScale: 1.02
       driveGrip: 1.36
       steerScale: 1.05
-      suspensionScale: 1.35
+      suspensionScale: 1.55
       centerOfMassOffset: -0.07
       frontDriveShare: 0
       topSpeedScale: 1.11
@@ -8273,12 +8429,16 @@ MonoBehaviour:
       downforceScale: 2.1
       antiRollScale: 1.8
       wheelspin: 2.2
-      turnHelp: 0.92
-      turnRate: 1.02
-      steerQuickness: 1.1
+      turnHelp: 0.96
+      turnRate: 1.05
+      steerQuickness: 1.4
       throttleSlide: 1.8
       rearTyres: 1.08
       throttleSoftness: 0.18
+      suspensionBounce: 1.25
+      brakeScale: 1.1
+      liftBrake: 1.5
+      tyreSlack: 0.72
       bodyRollPerG: 1
       bodyPitchPerG: 0.7
       freeBodyLean: 0
@@ -8492,7 +8652,7 @@ MonoBehaviour:
       gripScale: 1.02
       driveGrip: 1.34
       steerScale: 1.04
-      suspensionScale: 1.18
+      suspensionScale: 1.12
       centerOfMassOffset: -0.03
       frontDriveShare: 0
       topSpeedScale: 1.12
@@ -8502,12 +8662,16 @@ MonoBehaviour:
       downforceScale: 1.15
       antiRollScale: 1.3
       wheelspin: 2.1
-      turnHelp: 0.92
-      turnRate: 1.02
-      steerQuickness: 1.05
+      turnHelp: 0.94
+      turnRate: 0.97
+      steerQuickness: 0.95
       throttleSlide: 1.6
       rearTyres: 1.09
       throttleSoftness: 0.16
+      suspensionBounce: 1.1
+      brakeScale: 1.05
+      liftBrake: 1.2
+      tyreSlack: 0.95
       bodyRollPerG: 1.7
       bodyPitchPerG: 1
       freeBodyLean: 0

@@ -37,6 +37,7 @@ namespace CarParty.Dev
             P("Motor ve vites", Target.Car, "gearCount", "Vites sayısı", 1f, 7f, ""),
             P("Motor ve vites", Target.Car, "shiftTime", "Vites süresi (sn)", 0f, 0.8f, "Vites geçerken gücün kesildiği süre"),
             P("Motor ve vites", Target.Car, "frontDriveShare", "Ön çekiş payı", 0f, 1f, "0 arkadan, 1 önden itiş"),
+            P("Motor ve vites", Target.Car, "liftBrake", "Gaz kesince yavaşlama", 0f, 3f, "Bu arabanın motor freni"),
             P("Motor ve vites", Target.Base, "engineBrakePerKg", "Motor freni", 0f, 4f, "Gaz bırakınca yavaşlama (bütün arabalar)"),
 
             P("Lastik", Target.Car, "gripScale", "Tutuş", 0.6f, 1.4f, "Dört lastiğin tutuşu"),
@@ -44,6 +45,8 @@ namespace CarParty.Dev
             P("Lastik", Target.Car, "driveGrip", "Çekiş tutuşu", 0.7f, 1.8f, "Kalkışta yere güç basma"),
             P("Lastik", Target.Car, "wheelspin", "Patinaj payı", 0.7f, 6f, "Çekiş kontrolü ne kadar geç girer"),
             P("Lastik", Target.Car, "throttleSlide", "Gazda kuyruk", 0f, 4f, "Yavaş virajda gazla açılma"),
+            P("Lastik", Target.Car, "tyreSlack", "Lastik esnekliği", 0.6f, 1.6f, "Yüksek: yumuşak ve geç cevap verir, usulca kayar"),
+            P("Lastik", Target.Car, "brakeScale", "Fren", 0.5f, 1.2f, "Düşük: durmak için daha uzun yol ister"),
             P("Lastik", Target.Car, "handbrakeScale", "El freni", 0.3f, 2f, ""),
 
             P("Yardımlar", Target.Car, "turnHelp", "Direksiyon yardımı", 0f, 1.5f, "Düşük: daha ham, daha zor"),
@@ -60,6 +63,7 @@ namespace CarParty.Dev
 
             P("Gövde", Target.Car, "massScale", "Ağırlık", 0.5f, 2.5f, ""),
             P("Gövde", Target.Car, "suspensionScale", "Süspansiyon sertliği", 0.5f, 2f, ""),
+            P("Gövde", Target.Car, "suspensionBounce", "Amortisör", 0.4f, 1.4f, "Düşük: tümsekten sonra sallanmaya devam eder"),
             P("Gövde", Target.Car, "antiRollScale", "Viraj demiri", 0.2f, 3f, "Yüksek: daha az yatar"),
             P("Gövde", Target.Car, "centerOfMassOffset", "Ağırlık merkezi (m)", -0.2f, 0.3f, "Yüksek: devrilmeye yatkın"),
             P("Gövde", Target.Car, "bodyRollPerG", "Yatma görüntüsü", 0f, 8f, "Yalnızca görüntü"),

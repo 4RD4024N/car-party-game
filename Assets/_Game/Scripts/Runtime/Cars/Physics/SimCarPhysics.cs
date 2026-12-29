@@ -443,9 +443,11 @@ namespace CarParty.Cars
                 float slideFade = 1f - Mathf.Clamp01(slip / 18f) * 0.85f * (1f - roadBlend);
                 float yawError = desiredYaw - Vector3.Dot(body.angularVelocity, up);
                 // only turning in needs the front tyres; the help that stops a spin stays whole
-                float turnIn = yawError * desiredYaw > 0f ? frontShare : 1f;
+                bool turningIn = yawError * desiredYaw > 0f;
+                float turnIn = turningIn ? frontShare * profile.turnInHelp : 1f;
+                float limit = profile.yawAssistLimit * (turningIn ? Mathf.Min(1f, profile.turnInHelp) : 1f);
                 float yawAcceleration = Mathf.Clamp(yawError * profile.yawAssist * help * turnIn * slideFade * (1f - driftBlend) * (1f - .7f * RearLaunchSlip),
-                    -profile.yawAssistLimit, profile.yawAssistLimit);
+                    -limit, limit);
                 body.AddTorque(up * yawAcceleration, ForceMode.Acceleration);
             }
 

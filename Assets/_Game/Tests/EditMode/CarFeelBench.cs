@@ -27,6 +27,7 @@ namespace CarParty.Tests
         {
             public string name;
             public float zeroToHundred, spinPeak, launchSlide, bendYaw, bendG, bendSlide, gasSlide, gasTurn, recover, keysSlide, fastSlide, fastSnap, flickSlide, topKmh;
+            public float turnIn, slowYaw, stop, lift; // s to two thirds of its turning at 72 km/h; deg/s at 36 km/h; m from 100 km/h; km/h lost in 2 s off the gas
         }
 
         sealed class Rig : IDisposable
@@ -232,6 +233,46 @@ namespace CarParty.Tests
                     feel.flickSlide = Mathf.Max(feel.flickSlide, rig.Slide);
                 }
             }
+            using (var rig = new Rig(entry, tuning))
+            {
+                rig.Launch(20f);
+                var yaws = new List<float>();
+                while (rig.time < 1.2f)
+                {
+                    rig.Step(rig.FlatSpeed < 20f ? 0.5f : 0f, 1f);
+                    yaws.Add(rig.Yaw);
+                }
+                float most = Mathf.Max(yaws.ToArray());
+                feel.turnIn = (yaws.FindIndex(y => y >= most * 0.67f) + 1) * Dt;
+            }
+            using (var rig = new Rig(entry, tuning))
+            {
+                rig.Launch(10f);
+                int n = 0;
+                while (rig.time < 2f)
+                {
+                    rig.Step(rig.FlatSpeed < 10f ? 0.5f : 0f, 1f);
+                    if (rig.time < 0.8f) continue;
+                    feel.slowYaw += rig.Yaw * Mathf.Rad2Deg;
+                    n++;
+                }
+                feel.slowYaw /= n;
+            }
+            using (var rig = new Rig(entry, tuning))
+            {
+                rig.Launch(100f / 3.6f);
+                while (rig.time < 8f && rig.Speed > 0.6f)
+                {
+                    rig.Step(-1f, 0f);
+                    feel.stop += rig.FlatSpeed * Dt;
+                }
+            }
+            using (var rig = new Rig(entry, tuning))
+            {
+                rig.Launch(25f);
+                while (rig.time < 2f) rig.Step(0f, 0f);
+                feel.lift = (25f - rig.Speed) * 3.6f;
+            }
             return feel;
         }
 
@@ -301,12 +342,13 @@ namespace CarParty.Tests
         [Test]
         public void Table()
         {
-            var text = new StringBuilder("car                 0-100   top  spin | launch slide | 22m/s: deg/s    g  slide | gas in bend: slide  turn%  recover | keys held 50: slide | at 90: held  snap  flick\n");
+            var text = new StringBuilder("car                 0-100   top  spin | launch slide | 22m/s: deg/s    g  slide | gas in bend: slide  turn%  recover | keys held 50: slide | at 90: held  snap  flick | turn-in  slow deg/s  stop m  lift\n");
             foreach (var f in MeasureAll(_ => true, true))
             {
                 text.Append(string.Format(CultureInfo.InvariantCulture,
-                    "{0,-18} {1,6:0.00} {2,5:0} {3,5:0.0} | {4,12:0} | {5,12:0} {6,4:0.00} {7,6:0.0} | {8,18:0} {9,6:0} {10,8:0.0} | {11,19:0} | {12,11:0} {13,5:0} {14,6:0}\n",
-                    f.name, f.zeroToHundred, f.topKmh, f.spinPeak, f.launchSlide, f.bendYaw, f.bendG, f.bendSlide, f.gasSlide, f.gasTurn, f.recover, f.keysSlide, f.fastSlide, f.fastSnap, f.flickSlide));
+                    "{0,-18} {1,6:0.00} {2,5:0} {3,5:0.0} | {4,12:0} | {5,12:0} {6,4:0.00} {7,6:0.0} | {8,18:0} {9,6:0} {10,8:0.0} | {11,19:0} | {12,11:0} {13,5:0} {14,6:0} | {15,7:0.00} {16,11:0} {17,7:0.0} {18,5:0.0}\n",
+                    f.name, f.zeroToHundred, f.topKmh, f.spinPeak, f.launchSlide, f.bendYaw, f.bendG, f.bendSlide, f.gasSlide, f.gasTurn, f.recover, f.keysSlide, f.fastSlide, f.fastSnap, f.flickSlide,
+                    f.turnIn, f.slowYaw, f.stop, f.lift));
                 Assert.That(float.IsFinite(f.bendYaw) && f.zeroToHundred > 0f, f.name);
             }
             Directory.CreateDirectory(Folder);

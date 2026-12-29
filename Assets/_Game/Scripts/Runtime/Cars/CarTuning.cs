@@ -72,7 +72,7 @@ namespace CarParty.Cars
         public float wheelspin = 1f;
         [Tooltip("The help that turns the car with its steering and holds it there: below 1 the tyres decide more, it slides and has to be caught.")]
         public float turnHelp = 1f;
-        [Tooltip("How fast it turns for a given steering, at any speed (steerScale: at speed only).")]
+        [Tooltip("How fast it turns for a given steering (above 1 mostly in slow bends; steerScale: at speed only).")]
         public float turnRate = 1f;
         [Tooltip("How quickly it answers the steering: below 1 lazy, above 1 nervous.")]
         public float steerQuickness = 1f;
@@ -82,6 +82,14 @@ namespace CarParty.Cars
         public float rearTyres = 1f;
         [Tooltip("Seconds the gas takes to come in fully (0: the base car's, at once): a strong car's tail moves out instead of snapping.")]
         public float throttleSoftness;
+        [Tooltip("Dampers: below 1 the body bobs on after a bump or a bend, above 1 it sits at once.")]
+        public float suspensionBounce = 1f;
+        [Tooltip("Service brake: below 1 it needs a longer road to stop. Above about 1 the tyres are the limit.")]
+        public float brakeScale = 1f;
+        [Tooltip("How hard it slows when the gas is let go: high for big engines, diesels and an electric's regeneration.")]
+        public float liftBrake = 1f;
+        [Tooltip("Slip angle the tyres need for their full grip: above 1 soft, vague, slow to let go; below 1 direct, and gone sooner.")]
+        public float tyreSlack = 1f;
 
         [Header("Body lean (visual, on top of the springs)")]
         [Tooltip("Degrees the body leans out of a bend per g of cornering.")]
@@ -143,9 +151,17 @@ namespace CarParty.Cars
                 p.wheelspin = wheelspin;
                 p.turnHelp = turnHelp;
                 p.yawRateLowSpeed *= turnRate;
-                p.yawRateHighSpeed *= turnRate;
+                // a nimble car is nimble in the tight bends: at speed more turn than the tyres hold is only a slide
+                p.yawRateHighSpeed *= turnRate > 1f ? 1f + (turnRate - 1f) * 0.35f : turnRate;
                 p.steerRateRise *= steerQuickness;
                 p.steerResponse *= steerQuickness;
+                // the turning help hides the car's weight: a lazy car is turned lazily, a nervous one at once
+                p.turnInHelp = Mathf.Clamp(Mathf.Lerp(1f, steerQuickness, 0.5f), 0.7f, 1.2f);
+                p.suspensionDamping = Mathf.Clamp(p.suspensionDamping * suspensionBounce, 0.3f, 1f);
+                p.brakePerKg *= brakeScale;
+                p.engineBrakePerKg *= liftBrake;
+                p.peakSlipAngleDeg *= tyreSlack;
+                p.relaxationLength *= tyreSlack;
                 p.throttleOversteer = Mathf.Min(0.65f, p.throttleOversteer * throttleSlide);
                 p.throttleSoftness = throttleSoftness;
                 p.rearGrip = rearTyres;
