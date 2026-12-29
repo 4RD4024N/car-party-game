@@ -101,7 +101,7 @@ namespace CarParty.Fx
         void Ignite(ExhaustFx fx, float strength, float share)
         {
             Light(fx, strength, 0f);
-            // the patter that is heard: a small lick or two after the burst
+            // a small lick or two after the burst
             for (int i = Random.Range(0, 3); i > 0; i--) Light(fx, strength * Random.Range(0.25f, 0.55f), Random.Range(0.05f, 0.15f));
             // where the pipe is now: they still stand where the last frame left them, and at speed that is half a metre back
             if (exhaustBody)

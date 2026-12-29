@@ -104,7 +104,7 @@ namespace CarParty.Cars
             if (due > 0f) return 0f;
             float bang = strength;
             left--;
-            due = Between(0.07f, 0.21f);
+            due = Between(0.09f, 0.3f);
             strength = Mathf.Max(0.22f, strength * Between(0.6f, 0.88f));
             return bang;
         }

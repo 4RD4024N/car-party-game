@@ -202,7 +202,7 @@ namespace CarParty.Audio
         public static AudioClip MineDrop => Take("MineDrop", 0.94f, 1.06f, 1, i => mineDrop ? mineDrop : mineDrop = Build("MineDrop", 0.35f, MineDropSample));
         public static AudioClip Zap => Take("Zap", 0.95f, 1.05f, 1, i => zap ? zap : zap = Build("Zap", 0.6f, ZapSample()));
         public static AudioClip Backfire => Take("Backfire", 0.94f, 1.06f, 1, i => backfire ? backfire : backfire = Build("Backfire", 0.9f, BackfireSample()));
-        /// <summary>A handful of small dull pops: the burble of an exhaust off the gas. The one loud bang is <see cref="Backfire"/>.</summary>
+        /// <summary>A soft round pop, some with a quiet straggler or two: an exhaust off the gas. The one loud bang is <see cref="Backfire"/>.</summary>
         public static AudioClip ExhaustCrackle => TakeOr("ExhaustCrackle", 0.92f, 1.08f, () => Backfire);
         public static AudioClip Scare => scare ? scare : scare = Build("Scare", 1.4f, ScareSample);
 
