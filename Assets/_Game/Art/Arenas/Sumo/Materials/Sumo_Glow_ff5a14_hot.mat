@@ -18,7 +18,8 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses: []
+  disabledShaderPasses:
+  - MOTIONVECTORS
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -53,6 +54,7 @@ Material:
     - _Wet: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 0.3529412, b: 0.078431375, a: 1}
+    - _Cap: {r: 0, g: 0, b: 0, a: 0}
     - _EmissionColor: {r: 3, g: 1.0588236, b: 0.23529413, a: 3}
     - _Heat: {r: 2.6, g: 0.55, b: 0.05, a: 0.1}
   m_BuildTextureStacks: []
