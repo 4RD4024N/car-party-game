@@ -8882,5 +8882,508 @@ MonoBehaviour:
       floor: 0.12
       recline: 16.769224
       size: 1.0000001
+  - displayName: Korsan
+    model: {fileID: 919132149155446097, guid: b45873daae3fc4005996f3436f835895, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: 0.00000011920929, y: -0.17000002, z: -1.0421607e-14}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Yetmi\u015Flerin geni\u015F ve al\xE7ak V8 kupesi; arkadan iti\u015Fli. G\xFCc\xFC tekerinden fazla: gaza bas\u0131nca kuyru\u011Fu a\xE7\u0131l\u0131r ve uzun uzun kayar."
+      massScale: 1.17
+      powerScale: 1.64
+      launchScale: 1
+      launchPull: 0.9
+      gripScale: 0.9
+      driveGrip: 1.24
+      steerScale: 0.9
+      suspensionScale: 0.93
+      centerOfMassOffset: 0.01
+      frontDriveShare: 0
+      topSpeedScale: 1.1
+      dragScale: 1.56
+      boostScale: 0.62
+      handbrakeScale: 1.32
+      downforceScale: 0.6
+      antiRollScale: 0.85
+      wheelspin: 3.4
+      turnHelp: 0.78
+      turnRate: 1
+      steerQuickness: 0.88
+      throttleSlide: 2.9
+      rearTyres: 1.09
+      throttleSoftness: 0.2
+      suspensionBounce: 0.7
+      brakeScale: 0.72
+      liftBrake: 1.4
+      tyreSlack: 1
+      bodyRollPerG: 3.4
+      bodyPitchPerG: 2
+      freeBodyLean: 1
+      gearCount: 4
+      shiftTime: 0.38
+      zeroToHundred: 0
+      topSpeedKmh: 0
+      skidpadKmh: 0
+      engineSound: 5
+      turbo: 0
+      turboVoice: 0
+      idlePitch: 0.52
+      maxPitch: 1.88
+      engineVolume: 1.25
+      engineDepth: 1
+      engineRecording: dodge-charger-1969
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 0
+    parts:
+    - id: bumper_front-bare
+      slot: 0
+      model: {fileID: 919132149155446097, guid: 16ba2fdc8f3e744b1b29a9d10a434744, type: 3}
+      without: 
+    - id: bumper_front-painted
+      slot: 0
+      model: {fileID: 919132149155446097, guid: e79c3ad933d92457dbf64be80a3a0bcd, type: 3}
+      without: 
+    - id: lip-street
+      slot: 1
+      model: {fileID: 919132149155446097, guid: f150d583c46534f45b64c56e63cf1dbb, type: 3}
+      without: 
+    - id: bonnet-blower
+      slot: 2
+      model: {fileID: 919132149155446097, guid: c8ed4403d0ce040a1842b5bda84b29f5, type: 3}
+      without: 
+    - id: bonnet-bulge
+      slot: 2
+      model: {fileID: 919132149155446097, guid: da94cfca0fe594ac8a55544461d3b93c, type: 3}
+      without: 
+    - id: bonnet-plain
+      slot: 2
+      model: {fileID: 919132149155446097, guid: 5b0d789a785814d12bbd5a022bbcbfd6, type: 3}
+      without: 
+    - id: bonnet-scoop
+      slot: 2
+      model: {fileID: 919132149155446097, guid: dcfbb0d230d6b4bde828edf96f761c6a, type: 3}
+      without: 
+    - id: spoiler-ducktail
+      slot: 8
+      model: {fileID: 919132149155446097, guid: ae3a5a77a906a4dc18f04ecd46c9daeb, type: 3}
+      without: 
+    - id: spoiler-wing
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 565be8f9bb0654d9ba097d7fb026e079, type: 3}
+      without: 
+    - id: bumper_rear-bare
+      slot: 9
+      model: {fileID: 919132149155446097, guid: 7d7e17b28dbfe41d8834c1a3d2bbc68a, type: 3}
+      without: 
+    - id: bumper_rear-painted
+      slot: 9
+      model: {fileID: 919132149155446097, guid: 50b0e09626c5c47aaabbd06ed084e4d1, type: 3}
+      without: 
+    - id: exhaust-cannon
+      slot: 11
+      model: {fileID: 919132149155446097, guid: fd7d9ec3d82a543f4997fcf4ae0788b5, type: 3}
+      without: 
+    - id: exhaust-side
+      slot: 11
+      model: {fileID: 919132149155446097, guid: 1c1640f19112a4f23aadc57f0e8cd70a, type: 3}
+      without: 
+    - id: roof-louvres
+      slot: 12
+      model: {fileID: 919132149155446097, guid: 152cf6599622145839a83c72b405493b, type: 3}
+      without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 21f35cdfc07b84b319f904747088d643, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 4f8098ac3391740069c1d7d153958e59, type: 3}
+      without: 
+    ownChassis: 1
+    hullCenter: {x: 0.00000023841858, y: 0.65, z: -0.042000055}
+    hullSize: {x: 1.8680003, y: 0.7, z: 4.667001}
+    wheelAnchors:
+    - {x: -0.7579998, y: 0.45, z: 1.3970001}
+    - {x: 0.75800025, y: 0.45, z: 1.3969998}
+    - {x: -0.77, y: 0.45, z: -1.3969998}
+    - {x: 0.77, y: 0.45, z: -1.3970001}
+    wheelRadius: 0.33
+    hoodCamera: {x: 0, y: 1.03, z: 1.25}
+    hullOutline:
+    - {x: 0.6884955, y: 1.0558906, z: -0.111137435}
+    - {x: -0.6430499, y: 1.0558906, z: 0.043019857}
+    - {x: 0.7128528, y: 0.6982475, z: -2.2951527}
+    - {x: 0.7720549, y: 0.6149621, z: 2.2686508}
+    - {x: -0.6832403, y: 1.0551674, z: -0.5849999}
+    - {x: 0.79701465, y: 0.7003194, z: -2.2439194}
+    - {x: -0.65846044, y: 0.6261497, z: 2.2989478}
+    - {x: -0.7997044, y: 0.68135, z: -2.3034267}
+    - {x: 0.8582675, y: 0.59499997, z: 2.225083}
+    - {x: -0.8582669, y: 0.59499997, z: 2.225083}
+    - {x: 0.79970425, y: 0.68135, z: -2.3034267}
+    - {x: 0.65846103, y: 0.6261497, z: 2.2989478}
+    - {x: -0.84875363, y: 0.6626512, z: -2.2774925}
+    - {x: 0.8989336, y: 0.7292691, z: -1.8142289}
+    - {x: -0.8046758, y: 0.60248005, z: 2.2743943}
+    - {x: -0.7113217, y: 0.6774217, z: -2.3350985}
+    - {x: -0.9226409, y: 0.871, z: 0.4700001}
+    - {x: 0.83281374, y: 0.64975, z: -2.3253453}
+    - {x: -0.24996352, y: 0.627045, z: 2.335895}
+    - {x: -0.83281386, y: 0.64975, z: -2.3253453}
+    - {x: 0.92264116, y: 0.871, z: 0.4699999}
+    - {x: 0.79570967, y: 0.6507294, z: -2.3403304}
+    - {x: 0.8046764, y: 0.60248005, z: 2.2743943}
+    - {x: -0.8657544, y: 0.6373603, z: -2.2885242}
+    - {x: 0.8657543, y: 0.6373603, z: -2.2885242}
+    - {x: -0.7978396, y: 0.59735954, z: -2.3756266}
+    - {x: 0.84316045, y: 0.63, z: -2.3321948}
+    - {x: 0.6512206, y: 0.6218727, z: 2.3029637}
+    - {x: -0.84316057, y: 0.63, z: -2.3321948}
+    - {x: 0.9199375, y: 0.6995853, z: -1.7943403}
+    - {x: 0.14788897, y: 0.5988623, z: -2.4053087}
+    - {x: -0.9226409, y: 0.62854815, z: -1.8990203}
+    - {x: 0.84438896, y: 0.606, z: -2.3463662}
+    - {x: -0.65122, y: 0.6218727, z: 2.3029637}
+    - {x: -0.8164695, y: 0.57020295, z: -2.3820767}
+    - {x: 0.85325617, y: 0.41007996, z: -2.4185514}
+    - {x: 0.78825104, y: 0.57071716, z: 2.2901657}
+    - {x: -0.8977145, y: 0.3832, z: -2.3826559}
+    - {x: 0.8768427, y: 0.6077649, z: -2.2957194}
+    - {x: -0.8569495, y: 0.3832, z: -2.424261}
+    - {x: 0.8647445, y: 0.33279997, z: 2.289892}
+    - {x: -0.9056669, y: 0.3392145, z: 2.195713}
+    - {x: 0.85694927, y: 0.3832, z: -2.424261}
+    - {x: 0.45310232, y: 0.5784147, z: 2.336996}
+    - {x: 0.92264116, y: 0.53499997, z: 1.6440563}
+    - {x: -0.8647439, y: 0.33279997, z: 2.289892}
+    - {x: -0.91364825, y: 0.38686544, z: -2.3310697}
+    - {x: 0.8977144, y: 0.35407996, z: -2.3826559}
+    - {x: -0.8174708, y: 0.30731997, z: 2.3181198}
+    - {x: -0.8569495, y: 0.35407996, z: -2.424261}
+    - {x: 0.8963159, y: 0.312612, z: 2.2404425}
+    - {x: -0.8963153, y: 0.312612, z: 2.2404425}
+    - {x: 0.85694927, y: 0.35407996, z: -2.424261}
+    - {x: 0.77269894, y: 0.30731997, z: 2.330977}
+    - {x: -0.8977145, y: 0.35407996, z: -2.3826559}
+    - {x: 0.9136481, y: 0.360128, z: -2.3310697}
+    - {x: -0.8647439, y: 0.30731997, z: 2.289892}
+    - {x: -0.6820001, y: 0.262, z: -2.4287}
+    - {x: 0.8647445, y: 0.30731997, z: 2.289892}
+    - {x: -0.9226409, y: 0.07599999, z: -1.0166509}
+    - {x: -0.689074, y: 0.28379998, z: 2.336996}
+    - {x: 0.85288686, y: 0.3272, z: -2.4179804}
+    - {x: 0.8174714, y: 0.30731997, z: 2.3181198}
+    - {x: -0.8912904, y: 0.3272, z: -2.3788245}
+    - {x: 0.8912903, y: 0.3272, z: -2.3788245}
+    - {x: -0.81430304, y: 0.28379998, z: 2.3099096}
+    - {x: -0.8528871, y: 0.3272, z: -2.4179804}
+    - {x: 0.85891443, y: 0.28379998, z: 2.2833002}
+    - {x: -0.8889769, y: 0.29101634, z: 2.237257}
+    - {x: 0.6890746, y: 0.28379998, z: 2.336996}
+    - {x: 0.9109018, y: 0.044999987, z: -1.0196625}
+    - {x: -0.85891384, y: 0.28379998, z: 2.2833002}
+    - {x: 0.68199986, y: 0.262, z: -2.4287}
+    - {x: -0.8956424, y: 0.11499998, z: -1.7757841}
+    - {x: -0.7707508, y: 0.28379998, z: 2.3223953}
+    - {x: 0.84094, y: 0.119999975, z: 2.0097647}
+    - {x: -0.8409394, y: 0.119999975, z: 2.0097647}
+    - {x: 0.81430364, y: 0.28379998, z: 2.3099096}
+    - {x: 0.8956423, y: 0.11499998, z: -1.7757844}
+    - {x: -0.8978005, y: 0.044999987, z: 1.0187458}
+    - {x: 0.8458701, y: 0.31599998, z: -2.407132}
+    - {x: -0.6198655, y: 0.16900027, z: 2.2007742}
+    - {x: -0.8458703, y: 0.31599998, z: -2.407132}
+    - {x: 0.89780086, y: 0.044999987, z: 1.0187455}
+    - {x: 0.8007083, y: 0.119999975, z: 2.0379796}
+    - {x: 0.6549999, y: 0.044999987, z: -1.945}
+    - {x: -0.8007077, y: 0.119999975, z: 2.0379796}
+    - {x: -0.65500003, y: 0.044999987, z: -1.945}
+    - {x: 0.86637545, y: 0.099999994, z: 1.7752587}
+    - {x: -0.12059975, y: -0.04000002, z: 1.5906}
+    plateSpots:
+    - found: 1
+      position: {x: 0.00000032709931, y: 0.545, z: -2.3779848}
+      rotation: {x: 0.000000006612116, y: -0.98849285, z: -0.15126759, w: -0.000000043208395}
+      size: 1
+      node: body_panel_bumper_front
+    - found: 1
+      position: {x: -0.00000009600181, y: 0.595, z: 2.461728}
+      rotation: {x: -0.2094601, y: -0.000000042741746, z: -0.000000009155792, w: 0.9778172}
+      size: 1
+      node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.36999986, y: 0.29500288, z: -0.19100028}
+      wheel: {x: -0.36999986, y: 0.58199996, z: 0.33500004}
+      wheelAxis: {x: -0.00000007922222, y: 0.3815842, z: -0.9243341}
+      wheelRadius: 0.199
+      floor: 0.12
+      recline: 10
+      size: 1.08
+  - displayName: "Kabaday\u0131"
+    model: {fileID: 919132149155446097, guid: a1218250ddbc14c11b3381593be7dd87, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: 0, y: -0.17000002, z: 0}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Altm\u0131\u015Flar\u0131n uzun kupesi: \xFCst \xFCste farlar, kocaman V8, arkadan iti\u015Fli. A\u011F\u0131r ama torku bol; d\xFCzl\xFCkte omuz atar ge\xE7er, virajda a\u011F\u0131rl\u0131\u011F\u0131n\u0131 hissettirir."
+      massScale: 1.23
+      powerScale: 1.7
+      launchScale: 1
+      launchPull: 0.98
+      gripScale: 0.89
+      driveGrip: 1.3
+      steerScale: 0.88
+      suspensionScale: 0.88
+      centerOfMassOffset: 0.03
+      frontDriveShare: 0
+      topSpeedScale: 1.09
+      dragScale: 1.62
+      boostScale: 0.58
+      handbrakeScale: 1.28
+      downforceScale: 0.5
+      antiRollScale: 0.78
+      wheelspin: 3.1
+      turnHelp: 0.74
+      turnRate: 1
+      steerQuickness: 0.86
+      throttleSlide: 2.4
+      rearTyres: 1.1
+      throttleSoftness: 0.2
+      suspensionBounce: 0.64
+      brakeScale: 0.68
+      liftBrake: 1.5
+      tyreSlack: 1.03
+      bodyRollPerG: 3.8
+      bodyPitchPerG: 2.3
+      freeBodyLean: 1
+      gearCount: 4
+      shiftTime: 0.4
+      zeroToHundred: 0
+      topSpeedKmh: 0
+      skidpadKmh: 0
+      engineSound: 5
+      turbo: 0
+      turboVoice: 0
+      idlePitch: 0.5
+      maxPitch: 1.82
+      engineVolume: 1.25
+      engineDepth: 0.85
+      engineRecording: dodge-charger-1969
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ledLamps: 0
+    parts:
+    - id: bumper_front-bare
+      slot: 0
+      model: {fileID: 919132149155446097, guid: 172fdeab332704fdab68fc95633d8b13, type: 3}
+      without: 
+    - id: bumper_front-painted
+      slot: 0
+      model: {fileID: 919132149155446097, guid: 092c5f8347bed4b6fa2837bdd2f469de, type: 3}
+      without: 
+    - id: lip-street
+      slot: 1
+      model: {fileID: 919132149155446097, guid: 3fa24c900c3dc4181832e6dd09dbda0b, type: 3}
+      without: 
+    - id: bonnet-blower
+      slot: 2
+      model: {fileID: 919132149155446097, guid: 347902a0337334e5bb365190a3a5fe48, type: 3}
+      without: 
+    - id: bonnet-bulge
+      slot: 2
+      model: {fileID: 919132149155446097, guid: a2145c849c09f400e8e401034f8dac76, type: 3}
+      without: 
+    - id: bonnet-plain
+      slot: 2
+      model: {fileID: 919132149155446097, guid: 99195a64dd3e24d44a62207c83f404d2, type: 3}
+      without: 
+    - id: bonnet-scoop
+      slot: 2
+      model: {fileID: 919132149155446097, guid: 62933b73f5d4146fea25b7bcbf081a8e, type: 3}
+      without: 
+    - id: spoiler-ducktail
+      slot: 8
+      model: {fileID: 919132149155446097, guid: 55a4ea7cf6992430da5825f7077a6ca3, type: 3}
+      without: 
+    - id: spoiler-wing
+      slot: 8
+      model: {fileID: 919132149155446097, guid: d7caec5e2a86a4a9281e5c8750ad416a, type: 3}
+      without: 
+    - id: bumper_rear-bare
+      slot: 9
+      model: {fileID: 919132149155446097, guid: 2377eddceb1094d4a90fda8766ebb832, type: 3}
+      without: 
+    - id: bumper_rear-painted
+      slot: 9
+      model: {fileID: 919132149155446097, guid: 4a79f48259ff54f4e801d3ad31e569c1, type: 3}
+      without: 
+    - id: exhaust-cannon
+      slot: 11
+      model: {fileID: 919132149155446097, guid: 94c7dbf66919141c8ba9690e683360cc, type: 3}
+      without: 
+    - id: exhaust-side
+      slot: 11
+      model: {fileID: 919132149155446097, guid: 75797f9cec9b84abfb3d15d3c44fbdf9, type: 3}
+      without: 
+    - id: roof-louvres
+      slot: 12
+      model: {fileID: 919132149155446097, guid: f1e3cece26b0e4006a3d4681057f419d, type: 3}
+      without: 
+    - id: engine-supercharger
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 0bd0dd50cd22a4cc1913696142f67250, type: 3}
+      without: 
+    - id: engine-turbo
+      slot: 14
+      model: {fileID: 919132149155446097, guid: 87d1a878e7b8c41eeb15e19bcc6e2e32, type: 3}
+      without: 
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: -0.2685697}
+    hullSize: {x: 1.7259977, y: 0.7, z: 5.05075}
+    wheelAnchors:
+    - {x: -0.75199986, y: 0.45, z: 1.4605001}
+    - {x: 0.7520001, y: 0.45, z: 1.4604999}
+    - {x: -0.76200014, y: 0.45, z: -1.4604999}
+    - {x: 0.7619999, y: 0.45, z: -1.4605001}
+    wheelRadius: 0.33
+    hoodCamera: {x: 0, y: 1.05, z: 1.26}
+    hullOutline:
+    - {x: 0.656145, y: 1.1312444, z: -0.02949495}
+    - {x: -0.531883, y: 1.1219981, z: 0.311074}
+    - {x: 0.6903077, y: 0.70809615, z: -2.744882}
+    - {x: 0.8299957, y: 0.718114, z: 2.2690322}
+    - {x: -0.6470774, y: 1.1298733, z: -0.64274997}
+    - {x: 0.86135894, y: 0.6922595, z: -2.6948564}
+    - {x: -0.82959914, y: 0.7151403, z: 2.2785516}
+    - {x: -0.78643054, y: 0.69372106, z: -2.7495604}
+    - {x: 0.85589683, y: 0.7099794, z: 2.2674847}
+    - {x: -0.8558965, y: 0.7099794, z: 2.2674847}
+    - {x: 0.80235475, y: 0.6875417, z: -2.7522361}
+    - {x: 0.8295995, y: 0.7151403, z: 2.2785516}
+    - {x: -0.87753737, y: 0.68432516, z: -2.696779}
+    - {x: 0.9085977, y: 0.7105391, z: -2.4672582}
+    - {x: -0.8550606, y: 0.70709825, z: 2.2770376}
+    - {x: -0.72739136, y: 0.6976184, z: -2.7597044}
+    - {x: 0.87005234, y: 0.6965963, z: 2.2770689}
+    - {x: -0.911675, y: 0.9132591, z: 0.6000001}
+    - {x: 0.8614307, y: 0.68, z: -2.7280087}
+    - {x: -0.75126815, y: 0.7153832, z: 2.2871292}
+    - {x: -0.8614312, y: 0.68, z: -2.7280087}
+    - {x: 0.89837503, y: 0.6989359, z: 2.1181087}
+    - {x: -0.870052, y: 0.6965963, z: 2.2770689}
+    - {x: 0.7825856, y: 0.6625843, z: -2.7828567}
+    - {x: 0.85506094, y: 0.70709825, z: 2.2770376}
+    - {x: 0.8775369, y: 0.68432516, z: -2.696779}
+    - {x: -0.82200366, y: 0.6616932, z: -2.7713535}
+    - {x: 0.8866866, y: 0.67400104, z: 2.2788544}
+    - {x: -0.888217, y: 0.6765811, z: 2.269273}
+    - {x: 0.83552283, y: 0.65856534, z: -2.767588}
+    - {x: 0.82893926, y: 0.71018404, z: 2.2824173}
+    - {x: -0.88668627, y: 0.67400104, z: 2.2788544}
+    - {x: 0.14226487, y: 0.65988195, z: -2.8142695}
+    - {x: -0.9085982, y: 0.7105391, z: -2.4672582}
+    - {x: 0.8647158, y: 0.658, z: -2.740875}
+    - {x: -0.8383242, y: 0.68562216, z: 2.29177}
+    - {x: -0.8454567, y: 0.63170105, z: -2.7747338}
+    - {x: -0.89329314, y: 0.65043193, z: 2.2818987}
+    - {x: 0.8231643, y: 0.48502338, z: -2.8348365}
+    - {x: 0.8841354, y: 0.66970086, z: 2.282823}
+    - {x: -0.8647163, y: 0.658, z: -2.740875}
+    - {x: -0.89022684, y: 0.6464825, z: 2.285868}
+    - {x: -0.82316476, y: 0.48502338, z: -2.8348365}
+    - {x: 0.8932935, y: 0.65043193, z: 2.2818987}
+    - {x: -0.89513296, y: 0.6528016, z: 2.2723172}
+    - {x: 0.8802891, y: 0.43839413, z: -2.811003}
+    - {x: 0.7175465, y: 0.6678106, z: 2.3014503}
+    - {x: -0.88028955, y: 0.43839413, z: -2.811003}
+    - {x: 0.9084127, y: 0.644, z: 2.03447}
+    - {x: -0.8939329, y: 0.63049906, z: 2.2850175}
+    - {x: 0.89048827, y: 0.6268752, z: 2.2884762}
+    - {x: -0.9025256, y: 0.43739474, z: -2.7590175}
+    - {x: -0.8900375, y: 0.42817718, z: 2.2885258}
+    - {x: -0.82251245, y: 0.3803208, z: -2.8348365}
+    - {x: 0.89307636, y: 0.42420632, z: 2.2851915}
+    - {x: -0.893076, y: 0.42420632, z: 2.2851915}
+    - {x: 0.8763848, y: 0.3960815, z: 2.2900276}
+    - {x: -0.880269, y: 0.40919942, z: -2.8060741}
+    - {x: 0.9073441, y: 0.31655115, z: -2.691184}
+    - {x: -0.7562368, y: 0.33459276, z: -2.8321354}
+    - {x: -0.911675, y: 0.067229375, z: -1.0433636}
+    - {x: 0.8802685, y: 0.40919942, z: -2.8060741}
+    - {x: -0.68838304, y: 0.3104946, z: 2.3009582}
+    - {x: 0.9109287, y: 0.19747368, z: 2.0999122}
+    - {x: -0.8985338, y: 0.2474114, z: 2.191698}
+    - {x: 0.822512, y: 0.3803208, z: -2.8348365}
+    - {x: 0.86902153, y: 0.38810694, z: 2.2908378}
+    - {x: -0.8926867, y: 0.26072055, z: -2.709184}
+    - {x: 0.89268625, y: 0.26072055, z: -2.709184}
+    - {x: -0.8690212, y: 0.38810694, z: 2.2908378}
+    - {x: -0.82149124, y: 0.29521286, z: -2.803641}
+    - {x: 0.896632, y: 0.233127, z: 2.1845276}
+    - {x: -0.8986529, y: 0.15369701, z: 2.0853832}
+    - {x: 0.87683225, y: 0.2966284, z: -2.7684035}
+    - {x: 0.69454294, y: 0.26952457, z: 2.280828}
+    - {x: -0.8734972, y: 0.258089, z: -2.7455897}
+    - {x: 0.91167474, y: 0.067229375, z: -1.0433638}
+    - {x: -0.89663166, y: 0.233127, z: 2.1845276}
+    - {x: 0.5399998, y: 0.12799999, z: -2.735}
+    - {x: 0.8710723, y: 0.23833817, z: 2.2124767}
+    - {x: -0.8794106, y: 0.18608347, z: -2.6178164}
+    - {x: 0.8708148, y: 0.23804319, z: -2.7282722}
+    - {x: -0.758726, y: 0.22581661, z: 2.2413752}
+    - {x: -0.82016027, y: 0.25618497, z: -2.7765522}
+    - {x: 0.88210785, y: 0.12616473, z: 2.0779004}
+    - {x: -0.8821075, y: 0.12616473, z: 2.0779004}
+    - {x: 0.8201598, y: 0.25618497, z: -2.7765522}
+    - {x: 0.83766454, y: 0.22975156, z: 2.2224133}
+    - {x: -0.88384134, y: 0.21859026, z: -2.6770167}
+    - {x: 0.87941015, y: 0.18608347, z: -2.6178164}
+    - {x: -0.54000026, y: 0.12799999, z: -2.735}
+    - {x: -0.90342265, y: 0.06339592, z: 1.0454763}
+    - {x: 0.8673008, y: 0.21780425, z: -2.7048035}
+    - {x: -0.14769152, y: 0.21441194, z: 2.2841125}
+    - {x: -0.86730134, y: 0.21780425, z: -2.7048035}
+    - {x: 0.9034229, y: 0.06339592, z: 1.0454761}
+    - {x: -0.65500015, y: 0.054999977, z: -2.375}
+    - {x: 0.6549998, y: 0.054999977, z: -2.375}
+    - {x: -0.757593, y: 0.101794094, z: 2.06346}
+    - {x: 0.825338, y: 0.10462788, z: 2.0398195}
+    - {x: -0.120599866, y: -0.04000002, z: 1.5906}
+    plateSpots:
+    - found: 1
+      position: {x: 0.00000020585354, y: 0.535, z: -2.35469}
+      rotation: {x: 0.000000003113531, y: -0.99746, z: -0.07122929, w: -0.000000043600362}
+      size: 1
+      node: body_panel_bumper_front
+    - found: 1
+      position: {x: -0.00000025208683, y: 0.645, z: 2.8835373}
+      rotation: {x: -0.16724116, y: -0.000000043095756, z: -0.000000007310343, w: 0.985916}
+      size: 1
+      node: body_panel_bumper_rear
+    driverSeat:
+      hips: {x: -0.36999997, y: 0.3179386, z: -0.1910003}
+      wheel: {x: -0.36999997, y: 0.612, z: 0.33500004}
+      wheelAxis: {x: -0.00000007889707, y: 0.38158405, z: -0.92433417}
+      wheelRadius: 0.199
+      floor: 0.12
+      recline: 10
+      size: 1.08
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

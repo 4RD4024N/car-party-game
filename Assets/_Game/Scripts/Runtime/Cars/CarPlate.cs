@@ -284,6 +284,8 @@ namespace CarParty.Cars
             ["coupe-v10"] = (0.49f, 0.635f, 0.8f, 1f),
             ["hyper-v12"] = (0.290f, 0.488f, 0.8f, 1f),
             ["gt-v8"] = (0.340f, 0.505f, 1f, 1f),
+            ["muscle-70"] = (0.375f, 0.425f, 1f, 1f),
+            ["muscle-66"] = (0.365f, 0.475f, 1f, 1f),
         };
 
         // a modelled part with a place of its own for the rear plate

@@ -30,7 +30,9 @@ tanımaz. Bitmiş bir örneğin sayıları ve kararları: [references/ornek-s13.
 [references/ornek-roadster-90s.md](references/ornek-roadster-90s.md), takma çamurluklu geniş kama için [references/ornek-countach.md](references/ornek-countach.md), açık tekerli formula için
 [references/ornek-race.md](references/ornek-race.md), burunsuz minibüs, fotoğraftan ölçü çıkarma ve van arkasını pikaba çeviren parça için
 [references/ornek-l300.md](references/ornek-l300.md), sayı tablosundan kurulan sedan ve polis donanımı için
-[references/ornek-polis.md](references/ornek-polis.md). Oradaki ölçüler **o arabanındır**;
+[references/ornek-polis.md](references/ornek-polis.md), burnu boydan boya tek ağızlı, dört yuvarlak farlı, krom tamponlu kupe için
+[references/ornek-muscle-70.md](references/ornek-muscle-70.md), üst üste farlı, arka camı gömük kupe için
+[references/ornek-muscle-66.md](references/ornek-muscle-66.md). Oradaki ölçüler **o arabanındır**;
 yöntemi al, sayıyı alma.
 
 **Dosyalar** (`ArtSource/RealCars/`)

@@ -62,6 +62,8 @@ namespace CarParty.EditorTools
             ("coupe-v10", "Engerek"),
             ("hyper-v12", "Küheylan"),
             ("gt-v8", "Lord"),
+            ("muscle-70", "Korsan"),
+            ("muscle-66", "Kabadayı"),
         };
 
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
@@ -692,6 +694,35 @@ namespace CarParty.EditorTools
                 engineRecording = "dodge-charger-1969",
                 wheelspin = 2.1f, turnHelp = 0.94f, turnRate = 0.97f, steerQuickness = 0.95f, throttleSlide = 1.6f, throttleSoftness = 0.16f, rearTyres = 1.09f,
                 suspensionBounce = 1.1f, brakeScale = 1.05f, liftBrake = 1.2f, tyreSlack = 0.95f,
+            },
+            "muscle-70" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Yetmişlerin geniş ve alçak V8 kupesi; arkadan itişli. Gücü tekerinden fazla: gaza basınca kuyruğu açılır ve uzun uzun kayar.",
+                launchPull = 0.90f, driveGrip = 1.24f, dragScale = 1.56f,
+                massScale = 1.17f, powerScale = 1.64f, gripScale = 0.90f, steerScale = 0.90f,
+                suspensionScale = 0.93f, centerOfMassOffset = 0.01f, frontDriveShare = 0f, topSpeedScale = 1.10f,
+                boostScale = 0.62f, handbrakeScale = 1.32f, downforceScale = 0.6f, gearCount = 4, shiftTime = 0.38f,
+                antiRollScale = 0.85f, bodyRollPerG = 3.4f, bodyPitchPerG = 2.0f, freeBodyLean = true,
+                engineSound = EngineSound.V8, idlePitch = 0.52f, maxPitch = 1.88f, engineVolume = 1.25f,
+                engineRecording = "dodge-charger-1969",
+                wheelspin = 3.4f, turnHelp = 0.78f, turnRate = 1.0f, steerQuickness = 0.88f, throttleSlide = 2.9f, throttleSoftness = 0.20f, rearTyres = 1.09f,
+                suspensionBounce = 0.7f, brakeScale = 0.72f, liftBrake = 1.4f, tyreSlack = 1f,
+            },
+            "muscle-66" => new CarTuning
+            {
+                // bench numbers (zeroToHundred, topSpeedKmh, skidpadKmh) not measured yet: the garage bars read the scales
+                summary = "Altmışların uzun kupesi: üst üste farlar, kocaman V8, arkadan itişli. Ağır ama torku bol; düzlükte omuz atar geçer, virajda ağırlığını hissettirir.",
+                launchPull = 0.98f, driveGrip = 1.30f, dragScale = 1.62f,
+                massScale = 1.23f, powerScale = 1.70f, gripScale = 0.89f, steerScale = 0.88f,
+                suspensionScale = 0.88f, centerOfMassOffset = 0.03f, frontDriveShare = 0f, topSpeedScale = 1.09f,
+                boostScale = 0.58f, handbrakeScale = 1.28f, downforceScale = 0.5f, gearCount = 4, shiftTime = 0.40f,
+                antiRollScale = 0.78f, bodyRollPerG = 3.8f, bodyPitchPerG = 2.3f, freeBodyLean = true,
+                engineSound = EngineSound.V8, idlePitch = 0.50f, maxPitch = 1.82f, engineVolume = 1.25f,
+                engineRecording = "dodge-charger-1969",
+                engineDepth = 0.85f,
+                wheelspin = 3.1f, turnHelp = 0.74f, turnRate = 1.0f, steerQuickness = 0.86f, throttleSlide = 2.4f, throttleSoftness = 0.20f, rearTyres = 1.10f,
+                suspensionBounce = 0.64f, brakeScale = 0.68f, liftBrake = 1.5f, tyreSlack = 1.03f,
             },
             _ => new CarTuning(),
         };
