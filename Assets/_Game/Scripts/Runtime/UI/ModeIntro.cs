@@ -41,6 +41,28 @@ namespace CarParty.UI
             return id != null && Loc.Has($"mode.{id}.keys") ? $"mode.{id}.keys" : null;
         }
 
+        /// <summary>The loading screen's three lines, with {Action} left in them for <see cref="GlyphText"/>. A mode without its own is cut out
+        /// of its rules: the first sentence, then the rest.</summary>
+        public static (string goal, string how, string watch) BriefOf(GameMode mode)
+        {
+            if (!mode) return default;
+            // Loc would turn {Boost} into words: here it stays for the key's picture
+            var words = Loc.ActionText;
+            Loc.ActionText = null;
+            try
+            {
+                string Own(string part) => Loc.Has(mode.BriefKey + part) ? Loc.T(mode.BriefKey + part) : null;
+                string rules = mode.Instructions, first = FirstSentence(rules);
+                string tip = mode.MapTipKey is { } key && Loc.Has(key) ? Loc.T(key) : null;
+                string how = Own(".how");
+                return (Own(".goal") ?? first, how ?? rules.Substring(first.Length).Trim(), how == null ? null : tip ?? Own(".watch"));
+            }
+            finally
+            {
+                Loc.ActionText = words;
+            }
+        }
+
         public static string FirstSentence(string text)
         {
             if (string.IsNullOrEmpty(text)) return string.Empty;

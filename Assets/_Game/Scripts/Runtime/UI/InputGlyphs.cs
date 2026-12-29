@@ -89,6 +89,13 @@ namespace CarParty.UI
             ["Back"] = new(K("<Keyboard>/escape"), K("<Gamepad>/buttonEast")),
             ["Cancel"] = new(K("<Keyboard>/escape"), null),
             ["Confirm"] = new(K("<Keyboard>/enter"), K("<Gamepad>/buttonSouth")),
+            // the ends of a bar of tabs, and a second row of choices under it (GameUI.Pad, GameUI.GarageEditor)
+            ["TabPrev"] = new(K("<Keyboard>/q"), K("<Gamepad>/leftShoulder")),
+            ["TabNext"] = new(K("<Keyboard>/e"), K("<Gamepad>/rightShoulder")),
+            ["SubTabs"] = new(K("<Keyboard>/tab"), K("<Gamepad>/leftTrigger", "<Gamepad>/rightTrigger")),
+            ["Pick"] = new(K("<Keyboard>/leftArrow", "<Keyboard>/upArrow", "<Keyboard>/downArrow", "<Keyboard>/rightArrow"), K("<Gamepad>/dpad"), keysAs: "← ↑ ↓ →"),
+            ["TurnCar"] = new(K("<Mouse>/rightButton"), K("<Gamepad>/rightStick")),
+            ["PresetSave"] = new(K("<Keyboard>/x"), K("<Gamepad>/buttonWest")),
             ["Tabs"] = new(null, K("<Gamepad>/leftShoulder", "<Gamepad>/rightShoulder")),
             ["Bet"] = new(K("<Keyboard>/v"), K("<Gamepad>/buttonSouth")),
             ["BetStake"] = new(K("<Keyboard>/x"), K("<Gamepad>/buttonEast")),

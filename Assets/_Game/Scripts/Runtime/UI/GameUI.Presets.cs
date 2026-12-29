@@ -9,26 +9,25 @@ using UnityEngine.UIElements;
 namespace CarParty.UI
 {
     /// <summary>
-    /// The garage's ten saved cars on a steel plate beside the car. With CUSTOMIZATION's pins out it saves: pick a slot,
-    /// SAVE PRESET keeps the car as it stands. In CAR it puts one on: only the saved ones, a click and the car is that.
+    /// The garage's ten saved cars, the last place on the editor's bar: pick a slot, then put its car on or keep the car as it
+    /// stands there.
     /// </summary>
     public partial class GameUI
     {
         VisualElement presetPanel;
         Label presetNote;
-        Button presetSave;
+        Button presetSave, presetUse;
         readonly Button[] presetSlots = new Button[CarPresets.Count];
         readonly Label[] presetNames = new Label[CarPresets.Count];
+        readonly Label[] presetNow = new Label[CarPresets.Count];
         readonly VisualElement[] presetSwatches = new VisualElement[CarPresets.Count];
         int presetTarget;
-        bool presetSaving;
-        // what the note says until the plate changes mode (a save just made)
+        // what the note says until another slot is picked (a save just made)
         string presetSaid;
 
         void BuildPresetPanel()
         {
             presetPanel = With(new VisualElement(), "preset-panel");
-            presetPanel.Add(Loc.Bind(Text("", "preset-title"), "editor.presets"));
             var grid = With(new VisualElement(), "preset-grid");
             for (int i = 0; i < CarPresets.Count; i++)
             {
@@ -39,16 +38,21 @@ namespace CarParty.UI
                 button.Add(presetSwatches[i]);
                 presetNames[i] = Text("", "preset-slot-name");
                 button.Add(presetNames[i]);
+                presetNow[i] = Loc.Bind(Text("", "preset-slot-now"), "editor.preset.now");
+                button.Add(presetNow[i]);
                 presetSlots[i] = button;
                 grid.Add(button);
             }
             presetPanel.Add(grid);
             presetNote = Text("", "muted", "preset-note");
             presetPanel.Add(presetNote);
-            presetSave = Loc.Bind(Btn("", SavePreset, "btn-small", "preset-save"), "editor.preset.save");
-            presetPanel.Add(presetSave);
+            presetUse = Loc.Bind(Btn("", UsePreset, "btn-small"), "editor.preset.use");
+            presetSave = Btn("", SavePreset, "btn-small", "btn-primary", "preset-save");
+            presetPanel.Add(With(new VisualElement(), "preset-buttons"));
+            presetPanel[presetPanel.childCount - 1].Add(presetUse);
+            presetPanel[presetPanel.childCount - 1].Add(presetSave);
             presetPanel.style.display = DisplayStyle.None;
-            garageEditor.Add(presetPanel);
+            editorChoices.Add(presetPanel);
         }
 
         CarPreset CurrentPreset() => new()
@@ -59,21 +63,20 @@ namespace CarParty.UI
 
         void PresetSlot(int slot)
         {
-            if (presetSaving)
-            {
-                if (slot == presetTarget) return;
-                presetTarget = slot;
-                presetSaid = null;
-                SoundBank.PlayUi(SoundBank.UiTick, 0.5f);
-                RefreshPresets();
-                return;
-            }
-            if (CarPresets.TryGet(slot, out var preset)) ApplyPreset(preset);
+            if (slot == presetTarget) return;
+            presetTarget = slot;
+            presetSaid = null;
+            SoundBank.PlayUi(SoundBank.UiTick, 0.5f);
+            RefreshPresets();
+        }
+
+        void UsePreset()
+        {
+            if (CarPresets.TryGet(presetTarget, out var preset)) ApplyPreset(preset);
         }
 
         void SavePreset()
         {
-            if (!presetSaving) return;
             CarPresets.Save(presetTarget, CurrentPreset());
             SoundBank.PlayUi(SoundBank.UiClick, 0.7f);
             presetSaid = Loc.T("editor.preset.saved", ("a", presetTarget + 1));
@@ -114,7 +117,7 @@ namespace CarParty.UI
                 PlayerProfile.Kit = kit;
                 PlayerProfile.SetParts(model, preset.parts);
                 PlayerProfile.Horn = preset.horn;
-                var offline = FindAnyObjectByType<OfflineOnly>();
+                var offline = OfflineCar();
                 if (offline && offline.TryGetComponent(out CarLights lights)) lights.HornStyle = preset.horn;
                 ApplyOfflineLook();
             }
@@ -134,36 +137,22 @@ namespace CarParty.UI
             SoundBank.PlayUi(SoundBank.LiftThunk, 0.55f);
         }
 
-        // shown with CUSTOMIZATION's pins (saving) and in CAR (putting one on)
         void RefreshPresets()
         {
             if (presetPanel == null) return;
-            bool saving = editorGroup < 0 && editorPins;
-            bool picking = editorGroup == 0;
-            Show(presetPanel, saving || picking);
-            if (!saving && !picking) return;
-            if (saving != presetSaving)
-            {
-                presetSaving = saving;
-                presetSaid = null;
-                if (saving)
-                {
-                    int empty = CarPresets.FirstEmpty();
-                    presetTarget = empty >= 0 ? empty : 0;
-                }
-            }
             var library = Library;
             var now = CurrentPreset();
             int filled = 0;
+            bool targetHas = false, targetNow = false;
             for (int i = 0; i < CarPresets.Count; i++)
             {
-                bool has = CarPresets.TryGet(i, out var preset);
+                bool has = CarPresets.TryGet(i, out var preset), same = has && preset.Equals(now);
                 if (has) filled++;
+                if (i == presetTarget) (targetHas, targetNow) = (has, same);
                 var slot = presetSlots[i];
-                Show(slot, saving || has);
                 slot.EnableInClassList("preset-slot--empty", !has);
-                slot.EnableInClassList("preset-slot--target", saving && i == presetTarget);
-                slot.EnableInClassList("preset-slot--current", has && preset.Equals(now));
+                slot.EnableInClassList("preset-slot--target", i == presetTarget);
+                Show(presetNow[i], same);
                 bool known = has && library && preset.model >= 0 && preset.model < library.Count;
                 presetNames[i].text = !has ? Loc.T("editor.preset.empty")
                     : known ? CarModelLibrary.ShownName(library[preset.model].displayName) : "—";
@@ -171,9 +160,11 @@ namespace CarParty.UI
                 Show(presetSwatches[i], paint);
                 if (paint) presetSwatches[i].style.backgroundColor = NetworkPlayer.PaintColors[preset.color];
             }
-            Show(presetSave, saving);
-            string note = presetSaid ?? (saving ? Loc.T("editor.preset.pick", ("a", presetTarget + 1))
-                : filled == 0 ? Loc.T("editor.preset.none") : null);
+            presetUse.SetEnabled(targetHas && !targetNow);
+            presetSave.SetEnabled(!targetNow);
+            // over another car: the button says so
+            presetSave.text = Loc.T(targetHas ? "editor.preset.over" : "editor.preset.save");
+            string note = presetSaid ?? (filled == 0 ? Loc.T("editor.preset.none") : null);
             presetNote.text = note ?? "";
             Show(presetNote, note != null);
         }

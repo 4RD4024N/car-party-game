@@ -102,7 +102,7 @@ namespace CarParty.Cars
 
         void PaintRims()
         {
-            if (!Application.isPlaying) return;
+            if (!Dressed) return;
             foreach (var (r, stock) in rimStock)
                 if (r) r.sharedMaterials = stock;
             rimStock.Clear();
@@ -144,32 +144,32 @@ namespace CarParty.Cars
         void ClearRimCopies()
         {
             foreach (var copy in rimCopies.Values)
-                if (copy) Destroy(copy);
+                if (copy) DestroySafe(copy);
             rimCopies.Clear();
         }
 
         // the dummy at the wheel, in the car's colour; one that sits there already is only painted
         void SeatDriver()
         {
-            if (!Application.isPlaying || !body || !library || library.Count == 0) return;
+            if (!Dressed || !body || !library || library.Count == 0) return;
             CarDriver.Sit(body, library[model], color, GetComponent<CarController>());
         }
 
         void Dress()
         {
-            if (!Application.isPlaying) return;
+            if (!Dressed) return;
             if (body)
             {
                 var old = body.Find(HatName);
                 if (old)
                 {
                     old.name = HatName + " (old)";
-                    Destroy(old.gameObject);
+                    DestroySafe(old.gameObject);
                 }
             }
             if (hatPaint)
             {
-                Destroy(hatPaint);
+                DestroySafe(hatPaint);
                 hatPaint = null;
             }
             if (hat < 0 || !body || !library || library.Count == 0) return;
@@ -234,7 +234,7 @@ namespace CarParty.Cars
 
         void TintHat()
         {
-            if (!Application.isPlaying || !body) return;
+            if (!Dressed || !body) return;
             var worn = body.Find(HatName);
             if (!worn) return;
             foreach (var r in worn.GetComponentsInChildren<Renderer>(true))
@@ -269,7 +269,7 @@ namespace CarParty.Cars
             if (!prefab || !RoofOf(body, entry, out Vector3 top, out float width)) return null;
             var go = Instantiate(prefab, body, false);
             go.name = HatName;
-            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) DestroySafe(c);
             float bodyScale = Mathf.Max(1e-4f, entry.scale);
             float scale = Mathf.Clamp(width * bodyScale / HatRoofWidth, HatMinScale, HatMaxScale);
             go.transform.localPosition = top;

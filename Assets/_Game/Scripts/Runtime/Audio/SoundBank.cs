@@ -228,6 +228,7 @@ namespace CarParty.Audio
 
         public static void PlayAt(AudioClip clip, Vector3 position, float volume = 1f)
         {
+            if (!Application.isPlaying) return;
             OneShotPool.Play(clip, position, volume, PitchOf(clip));
         }
 
@@ -247,6 +248,8 @@ namespace CarParty.Audio
 
         static AudioSource Next2D()
         {
+            // edit mode (the UI gallery): no sound, and no object left behind in the open scene
+            if (!Application.isPlaying) return null;
             next2D = (next2D + 1) % shared2D.Length;
             if (shared2D[next2D]) return shared2D[next2D];
             GameObject host = null;

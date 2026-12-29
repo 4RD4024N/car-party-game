@@ -43,14 +43,14 @@ namespace CarParty.Players
         public static bool TryGet(int slot, out CarPreset preset)
         {
             preset = default;
-            return slot >= 0 && slot < Count && CarPreset.Read(PlayerPrefs.GetString(Key + slot, ""), out preset);
+            return slot >= 0 && slot < Count && CarPreset.Read(ProfilePrefs.GetString(Key + slot, ""), out preset);
         }
 
         public static void Save(int slot, CarPreset preset)
         {
             if (slot < 0 || slot >= Count) return;
-            PlayerPrefs.SetString(Key + slot, preset.Write());
-            PlayerPrefs.Save();
+            ProfilePrefs.SetString(Key + slot, preset.Write());
+            ProfilePrefs.Save();
         }
 
         public static int FirstEmpty()

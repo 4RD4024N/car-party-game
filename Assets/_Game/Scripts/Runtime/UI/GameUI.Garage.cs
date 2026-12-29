@@ -23,6 +23,9 @@ namespace CarParty.UI
             {
                 var local = NetworkPlayer.Local;
                 if (local && local.TryGetComponent(out CarVisuals v) && v.Library) return v.Library;
+#if UNITY_EDITOR
+                if (galleryCar) return galleryCar.Library;
+#endif
                 var any = FindAnyObjectByType<CarVisuals>();
                 return any ? any.Library : null;
             }
@@ -367,7 +370,7 @@ namespace CarParty.UI
             else
             {
                 PlayerProfile.Horn = choice;
-                var offline = FindAnyObjectByType<OfflineOnly>();
+                var offline = OfflineCar();
                 if (offline && offline.TryGetComponent(out CarLights lights)) lights.HornStyle = choice;
             }
             var car = local ? local.Car : null;
@@ -424,9 +427,19 @@ namespace CarParty.UI
             }
         }
 
+        // the car outside any room (in edit mode the UI gallery's own, never the open scene's)
+        static GameObject OfflineCar()
+        {
+#if UNITY_EDITOR
+            if (!Application.isPlaying) return galleryCar ? galleryCar.gameObject : null;
+#endif
+            var offline = FindAnyObjectByType<OfflineOnly>();
+            return offline ? offline.gameObject : null;
+        }
+
         static void ApplyOfflineLook()
         {
-            var offline = FindAnyObjectByType<OfflineOnly>();
+            var offline = OfflineCar();
             if (!offline || !offline.TryGetComponent(out CarVisuals visuals)) return;
             int color = Progression.OpenPaint(PlayerProfile.ColorIndex);
             int model = Progression.OpenModel(visuals.Library, PlayerProfile.CarModel);

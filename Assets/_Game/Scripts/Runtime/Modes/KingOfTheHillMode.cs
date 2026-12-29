@@ -501,6 +501,24 @@ namespace CarParty.Modes
             into.Trend = hud.Trend(PlaceOf(local));
         }
 
+        /// <summary>Over the ring: whose time runs and how much of it is done; red while nobody's does.</summary>
+        public override void FillHudSigns(NetworkPlayer local, List<HudSign> into)
+        {
+            var spot = SharedRing;
+            if (!local || !spot.Valid) return;
+            int state = RingState(out var holder);
+            if (state == 0 || !holder) return;
+            bool mine = holder == local || TeamOfHud(holder) >= 0 && TeamOfHud(holder) == TeamOfHud(local);
+            into.Add(new HudSign
+            {
+                Icon = HudIcon.Crown,
+                Position = spot.At + Vector3.up * 4.5f,
+                Look = state == 2 ? HudSignLook.Danger : mine ? HudSignLook.Work : HudSignLook.Theirs,
+                Share = state == 2 ? 1f : holder.ModeValue / Mathf.Max(1f, targetSeconds),
+                Words = state == 2 ? "hud.sign.contested" : null,
+            });
+        }
+
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             var ring = SharedRing;

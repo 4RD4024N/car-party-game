@@ -106,5 +106,6 @@ namespace CarParty.Modes.Hud
         Jump,
         BoostThief,
         Mirror,
+        Seen,
     }
 }

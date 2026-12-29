@@ -14,6 +14,10 @@ namespace CarParty.Modes.Hud
         public float Deleted;
         public float Last;
         public float Best;
+        /// <summary>The fastest lap of anybody else in this race.</summary>
+        public float Others;
+        /// <summary>The player's best ever on this track, as it was before this race.</summary>
+        public float Track;
         public NetworkPlayer Ahead, Behind;
         public float AheadGap, BehindGap;
 
@@ -22,7 +26,7 @@ namespace CarParty.Modes.Hud
         public void Clear()
         {
             On = false;
-            Running = Last = Best = Deleted = AheadGap = BehindGap = -1f;
+            Running = Last = Best = Others = Track = Deleted = AheadGap = BehindGap = -1f;
             RunningInvalid = false;
             Ahead = Behind = null;
         }
@@ -32,6 +36,8 @@ namespace CarParty.Modes.Hud
         {
             Last = player.LastLap > 0f ? player.LastLap : -1f;
             Best = player.BestLap > 0f ? player.BestLap : -1f;
+            foreach (var p in NetworkPlayer.All)
+                if (p && p != player && p.BestLap > 0f && (Others <= 0f || p.BestLap < Others)) Others = p.BestLap;
         }
     }
 }

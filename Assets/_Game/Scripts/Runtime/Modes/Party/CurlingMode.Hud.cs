@@ -167,6 +167,22 @@ namespace CarParty.Modes
             }
         }
 
+        // the speed at the line that a slide of this many metres takes, km/h
+        float SpeedFor(float metres) => Mathf.Sqrt(2f * iceFriction * Mathf.Max(0f, metres)) * 3.6f;
+
+        /// <summary>The run-up: green is what comes to rest in the house, its middle on the button.</summary>
+        public override bool HudAimSpeed(NetworkPlayer local, out HudAim aim)
+        {
+            aim = default;
+            if (!local || !HudReady(out var net) || Thrower(net) != local || net.Phase != RunUp || StateOf(net, local) != Throwing) return false;
+            aim = new HudAim
+            {
+                Speed = local.Car ? Mathf.Abs(local.Car.ForwardSpeed) * 3.6f : 0f,
+                Low = 30f, High = 90f, From = SpeedFor(ButtonZ - HouseRadius), To = SpeedFor(ButtonZ + HouseRadius), Best = SpeedFor(ButtonZ),
+            };
+            return true;
+        }
+
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             if (!local || !HudReady(out var net) || Thrower(net) != local || net.Phase != RunUp) return;

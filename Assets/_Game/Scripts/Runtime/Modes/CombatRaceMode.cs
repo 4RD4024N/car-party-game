@@ -172,10 +172,12 @@ namespace CarParty.Modes
         /// <summary>How long a power-up just taken shows as a "?" in its slot before it turns over.</summary>
         const float RevealSeconds = 0.45f;
 
+        const float HintSeconds = 6f;
+
         static readonly Color HudVacantTint = new(0.7f, 0.74f, 0.8f);
 
         WeaponType hudHeld, hudSpare;
-        float hudHeldAt = -1f;
+        float hudHeldAt, hudSpareAt = -1f;
         // taken into the hand, its name not shown yet (it turns over first)
         bool hudHandNews;
 
@@ -191,6 +193,15 @@ namespace CarParty.Modes
                 entry.Badge = Weapons.Icon(type) != HudIcon.None ? Weapons.Icon(type) : HudIcon.PowerUp;
             return entry;
         }
+
+
+        public override void FillHudThreats(NetworkPlayer local, List<HudThreat> into)
+        {
+            if (net && local && local.IsInWorld) net.FillThreats(local, into);
+        }
+
+        // what would stop a homing rocket
+        static bool Guards(WeaponType type) => type is WeaponType.Shield or WeaponType.Mirror or WeaponType.Ghost;
 
         bool hudHelped;
 
@@ -231,6 +242,7 @@ namespace CarParty.Modes
                 if (hudHandNews) hudHeldAt = Time.time;
                 hudHeld = type;
             }
+            if (second != WeaponType.None && hudSpare == WeaponType.None) hudSpareAt = Time.time;
             hudSpare = second;
             if (type != WeaponType.None)
             {
@@ -253,11 +265,15 @@ namespace CarParty.Modes
                     forward.BackAction = "FireBack";
                     forward.BackLit = HasTarget(local, type, true);
                 }
+                // a rocket is coming and this stops it, or an EMP struck and this ends it: the card itself says so
+                bool hunted = net && net.LockDistance >= 0f && net.Protection(local.NetworkObjectId, out _) == WeaponType.None;
+                bool Wanted(WeaponType item) => hunted && Guards(item) || item == WeaponType.Repair && local.ScrambledFor > 0.5f;
+                forward.Alert = !revealing && Wanted(type);
                 float going = net ? net.DiscardProgress : 0f;
                 if (going > 0f)
                 {
                     forward.NameKey = "hud.slot.discard";
-                    forward.Cooldown = going;
+                    forward.Discard = going;
                 }
                 into.Add(forward);
 
@@ -267,6 +283,7 @@ namespace CarParty.Modes
                     : HudSlot.Make(Weapons.Icon(second), "SwapItem", Weapons.NameKey(second));
                 swap.Kind = HudSlotKind.Spare;
                 swap.Vacant = vacant;
+                swap.Alert = !forward.Alert && Wanted(second);
                 swap.Tint = vacant ? HudVacantTint : Weapons.HudTint(second);
                 into.Add(swap);
             }
@@ -287,7 +304,11 @@ namespace CarParty.Modes
             if (!local || !local.IsInWorld || !into.Hint.IsEmpty || into.Done) return;
             var type = Weapons.FromName(local.Badge);
             if (type == WeaponType.None || type != hudHeld || Time.time - hudHeldAt < RevealSeconds) return;
-            into.Hint = new HudText(Weapons.HintKey(type));
+            // how it works: the first few times it is picked up, and not for as long as it is carried
+            if (!PlainHud || Time.time - hudHeldAt <= HintSeconds && HudTeach.Words("item." + type)) into.Hint = new HudText(Weapons.HintKey(type));
+            // both places full: a box gives nothing now, so this is when to learn that one can go
+            else if (Weapons.SpareFromName(local.Badge) != WeaponType.None && Time.time - hudSpareAt <= HintSeconds * 2f && HudTeach.Words("discard"))
+                into.Hint = new HudText("hud.combat.discard.hint");
         }
 
         // something to hit that way: the car the host would aim it at (a rocket flies anyway)
@@ -304,6 +325,8 @@ namespace CarParty.Modes
             if (!local || !local.IsInWorld) return base.HudCenter(local);
             var offCourse = OffCourseCue(local);
             if (!offCourse.main.IsEmpty) return offCourse;
+            // the swapped arrows and the arcs round the car say the rest
+            if (PlainHud) return local.ScrambledFor > 0f && HudTeach.Words("emp") ? (new HudText("hud.combat.emp"), default) : base.HudCenter(local);
             if (local.ScrambledFor > 0f)
                 return (new HudText("hud.combat.emp"), new HudText("hud.combat.emp.sub", Mathf.Ceil(local.ScrambledFor)));
             if (net && net.LockDistance >= 0f)

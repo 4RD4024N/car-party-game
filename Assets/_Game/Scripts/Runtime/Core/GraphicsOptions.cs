@@ -48,6 +48,8 @@ namespace CarParty.Core
                 }
             }
 
+            internal void Restore() => Store(fallback);
+
             internal void Store(int value) => PlayerPrefs.SetInt(Key, Mathf.Clamp(value, 0, Options.Length - 1));
 
             public float Value => Options[Index].Value;
@@ -123,6 +125,9 @@ namespace CarParty.Core
 
         public static readonly Setting[] All = { FrameCap, VSync, LowLatency, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, MotionBlur, Ambient, Reflections, Grass };
 
+        /// <summary>The ones a new player needs; the rest of <see cref="All"/> is behind "advanced".</summary>
+        public static readonly Setting[] Basic = { FrameCap, VSync };
+
         public static readonly string[] PresetNames = { "gfx.low", "gfx.medium", "gfx.high", "gfx.ultra" };
 
         static readonly Setting[] PresetSettings = { RenderScale, AntiAliasing, Shadows, Detail, Effects, Ambient, Grass, Textures, Reflections };
@@ -182,7 +187,25 @@ namespace CarParty.Core
         public static readonly Setting PadCurve = new("gfx.padcurve", "padCurve", 1,
             new Option("gfx.direct", 1f), new Option("gfx.normal", 1.4f), new Option("gfx.fine", 1.9f));
 
+        public static readonly Setting[] Pad = { Rumble, PadDeadzone, PadCurve };
+
         public static event Action Changed;
+
+        /// <summary>These settings back to what the game comes with.</summary>
+        public static void Restore(params Setting[] settings)
+        {
+            foreach (var setting in settings) setting.Restore();
+            PlayerPrefs.Save();
+            Apply();
+            Changed?.Invoke();
+        }
+
+        /// <summary>The picture back to a first start: the preset this graphics card can carry, the rest as the game comes.</summary>
+        public static void RestorePicture()
+        {
+            foreach (var setting in All) setting.Restore();
+            Preset = PresetFor(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize);
+        }
 
         static readonly int MapPaintDetailOff = Shader.PropertyToID("_MapPaintDetailOff");
 

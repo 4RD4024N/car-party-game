@@ -184,9 +184,9 @@ namespace CarParty.UI
             set.name = "Set";
 
             // imported cameras and lights stay out: the game camera visits, the rig below lights it
-            foreach (var c in set.GetComponentsInChildren<Camera>(true)) Destroy(c);
+            foreach (var c in set.GetComponentsInChildren<Camera>(true)) MenuGarageGraybox.Discard(c);
             foreach (var l in set.GetComponentsInChildren<Light>(true)) l.enabled = false;
-            foreach (var a in set.GetComponentsInChildren<AudioListener>(true)) Destroy(a);
+            foreach (var a in set.GetComponentsInChildren<AudioListener>(true)) MenuGarageGraybox.Discard(a);
 
             CarLift = Node("Car_Lift");
             if (!CarLift)
@@ -620,8 +620,8 @@ namespace CarParty.UI
             if (daylight) daylight.gameObject.SetActive(scene == null);
             if (scene != null) CheckFootprint();
             if (parked) ParkOnLift(parked);
-            probeAt = Time.unscaledTime;
-            probeAgainAt = Time.unscaledTime + 0.6f;
+            probeAt = UiClock.Now;
+            probeAgainAt = UiClock.Now + 0.6f;
         }
 
         float GroundUnder(Vector3 at)
@@ -685,8 +685,8 @@ namespace CarParty.UI
             interiorTarget = 1f;
             if (snap) interior = 1f;
             ApplyInterior();
-            probeAt = Time.unscaledTime;
-            probeAgainAt = Time.unscaledTime + 0.8f;
+            probeAt = UiClock.Now;
+            probeAgainAt = UiClock.Now + 0.8f;
         }
 
         /// <summary>How much the room's own light holds (0 the lobby's daylight, 1 the menu's warm garage), eased.</summary>
@@ -695,8 +695,9 @@ namespace CarParty.UI
         void SaveLobby()
         {
             sun = null;
+            // (in edit mode the only sun about is the open scene's own: not the gallery's to dim)
             foreach (var light in FindObjectsByType<Light>())
-                if (light.type == LightType.Directional && light.enabled && !light.transform.IsChildOf(transform)) { sun = light; break; }
+                if (Application.isPlaying && light.type == LightType.Directional && light.enabled && !light.transform.IsChildOf(transform)) { sun = light; break; }
             sunIntensity = sun ? sun.intensity : 0f;
             lobbyMode = RenderSettings.ambientMode;
             // Custom is SkyAmbient's: the three colours it was made from are still there
@@ -831,7 +832,7 @@ namespace CarParty.UI
         void ParkOnLift(CarController car)
         {
             car.Teleport(CarLift.position + Vector3.up * 0.3f, Quaternion.LookRotation(Flat(CarLift.forward, Vector3.forward)), freshStart: true);
-            probeAgainAt = Time.unscaledTime + 0.8f;
+            probeAgainAt = UiClock.Now + 0.8f;
         }
 
         /// <summary>Back where it was before the menu (unless something else has moved it off the lift since).</summary>
@@ -877,8 +878,8 @@ namespace CarParty.UI
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime;
-            float now = Time.unscaledTime;
+            float dt = UiClock.Delta;
+            float now = UiClock.Now;
             foreach (var hot in hotspots.Values)
             {
                 hot.glow = Mathf.MoveTowards(hot.glow, hot.target, dt * (hot.target > hot.glow ? 6f : 4f));
@@ -959,7 +960,7 @@ namespace CarParty.UI
                 float target = on ? 1f : 0f;
                 if (Mathf.Approximately(d.powerTarget, target)) continue;
                 d.powerTarget = target;
-                d.powerStart = Time.unscaledTime;
+                d.powerStart = UiClock.Now;
                 if (d.tv) Audio.SoundBank.PlayUi(on ? Audio.SoundBank.TvOn : Audio.SoundBank.TvOff, 0.5f);
             }
         }

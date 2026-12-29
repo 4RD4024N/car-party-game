@@ -549,6 +549,39 @@ namespace CarParty.Modes
             if (carrying) into.Hint = new HudText("hud.bomb.hint");
         }
 
+        /// <summary>A bomb within this reach (m) is shown round the car, on its side.</summary>
+        const float BombReach = 25f;
+        HudThreat.Pace hudPace;
+
+        /// <summary>Round every bomb: what is left of its fuse.</summary>
+        public override void FillHudSigns(NetworkPlayer local, List<HudSign> into)
+        {
+            foreach (var p in NetworkPlayer.All)
+                if (HoldsBomb(p) && p.ModeValue > 0)
+                    into.Add(new HudSign
+                    {
+                        Icon = HudIcon.Bomb, Look = HudSignLook.Fuse, Position = p.transform.position + Vector3.up * BombHeight, Around = BombSize,
+                        Share = FuseSeconds(p) / Mathf.Max(1f, fuseSeconds.y),
+                    });
+        }
+
+        public override void FillHudThreats(NetworkPlayer local, List<HudThreat> into)
+        {
+            if (!local || !local.IsInWorld || HoldsBomb(local)) return;
+            float nearest = 0f;
+            int first = into.Count;
+            foreach (var p in hudCarriersNow)
+            {
+                if (!p || !p.IsInWorld || p == local) continue;
+                float d = Vector3.Distance(p.transform.position, local.transform.position);
+                if (d >= BombReach) continue;
+                float near = Mathf.InverseLerp(BombReach, 5f, d);
+                nearest = Mathf.Max(nearest, near);
+                into.Add(new HudThreat { Icon = HudIcon.Bomb, Position = p.transform.position, Near = near, Words = "hud.threat.bomb" });
+            }
+            Beat(into, first, hudPace.Step(nearest));
+        }
+
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
             if (!HudCarrying(local, out _) || local.ModeValue > LastCallTenths) return default;

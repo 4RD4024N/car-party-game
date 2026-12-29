@@ -27,7 +27,7 @@ namespace CarParty.UI.Hud
             Show(this, false);
         }
 
-        public bool Busy => until > Time.unscaledTime;
+        public bool Busy => until > UiClock.Now;
 
         public void Push(HudText text, HudText subText = default)
         {
@@ -57,7 +57,7 @@ namespace CarParty.UI.Hud
             Set(sub, subText.Render());
             Show(sub, !subText.IsEmpty);
             Show(this, true);
-            until = Time.unscaledTime + Seconds;
+            until = UiClock.Now + Seconds;
             AddToClassList("hud-event--in");
             schedule.Execute(() => RemoveFromClassList("hud-event--in")).ExecuteLater(40);
         }

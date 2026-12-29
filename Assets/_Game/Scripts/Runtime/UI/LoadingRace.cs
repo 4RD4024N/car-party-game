@@ -63,7 +63,7 @@ namespace CarParty.UI
 
         public void Refresh(IReadOnlyList<Racer> racers)
         {
-            float now = Time.unscaledTime;
+            float now = UiClock.Now;
             float dt = lastTime < 0f ? 0f : Mathf.Min(now - lastTime, 0.05f);
             lastTime = now;
 

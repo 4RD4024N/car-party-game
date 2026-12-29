@@ -22,14 +22,56 @@ namespace CarParty.UI
         VisualElement plaque, plaqueFill;
         Label plaqueTier, plaqueName, plaqueText, plaqueProgress, plaqueNew;
 
+        VisualElement trophyHead;
+        Label trophyCount;
+        readonly Dictionary<TrophyTier, Label> tierCounts = new();
+
         static readonly TrophyTier[] Tiers = { TrophyTier.Bronze, TrophyTier.Silver, TrophyTier.Gold, TrophyTier.Diamond };
 
         int TrophyCount => garage ? garage.Trophies.Count : 0;
 
         bool StatsScreenFocused => page == Page.Stats && trophyFocus >= TrophyCount;
 
+        // how many are won, over the shelf: all of them, then by metal
+        void BuildTrophyHead()
+        {
+            trophyHead = With(new VisualElement(), "trophy-head");
+            trophyHead.Add(Loc.Bind(Text("", "trophy-head-title"), "ui.trophy.title"));
+            trophyCount = Text("", "trophy-head-count");
+            trophyHead.Add(trophyCount);
+            foreach (var tier in Tiers)
+            {
+                var count = Text("", "trophy-head-tier", "trophy-head-tier--" + tier.ToString().ToLowerInvariant());
+                tierCounts[tier] = count;
+                trophyHead.Add(count);
+            }
+            foreach (var e in trophyHead.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
+            trophyHead.style.display = DisplayStyle.None;
+            root.Add(trophyHead);
+        }
+
+        void CountTrophies()
+        {
+            int all = 0;
+            foreach (var tier in Tiers)
+            {
+                int won = 0, of = 0;
+                foreach (var slot in garage.Trophies)
+                {
+                    if (slot.achievement.Tier != tier) continue;
+                    of++;
+                    if (Achievements.IsEarned(slot.achievement)) won++;
+                }
+                all += won;
+                SetText(tierCounts[tier], Loc.T("ui.trophy.progress", ("a", won), ("b", of)));
+                Show(tierCounts[tier], of > 0);
+            }
+            SetText(trophyCount, Loc.T("ui.trophy.progress", ("a", all), ("b", TrophyCount)));
+        }
+
         void BuildTrophyPlaque()
         {
+            BuildTrophyHead();
             plaque = With(new VisualElement(), "trophy-plaque");
             plaque.pickingMode = PickingMode.Ignore;
             plaqueNew = Loc.Bind(Text("", "trophy-plaque-new"), "ui.trophy.new");
@@ -87,6 +129,7 @@ namespace CarParty.UI
             }
             Achievements.Check();
             garage.RefreshTrophies();
+            CountTrophies();
             trophyFocus = -1;
             trophyGentle = false;
             spotQueue.Clear();
@@ -111,6 +154,7 @@ namespace CarParty.UI
             chimeAt = -1f;
             trophyFocus = -1;
             ShowPlaque(false);
+            Show(trophyHead, false);
         }
 
         void StatsShot(out Vector3 position, out Quaternion rotation, out float fov)

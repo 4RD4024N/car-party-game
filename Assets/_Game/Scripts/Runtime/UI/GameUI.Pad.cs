@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CarParty.Audio;
 using CarParty.Controls;
 using CarParty.Audio;
 using CarParty.Core;
@@ -19,6 +20,10 @@ namespace CarParty.UI
         static readonly string[] EmoteDirs = { "up", "right", "down", "left" };
 
         VisualElement padFocus, padScope;
+        // where the focus was: a list built again under it (a mode ticked) keeps the place, not the first item
+        Vector2 padFocusAt;
+        bool padFocusKept;
+        int padFocusLostFrame;
         float padNextMove;
         Vector2 padLastDir;
         VisualElement emoteWheel;
@@ -52,6 +57,7 @@ namespace CarParty.UI
             root.EnableInClassList("pad-mode", padMode);
             deviceRoot?.EnableInClassList("pad-mode", padMode);
             RefreshEmoteWheel();
+            TabKeys();
 
             var scope = padMode ? ActivePadScope() : null;
             if (scope == null)
@@ -69,10 +75,24 @@ namespace CarParty.UI
                 return;
             }
             var items = PadTargets(scope);
-            if (scope != padScope || padFocus == null || !items.Contains(padFocus))
+            if (scope != padScope || padFocus == null)
             {
                 padScope = scope;
                 SetPadFocus(DefaultPadFocus(scope, items));
+            }
+            else if (!items.Contains(padFocus))
+            {
+                // what took its place has no size until the next layout
+                if (padFocusLostFrame == 0) padFocusLostFrame = Time.frameCount;
+                if (padFocusKept && Time.frameCount - padFocusLostFrame < 3) return;
+                SetPadFocus(padFocusKept && items.Count > 0
+                    ? items.OrderBy(e => (e.worldBound.center - padFocusAt).sqrMagnitude).First() : DefaultPadFocus(scope, items));
+            }
+            if (padFocus != null)
+            {
+                padFocusAt = padFocus.worldBound.center;
+                padFocusKept = true;
+                padFocusLostFrame = 0;
             }
 
             Vector2 dir = pad != null ? PadDirection(pad) : KeyDirection(keys);
@@ -88,15 +108,33 @@ namespace CarParty.UI
             bool submit = pad != null ? pad.buttonSouth.wasPressedThisFrame
                 : keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame);
             if (submit && padFocus != null) PadPress(padFocus);
-            if (pad == null)
-            {
-                if (keys != null && keys.tabKey.wasPressedThisFrame) PadTab(keys.shiftKey.isPressed ? -1 : 1);
-                return;
-            }
+            if (pad == null) return;
             if (pad.buttonEast.wasPressedThisFrame) PadBack();
-            if (pad.leftShoulder.wasPressedThisFrame) PadTab(-1);
-            if (pad.rightShoulder.wasPressedThisFrame) PadTab(1);
+            else if (pad.leftShoulder.wasPressedThisFrame) StepTabs(-1);
+            else if (pad.rightShoulder.wasPressedThisFrame) StepTabs(1);
+            else if (pad.leftTrigger.wasPressedThisFrame) StepSubTabs(-1);
+            else if (pad.rightTrigger.wasPressedThisFrame) StepSubTabs(1);
         }
+
+        // Q and E step along the open screen's bar of tabs, Tab along the choices under it (the car editor reads its own: EditorInput)
+        void TabKeys()
+        {
+            var keys = Keyboard.current;
+            if (keys == null || !menuOpen || IntroPlaying || KeyBindings.Busy || EditorUp || garageActive && GarageBusy) return;
+            int step = keys.qKey.wasPressedThisFrame ? -1 : keys.eKey.wasPressedThisFrame ? 1 : 0;
+            int sub = keys.tabKey.wasPressedThisFrame ? keys.shiftKey.isPressed ? -1 : 1 : 0;
+            if (step == 0 && sub == 0) return;
+            if (ChatFocused || root.panel?.focusController?.focusedElement is TextField
+                || deviceRoot?.panel?.focusController?.focusedElement is TextField) return;
+            if (step != 0) StepTabs(step);
+            else StepSubTabs(sub);
+        }
+
+        // the car's editor has the screen, in the menu garage or in the room
+        bool EditorUp => RoomEditorOpen || garageActive && page == Page.Garage;
+
+        /// <summary>The key at an end of a bar of tabs, as the device in use has it.</summary>
+        static GlyphText BarKey(int step) => With(new GlyphText(step < 0 ? "{TabPrev}" : "{TabNext}"), "bar-key");
 
         static Vector2 KeyDirection(Keyboard keys)
         {
@@ -113,7 +151,8 @@ namespace CarParty.UI
             // the garage's title is worked by GameUI.MenuGarage (labels in the 3D scene), its quit question here
             // the trophy shelf is worked by GameUI.Trophies until its screen has the camera
             var menu = garageActive && page == Page.Stats && !StatsScreenFocused ? null : mainMenu;
-            foreach (var panel in new[] { resultsPanel, pausePanel, roomPanel, quitPlate, menu, garageActive ? null : titleScreen })
+            // the car's editor works its own tiles (EditorInput)
+            foreach (var panel in new[] { resultsPanel, pausePanel, RoomEditorOpen ? null : roomPanel, quitPlate, menu, garageActive ? null : titleScreen })
                 if (panel != null && IsShownOnScreen(panel)) return panel;
             return null;
         }
@@ -144,9 +183,17 @@ namespace CarParty.UI
             if (items.Count == 0) return null;
             if (scope == roomPanel)
             {
+                // a page: its first choice, not the button that leaves it
+                if (roomDrawerOpen)
+                    return items.FirstOrDefault(e => e.ClassListContains("mode-card") || e.ClassListContains("preset-card"))
+                           ?? items.FirstOrDefault(e => roomDrawer.Contains(e)) ?? items[0];
                 if (startButton != null && items.Contains(startButton)) return startButton;
                 if (readyButton != null && items.Contains(readyButton)) return readyButton;
+                if (items.Contains(summaryModesOpen)) return summaryModesOpen;
             }
+            // the settings: the first row, not the way out or a tab (LB / RB work those)
+            if (scope == mainMenu && page == Page.Settings)
+                return items.FirstOrDefault(e => tabPage.Contains(e) && !e.ClassListContains("tab")) ?? items[0];
             return items.FirstOrDefault(e => e.ClassListContains("btn-primary")) ?? items[0];
         }
 
@@ -155,6 +202,8 @@ namespace CarParty.UI
             if (padFocus == target) return;
             padFocus?.RemoveFromClassList("pad-focus");
             padFocus = target;
+            padFocusKept = false;
+            padFocusLostFrame = 0;
             if (padFocus == null) return;
             padFocus.AddToClassList("pad-focus");
             padFocus.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(padFocus);
@@ -317,23 +366,42 @@ namespace CarParty.UI
             else if (padScope == quitPlate) CancelQuit();
         }
 
-        void PadTab(int step)
+        // the room's bar in order: the room itself, its pages, the car last (its editor takes the whole screen and the same keys)
+        static readonly RoomTab[] RoomPages = { RoomTab.Modes, RoomTab.Rules, RoomTab.Settings, RoomTab.Garage };
+
+        void StepTabs(int step)
         {
-            if (padScope == roomPanel)
+            if (view == View.Room && menuOpen)
             {
-                // the shoulder buttons step through the drawers
-                int count = roomTabButtons.Length;
-                var next = (RoomTab)(((int)roomTab + step + count) % count);
-                if (!roomDrawerOpen) next = roomTab;
-                OpenRoomTab(next);
-                SetPadFocus(null);
+                int at = roomDrawerOpen ? System.Array.IndexOf(RoomPages, roomTab) + 1 : 0;
+                int next = Mathf.Clamp(at + step, 0, RoomPages.Length);
+                if (next == at) return;
+                if (next == 0) CloseRoomDrawer();
+                else OpenRoomTab(RoomPages[next - 1]);
             }
-            else if (padScope == mainMenu && page == Page.Online)
+            else if (view == View.Main && page == Page.Online)
+                SelectTab((Tab)(((int)tab + step + TabNames.Length) % TabNames.Length));
+            else if (view == View.Main && page == Page.Settings && settingsDrawer >= 0)
+                OpenDrawer((settingsDrawer + step + DrawerKeys.Length) % DrawerKeys.Length);
+            else return;
+            SoundBank.PlayUi(SoundBank.UiClick, 0.5f);
+            SetPadFocus(null);
+        }
+
+        // the groups over the room's modes, camera / pad / keys in the settings
+        void StepSubTabs(int step)
+        {
+            if (ControlTabsShown)
             {
-                int count = TabNames.Length;
-                SelectTab((Tab)(((int)tab + step + count) % count));
-                SetPadFocus(null);
+                PickControls((settingsControls + step + ControlKeys.Length) % ControlKeys.Length);
+                SoundBank.PlayUi(SoundBank.UiHover, 0.35f);
+                return;
             }
+            if (view != View.Room || !menuOpen || !roomDrawerOpen || roomTab != RoomTab.Modes) return;
+            roomModeFilter = (roomModeFilter + step + ModeFilterKeys.Length) % ModeFilterKeys.Length;
+            modesSignature = null;
+            SoundBank.PlayUi(SoundBank.UiHover, 0.35f);
+            SetPadFocus(null);
         }
 
         void RefreshEmoteWheel()

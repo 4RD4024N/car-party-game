@@ -343,6 +343,9 @@ namespace CarParty.Modes
             return -1f;
         }
 
+        /// <summary>0..1 through the last seconds before sitting still shows the car.</summary>
+        float LocalStillShare => !LocalStillWarning ? 0f : Mathf.Clamp((Time.time - hudStillSince - StillSeconds + StillWarnAhead) / StillWarnAhead, 0.02f, 0.99f);
+
         bool LocalStillWarning => hudStillSince >= 0f && Time.time - hudStillSince > StillSeconds - StillWarnAhead;
     }
 }

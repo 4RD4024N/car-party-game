@@ -909,6 +909,8 @@ namespace CarParty.Modes
         int hudHintLevel;
 
         public override HudArchetype HudLayout => HudArchetype.Race;
+        // nobody is ahead in a maze, only in or out
+        public override bool HudPips => true;
 
         static bool Out(NetworkPlayer p) => p && p.ModeValue > 0 && !p.IsInWorld;
 

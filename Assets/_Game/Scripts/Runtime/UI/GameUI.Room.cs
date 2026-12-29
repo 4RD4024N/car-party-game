@@ -19,7 +19,8 @@ namespace CarParty.UI
     public partial class GameUI
     {
         // the room in two columns round your own car: on the left the room's name and who is in it, on the right what will be
-        // played (the modes and the rules, each opening its drawer there) with the match buttons under it
+        // played with the match buttons under it. Modes, rules and settings open as pages over the whole screen; the garage
+        // stays a drawer on the right, the car it changes is behind it
         enum RoomTab { Garage, Players, Modes, Rules, Settings }
         static readonly string[] RoomTabKeys = { "ui.room.garage", "room.tab.players", "room.tab.modes", "room.tab.rules", "ui.room.settings" };
         // all, then by HUD archetype
@@ -35,19 +36,26 @@ namespace CarParty.UI
         string modeQuery = "";
         readonly Button[] roomTabButtons = new Button[5];
         readonly ScrollView[] roomDrawerPages = new ScrollView[5];
-        Label roomRulesHeader;
+        Label roomPageTitle, roomPageHint, roomPresetNote;
+        VisualElement roomPageHead, roomPresets;
+        Button roomDoneButton, mapsButton;
+        bool mapsOpen;
+        string modesHint = "";
         ScrollView roomCarColumn;
         VisualElement roomDrawer, roomLeft, roomRoster;
         bool roomPanelShown;
         readonly List<Button> modeFilterChips = new();
         VisualElement roomTabs, roomTabPlayers, roomTabModes, roomTabRules, roomMaps;
-        GlyphText roomHintKeys;
+        GlyphText roomHintKeys, roomHintMain, roomPadKeys;
+        Button roomHomeTab;
+        VisualElement roomHintPlayers;
+        Label roomHintReady, roomHintStatus;
 
         // built fresh each time it opens: level, unlocks and the car may have changed since
         void RebuildRoomCar()
         {
             roomCarColumn.Clear();
-            if (roomDrawerOpen && roomTab == RoomTab.Garage) roomCarColumn.Add(BuildRoomEditor());
+            if (roomDrawerOpen && roomTab == RoomTab.Garage) OpenRoomEditor();
         }
 
         /// <summary>Opens that drawer; the open one's own button closes it.</summary>
@@ -62,8 +70,24 @@ namespace CarParty.UI
             roomSettingsOpen = roomDrawerOpen && tab == RoomTab.Settings;
             RebuildRoomCar();
             roomSettings.Clear();
-            if (roomSettingsOpen) BuildSettings(roomSettings, withControls: false);
+            if (roomSettingsOpen) BuildRoomSettings();
             if (roomDrawerOpen) PlayIn(roomDrawer);
+        }
+
+        /// <summary>Modes, rules and settings take the whole screen; only the garage needs the car in sight.</summary>
+        bool RoomPageOpen => roomDrawerOpen && roomTab != RoomTab.Garage;
+
+        // two columns side by side, all of it in sight at once on a wide screen
+        void BuildRoomSettings()
+        {
+            roomSettings.Clear();
+            for (int column = 0; column < 2; column++)
+            {
+                var list = With(new VisualElement(), "settings", "settings-column");
+                BuildSettingsPart(list, column * 2);
+                BuildSettingsPart(list, column * 2 + 1);
+                roomSettings.Add(list);
+            }
         }
 
         VisualElement ModeSearchRow()
@@ -162,7 +186,14 @@ namespace CarParty.UI
             inviteButton = Loc.Bind(Btn(string.Empty, () => SessionManager.Instance.InviteFriends(), "btn-small"), "ui.room.invite");
             leaveButton = Btn(string.Empty, () => SessionManager.Instance.LeaveRoom(), "btn-small", "btn-danger");
             var hide = Loc.Bind(Btn(string.Empty, () => menuOpen = false, "btn-small"), "ui.room.hide");
-            titlePlate.Add(With(Row(inviteButton, leaveButton, hide), "room-corner"));
+            // watch and film the matches instead of driving in them (and back)
+            spectateButton = Btn(string.Empty, () =>
+            {
+                var me = NetworkPlayer.Local;
+                if (me) me.RequestSpectator(!me.IsSpectator);
+            }, "btn-small");
+            roomCodeRow.Add(inviteButton);
+            titlePlate.Add(With(Row(hide, spectateButton, leaveButton), "room-corner"));
 
             // who is in the room, under its name: a row a player, ready or not, and the free places after them
             var roster = With(new VisualElement(), "room-plate", "room-roster", "anim-in", "slide-left");
@@ -192,9 +223,6 @@ namespace CarParty.UI
             roomSummary.Add(With(Row(summaryRulesHead, Spacer(), summaryRulesOpen), "summary-head"));
             summaryRules = With(new VisualElement(), "summary-rules");
             roomSummary.Add(summaryRules);
-            // what the room waits for
-            roomInfo = Text("", "summary-status");
-            roomSummary.Add(roomInfo);
             roomPanel.Add(roomSummary);
 
             roomDrawer = With(new VisualElement(), "room-plate", "room-drawer", "anim-in", "slide-right");
@@ -233,9 +261,7 @@ namespace CarParty.UI
             var random = Btn(string.Empty, () => GameManager.Instance.SetRandomModes(RandomModeCount), "btn-small");
             Loc.Bind(random, () => Loc.T("room.modes.random", ("a", RandomModeCount)));
             roomModeButtons = Row(all, none, random);
-            roomTabModes.Add(With(Row(roomModeLabel, Spacer(), roomModeButtons), "room-mode-head"));
-            roomTabModes.Add(ModeSearchRow());
-            var filters = With(new VisualElement(), "row", "chips", "room-mode-filters");
+            var filters = With(new VisualElement(), "segments", "room-mode-filters");
             for (int i = 0; i < ModeFilterKeys.Length; i++)
             {
                 int filter = i;
@@ -247,62 +273,88 @@ namespace CarParty.UI
                 modeFilterChips.Add(chip);
                 filters.Add(chip);
             }
-            roomTabModes.Add(filters);
+            // one row over the cards: how many are in, the groups, the search, all / none / random
+            roomTabModes.Add(With(Row(roomModeLabel, filters, ModeSearchRow(), Spacer(), roomModeButtons), "room-mode-head"));
             roomModes = With(new VisualElement(), "mode-cards");
             roomTabModes.Add(roomModes);
-            roomModeInfo = Text("", "muted", "mode-info");
-            roomTabModes.Add(roomModeInfo);
-            roomMaps = new VisualElement();
+            // the maps are chance unless the host cares: out of the way until asked for
+            mapsButton = Btn(string.Empty, () =>
+            {
+                mapsOpen = !mapsOpen;
+                modesSignature = null;
+                if (mapsOpen) modesPage.schedule.Execute(() => modesPage.ScrollTo(roomMaps)).ExecuteLater(60);
+            }, "btn-small");
+            roomModeButtons.Insert(0, mapsButton);
+            roomMaps = With(new VisualElement(), "rule-grid");
             roomTabModes.Add(roomMaps);
 
             roomTabRules = With(new VisualElement(), "room-tab-page");
             rulesPage.Add(roomTabRules);
-            roomRulesHeader = Text("", "section", "room-column-head");
-            roomTabRules.Add(roomRulesHeader);
             roomRulesSection = new VisualElement();
-            roomRules = new VisualElement();
+            roomPresets = With(new VisualElement(), "preset-cards");
+            roomRulesSection.Add(roomPresets);
+            roomPresetNote = Text("", "muted", "preset-note");
+            roomRulesSection.Add(roomPresetNote);
+            roomRules = With(new VisualElement(), "rule-grid");
             roomRulesSection.Add(roomRules);
             roomTabRules.Add(roomRulesSection);
 
-            roomSettings = With(new VisualElement(), "page-body");
+            roomSettings = With(new VisualElement(), "page-body", "settings-columns");
             settingsPage.Add(roomSettings);
             // the garage builds straight into its page
             roomGarage = roomCarColumn;
 
-            // the drawers' buttons over the drawer; players have no drawer, their boards are always out
-            roomTabs = With(new VisualElement(), "row", "room-tabs", "room-plate", "room-tabstrip", "anim-in", "slide-right");
+            // the room's sections in one bar that never moves: the room itself first, then its pages (players have none, their
+            // boards are always out)
+            roomTabs = With(new VisualElement(), "segments", "room-tabstrip", "anim-in", "slide-right");
+            roomHomeTab = Loc.Bind(Btn(string.Empty, CloseRoomDrawer, "tab"), "room.tab.home");
+            roomTabs.Add(BarKey(-1));
+            roomTabs.Add(roomHomeTab);
             for (int i = 0; i < roomTabButtons.Length; i++)
             {
                 var tab = (RoomTab)i;
-                roomTabButtons[i] = Btn(string.Empty, () => OpenRoomTab(tab), "tab");
-                // the main menu's pin: a short yellow line from the open tab down to its drawer
-                var pin = With(new VisualElement(), "room-tab-pin");
-                pin.pickingMode = PickingMode.Ignore;
-                roomTabButtons[i].Add(pin);
+                roomTabButtons[i] = Btn(string.Empty, () =>
+                {
+                    if (!roomDrawerOpen || roomTab != tab) OpenRoomTab(tab);
+                }, "tab");
                 roomTabs.Add(roomTabButtons[i]);
             }
             Show(roomTabButtons[(int)RoomTab.Players], false);
             roomGarageButton = roomTabButtons[(int)RoomTab.Garage];
+            // last on the bar (RoomPages)
+            roomTabs.Add(roomGarageButton);
+            roomTabs.Add(BarKey(1));
             roomSettingsButton = roomTabButtons[(int)RoomTab.Settings];
             roomPanel.Add(roomTabs);
+
+            // a page's name and what to do on it, where the room's name stands otherwise
+            roomPageHead = With(new VisualElement(), "room-page-head", "anim-in", "slide-left");
+            roomPageHead.pickingMode = PickingMode.Ignore;
+            roomPageTitle = Text("", "header");
+            roomPageHint = Text("", "room-page-hint");
+            roomPageHead.Add(roomPageTitle);
+            roomPageHead.Add(roomPageHint);
+            roomPanel.Add(roomPageHead);
 
             readyButton = Btn(string.Empty, () =>
             {
                 if (NetworkPlayer.Local) NetworkPlayer.Local.ToggleReady();
             }, "btn-good");
-            startButton = Btn(string.Empty, () => GameManager.Instance.RequestStartMatch(), "btn-primary");
-            // watch and film the matches instead of driving in them (and back)
-            spectateButton = Btn(string.Empty, () =>
-            {
-                var me = NetworkPlayer.Local;
-                if (me) me.RequestSpectator(!me.IsSpectator);
-            });
-            // bottom right, start lowest and biggest
+            startButton = Btn(string.Empty, () => GameManager.Instance.HostStart(), "btn-primary");
+            // out of a page or the garage, back to the room
+            roomDoneButton = Loc.Bind(Btn(string.Empty, CloseRoomDrawer, "btn-primary", "sound-back"), "room.page.done");
+            // bottom right: what the room waits for, and under it the one button to press (the host starts, a guest gets
+            // ready, a page is closed)
             roomHostButtons = With(new VisualElement(), "room-main-buttons", "anim-in", "slide-up");
-            roomHostButtons.Add(spectateButton);
+            roomHostButtons.pickingMode = PickingMode.Ignore;
+            roomInfo = Text("", "summary-status");
+            roomHostButtons.Add(roomInfo);
             roomHostButtons.Add(readyButton);
             roomHostButtons.Add(startButton);
+            roomHostButtons.Add(roomDoneButton);
             roomPanel.Add(roomHostButtons);
+            roomPadKeys = With(new GlyphText(), "room-pad-keys");
+            roomPanel.Add(roomPadKeys);
             root.Add(roomPanel);
 
             modeTip = With(new VisualElement(), "mode-tip", "anim-in", "pop");
@@ -315,13 +367,22 @@ namespace CarParty.UI
             Show(modeTip, false);
             root.Add(modeTip);
 
-            roomHint = With(new VisualElement(), "room-hint", "anim-in", "slide-right");
-            roomHintCode = Text("", "hud-text");
-            roomHintCode.style.fontSize = 34;
-            roomHint.Add(roomHintCode);
-            roomHintKeys = With(GlyphText.FromKey("room.bar.keys"), "hud-text", "muted");
-            roomHintKeys.style.fontSize = 26;
+            // driving about in the lobby: who is ready, what the room waits for and the key that answers it
+            roomHint = With(new VisualElement(), "lobby-card", "anim-in", "slide-left");
+            roomHint.pickingMode = PickingMode.Ignore;
+            roomHintReady = Text("", "lobby-card-ready");
+            roomHintCode = Text("", "lobby-card-code");
+            roomHint.Add(With(Row(roomHintReady, Spacer(), roomHintCode), "lobby-card-head"));
+            roomHintPlayers = With(new VisualElement(), "lobby-card-players");
+            roomHint.Add(roomHintPlayers);
+            roomHintStatus = Text("", "lobby-card-status");
+            roomHintStatus.enableRichText = false;
+            roomHint.Add(roomHintStatus);
+            roomHintMain = With(new GlyphText(), "lobby-card-main");
+            roomHint.Add(roomHintMain);
+            roomHintKeys = With(GlyphText.FromKey("room.bar.keys"), "lobby-card-keys");
             roomHint.Add(roomHintKeys);
+            foreach (var e in roomHint.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
             root.Add(roomHint);
         }
 
@@ -333,10 +394,22 @@ namespace CarParty.UI
 
         void ShowRoomPage()
         {
-            Show(roomDrawer, roomDrawerOpen);
+            // your car is being changed: the editor has the screen, nothing of the room over it
+            bool car = roomGarageOpen;
+            Show(roomDrawer, roomDrawerOpen && !car);
             Show(roomSummary, !roomDrawerOpen);
-            // your car is being changed: nothing down the left side over it
-            Show(roomRoster, !roomGarageOpen);
+            bool page = RoomPageOpen;
+            roomDrawer.EnableInClassList("room-drawer--page", page);
+            Show(roomLeft, !page && !car);
+            Show(roomTabs, !car);
+            // the chat takes the same place while it is out
+            Show(roomPadKeys, PadActive() && !car && chatPanel.style.display == DisplayStyle.None);
+            roomPadKeys.EnableInClassList("room-pad-keys--page", page);
+            roomPadKeys.Key = page && roomTab == RoomTab.Modes ? "room.pad.modes" : page ? "room.pad.page" : "room.pad.home";
+            Show(roomPageHead, page);
+            Show(roomInfo, !roomDrawerOpen);
+            Show(roomDoneButton, roomDrawerOpen && !car);
+            roomHomeTab.EnableInClassList("tab--active", !roomDrawerOpen);
             for (int i = 0; i < roomTabButtons.Length; i++)
             {
                 Show(roomDrawerPages[i], (int)roomTab == i);
@@ -391,9 +464,9 @@ namespace CarParty.UI
             // built again only when something in it changed: every frame it made the texts of the whole screen anew
             int key = RoomKey(session, gm);
             bool asked = playersSignature == null || modesSignature == null || rulesSignature == null;
-            if (key == roomShownKey && !asked && Time.unscaledTime < roomCheckAt) return;
+            if (key == roomShownKey && !asked && UiClock.Now < roomCheckAt) return;
             roomShownKey = key;
-            roomCheckAt = Time.unscaledTime + RoomCheckEvery;
+            roomCheckAt = UiClock.Now + RoomCheckEvery;
 
             ShowRoomPage();
             SetText(roomTitle, session.RoomName ?? Loc.T("ui.room.untitled"));
@@ -403,6 +476,14 @@ namespace CarParty.UI
             SetText(roomVisibility, Loc.T(solo ? "ui.room.vis.solo"
                 : session.Mode == SessionMode.LocalTest ? "ui.room.vis.local"
                 : session.RoomIsPublic ? "ui.room.vis.public" : "ui.room.vis.private"));
+            string titleKey = roomTab switch
+            {
+                RoomTab.Modes => session.IsHost ? "room.page.modes" : "room.page.modes.guest",
+                RoomTab.Rules => "room.tab.rules",
+                RoomTab.Players => "room.page.players",
+                _ => "ui.room.settings",
+            };
+            SetText(roomPageTitle, Loc.T(titleKey));
             Show(roomBots, session.IsHost && !session.IsPractice);
             addBotButton.SetEnabled(session.CanAddBot);
             removeBotButton.SetEnabled(session.BotCount > 0);
@@ -412,7 +493,6 @@ namespace CarParty.UI
             SetTabText(RoomTab.Rules, Loc.T(RoomTabKeys[3]));
             SetTabText(RoomTab.Garage, Loc.T(RoomTabKeys[0]));
             SetTabText(RoomTab.Settings, Loc.T(RoomTabKeys[4]));
-            SetText(roomRulesHeader, Loc.T(RoomTabKeys[3]));
 
             // ping in 20 ms steps, so the list isn't rebuilt every millisecond
             string signature = string.Join("|", gm.Players.Select(p => $"{p.NetworkObjectId}:{p.DisplayName}:{p.IsReady}:{p.Color}:{p.IsBot}:{p.Ping / 20}"))
@@ -425,6 +505,8 @@ namespace CarParty.UI
                 playersSignature = signature;
                 bool newlyReady = false;
                 roomPlayers.Clear();
+                roomHintPlayers.Clear();
+                foreach (var player in gm.Players) roomHintPlayers.Add(LobbyRow(session, player));
                 int joined = 0;
                 NetworkPlayer honker = null;
                 // the room you walk into is not news: horns only for those who come after you, a moment in
@@ -476,43 +558,60 @@ namespace CarParty.UI
 
             using (RoomModesMarker.Auto()) RefreshRoomModes(session, gm);
             using (RoomRulesMarker.Auto()) RefreshRoomRules(session, gm);
+            SetText(roomPageHint, roomTab switch
+            {
+                RoomTab.Modes => modesHint,
+                RoomTab.Rules => Loc.T(session.IsHost ? "room.page.rules.hint" : "room.page.rules.hint.guest"),
+                _ => "",
+            });
 
             var local = NetworkPlayer.Local;
             bool spectator = local && local.IsSpectator;
-            Show(readyButton, !solo && !spectator);
+            bool imReady = local && local.IsReady;
+            Show(readyButton, !session.IsHost && !spectator && !roomDrawerOpen);
             readyButton.SetEnabled(local);
+            readyButton.EnableInClassList("btn-good", !imReady);
             Show(spectateButton, !solo && local);
             string watchText = Loc.T(spectator ? "ui.room.play" : "ui.room.spectate");
             if (spectateButton.text != watchText) spectateButton.text = watchText;
-            readyButton.text = Loc.T(local && local.IsReady ? "ui.room.unready" : "ui.room.ready");
-            Show(startButton, session.IsHost);
-            startButton.SetEnabled(gm.CanStartMatch);
-            int waiting = gm.Players.Count(p => p && !p.IsBot && !p.IsReady && !p.IsHostPlayer);
-            string start = gm.CanStartMatch ? Loc.T("room.start")
-                : gm.EnabledModeCount == 0 ? Loc.T("room.start.nomode")
-                : gm.Players.Count < gm.MinPlayersToStart ? Loc.T("room.start.few", ("a", gm.MinPlayersToStart))
-                : Loc.T("room.start.waiting", ("a", Mathf.Max(1, waiting)));
-            if (startButton.text != start) startButton.text = start;
-            startButton.EnableInClassList("btn-waiting", !gm.CanStartMatch);
+            readyButton.text = Loc.T(imReady ? "ui.room.unready" : "ui.room.ready");
+            bool canStart = gm.HostCanStart;
+            Show(startButton, session.IsHost && !roomDrawerOpen);
+            startButton.SetEnabled(canStart);
+            startButton.EnableInClassList("btn-waiting", !canStart);
+            if (startButton.text != Loc.T("room.start")) startButton.text = Loc.T("room.start");
+            // the button always says what it does; this line says why it cannot be pressed yet, or what comes next
+            var waited = gm.Players.Where(p => p && !p.IsBot && !p.IsReady && !p.IsHostPlayer).Select(p => p.DisplayName).ToList();
+            roomInfo.enableRichText = false;
+            roomInfo.EnableInClassList("summary-status--go", session.IsHost ? canStart : imReady);
             SetText(roomInfo, gm.EnabledModeCount == 0 ? Loc.T(session.IsHost ? "ui.room.info.pickmode" : "ui.room.info.waitmode")
-                : solo ? Loc.T("ui.room.info.solo")
-                : session.IsHost
-                ? gm.CanStartMatch ? Loc.T("ui.room.info.allready")
-                : gm.Players.Count < gm.MinPlayersToStart ? Loc.T("ui.room.info.few", ("a", gm.MinPlayersToStart)) : Loc.T("ui.room.info.waitready")
-                : Loc.T("ui.room.info.waithost"));
+                : solo ? Loc.T("ui.room.info.solo.press")
+                : spectator && !session.IsHost ? Loc.T("ui.room.info.waithost")
+                : !session.IsHost ? Loc.T(imReady ? "ui.room.info.youready" : "ui.room.info.pressready")
+                : canStart ? Loc.T("ui.room.info.allready")
+                : gm.Players.Count < gm.MinPlayersToStart ? Loc.T("ui.room.info.few", ("a", gm.MinPlayersToStart))
+                : Loc.T("ui.room.info.waitnames", ("a", string.Join(", ", waited))));
             Show(inviteButton, session.Mode == SessionMode.Steam);
             leaveButton.text = Loc.T(solo ? "ui.room.leave.solo" : session.IsHost ? "ui.room.leave.host" : "pause.leave");
 
-            int ready = gm.Players.Count(p => p.IsReady);
-            SetText(roomHintCode, solo ? Loc.T("room.bar.solo", ("a", session.BotCount))
-                : Loc.T("room.bar", ("code", $"<color=#FFD24D>{session.RoomCode}</color>"), ("a", gm.Players.Count), ("b", session.MaxPlayers), ("c", ready)));
-            roomHintKeys.Key = Controls.PadInput.Active ? "room.bar.keys.pad" : solo ? "room.bar.keys.solo" : session.IsHost ? "room.bar.keys.host" : "room.bar.keys";
+            // the host and bots never wait
+            int set = gm.Players.Count(p => p && (p.IsReady || p.IsBot || p.IsHostPlayer));
+            SetText(roomHintReady, solo ? Loc.T("room.bar.solo", ("a", session.BotCount)) : Loc.T("room.bar.ready", ("a", set), ("b", gm.Players.Count)));
+            roomHintReady.EnableInClassList("lobby-card-ready--go", solo || canStart);
+            Show(roomHintCode, !solo);
+            SetText(roomHintCode, session.RoomCode);
+            SetText(roomHintStatus, roomInfo.text);
+            Show(roomHintMain, !spectator || session.IsHost);
+            roomHintMain.Key = session.IsHost ? "room.bar.main.start" : imReady ? "room.bar.main.unready" : "room.bar.main.ready";
+            roomHintMain.EnableInClassList("lobby-card-main--start", session.IsHost && canStart);
+            roomHintMain.EnableInClassList("lobby-card-main--ready", !session.IsHost && !imReady);
+            roomHintKeys.Key = Controls.PadInput.Active ? "room.bar.keys.pad" : solo ? "room.bar.keys.solo" : "room.bar.keys";
         }
 
         void RefreshRoomModes(SessionManager session, GameManager gm)
         {
             bool host = session.IsHost;
-            string modes = string.Concat(Enumerable.Range(0, gm.Modes.Count).Select(i => gm.IsModeEnabled(i) ? "1" : "0")) + host + roomModeFilter + Loc.Language + modeQuery + "|"
+            string modes = string.Concat(Enumerable.Range(0, gm.Modes.Count).Select(i => gm.IsModeEnabled(i) ? "1" : "0")) + host + roomModeFilter + mapsOpen + Loc.Language + modeQuery + "|"
                            + string.Join(",", Enumerable.Range(0, gm.Modes.Count).Select(gm.MapPickMask));
             if (modes == modesSignature) return;
             modesSignature = modes;
@@ -520,7 +619,7 @@ namespace CarParty.UI
             Show(roomModeButtons, host);
             roomModeLabel.text = Loc.T("room.modes.count", ("a", chosen), ("b", total));
             for (int i = 0; i < modeFilterChips.Count; i++) modeFilterChips[i].EnableInClassList("chip--active", i == roomModeFilter);
-            roomModeInfo.text = chosen == 0
+            modesHint = chosen == 0
                 ? Loc.T(host ? "room.modes.empty.host" : "room.modes.empty")
                 : chosen == 1 ? gm.Modes[Enumerable.Range(0, total).First(gm.IsModeEnabled)].Instructions
                 : Loc.T(host ? "room.modes.info.host" : "room.modes.info");
@@ -532,12 +631,13 @@ namespace CarParty.UI
 
             // the host's map picks, a row for each picked mode with more than one map
             roomMaps.Clear();
-            if (!host) return;
+            bool HasMaps(int i) => ModeListed(gm.Modes[i]) && gm.IsModeEnabled(i) && gm.Modes[i].MapOptionCount > 1;
+            Show(mapsButton, host && Enumerable.Range(0, total).Any(HasMaps));
+            mapsButton.text = Loc.T(mapsOpen ? "room.maps.hide" : "room.maps.show");
+            if (!host || !mapsOpen) return;
             for (int i = 0; i < total; i++)
             {
-                var mode = gm.Modes[i];
-                if (!ModeListed(mode) || !gm.IsModeEnabled(i) || mode.MapOptionCount < 2) continue;
-                if (roomMaps.childCount == 0) roomMaps.Add(Text(Loc.T("room.maps.header"), "section"));
+                if (!HasMaps(i)) continue;
                 roomMaps.Add(MapPickRow(gm, i));
             }
         }
@@ -592,13 +692,15 @@ namespace CarParty.UI
             var icon = ModeIcon(mode);
             if (icon) logo.style.backgroundImage = icon;
             else logo.Add(With(new Label(mode.DisplayName.Substring(0, 1)), "mode-logo-letter"));
-            if (!on) logo.Add(Cross());
             label.Add(logo);
             card.Add(label);
             card.Add(With(new Label(mode.DisplayName), "mode-name"));
             bool teams = mode.HudLayout is HudArchetype.Team or HudArchetype.Asymmetric;
             card.Add(With(new Label(Loc.T(teams ? "room.mode.teams" : "room.mode.solo")), "mode-meta"));
-            card.Add(With(new VisualElement(), "mode-cart-lamp"));
+            // in: a green tick; out: an empty box
+            var box = With(new VisualElement(), "mode-check");
+            if (on) box.Add(Tick());
+            card.Add(box);
             foreach (var child in card.Query<VisualElement>().ToList())
                 if (child != card) child.pickingMode = PickingMode.Ignore;
             return card;
@@ -623,7 +725,8 @@ namespace CarParty.UI
             modeTip.style.borderTopColor = accent;
             var at = root.WorldToLocal(card.worldBound.position);
             modeTip.style.width = ModeTipWidth;
-            modeTip.style.left = at.x - ModeTipWidth - 16f;
+            // beside it, on the side with room
+            modeTip.style.left = at.x > ModeTipWidth + 32f ? at.x - ModeTipWidth - 16f : at.x + card.layout.width + 16f;
             // anchor to the card's bottom when low on screen
             if (at.y > root.layout.height * 0.55f)
             {
@@ -639,18 +742,12 @@ namespace CarParty.UI
         }
 
         // two bars instead of a glyph the font may lack
-        static VisualElement Cross()
+        static VisualElement Tick()
         {
-            var cross = With(new VisualElement(), "cross");
-            cross.pickingMode = PickingMode.Ignore;
-            foreach (float angle in new[] { 32f, -32f })
-            {
-                var bar = With(new VisualElement(), "cross-bar");
-                bar.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
-                bar.pickingMode = PickingMode.Ignore;
-                cross.Add(bar);
-            }
-            return cross;
+            var tick = With(new VisualElement(), "tick");
+            tick.Add(With(new VisualElement(), "tick-bar", "tick-bar--short"));
+            tick.Add(With(new VisualElement(), "tick-bar", "tick-bar--long"));
+            return tick;
         }
 
         void RefreshRoomRules(SessionManager session, GameManager gm)
@@ -683,11 +780,10 @@ namespace CarParty.UI
             Show(roomRulesSection, true);
 
             var preset = MatchRules.Presets.Cast<MatchRules.Preset?>().FirstOrDefault(p => rules.Matches(p.Value));
-            roomRules.Add(ChoiceRow(Loc.T("ui.rules.preset"),
-                MatchRules.Presets.Select(p => Loc.T(MatchRules.PresetKey(p))).ToArray(),
-                preset.HasValue ? Array.IndexOf(MatchRules.Presets, preset.Value) : -1, host,
-                i => EditRules((ref MatchRules r) => r.ApplyPreset(MatchRules.Presets[i])), Loc.T("ui.rules.preset.custom")));
-            roomRules.Add(Text(preset.HasValue ? Loc.T(MatchRules.PresetKey(preset.Value) + ".desc") : Loc.T("ui.rules.preset.custom.desc"), "muted"));
+            roomPresets.Clear();
+            foreach (var choice in MatchRules.Presets) roomPresets.Add(PresetCard(choice, preset == choice, host));
+            SetText(roomPresetNote, preset.HasValue ? "" : Loc.T("ui.rules.preset.custom.desc"));
+            Show(roomPresetNote, !preset.HasValue);
 
             int points = gm.PointsToWin;
             roomRules.Add(StepRow(Loc.T("ui.rules.points"), Loc.T("ui.rules.points.value", ("a", points)), host,
@@ -710,8 +806,8 @@ namespace CarParty.UI
             {
                 rulesAdvanced = !rulesAdvanced;
                 rulesSignature = null;
-            }, "btn-small"), rulesAdvanced ? "ui.rules.advanced.hide" : "ui.rules.advanced.show");
-            roomRules.Add(Row(advanced));
+            }, "btn-small", "room-more"), rulesAdvanced ? "ui.rules.advanced.hide" : "ui.rules.advanced.show");
+            roomRules.Add(With(Row(advanced), "rule-grid-break"));
             if (!rulesAdvanced) return;
 
             roomRules.Add(ChoiceRow(Loc.T("ui.rules.tie"), new[] { Loc.T("ui.rules.tie.final"), Loc.T("ui.rules.tie.all") }, rules.NoFinal ? 1 : 0, host,
@@ -863,6 +959,21 @@ namespace CarParty.UI
             }
         }
 
+        // a ready-made set of rules: its name and what it does, the one in use ticked
+        static VisualElement PresetCard(MatchRules.Preset preset, bool on, bool host)
+        {
+            var card = With(new Button(host ? () => EditRules((ref MatchRules r) => r.ApplyPreset(preset)) : null) { focusable = false }, "preset-card");
+            card.EnableInClassList("preset-card--on", on);
+            card.EnableInClassList("preset-card--readonly", !host);
+            var box = With(new VisualElement(), "mode-check");
+            if (on) box.Add(Tick());
+            card.Add(With(Row(With(new Label(Loc.T(MatchRules.PresetKey(preset))), "preset-card-name"), Spacer(), box), "preset-card-head"));
+            card.Add(With(new Label(Loc.T(MatchRules.PresetKey(preset) + ".desc")), "preset-card-text"));
+            foreach (var child in card.Query<VisualElement>().ToList())
+                if (child != card) child.pickingMode = PickingMode.Ignore;
+            return card;
+        }
+
         // chips for the host, plain text for a guest; none is shown when active is -1
         static VisualElement ChoiceRow(string title, string[] labels, int active, bool host, Action<int> pick, string none = null)
         {
@@ -896,7 +1007,7 @@ namespace CarParty.UI
             gm.SetRules(r);
         }
 
-        // - and + steps with a reset to default; a guest sees the value only
+        // - and + steps, with a way back to the default once it is changed; a guest sees the value only
         static VisualElement StepRow(string title, string value, bool host, bool canLess, bool canMore, Action<int> step,
             bool isDefault, Action reset)
         {
@@ -910,11 +1021,10 @@ namespace CarParty.UI
             }
             var less = Btn("−", () => step(-1), "btn-small", "stepper");
             var more = Btn("+", () => step(1), "btn-small", "stepper");
-            var standard = Btn(Loc.T("ui.rules.default"), reset, "chip");
             less.SetEnabled(canLess);
             more.SetEnabled(canMore);
-            standard.EnableInClassList("chip--active", isDefault);
-            row.Add(Row(less, shown, more, standard));
+            row.Add(Row(less, shown, more));
+            if (!isDefault) row[row.childCount - 1].Add(Btn(Loc.T("ui.rules.default"), reset, "chip"));
             return row;
         }
 
@@ -970,11 +1080,10 @@ namespace CarParty.UI
             }
             var less = Btn("−", () => set((byte)Mathf.Max(fewest, count - 1)), "btn-small", "stepper");
             var more = Btn("+", () => set((byte)Mathf.Min(players - 1, count + 1)), "btn-small", "stepper");
-            var auto = Btn(Loc.T("ui.rules.auto"), () => set(0), "chip");
             less.SetEnabled(players >= 2 && count > fewest);
             more.SetEnabled(players >= 2 && count < players - 1);
-            auto.EnableInClassList("chip--active", setting == 0);
-            row.Add(Row(less, value, more, auto));
+            row.Add(Row(less, value, more));
+            if (setting != 0) row[row.childCount - 1].Add(Btn(Loc.T("ui.rules.auto"), () => set(0), "chip"));
             return row;
         }
 
@@ -997,7 +1106,7 @@ namespace CarParty.UI
             bool solo = session.Mode == SessionMode.Solo;
             int total = gm.Players.Count(p => p);
             int ready = gm.Players.Count(p => p && (solo || p.IsReady || p.IsBot || p.IsHostPlayer));
-            bool go = gm.CanStartMatch;
+            bool go = gm.HostCanStart;
             string signature = $"{total}:{session.MaxPlayers}:{ready}:{go}:{Loc.Language}";
             if (signature == rosterHeadSignature) return;
             bool wentGreen = go && rosterHeadSignature != null && !rosterHeadSignature.EndsWith($":{true}:{Loc.Language}");
@@ -1019,7 +1128,7 @@ namespace CarParty.UI
             summarySignature = signature;
 
             int chosen = gm.EnabledModeCount, total = gm.Modes.Count;
-            summaryModesHead.text = Loc.T(RoomTabKeys[2], ("a", chosen), ("b", total));
+            summaryModesHead.text = Loc.T("room.summary.modes", ("a", chosen), ("b", total));
             summaryModesOpen.text = Loc.T(host ? "room.summary.edit" : "room.summary.view");
             summaryModes.Clear();
             int shown = 0;
@@ -1032,7 +1141,7 @@ namespace CarParty.UI
             }
             if (chosen > shown) summaryModes.Add(With(new Label(Loc.T("room.summary.more", ("a", chosen - shown))), "summary-more"));
             summaryModesNote.text = chosen == 0 ? Loc.T(host ? "room.modes.empty.host" : "room.modes.empty")
-                : Loc.T(host ? "room.modes.info.host" : "room.modes.info");
+                : Loc.T("room.summary.note");
 
             summaryRulesHead.text = Loc.T(RoomTabKeys[3]);
             summaryRulesOpen.text = Loc.T(host ? "room.summary.edit" : "room.summary.view");
@@ -1083,7 +1192,7 @@ namespace CarParty.UI
             row.EnableInClassList("roster-row--you", player == NetworkPlayer.Local);
             var number = With(new Label((player.Slot + 1).ToString()), "roster-number");
             number.style.backgroundColor = player.Color;
-            number.style.color = player.TextColor;
+            number.style.color = InkOn(player.Color);
             row.Add(number);
             var name = Text(player.DisplayName, "roster-name", "ellipsis");
             name.enableRichText = false;
@@ -1111,6 +1220,29 @@ namespace CarParty.UI
             row.Add(status);
             return row;
         }
+
+        // the same player on the card shown while driving about: colour, name, a tick or what is waited for
+        VisualElement LobbyRow(SessionManager session, NetworkPlayer player)
+        {
+            bool ready = session.Mode == SessionMode.Solo || player.IsReady || player.IsBot || player.IsHostPlayer;
+            var row = With(new VisualElement(), "lobby-row");
+            var colour = With(new VisualElement(), "lobby-row-colour");
+            colour.style.backgroundColor = player.Color;
+            row.Add(colour);
+            var name = Text(player.DisplayName, "lobby-row-name", "ellipsis");
+            name.enableRichText = false;
+            name.EnableInClassList("lobby-row-name--you", player == NetworkPlayer.Local);
+            row.Add(name);
+            var status = Text(Loc.T(ready ? "room.tag.ready" : "room.tag.waiting"), "lobby-row-status");
+            status.EnableInClassList("lobby-row-status--ready", ready);
+            row.Add(status);
+            foreach (var e in row.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
+            return row;
+        }
+
+        // black or white, whichever reads on that colour
+        static Color InkOn(Color c) =>
+            0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b > 0.45f ? new Color(0.05f, 0.07f, 0.12f) : Color.white;
 
         // the row after the players: the host adds a bot with it, everyone else sees how many places are left
         VisualElement FreeRow(SessionManager session, int free)

@@ -49,7 +49,7 @@ namespace CarParty.UI
 
         VisualElement titleScreen, freeDriveButton, mainMenu, pageContent, tabBar, tabPage, roomPanel, roomHint, pausePanel, resultsPanel;
         Label pageTitle, titleSteam, titleError, errorText, steamText, roomTitle, roomCode, roomVisibility, roomPlayersHeader, roomInfo;
-        Label roomHintCode, roomModeLabel, roomModeInfo;
+        Label roomHintCode, roomModeLabel;
         VisualElement resultsSummary;
         Button titleRejoin, menuRejoin;
         VisualElement errorBox, roomPlayers, roomModes, roomModeButtons, roomRules, roomRulesSection, roomGarage, roomHostButtons, resultsRows, roomCodeRow, roomBots, roomLobby;
@@ -77,7 +77,7 @@ namespace CarParty.UI
         bool chatDirty = true;
         int chatClosedFrame = -10;
 
-        VisualElement hud, hudTop, hudCenter, speedo, loadingPanel, loadingLogo;
+        VisualElement hud, hudTop, hudCenter, speedo, loadingPanel;
         Hud.HudGauge gauge;
         Hud.HudNitroBottle nitroBottle;
         Hud.HudStartShow startShow;
@@ -94,7 +94,7 @@ namespace CarParty.UI
         HudCenter centerEvents;
         readonly List<Modes.Hud.HudSlot> slotData = new();
         readonly List<Modes.Hud.HudArrow> arrowTargets = new();
-        Label loadingTitle, loadingMode;
+        Label loadingTitle;
         LoadingTrack loadingTrack;
         LoadingRace loadingRace;
         readonly List<LoadingRace.Racer> racers = new();
@@ -142,7 +142,7 @@ namespace CarParty.UI
         // HUD texts are rebuilt only when what they show changes (every-frame builds were most of the UI garbage)
         int shownSpeed = int.MinValue, shownRefill = int.MinValue, shownClock = int.MinValue, shownCountdown = int.MinValue;
         CarParty.Modes.GameMode shownClockMode;
-        (View view, bool menu, bool match, string camera, bool spectating, bool flying, bool riding) helpInputs;
+        (View view, bool menu, bool match, string camera, bool spectating, bool flying, bool riding, bool quiet, string watch, bool droneKeys) helpInputs;
         float nextModeLines;
         static readonly string[] Dots = { ".", "..", "..." };
         Cameras.ChaseCamera chaseCamera;
@@ -308,12 +308,13 @@ namespace CarParty.UI
             if (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame && !IntroPlaying && !typing && !rebinding) OnEscape();
             // not on the frame a line was just sent with Enter
             if (!typing && !rebinding && view == View.Room && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame
-                && Time.frameCount - Mathf.Max(chatClosedFrame, plateClosedFrame) > 1 && chatInput != null)
+                && Time.frameCount - Mathf.Max(chatClosedFrame, plateClosedFrame) > 1 && chatInput != null
+                && !(RoomEditorOpen && editorPart is EditorPart.Plate or EditorPart.Saved)) // Enter works those two
                 OpenChat();
 
             // text fields and menus take the keyboard, the room panel lets you keep driving; a pad drives the panel too
             // filming with the studio camera: the keys fly the lens, the car stands
-            CarInput.Blocked = menuOpen && (view is View.Main or View.Match || Controls.PadInput.Active) || ChatFocused || PlateFocused || ModeSearchFocused
+            CarInput.Blocked = menuOpen && (view is View.Main or View.Match || Controls.PadInput.Active) || ChatFocused || PlateFocused || ModeSearchFocused || RoomEditorOpen
                                || Cameras.Studio.StudioCam.Active;
 
             if (root == null) return;
@@ -349,7 +350,7 @@ namespace CarParty.UI
         void OnEscape()
         {
             bool busy = garageActive && GarageBusy;
-            if (GarageBack() || editorInRoom && EditorBack())
+            if (GarageBack())
             {
                 if (!busy) PlayBackSound();
                 return;
@@ -367,6 +368,11 @@ namespace CarParty.UI
                 case View.Room or View.Match when !menuOpen && Cameras.Studio.StageDirector.HasMouse:
                     PlayBackSound();
                     Cameras.Studio.StageDirector.Instance.ClosePanel();
+                    break;
+                // a page of the room goes before the room itself
+                case View.Room when menuOpen && roomDrawerOpen:
+                    PlayBackSound();
+                    CloseRoomDrawer();
                     break;
                 case View.Room or View.Match:
                     if (menuOpen) PlayBackSound();
@@ -421,16 +427,8 @@ namespace CarParty.UI
                     settingsScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                     tabPage.Add(settingsScroll);
                     if (settingsDrawer < 0 && !garageActive) settingsDrawer = 0;
-                    if (UseGarage() && view == View.Main)
-                    {
-                        // the chest seen from in front has no page; a drawer's tray does
-                        if (settingsDrawer >= 0)
-                        {
-                            Loc.Bind(pageTitle, DrawerKeys[settingsDrawer]);
-                            BuildSettingsDrawer(settingsScroll, settingsDrawer);
-                        }
-                    }
-                    else BuildSettings(settingsScroll, withControls: true);
+                    // the chest seen from in front has no page; a drawer's tray does
+                    if (settingsDrawer >= 0) BuildSettingsDrawer(settingsScroll);
                     break;
                 case Page.Stats:
                     Loc.Bind(pageTitle, "ui.page.stats");
@@ -443,6 +441,7 @@ namespace CarParty.UI
                     tabPage.Add(statsScroll);
                     break;
             }
+            MarkSettingsTabs();
             ApplyGaragePage();
         }
         public bool IsMenuOpen => menuOpen;

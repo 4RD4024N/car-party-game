@@ -12,7 +12,8 @@ namespace CarParty.UI
     {
         const float EmoteSeconds = 2.6f;
         const float NearDistance = 12f;
-        const float FarScale = 0.42f;
+        // the far ones stay big enough to read
+        const float FarScale = 0.6f;
         const float FadeFrom = 80f;
 
         sealed class Plate
@@ -21,8 +22,14 @@ namespace CarParty.UI
             public Label badge, name, ready;
             public string shownName, shownBadge;
             public int shownEmote = -2;
-            public float hidden;
+            public string shownTone;
+            public float hidden, crowded, distance, opacity;
+            public Vector2 at;
+            public float scale;
+            public bool behind, emoting;
         }
+
+        readonly List<Plate> shownPlates = new();
 
         readonly Dictionary<NetworkPlayer, Plate> plates = new();
         readonly List<NetworkPlayer> gone = new();
@@ -204,6 +211,7 @@ namespace CarParty.UI
             }
             if (!show || !cam || panel == null) return;
             ShowMarks(cam);
+            shownPlates.Clear();
 
             foreach (var player in NetworkPlayer.All)
             {
@@ -211,6 +219,43 @@ namespace CarParty.UI
                 if (!plates.TryGetValue(player, out var plate)) plates[player] = plate = Build();
                 Place(player, plate, cam, inRoom);
             }
+            PartCrowds();
+        }
+
+        // names on top of each other: the nearest car keeps its own, the ones behind it wait until they are clear
+        void PartCrowds()
+        {
+            shownPlates.Sort((a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < shownPlates.Count; i++)
+            {
+                var plate = shownPlates[i];
+                plate.behind = false;
+                var box = Box(plate);
+                for (int j = 0; j < i && !plate.behind && !plate.emoting; j++)
+                    plate.behind = !shownPlates[j].behind && box.Overlaps(Box(shownPlates[j]));
+                plate.crowded = Mathf.MoveTowards(plate.crowded, plate.behind ? 1f : 0f, UiClock.Delta * 6f);
+                plate.root.style.opacity = plate.opacity * (1f - plate.crowded);
+            }
+        }
+
+        // the plate stands on its point and shrinks towards it
+        static Rect Box(Plate plate)
+        {
+            var size = plate.root.layout.size;
+            if (float.IsNaN(size.x) || float.IsNaN(size.y)) return default;
+            size *= plate.scale;
+            return new Rect(plate.at.x - size.x * 0.5f, plate.at.y - size.y, size.x, size.y);
+        }
+
+        // the badge's colour says it before its word is read: the teams, the danger, the ones to catch
+        static string Tone(string badge)
+        {
+            if (string.IsNullOrEmpty(badge)) return null;
+            if (badge.StartsWith(Modes.SumoMode.RedTeam) || badge == Modes.BombMode.BadgeId || badge == Modes.NightHuntMode.HunterBadge
+                || badge.EndsWith(Modes.DerbyMode.HotTag)) return "plate-badge--red";
+            if (badge.StartsWith(Modes.SumoMode.BlueTeam) || badge == Modes.CopsAndRobbersMode.CopBadge) return "plate-badge--blue";
+            if (badge.StartsWith(Modes.DerbyMode.HealthBadge) || badge == Modes.DerbyMode.WreckBadge || badge == Modes.TronMode.CutBadge) return "plate-badge--plain";
+            return null;
         }
 
         Plate Build()
@@ -284,40 +329,65 @@ namespace CarParty.UI
                 plate.root.style.display = DisplayStyle.None;
                 return;
             }
-            plate.root.style.display = DisplayStyle.Flex;
-
             bool blocked = Physics.Linecast(cam.transform.position, anchor, out var hit, ~0, QueryTriggerInteraction.Ignore)
                            && !hit.transform.IsChildOf(player.transform) && hit.distance < distance - 1f;
             plate.hidden = Mathf.MoveTowards(plate.hidden, blocked ? 1f : 0f, Time.unscaledDeltaTime * 6f);
 
-            Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(panel, anchor, cam);
+            Dress(player, plate, RuntimePanelUtils.CameraTransformWorldToPanel(panel, anchor, cam), distance, named, emoting,
+                named && inRoom && player.IsReady, player.Badge, player.Emote, Time.unscaledTime - player.EmoteTime);
+        }
+
+#if UNITY_EDITOR
+        /// <summary>The UI gallery: one car's plate at a point of the picture, as if it were this far away.</summary>
+        internal void Preview(NetworkPlayer player, Vector2 at, float distance, string badge = null, bool ready = false, int emote = -1)
+        {
+            style.display = DisplayStyle.Flex;
+            if (!plates.TryGetValue(player, out var plate)) plates[player] = plate = Build();
+            Dress(player, plate, at, distance, true, emote >= 0, ready, badge, Mathf.Max(0, emote), 1.2f);
+        }
+
+        internal void PreviewStart() => shownPlates.Clear();
+        internal void PreviewDone() => PartCrowds();
+#endif
+
+        void Dress(NetworkPlayer player, Plate plate, Vector2 at, float distance, bool named, bool emoting, bool ready, string badge, int emote, float age)
+        {
+            plate.root.style.display = DisplayStyle.Flex;
             float scale = Mathf.Lerp(1f, FarScale, Mathf.InverseLerp(NearDistance, NameTag.MaxDistance * 0.7f, distance));
             float fade = 1f - Mathf.InverseLerp(FadeFrom, NameTag.MaxDistance, distance);
             plate.root.style.left = at.x;
             plate.root.style.top = at.y;
             plate.root.style.scale = new Scale(new Vector3(scale, scale, 1f));
-            plate.root.style.opacity = fade * Mathf.Lerp(1f, 0.3f, plate.hidden);
+            plate.at = at;
+            plate.scale = scale;
+            plate.distance = distance;
+            plate.emoting = emoting;
+            plate.opacity = fade * Mathf.Lerp(1f, 0.3f, plate.hidden);
+            shownPlates.Add(plate);
 
             plate.name.style.display = named ? DisplayStyle.Flex : DisplayStyle.None;
             if (named)
             {
                 if (plate.shownName != player.DisplayName) plate.name.text = plate.shownName = player.DisplayName;
-                plate.name.style.color = player.TextColor;
-                string badge = player.Badge;
-                if (plate.shownBadge != badge) plate.badge.text = Modes.GameMode.BadgeLabel(plate.shownBadge = badge);
+                plate.name.style.borderLeftColor = player.Color;
+                if (plate.shownBadge != badge)
+                {
+                    plate.badge.text = Modes.GameMode.BadgeLabel(plate.shownBadge = badge);
+                    if (plate.shownTone != null) plate.badge.RemoveFromClassList(plate.shownTone);
+                    plate.shownTone = Tone(badge);
+                    if (plate.shownTone != null) plate.badge.AddToClassList(plate.shownTone);
+                }
             }
-            plate.badge.style.display = named && !string.IsNullOrEmpty(player.Badge) ? DisplayStyle.Flex : DisplayStyle.None;
-            plate.ready.style.display = named && inRoom && player.IsReady ? DisplayStyle.Flex : DisplayStyle.None;
+            plate.badge.style.display = named && !string.IsNullOrEmpty(badge) ? DisplayStyle.Flex : DisplayStyle.None;
+            plate.ready.style.display = ready ? DisplayStyle.Flex : DisplayStyle.None;
 
             plate.emote.style.display = emoting ? DisplayStyle.Flex : DisplayStyle.None;
             if (!emoting) return;
-            int index = player.Emote;
-            if (plate.shownEmote != index)
+            if (plate.shownEmote != emote)
             {
-                plate.shownEmote = index;
-                plate.emoteIcon.style.backgroundImage = EmoteIcon(index);
+                plate.shownEmote = emote;
+                plate.emoteIcon.style.backgroundImage = EmoteIcon(emote);
             }
-            float age = Time.unscaledTime - player.EmoteTime;
             float pop = age < 0.25f ? EaseOutBack(age / 0.25f) : 1f;
             float leave = Mathf.Clamp01((age - (EmoteSeconds - 0.4f)) / 0.4f);
             float bob = Mathf.Sin(age * 6f) * 3f * (1f - leave);

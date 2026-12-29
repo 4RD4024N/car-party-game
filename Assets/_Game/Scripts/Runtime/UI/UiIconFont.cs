@@ -14,7 +14,8 @@ namespace CarParty.UI
         public static void Attach(PanelSettings panel)
         {
             if (!panel) return;
-            if (icons == null)
+            // its picture can go while the font stays: the editor opened another scene
+            if (icons == null || !icons.atlasTexture)
             {
                 var font = Resources.Load<Font>("Fonts/CarPartyIcons");
                 if (!font) return;
@@ -22,6 +23,8 @@ namespace CarParty.UI
                 if (icons == null) return;
                 icons.name = "CarPartyIcons (runtime)";
                 icons.hideFlags = HideFlags.DontSave;
+                if (icons.atlasTexture) icons.atlasTexture.hideFlags = HideFlags.DontSave;
+                if (icons.material) icons.material.hideFlags = HideFlags.DontSave;
             }
             var current = panel.textSettings ? panel.textSettings : DefaultSettings();
             if (!current) return;

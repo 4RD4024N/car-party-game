@@ -192,6 +192,10 @@ namespace CarParty.Core
             (SessionManager.Instance && SessionManager.Instance.Mode == SessionMode.Solo || Players.All(p => p.IsReady || p.IsBot));
         public bool CanStartMatch => State == GameState.Lobby && Players.Count >= minPlayersToStart && AllPlayersReady && EnabledModeCount > 0;
 
+        /// <summary>The host's start button: everyone else is ready. Pressing it is the host's own ready.</summary>
+        public bool HostCanStart => State == GameState.Lobby && Players.Count >= minPlayersToStart && EnabledModeCount > 0
+            && (SessionManager.Instance && SessionManager.Instance.Mode == SessionMode.Solo || Players.All(p => p.IsReady || p.IsBot || p.IsHostPlayer));
+
         public NetworkPlayer MatchWinner => FindPlayer(matchWinnerId.Value);
         public List<NetworkPlayer> MatchChampions
         {
@@ -420,7 +424,7 @@ namespace CarParty.Core
                     }
                     RespawnFallenCars();
                     if (IsPractice && DailyChallenge.Pending) DailyChallenge.SetUpRoom(this);
-                    if (IsHost && StartKeyPressed()) RequestStartMatch();
+                    if (IsHost && StartKeyPressed()) HostStart();
                     break;
 
                 case GameState.Countdown:
@@ -477,6 +481,15 @@ namespace CarParty.Core
             if (status.Length > 100) status = status.Substring(0, 100);
             var value = new FixedString128Bytes(status);
             if (!value.Equals(modeStatus.Value)) modeStatus.Value = value;
+        }
+
+        /// <summary>Start from the host's own button or key: no separate ready press first.</summary>
+        public void HostStart()
+        {
+            if (!IsServer || !HostCanStart) return;
+            foreach (var p in Players)
+                if (p.IsHostPlayer) p.SetReady(true);
+            RequestStartMatch();
         }
 
         public void RequestStartMatch()

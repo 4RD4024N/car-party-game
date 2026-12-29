@@ -815,11 +815,20 @@ namespace CarParty.Modes
             into.Sub = new HudText("hud.traffic.rule", slowKmh, slowSeconds);
         }
 
+        /// <summary>The hider's own car only: the eye fills while it is too slow or in one spot; full, it is shown.</summary>
+        public override void FillHudSigns(NetworkPlayer local, List<HudSign> into)
+        {
+            if (!IsHider(local) || !local.IsInWorld || PoliceWaiting) return;
+            float still = local.RevealedFor > 0f ? 1f : Mathf.Min(0.99f, localStillness.Longest(slowSeconds) / Mathf.Max(0.1f, slowSeconds));
+            if (still > 0.15f) into.Add(new HudSign { Icon = HudIcon.Seen, Own = true, Look = HudSignLook.Seen, Share = still, Words = still < 1f ? "hud.sign.drive" : null });
+        }
+
         // hider: ring filling while too slow or in one spot (full: shown); police: the stop after hitting a street car, running down
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             if (IsHider(local) && !PoliceWaiting)
             {
+                if (PlainHud) return; // the eye by the car
                 float still = localStillness.Longest(slowSeconds) / Mathf.Max(0.1f, slowSeconds);
                 if (still <= 0.05f && local.RevealedFor <= 0f) return;
                 var slot = HudSlot.Make(HudIcon.Eye, null, local.RevealedFor > 0f ? "hud.traffic.seen.short" : "hud.traffic.still");

@@ -28,7 +28,7 @@ namespace CarParty.UI.Hud
         public void Drive(float speed)
         {
             this.speed = Mathf.Clamp01(speed);
-            shownSpeed = Mathf.Lerp(shownSpeed, this.speed, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 14f));
+            shownSpeed = Mathf.Lerp(shownSpeed, this.speed, 1f - Mathf.Exp(-UiClock.Delta * 14f));
             MarkDirtyRepaint();
         }
 
@@ -70,7 +70,7 @@ namespace CarParty.UI.Hud
     public sealed class HudStartShow : VisualElement
     {
         const float RingSeconds = 0.45f, GoSeconds = 0.6f;
-        static readonly Color Go = new(1f, 0.78f, 0.17f, 1f);
+        static readonly Color Go = new(0.18f, 0.745f, 0.416f, 1f); // --green-lit
 
         Vector2 ringAt;
         Color ringColor;
@@ -88,19 +88,19 @@ namespace CarParty.UI.Hud
         {
             ringAt = at;
             ringColor = color;
-            ringSince = Time.unscaledTime;
+            ringSince = UiClock.Now;
         }
 
         public void GoNow(Vector2 at)
         {
             Ring(at, Go);
-            goSince = Time.unscaledTime;
+            goSince = UiClock.Now;
         }
 
         /// <summary>Per frame while a start may be showing.</summary>
         public void Tick()
         {
-            float now = Time.unscaledTime;
+            float now = UiClock.Now;
             bool busy = now - ringSince < RingSeconds || now - goSince < GoSeconds;
             if (busy || wasBusy) MarkDirtyRepaint();
             wasBusy = busy;
@@ -112,7 +112,7 @@ namespace CarParty.UI.Hud
         {
             var rect = contentRect;
             var painter = context.painter2D;
-            float now = Time.unscaledTime;
+            float now = UiClock.Now;
 
             float ring = (now - ringSince) / RingSeconds;
             if (ring >= 0f && ring < 1f)

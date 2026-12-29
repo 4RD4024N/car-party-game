@@ -25,11 +25,11 @@ namespace CarParty.Players
 
         public static int CarModel
         {
-            get => PlayerPrefs.GetInt(ModelKey, 0);
+            get => ProfilePrefs.GetInt(ModelKey, 0);
             set
             {
-                PlayerPrefs.SetInt(ModelKey, value);
-                PlayerPrefs.Save();
+                ProfilePrefs.SetInt(ModelKey, value);
+                ProfilePrefs.Save();
             }
         }
 
@@ -37,11 +37,11 @@ namespace CarParty.Players
 
         public static int Finish
         {
-            get => Mathf.Clamp(PlayerPrefs.GetInt(FinishKey, 0), 0, Cars.CarVisuals.FinishCount - 1);
+            get => Mathf.Clamp(ProfilePrefs.GetInt(FinishKey, 0), 0, Cars.CarVisuals.FinishCount - 1);
             set
             {
-                PlayerPrefs.SetInt(FinishKey, value);
-                PlayerPrefs.Save();
+                ProfilePrefs.SetInt(FinishKey, value);
+                ProfilePrefs.Save();
             }
         }
 
@@ -54,13 +54,13 @@ namespace CarParty.Players
         {
             get
             {
-                int v = PlayerPrefs.GetInt(PearlKey, -1);
+                int v = ProfilePrefs.GetInt(PearlKey, -1);
                 return v >= 0 && v < NetworkPlayer.PaintColors.Length ? v : -1;
             }
             set
             {
-                PlayerPrefs.SetInt(PearlKey, value);
-                PlayerPrefs.Save();
+                ProfilePrefs.SetInt(PearlKey, value);
+                ProfilePrefs.Save();
             }
         }
 
@@ -69,13 +69,13 @@ namespace CarParty.Players
         {
             get
             {
-                int v = PlayerPrefs.GetInt(RimKey, -1);
+                int v = ProfilePrefs.GetInt(RimKey, -1);
                 return v >= 0 && v < Cars.CarVisuals.RimColors.Length ? v : -1;
             }
             set
             {
-                PlayerPrefs.SetInt(RimKey, value);
-                PlayerPrefs.Save();
+                ProfilePrefs.SetInt(RimKey, value);
+                ProfilePrefs.Save();
             }
         }
 
@@ -84,13 +84,13 @@ namespace CarParty.Players
         {
             get
             {
-                int v = PlayerPrefs.GetInt(HatKey, -1);
+                int v = ProfilePrefs.GetInt(HatKey, -1);
                 return v >= 0 && v < Cars.CarVisuals.HatIds.Length ? v : -1;
             }
             set
             {
-                PlayerPrefs.SetInt(HatKey, value);
-                PlayerPrefs.Save();
+                ProfilePrefs.SetInt(HatKey, value);
+                ProfilePrefs.Save();
             }
         }
 
@@ -105,13 +105,13 @@ namespace CarParty.Players
         {
             get
             {
-                int v = PlayerPrefs.GetInt(HornKey, -1);
+                int v = ProfilePrefs.GetInt(HornKey, -1);
                 return v >= 0 && v < Audio.SoundBank.HornChoices.Length ? v : -1;
             }
             set
             {
-                PlayerPrefs.SetInt(HornKey, value);
-                PlayerPrefs.Save();
+                ProfilePrefs.SetInt(HornKey, value);
+                ProfilePrefs.Save();
             }
         }
 
@@ -120,11 +120,11 @@ namespace CarParty.Players
         /// <summary>The number plates' text (Cars.CarPlate), the same on every car; empty: the player's name.</summary>
         public static string Plate
         {
-            get => Cars.CarPlate.Clean(PlayerPrefs.GetString(PlateKey, ""));
+            get => Cars.CarPlate.Clean(ProfilePrefs.GetString(PlateKey, ""));
             set
             {
-                PlayerPrefs.SetString(PlateKey, Cars.CarPlate.Clean(value));
-                PlayerPrefs.Save();
+                ProfilePrefs.SetString(PlateKey, Cars.CarPlate.Clean(value));
+                ProfilePrefs.Save();
             }
         }
 
@@ -135,34 +135,34 @@ namespace CarParty.Players
         /// <summary>The garage add-ons for any car: aerial topper, rim model, tyre, underglow.</summary>
         public static Cars.CarKit Kit
         {
-            get => new(PlayerPrefs.GetInt(KitKey, 0));
+            get => new(ProfilePrefs.GetInt(KitKey, 0));
             set
             {
-                PlayerPrefs.SetInt(KitKey, value.Packed);
-                PlayerPrefs.Save();
+                ProfilePrefs.SetInt(KitKey, value.Packed);
+                ProfilePrefs.Save();
             }
         }
 
         const string PartsKey = "carparty.parts.";
 
         /// <summary>The modelled parts chosen for a car (an index into the car library): each car keeps its own.</summary>
-        public static Cars.CarParts PartsOf(int model) => new(PlayerPrefs.GetString(PartsKey + model, ""));
+        public static Cars.CarParts PartsOf(int model) => new(ProfilePrefs.GetString(PartsKey + model, ""));
 
         public static void SetParts(int model, Cars.CarParts value)
         {
-            if (value.IsEmpty) PlayerPrefs.DeleteKey(PartsKey + model);
-            else PlayerPrefs.SetString(PartsKey + model, value.Text);
-            PlayerPrefs.Save();
+            if (value.IsEmpty) ProfilePrefs.DeleteKey(PartsKey + model);
+            else ProfilePrefs.SetString(PartsKey + model, value.Text);
+            ProfilePrefs.Save();
         }
 
         /// <summary>Index into <see cref="NetworkPlayer.PaintColors"/>, or <see cref="AutoColor"/> for the room slot's colour.</summary>
         public static int ColorIndex
         {
-            get => PlayerPrefs.GetInt(ColorKey, AutoColor);
+            get => ProfilePrefs.GetInt(ColorKey, AutoColor);
             set
             {
-                PlayerPrefs.SetInt(ColorKey, value);
-                PlayerPrefs.Save();
+                ProfilePrefs.SetInt(ColorKey, value);
+                ProfilePrefs.Save();
             }
         }
     }

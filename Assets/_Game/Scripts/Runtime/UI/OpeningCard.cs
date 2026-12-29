@@ -169,7 +169,25 @@ namespace CarParty.UI
                 crashed = true;
             }
             ending = time >= FadeOutAt;
+            Pose(dt);
+            // the navy stays: the intro fades up out of the same colour
+            if (time >= FadeOutAt + FadeOut) Close();
+        }
 
+#if UNITY_EDITOR
+        /// <summary>The UI gallery: the card held at its last moment, everything in place.</summary>
+        internal static void Preview(GameObject host, VisualElement uiRoot)
+        {
+            var card = host.AddComponent<OpeningCard>();
+            card.Build(uiRoot);
+            card.time = FadeOutAt;
+            card.crashed = card.remeasured = true;
+            card.Pose(0f);
+        }
+#endif
+
+        void Pose(float dt)
+        {
             // a dynamic font's glyphs land in its atlas after the first layout, which can leave the words measured short in a build
             if (!remeasured && time >= DriveFrom)
             {
@@ -226,9 +244,6 @@ namespace CarParty.UI
             credit.style.translate = new Translate(0f, (1f - c) * 24f);
 
             UpdateSparks(dt, content);
-
-            // the navy stays: the intro fades up out of the same colour
-            if (time >= FadeOutAt + FadeOut) Close();
         }
 
         void SetSkid(float amount)

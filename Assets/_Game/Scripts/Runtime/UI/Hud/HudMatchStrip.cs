@@ -40,6 +40,20 @@ namespace CarParty.UI.Hud
 
         public void Hold(VisualElement twistChip) => Add(twistChip);
 
+        /// <summary>No points during the round (they are on Tab and at its end); who is a win away shows for its first seconds.</summary>
+        public bool Plain;
+        const float MatchPointFor = 6f;
+        float plainSince = -1f;
+        bool close;
+
+        void Quieten(GameManager gm)
+        {
+            Show(items, !Plain);
+            if (gm.State != GameState.Playing) plainSince = -1f;
+            else if (plainSince < 0f) plainSince = UiClock.Now;
+            Show(matchPoint, close && !(Plain && plainSince >= 0f && UiClock.Now - plainSince > MatchPointFor));
+        }
+
         public void Refresh(GameManager gm)
         {
             // every frame: one kept list, sorted in place (slots are unique, so the order is stable)
@@ -49,7 +63,11 @@ namespace CarParty.UI.Hud
             players.Sort(ByScore);
             int h = gm.PointsToWin;
             foreach (var p in players) h = h * 31 + (int)p.NetworkObjectId * 7 + p.Score;
-            if (h == hash) return;
+            if (h == hash)
+            {
+                Quieten(gm);
+                return;
+            }
             hash = h;
 
             int best = players.Count > 0 ? players[0].Score : 0;
@@ -77,9 +95,10 @@ namespace CarParty.UI.Hud
                 }
             foreach (var id in gone) byPlayer.Remove(id);
 
-            var close = players.FirstOrDefault(p => p.Score > 0 && gm.PointsToWin - p.Score <= 3 && p.Score < gm.PointsToWin);
-            Show(matchPoint, close);
-            if (close) Set(matchPoint, Loc.T("hud.match.point", ("player", close.DisplayName)));
+            var winner = players.FirstOrDefault(p => p.Score > 0 && gm.PointsToWin - p.Score <= 3 && p.Score < gm.PointsToWin);
+            close = winner;
+            if (winner) Set(matchPoint, Loc.T("hud.match.point", ("player", winner.DisplayName)));
+            Quieten(gm);
         }
 
         Item Get(NetworkPlayer p)

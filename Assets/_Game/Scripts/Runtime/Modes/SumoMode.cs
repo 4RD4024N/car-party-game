@@ -33,7 +33,8 @@ namespace CarParty.Modes
         public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
         // and a word on where each one is lost ("mode.sumo.tip." + scene)
-        string MapTip => MapScenes.Contains(MapScene ?? string.Empty) ? " " + Loc.T("mode.sumo.tip." + MapScene) : string.Empty;
+        public override string MapTipKey => MapScenes.Contains(MapScene ?? string.Empty) ? "mode.sumo.tip." + MapScene : null;
+        string MapTip => MapTipKey is { } tip ? " " + Loc.T(tip) : string.Empty;
 
         /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
         public override int PickMapChoice()

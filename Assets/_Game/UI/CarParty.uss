@@ -3,24 +3,25 @@
 
 :root, .cp-root {
     /* brand palette (docs/ART_DIRECTION.md 4): dark tones derive from navy, never black */
-    --brand-yellow: rgb(246, 185, 38);
+    --brand-yellow: rgb(255, 199, 44);
     --brand-red: rgb(230, 57, 70);
     --brand-orange: rgb(249, 115, 22);
     --brand-white: rgb(255, 255, 255);
-    --navy: rgb(22, 30, 46);
-    --navy-deep: rgb(12, 17, 28);
-    --navy-outline: rgba(22, 30, 46, 0.9);
+    --navy: rgb(27, 28, 32);
+    --navy-deep: rgb(15, 16, 18);
+    --navy-outline: rgba(15, 16, 18, 0.9); /* the "navy" names are older than the colour: neutral charcoal since the refresh */
 
     --accent: var(--brand-yellow);
-    --accent-lit: rgb(250, 204, 92);
-    --accent-tint: rgba(246, 185, 38, 0.14);
-    --accent-flash: rgba(246, 185, 38, 0.4);
-    --accent-edge: rgba(246, 185, 38, 0.6);
-    --accent-plate: rgba(34, 36, 40, 0.88);
-    --ink: var(--navy);
-    --ink-soft: rgba(22, 30, 46, 0.7);
+    --accent-lit: rgb(255, 216, 102);
+    --accent-tint: rgba(255, 199, 44, 0.14);
+    --accent-deep: rgb(92, 68, 18); /* a yellow row dark enough for any player's name */
+    --accent-flash: rgba(255, 199, 44, 0.4);
+    --accent-edge: rgba(255, 199, 44, 0.6);
+    --accent-plate: rgba(48, 44, 32, 0.92);
+    --ink: rgb(24, 24, 27);
+    --ink-soft: rgba(24, 24, 27, 0.72);
 
-    --green: rgb(34, 166, 90);
+    --green: rgb(30, 158, 88);
     --green-lit: rgb(46, 190, 106);
     --green-text: rgb(120, 236, 160);
     --green-tint: rgba(34, 166, 90, 0.16);
@@ -29,9 +30,9 @@
     --green-plate: rgba(22, 92, 52, 0.85);
     --green-plate-lit: rgba(30, 128, 70, 0.9);
 
-    --red: var(--brand-red);
+    --red: rgb(226, 58, 62);
     --red-lit: rgb(240, 86, 98);
-    --red-text: rgb(255, 112, 100);
+    --red-text: rgb(255, 128, 122);
     --red-tint: rgba(230, 57, 70, 0.2);
     --red-edge: rgba(240, 86, 98, 0.85);
     --red-plate: rgba(116, 26, 36, 0.85);
@@ -44,12 +45,12 @@
     --silver: rgb(206, 212, 224);
     --bronze: rgb(214, 150, 92);
 
-    --panel: rgba(22, 30, 46, 0.94);
+    --panel: rgba(27, 28, 32, 0.94);
     --plate: rgba(22, 30, 46, 0.92);
-    --hud-plate: rgba(22, 30, 46, 0.78);
-    --scrim: rgba(12, 17, 28, 0.6);
-    --well: rgba(12, 17, 28, 0.5);
-    --well-strong: rgba(12, 17, 28, 0.7);
+    --hud-plate: rgba(20, 21, 24, 0.8);
+    --scrim: rgba(12, 12, 14, 0.62);
+    --well: rgba(8, 8, 10, 0.45);
+    --well-strong: rgba(8, 8, 10, 0.68);
 
     --row: rgba(255, 255, 255, 0.045);
     --row-hover: rgba(255, 255, 255, 0.08);
@@ -61,14 +62,14 @@
     --white-soft: rgba(255, 255, 255, 0.5);
     --white-strong: rgba(255, 255, 255, 0.85);
 
-    --text: rgb(238, 240, 244);
-    --text-soft: rgb(214, 218, 228);
-    --muted: rgb(170, 178, 192); /* keeps small text readable (UI_HUD_PLAN 3.1) */
+    --text: rgb(244, 244, 246);
+    --text-soft: rgb(206, 207, 212);
+    --muted: rgb(166, 168, 176); /* keeps small text readable (UI_HUD_PLAN 3.1) */
     --faint: rgba(255, 255, 255, 0.35);
-    --dim: rgb(110, 114, 128);
+    --dim: rgb(116, 118, 126);
 
-    --fs-caption: 16px;
-    --fs-small: 20px;
+    --fs-caption: 20px;
+    --fs-small: 22px;
     --fs-body: 24px;
     --fs-sub: 30px;
     --fs-head: 40px;
@@ -80,14 +81,20 @@
     --nitro: rgb(77, 184, 255);
     --sheen: rgba(255, 255, 255, 0.18);
 
-    --radius: 2px;
+    --radius: 8px;
+    --radius-bar: 12px; /* bars and panels, round their buttons */
+    --radius-row: 4px;
+    --bar: rgba(20, 21, 24, 0.94);
+    --panel-thin: rgba(27, 28, 32, 0.8); /* over the car: lets it through a little */
+    --select: rgb(244, 244, 246); /* what is picked: white, never yellow */
+    --select-ink: rgb(24, 24, 27);
 
     /* room pit wall: the gantry's housings and lamps, the boards' black, the poles */
-    --pit-plate: rgb(22, 30, 46);
-    --pit-black: rgb(11, 14, 21);
-    --pit-pod: rgb(17, 20, 28);
-    --pit-pole: rgb(128, 134, 148);
-    --pit-hollow: rgba(12, 17, 28, 0.45);
+    --pit-plate: rgb(38, 39, 45);
+    --pit-black: rgb(38, 39, 45);
+    --pit-pod: rgb(24, 25, 29);
+    --pit-pole: rgb(132, 134, 142);
+    --pit-hollow: rgba(255, 255, 255, 0.05);
     --pit-radius: 10px;
     --lamp-off: rgb(52, 22, 28);
     --lamp-off-ring: rgb(30, 14, 18);
@@ -96,11 +103,11 @@
     --lamp-green: rgb(52, 232, 104);
     --lamp-green-ring: rgb(178, 255, 196);
     /* the main menu's strips and steel (title screen, garage labels, the cart's plate) */
-    --strip-navy: rgba(22, 30, 46, 0.88);
-    --strip-shadow: rgba(22, 30, 46, 0.6);
-    --steel-plate: rgba(22, 30, 46, 0.93);
-    --steel-edge: rgb(58, 62, 70);
-    --steel-foot: rgb(52, 56, 64);
+    --strip-navy: rgba(27, 28, 32, 0.94);
+    --strip-shadow: rgba(0, 0, 0, 0);
+    --steel-plate: rgba(27, 28, 32, 0.96);
+    --steel-edge: rgba(255, 255, 255, 0.1);
+    --steel-foot: rgba(0, 0, 0, 0);
 }
 
 .cp-root {
@@ -136,12 +143,12 @@
     -unity-font-style: normal;
 }
 
-.logo, .countdown, .speed, .round-banner-title, .loading-mode, .round-card-title, .hud-title {
+.logo, .countdown, .speed, .round-banner-title, .load-mode, .round-card-title, .hud-title {
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
 }
 
-/* solid blocks for own numbers, slanted strips for player lists, bare text for the rest */
+/* solid blocks for own numbers, flat plates for player lists, bare text for the rest */
 
 .panel {
     background-color: var(--panel);
@@ -167,9 +174,9 @@
     right: 0;
     top: 0;
     bottom: 0;
-    --fs-caption: 18px;
-    --fs-small: 22px;
-    --fs-body: 26px;
+    --fs-caption: 20px;
+    --fs-small: 24px;
+    --fs-body: 28px;
     --fs-sub: 32px;
     --fs-head: 44px;
 }
@@ -177,8 +184,7 @@
 .room-plate {
     position: absolute;
     background-color: var(--navy);
-    border-top-width: 8px;
-    border-top-color: var(--accent);
+    border-top-width: 0;
     border-radius: var(--radius);
     padding: 16px 22px 18px 22px;
 }
@@ -188,16 +194,6 @@
     top: 32px;
     max-width: 640px;
     rotate: -1deg;
-}
-
-.room-corner {
-    position: absolute;
-    right: 32px;
-    top: 32px;
-}
-
-.room-corner > .btn-small {
-    margin-left: 10px;
 }
 
 .room-drawer {
@@ -222,29 +218,8 @@
     max-width: 520px;
 }
 
-/* the bottom bar: three 260px buttons leave the five tabs too little room on 4:3 */
-.cp-narrow .room-main-buttons > .btn {
-    width: 200px;
-}
-
 .room-panel .room-column-head {
     margin-top: 6px;
-}
-
-.room-bottom {
-    left: 32px;
-    right: 32px;
-    bottom: 32px;
-    align-items: center;
-    flex-direction: row;
-}
-
-.room-info {
-    flex-grow: 1;
-    flex-shrink: 1;
-    margin: 0 16px;
-    -unity-text-align: middle-center;
-    white-space: normal;
 }
 
 .room-main-buttons > .btn {
@@ -378,11 +353,6 @@
     flex-shrink: 0;
 }
 
-.room-mode-head {
-    align-items: center;
-    margin-top: 8px;
-}
-
 .room-mode-count {
     font-size: var(--fs-body);
     letter-spacing: 2px;
@@ -391,26 +361,12 @@
     -unity-font-style: normal;
 }
 
-.mode-search {
-    align-items: center;
-    margin-top: 6px;
-}
-
 .mode-search .btn-small {
     margin-left: 8px;
 }
 
 .mode-search-none {
     margin: 12px 4px;
-}
-
-.room-mode-filters {
-    flex-wrap: wrap;
-    margin: 8px 0 2px 0;
-}
-
-.room-mode-filters .chip {
-    margin: 2px 4px 2px 0;
 }
 
 .mode-meta {
@@ -468,16 +424,8 @@
 .room-panel .btn,
 .room-panel .section,
 .room-panel .chips,
-.room-panel .mode-info,
 .room-panel .label {
     flex-shrink: 0;
-}
-
-/* the bottom bar's line takes only what tabs and buttons leave and wraps there, never pushing the buttons off screen */
-.room-panel .room-info {
-    flex-shrink: 1;
-    flex-basis: 0;
-    min-width: 0;
 }
 
 .center-panel {
@@ -495,13 +443,49 @@
     right: 48px;
     top: 50%;
     translate: 0 -50%;
-    width: 580px;
+    width: 760px;
     align-items: stretch;
+}
+
+.cp-narrow .results-panel {
+    width: 700px;
 }
 
 .results-panel .title {
     font-size: var(--fs-d1);
     white-space: normal;
+}
+
+.results-panel--shared .title {
+    font-size: var(--fs-head);
+}
+
+/* six players or more */
+.results-panel--full {
+    padding-top: 20px;
+    padding-bottom: 20px;
+}
+
+.results-panel--full .result-row {
+    padding: 2px 20px;
+    margin: 2px 0;
+}
+
+.results-panel--full .result-rank {
+    font-size: var(--fs-sub);
+}
+
+.results-panel--full .result-name,
+.results-panel--full .result-score {
+    font-size: var(--fs-sub);
+}
+
+.results-panel--full .results-buttons {
+    margin-top: 8px;
+}
+
+.results-panel--full.results-panel--shared .title {
+    font-size: var(--fs-sub);
 }
 
 /* accent rule under the logo, was a chequered band */
@@ -542,7 +526,7 @@
 }
 
 .round-card-rule {
-    font-size: var(--fs-sub);
+    font-size: var(--fs-head);
     -unity-text-align: middle-center;
     white-space: normal;
     color: var(--text-soft);
@@ -693,7 +677,7 @@
     border-width: 1px;
     border-color: var(--edge-strong);
     border-radius: var(--radius);
-    height: 54px;
+    height: 60px;
     margin: 4px 4px;
     padding: 0 20px;
     transition-property: background-color, border-color, color, translate, scale;
@@ -755,7 +739,7 @@
 }
 
 .btn-small {
-    height: 40px;
+    height: 46px;
     font-size: var(--fs-small);
     letter-spacing: 1px;
     padding: 0 16px;
@@ -793,7 +777,7 @@
 .chip {
     font-size: var(--fs-small);
     letter-spacing: 1px;
-    height: 40px;
+    height: 46px;
     margin: 4px 4px;
     padding: 0 16px;
     border-radius: var(--radius);
@@ -878,9 +862,9 @@
 }
 
 .toggle .unity-toggle__input:checked > .unity-toggle__checkmark {
-    background-color: var(--accent);
+    background-color: var(--green);
     border-color: var(--accent);
-    -unity-background-image-tint-color: var(--ink);
+    -unity-background-image-tint-color: var(--brand-white);
 }
 
 .slider {
@@ -1063,7 +1047,7 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
     -unity-text-align: middle-center;
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 2px 0 var(--navy-outline);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--navy);
     scale: 1 1;
@@ -1175,7 +1159,7 @@
 }
 
 .hud-text {
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 2px 0 var(--navy-outline);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--navy);
     -unity-text-align: middle-center;
@@ -1208,7 +1192,7 @@
     font-size: var(--fs-body);
     padding: 4px 20px;
     margin-top: 8px;
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 2px 0 var(--navy-outline);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--navy);
 }
@@ -1227,7 +1211,7 @@
     width: 460px;
     height: 360px;
     color: rgb(255, 255, 255);
-    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 4px 0 var(--navy-outline);
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--navy);
 }
@@ -1238,7 +1222,7 @@
     white-space: normal;
     -unity-text-align: middle-center;
     max-width: 1500px;
-    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 4px 0 var(--navy-outline);
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--navy);
 }
@@ -1248,7 +1232,7 @@
     letter-spacing: 1px;
     margin-top: 12px;
     padding: 8px 24px;
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 2px 0 var(--navy-outline);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--navy);
 }
@@ -1294,18 +1278,12 @@
 .score-row {
     flex-direction: row;
     align-items: center;
-    border-radius: 0;
     border-left-width: 4px;
     border-left-color: rgb(255, 255, 255);
-    padding: 4px 24px 4px 12px;
+    padding: 4px 18px 4px 18px;
     margin-bottom: 4px;
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--hud-plate);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
+    background-color: var(--hud-plate);
+    border-radius: var(--radius-row);
 }
 
 .score-name {
@@ -1412,16 +1390,120 @@
     border-radius: 0;
 }
 
-.room-hint {
+/* driving about in the lobby: who is ready, what is waited for, and the key that answers it */
+.lobby-card {
     position: absolute;
-    right: 26px;
-    top: 22px;
-    align-items: flex-end;
-    padding: 16px 26px;
-    border-radius: var(--radius);
-    background-color: var(--hud-plate);
-    border-width: 0;
+    left: 24px;
+    top: 24px;
+    width: 440px;
+    padding: 16px 18px 14px 18px;
+    border-radius: var(--radius-bar);
+    background-color: var(--strip-navy);
 }
+
+.lobby-card-head {
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.lobby-card-ready {
+    margin: 0;
+    font-size: var(--fs-head);
+    color: var(--brand-white);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.lobby-card-ready--go {
+    color: var(--green-text);
+}
+
+.lobby-card-code {
+    margin: 0;
+    font-size: var(--fs-small);
+    letter-spacing: 2px;
+    color: var(--text-soft);
+}
+
+.lobby-row {
+    flex-direction: row;
+    align-items: center;
+    height: 40px;
+}
+
+.lobby-row-colour {
+    width: 10px;
+    height: 26px;
+    margin-right: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.lobby-row-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--fs-body);
+    color: var(--text-soft);
+}
+
+.lobby-row-name--you {
+    color: var(--brand-white);
+}
+
+.lobby-row-status {
+    flex-shrink: 0;
+    margin: 0 0 0 12px;
+    font-size: var(--fs-small);
+    color: var(--muted);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+}
+
+.lobby-row-status--ready {
+    color: var(--green-text);
+}
+
+.lobby-card-status {
+    margin: 10px 0 10px 0;
+    font-size: var(--fs-small);
+    color: var(--brand-white);
+}
+
+/* the one key to press, as the button it stands for */
+.lobby-card-main {
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    background-color: var(--btn);
+    color: var(--text);
+    font-size: var(--fs-sub);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+}
+
+.lobby-card-main--ready {
+    background-color: var(--green);
+    color: var(--brand-white);
+}
+
+.lobby-card-main--start {
+    background-color: var(--accent);
+    color: var(--ink);
+}
+
+.lobby-card-main .key-cap {
+    background-color: var(--select-ink);
+}
+
+.lobby-card-keys {
+    margin-top: 10px;
+    font-size: var(--fs-small);
+    color: var(--text-soft);
+}
+
+/* the circuit's laps stand beside the lobby's card */
+.hud-left--room {
+    left: 484px;
+}
+
 
 .result-row {
     flex-direction: row;
@@ -1469,13 +1551,13 @@
 }
 
 .result-name {
-    font-size: var(--fs-sub);
+    font-size: var(--fs-head);
     flex-grow: 1;
 }
 
 .result-score {
-    width: 80px;
-    font-size: var(--fs-sub);
+    width: 100px;
+    font-size: var(--fs-head);
     -unity-text-align: middle-right;
 }
 
@@ -1507,12 +1589,12 @@
 }
 
 .result-col--rounds {
-    width: 70px;
+    width: 100px;
     -unity-text-align: lower-center;
 }
 
 .result-col--points {
-    width: 80px;
+    width: 100px;
     -unity-text-align: lower-right;
 }
 
@@ -1539,7 +1621,7 @@
 }
 
 .result-rounds {
-    width: 70px;
+    width: 100px;
     font-size: var(--fs-sub);
     color: var(--muted);
     -unity-text-align: middle-center;
@@ -1548,7 +1630,6 @@
 .result-row--local {
     border-width: 1px;
     border-left-width: 3px;
-    border-top-color: var(--accent);
     border-right-color: var(--accent);
     border-bottom-color: var(--accent);
 }
@@ -1587,7 +1668,7 @@
     white-space: nowrap;
     -unity-text-align: middle-left;
     margin-bottom: -10px;
-    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 4px 0 var(--navy-outline);
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--navy);
 }
@@ -1696,11 +1777,18 @@
 
 /* the daily run: what it is today under the button's name */
 .menu-btn--daily {
+    height: 78px;
+    padding-bottom: 28px;
+}
+
+/* with a record or a streak under it */
+.menu-btn--daily-record {
+    height: 98px;
     padding-bottom: 50px;
 }
 
 .menu-btn-tag--daily {
-    left: 16px;
+    left: 28px;
     right: 16px;
     top: auto;
     bottom: 8px;
@@ -1855,6 +1943,17 @@
     min-width: 260px;
 }
 
+.center-panel .btn {
+    height: 72px;
+    font-size: var(--fs-sub);
+}
+
+.center-panel .btn-small,
+.center-panel .chip {
+    height: 50px;
+    font-size: var(--fs-small);
+}
+
 .pause-settings {
     max-height: 620px;
     margin-bottom: 12px;
@@ -1908,16 +2007,6 @@
 .chat-input {
     font-size: var(--fs-small);
     margin: 0;
-}
-
-.mode-info {
-    background-color: var(--row);
-    border-radius: var(--radius);
-    border-left-width: 3px;
-    border-left-color: var(--accent);
-    padding: 8px 12px;
-    margin-top: 8px;
-    font-size: var(--fs-small);
 }
 
 .room-panel .ellipsis {
@@ -2134,7 +2223,7 @@
     background-color: rgb(255, 255, 255);
 }
 
-/* fixed-size card; left-out games are dimmed with a red cross */
+/* fixed-size card, a tick box in its corner; left-out games are dimmed */
 .mode-cards {
     flex-direction: row;
     flex-wrap: wrap;
@@ -2228,27 +2317,6 @@
     color: var(--text);
 }
 
-.cross {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-}
-
-.cross-bar {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 80px;
-    height: 4px;
-    margin-left: -40px;
-    margin-top: -2px;
-    border-radius: 0;
-    background-color: var(--red-lit);
-    border-width: 0;
-}
-
 .rule-row {
     background-color: var(--row);
     border-radius: var(--radius);
@@ -2279,6 +2347,12 @@
 }
 
 /* eight players: slimmer rows */
+/* big buttons do not measure their own text (GameUI.Btn) */
+.list-row .btn--lively {
+    min-width: 130px;
+    flex-shrink: 0;
+}
+
 .list-row--compact {
     min-height: 46px;
     padding: 4px 12px;
@@ -2382,34 +2456,9 @@
     -unity-text-align: middle-left;
 }
 
-/* grass in the track's middle, placed by GameUI */
-.loading-logo {
-    position: absolute;
-    -unity-background-scale-mode: scale-to-fit;
-}
 
-.loading-mode {
-    font-size: var(--fs-d3);
-    color: rgb(255, 255, 255);
-    letter-spacing: 2px;
-    -unity-text-align: middle-center;
-}
 
-.loading-rule {
-    font-size: var(--fs-body);
-    color: var(--text);
-    margin-top: 4px;
-    max-width: 900px;
-    white-space: normal;
-    -unity-text-align: middle-center;
-}
 
-.loading-keys {
-    margin-top: 8px;
-    justify-content: center;
-    font-size: var(--fs-small);
-    color: var(--muted);
-}
 
 .loading-title {
     font-size: var(--fs-body);
@@ -2472,39 +2521,293 @@
     font-size: var(--fs-body);
 }
 
-.loading-howto {
-    margin-top: 6px;
-    max-width: 1100px;
+/* the match loading screen (Loading/MatchLoading.cs): the map's picture, the round in three lines, everyone's progress */
+.load {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--navy-deep);
+    overflow: hidden;
+}
+
+.load-picture {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.load > .loading-stage {
+    position: absolute;
+    left: 48px;
+    top: 210px;
+    right: 524px;
+    bottom: 400px;
+    min-height: 0;
+    margin: 0;
+}
+
+.load-shade {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+}
+
+.load-shade--left {
+    left: 0;
+    width: 900px;
+    opacity: 0.86;
+}
+
+.load-shade--right {
+    right: 0;
+    width: 760px;
+    opacity: 0.86;
+}
+
+.load-shade--foot {
+    left: 0;
+    right: 0;
+    top: auto;
+    height: 480px;
+    opacity: 0.8;
+}
+
+.load-head {
+    position: absolute;
+    left: 48px;
+    top: 44px;
+    flex-direction: row;
     align-items: center;
 }
 
-.loading-howto Label {
-    font-size: var(--fs-body);
+.load-badge {
+    width: 116px;
+    height: 116px;
+    margin-right: 22px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.load-mode {
+    font-size: var(--fs-d3);
+    color: rgb(255, 255, 255);
+    letter-spacing: 1px;
+    margin: -10px 0 -12px 0;
+}
+
+.load-map {
+    font-size: var(--fs-head);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    letter-spacing: 1px;
+}
+
+.load-brief {
+    position: absolute;
+    left: 48px;
+    bottom: 48px;
+    width: 800px;
+}
+
+.load-line {
+    margin-bottom: 18px;
+}
+
+.load-line-head {
+    font-size: var(--fs-small);
+    color: var(--accent);
+    letter-spacing: 3px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    margin: 0;
+    padding: 0;
+}
+
+.load-line-text .glyph-row {
+    margin: 0;
+}
+
+.load-line-text .glyph-label {
+    margin: 0 6px 0 0;
+    font-size: var(--fs-sub);
     color: var(--text);
     white-space: normal;
-    -unity-text-align: middle-center;
+    max-width: 100%;
 }
 
-.loading-howto .glyph-row {
-    justify-content: center;
-}
-
-.loading-ready {
-    margin-top: 14px;
-    padding: 10px 28px;
-    border-radius: 26px;
-    background-color: rgba(255, 199, 44, 0.95);
-    color: rgb(20, 22, 40);
-    font-size: var(--fs-body);
-    -unity-font-style: bold;
-    letter-spacing: 2px;
-    -unity-text-align: middle-center;
-}
-
-.loading-ready--done {
-    background-color: rgba(70, 190, 100, 0.9);
+.load-line--goal .glyph-label {
+    font-size: var(--fs-head);
     color: rgb(255, 255, 255);
 }
+
+.load-line-text .glyph-group {
+    margin: 0 8px 0 0;
+}
+
+.load-line-text .key-cap {
+    font-size: var(--fs-small);
+}
+
+.load-keys {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 6px;
+    font-size: var(--fs-body);
+    color: var(--text-soft);
+}
+
+.load-keys > .glyph-text {
+    margin-right: 22px;
+}
+
+.load-side {
+    position: absolute;
+    right: 48px;
+    top: 48px;
+    bottom: 48px;
+    width: 444px;
+    justify-content: flex-end;
+}
+
+.load-roster {
+    margin-bottom: 22px;
+}
+
+.load-roster-head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 10px;
+}
+
+.load-roster-title {
+    font-size: var(--fs-body);
+    color: var(--text-soft);
+    letter-spacing: 3px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+}
+
+.load-roster-count {
+    font-size: var(--fs-body);
+    color: var(--text-soft);
+}
+
+.load-row {
+    padding: 10px 16px 12px 16px;
+    margin-bottom: 8px;
+    border-radius: var(--radius);
+    background-color: rgba(20, 21, 24, 0.72);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0);
+}
+
+.load-roster--full .load-row {
+    padding: 6px 16px 8px 16px;
+    margin-bottom: 6px;
+}
+
+.load-row--me {
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.load-row--ready {
+    background-color: rgba(22, 78, 48, 0.82);
+}
+
+.load-row-top {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.load-row-name {
+    flex-shrink: 1;
+    flex-grow: 1;
+    margin-right: 12px;
+    font-size: 28px;
+    color: rgb(255, 255, 255);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.load-row-state {
+    flex-shrink: 0;
+    font-size: var(--fs-body);
+    color: var(--text-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-text-align: middle-right;
+}
+
+.load-row--ready .load-row-state {
+    color: var(--green-text);
+}
+
+.load-row-road {
+    height: 22px;
+    margin-top: 4px;
+}
+
+.load-ready {
+    height: 84px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-bar);
+    background-color: var(--accent);
+}
+
+.load-ready:hover {
+    background-color: var(--accent-lit);
+}
+
+.load-ready .glyph-label {
+    font-size: var(--fs-head);
+    color: var(--ink);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+}
+
+.load-ready .key-cap {
+    height: 40px;
+    font-size: var(--fs-body);
+    background-color: var(--ink);
+}
+
+.load-ready .glyph {
+    width: 48px;
+    height: 48px;
+}
+
+.load-ready--done,
+.load-ready--done:hover {
+    background-color: var(--green);
+}
+
+.load-ready--done .glyph-label {
+    color: rgb(255, 255, 255);
+}
+
+.load-wait {
+    margin-top: 12px;
+    font-size: var(--fs-body);
+    color: var(--text);
+    -unity-text-align: middle-center;
+}
+
+.cp-narrow .load-brief {
+    width: 640px;
+}
+
+.cp-narrow .load-shade--left {
+    width: 760px;
+}
+
+
+
+
+
 
 .muffle-row {
     align-items: flex-end;
@@ -2642,8 +2945,7 @@
     background-color: var(--plate);
     border-width: 1px;
     border-color: var(--edge-strong);
-    border-top-width: 3px;
-    border-top-color: var(--accent);
+    border-top-width: 0;
 }
 
 .mode-tip-title {
@@ -2724,10 +3026,6 @@
     justify-content: center;
 }
 
-.room-hint .glyph-row {
-    justify-content: flex-end;
-}
-
 .glyph-label {
     margin: 0 4px;
     padding: 0;
@@ -2777,7 +3075,7 @@
 .plate-name {
     font-size: var(--fs-sub);
     letter-spacing: 1px;
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 2px 0 var(--navy-outline);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--navy);
     white-space: nowrap;
@@ -2868,7 +3166,7 @@
     transition-property: translate, opacity;
     transition-duration: 0.25s;
     transition-timing-function: ease-out-cubic;
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 2px 0 var(--navy-outline);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--navy);
 }
@@ -2971,8 +3269,7 @@
     background-color: var(--panel);
     border-width: 1px;
     border-color: var(--edge);
-    border-top-width: 3px;
-    border-top-color: var(--accent);
+    border-top-width: 0;
 }
 
 /* slides in from the right, keeps its own translate */
@@ -3097,16 +3394,15 @@
 .rs-board {
     position: absolute;
     left: 50%;
-    top: 31%;
+    top: 30%;
     translate: -50% 0;
-    width: 820px;
-    padding: 16px 20px 20px 20px;
+    width: 1080px;
+    padding: 20px 28px 24px 28px;
     border-radius: var(--radius);
     background-color: var(--panel);
     border-width: 1px;
     border-color: var(--edge);
-    border-top-width: 3px;
-    border-top-color: var(--accent);
+    border-top-width: 0;
 }
 
 .rs-board-head {
@@ -3117,7 +3413,7 @@
 }
 
 .rs-board-title {
-    font-size: var(--fs-body);
+    font-size: var(--fs-sub);
     letter-spacing: 4px;
     color: var(--muted);
 }
@@ -3134,7 +3430,7 @@
 .rs-columns {
     flex-direction: row;
     align-items: flex-end;
-    height: 24px;
+    height: 36px;
     margin-bottom: 4px;
     padding: 0 12px;
     border-left-width: 4px;
@@ -3142,7 +3438,7 @@
 }
 
 .rs-col-rank {
-    width: 40px;
+    width: 56px;
 }
 
 .rs-col {
@@ -3158,7 +3454,7 @@
 }
 
 .rs-col--metric {
-    width: 170px;
+    width: 220px;
     -unity-text-align: lower-right;
 }
 
@@ -3168,7 +3464,7 @@
 }
 
 .rs-col--match {
-    width: 318px;
+    width: 398px;
     margin-right: 56px;
     -unity-text-align: lower-right;
 }
@@ -3181,7 +3477,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    height: 42px;
+    height: 52px;
     flex-direction: row;
     align-items: center;
     padding: 0 12px;
@@ -3193,7 +3489,6 @@
 .rs-row--local {
     border-width: 1px;
     border-left-width: 4px;
-    border-top-color: var(--accent);
     border-right-color: var(--accent);
     border-bottom-color: var(--accent);
 }
@@ -3207,8 +3502,9 @@
 }
 
 .rs-rank {
-    width: 40px;
-    font-size: var(--fs-body);
+    flex-shrink: 0;
+    width: 56px;
+    font-size: var(--fs-sub);
     color: var(--muted);
 }
 
@@ -3225,22 +3521,25 @@
 }
 
 .rs-name {
+    min-width: 0;
     flex-grow: 1;
     flex-shrink: 1;
-    font-size: var(--fs-body);
+    font-size: var(--fs-sub);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
 .rs-metric {
-    width: 170px;
-    font-size: var(--fs-body);
+    flex-shrink: 0;
+    width: 220px;
+    font-size: var(--fs-sub);
     color: var(--text);
     -unity-text-align: middle-right;
 }
 
 .rs-badges {
+    flex-shrink: 0;
     flex-direction: row;
     justify-content: flex-end;
     width: 190px;
@@ -3269,8 +3568,9 @@
 }
 
 .rs-bar {
-    width: 220px;
-    height: 10px;
+    flex-shrink: 0;
+    width: 300px;
+    height: 14px;
     margin: 0 12px;
     background-color: var(--fill);
     overflow: hidden;
@@ -3377,14 +3677,14 @@
 }
 
 .score-row {
-    transition-property: scale, -unity-background-image-tint-color;
+    transition-property: scale, background-color;
     transition-duration: 0.35s;
     transition-timing-function: ease-out-cubic;
 }
 
 .score-row--pulse {
     scale: 1.04 1.04;
-    -unity-background-image-tint-color: var(--accent-flash);
+    background-color: var(--accent-flash);
 }
 
 .score-plus {
@@ -3393,7 +3693,7 @@
     top: 4px;
     font-size: var(--fs-sub);
     color: var(--accent);
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 2px 0 var(--navy-outline);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--navy);
     transition-property: translate, opacity;
@@ -3473,19 +3773,18 @@
     background-color: var(--panel);
     border-width: 1px;
     border-color: var(--edge);
-    border-top-width: 3px;
-    border-top-color: var(--accent);
+    border-top-width: 0;
 }
 
 .vote-title {
-    font-size: var(--fs-sub);
+    font-size: var(--fs-head);
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
     color: var(--text);
 }
 
 .vote-sub {
-    font-size: var(--fs-small);
+    font-size: var(--fs-body);
     color: var(--text-soft);
     margin-bottom: 4px;
 }
@@ -3496,8 +3795,8 @@
 }
 
 .vote-card {
-    width: 232px;
-    min-height: 168px;
+    width: 320px;
+    min-height: 220px;
     align-items: center;
     padding: 12px 12px 8px 12px;
     margin: 0 8px 0 8px;
@@ -3516,10 +3815,10 @@
     position: absolute;
     left: 8px;
     top: 6px;
-    width: 30px;
-    height: 30px;
+    width: 44px;
+    height: 44px;
     border-radius: var(--radius);
-    font-size: var(--fs-small);
+    font-size: var(--fs-sub);
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
     -unity-text-align: middle-center;
@@ -3528,13 +3827,13 @@
 }
 
 .vote-icon {
-    width: 76px;
-    height: 76px;
+    width: 112px;
+    height: 112px;
     -unity-background-scale-mode: scale-to-fit;
 }
 
 .vote-name {
-    font-size: var(--fs-body);
+    font-size: var(--fs-sub);
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
     -unity-text-align: middle-center;
@@ -3552,14 +3851,14 @@
 }
 
 .vote-count {
-    font-size: var(--fs-small);
+    font-size: var(--fs-body);
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
     color: var(--accent);
 }
 
 .vote-timer {
-    font-size: var(--fs-small);
+    font-size: var(--fs-body);
     color: var(--text-soft);
     margin-top: 8px;
 }
@@ -3583,20 +3882,14 @@
     right: 0;
     flex-direction: row;
     align-items: center;
-    padding: 0 24px 0 8px;
-    border-radius: 0;
+    padding: 0 16px;
     border-left-width: 4px;
     border-left-color: rgb(255, 255, 255);
     transition-property: top, opacity, scale;
     transition-duration: 0.2s;
     transition-timing-function: ease-out-cubic;
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--hud-plate);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
+    background-color: var(--hud-plate);
+    border-radius: var(--radius-row);
 }
 
 /* a new row appears in place, no slide */
@@ -3608,7 +3901,7 @@
     border-width: 2px;
     border-left-width: 4px;
     border-color: var(--accent);
-    -unity-background-image-tint-color: var(--accent-plate);
+    background-color: var(--accent-plate);
     scale: 1.03 1.03;
 }
 
@@ -3669,7 +3962,7 @@
 
 /* finished row turns green; the first through gets a brighter green and the cup */
 .tower-row--done {
-    -unity-background-image-tint-color: var(--green-plate);
+    background-color: var(--green-plate);
     border-right-width: 4px;
     border-right-color: var(--green-lit);
 }
@@ -3685,7 +3978,7 @@
 }
 
 .tower-row--first {
-    -unity-background-image-tint-color: var(--green-plate-lit);
+    background-color: var(--green-plate-lit);
     border-right-width: 6px;
 }
 
@@ -3746,7 +4039,7 @@
     padding: 0;
     -unity-text-align: middle-left;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 2px 0 var(--navy-outline);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--navy);
 }
@@ -3787,19 +4080,13 @@
     font-size: var(--fs-sub);
     letter-spacing: 1px;
     margin: 0 4px;
-    padding: 2px 24px 2px 16px;
-    border-radius: 0;
+    padding: 2px 20px 2px 20px;
     border-bottom-width: 0;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
     -unity-text-outline-width: 0;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--hud-plate);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
+    background-color: var(--hud-plate);
+    border-radius: var(--radius-row);
 }
 
 .hud-counter--team {
@@ -4308,7 +4595,7 @@
     padding: 0;
     color: var(--accent);
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 4px 0 var(--navy-outline);
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--navy);
 }
@@ -4402,15 +4689,9 @@
 
 .strip-items {
     flex-direction: row;
-    padding: 4px 24px 4px 12px;
-    border-radius: 0;
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--hud-plate);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
+    padding: 4px 18px 4px 18px;
+    background-color: var(--hud-plate);
+    border-radius: var(--radius-row);
 }
 
 .strip-item {
@@ -4480,6 +4761,11 @@
     top: 140px;
 }
 
+/* a plate, as the link warning has: names read over any map */
+.feed-line {
+    background-color: var(--hud-plate);
+}
+
 .personal-plate {
     align-items: flex-start;
     margin-bottom: 12px;
@@ -4496,7 +4782,7 @@
     padding: 0 8px 0 2px;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     color: rgb(255, 255, 255);
-    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 4px 0 var(--navy-outline);
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--navy);
 }
@@ -4556,7 +4842,7 @@
 }
 
 .lap-running--best {
-    color: var(--green-text);
+    color: rgb(214, 150, 255);
 }
 
 .lap-running--invalid {
@@ -4584,7 +4870,7 @@
 
 .lap-best {
     border-left-width: 3px;
-    border-left-color: var(--green-lit);
+    border-left-color: rgb(168, 84, 240);
 }
 
 .lap-gap--ahead {
@@ -4601,7 +4887,7 @@
     font-size: var(--fs-body);
     margin-top: 8px;
     padding: 4px 16px;
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 2px 0 var(--navy-outline);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--navy);
 }
@@ -4614,13 +4900,12 @@
     position: absolute;
     left: 50%;
     top: 18%;
-    width: 860px;
+    width: 920px;
     translate: -50% 0;
     padding: 20px 24px 24px 24px;
     border-radius: var(--radius);
     background-color: var(--panel);
-    border-top-width: 3px;
-    border-top-color: var(--accent);
+    border-top-width: 0;
 }
 
 .score-table-title {
@@ -4650,8 +4935,8 @@
 
 .score-table-row--head .label,
 .score-table-row--head Label {
-    font-size: var(--fs-small);
-    letter-spacing: 2px;
+    font-size: var(--fs-caption);
+    letter-spacing: 0;
     color: var(--muted);
 }
 
@@ -4670,6 +4955,8 @@
 
 .score-table-name {
     flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
     font-size: var(--fs-body);
     margin: 0;
     overflow: hidden;
@@ -4678,7 +4965,8 @@
 }
 
 .score-table-cell {
-    width: 110px;
+    width: 138px;
+    flex-shrink: 0;
     font-size: var(--fs-body);
     margin: 0;
     -unity-text-align: middle-right;
@@ -5051,7 +5339,7 @@
     white-space: nowrap;
     color: rgb(255, 255, 255);
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 4px 0 var(--navy-outline);
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--navy);
 }
@@ -5122,7 +5410,7 @@
     font-size: var(--fs-d3);
     letter-spacing: 2px;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 4px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 4px 0 var(--navy-outline);
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--navy);
 }
@@ -5131,7 +5419,7 @@
     font-size: var(--fs-sub);
     margin-top: 8px;
     padding: 8px 24px;
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
+    text-shadow: 0 2px 0 var(--navy-outline);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--navy);
 }
@@ -5410,7 +5698,7 @@
 .hud-counter--final {
     color: var(--accent);
     scale: 1.22 1.22;
-    -unity-background-image-tint-color: var(--accent-plate);
+    background-color: var(--accent-plate);
 }
 
 /* big buttons (GameUI.Btn marks them): light band on hover, lift, sink when pressed */
@@ -5526,15 +5814,19 @@
     background-image: url("Resources/Icons/mirror.png");
 }
 
-/* broadcast pass: menus, room and results use the HUD's look (opaque plates, yellow top bar, slanted strips) */
+.hud-icon--seen {
+    background-image: url("Resources/Icons/seen.png");
+}
+
+/* broadcast pass: menus, room and results use the HUD's look (opaque plates, yellow top bar, flat plates) */
 
 :root, .cp-root {
     --panel: var(--navy);
     --plate: var(--navy);
-    --row-solid: rgb(32, 42, 60);
-    --fill-solid: rgb(56, 68, 90);
-    --btn: rgb(36, 46, 66);
-    --btn-lit: rgb(54, 68, 94);
+    --row-solid: rgb(38, 39, 45);
+    --fill-solid: rgb(66, 68, 77);
+    --btn: rgb(52, 54, 62);
+    --btn-lit: rgb(74, 77, 88);
 }
 
 .panel,
@@ -5544,9 +5836,8 @@
 .title-player {
     background-color: var(--panel);
     border-width: 0;
-    border-top-width: 6px;
-    border-top-color: var(--accent);
-    border-radius: 0;
+    border-top-width: 0;
+    border-radius: var(--radius-bar);
 }
 
 .chat-panel {
@@ -5571,27 +5862,27 @@
     letter-spacing: 0;
 }
 
-/* section heads: a short yellow tab, no rule under them */
+/* section heads: bare italic capitals */
 .section,
 .round-standings-title,
 .rs-board-title {
     color: var(--text);
     border-bottom-width: 0;
-    border-left-width: 5px;
-    border-left-color: var(--accent);
-    padding: 0 0 0 10px;
+    border-left-width: 0;
+    padding: 0;
     letter-spacing: 1px;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
 }
 
-/* buttons: solid and square, no light band crossing them */
+/* buttons: one flat plate with round corners and upright letters. Yellow is the one thing to press next, white is what is
+   picked, green is ready, red letters leave */
 .btn {
     background-color: var(--btn);
     border-width: 0;
-    border-radius: 0;
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    border-radius: var(--radius);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
-    letter-spacing: 0;
+    letter-spacing: 1px;
 }
 
 .btn:hover {
@@ -5602,12 +5893,17 @@
 .btn-primary:active {
     background-color: var(--accent);
     color: var(--ink);
-    border-width: 3px;
-    border-color: var(--navy);
+    border-width: 0;
 }
 
 .btn-primary:hover {
     background-color: var(--accent-lit);
+}
+
+.btn-primary:disabled,
+.btn-primary:disabled:hover {
+    background-color: var(--btn);
+    color: var(--muted);
 }
 
 .btn-good {
@@ -5618,8 +5914,6 @@
 .btn-danger {
     background-color: var(--btn);
     border-width: 0;
-    border-bottom-width: 3px;
-    border-bottom-color: var(--red);
     color: var(--red-text);
 }
 
@@ -5638,11 +5932,12 @@
 .chip {
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     border-width: 0;
-    border-radius: 0;
+    border-radius: var(--radius);
 }
 
 .chip {
     background-color: var(--btn);
+    color: var(--text);
 }
 
 .chip:hover {
@@ -5651,8 +5946,8 @@
 
 .chip--active,
 .chip--active:hover {
-    background-color: var(--accent);
-    color: var(--ink);
+    background-color: var(--select);
+    color: var(--select-ink);
 }
 
 .btn-sheen {
@@ -5663,94 +5958,90 @@
     scale: 1 1;
 }
 
-/* title menu: slanted strips that step out, the picked one yellow */
+/* title menu: flat plates that step out, the picked one yellow */
 .menu-btn {
     border-left-width: 0;
     padding-left: 28px;
     margin: 3px 0;
     color: var(--text);
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--panel);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
+    background-color: var(--panel);
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     letter-spacing: 0;
+    border-radius: var(--radius);
 }
 
 .menu-btn:hover,
 .menu-btn:active {
-    background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: var(--btn-lit);
+    background-color: var(--btn-lit);
     color: rgb(255, 255, 255);
 }
 
 .menu-btn.btn-primary,
 .menu-btn.btn-primary:hover,
 .menu-btn.btn-primary:active {
-    background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: var(--accent);
+    background-color: var(--accent);
     color: var(--ink);
-    border-width: 0; /* the slanted strip is its own shape */
+    border-width: 0; /* the flat plate is its own shape */
 }
 
 .menu-btn.pad-focus {
-    -unity-background-image-tint-color: var(--accent-lit);
+    background-color: var(--accent-lit);
     color: var(--ink);
 }
 
-/* tabs: slanted blocks side by side, the open one yellow */
-.tab {
-    margin: 0 2px 0 0;
-    border-bottom-width: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--btn);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    letter-spacing: 0;
+/* tabs: parts of one bar (.segments), never plates of their own; the open one white */
+.segments {
+    flex-direction: row;
+    align-items: stretch;
+    padding: 5px;
+    border-radius: var(--radius-bar);
+    background-color: var(--bar);
 }
 
-.tab:hover {
+.tab,
+.segments > .chip {
+    flex-grow: 1;
+    height: auto;
+    margin: 0;
+    padding: 0 14px;
+    border-width: 0;
+    border-bottom-width: 0;
+    border-radius: var(--radius);
     background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: var(--btn-lit);
+    color: var(--text-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    letter-spacing: 1px;
+    transition-property: background-color, color;
+    transition-duration: 0.12s;
+}
+
+.tab:hover,
+.segments > .chip:hover {
+    background-color: var(--btn);
+    color: var(--brand-white);
 }
 
 .tab--active,
-.tab--active:hover {
-    background-color: rgba(0, 0, 0, 0);
+.tab--active:hover,
+.segments > .chip--active,
+.segments > .chip--active:hover {
     border-bottom-width: 0;
-    -unity-background-image-tint-color: var(--accent);
-    color: var(--ink);
+    background-color: var(--select);
+    color: var(--select-ink);
 }
 
-/* player and result rows: the tower's slanted strip, the player's colour down the left edge */
+/* player and result rows: the tower's flat plate, the player's colour down the left edge */
 .list-row,
 .standing-row,
 .rs-row {
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--row-solid);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
-    border-radius: 0;
+    background-color: var(--row-solid);
     border-left-width: 5px;
     padding-right: 26px;
+    border-radius: var(--radius-row);
 }
 
 .standing-row--scored {
-    background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: var(--fill-solid);
+    background-color: var(--fill-solid);
 }
 
 .player-row > .grow,
@@ -5797,19 +6088,17 @@
 
 /* round board rows keep their states on the strip's tint */
 .rs-row--scored {
-    background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: var(--fill-solid);
+    background-color: var(--fill-solid);
 }
 
 .rs-row--point {
-    background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: var(--accent-flash);
+    background-color: var(--accent-deep);
 }
 
 .rs-row--local {
     border-width: 0;
     border-left-width: 5px;
-    -unity-background-image-tint-color: var(--accent-plate);
+    background-color: var(--accent-plate);
 }
 
 /* broadcast motion (BroadcastMotion.cs): plates wipe on, rows come in one after another */
@@ -5842,7 +6131,7 @@
 }
 
 .round-card {
-    width: 940px;
+    width: 1120px;
     padding: 0;
     align-items: stretch;
     border-radius: 0;
@@ -5858,8 +6147,8 @@
 }
 
 .round-card-badge {
-    width: 128px;
-    height: 128px;
+    width: 168px;
+    height: 168px;
     margin: 0 28px 0 0;
     flex-shrink: 0;
 }
@@ -5901,7 +6190,7 @@
 }
 
 .round-card-record {
-    font-size: var(--fs-small);
+    font-size: var(--fs-body);
     -unity-text-align: middle-left;
     color: var(--accent);
     margin-top: 6px;
@@ -5910,7 +6199,7 @@
 .round-card-keys {
     padding: 10px 40px 10px 28px;
     background-color: var(--row-solid);
-    font-size: var(--fs-body);
+    font-size: var(--fs-sub);
 }
 
 .round-card-twist {
@@ -5930,10 +6219,9 @@
 
 /* a new mode's lower third: a yellow bar on top, the goal in one line, then its keys */
 .how-to {
-    border-radius: 0;
+    border-radius: var(--radius-bar);
     border-left-width: 0;
-    border-top-width: 6px;
-    border-top-color: var(--accent);
+    border-top-width: 0;
     padding: 12px 24px 14px 24px;
 }
 
@@ -5992,7 +6280,7 @@
     bottom: 0;
 }
 
-/* a slanted strip over each station; the one with the focus turns yellow and steps up */
+/* a flat plate over each station; the one with the focus turns yellow and steps up */
 .garage-label-anchor {
     position: absolute;
     width: 640px;
@@ -6006,7 +6294,7 @@
     flex-shrink: 0;
     height: 48px;
     margin: 0;
-    padding: 0 30px 0 22px;
+    padding: 0 26px;
     font-size: var(--fs-sub);
     letter-spacing: 1px;
     white-space: nowrap;
@@ -6015,19 +6303,12 @@
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
     border-width: 0;
-    border-radius: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: rgba(22, 30, 46, 0.88);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.6);
-    transition-property: scale, translate, -unity-background-image-tint-color, color;
+    background-color: var(--strip-navy);
+    text-shadow: 0 2px 0 var(--strip-shadow);
+    transition-property: scale, translate, background-color, color;
     transition-duration: 0.16s;
     transition-timing-function: ease-out-cubic;
+    border-radius: var(--radius);
 }
 
 .garage-label:hover {
@@ -6036,7 +6317,7 @@
 
 .garage-label--focus,
 .garage-label--focus:hover {
-    -unity-background-image-tint-color: var(--accent);
+    background-color: var(--accent);
     color: var(--ink);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
     -unity-text-outline-width: 0;
@@ -6112,15 +6393,8 @@
     bottom: 44px;
     width: 620px;
     padding: 20px 26px 22px 26px;
-    background-color: rgba(22, 30, 46, 0.93);
-    border-top-width: 6px;
-    border-top-color: var(--accent);
-    border-bottom-width: 3px;
-    border-bottom-color: rgb(52, 56, 64);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-left-color: rgb(58, 62, 70);
-    border-right-color: rgb(58, 62, 70);
+    background-color: var(--steel-plate);
+    border-top-width: 0;
 }
 
 .main-panel--cart .page-title {
@@ -6129,7 +6403,41 @@
 
 /* pages on the garage's screens: the panel is the whole screen, a dark glass with a thin status line on top */
 .device-root {
+    --fs-caption: 24px;
+    --fs-small: 27px;
+    --fs-body: 30px;
+    --fs-sub: 36px;
     background-color: var(--navy-deep);
+}
+
+.device-root .btn {
+    height: 72px;
+}
+
+.device-root .btn-small,
+.device-root .chip {
+    height: 56px;
+}
+
+.device-root .field {
+    height: 68px;
+}
+
+/* statistics: the name on the left, its number on the right */
+.stats-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 60px;
+}
+
+.stats-row > .rule-title {
+    font-size: var(--fs-small);
+    color: var(--text-soft);
+}
+
+.stats-row > .rule-value {
+    font-size: var(--fs-sub);
 }
 
 .device-root .main-panel {
@@ -6151,7 +6459,7 @@
 .device-root .page-header {
     padding-bottom: 8px;
     border-bottom-width: 1px;
-    border-bottom-color: rgb(40, 46, 56);
+    border-bottom-color: var(--steel-edge);
 }
 
 .device-root .page-title {
@@ -6188,7 +6496,7 @@
 /* bottom-left in Stats and Garage: back, and what the keys do; clear of the editor's tabs */
 .garage-hints {
     position: absolute;
-    left: 44px;
+    left: 32px;
     bottom: 34px;
     flex-direction: column-reverse;
     align-items: flex-start;
@@ -6196,13 +6504,13 @@
 
 .garage-hints-text {
     margin-bottom: 10px;
-    max-width: 520px;
+    max-width: 900px;
     white-space: normal;
     font-size: var(--fs-small);
-    color: rgb(222, 226, 232);
-    text-shadow: 0 2px 0 rgba(22, 30, 46, 0.9);
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: var(--navy);
+    color: var(--brand-white);
+    padding: 10px 16px;
+    background-color: var(--strip-navy);
+    border-radius: var(--radius);
 }
 
 /* the drawer trays: dark foam, a strip of label tape per section like a tool chest's drawers */
@@ -6254,7 +6562,7 @@
 
 .trophy-plaque--locked {
     border-color: rgb(96, 92, 86);
-    background-color: rgba(22, 30, 46, 0.94);
+    background-color: var(--panel);
 }
 
 .trophy-plaque-name {
@@ -6373,15 +6681,15 @@
 /* not earned yet: the plate goes grey, the tier's tag keeps its colour */
 .trophy-plaque--locked {
     border-color: rgb(96, 92, 86);
-    background-color: rgba(22, 30, 46, 0.94);
+    background-color: var(--panel);
 }
 
 .trophy-plaque--locked .trophy-plaque-name, .trophy-plaque--locked .trophy-plaque-progress {
     color: rgb(214, 214, 210);
 }
 
-/* Garage station in the main menu's language: the whole car with a ring on each of its parts, slanted strips along the
-   bottom (the picked one yellow, stepped up, pinned), the changes of a part on the menu garage's steel plate by it */
+/* Garage station in the main menu's language: the whole car with a pin on each of its parts, the bar of parts
+   along the top, the choices for a part on a thin plate at the right */
 .garage-editor {
     position: absolute;
     left: 0;
@@ -6390,82 +6698,68 @@
     bottom: 0;
 }
 
-.garage-editor-level {
-    position: absolute;
-    left: 44px;
-    top: 40px;
-    width: 420px;
-    padding: 12px 16px 14px 16px;
-    background-color: var(--steel-plate);
-    border-top-width: 6px;
-    border-top-color: var(--accent);
-    border-bottom-width: 3px;
-    border-bottom-color: var(--steel-foot);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-left-color: var(--steel-edge);
-    border-right-color: var(--steel-edge);
-}
 
-.garage-editor-level .btn-small {
-    align-self: flex-start;
-    margin-top: 8px;
-}
 
+/* everything that can be changed at the open part, one under the other down the right side, a list of its own
+   length that scrolls on */
 .garage-editor-plate {
     position: absolute;
-    width: 480px;
-    padding: 12px 20px 14px 20px;
-    background-color: var(--steel-plate);
-    border-top-width: 6px;
-    border-top-color: var(--accent);
-    border-bottom-width: 3px;
-    border-bottom-color: var(--steel-foot);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-left-color: var(--steel-edge);
-    border-right-color: var(--steel-edge);
+    right: 24px;
+    top: 84px;
+    bottom: auto;
+    width: 340px;
+    padding: 12px;
+    background-color: var(--panel-thin);
+    border-radius: var(--radius-bar);
+    max-height: 620px;
 }
 
-/* the part of the car over the change being made: WHEELS, then RIM COLOUR */
-.garage-editor-group {
-    font-size: var(--fs-small);
-    letter-spacing: 2px;
-    color: var(--text-soft);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
+.cp-narrow .garage-editor-plate {
+    width: 310px;
 }
 
-.garage-editor-part {
+
+/* as many rows as the part has changes */
+.editor-subtabs {
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    margin: 0 0 8px 0;
+    padding: 3px;
+}
+
+.editor-subtabs > .tab {
+    height: 34px;
+    padding: 0 8px;
     font-size: var(--fs-caption);
-    letter-spacing: 2px;
-    color: var(--accent);
-    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
-    -unity-font-style: normal;
+    letter-spacing: 0;
 }
 
+/* what is on now: its name, how many there are */
 .garage-editor-line {
     flex-direction: row;
     align-items: center;
-    margin-top: 4px;
+    flex-shrink: 0;
+    margin: 0 4px 4px 4px;
 }
 
 .garage-editor-item {
     flex-grow: 1;
-    margin: 0 10px 0 10px;
-    font-size: var(--fs-head);
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--fs-body);
     color: var(--brand-white);
-    -unity-text-align: middle-center;
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
     white-space: nowrap;
-    text-shadow: 0 3px 0 var(--navy-outline);
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* the number plate: typed as it looks on the car */
 .plate-field {
-    height: 72px;
-    margin-top: 8px;
+    height: 56px;
+    margin-top: 0;
 }
 
 .plate-field > .unity-base-text-field__input {
@@ -6474,8 +6768,8 @@
     border-color: rgb(20, 21, 23);
     border-radius: 8px;
     color: rgb(22, 24, 30);
-    font-size: 44px;
-    letter-spacing: 4px;
+    font-size: 34px;
+    letter-spacing: 3px;
     padding: 0 8px 0 8px;
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
@@ -6496,8 +6790,9 @@
 }
 
 .garage-editor-summary {
-    margin-top: 6px;
+    margin-top: 2px;
     white-space: normal;
+    font-size: var(--fs-caption);
 }
 
 .garage-editor-count {
@@ -6507,288 +6802,268 @@
     -unity-text-align: middle-right;
 }
 
-/* the plate's arrows and the level's button: slanted strips, lit when pointed at */
+/* -- the garage: one bar of the car's parts along the top; the open part's choices stand beside the car, all at once -- */
+
 .garage-editor .btn-small {
-    height: 44px;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--strip-navy);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
-    border-width: 0;
-    border-radius: 0;
-    padding: 0 24px 0 14px;
-    font-size: var(--fs-small);
-    color: var(--text);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
-    text-shadow: 0 2px 0 var(--strip-shadow);
-    transition-property: scale, translate, -unity-background-image-tint-color, color;
-    transition-duration: 0.16s;
-    transition-timing-function: ease-out-cubic;
+    height: 40px;
+    margin: 0;
+    font-size: var(--fs-caption);
+    padding: 0 14px;
 }
 
-.garage-editor .btn-small:hover {
-    background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: var(--btn-lit);
-    color: var(--brand-white);
-    translate: 4px 0;
-}
-
-.garage-editor .btn-small:active {
-    background-color: rgba(0, 0, 0, 0);
-    translate: 6px 2px;
-    scale: 0.97 0.97;
-}
-
-.garage-editor-arrow {
-    min-width: 56px;
-}
-
-/* along the bottom: the parts of the car, or back and the changes of the open one */
 .garage-editor-tabs {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 34px;
+    left: 24px;
+    right: 24px;
+    bottom: auto;
+    height: 52px;
+    padding: 4px;
+    top: 20px;
+    background-color: rgba(27, 28, 32, 0.94); /* the garage's lamps and sign are behind it */
+}
+
+.garage-editor-tabs .tab {
+    flex-basis: auto;
+    padding: 0 6px;
+    font-size: var(--fs-small);
+}
+
+.cp-narrow .garage-editor-tabs .tab {
+    padding: 0 2px;
+    font-size: var(--fs-caption);
+    letter-spacing: 0;
+}
+
+.editor-choices {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.editor-grid {
     flex-direction: row;
     flex-wrap: wrap;
-    justify-content: center;
-    align-items: flex-end;
-    padding: 0 48px 0 48px;
 }
 
-.garage-editor-tabs .tab,
-.garage-editor-tabs .tab:hover {
-    height: 52px;
-    margin: 6px 4px 0 4px;
-    padding: 0 26px 0 14px;
-    font-size: var(--fs-small);
-    letter-spacing: 1px;
-    color: var(--text);
+/* a choice: white once it is on the car */
+.pick,
+.pick:hover {
+    margin: 0;
+    padding: 0 14px;
     border-width: 0;
-    border-radius: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--strip-navy);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
-    text-shadow: 0 2px 0 var(--strip-shadow);
-    transition-property: scale, translate, -unity-background-image-tint-color, color;
-    transition-duration: 0.16s;
-    transition-timing-function: ease-out-cubic;
-}
-
-.garage-editor-tabs .tab:hover {
-    -unity-background-image-tint-color: var(--btn-lit);
-    color: var(--brand-white);
-}
-
-.garage-editor-tabs .tab--active,
-.garage-editor-tabs .tab--active:hover {
-    -unity-background-image-tint-color: var(--accent);
-    color: var(--ink);
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    scale: 1.06 1.06;
-    translate: 0 -4px;
-}
-
-/* back to the whole car: a short dark strip ahead of the row */
-.garage-editor-tabs .editor-back-tab {
-    padding: 0 22px 0 12px;
-    margin-right: 14px;
-}
-
-/* in the room's Garage drawer: the strips and the plate stacked in the drawer instead of over the scene */
-.editor-dock {
-    flex-direction: column;
-}
-
-.editor-turn-hint {
-    margin-top: 8px;
-    font-size: var(--fs-caption);
-}
-
-.garage-editor-tabs.editor-docked {
-    position: relative;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    justify-content: flex-start;
-    padding: 0;
-    margin: 14px 0 6px 0;
-}
-
-.garage-editor-plate.editor-docked {
-    position: relative;
-    width: auto;
-    margin-top: 10px;
-    border-left-width: 0;
-    border-right-width: 0;
-}
-
-/* CUSTOMIZATION: the yellow strip, bigger, like the title screen's main pick */
-.garage-editor-tabs .editor-custom-tab {
-    height: 60px;
-    padding: 0 40px 0 22px;
+    border-radius: var(--radius);
+    background-color: var(--btn);
+    color: var(--text);
     font-size: var(--fs-body);
-}
-
-/* PRESETS: the ten saved cars on the garage's steel plate, top right (the level plate is top left); a slot a slanted
-   strip with its number, the car's paint and its name; the slot being saved to yellow, the car you have on edged yellow */
-.preset-panel {
-    position: absolute;
-    right: 44px;
-    top: 40px;
-    width: 400px;
-    padding: 12px 16px 14px 16px;
-    background-color: var(--steel-plate);
-    border-top-width: 6px;
-    border-top-color: var(--accent);
-    border-bottom-width: 3px;
-    border-bottom-color: var(--steel-foot);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-left-color: var(--steel-edge);
-    border-right-color: var(--steel-edge);
-}
-
-.preset-title {
-    font-size: var(--fs-caption);
-    letter-spacing: 2px;
-    color: var(--accent);
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
+    transition-property: background-color, color;
+    transition-duration: 0.12s;
 }
 
-.preset-grid {
+.pick:hover {
+    background-color: var(--btn-lit);
+}
+
+.pick--card {
+    width: 100%;
+    height: 42px;
+    margin: 2px 0;
     flex-direction: row;
-    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
+    padding: 0 10px;
+    font-size: var(--fs-caption);
+}
+
+.pick-name {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.pick-lock {
+    flex-shrink: 0;
+    margin-left: 8px;
+    font-size: var(--fs-caption);
+    color: var(--muted);
+}
+
+.pick--card.pick--on,
+.pick--card.pick--on:hover {
+    background-color: var(--select);
+    color: var(--select-ink);
+}
+
+/* a colour: the tile is the colour, a white frame and a tick once it is on the car */
+.pick--colour,
+.pick--colour:hover {
+    width: 15%;
+    height: 44px;
+    margin: 2px 0.83%;
+    padding: 0;
+    border-width: 3px;
+    border-color: rgba(0, 0, 0, 0);
+    font-size: var(--fs-caption);
+    align-items: center;
+    justify-content: center;
+}
+
+/* the one without a colour of its own: a row to itself, its name on it */
+.pick--colour.pick--plain,
+.pick--colour.pick--plain:hover {
+    width: 98.3%;
+    height: 40px;
+    flex-direction: row;
+}
+
+.pick--plain .pick-name {
+    flex-grow: 1;
+    -unity-text-align: middle-center;
+}
+
+.pick--plain .pick-tick {
+    position: absolute;
+    right: 6px;
+    top: 5px;
+}
+
+.pick--colour:hover {
+    border-color: var(--white-soft);
+}
+
+.pick--colour.pick--on,
+.pick--colour.pick--on:hover {
+    border-color: var(--brand-white);
+}
+
+.pick-tick {
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background-color: var(--select-ink);
+}
+
+.pick-tick .tick-bar--short {
+    left: 4px;
+    top: 13px;
+    width: 7px;
+}
+
+.pick-tick .tick-bar--long {
+    left: 7px;
+    top: 11px;
+    width: 12px;
+}
+
+/* only looked at: shut until a level */
+.pick--locked {
+    opacity: 0.45;
+}
+
+.pick--look,
+.pick--look:hover {
+    opacity: 1;
+    border-width: 3px;
+    border-color: var(--accent);
+}
+
+/* saved cars */
+.preset-panel {
+    flex-shrink: 0;
 }
 
 .preset-slot,
 .preset-slot:hover {
-    width: 49%;
-    height: 48px;
-    margin: 8px 0 0 0;
-    padding: 0 20px 0 10px;
+    width: 100%;
+    height: 40px;
+    margin: 0 0 4px 0;
+    padding: 0 10px;
     flex-direction: row;
     align-items: center;
     border-width: 0;
-    border-radius: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--strip-navy);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
-    transition-property: translate, -unity-background-image-tint-color;
-    transition-duration: 0.16s;
-    transition-timing-function: ease-out-cubic;
+    border-radius: var(--radius);
+    background-color: var(--btn);
+    color: var(--text);
 }
 
 .preset-slot:hover {
-    -unity-background-image-tint-color: var(--btn-lit);
-    translate: 3px 0;
+    background-color: var(--btn-lit);
 }
 
 .preset-slot-num {
-    min-width: 24px;
-    font-size: var(--fs-small);
-    color: var(--text-soft);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
+    min-width: 28px;
+    font-size: var(--fs-caption);
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
 }
 
 .preset-slot-swatch {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     margin-right: 8px;
-    border-width: 2px;
-    border-color: rgb(230, 230, 230);
-    border-radius: 9px;
+    border-radius: 10px;
     flex-shrink: 0;
 }
 
 .preset-slot-name {
     flex-grow: 1;
     flex-shrink: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--fs-small);
-    color: var(--brand-white);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
-    text-shadow: 0 2px 0 var(--strip-shadow);
+    font-size: var(--fs-caption);
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+}
+
+.preset-slot-now {
+    font-size: var(--fs-caption);
 }
 
 .preset-slot--empty .preset-slot-name {
-    color: rgb(150, 158, 170);
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
-}
-
-.preset-slot--current,
-.preset-slot--current:hover {
-    -unity-background-image-tint-color: var(--btn-lit);
-    border-left-width: 4px;
-    border-left-color: var(--accent);
+    color: var(--muted);
 }
 
 .preset-slot--target,
 .preset-slot--target:hover {
-    -unity-background-image-tint-color: var(--accent);
-    translate: 0 -2px;
+    background-color: var(--select);
+    color: var(--select-ink);
 }
 
-.preset-slot--target .preset-slot-name,
-.preset-slot--target .preset-slot-num {
-    color: var(--ink);
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+.preset-slot--target .preset-slot-name {
+    color: var(--select-ink);
+}
+
+.preset-buttons {
+    flex-direction: row;
+    margin-top: 8px;
+}
+
+.garage-editor .preset-buttons > .btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 46px;
+    margin: 0;
+    padding: 0 6px;
+}
+
+.preset-buttons > .preset-save {
+    margin-left: 8px;
 }
 
 .preset-note {
-    margin-top: 10px;
+    margin: 4px 4px 0 4px;
     white-space: normal;
 }
 
-.garage-editor .preset-save {
-    align-self: flex-end;
-    margin-top: 10px;
-    height: 52px;
-    padding: 0 34px 0 18px;
-    font-size: var(--fs-body);
-    -unity-background-image-tint-color: var(--accent);
-    color: var(--ink);
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
-}
 
-.garage-editor .preset-save:hover {
-    -unity-background-image-tint-color: var(--accent);
-    color: var(--ink);
-}
 
-/* in the room's Garage drawer: under the strips and the plate */
-.preset-panel.editor-docked {
-    position: relative;
-    right: auto;
-    top: auto;
-    width: auto;
-    margin-top: 10px;
-    border-left-width: 0;
-    border-right-width: 0;
-}
+
 
 /* a map pin on each spot a change is fitted: a white teardrop with a navy dot, its point on the spot; the pointed one
    yellow and bigger, its name on a strip beside it */
@@ -6855,7 +7130,7 @@
     left: 48px;
     top: 12px;
     height: 44px;
-    padding: 0 30px 0 16px;
+    padding: 0 23px;
     font-size: var(--fs-small);
     letter-spacing: 1px;
     white-space: nowrap;
@@ -6863,18 +7138,13 @@
     -unity-text-align: middle-left;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--accent);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
+    background-color: var(--accent);
     opacity: 0;
     translate: -8px 0;
     transition-property: opacity, translate;
     transition-duration: 0.16s;
     transition-timing-function: ease-out-cubic;
+    border-radius: var(--radius);
 }
 
 .editor-hot:hover,
@@ -6930,8 +7200,8 @@
 }
 
 .room-panel .room-code {
-    background-color: var(--accent);
-    color: var(--ink);
+    background-color: var(--strip-navy);
+    color: var(--accent);
     border-width: 0;
     border-radius: 0;
     padding: 4px 22px;
@@ -6945,17 +7215,17 @@
 }
 
 .room-panel .list-row {
-    -unity-background-image-tint-color: var(--row-solid);
+    background-color: var(--row-solid);
     border-left-width: 8px;
 }
 
 .room-panel .list-row--ready {
-    -unity-background-image-tint-color: var(--green-plate);
+    background-color: var(--green-plate);
     border-left-color: var(--green-lit);
 }
 
 .room-panel .list-row--flash {
-    -unity-background-image-tint-color: var(--green-plate-lit);
+    background-color: var(--green-plate-lit);
 }
 
 .room-panel .player-slot {
@@ -7025,9 +7295,8 @@
 .room-panel .room-plate {
     background-color: var(--pit-plate);
     border-width: 0;
-    border-top-width: 6px;
-    border-top-color: var(--accent);
-    border-radius: var(--pit-radius);
+    border-top-width: 0;
+    border-radius: var(--radius-bar);
 }
 
 /* room name, code, and the invite / leave / hide row under them */
@@ -7049,7 +7318,7 @@
     margin: 4px 8px 4px 0;
 }
 
-/* -- right column: the drawers' tabs, the drawer, the match buttons -- */
+/* -- right column: the tabs, the garage's drawer, what the room waits for and the one button to press -- */
 
 .room-tabstrip {
     right: 32px;
@@ -7057,17 +7326,6 @@
     width: 640px;
     flex-direction: row;
     margin: 0;
-    padding: 8px 8px 8px 8px;
-    border-top-width: 0;
-}
-
-.room-panel .room-tabstrip {
-    border-top-width: 0;
-}
-
-.room-panel .room-tabstrip .tab {
-    font-size: var(--fs-small);
-    height: 52px;
 }
 
 .room-drawer {
@@ -7082,39 +7340,220 @@
     bottom: 32px;
     width: 640px;
     flex-direction: row;
-    align-items: flex-end;
+    flex-wrap: wrap;
 }
 
-.room-main-buttons > .btn,
-.cp-narrow .room-main-buttons > .btn {
-    width: 150px;
-    margin: 0 0 0 12px;
-    flex-shrink: 0;
-}
-
-.room-main-buttons > .btn-good,
-.cp-narrow .room-main-buttons > .btn-good {
-    width: 190px;
-}
-
-.room-main-buttons > .btn-primary,
-.cp-narrow .room-main-buttons > .btn-primary {
-    width: auto;
+.room-panel .room-main-buttons > .btn {
     flex-grow: 1;
-    flex-shrink: 1;
+    height: 88px;
+    margin: 0;
     font-size: var(--fs-head);
 }
 
-.room-main-buttons > .btn-primary.btn-waiting {
+/* what the room waits for, right over the button it is about */
+.summary-status {
+    width: 100%;
+    margin: 0 0 12px 0;
+    padding: 10px 14px;
     font-size: var(--fs-body);
+    color: var(--brand-white);
+    background-color: var(--strip-navy);
+    border-left-width: 0;
+    white-space: normal;
+    border-radius: var(--radius);
+}
+
+.summary-status--go {
+    color: var(--green-text);
+}
+
+/* -- modes, rules, settings: a page over the whole screen, its name where the room's name was -- */
+
+.room-panel .room-drawer--page {
+    left: 32px;
+    right: 32px;
+    top: 136px;
+    bottom: 144px;
+    width: auto;
+    padding: 16px 24px 16px 24px;
+}
+
+.room-page-head {
+    position: absolute;
+    left: 32px;
+    top: 22px;
+    right: 1012px;
+}
+
+.room-panel .room-page-head .header {
+    font-size: var(--fs-d1);
     white-space: normal;
 }
 
-/* -- the mode rack: cartridges with the mode's colour on the label and a lamp lit while it is in -- */
+.cp-narrow .room-panel .room-page-head .header {
+    font-size: var(--fs-head);
+}
+
+.room-page-hint {
+    margin: 0;
+    font-size: var(--fs-small);
+    color: var(--brand-white);
+    white-space: normal;
+}
+
+.room-mode-head {
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0 0 8px 0;
+}
+
+.room-mode-filters {
+    height: 56px;
+    margin: 0 16px 0 20px;
+}
+
+.page-tabs {
+    height: 64px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.device-root .page-tabs {
+    height: 76px;
+    background-color: var(--panel);
+}
+
+.mode-search {
+    width: 280px;
+    margin: 0;
+}
+
+.room-panel .room-more {
+    margin-top: 12px;
+}
+
+/* rules side by side: two in a row, a heading or a button takes the whole width */
+.rule-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.rule-grid > .rule-row {
+    width: 49.4%;
+    margin: 6px 0;
+    padding: 12px 16px;
+    background-color: var(--pit-black);
+}
+
+.rule-grid-break {
+    width: 100%;
+}
+
+.room-panel .rule-title {
+    font-size: var(--fs-small);
+    letter-spacing: 1px;
+    color: var(--text-soft);
+}
+
+.room-panel .rule-value {
+    font-size: var(--fs-sub);
+}
+
+.room-panel .btn-small.stepper {
+    width: 64px;
+    padding: 0 14px 0 4px;
+    font-size: var(--fs-sub);
+}
+
+.preset-cards {
+    flex-direction: row;
+    margin: 0 0 14px 0;
+}
+
+.preset-card {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 180px;
+    margin: 0 6px;
+    padding: 16px 18px;
+    align-items: stretch;
+    justify-content: flex-start;
+    background-color: var(--pit-black);
+    border-width: 4px;
+    border-color: var(--navy);
+    border-radius: 12px;
+}
+
+.preset-card:hover {
+    background-color: var(--btn-lit);
+    border-color: var(--edge-hover);
+}
+
+.preset-card--readonly:hover {
+    background-color: var(--pit-black);
+    border-color: var(--navy);
+}
+
+.preset-card--on,
+.preset-card--on:hover {
+    background-color: var(--btn);
+    border-color: var(--select);
+}
+
+.preset-card .mode-check {
+    position: relative;
+    right: auto;
+    top: auto;
+}
+
+.preset-card-name {
+    margin: 0;
+    font-size: var(--fs-head);
+    color: var(--brand-white);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.preset-card-text {
+    margin: 6px 0 0 0;
+    font-size: var(--fs-small);
+    color: var(--text-soft);
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+
+.settings-columns {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.settings-column .slider Label {
+    min-width: 300px;
+    max-width: 300px;
+}
+
+.settings-column {
+    width: 48.5%;
+}
+
+/* the chat fits in the foot of a page, beside its button */
+.chat-panel.chat-panel--page {
+    left: 32px;
+    right: 704px;
+    bottom: 24px;
+    width: auto;
+}
+
+.chat-panel--page .chat-list {
+    min-height: 0;
+    max-height: 34px;
+}
+
+/* -- the mode rack: cartridges with the mode's colour on the label and a tick while it is in -- */
 
 .room-panel .mode-card {
-    width: 150px;
-    height: 204px;
+    width: 188px;
+    height: 216px;
     padding: 8px 8px 10px 8px;
     background-color: var(--pit-black);
     border-width: 3px;
@@ -7150,22 +7589,20 @@
     border-bottom-color: var(--navy);
 }
 
-/* left out: pulled half out of the rack, dark */
+/* left out: dark, its box empty */
 .room-panel .mode-card--off,
 .room-panel .mode-card--readonly.mode-card--off:hover {
     background-color: var(--pit-black);
-    translate: 0 8px;
     opacity: 0.6;
 }
 
 .room-panel .mode-card--off:hover {
     opacity: 0.9;
-    translate: 0 4px;
 }
 
 .mode-cart-label {
     width: 100%;
-    height: 106px;
+    height: 104px;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
@@ -7183,34 +7620,83 @@
     font-size: var(--fs-small);
     color: var(--brand-white);
     margin-top: 6px;
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
 }
 
 .room-panel .mode-card--off .mode-name {
     color: var(--muted);
 }
 
-.mode-cart-lamp {
+/* 4:3: names keep their room, seven modes in a row */
+.cp-narrow .room-panel .roster-row .tag-quiet,
+.cp-narrow .room-panel .roster-row .tag-you {
+    display: none;
+}
+
+.cp-narrow .roster-name {
+    font-size: var(--fs-body);
+}
+
+.cp-narrow .roster-status {
+    min-width: 0;
+    letter-spacing: 0;
+    margin: 0 0 0 6px;
+    padding: 4px 8px;
+}
+
+.cp-narrow .roster-number {
+    margin: 0 10px 0 0;
+}
+
+.cp-narrow .room-panel .mode-card {
+    width: 172px;
+}
+
+/* the box in a card's corner: green with a tick while it is in, empty while it is not */
+.mode-check {
     position: absolute;
-    right: 8px;
-    bottom: 8px;
-    width: 14px;
-    height: 14px;
-    border-radius: 7px;
-    border-width: 2px;
-    background-color: var(--lamp-off);
-    border-color: var(--lamp-off-ring);
+    right: 6px;
+    top: 6px;
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    border-width: 3px;
+    border-color: var(--brand-white);
+    background-color: var(--pit-black);
 }
 
-.mode-card--on .mode-cart-lamp {
-    background-color: var(--lamp-green);
-    border-color: var(--lamp-green-ring);
+.mode-card--on .mode-check,
+.preset-card--on .mode-check {
+    background-color: var(--green);
 }
 
-.room-panel .cross-bar {
-    height: 6px;
-    margin-top: -3px;
-    background-color: var(--red);
+.tick {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.tick-bar {
+    position: absolute;
+    height: 5px;
+    border-radius: 2px;
+    background-color: var(--brand-white);
+}
+
+.tick-bar--short {
+    left: 4px;
+    top: 17px;
+    width: 12px;
+    rotate: 45deg;
+}
+
+.tick-bar--long {
+    left: 9px;
+    top: 13px;
+    width: 21px;
+    rotate: -50deg;
 }
 
 /* the room's feed lines go over the car, beside the right column */
@@ -7223,19 +7709,18 @@
     width: 260px;
 }
 
-/* ---- the room in the main menu's language (title screen, menu garage): slanted strips, italic capitals, the picked one
+/* ---- the room in the main menu's language (title screen, menu garage): flat plates, italic capitals, the picked one
    yellow and stepped up with a pin under it, steel-edged plates, the name over a dark fade. The pit wall above stays. ---- */
 
 /* the room's name like the title screen's: big capitals over a fade, no plate */
 .room-panel .room-title-plate {
     left: 0;
     max-width: 640px;
-    padding: 26px 90px 28px 32px;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/fade.png");
-    -unity-background-scale-mode: stretch-to-fill;
+    padding: 16px 20px 18px 20px;
+    background-color: var(--strip-navy);
     border-width: 0;
-    border-radius: 0;
+    border-radius: var(--radius-bar);
+    margin: 32px 0 0 32px;
 }
 
 .cp-narrow .room-panel .room-title-plate {
@@ -7243,15 +7728,12 @@
 }
 
 .room-panel .room-title-plate .header {
-    font-size: var(--fs-d2);
+    font-size: var(--fs-d1);
     color: var(--brand-white);
     letter-spacing: 1px;
-    margin: 0 0 -4px 0;
+    margin: 0;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
-    text-shadow: 0 4px 0 var(--navy-outline);
-    -unity-text-outline-width: 2px;
-    -unity-text-outline-color: var(--navy);
 }
 
 /* the visibility line, as the title's tagline */
@@ -7280,209 +7762,71 @@
 /* the code on a yellow strip */
 .room-panel .room-code {
     height: 48px;
-    padding: 0 34px 0 18px;
+    padding: 0 26px;
     font-size: var(--fs-sub);
     letter-spacing: 6px;
     color: var(--ink);
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--accent);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
+    background-color: var(--accent);
     border-width: 0;
-    border-radius: 0;
     rotate: 0deg;
+    border-radius: var(--radius);
 }
 
-/* every button in the room a slanted strip, as on the title screen and over the garage's stations */
-.room-main-buttons > .btn,
+/* the room's buttons: the common ones (.btn), a step bigger */
 .room-panel .btn-small,
 .room-panel .chip {
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--strip-navy);
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-slice-left: 2;
-    -unity-slice-right: 18;
-    -unity-slice-top: 0;
-    -unity-slice-bottom: 0;
-    border-width: 0;
-    border-radius: 0;
-    padding: 0 30px 0 18px;
-    color: var(--text);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    -unity-font-style: normal;
-    text-shadow: 0 2px 0 var(--strip-shadow);
-    transition-property: scale, translate, -unity-background-image-tint-color, color, opacity;
-    transition-duration: 0.16s;
-    transition-timing-function: ease-out-cubic;
-}
-
-.room-main-buttons > .btn:hover,
-.room-panel .btn-small:hover,
-.room-panel .chip:hover {
-    background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: var(--btn-lit);
-    color: var(--brand-white);
-    translate: 6px 0;
-}
-
-.room-main-buttons > .btn:active,
-.room-panel .btn-small:active,
-.room-panel .chip:active {
-    background-color: rgba(0, 0, 0, 0);
-    translate: 8px 2px;
-    scale: 0.98 0.98;
-}
-
-.room-main-buttons > .btn:disabled,
-.room-panel .btn-small:disabled {
-    translate: 0 0;
-    opacity: 0.4;
-}
-
-/* picked chip: yellow and stepped up, like the focused station */
-.room-panel .chip--active,
-.room-panel .chip--active:hover {
-    -unity-background-image-tint-color: var(--accent);
-    color: var(--ink);
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    translate: 0 -3px;
-}
-
-.room-panel .btn-small {
+    padding: 0 20px;
     font-size: var(--fs-small);
-    letter-spacing: 1px;
 }
 
-/* leaving: red letters on the strip, the strip red when pointed at */
-.room-panel .btn-danger,
-.room-panel .btn-small.btn-danger {
-    -unity-background-image-tint-color: var(--strip-navy);
-    color: var(--red-text);
+.room-panel .room-corner > .btn-small {
+    background-color: var(--btn);
 }
 
-.room-panel .btn-danger:hover,
-.room-panel .btn-small.btn-danger:hover {
-    -unity-background-image-tint-color: var(--red);
-    color: var(--brand-white);
+.room-panel .room-corner > .btn-small:hover {
+    background-color: var(--btn-lit);
 }
 
-/* start: the yellow strip, bigger, steps up when pointed at */
-.room-main-buttons > .btn-primary,
-.room-main-buttons > .btn-primary:active {
-    -unity-background-image-tint-color: var(--accent);
-    color: var(--ink);
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    border-width: 0;
-    padding: 0 40px 0 22px;
-}
-
-.room-main-buttons > .btn-primary:hover {
-    -unity-background-image-tint-color: var(--accent-lit);
-    color: var(--ink);
-    translate: 0 -4px;
-    scale: 1.05 1.05;
-}
-
+/* start: shut, it is a quiet plate; its reason stands over it */
 .room-main-buttons > .btn-primary.btn-waiting,
 .room-main-buttons > .btn-primary.btn-waiting:hover,
 .room-main-buttons > .btn-primary.btn-waiting:disabled {
-    background-color: rgba(0, 0, 0, 0);
-    -unity-background-image-tint-color: var(--strip-navy);
-    color: var(--text-soft);
-    text-shadow: 0 2px 0 var(--strip-shadow);
-    translate: 0 0;
-    scale: 1 1;
+    background-color: var(--strip-navy);
+    color: var(--muted);
     opacity: 1;
 }
 
-.room-main-buttons > .btn-good,
-.room-main-buttons > .btn-good:active {
-    -unity-background-image-tint-color: var(--green);
-    color: var(--brand-white);
-}
-
-.room-main-buttons > .btn-good:hover {
-    -unity-background-image-tint-color: var(--green-lit);
-}
-
-/* the drawers' names: strips floating over the scene, no plate under them; the open one yellow, stepped up, pinned */
+/* the room's sections: one bar of equal parts (.segments), the open one white */
 .room-panel .room-tabstrip {
-    background-color: rgba(0, 0, 0, 0);
-    padding: 0;
+    width: 960px;
+    height: 72px;
+    padding: 6px;
     border-width: 0;
-    align-items: flex-start;
-}
-
-.room-panel .room-tabstrip .tab,
-.room-panel .room-tabstrip .tab:hover {
-    height: 52px;
-    margin: 0 6px 0 0;
-    padding: 0 22px 0 10px;
-    font-size: var(--fs-small);
-    letter-spacing: 1px;
-    color: var(--text);
-    border-width: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("Textures/strip.png");
-    -unity-background-image-tint-color: var(--strip-navy);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 2px 0 var(--strip-shadow);
-    transition-property: scale, translate, -unity-background-image-tint-color, color;
-    transition-duration: 0.16s;
-    transition-timing-function: ease-out-cubic;
-}
-
-.room-panel .room-tabstrip .tab:hover {
-    -unity-background-image-tint-color: var(--btn-lit);
-    color: var(--brand-white);
-}
-
-.room-panel .room-tabstrip .tab--active,
-.room-panel .room-tabstrip .tab--active:hover {
-    -unity-background-image-tint-color: var(--accent);
-    color: var(--ink);
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    scale: 1.06 1.06;
-    translate: 0 -4px;
-}
-
-.room-tab-pin {
+    border-radius: var(--radius-bar);
+    background-color: var(--bar);
+    align-items: stretch;
     position: absolute;
-    left: 50%;
-    bottom: -38px;
-    width: 3px;
-    height: 36px;
-    margin-left: -2px;
-    background-color: var(--accent);
-    opacity: 0;
-    transition-property: opacity;
-    transition-duration: 0.16s;
+    margin: 0;
 }
 
-.tab--active > .room-tab-pin {
-    opacity: 1;
+.cp-narrow .room-panel .room-tabstrip {
+    width: 880px;
+}
+
+.room-panel .room-tabstrip .tab {
+    flex-basis: 0;
+    height: auto;
+    font-size: var(--fs-body);
 }
 
 /* the drawer: the main menu garage's steel plate (its Garage page on the tool cart) */
 .room-panel .room-drawer {
     background-color: var(--steel-plate);
     border-width: 0;
-    border-top-width: 6px;
-    border-top-color: var(--accent);
-    border-bottom-width: 3px;
-    border-bottom-color: var(--steel-foot);
-    border-left-width: 1px;
-    border-right-width: 1px;
-    border-left-color: var(--steel-edge);
-    border-right-color: var(--steel-edge);
-    border-radius: 0;
+    border-top-width: 0;
+    border-radius: var(--radius-bar);
 }
 
 /* -- the left column: the room's name, then who is in it -- */
@@ -7571,7 +7915,7 @@
 .roster-row--you {
     border-width: 2px;
     border-left-width: 6px;
-    border-color: var(--accent);
+    border-color: var(--white-strong);
 }
 
 .roster-row--you.roster-row--ready {
@@ -7612,6 +7956,7 @@
     font-size: var(--fs-caption);
     padding: 2px 8px;
     margin: 0 0 0 6px;
+    border-radius: 6px;
 }
 
 .room-panel .roster-row .tag-quiet {
@@ -7625,12 +7970,12 @@
     margin: 0 0 0 10px;
     padding: 4px 12px;
     font-size: var(--fs-small);
-    letter-spacing: 2px;
+    letter-spacing: 1px;
     color: var(--muted);
     background-color: var(--pit-plate);
-    border-radius: 4px;
+    border-radius: 6px;
     -unity-text-align: middle-center;
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
 }
 
@@ -7748,7 +8093,7 @@
     font-size: var(--fs-small);
     letter-spacing: 1px;
     color: var(--text-soft);
-    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
 }
 
@@ -7790,17 +8135,6 @@
 }
 
 /* what the room waits for, last in the column right over the start button */
-.room-panel .summary-status {
-    margin: 16px 0 0 0;
-    padding: 10px 14px;
-    font-size: var(--fs-body);
-    color: var(--brand-white);
-    background-color: var(--pit-black);
-    border-left-width: 4px;
-    border-left-color: var(--accent);
-    white-space: normal;
-}
-
 /* the room's chat over the car, between the two columns */
 .chat-panel--raised {
     left: 616px;
@@ -8128,4 +8462,850 @@
     align-items: center;
     padding: 6px 14px;
     background-color: var(--hud-plate);
+}
+
+
+.room-panel .tag-host {
+    background-color: var(--fill-solid);
+    color: var(--brand-white);
+}
+
+.room-panel .room-code {
+    background-color: var(--btn);
+    color: var(--brand-white);
+}
+
+.cp-narrow .room-panel .room-code {
+    padding: 0 12px;
+    font-size: var(--fs-body);
+    letter-spacing: 2px;
+}
+
+/* a hint of two lines fits over the page */
+.cp-narrow .room-panel .room-drawer--page {
+    top: 156px;
+}
+
+/* back and the keys, one thin line in the lower left corner */
+.editor-foot {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.editor-foot-keys,
+.room-pad-keys {
+    height: 40px;
+    margin-left: 8px;
+    padding: 0 10px;
+    justify-content: center;
+    border-radius: var(--radius);
+    background-color: var(--panel-thin);
+    color: var(--brand-white);
+    font-size: var(--fs-caption);
+}
+
+.room-pad-keys {
+    position: absolute;
+    left: 632px;
+    bottom: 32px;
+    margin: 0;
+}
+
+.cp-narrow .room-pad-keys {
+    left: 486px;
+}
+
+/* the keys that step along a bar of tabs, at its two ends */
+.bar-key {
+    flex-shrink: 0;
+    justify-content: center;
+    margin: 0 4px;
+    font-size: var(--fs-caption);
+    opacity: 0.75;
+}
+
+.dev-level {
+    align-self: flex-start;
+}
+
+/* the lobby's chat over the car's editor: clear of its bar and its choices */
+.chat-panel.chat-panel--editor {
+    left: 24px;
+    right: auto;
+    bottom: 80px;
+    width: 560px;
+}
+
+/* where the pad or the arrow keys are: a yellow frame, white on what is yellow itself */
+.pad-focus,
+.pad-focus:hover {
+    border-width: 4px;
+    border-color: var(--accent);
+}
+
+.btn-primary.pad-focus,
+.btn-primary.pad-focus:hover {
+    background-color: var(--accent-lit);
+    border-color: var(--brand-white);
+}
+
+.tab--active.pad-focus,
+.chip--active.pad-focus {
+    background-color: var(--select);
+}
+
+.cp-narrow .room-page-head {
+    right: 928px;
+}
+
+.cp-narrow .room-panel .room-tabstrip .tab {
+    padding: 0 6px;
+    letter-spacing: 0;
+    font-size: var(--fs-small);
+}
+
+/* a page has nothing in its lower left corner */
+.room-pad-keys.room-pad-keys--page {
+    left: 32px;
+}
+
+/* settings rows: what it is on the left, the choices on the right */
+.settings .graphics-row {
+    justify-content: space-between;
+}
+
+.settings .graphics-row > .chips {
+    flex-shrink: 1;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.setting-hint {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 220px;
+    margin-right: 20px;
+    white-space: normal;
+}
+
+.preset-custom {
+    margin: 0 12px 0 0;
+    padding: 4px 16px;
+    border-radius: var(--radius);
+    background-color: var(--select);
+    color: var(--select-ink);
+    font-size: var(--fs-small);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+}
+
+.key-cell {
+    width: 132px;
+    -unity-text-align: middle-center;
+}
+
+.label.key-cell {
+    margin: 0 4px;
+}
+
+.settings-more,
+.settings-restore-row {
+    margin-top: 12px;
+}
+
+.settings-restore-row {
+    justify-content: flex-end;
+}
+
+.settings-subtabs {
+    height: 56px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+/* the pause panel is narrow: the choices under their name */
+.center-panel .settings .graphics-row {
+    justify-content: flex-start;
+}
+
+.center-panel .settings .graphics-row > .chips {
+    justify-content: flex-start;
+}
+
+.cp-narrow .room-panel .setting-hint,
+.center-panel .setting-hint {
+    flex-basis: auto;
+    width: 100%;
+    margin-right: 0;
+}
+
+/* in a drawer's tray: rows as big as the tray lets them be */
+.device-root--tray {
+    --fs-small: 30px;
+    --fs-body: 32px;
+}
+
+.device-root--tray .graphics-row,
+.device-root--tray .setting-slider {
+    min-height: 72px;
+    margin: 3px 0;
+    padding: 4px 12px 4px 20px;
+    border-radius: var(--radius);
+    background-color: rgba(255, 255, 255, 0.045);
+}
+
+.device-root--tray .key-head {
+    min-height: 44px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.device-root--tray .graphics-name {
+    font-size: var(--fs-body);
+    letter-spacing: 0;
+}
+
+.device-root--tray .chip {
+    height: 58px;
+    padding: 0 20px;
+}
+
+.device-root--tray .key-cell {
+    width: 260px;
+}
+
+.device-root--tray .settings .slider Label {
+    min-width: 380px;
+    max-width: 380px;
+}
+
+.device-root--tray .slider-value {
+    min-width: 96px;
+    -unity-text-align: middle-right;
+}
+
+.device-root--tray .page-body {
+    margin-top: 4px;
+}
+
+/* the tray is as dark as a bar: the bars a shade lighter here */
+.device-root--tray .page-tabs,
+.device-root--tray .settings-subtabs {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.device-root--tray .settings-subtabs {
+    height: 64px;
+    margin-bottom: 10px;
+}
+
+/* a tab is as high as its bar, on the garage's screens too */
+.device-root .tab {
+    height: auto;
+}
+
+/* a long line of key hints goes on underneath, it is not cut */
+.settings .glyph-label,
+.pause-settings .glyph-label {
+    flex-shrink: 1;
+    max-width: 100%;
+    white-space: normal;
+}
+
+.settings .glyph-row,
+.pause-settings .glyph-row {
+    margin: 0;
+}
+
+/* The plain HUD (docs/HUD_SIMPLIFY.md): signs round the car, little to read. */
+
+.threat-pin {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    translate: -50% -50%;
+    border-width: 3px;
+    border-radius: 30px;
+    background-color: var(--panel);
+}
+
+.threat-icon {
+    flex-grow: 1;
+    margin: 7px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.sign-icon {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+    translate: -50% -50%;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.sign-words {
+    position: absolute;
+    margin: 0;
+    padding: 4px 14px;
+    translate: -50% -50%;
+    font-size: var(--fs-body);
+    white-space: nowrap;
+    border-radius: var(--radius);
+    background-color: var(--hud-plate);
+}
+
+.aim-bar {
+    width: 460px;
+    height: 78px;
+    margin-bottom: 22px;
+}
+
+.aim-bar-number {
+    position: absolute;
+    top: 0;
+    margin: 0;
+    padding: 0;
+    translate: -50% 0;
+    font-size: var(--fs-sub);
+    white-space: nowrap;
+}
+
+/* short of the speed dial on both sides; wraps there */
+.cp-narrow .hud-hint--watch {
+    max-width: 840px;
+}
+
+.hud-hint--watch {
+    max-width: 1240px;
+    padding: 8px 22px;
+    font-size: var(--fs-body);
+    color: var(--text);
+    border-radius: var(--radius);
+    background-color: var(--hud-plate);
+}
+
+.threat-words {
+    position: absolute;
+    margin: 0;
+    padding: 4px 16px;
+    font-size: var(--fs-body);
+    white-space: nowrap;
+    border-radius: var(--radius);
+    background-color: var(--hud-plate);
+}
+
+.hud-turnback {
+    width: 170px;
+    height: 170px;
+    color: var(--accent);
+}
+
+.emp-cell .emp-arrow {
+    width: 38px;
+    height: 42px;
+    color: rgb(255, 255, 255);
+}
+
+.emp-cell .emp-arrow--drives {
+    color: var(--accent);
+}
+
+.emp-time {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    background-color: var(--well-strong);
+}
+
+.emp-time-left {
+    height: 100%;
+    background-color: var(--accent);
+}
+
+.hud-title.hud-title--plain {
+    padding: 0 24px 2px 24px;
+    border-bottom-width: 0;
+    border-radius: var(--radius-row);
+    background-color: var(--hud-plate);
+}
+
+.hud-counter--final.hud-counter--plain {
+    scale: 1 1;
+}
+
+.hud-counter--final.hud-counter--plain.hud-counter--beat {
+    scale: 1.45 1.45;
+}
+
+.hud-slots--plain .hud-slot {
+    margin: 0 6px;
+    padding: 6px;
+}
+
+.hud-slots--plain .hud-slot-edge {
+    display: none;
+}
+
+.hud-slots--plain .hud-slot--selected .hud-slot-info,
+.hud-slots--plain .hud-slot--spare .hud-slot-info {
+    width: auto;
+    height: auto;
+    min-width: 0;
+    margin: 0 8px 0 10px;
+}
+
+.hud-slots--plain .hud-slot-key {
+    margin-right: 4px;
+}
+
+.hud-slots--plain .hud-slot-arrow {
+    margin-right: 0;
+}
+
+.hud-slots--plain .hud-slot.hud-slot--alert {
+    border-width: 3px;
+    border-color: rgb(255, 255, 255);
+    background-color: var(--red);
+}
+
+/* the standings as squares: seat number on the player's colour */
+.hud-pips {
+    width: 100%;
+}
+
+.pips-line {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.pips-team {
+    width: 32px;
+    margin: 0 6px 14px 0;
+    padding: 0;
+    font-size: 34px;
+    -unity-text-align: middle-center;
+}
+
+.pip {
+    width: 36px;
+    height: 36px;
+    margin: 0 7px 14px 0;
+}
+
+.pip-slot {
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    font-size: var(--fs-body);
+    border-width: 2px;
+    border-color: rgba(8, 8, 10, 0.6);
+    border-radius: var(--radius);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.pip--local .pip-slot {
+    border-width: 3px;
+    border-color: rgb(255, 255, 255);
+}
+
+.pip--local {
+    scale: 1.12 1.12;
+}
+
+.pip--out {
+    opacity: 0.75;
+}
+
+.pip-strike {
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    top: 16px;
+    height: 4px;
+    rotate: -45deg;
+    background-color: rgb(255, 255, 255);
+    display: none;
+}
+
+.pip--out .pip-strike {
+    display: flex;
+}
+
+.pip-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -9px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--hud-plate);
+}
+
+.pip-fill {
+    height: 100%;
+    border-radius: 3px;
+    background-color: var(--green-lit);
+}
+
+.pip-badge {
+    position: absolute;
+    right: -9px;
+    top: -9px;
+    width: 26px;
+    height: 26px;
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
+    border-radius: 13px;
+    background-color: var(--panel);
+}
+
+.pip-badge-icon {
+    flex-grow: 1;
+    margin: 2px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.race-lamp-left {
+    width: 120px;
+    height: 6px;
+    margin-top: 6px;
+    border-radius: 3px;
+    background-color: var(--hud-plate);
+}
+
+.race-lamp-left-fill {
+    height: 100%;
+    border-radius: 3px;
+    background-color: var(--red-lit);
+}
+
+/* everybody else in the race: small cards in their place, over and under the three that matter */
+.hud-tower--near .tower-row {
+    right: auto;
+    width: 360px;
+    transition-property: top, height, width, opacity, scale, background-color;
+    transition-duration: 0.3s;
+}
+
+.hud-tower--near .tower-row--new {
+    transition-duration: 0s;
+}
+
+.hud-tower--near .tower-row--mini {
+    width: 306px;
+    padding: 0 12px;
+}
+
+.tower-row--mini .tower-rank,
+.tower-row--mini .tower-name,
+.tower-row--mini .tower-value {
+    font-size: var(--fs-small);
+}
+
+.tower-row--mini .tower-bar {
+    display: none;
+}
+
+.hud-tower--near .tower-row--up {
+    background-color: rgba(24, 128, 70, 0.9);
+}
+
+.hud-tower--near .tower-row--down {
+    background-color: rgba(150, 34, 44, 0.85);
+}
+
+.tower-move {
+    position: absolute;
+    left: 100%;
+    top: 0;
+    bottom: 0;
+    margin: 0 0 0 10px;
+    padding: 0;
+    font-size: var(--fs-body);
+    -unity-text-align: middle-left;
+}
+
+.tower-row--up .tower-move {
+    color: var(--green-lit);
+}
+
+.tower-row--down .tower-move {
+    color: var(--red-lit);
+}
+
+.lap-sign {
+    flex-direction: row;
+    align-items: center;
+    align-self: center;
+    margin-top: 10px;
+    padding: 4px 20px 4px 14px;
+    border-radius: var(--radius-row);
+    background-color: rgb(118, 38, 186);
+    opacity: 0;
+    scale: 1.35 1.35;
+}
+
+.lap-sign--in {
+    opacity: 1;
+    scale: 1 1;
+    transition-property: opacity, scale;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out-back;
+}
+
+.lap-sign-icon {
+    width: 34px;
+    height: 34px;
+    margin-right: 10px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.lap-sign-text,
+.lap-sign-time,
+.lap-sign-gain {
+    margin: 0 14px 0 0;
+    padding: 0;
+    color: rgb(255, 255, 255);
+    font-size: var(--fs-sub);
+    white-space: nowrap;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.lap-sign-gain {
+    margin-right: 0;
+    color: rgb(232, 200, 255);
+}
+
+/* the power-up in hand is being thrown away (its key held down) */
+.hud-slots--plain .hud-slot.hud-slot--going {
+    border-color: var(--red);
+}
+
+/* ---- the last screens: names over cars, chat, the door, the trophies, the emote wheel ---- */
+
+/* a name reads like the standings' cards: a dark strip with the player's colour at its edge */
+.plate-name {
+    font-size: var(--fs-body);
+    padding: 0 12px 1px 10px;
+    color: rgb(255, 255, 255);
+    margin: 0;
+    background-color: var(--hud-plate);
+    border-left-width: 5px;
+    border-radius: var(--radius);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-text-outline-width: 0;
+}
+
+.plate-badge {
+    padding: 0 10px;
+    margin: 0 0 3px 0;
+}
+
+.plate-badge--red {
+    background-color: var(--red);
+    color: rgb(255, 255, 255);
+}
+
+.plate-badge--blue {
+    background-color: rgb(52, 120, 230);
+    color: rgb(255, 255, 255);
+}
+
+.plate-badge--plain {
+    background-color: var(--hud-plate);
+    color: rgb(255, 255, 255);
+}
+
+.plate-ready {
+    padding: 0 10px;
+    margin: 3px 0 0 0;
+    color: rgb(255, 255, 255);
+}
+
+/* the table takes the list's place where there is no room for both */
+.cp-narrow .hud--table .hud-tower {
+    visibility: hidden;
+}
+
+/* name and words on one line, long words wrapping under themselves */
+.chat-line {
+    flex-wrap: nowrap;
+}
+
+.chat-name {
+    flex-shrink: 0;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* only to read: the last lines, light over the road */
+.chat-panel--peek {
+    background-color: var(--hud-plate);
+    border-left-width: 0;
+    padding: 8px 12px;
+}
+
+.chat-panel--peek .chat-list {
+    min-height: 0;
+    max-height: 104px;
+    margin-bottom: 0;
+}
+
+.garage-quit {
+    width: 480px;
+}
+
+.garage-quit .btn {
+    height: 64px;
+}
+
+.garage-quit-keys {
+    margin-top: 10px;
+    align-items: center;
+}
+
+.garage-quit-keys .glyph-label {
+    font-size: var(--fs-small);
+    margin: 0 18px 0 6px;
+}
+
+.trophy-head {
+    position: absolute;
+    left: 32px;
+    top: 32px;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 18px 6px 18px;
+    background-color: var(--panel);
+    border-radius: var(--radius-bar);
+}
+
+.trophy-head-title {
+    font-size: var(--fs-head);
+    margin: 0 14px 0 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.trophy-head-count {
+    font-size: var(--fs-head);
+    margin: 0 22px 0 0;
+    padding: 0;
+    color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.trophy-head-tier {
+    font-size: var(--fs-small);
+    margin: 0 0 0 8px;
+    padding: 1px 10px;
+    color: rgb(20, 18, 16);
+    border-radius: var(--radius);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.trophy-head-tier--bronze { background-color: rgb(204, 132, 80); }
+.trophy-head-tier--silver { background-color: rgb(202, 208, 216); }
+.trophy-head-tier--gold { background-color: rgb(236, 190, 84); }
+.trophy-head-tier--diamond { background-color: rgb(150, 222, 255); }
+
+.trophy-plaque-name {
+    font-size: var(--fs-head);
+}
+
+.trophy-plaque-text {
+    font-size: var(--fs-body);
+}
+
+/* the podium: the same strip, with the points beside the name */
+.podium-plate {
+    position: absolute;
+    translate: -50% -100%;
+    transform-origin: bottom;
+    align-items: center;
+}
+
+.podium-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 2px 14px 3px 12px;
+    background-color: var(--panel);
+    border-left-width: 6px;
+    border-radius: var(--radius);
+}
+
+.podium-name {
+    font-size: var(--fs-sub);
+    margin: 0 12px 0 0;
+    padding: 0;
+    white-space: nowrap;
+    color: rgb(255, 255, 255);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.podium-points {
+    font-size: var(--fs-body);
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.podium-titles {
+    font-size: var(--fs-small);
+    margin: 3px 0 0 0;
+    padding: 0 10px 1px 10px;
+    white-space: nowrap;
+    color: var(--ink);
+    background-color: var(--accent);
+    border-radius: var(--radius);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.podium-plate--first .podium-name {
+    font-size: var(--fs-d1);
+}
+
+.podium-plate--first .podium-points {
+    font-size: var(--fs-sub);
+}
+
+.podium-plate--floor .podium-name {
+    font-size: var(--fs-small);
+}
+
+.podium-plate--floor .podium-points {
+    font-size: var(--fs-caption);
+}
+
+/* the longest names end in dots beside the results table */
+.podium-name {
+    max-width: 330px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.podium-plate--first .podium-name {
+    max-width: 430px;
+}
+
+.podium-plate--bare .podium-name {
+    margin-right: 0;
 }

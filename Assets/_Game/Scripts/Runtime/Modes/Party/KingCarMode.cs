@@ -106,9 +106,21 @@ namespace CarParty.Modes
                     Destroy(crown);
                     crowns.Remove(p);
                 }
-                else if (want) crown.transform.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
+                else if (want) Swell(crown, p);
             }
             foreach (var gone in crowns.Keys.Where(k => !k).ToList()) crowns.Remove(gone);
+        }
+
+        // turns; swells and blinks as somebody of the other side comes near its king
+        static void Swell(GameObject crown, NetworkPlayer king)
+        {
+            crown.transform.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
+            float near = Mathf.InverseLerp(WarnReach, 4f, NearestEnemy(king));
+            float beat = near > 0f ? Mathf.Repeat(Time.time * Mathf.Lerp(1.4f, 5f, near), 1f) : 1f;
+            crown.transform.localScale = Vector3.one * (1f + (near > 0f ? Mathf.Lerp(0.2f, 0.5f, near) * (1f - beat) * (1f - beat) : 0f));
+            bool dark = near > 0f && beat > 0.72f && Core.GraphicsOptions.Shake.Value > 0.01f;
+            foreach (Transform part in crown.transform)
+                if (part.gameObject.activeSelf == dark) part.gameObject.SetActive(!dark);
         }
 
         public static GameObject Crown(NetworkPlayer p)
@@ -491,6 +503,25 @@ namespace CarParty.Modes
         }
 
         const float WarnReach = 15f;
+        HudThreat.Pace hudPace;
+
+        /// <summary>The king's own warning: whoever of the other side is close enough to touch it soon, on the side they come from.</summary>
+        public override void FillHudThreats(NetworkPlayer local, List<HudThreat> into)
+        {
+            if (!local || !local.IsInWorld || !IsKing(local)) return;
+            float nearest = 0f;
+            int first = into.Count;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p || p == local || !p.IsInWorld || HudTeam(p) < 0 || SameTeam(p, local)) continue;
+                float d = Flat(p.transform.position - local.transform.position).magnitude;
+                if (d >= WarnReach) continue;
+                float near = Mathf.InverseLerp(WarnReach, 4f, d);
+                nearest = Mathf.Max(nearest, near);
+                into.Add(new HudThreat { Icon = HudIcon.Car, Position = p.transform.position, Near = near, Words = "hud.threat.rival" });
+            }
+            Beat(into, first, hudPace.Step(nearest));
+        }
 
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {

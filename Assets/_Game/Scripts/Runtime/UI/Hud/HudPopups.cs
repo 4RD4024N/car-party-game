@@ -46,7 +46,7 @@ namespace CarParty.UI.Hud
                 if (p.Born < 0f) { pick = p; break; }
                 if (p.Born < pick.Born) pick = p;
             }
-            pick.Born = Time.unscaledTime;
+            pick.Born = UiClock.Now;
             Set(pick.Label, text.Render());
             pick.Label.EnableInClassList("hud-popup--gain", tone == HudTone.Gain);
             pick.Label.EnableInClassList("hud-popup--loss", tone == HudTone.Loss);
@@ -65,7 +65,7 @@ namespace CarParty.UI.Hud
 
         public void Tick()
         {
-            float now = Time.unscaledTime;
+            float now = UiClock.Now;
             foreach (var p in pops)
             {
                 if (p.Born < 0f) continue;

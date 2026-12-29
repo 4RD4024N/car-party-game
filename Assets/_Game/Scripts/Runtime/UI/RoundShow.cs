@@ -18,7 +18,7 @@ namespace CarParty.UI
         const float BoardAt = 1.4f, PointsAt = 3.4f, MatchAt = 5f, FeatsAt = 7.6f;
         const float FlyAt = 0.15f, FlyTime = 0.4f, CountAt = 0.55f, CountTime = 1f, ReorderAt = 1.7f;
         const float CutAfter = 0.35f;   // s into the round's end before the camera cuts to the winner
-        const float RowHeight = 48f, ReorderTime = 0.4f, LeaveTime = 0.22f;
+        const float RowHeight = 58f, ReorderTime = 0.4f, LeaveTime = 0.22f;
         const int MaxNames = 4;
 
         sealed class Row
@@ -136,16 +136,16 @@ namespace CarParty.UI
             if (!up && showing && !leaving)
             {
                 leaving = true;
-                leftAt = Time.unscaledTime;
+                leftAt = UiClock.Now;
             }
             if (!showing) return;
             if (leaving)
             {
-                Leave(Time.unscaledTime - leftAt);
+                Leave(UiClock.Now - leftAt);
                 return;
             }
 
-            float age = Time.unscaledTime - shownAt;
+            float age = UiClock.Now - shownAt;
             float enter = BroadcastMotion.Out(age / 0.2f);
             banner.style.translate = new Translate(Length.Percent(-50f - 3f * (1f - enter)), 0f);
             banner.style.opacity = Mathf.Clamp01(age / 0.06f);
@@ -161,8 +161,8 @@ namespace CarParty.UI
 
         void LookAtTower(GameManager gm)
         {
-            if (Time.unscaledTime < nextTowerLook || !gm.Mode) return;
-            nextTowerLook = Time.unscaledTime + 0.25f;
+            if (UiClock.Now < nextTowerLook || !gm.Mode) return;
+            nextTowerLook = UiClock.Now + 0.25f;
             towerRows.Clear();
             gm.Mode.HudRanks(gm.Players, towerRows);
             tower.Clear();
@@ -213,7 +213,7 @@ namespace CarParty.UI
             leaving = false;
             bannerWipe.style.backgroundColor = gm.RoundWinners.FirstOrDefault(p => p) is { } first ? first.Color : new Color(1f, 0.78f, 0.17f);
             boardBuilt = pointsShown = matchShown = featsShown = leaderChanged = false;
-            shownAt = Time.unscaledTime;
+            shownAt = UiClock.Now;
             style.display = DisplayStyle.Flex;
             board.style.display = DisplayStyle.None;
             board.style.opacity = 0f;

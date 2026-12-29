@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CarParty.Localization;
 using CarParty.Modes;
+using CarParty.Modes.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static CarParty.UI.Hud.HudFormat;
@@ -21,6 +22,9 @@ namespace CarParty.UI.Hud
         public VisualElement Strip { get; }
 
         public VisualElement Combo { get; }
+
+        /// <summary>The line under the combo shows while it is new.</summary>
+        public bool Plain;
 
         public PointsHud()
         {
@@ -121,6 +125,7 @@ namespace CarParty.UI.Hud
                 : lost ? (c.LostBySpin ? "hud.drift.lost.spin" : "hud.drift.lost.crash")
                 : ready ? (c.Side > 0 ? "hud.drift.flick.right" : "hud.drift.flick.left")
                 : climbing ? "hud.drift.hold" : null;
+            if (Plain && note != null && !HudTeach.Words(note)) note = null;
             Set(comboNote, note == null ? string.Empty : Loc.T(note, ("a", c.Chain + 1)));
             Show(comboNote, note != null);
         }

@@ -190,14 +190,13 @@ namespace CarParty.Players
         }
 
         /// <summary>Lifted toward white where too dark to read on the dark UI.</summary>
-        public Color TextColor
+        public Color TextColor => Readable(Color);
+
+        /// <summary>A player colour as text on the dark UI: the dark ones lifted toward white, the bright ones as they are.</summary>
+        public static Color Readable(Color c)
         {
-            get
-            {
-                var c = Color;
-                float luminance = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
-                return luminance < 0.35f ? Color.Lerp(c, Color.white, Mathf.InverseLerp(0.35f, 0f, luminance) * 0.55f + 0.2f) : c;
-            }
+            float luminance = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+            return luminance < 0.5f ? Color.Lerp(c, Color.white, Mathf.InverseLerp(0.35f, 0f, luminance) * 0.55f + 0.2f) : c;
         }
         public int DrivenModel => modelOverride.Value >= 0 ? modelOverride.Value : carModel.Value;
         public int ColorChoice => colorIndex.Value;

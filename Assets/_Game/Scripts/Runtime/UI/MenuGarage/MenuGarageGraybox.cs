@@ -119,10 +119,17 @@ namespace CarParty.UI
             cam.localRotation = Quaternion.LookRotation(target - camera);
         }
 
+        /// <summary>Destroy, also in edit mode (the UI gallery builds the garage there).</summary>
+        public static void Discard(Object o)
+        {
+            if (Application.isPlaying) Object.Destroy(o);
+            else Object.DestroyImmediate(o);
+        }
+
         public static Transform Box(string name, Transform parent, Vector3 local, Vector3 size, Material material)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(go.GetComponent<Collider>());
+            Discard(go.GetComponent<Collider>());
             go.name = name;
             var t = go.transform;
             t.SetParent(parent, false);
@@ -213,7 +220,7 @@ namespace CarParty.UI
         static Transform Shape(PrimitiveType type, Transform parent, Vector3 local, Vector3 size, Material material)
         {
             var go = GameObject.CreatePrimitive(type);
-            Object.Destroy(go.GetComponent<Collider>());
+            Discard(go.GetComponent<Collider>());
             var t = go.transform;
             t.SetParent(parent, false);
             t.localPosition = local;
