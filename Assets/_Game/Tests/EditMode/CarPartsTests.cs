@@ -168,7 +168,13 @@ namespace CarParty.Tests
                     var hull = new Bounds(entry.hullCenter, entry.hullSize);
                     Assert.IsTrue(box.center.z < hull.max.z && box.center.z > hull.min.z, what + " " + id + " stands off the car");
                     Assert.Less(box.size.magnitude, 1.1f, what + " " + id + ": the wrong size");
-                    var nodes = part.model.GetComponentsInChildren<MeshFilter>(true);
+                    // the file's holders ("body": one triangle without area, for the export's sake) stay behind when the part is
+                    // fitted, only what is in them goes on the car; so nothing to be seen may be in a holder itself
+                    var filters = part.model.GetComponentsInChildren<MeshFilter>(true);
+                    foreach (var holder in filters.Where(f => f.transform.parent == part.model.transform))
+                        Assert.Less(holder.sharedMesh.bounds.size.magnitude, 0.001f, $"{what} {id}: a shape in the holder {holder.name}, which never gets on the car");
+                    var nodes = filters.Where(f => f.transform.parent != part.model.transform).ToArray();
+                    Assert.Greater(nodes.Length, 0, what + " " + id);
                     Assert.IsTrue(nodes.All(n => n.name.StartsWith(CarDamage.InnerPrefix)), what + " " + id + ": drawn with the lid shut");
                     // the lid's own top, in the same space
                     string lid = CarDamage.PanelPrefix + (nodes[0].name.Contains("rear") ? "boot" : "bonnet");
@@ -218,15 +224,40 @@ namespace CarParty.Tests
         {
             Assert.Greater(want.Count, 0, what + ": no exhaust mouth marked");
             Assert.AreEqual(want.Count, have.Count, what + ": mouths");
+            RearTyres(entry, out float tyreFront, out float tyreSide);
             foreach (var mouth in want)
             {
                 Assert.Greater(mouth.radius, 0.01f, what + ": a mouth without its aim");
                 Assert.Less((entry.localRotation * mouth.way).z, 0.5f, what + ": a pipe blowing forward");
-                // a pipe out of the sill blows sideways and ends before the rear wheel; every other one ends at the tail
-                bool sideways = Mathf.Abs((entry.localRotation * mouth.way).x) > 0.7f;
-                Assert.Less((entry.localPosition + entry.localRotation * mouth.at).z, sideways ? 0f : -1f, what + ": a mouth too far forward");
+                // a pipe ends at the tail, or it is one along the sill: that ends behind the car's middle and before the rear wheel,
+                // outside the tyre's face, and blows away from the car, so its flame passes the tyre
+                Vector3 at = entry.localPosition + entry.localRotation * mouth.at * entry.scale, way = entry.localRotation * mouth.way;
+                if (at.z >= -1f)
+                {
+                    Assert.Less(at.z, 0f, what + ": a mouth too far forward");
+                    Assert.Greater(at.z, tyreFront, what + ": a side pipe that does not end before the rear wheel");
+                    Assert.Greater(Mathf.Abs(at.x), tyreSide, what + ": a mouth under the car, neither at the tail nor out at the side");
+                    Assert.Greater(way.x * Mathf.Sign(at.x), 0.3f, what + ": a side pipe blowing along the car, at its rear wheel");
+                }
                 Assert.IsTrue(have.Any(h => (h.at - mouth.at).magnitude < 0.002f && (h.way - mouth.way).magnitude < 0.01f), what + ": a mouth moved");
             }
+        }
+
+        // car space: where the stock rear tyres begin (z) and how far out they reach (x)
+        static void RearTyres(CarModelLibrary.Entry entry, out float front, out float side)
+        {
+            var toCar = Matrix4x4.TRS(entry.localPosition, entry.localRotation, Vector3.one * entry.scale) * entry.model.transform.worldToLocalMatrix;
+            front = float.MinValue;
+            side = 0f;
+            foreach (var wheel in entry.model.GetComponentsInChildren<Transform>(true).Where(t => entry.wheelNodes.Contains(t.name)))
+            {
+                var points = wheel.GetComponentsInChildren<MeshFilter>(true)
+                    .SelectMany(f => f.sharedMesh.vertices.Select(v => (toCar * f.transform.localToWorldMatrix).MultiplyPoint3x4(v))).ToArray();
+                if (points.Length == 0 || points.Average(p => p.z) > 0f) continue;
+                front = Mathf.Max(front, points.Max(p => p.z));
+                side = Mathf.Max(side, points.Max(p => Mathf.Abs(p.x)));
+            }
+            Assert.Greater(side, 0f, entry.model.name + ": no rear wheels found");
         }
 
         [Test]
