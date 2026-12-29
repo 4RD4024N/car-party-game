@@ -326,13 +326,20 @@ namespace CarParty.UI
             devMax.clicked += () =>
             {
                 Progression.SetMaxLevel();
+                ShowLevel();
+            };
+
+            void ShowLevel()
+            {
                 var fresh = LevelBlock();
                 garage.Insert(garage.IndexOf(levelBlock), fresh);
                 levelBlock.RemoveFromHierarchy();
                 levelBlock = fresh;
                 browsed = -1;
                 Refresh();
-            };
+            }
+
+            garage.Insert(garage.IndexOf(devMax) + 1, DevReset(ShowLevel));
 
             Refresh();
             return garage;

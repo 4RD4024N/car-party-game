@@ -15,9 +15,12 @@ namespace CarParty.Cars
         public static float Warming = 0.18f, Cooling = 0.8f;
         /// <summary>Heat (0..1) at which it starts to smoke, and smokes its most.</summary>
         public static float SmokeFrom = 0.28f, SmokeFull = 0.8f;
-        /// <summary>Rubbing (m/s) from which it leaves a mark.</summary>
-        public static float MarkFrom = 0.9f;
-        const float MarkFull = 5f;
+        /// <summary>Rubbing (m/s) from which it leaves a mark on hard ground: a real slide, not a corner taken briskly.</summary>
+        public static float MarkFrom = 2f;
+        const float MarkFull = 7f;
+
+        /// <summary>Rubbing (m/s) from which a hot tyre may smoke, mark or no mark.</summary>
+        public const float SmokeRub = 0.9f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetTrials()
@@ -28,7 +31,7 @@ namespace CarParty.Cars
             Cooling = 0.8f;
             SmokeFrom = 0.28f;
             SmokeFull = 0.8f;
-            MarkFrom = 0.9f;
+            MarkFrom = 2f;
         }
 
         /// <summary>How hard a tyre rubs (m/s at its usual load): 0 while it grips.</summary>

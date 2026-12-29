@@ -102,7 +102,6 @@ namespace CarParty.Players
             return true;
         }
 
-#if UNITY_EDITOR
         /// <summary>With the level set back to 1: no turns used, nothing won.</summary>
         public static void Forget()
         {
@@ -111,6 +110,5 @@ namespace CarParty.Players
             foreach (var car in Cars) SecureSave.SetInt(WonKey + CarModelLibrary.Slug(car), 0);
             SecureSave.Save();
         }
-#endif
     }
 }

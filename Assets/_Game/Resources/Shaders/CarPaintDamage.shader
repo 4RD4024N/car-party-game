@@ -47,6 +47,7 @@ Shader "CarParty/Car Paint Damage"
         float _CarRim;
         float4 _MapRimColour;
         #include "CarSurface.hlsl"
+        #include "CarMirror.hlsl"
 
         // uv.x runs along the line (m), density rows per metre across; px is metres per pixel
         float Lines(float2 uv, float density, float amount, float px, float seed)
@@ -248,7 +249,7 @@ Shader "CarParty/Car Paint Damage"
             struct V
             {
                 float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1;
-                float2 uv : TEXCOORD2; float fog : TEXCOORD3; float3 positionOS : TEXCOORD5; float2 damage : TEXCOORD6;
+                float2 uv : TEXCOORD2; float fog : TEXCOORD3; float3 positionOS : TEXCOORD5; float2 damage : TEXCOORD6; float gap : TEXCOORD10;
                 DECLARE_LIGHTMAP_OR_SH(lightmapUV, vertexSH, 4);
             };
             V Vert(A v)
@@ -260,7 +261,9 @@ Shader "CarParty/Car Paint Damage"
                 o.positionOS = v.positionOS.xyz;
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
-                o.damage = v.damage;
+                o.gap = v.uv.x > 9.5 ? v.uv.x - 10.0 : 0.0;
+                // a mesh without marks of its own hands its first texture place on here: a lip's would read as bare primer
+                o.damage = v.damage.x > 9.5 ? 0.0 : v.damage;
                 o.fog = ComputeFogFactor(p.positionCS.z);
                 OUTPUT_LIGHTMAP_UV(v.lightmapUV, unity_LightmapST, o.lightmapUV);
                 OUTPUT_SH(o.normalWS, o.vertexSH);
@@ -293,6 +296,10 @@ Shader "CarParty/Car Paint Damage"
                     coat *= 1.0 - crack;
                     paint *= (half)(1.0 - crack);
                 }
+
+                // the colour coat deepens as it turns away, the lacquer over it lightens
+                half away = 1.0h - (half)saturate(dot(n, view));
+                albedo *= lerp(1.0h, lerp(0.88h, 0.68h, away * away), paint * coat);
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = v.positionWS;
@@ -328,7 +335,14 @@ Shader "CarParty/Car Paint Damage"
                 // its brightness and shape and takes the paint's hue; the sun's own glint stays white, so do white and grey paint
                 half veil = (half)smoothstep(0.35, 0.9, 1.0 - saturate(dot(n, view))) * paint * (1.0h - 0.6h * (half)_Pearl);
                 veil *= 1.0h - (half)smoothstep(1.0, 2.2, Luminance(color.rgb));
-                color.rgb *= lerp(half3(1, 1, 1), hue, 0.6h * veil);
+                color.rgb *= lerp(half3(1, 1, 1), hue, 0.35h * veil);
+                half mirror = lerp(0.07h, 0.48h, away * away * away) * coat * paint;
+                color.rgb = color.rgb * (1.0h - 0.5h * mirror)
+                    + Surroundings(reflect(-view, n), carP) * lerp(half3(1, 1, 1), hue, 0.6h) * (mirror * surface.occlusion);
+                // the line between two panels (CarGapLips: 0 at the panel's edge, 1 in the middle of the gap). Under a pixel it pales instead of
+                // breaking up into dots
+                half drawn = (half)saturate(1.6 * v.gap / max(0.5, fwidth(v.gap)));
+                color.rgb *= 1.0h - 0.93h * drawn;
                 color.rgb = MixFog(color.rgb, v.fog);
                 return half4(Finite(color.rgb), 1);
             }

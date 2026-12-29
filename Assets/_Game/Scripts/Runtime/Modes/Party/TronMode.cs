@@ -97,7 +97,9 @@ namespace CarParty.Modes
             public Vector3 lastSide = Vector3.right;
             public MeshRenderer tipRenderer;
             public Material material;
-            public bool dirty;
+            // dirty: a new piece to show; fading: only its old end wears away
+            public bool dirty, fading;
+            public float fadeAt;
             public Color color;
             // the light left in it, 1: whole
             public float lit = 1f;
@@ -297,7 +299,8 @@ namespace CarParty.Modes
                     if (ribbon.material.HasProperty(TrailColorId)) ribbon.material.SetColor(TrailColorId, shine);
                     else ArenaKit.SetGlow(ribbon.material, new Color(shine.r, shine.g, shine.b, 0.78f), 1.35f);
                 }
-                if (ribbon.dirty) Rebuild(ribbon, now);
+                // a new piece shows at once, the old end's slow fade 30 times a second; a hidden trail waits until it shows
+                if (shown && (ribbon.dirty || ribbon.fading && Time.time >= ribbon.fadeAt)) Rebuild(ribbon, now);
                 UpdateTip(ribbon, shown ? player : null, gm.State == GameState.Playing);
             }
 
@@ -380,14 +383,14 @@ namespace CarParty.Modes
             while (gone + 1 < ribbon.points.Count && now - ribbon.laidAt[gone + 1] > trailLife) gone++;
             if (gone > 0)
             {
+                ribbon.fading = true;
                 ribbon.points.RemoveRange(0, gone);
                 ribbon.breaks.RemoveRange(0, gone);
                 ribbon.laidAt.RemoveRange(0, gone);
                 ribbon.along.RemoveRange(0, gone);
                 ribbon.breaks[0] = true;
-                ribbon.dirty = true;
             }
-            if (ribbon.laidAt.Count > 1 && now - ribbon.laidAt[1] > trailLife - TrailFade) ribbon.dirty = true;
+            if (ribbon.laidAt.Count > 1 && now - ribbon.laidAt[1] > trailLife - TrailFade) ribbon.fading = true;
         }
 
         float TrailLeft(double laidAt, double now) => Mathf.Clamp01((float)(trailLife - (now - laidAt)) / TrailFade);
@@ -395,7 +398,8 @@ namespace CarParty.Modes
         // a quad between every two joined points, double-sided; a dying piece is lower and fainter (vertex alpha), a gone one is left out
         void Rebuild(Ribbon ribbon, double now)
         {
-            ribbon.dirty = false;
+            ribbon.dirty = ribbon.fading = false;
+            ribbon.fadeAt = Time.time + 1f / 30f;
             var p = ribbon.points;
             // per-point sideways direction: mean of the pieces either side, so the band bends instead of splitting
             sides.Clear();

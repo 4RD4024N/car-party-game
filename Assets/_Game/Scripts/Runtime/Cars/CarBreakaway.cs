@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CarParty.Impact;
 using UnityEngine;
 
@@ -31,15 +32,23 @@ namespace CarParty.Cars
         {
             public MeshFilter filter;
             public Mesh mesh;
-            public Shells shells;
-            public int[][] stock;
+            public Source source;
+            public Shells Shells => source.shells.Result; // waits for them if the first hit comes sooner than they are done
+            public int[][] stock => source.triangles;
             public readonly HashSet<int> removed = new();
             public readonly Dictionary<int, GameObject> loose = new();
             public readonly HashSet<int> gone = new();
         }
 
-        // shells per mesh, computed once (cars of a model share them)
-        static readonly Dictionary<(string, int, int), Shells> Cache = new();
+        // a mesh's triangles as the model has them, and its shells: worked out once, off the main thread (cars of a model share them)
+        class Source
+        {
+            public int[][] triangles;
+            public Task<Shells> shells;
+        }
+
+        static readonly Dictionary<(string, int, int), Source> Cache = new();
+        static readonly Unity.Profiling.ProfilerMarker GatherMarker = new("Car breakaway: gather"), CutMarker = new("Car breakaway: cut");
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCache() => Cache.Clear();
@@ -48,7 +57,7 @@ namespace CarParty.Cars
         CarController car;
         CarDamage damage;
         Transform body;
-        int lost;
+        int lost, bodySeen = -1;
 
         void Awake()
         {
@@ -73,11 +82,18 @@ namespace CarParty.Cars
 
         Transform CurrentBody() => transform.Find("Body");
 
-        void OnHit(in ImpactEvent e)
+        // a new body's parts are looked over as soon as it stands there, not in the frame of its first crash
+        void LateUpdate()
         {
-            if (!CarDamage.PartsComeOff || e.equivalent < ImpactEvent.SmashFrom || lost >= Budget) return;
+            if (!car || bodySeen == car.BodyVersion || !CarDamage.PartsComeOff) return;
+            bodySeen = car.BodyVersion;
+            TakeBody();
+        }
+
+        bool TakeBody()
+        {
             var now = CurrentBody();
-            if (!now) return;
+            if (!now) return false;
             if (now != body)
             {
                 body = now;
@@ -85,6 +101,13 @@ namespace CarParty.Cars
                 lost = 0;
             }
             if (holders.Count == 0) Gather();
+            return true;
+        }
+
+        void OnHit(in ImpactEvent e)
+        {
+            if (!CarDamage.PartsComeOff || e.equivalent < ImpactEvent.SmashFrom || lost >= Budget) return;
+            if (!TakeBody()) return;
             bool wreck = e.equivalent >= ImpactEvent.WreckFrom;
             float reach = Reach + ReachPerSpeed * e.equivalent;
 
@@ -95,10 +118,11 @@ namespace CarParty.Cars
                 if (!h.filter) continue;
                 Vector3 local = h.filter.transform.InverseTransformPoint(e.point);
                 float scale = Mathf.Max(1e-4f, h.filter.transform.lossyScale.x);
-                for (int i = 0; i < h.shells.pieces.Length; i++)
+                var pieces = h.Shells.pieces;
+                for (int i = 0; i < pieces.Length; i++)
                 {
                     if (h.gone.Contains(i)) continue;
-                    float d = Mathf.Sqrt(h.shells.pieces[i].bounds.SqrDistance(local)) * scale;
+                    float d = Mathf.Sqrt(pieces[i].bounds.SqrDistance(local)) * scale;
                     if (d <= reach) near.Add((d, h, i));
                 }
             }
@@ -115,6 +139,7 @@ namespace CarParty.Cars
 
         void Gather()
         {
+            using var _ = GatherMarker.Auto();
             var lampRig = body.Find("LampRig");
             var wheels = new List<Transform>();
             foreach (var w in car ? car.Wheels : default)
@@ -132,11 +157,7 @@ namespace CarParty.Cars
                 if (System.Array.Exists(SkipMeshes, n.Contains)) continue;
                 var renderer = filter.GetComponent<MeshRenderer>();
                 if (!renderer) continue;
-                var shells = ShellsOf(mesh, renderer.sharedMaterials, filter.transform.lossyScale.x);
-                if (shells.pieces.Length == 0) continue;
-                var holder = new Holder { filter = filter, mesh = mesh, shells = shells, stock = new int[mesh.subMeshCount][] };
-                for (int s = 0; s < mesh.subMeshCount; s++) holder.stock[s] = mesh.GetTriangles(s);
-                holders.Add(holder);
+                holders.Add(new Holder { filter = filter, mesh = mesh, source = SourceOf(mesh, renderer, filter.transform.lossyScale.x) });
             }
         }
 
@@ -147,12 +168,20 @@ namespace CarParty.Cars
             return false;
         }
 
-        static Shells ShellsOf(Mesh mesh, Material[] materials, float scale)
+        static Source SourceOf(Mesh mesh, Renderer renderer, float scale)
         {
-            var key = (mesh.name.Replace("(Clone)", "").Trim(), mesh.vertexCount, (int)mesh.GetIndexCount(0));
+            var key = (mesh.name.Replace("(Clone)", "").Replace("(dented)", "").Trim(), mesh.vertexCount, (int)mesh.GetIndexCount(0));
             if (Cache.TryGetValue(key, out var cached)) return cached;
+            var triangles = new int[mesh.subMeshCount][];
+            for (int s = 0; s < triangles.Length; s++) triangles[s] = mesh.GetTriangles(s);
+            var vertices = CarDamage.StockPoints(mesh);
+            var names = System.Array.ConvertAll(renderer.sharedMaterials, m => m ? m.name.ToLowerInvariant() : "");
+            return Cache[key] = new Source { triangles = triangles, shells = Task.Run(() => ShellsOf(vertices, triangles, names, scale)) };
+        }
 
-            var vertices = mesh.vertices;
+        // any thread
+        static Shells ShellsOf(Vector3[] vertices, int[][] triangles, string[] materials, float scale)
+        {
             // weld by position (1 mm): exports split vertices at seams and hard edges
             var weld = new int[vertices.Length];
             var at = new Dictionary<Vector3Int, int>();
@@ -170,10 +199,8 @@ namespace CarParty.Cars
                 return x;
             }
 
-            var triangles = new int[mesh.subMeshCount][];
-            for (int s = 0; s < mesh.subMeshCount; s++)
+            for (int s = 0; s < triangles.Length; s++)
             {
-                triangles[s] = mesh.GetTriangles(s);
                 var t = triangles[s];
                 for (int k = 0; k + 2 < t.Length; k += 3)
                 {
@@ -188,7 +215,7 @@ namespace CarParty.Cars
             var spoiled = new HashSet<int>();
             for (int s = 0; s < triangles.Length; s++)
             {
-                string material = s < materials.Length && materials[s] ? materials[s].name.ToLowerInvariant() : "";
+                string material = s < materials.Length ? materials[s] : "";
                 bool skip = System.Array.Exists(SkipMaterials, material.Contains);
                 var t = triangles[s];
                 for (int k = 0; k + 2 < t.Length; k += 3)
@@ -222,9 +249,7 @@ namespace CarParty.Cars
             // biggest first when a busy model has more than enough
             pieces.Sort((x, y) => y.triangles.Length.CompareTo(x.triangles.Length));
             if (pieces.Count > MaxPiecesPerMesh) pieces.RemoveRange(MaxPiecesPerMesh, pieces.Count - MaxPiecesPerMesh);
-            var result = new Shells { pieces = pieces.ToArray() };
-            Cache[key] = result;
-            return result;
+            return new Shells { pieces = pieces.ToArray() };
         }
 
         static int First(HashSet<int> set)
@@ -235,7 +260,7 @@ namespace CarParty.Cars
 
         void Loosen(Holder h, int index, in ImpactEvent e)
         {
-            var piece = h.shells.pieces[index];
+            var piece = h.Shells.pieces[index];
             var copy = Extract(h, index, out Vector3[] verts);
             if (!copy) return;
             // hangs from the end far from the hit, which still holds
@@ -295,7 +320,10 @@ namespace CarParty.Cars
         GameObject Extract(Holder h, int index, out Vector3[] verts)
         {
             verts = null;
-            if (!h.filter || h.filter.sharedMesh != h.mesh) return null;
+            if (!h.filter) return null;
+            var dented = damage.OwnMesh(h.filter);
+            if (dented) h.mesh = dented;
+            if (h.filter.sharedMesh != h.mesh) return null;
             // what CarDamage did not copy for this car is shared (the police light bar is Unity's own cube): cut a copy of it,
             // or the hole shows on everything else in the game drawn with that mesh
             if (!damage.Owns(h.mesh) && !(h.filter.TryGetComponent(out OwnedMesh mine) && mine.mesh == h.mesh))
@@ -304,7 +332,8 @@ namespace CarParty.Cars
                 h.filter.sharedMesh = h.mesh;
                 h.filter.gameObject.AddComponent<OwnedMesh>().mesh = h.mesh;
             }
-            var piece = h.shells.pieces[index];
+            using var _ = CutMarker.Auto();
+            var piece = h.Shells.pieces[index];
             var mesh = h.mesh;
             verts = mesh.vertices;
             var normals = mesh.normals;
@@ -351,7 +380,7 @@ namespace CarParty.Cars
             }
             own.RecalculateBounds();
 
-            for (int s = 0; s < mesh.subMeshCount; s++)
+            foreach (int s in bySub.Keys)
             {
                 var keep = new List<int>(h.stock[s].Length);
                 var t = h.stock[s];

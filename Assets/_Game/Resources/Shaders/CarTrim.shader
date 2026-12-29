@@ -112,16 +112,25 @@ Shader "CarParty/Car Trim"
                     chrome = code < 0.65h ? 1.0h - code : 0.0h;
                     kind = code < 0.65h || code > 0.95h ? 0.0h : code > 0.85h ? 1.0h : code > 0.75h ? 2.0h : 3.0h;
                 }
-                half grained = kind > 0.5h && kind < 1.5h, gloss = kind > 1.5h && kind < 2.5h, rubber = kind > 2.5h;
+                half grained = kind > 0.5h && kind < 1.5h, gloss = kind > 1.5h && kind < 2.5h, rubber = kind > 2.5h && kind < 3.5h, lens = kind > 3.5h;
                 half3 polish = saturate(albedo * 1.35h);
                 half metallic = lerp(ownMetal, 1.0h, chrome);
                 half smoothness = lerp(ownSmooth, 0.78h, chrome);
                 smoothness = grained > 0.5h ? 0.30h : gloss > 0.5h ? 0.86h : rubber > 0.5h ? 0.08h : smoothness;
+                if (lens > 0.5h) smoothness = 0.86h;
                 float height = 0.0;
                 half clean = 1.0h;
                 float3 carP, carN;
                 CarSpace(_DirtFrame, v.positionWS, v.positionOS, n, carP, carN);
                 float px = length(fwidth(v.positionWS));
+                if (lens > 0.5h)                                    // a coloured lens is pressed in small pyramids inside; the atlas cars have them drawn
+                {
+                    float3 q = carP * 55.0;
+                    float3 cell = frac(q) - 0.5, reach3 = abs(cell);
+                    float facet = max(reach3.x, max(reach3.y, reach3.z));
+                    half pressed = facet > 0.455 ? 0.70h : cell.y > 0.0 ? 1.14h : 0.82h;
+                    albedo *= lerp(pressed, 0.95h, (half)saturate(px * 55.0 * 1.6 - 0.3));
+                }
                 float grain = grained * saturate(1.6 - px * 300.0);      // seen from close by only: gone before it could shimmer
                 if (grain > 0.01)
                 {
@@ -168,7 +177,7 @@ Shader "CarParty/Car Trim"
                 // same sky rim as the paint (Fx.MapLook) so bumpers and mirrors keep the body's outline; dimmer under grime
                 half facing = saturate(dot(n, view));
                 half rim = pow(1.0 - facing, 4.0) * _CarRim * (grained > 0.5h ? 0.55h : rubber > 0.5h ? 0.12h : 1.0h);
-                if (gloss > 0.5h)                                   // lacquer: the surroundings, faint head on and strong at a glance
+                if (gloss + lens > 0.5h)                                   // lacquer: the surroundings, faint head on and strong at a glance
                     color.rgb = min(color.rgb, 0.5h) + ChromeReflection(reflect(-view, n), carP) * lerp(0.07h, 0.55h, pow(1.0h - facing, 4.0h)) * clean * surface.occlusion;
                 if (grained > 0.5h)                                 // a broad soft sheen toward the sky, as moulded plastic has
                     color.rgb += Luminance(SampleSH(half3(0, 1, 0))) * 0.035h * saturate(n.y * 0.7h + 0.3h) * clean;

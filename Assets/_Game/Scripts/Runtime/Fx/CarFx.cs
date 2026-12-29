@@ -237,14 +237,15 @@ namespace CarParty.Fx
                 bool hard = ground.debrisAmount <= 0f;
                 bool marking = onGround && (!physical ? !wheel.steers && sliding
                     : hard ? wheel.rub > TyreHeat.MarkFrom : wheel.slide > .12f && wheel.slipSpeed > .5f);
+                bool rubbing = physical && hard ? onGround && wheel.rub > TyreHeat.SmokeRub : marking;
                 bool tracking = !marking && onGround && ground.rollingMarks > 0f && speed > 3f;
-                float strength = physical ? hard ? TyreHeat.Mark(wheel.rub) : Mathf.InverseLerp(.12f, 1f, wheel.slide) : Mathf.InverseLerp(SlideThreshold, 14f, slide);
+                float strength = physical ? hard ? TyreHeat.Mark(wheel.rub) : Mathf.InverseLerp(.12f, 1f, wheel.slide) : Mathf.Max(Mathf.InverseLerp(SlideThreshold, 14f, slide), braking ? .5f : 0f);
                 UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, strength);
                 UpdateSpray(wheel, onGround, speed);
                 if (onGround && ground.debrisShapeA == DebrisShape.Clod && ground.debrisAmount > 0f) mudUnder = ground;
                 if (onGround) vibration += ground.vibration * Mathf.InverseLerp(3f, 22f, speed);
-                if (!marking) smokeAccumulators[wheel] = 0f;
-                if (marking)
+                if (!rubbing) smokeAccumulators[wheel] = 0f;
+                if (rubbing)
                 {
                     float rub = physical ? wheel.slipSpeed : slide;
                     float intensity = !physical ? 1f : hard ? TyreHeat.Smoke(wheel.heat, wheel.rub) : Mathf.InverseLerp(.12f, 1f, wheel.slide);
@@ -772,8 +773,10 @@ namespace CarParty.Fx
             float half = 0.5f * width * (along + 0.8f * across) * (1f + 0.1f * smear);
             // The tread: printed sharp rolling straight; sliding, it runs on fast so the mipmaps smear it into a streak.
             float tread = TreadPerMetre * (1f + 14f * smear);
+            // rubber on hard ground comes in from nearly nothing; loose ground is torn open at once
+            float faint = ground.debrisAmount > 0f ? 0.55f : car.HasTireFeedback && !car.UsesDriftHandling ? 0.08f : 0.3f;
             float alpha = slide > 0f
-                ? Mathf.Clamp01(ground.skidColor.a * Mathf.Lerp(0.55f, 1f, strength) * Mathf.Lerp(1f, 1.25f, smear))
+                ? Mathf.Clamp01(ground.skidColor.a * Mathf.Lerp(faint, 1f, strength) * Mathf.Lerp(1f, 1.25f, smear))
                 : ground.rollingMarks;
             mark.strip.Add(contact, up, half, tread, alpha, smear);
         }

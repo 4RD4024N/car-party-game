@@ -16,9 +16,11 @@ namespace CarParty.EditorTools
         // levels below the model; each about half the triangles of the one before
         const int CarLodLevels = 4;
         const int CarFarTriangles = 9000;
+        // a player's car from far (CarFar) is looked at: under this a door or a window begins to go
+        const int PlayerFarTriangles = 26000, PlayerFarWheelTriangles = 10000;
         // the shadow shape is drawn in by this much (m), so it never darkens the body it stands in for
         const float CarShadowInset = 0.02f;
-        const int CarLodsVersion = 7;
+        const int CarLodsVersion = 10;
 
         static string CarLodStamp(CarModelLibrary.Entry entry)
         {
@@ -72,8 +74,8 @@ namespace CarParty.EditorTools
                 table.stamp = stamp;
                 EditorUtility.SetDirty(table);
                 if (street == null) continue;
-                made.Add($"{entry.model.name} {street.body.materials.Length}+{street.wheels.Sum(w => w.materials.Length)} draws {Triangles(street.body.mesh) + street.wheels.Sum(w => Triangles(w.mesh))} tris, far {Triangles(street.far.mesh)}");
-                foreach (var mesh in street.wheels.Select(w => w.mesh).Append(street.body.mesh).Append(street.far.mesh).Append(street.shadow)) DrawnOnly(mesh);
+                made.Add($"{entry.model.name} {street.body.materials.Length}+{street.wheels.Sum(w => w.materials.Length)} draws {Triangles(street.body.mesh) + street.wheels.Sum(w => Triangles(w.mesh))} tris, far {Triangles(street.far.mesh)}, player {Triangles(street.player)}");
+                foreach (var mesh in street.wheels.Select(w => w.mesh).Append(street.body.mesh).Append(street.far.mesh).Append(street.player).Append(street.shadow)) DrawnOnly(mesh);
             }
             foreach (var p in pictures.Values) if (p) Object.DestroyImmediate(p);
             foreach (string guid in AssetDatabase.FindAssets("t:CarLodTable", new[] { CarLodFolder }))
@@ -155,7 +157,7 @@ namespace CarParty.EditorTools
                 foreach (var r in shown) all.Encapsulate(r.bounds);
                 street.bounds = all;
 
-                var far = FarCar(shown, holder, paint, pictures);
+                var far = FarCar(shown, holder, paint, pictures, CarFarTriangles);
                 far.name = name + "_Far";
                 var shade = new Mesh { name = name + "_Shadow", indexFormat = far.indexFormat };
                 var normals = far.normals;
@@ -167,6 +169,13 @@ namespace CarParty.EditorTools
                 AssetDatabase.AddObjectToAsset(shade, table);
                 street.far = new CarLodTable.Part { mesh = far, materials = new[] { source, coat }, paint = 0 };
                 street.shadow = shade;
+                var hull = FarCar(shown.Where(r => WheelOf(r.transform) < 0).ToList(), holder, paint, pictures, PlayerFarTriangles);
+                var wheels = FarCar(shown.Where(r => WheelOf(r.transform) >= 0).ToList(), holder, paint, pictures, PlayerFarWheelTriangles);
+                street.player = Beside(hull, wheels);
+                street.player.name = name + "_Player";
+                Object.DestroyImmediate(hull);
+                Object.DestroyImmediate(wheels);
+                AssetDatabase.AddObjectToAsset(street.player, table);
                 Object.DestroyImmediate(paint);
                 return street;
             }
@@ -236,7 +245,7 @@ namespace CarParty.EditorTools
         }
 
         // the whole car in two draws: its paint, and everything else with its colour in the corners (CarParty/Map Coat)
-        static Mesh FarCar(List<MeshRenderer> shown, Transform holder, Material paint, Dictionary<Texture, Texture2D> pictures)
+        static Mesh FarCar(List<MeshRenderer> shown, Transform holder, Material paint, Dictionary<Texture, Texture2D> pictures, int most)
         {
             var whole = Join(shown, holder.worldToLocalMatrix, out var materials);
             Vector3[] v = whole.vertices, n = whole.normals;
@@ -277,12 +286,14 @@ namespace CarParty.EditorTools
             joined.SetVertices(vertices);
             joined.SetNormals(normals);
             joined.SetColors(colours);
-            joined.subMeshCount = 2;
-            for (int s = 0; s < 2; s++) joined.SetTriangles(lists[s], s);
+            // Unity itself crashes on an empty submesh here (wheels wear no paint)
+            var filled = Enumerable.Range(0, 2).Where(s => lists[s].Count > 0).ToArray();
+            joined.subMeshCount = filled.Length;
+            for (int s = 0; s < filled.Length; s++) joined.SetTriangles(lists[filled[s]], s);
             MeshLodUtility.GenerateMeshLods(joined, -1);
             int level = 0;
-            while (level < joined.lodCount - 1 && Enumerable.Range(0, 2).Sum(s => (int)joined.GetLod(s, level).indexCount) / 3 > CarFarTriangles) level++;
-            var kept = Enumerable.Range(0, 2).Select(s => joined.GetTriangles(s, level, true)).ToArray();
+            while (level < joined.lodCount - 1 && Enumerable.Range(0, filled.Length).Sum(s => (int)joined.GetLod(s, level).indexCount) / 3 > most) level++;
+            var kept = Enumerable.Range(0, 2).Select(s => System.Array.IndexOf(filled, s) is var at && at >= 0 ? joined.GetTriangles(at, level, true) : System.Array.Empty<int>()).ToArray();
             var used = kept.SelectMany(t => t).Distinct().ToList();
             var moved = new Dictionary<int, int>();
             foreach (int at in used) moved[at] = moved.Count;
@@ -295,6 +306,22 @@ namespace CarParty.EditorTools
             light.RecalculateBounds();
             Object.DestroyImmediate(joined);
             return light;
+        }
+
+        // the hull's submeshes, then the wheels in one of their own
+        static Mesh Beside(Mesh hull, Mesh wheels)
+        {
+            int first = hull.vertexCount;
+            var both = new Mesh { indexFormat = first + wheels.vertexCount < 65536 ? IndexFormat.UInt16 : IndexFormat.UInt32 };
+            both.SetVertices(hull.vertices.Concat(wheels.vertices).ToArray());
+            both.SetNormals(hull.normals.Concat(wheels.normals).ToArray());
+            both.SetColors(hull.colors32.Concat(wheels.colors32).ToArray());
+            both.subMeshCount = 3;
+            both.SetTriangles(hull.GetTriangles(0), 0);
+            both.SetTriangles(hull.GetTriangles(1), 1);
+            both.SetTriangles(wheels.GetTriangles(0).Concat(wheels.GetTriangles(1)).Select(i => i + first).ToArray(), 2);
+            both.RecalculateBounds();
+            return both;
         }
 
         static Color32 FarColour(Material m, Vector2 uv, Dictionary<Texture, Texture2D> pictures)

@@ -157,6 +157,28 @@ namespace CarParty.EditorTools
             Vector3 Cell(int i) => (Vector3)mode.GetType().GetMethod("CellWorld", Any).Invoke(mode,
                 new[] { mode.GetType().GetMethod("MapCell", Any).Invoke(mode, new object[] { path[Mathf.Min(i, path.Count - 1)], 0 }) });
             var car = new GameObject("at").transform;
+            // what hiding behind the walls leaves out, and whether any of it was in the picture
+            bool checking = Argument("-cullcheck") != null;
+            var poses = new List<(Vector3, Vector3)>();
+            for (int i = 1; checking && i + 1 < path.Count && poses.Count < 24; i += 3)
+                foreach (int view in new[] { 0, 2 })
+                {
+                    car.SetPositionAndRotation(Cell(i) + Vector3.up * 0.1f, Quaternion.LookRotation(Cell(i + 1) - Cell(i)));
+                    mode.GetType().GetField("view", Any).SetValue(mode, Enum.ToObject(typeof(LabyrinthMode.MazeView), view));
+                    mode.GetType().GetField("viewRead", Any).SetValue(mode, true);
+                    mode.GetType().GetField("viewOf", Any).SetValue(mode, null);
+                    if (mode.CameraPose(car, out var p, out var r, out _)) poses.Add((p, p + r * Vector3.forward * 10f));
+                }
+            if (checking)
+            {
+                foreach (bool on in new[] { false, true })
+                {
+                    MapCulling.On = on;
+                    Debug.Log($"[Load]\nhiding {on} " + MapLoadCount.Views(Path.GetFileName(stem), poses));
+                }
+                Debug.Log("[Load]\n" + MapLoadCount.Check(Path.GetFileName(stem), poses, Path.GetDirectoryName(stem)));
+                return;
+            }
             foreach (var (i, view) in new[] { (3, 0), (3, 2), (12, 1), (12, 2), (22, 0), (22, 2) })
             {
                 car.SetPositionAndRotation(Cell(i) + Vector3.up * 0.1f, Quaternion.LookRotation(Cell(i + 1) - Cell(i)));

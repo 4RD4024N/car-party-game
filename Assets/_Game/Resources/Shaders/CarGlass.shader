@@ -31,6 +31,7 @@ Shader "CarParty/Car Glass"
             float _Smoothness, _Sky, _Cutoff, _Cull, _Crack, _CrackScale, _Dirt;
         CBUFFER_END
         #include "CarSurface.hlsl"
+        #include "CarMirror.hlsl"
         ENDHLSL
 
         Pass
@@ -127,7 +128,7 @@ Shader "CarParty/Car Glass"
                 float f2 = facing * facing;
                 float slant = max(f2 * f2, 0.1 + 0.9 * f2 * f2 * facing);
                 half3 sky = GlossyEnvironmentReflection(reflect(-view, n), v.positionWS, 1.0 - smoothness, 1.0h, inputData.normalizedScreenSpaceUV);
-                half3 skyLit = min(sky, 1.2);
+                half3 skyLit = min(lerp(sky, Surroundings(reflect(-view, n), carP), 0.7h), 1.2h);
                 color.rgb += skyLit * (slant * _Sky * clear);
 
                 // a tight sun glint on top of the PBR lobe

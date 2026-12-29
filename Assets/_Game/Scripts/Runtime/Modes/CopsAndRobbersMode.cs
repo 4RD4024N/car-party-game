@@ -352,12 +352,48 @@ namespace CarParty.Modes
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (playing && (CopsRules.Over(RobbersFree, TimeRemaining) || CopsGone || RobbersGone));
 
+        bool sidesPicked;
+
+        public override void PrepareRound()
+        {
+            base.PrepareRound();
+            sidesPicked = false;
+        }
+
+        public override void StagePlayers(IReadOnlyList<NetworkPlayer> players)
+        {
+            var before = cops.ToList();
+            cops.Clear();
+            robbers.Clear();
+            int count = players.Count;
+            var gm = GameManager.Instance;
+            int copCount = gm ? gm.Rules.CopCount(count) : CopsRules.Cops(count);
+            for (int i = 0; i < count; i++)
+            {
+                var player = players[i];
+                if ((i + roundNumber) % count < copCount)
+                {
+                    cops.Add(player);
+                    if (!sidesPicked || !before.Contains(player)) player.SetModelOverride(RandomPoliceCar(player));
+                    player.SetTeamColor(PoliceBlue);
+                    continue;
+                }
+                robbers.Add(new Robber { player = player });
+                if (sidesPicked && before.Contains(player)) player.SetModelOverride();
+                player.SetTeamColor(RobberRed);
+            }
+            sidesPicked = true;
+        }
+
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             base.BeginRound(players);
             TimeRemaining = CopsRules.RoundSeconds;
-            cops.Clear();
-            robbers.Clear();
+            // not staged, or someone left since: the sides anew
+            if (!sidesPicked || cops.Count(c => c && players.Contains(c)) + robbers.Count(r => r.player && players.Contains(r.player)) != players.Count
+                || cops.Count + robbers.Count != players.Count) StagePlayers(players);
+            sidesPicked = false;
+            roundNumber++;
             copRespawns.Clear();
             wetSince.Clear();
             playing = false;
@@ -372,17 +408,6 @@ namespace CarParty.Modes
                 navigationMap = MapScene;
             }
 
-            int count = players.Count;
-            var gm = GameManager.Instance;
-            int copCount = gm ? gm.Rules.CopCount(count) : CopsRules.Cops(count);
-            for (int i = 0; i < count; i++)
-            {
-                var player = players[i];
-                bool cop = (i + roundNumber) % count < copCount;
-                if (cop) cops.Add(player);
-                else robbers.Add(new Robber { player = player });
-            }
-            roundNumber++;
             hadCops = cops.Count > 0;
             hadRobbers = robbers.Count > 0;
             if (PartyModeNet.Instance) PartyModeNet.Instance.ClearGauges();
@@ -390,15 +415,12 @@ namespace CarParty.Modes
             for (int i = 0; i < cops.Count; i++)
             {
                 var cop = cops[i];
-                cop.SetModelOverride(RandomPoliceCar(cop));
-                cop.SetTeamColor(PoliceBlue);
                 cop.SetBadge(CopBadge);
                 Place(cop, copSpawns, i);
             }
             for (int i = 0; i < robbers.Count; i++)
             {
                 var robber = robbers[i];
-                robber.player.SetTeamColor(RobberRed);
                 UpdateRobber(robber);
                 Place(robber.player, robberSpawns, i);
             }

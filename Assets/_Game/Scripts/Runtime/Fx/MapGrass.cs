@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace CarParty.Fx
 {
     /// <summary>Short grass tufts round the camera wherever the ground is grass (by its drive surface), drawn instanced and
-    /// shrinking away by 34 m. The terrain of the race tracks has its own grass and is left alone. Thinned or off by the Grass setting.</summary>
+    /// shrinking away by 34 m. The terrain of the race tracks has its own grass. Both are thinned or off by the Grass setting.</summary>
     public sealed class MapGrass : MonoBehaviour
     {
         const float Cell = 1.6f;
@@ -31,6 +31,8 @@ namespace CarParty.Fx
         bool mapWasReady;
         float gatheredShare = -1f;
         float top;
+        // the share the terrains' own tufts were last thinned to
+        float terrainShare = 1f;
 
         void LateUpdate()
         {
@@ -43,6 +45,11 @@ namespace CarParty.Fx
             if (!mapWasReady) Begin();
             mapWasReady = true;
             float share = GraphicsOptions.Grass.Value;
+            if (share != terrainShare)
+            {
+                terrainShare = share;
+                foreach (var land in Terrain.activeTerrains) land.detailObjectDensity = share;
+            }
             if (share <= 0f || !material) return;
             var cam = Camera.main;
             if (!cam) return;
@@ -68,6 +75,7 @@ namespace CarParty.Fx
         void Begin()
         {
             Forget();
+            terrainShare = -1f;
             var b = MapLook.MapBounds;
             top = b.max.y + 5f;
             if (!tuft) tuft = TuftMesh();

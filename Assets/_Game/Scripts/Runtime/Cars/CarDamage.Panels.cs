@@ -119,6 +119,15 @@ namespace CarParty.Cars
             return null;
         }
 
+        public bool AnyPieceOff
+        {
+            get
+            {
+                foreach (var panel in panels) if (panel.off) return true;
+                return false;
+            }
+        }
+
         /// <summary>True once any piece has taken a dent.</summary>
         public bool AnyPieceWorn
         {
@@ -395,7 +404,7 @@ namespace CarParty.Cars
             var pieceMesh = new List<(Mesh mesh, Material[] materials, Matrix4x4 toWorld)>();
             foreach (var part in parts)
             {
-                if (!part.space || !part.mesh || part.bodyWeight != null || part.gone) continue;
+                if (!part.space || part.bodyWeight != null || part.gone || !part.Own()) continue;
                 var renderer = part.space.GetComponent<MeshRenderer>();
                 if (!renderer) continue;
                 var cut = Cut(part, panel, renderer.sharedMaterials, out var materials);

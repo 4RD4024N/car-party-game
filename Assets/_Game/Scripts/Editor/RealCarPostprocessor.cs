@@ -136,6 +136,8 @@ namespace CarParty.EditorTools
                 if (node.name.StartsWith("caliper") && node.parent && node.parent.name.StartsWith("wheel-")
                     && !node.TryGetComponent(out CarParty.Cars.WheelFixedPart _))
                     node.gameObject.AddComponent<CarParty.Cars.WheelFixedPart>();
+            int lips = CarGapLips.On ? CarGapLips.Add(root, context) : 0;
+            if (lips > 0) Debug.Log($"[CarParty] {assetPath}: {lips} triangles over the panel gaps");
             if (fixedNodes > 0) Debug.Log($"[CarParty] {assetPath}: {fixedNodes} nested nodes straightened");
             // library fit (facing, wheels, hull) was measured on the old import; the editor refits itself
             if (!PrototypeBuilder.BuildingCarLibrary && Application.isBatchMode)

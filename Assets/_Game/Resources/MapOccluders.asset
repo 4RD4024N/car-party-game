@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4f96f1be68250941a73d52a8fa91ddc, type: 3}
   m_Name: MapOccluders
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Fx.MapOccluders
-  stamp: v2|de501de9980fe0001c212f6fc4880a68
+  stamp: v2|c0f73e7e88f31cb2ab9d869f51069861
   keys:
   - BombBridgeDeck|202|450,25,1000
   - BombCrane|3620|1700,1160,200
@@ -29,19 +29,16 @@ MonoBehaviour:
   - BombPlaza|580|1200,60,1200
   - BombRamp|64|400,25,500
   - BombShedWall|704|30,350,500
+  - CityExcavator|2400|155,230,380
+  - CityFountain_Pool|40|362,70,362
   - CityGenBank_glass|3011|1200,700,900
   - CityGenBank|2927|1200,700,900
+  - CityGenBillboard_dressed|588|400,450,50
   - CityGenBillboard|588|400,450,50
-  - CityGenCornerShop_0|2104|600,400,600
-  - CityGenCornerShop_1|2104|600,400,600
-  - CityGenCornerShop_2|2104|600,400,600
-  - CityGenCornerShop_3|2104|600,400,600
-  - CityGenCornerShop_4|2104|600,400,600
-  - CityGenCornerShop_5|2104|600,400,600
   - CityGenCornerShop|2044|600,400,600
-  - CityGenGasStation_glass|1208|900,300,600
+  - CityGenGasStation_glass|1220|900,300,600
   - CityGenGasStation|1196|900,300,600
-  - CityGenHideout_glass|2512|1300,450,1100
+  - CityGenHideout_glass|2524|1300,450,1100
   - CityGenHideout|2440|1300,450,1100
   - CityGenMidrise_0|4578|1100,1200,1100
   - CityGenMidrise_1|4578|1100,1200,1100
@@ -50,12 +47,6 @@ MonoBehaviour:
   - CityGenMidrise_4|4578|1100,1200,1100
   - CityGenMidrise_5|4578|1100,1200,1100
   - CityGenMidrise|3882|1100,1200,1100
-  - CityGenRowHouse_0|1766|500,600,700
-  - CityGenRowHouse_1|1766|500,600,700
-  - CityGenRowHouse_2|1766|500,600,700
-  - CityGenRowHouse_3|1766|500,600,700
-  - CityGenRowHouse_4|1766|500,600,700
-  - CityGenRowHouse_5|1766|500,600,700
   - CityGenRowHouse|1592|500,600,700
   - CityGenTunnelPortal|578|900,500,300
   - CityGenWarehouse|2578|1200,500,1000
@@ -71,24 +62,18 @@ MonoBehaviour:
   - DerbyColosseumFloor|8128|6500,50,4900
   - DerbyColosseumGate|440|1000,750,500
   - DerbyColosseumRim|1572|900,1100,150
-  - DerbyDockFloor|5574|6500,50,4900
-  - DerbyDockShip|1913|3000,900,700
-  - DerbyDockStand|11784|1400,400,500
   - DerbyFarmBarn|5028|1000,600,700
   - DerbyFarmEightFloor|4130|8000,50,4400
   - DerbyFarmEightInfieldBarn|2445|2085,128,1724
   - DerbyFarmEightLand|5361|45000,2288,45000
-  - DerbyFarmFloor|3265|6500,50,4900
   - DerbyFarmSilo|4632|300,800,300
   - DerbyFarmStand|8008|1400,400,500
-  - DerbyFloor|144|6500,50,4900
   - DerbySkateBowlBig|2596|2813,152,2512
   - DerbySkateBowlKidney|2474|2328,92,1262
   - DerbySkateLifeguard|304|305,381,476
   - DerbySkateShop|862|950,430,501
   - DerbySkateSign|2908|1814,369,32
   - DerbySkateSpine|648|565,100,1000
-  - DerbyStand|1232|1400,400,500
   - Dirt_Berm|1388|13497,509,10290
   - Dirt_Yard|841|7799,177,4599
   - DriftFloor|336|15200,50,11800
@@ -212,6 +197,62 @@ MonoBehaviour:
   - MineSaltMound|360|800,300,600
   - MineSavannaGround|7863|70000,3000,80000
   - MineSavannaKopje|3566|1000,400,2000
+  - ModaApartment_0|1946|606,920,602
+  - ModaApartment_1|1946|606,920,602
+  - ModaApartment_2|1946|606,920,602
+  - ModaApartment_3|1946|606,920,602
+  - ModaApartment_4|1946|606,920,602
+  - ModaApartment_5|1946|606,920,602
+  - ModaApartment|1724|606,920,602
+  - ModaBlock_0|2424|706,1050,652
+  - ModaBlock_1|2424|706,1050,652
+  - ModaBlock_2|2424|706,1050,652
+  - ModaBlock_3|2424|706,1050,652
+  - ModaBlock_4|2424|706,1050,652
+  - ModaBlock_5|2424|706,1050,652
+  - ModaBlock|2124|706,1050,652
+  - ModaCafe_0|1086|380,584,550
+  - ModaCafe_1|1086|380,584,550
+  - ModaCafe_2|1086|380,584,550
+  - ModaCafe_3|1086|380,584,550
+  - ModaCafe_4|1086|380,584,550
+  - ModaCafe_5|1086|380,584,550
+  - ModaCafe|963|380,584,550
+  - ModaCumba_0|1282|400,630,554
+  - ModaCumba_1|1282|400,630,554
+  - ModaCumba_2|1282|400,630,554
+  - ModaCumba_3|1282|400,630,554
+  - ModaCumba_4|1282|400,630,554
+  - ModaCumba_5|1282|400,630,554
+  - ModaCumba|1135|400,630,554
+  - ModaGardenFlats_0|1280|656,615,602
+  - ModaGardenFlats_1|1280|656,615,602
+  - ModaGardenFlats_2|1280|656,615,602
+  - ModaGardenFlats_3|1280|656,615,602
+  - ModaGardenFlats_4|1280|656,615,602
+  - ModaGardenFlats_5|1280|656,615,602
+  - ModaGardenFlats|1148|656,615,602
+  - ModaMansion_0|1136|650,620,574
+  - ModaMansion_1|1136|650,620,574
+  - ModaMansion_2|1136|650,620,574
+  - ModaMansion_3|1136|650,620,574
+  - ModaMansion_4|1136|650,620,574
+  - ModaMansion_5|1136|650,620,574
+  - ModaMansion|1019|650,620,574
+  - ModaShop_0|1766|512,676,600
+  - ModaShop_1|1766|512,676,600
+  - ModaShop_2|1766|512,676,600
+  - ModaShop_3|1766|512,676,600
+  - ModaShop_4|1766|512,676,600
+  - ModaShop_5|1766|512,676,600
+  - ModaShop|1610|512,676,600
+  - ModaStone_0|2011|550,850,607
+  - ModaStone_1|2011|550,850,607
+  - ModaStone_2|2011|550,850,607
+  - ModaStone_3|2011|550,850,607
+  - ModaStone_4|2011|550,850,607
+  - ModaStone_5|2011|550,850,607
+  - ModaStone|1804|550,850,607
   - NumberBayouBank|1232|2315,245,1525
   - NumberBayouGiant|8948|1570,2400,1485
   - NumberBayouShack|3282|505,470,1370
@@ -249,6 +290,7 @@ MonoBehaviour:
   - RedLightSiteDeckRamp|178|1200,150,1000
   - RedLightSiteDeckYard|4120|26000,54,33000
   - RedLightSiteFloor|2360|2100,50,21500
+  - RedLightSiteScaffold_dressed|9304|1000,1000,300
   - RedLightSiteScaffold|9304|1000,1000,300
   - RedLightStand|1256|800,100,800
   - RedLightTulipBarge|2870|180,110,604
@@ -318,42 +360,13 @@ MonoBehaviour:
   - SpleefTempleRim25|3744|8410,3172,7283
   - SpleefTempleRim29|4320|9680,3172,8383
   - SpleefTempleStatue|1224|300,650,250
-  - TrafficApartment_0|1600|500,800,1100
-  - TrafficApartment_1|1600|500,800,1100
-  - TrafficApartment_2|1600|500,800,1100
-  - TrafficApartment_3|1600|500,800,1100
-  - TrafficApartment_4|1600|500,800,1100
-  - TrafficApartment_5|1600|500,800,1100
   - TrafficApartment|1576|500,800,1100
   - TrafficFountain|728|350,50,350
+  - TrafficIstFerry_glass|1468|450,650,2000
   - TrafficIstFerry|820|450,650,2000
-  - TrafficIstHouseB_0|2944|450,800,550
-  - TrafficIstHouseB_1|2944|450,800,550
-  - TrafficIstHouseB_2|2944|450,800,550
-  - TrafficIstHouseB_3|2944|450,800,550
-  - TrafficIstHouseB_4|2944|450,800,550
-  - TrafficIstHouseB_5|2944|450,800,550
   - TrafficIstHouseB|2116|450,800,550
-  - TrafficIstHouseC_0|1740|600,550,550
-  - TrafficIstHouseC_1|1740|600,550,550
-  - TrafficIstHouseC_2|1740|600,550,550
-  - TrafficIstHouseC_3|1740|600,550,550
-  - TrafficIstHouseC_4|1740|600,550,550
-  - TrafficIstHouseC_5|1740|600,550,550
   - TrafficIstHouseC|1272|600,550,550
-  - TrafficIstHouseD_0|2274|500,700,550
-  - TrafficIstHouseD_1|2274|500,700,550
-  - TrafficIstHouseD_2|2274|500,700,550
-  - TrafficIstHouseD_3|2274|500,700,550
-  - TrafficIstHouseD_4|2274|500,700,550
-  - TrafficIstHouseD_5|2274|500,700,550
   - TrafficIstHouseD|1644|500,700,550
-  - TrafficIstHouse_0|2456|600,675,550
-  - TrafficIstHouse_1|2456|600,675,550
-  - TrafficIstHouse_2|2456|600,675,550
-  - TrafficIstHouse_3|2456|600,675,550
-  - TrafficIstHouse_4|2456|600,675,550
-  - TrafficIstHouse_5|2456|600,675,550
   - TrafficIstHouse|1772|600,675,550
   - TrafficIstMosque|3700|1800,2200,1800
   - TrafficIstTram|1036|130,195,650
@@ -362,36 +375,12 @@ MonoBehaviour:
   - TrafficOffice|1448|1100,1000,1100
   - TrafficPoliceStation_glass|1782|2200,600,900
   - TrafficPoliceStation|1740|2200,600,900
-  - TrafficShop_0|1806|500,350,500
-  - TrafficShop_1|1806|500,350,500
-  - TrafficShop_2|1806|500,350,500
-  - TrafficShop_3|1806|500,350,500
-  - TrafficShop_4|1806|500,350,500
-  - TrafficShop_5|1806|500,350,500
   - TrafficShop|1728|500,350,500
   - TrafficSubCloud|900|1975,450,1090
   - TrafficSubGazebo|768|398,280,398
   - TrafficSubHills|1180|80000,3880,80000
-  - TrafficSubHouseA_0|1396|760,300,540
-  - TrafficSubHouseA_1|1396|760,300,540
-  - TrafficSubHouseA_2|1396|760,300,540
-  - TrafficSubHouseA_3|1396|760,300,540
-  - TrafficSubHouseA_4|1396|760,300,540
-  - TrafficSubHouseA_5|1396|760,300,540
   - TrafficSubHouseA|1162|760,300,540
-  - TrafficSubHouseB_0|2617|650,455,540
-  - TrafficSubHouseB_1|2617|650,455,540
-  - TrafficSubHouseB_2|2617|650,455,540
-  - TrafficSubHouseB_3|2617|650,455,540
-  - TrafficSubHouseB_4|2617|650,455,540
-  - TrafficSubHouseB_5|2617|650,455,540
   - TrafficSubHouseB|2239|650,455,540
-  - TrafficSubHouseC_0|1644|800,365,550
-  - TrafficSubHouseC_1|1644|800,365,550
-  - TrafficSubHouseC_2|1644|800,365,550
-  - TrafficSubHouseC_3|1644|800,365,550
-  - TrafficSubHouseC_4|1644|800,365,550
-  - TrafficSubHouseC_5|1644|800,365,550
   - TrafficSubHouseC|1392|800,365,550
   - TrafficSubSchool_glass|8395|2313,625,1106
   - TrafficSubSchool|7225|2313,625,1106
@@ -458,24 +447,18 @@ MonoBehaviour:
     m_Extent: {x: 3.85, y: 0.240625, z: 4.8125}
   - m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0.25125003, y: 3.36875, z: 4.8125}
+  - m_Center: {x: 0, y: 1.7264711, z: -0.42317748}
+    m_Extent: {x: 1.2981249, y: 0.4891668, z: 1.5195181}
+  - m_Center: {x: 0, y: 0.100000024, z: 0}
+    m_Extent: {x: 2.5792499, y: 0.67375004, z: 2.5792499}
   - m_Center: {x: 0, y: -1.3125, z: 1.6875}
     m_Extent: {x: 11.55, y: 5.425, z: 5.85}
   - m_Center: {x: 0, y: -1.3125, z: 1.6875}
     m_Extent: {x: 11.55, y: 5.425, z: 5.85}
   - m_Center: {x: 0, y: 1.96875, z: -0.09375}
     m_Extent: {x: 3.85, y: 2.3625, z: 0.1375}
-  - m_Center: {x: 0, y: -0.25, z: 0.75}
-    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
-  - m_Center: {x: 0, y: -0.25, z: 0.75}
-    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
-  - m_Center: {x: 0, y: -0.25, z: 0.75}
-    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
-  - m_Center: {x: 0, y: -0.25, z: 0.75}
-    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
-  - m_Center: {x: 0, y: -0.25, z: 0.75}
-    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
-  - m_Center: {x: 0, y: -0.25, z: 0.75}
-    m_Extent: {x: 5.775, y: 3.6, z: 5.025}
+  - m_Center: {x: 0, y: 1.96875, z: -0.09375}
+    m_Extent: {x: 3.85, y: 2.3625, z: 0.1375}
   - m_Center: {x: 0, y: -0.25, z: 0.75}
     m_Extent: {x: 5.775, y: 3.6, z: 5.025}
   - m_Center: {x: 0, y: -1.125, z: 4.125}
@@ -500,18 +483,6 @@ MonoBehaviour:
     m_Extent: {x: 10.5875, y: 10.8, z: 9.9}
   - m_Center: {x: 0, y: -0.75, z: 0.6875}
     m_Extent: {x: 10.5875, y: 10.8, z: 9.9}
-  - m_Center: {x: 0, y: -0.375, z: 0.875}
-    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
-  - m_Center: {x: 0, y: -0.375, z: 0.875}
-    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
-  - m_Center: {x: 0, y: -0.375, z: 0.875}
-    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
-  - m_Center: {x: 0, y: -0.375, z: 0.875}
-    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
-  - m_Center: {x: 0, y: -0.375, z: 0.875}
-    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
-  - m_Center: {x: 0, y: -0.375, z: 0.875}
-    m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
   - m_Center: {x: 0, y: -0.375, z: 0.875}
     m_Extent: {x: 4.8125, y: 5.4, z: 5.8625}
   - m_Center: {x: 0, y: -0.625, z: 2.8125}
@@ -542,12 +513,6 @@ MonoBehaviour:
     m_Extent: {x: 9.625, y: 7.21875, z: 3.5625}
   - m_Center: {x: 0, y: -1.375, z: -1.125}
     m_Extent: {x: 7.5375, y: 2.3375, z: 0.13125}
-  - m_Center: {x: 0, y: -0.03125, z: 0}
-    m_Extent: {x: 62.5625, y: 0.45, z: 47.1625}
-  - m_Center: {x: 3.75, y: -2.8125, z: 0}
-    m_Extent: {x: 25.125, y: 4.725, z: 5.8625}
-  - m_Center: {x: 0, y: -2.5, z: 0}
-    m_Extent: {x: 13.475, y: 1.35, z: 4.8125}
   - m_Center: {x: 0, y: -2.625, z: 0}
     m_Extent: {x: 9.625, y: 3.15, z: 5.8625}
   - m_Center: {x: 0, y: -0.03125, z: 0}
@@ -556,14 +521,10 @@ MonoBehaviour:
     m_Extent: {x: 1.8241124, y: 0.031874996, z: 1.5087625}
   - m_Center: {x: 0, y: -4.2890625, z: 28.125}
     m_Extent: {x: 264.375, y: 0.571875, z: 292.5}
-  - m_Center: {x: 0, y: -0.03125, z: 0}
-    m_Extent: {x: 62.5625, y: 0.45, z: 47.1625}
   - m_Center: {x: 0.1875, y: -1, z: 0}
     m_Extent: {x: 1.95, y: 6.7, z: 1.7625}
   - m_Center: {x: 0, y: -3.75, z: 0.3125}
     m_Extent: {x: 13.475, y: 0.099999994, z: 4.5}
-  - m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 62.5625, y: 0.48125, z: 47.1625}
   - m_Center: {x: -7.0336, y: 0.4765625, z: -4.71}
     m_Extent: {x: 9.495359, y: 0.99125, z: 6.9080005}
   - m_Center: {x: 0, y: 0.346875, z: 0.78850603}
@@ -576,8 +537,6 @@ MonoBehaviour:
     m_Extent: {x: 15.192249, y: 1.706625, z: 0.08799999}
   - m_Center: {x: 0, y: -0.9421875, z: 0}
     m_Extent: {x: 4.73468, y: 0.025124997, z: 8.375}
-  - m_Center: {x: 0, y: -3.5, z: -0.3125}
-    m_Extent: {x: 13.475, y: 0.35, z: 4.5}
   - m_Center: {x: 41.203686, y: 5.7267227, z: 33.11192}
     m_Extent: {x: 20.24503, y: 2.9906218, z: 2.572545}
   - m_Center: {x: 38.00228, y: -0.025499918, z: -7.6129436}
@@ -824,6 +783,118 @@ MonoBehaviour:
     m_Extent: {x: 192.5, y: 0.75, z: 420}
   - m_Center: {x: 0.625, y: -3, z: 0}
     m_Extent: {x: 5.25, y: 0.35, z: 16.75}
+  - m_Center: {x: 0, y: -1.1499987, z: 0.78250027}
+    m_Extent: {x: 5.83275, y: 7.705001, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1499987, z: 0.78250027}
+    m_Extent: {x: 5.83275, y: 7.705001, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1499987, z: 0.78250027}
+    m_Extent: {x: 5.83275, y: 7.705001, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1499987, z: 0.78250027}
+    m_Extent: {x: 5.83275, y: 7.705001, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1499987, z: 0.78250027}
+    m_Extent: {x: 5.83275, y: 7.705001, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1499987, z: 0.78250027}
+    m_Extent: {x: 5.83275, y: 7.705001, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1499987, z: 0.78250027}
+    m_Extent: {x: 5.83275, y: 7.705001, z: 5.04175}
+  - m_Center: {x: 0, y: -0.65625, z: 0.84937525}
+    m_Extent: {x: 6.79525, y: 9.45, z: 5.4563127}
+  - m_Center: {x: 0, y: -0.65625, z: 0.84937525}
+    m_Extent: {x: 6.79525, y: 9.45, z: 5.4563127}
+  - m_Center: {x: 0, y: -0.65625, z: 0.84937525}
+    m_Extent: {x: 6.79525, y: 9.45, z: 5.4563127}
+  - m_Center: {x: 0, y: -0.65625, z: 0.84937525}
+    m_Extent: {x: 6.79525, y: 9.45, z: 5.4563127}
+  - m_Center: {x: 0, y: -0.65625, z: 0.84937525}
+    m_Extent: {x: 6.79525, y: 9.45, z: 5.4563127}
+  - m_Center: {x: 0, y: -0.65625, z: 0.84937525}
+    m_Extent: {x: 6.79525, y: 9.45, z: 5.4563127}
+  - m_Center: {x: 0, y: -0.65625, z: 0.84937525}
+    m_Extent: {x: 6.79525, y: 9.45, z: 5.4563127}
+  - m_Center: {x: 0, y: -0.8356247, z: 0.7375002}
+    m_Extent: {x: 3.6575, y: 4.8951874, z: 4.60625}
+  - m_Center: {x: 0, y: -0.8356247, z: 0.7375002}
+    m_Extent: {x: 3.6575, y: 4.8951874, z: 4.60625}
+  - m_Center: {x: 0, y: -0.8356247, z: 0.7375002}
+    m_Extent: {x: 3.6575, y: 4.8951874, z: 4.60625}
+  - m_Center: {x: 0, y: -0.8356247, z: 0.7375002}
+    m_Extent: {x: 3.6575, y: 4.8951874, z: 4.60625}
+  - m_Center: {x: 0, y: -0.8356247, z: 0.7375002}
+    m_Extent: {x: 3.6575, y: 4.8951874, z: 4.60625}
+  - m_Center: {x: 0, y: -0.8356247, z: 0.7375002}
+    m_Extent: {x: 3.6575, y: 4.8951874, z: 4.60625}
+  - m_Center: {x: 0, y: -0.8356247, z: 0.7375002}
+    m_Extent: {x: 3.6575, y: 4.8951874, z: 4.60625}
+  - m_Center: {x: 0, y: -1.1812501, z: 0.65687513}
+    m_Extent: {x: 3.35, y: 4.8825, z: 4.6355624}
+  - m_Center: {x: 0, y: -1.1812501, z: 0.65687513}
+    m_Extent: {x: 3.35, y: 4.8825, z: 4.6355624}
+  - m_Center: {x: 0, y: -1.1812501, z: 0.65687513}
+    m_Extent: {x: 3.35, y: 4.8825, z: 4.6355624}
+  - m_Center: {x: 0, y: -1.1812501, z: 0.65687513}
+    m_Extent: {x: 3.35, y: 4.8825, z: 4.6355624}
+  - m_Center: {x: 0, y: -1.1812501, z: 0.65687513}
+    m_Extent: {x: 3.35, y: 4.8825, z: 4.6355624}
+  - m_Center: {x: 0, y: -1.1812501, z: 0.65687513}
+    m_Extent: {x: 3.35, y: 4.8825, z: 4.6355624}
+  - m_Center: {x: 0, y: -1.1812501, z: 0.65687513}
+    m_Extent: {x: 3.35, y: 4.8825, z: 4.6355624}
+  - m_Center: {x: 0, y: -1.1531248, z: 0.78250027}
+    m_Extent: {x: 6.314, y: 4.76625, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1531248, z: 0.78250027}
+    m_Extent: {x: 6.314, y: 4.76625, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1531248, z: 0.78250027}
+    m_Extent: {x: 6.314, y: 4.76625, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1531248, z: 0.78250027}
+    m_Extent: {x: 6.314, y: 4.76625, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1531248, z: 0.78250027}
+    m_Extent: {x: 6.314, y: 4.76625, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1531248, z: 0.78250027}
+    m_Extent: {x: 6.314, y: 4.76625, z: 5.04175}
+  - m_Center: {x: 0, y: -1.1531248, z: 0.78250027}
+    m_Extent: {x: 6.314, y: 4.76625, z: 5.04175}
+  - m_Center: {x: 0, y: -1.9375, z: 1.0903125}
+    m_Extent: {x: 5.44375, y: 4.0299997, z: 3.72775}
+  - m_Center: {x: 0, y: -1.9375, z: 1.0903125}
+    m_Extent: {x: 5.44375, y: 4.0299997, z: 3.72775}
+  - m_Center: {x: 0, y: -1.9375, z: 1.0903125}
+    m_Extent: {x: 5.44375, y: 4.0299997, z: 3.72775}
+  - m_Center: {x: 0, y: -1.9375, z: 1.0903125}
+    m_Extent: {x: 5.44375, y: 4.0299997, z: 3.72775}
+  - m_Center: {x: 0, y: -1.9375, z: 1.0903125}
+    m_Extent: {x: 5.44375, y: 4.0299997, z: 3.72775}
+  - m_Center: {x: 0, y: -1.9375, z: 1.0903125}
+    m_Extent: {x: 5.44375, y: 4.0299997, z: 3.72775}
+  - m_Center: {x: 0, y: -1.9375, z: 1.0903125}
+    m_Extent: {x: 5.44375, y: 4.0299997, z: 3.72775}
+  - m_Center: {x: 0, y: -0.04000044, z: 0.8000002}
+    m_Extent: {x: 4.928, y: 6.5065, z: 5.025}
+  - m_Center: {x: 0, y: -0.04000044, z: 0.8000002}
+    m_Extent: {x: 4.928, y: 6.5065, z: 5.025}
+  - m_Center: {x: 0, y: -0.04000044, z: 0.8000002}
+    m_Extent: {x: 4.928, y: 6.5065, z: 5.025}
+  - m_Center: {x: 0, y: -0.04000044, z: 0.8000002}
+    m_Extent: {x: 4.928, y: 6.5065, z: 5.025}
+  - m_Center: {x: 0, y: -0.04000044, z: 0.8000002}
+    m_Extent: {x: 4.928, y: 6.5065, z: 5.025}
+  - m_Center: {x: 0, y: -0.04000044, z: 0.8000002}
+    m_Extent: {x: 4.928, y: 6.5065, z: 5.025}
+  - m_Center: {x: 0, y: -0.04000044, z: 0.8000002}
+    m_Extent: {x: 4.928, y: 6.5065, z: 5.025}
+  - m_Center: {x: 0, y: -1.0625, z: 0.359375}
+    m_Extent: {x: 5.29375, y: 7.11875, z: 5.4630003}
+  - m_Center: {x: 0, y: -1.0625, z: 0.359375}
+    m_Extent: {x: 5.29375, y: 7.11875, z: 5.4630003}
+  - m_Center: {x: 0, y: -1.0625, z: 0.359375}
+    m_Extent: {x: 5.29375, y: 7.11875, z: 5.4630003}
+  - m_Center: {x: 0, y: -1.0625, z: 0.359375}
+    m_Extent: {x: 5.29375, y: 7.11875, z: 5.4630003}
+  - m_Center: {x: 0, y: -1.0625, z: 0.359375}
+    m_Extent: {x: 5.29375, y: 7.11875, z: 5.4630003}
+  - m_Center: {x: 0, y: -1.0625, z: 0.359375}
+    m_Extent: {x: 5.29375, y: 7.11875, z: 5.4630003}
+  - m_Center: {x: 0, y: -1.0625, z: 0.359375}
+    m_Extent: {x: 5.29375, y: 7.11875, z: 5.4630003}
   - m_Center: {x: -2.8937492, y: -1.378125, z: 0}
     m_Extent: {x: 13.600625, y: 0.06125, z: 8.959375}
   - m_Center: {x: 0.9812503, y: -9, z: 0.00000023841858}
@@ -898,6 +969,8 @@ MonoBehaviour:
     m_Extent: {x: 250.25, y: 0.48150003, z: 317.625}
   - m_Center: {x: 0, y: -0.03125, z: 0}
     m_Extent: {x: 20.2125, y: 0.45, z: 206.9375}
+  - m_Center: {x: 5, y: -1.25, z: -2.8125}
+    m_Extent: {x: 4.625, y: 8.375, z: 0.074999996}
   - m_Center: {x: 5, y: -1.25, z: -2.8125}
     m_Extent: {x: 4.625, y: 8.375, z: 0.074999996}
   - m_Center: {x: 0, y: -0.375, z: 0}
@@ -1038,76 +1111,18 @@ MonoBehaviour:
     m_Extent: {x: 1.3875, y: 5.85, z: 0.84375}
   - m_Center: {x: 0, y: -0.5, z: 0.6875}
     m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
-  - m_Center: {x: 0, y: -0.5, z: 0.6875}
-    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
-  - m_Center: {x: 0, y: -0.5, z: 0.6875}
-    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
-  - m_Center: {x: 0, y: -0.5, z: 0.6875}
-    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
-  - m_Center: {x: 0, y: -0.5, z: 0.6875}
-    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
-  - m_Center: {x: 0, y: -0.5, z: 0.6875}
-    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
-  - m_Center: {x: 0, y: -0.5, z: 0.6875}
-    m_Extent: {x: 4.1875, y: 7.2, z: 9.9}
   - m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 2.49375, y: 0.48125, z: 2.49375}
   - m_Center: {x: 0, y: -4.875, z: 0}
     m_Extent: {x: 4.33125, y: 1.38125, z: 11.75}
-  - m_Center: {x: 0, y: -0.5, z: 0.34375}
-    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
-  - m_Center: {x: 0, y: -0.5, z: 0.34375}
-    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
-  - m_Center: {x: 0, y: -0.5, z: 0.34375}
-    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
-  - m_Center: {x: 0, y: -0.5, z: 0.34375}
-    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
-  - m_Center: {x: 0, y: -0.5, z: 0.34375}
-    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
-  - m_Center: {x: 0, y: -0.5, z: 0.34375}
-    m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
+  - m_Center: {x: 0, y: -4.875, z: 0}
+    m_Extent: {x: 4.33125, y: 1.38125, z: 11.75}
   - m_Center: {x: 0, y: -0.5, z: 0.34375}
     m_Extent: {x: 3.76875, y: 7.2, z: 4.95}
   - m_Center: {x: 0, y: -1.03125, z: 0.34375}
     m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
-  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
-    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
-  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
-    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
-  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
-    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
-  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
-    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
-  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
-    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
-  - m_Center: {x: 0, y: -1.03125, z: 0.34375}
-    m_Extent: {x: 5.775, y: 4.2625, z: 4.95}
   - m_Center: {x: 0, y: -0.875, z: 0.34375}
     m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
-  - m_Center: {x: 0, y: -0.875, z: 0.34375}
-    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
-  - m_Center: {x: 0, y: -0.875, z: 0.34375}
-    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
-  - m_Center: {x: 0, y: -0.875, z: 0.34375}
-    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
-  - m_Center: {x: 0, y: -0.875, z: 0.34375}
-    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
-  - m_Center: {x: 0, y: -0.875, z: 0.34375}
-    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
-  - m_Center: {x: 0, y: -0.875, z: 0.34375}
-    m_Extent: {x: 4.1875, y: 5.8625, z: 4.95}
-  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
-    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
-  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
-    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
-  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
-    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
-  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
-    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
-  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
-    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
-  - m_Center: {x: 0, y: -0.84375, z: 0.34375}
-    m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
   - m_Center: {x: 0, y: -0.84375, z: 0.34375}
     m_Extent: {x: 5.775, y: 5.653125, z: 4.95}
   - m_Center: {x: 0, y: -16.5, z: 0}
@@ -1126,18 +1141,6 @@ MonoBehaviour:
     m_Extent: {x: 21.175, y: 4.275, z: 6.4125}
   - m_Center: {x: 0, y: 0, z: 0.625}
     m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
-  - m_Center: {x: 0, y: 0, z: 0.625}
-    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
-  - m_Center: {x: 0, y: 0, z: 0.625}
-    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
-  - m_Center: {x: 0, y: 0, z: 0.625}
-    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
-  - m_Center: {x: 0, y: 0, z: 0.625}
-    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
-  - m_Center: {x: 0, y: 0, z: 0.625}
-    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
-  - m_Center: {x: 0, y: 0, z: 0.625}
-    m_Extent: {x: 4.8125, y: 3.36875, z: 4.1875}
   - m_Center: {x: 0, y: -3.375, z: 0}
     m_Extent: {x: 11.603125, y: 0.95625, z: 6.40375}
   - m_Center: {x: 0, y: -2.625, z: 0}
@@ -1146,44 +1149,8 @@ MonoBehaviour:
     m_Extent: {x: 70, y: 0.9699999, z: 270}
   - m_Center: {x: 0, y: -1.3125, z: 0}
     m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
-  - m_Center: {x: 0, y: -1.3125, z: 0}
-    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
-  - m_Center: {x: 0, y: -1.3125, z: 0}
-    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
-  - m_Center: {x: 0, y: -1.3125, z: 0}
-    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
-  - m_Center: {x: 0, y: -1.3125, z: 0}
-    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
-  - m_Center: {x: 0, y: -1.3125, z: 0}
-    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
-  - m_Center: {x: 0, y: -1.3125, z: 0}
-    m_Extent: {x: 7.315, y: 1.575, z: 4.5225}
   - m_Center: {x: 0, y: -1.421875, z: 0}
     m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
-  - m_Center: {x: 0, y: -1.421875, z: 0}
-    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
-  - m_Center: {x: 0, y: -1.421875, z: 0}
-    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
-  - m_Center: {x: 0, y: -1.421875, z: 0}
-    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
-  - m_Center: {x: 0, y: -1.421875, z: 0}
-    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
-  - m_Center: {x: 0, y: -1.421875, z: 0}
-    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
-  - m_Center: {x: 0, y: -1.421875, z: 0}
-    m_Extent: {x: 6.25625, y: 2.9575002, z: 4.5225}
-  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
-    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
-  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
-    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
-  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
-    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
-  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
-    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
-  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
-    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
-  - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
-    m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
   - m_Center: {x: 0.5, y: -1.596875, z: -0.6875}
     m_Extent: {x: 7.2, y: 1.9162501, z: 3.91875}
   - m_Center: {x: 0, y: -1.953125, z: 2.074688}

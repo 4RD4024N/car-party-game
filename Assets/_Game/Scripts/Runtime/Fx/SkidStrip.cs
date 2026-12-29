@@ -119,25 +119,20 @@ namespace CarParty.Fx
         void Update()
         {
             float now = Time.time;
+            if (!dirty && now < refreshAt) return;
+            // points past their life are already invisible: they go with the next rebuild, not in one of their own
             int expired = 0;
             while (expired < points.Count - 1 && now - points[expired + 1].born > lifetime) expired++;
-            if (expired > 0)
-            {
-                points.RemoveRange(0, expired);
-                dirty = true;
-            }
+            if (expired > 0) points.RemoveRange(0, expired);
             bool allGone = points.Count == 0 || (points.Count == 1 && !hasHead && now - points[0].born > lifetime);
             if (!emitting && allGone)
             {
                 Destroy(gameObject);
                 return;
             }
-            if (dirty || now >= refreshAt)
-            {
-                Rebuild(now);
-                dirty = false;
-                refreshAt = now + FadeRefresh;
-            }
+            Rebuild(now);
+            dirty = false;
+            refreshAt = now + FadeRefresh;
         }
 
         // fades like the old trail gradient: full, 73% at 70% of life, nothing at the end

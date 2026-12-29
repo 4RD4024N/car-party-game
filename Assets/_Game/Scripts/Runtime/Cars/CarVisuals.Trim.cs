@@ -6,17 +6,17 @@ namespace CarParty.Cars
     // non-paint, non-lamp materials as per-car copies: CarDirt feeds them, CarDamage cracks the glass
     public partial class CarVisuals
     {
-        public const string GlassShaderName = "CarParty/Car Glass";
+        public const string GlassShaderName = "CarParty/Car Glass", PaneShaderName = "CarParty/Car Pane";
         const string TyreShaderName = "CarParty/Car Tyre", WheelShaderName = "CarParty/Car Wheel", TrimShaderName = "CarParty/Car Trim",
             LitShaderName = "Universal Render Pipeline/Lit";
         // rims and steel wheels read as paint, not chrome
         const float WheelMetallic = 0.2f;
 
-        static Shader glassShader, tyreShader, wheelShader, trimShader;
+        static Shader glassShader, paneShader, tyreShader, wheelShader, trimShader;
 
         // plain body material: no lamp (they glow and are CarLights' business), and nothing with maps the trim shader would drop
         static bool IsPlainTrim(Material m, string name) =>
-            !name.Contains("Lens") && !name.Contains("Lamp") && !m.IsKeywordEnabled("_EMISSION") && !m.IsKeywordEnabled("_NORMALMAP")
+            (IsLens(name) || !name.Contains("Lens") && !name.Contains("Lamp")) && !m.IsKeywordEnabled("_EMISSION") && !m.IsKeywordEnabled("_NORMALMAP")
             && !m.IsKeywordEnabled("_METALLICSPECGLOSSMAP");
         static readonly int ChromeId = Shader.PropertyToID("_Chrome"), KindId = Shader.PropertyToID("_Kind"), SurfaceMapId = Shader.PropertyToID("_SurfaceMap");
         static readonly int AxleId = Shader.PropertyToID("_Axle"), HubId = Shader.PropertyToID("_Hub"), DiscId = Shader.PropertyToID("_Disc");
@@ -54,6 +54,7 @@ namespace CarParty.Cars
         {
             if (!Dressed || !entry.ownMaterials || !body) return;
             if (!glassShader) glassShader = Shader.Find(GlassShaderName);
+            if (!paneShader) paneShader = Shader.Find(PaneShaderName);
             if (!tyreShader) tyreShader = Shader.Find(TyreShaderName);
             if (!wheelShader) wheelShader = Shader.Find(WheelShaderName);
             if (!trimShader) trimShader = Shader.Find(TrimShaderName);
@@ -72,9 +73,23 @@ namespace CarParty.Cars
                 {
                     var m = materials[i];
                     if (!m || !m.shader || m.shader.name != LitShaderName) continue;
-                    // see-through panes stay on their own shader
-                    if (m.HasProperty("_Surface") && m.GetFloat("_Surface") > 0.5f) continue;
                     string n = NameOf(m);
+                    if (m.HasProperty("_Surface") && m.GetFloat("_Surface") > 0.5f)
+                    {
+                        if (wheel >= 0 || !paneShader || !n.StartsWith("Glass")) continue;
+                        if (!glassCopies.TryGetValue(m, out var pane))
+                        {
+                            pane = TrimCopy(m, paneShader);
+                            bool window = n == "Glass";
+                            pane.SetFloat(MirrorId, window ? WindowMirror : LampMirror);
+                            pane.SetColor(BaseColorId, PaneTint(m.GetColor(BaseColorId), window));
+                            glassCopies[m] = pane;
+                            GrimedMaterials.Add(pane);
+                        }
+                        materials[i] = pane;
+                        changed = true;
+                        continue;
+                    }
                     if (wheel >= 0 && tyreShader && IsTyre(n) && r is MeshRenderer)
                     {
                         var tyre = TrimCopy(m, tyreShader);
@@ -144,7 +159,20 @@ namespace CarParty.Cars
             name.StartsWith("ChromeDark") ? 0.6f : name.StartsWith("Chrome") ? 1f : name.StartsWith("Exhaust") ? 0.4f : 0f,
             name.StartsWith("Trim") || name.StartsWith("Cladding") || name.StartsWith("Dash") || name.StartsWith("Bumper") && !name.StartsWith("BumperSteel") ? 1f
                 : name.StartsWith("Gloss") || name.StartsWith("Blade") ? 2f
+                : name.StartsWith("LensRed") || name.StartsWith("LensAmber") || name.StartsWith("TailLens") || name.StartsWith("TurnLens") ? 4f
+                : IsLens(name) ? 2f
                 : name.StartsWith("Rubber") || name.StartsWith("Hose") || name.StartsWith("BedMat") ? 3f : 0f);
+
+        static readonly int MirrorId = Shader.PropertyToID("_Mirror");
+        // how much of the surroundings a pane shows head on
+        const float WindowMirror = 0.08f, LampMirror = 0.04f;
+
+        // darker than modelled, or the pane lies over what is behind it like milk; the driver still shows, the plain cabin round them less
+        static Color PaneTint(Color own, bool window) => new(own.r * 0.5f, own.g * 0.5f, own.b * 0.5f, window ? Mathf.Max(own.a, 0.7f) : own.a);
+
+        // the lamps' coloured and clear lenses; LensWhite also marks dials inside, so it stays plain
+        static bool IsLens(string name) =>
+            name.StartsWith("Lens") && !name.StartsWith("LensWhite") || name.StartsWith("LampLens") || name.StartsWith("TailLens") || name.StartsWith("TurnLens");
 
         static Material TrimCopy(Material source, Shader shader)
         {

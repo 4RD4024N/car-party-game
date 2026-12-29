@@ -12,7 +12,7 @@ namespace CarParty.Cars
         public const int FinishCount = 4;
 
         public const string BodyName = "Body";
-        const string LampRigName = "LampRig";
+        public const string LampRigName = "LampRig";
         public const string HoodCameraName = "HoodCamera";
         public const string DefaultPaintMaterial = "CarPaint";
 
@@ -59,13 +59,10 @@ namespace CarParty.Cars
             if (Application.isPlaying && !TryGetComponent<CarDamage>(out _)) gameObject.AddComponent<CarDamage>();
             body = transform.Find(BodyName);
             // in play always rebuild: a baked body keeps the transforms of the model it was baked with
-            if (Application.isPlaying || !body) Build();
-            else BindWheels();
-            Paint();
-            PaintRims();
-            Dress();
-            SeatDriver();
-            DressKit();
+            // a player's car just come into the room gets its owner's look in this same frame (SetLook), and with it its one body
+            if (Application.isPlaying && TryGetComponent<Players.NetworkPlayer>(out _)
+                && Unity.Netcode.NetworkManager.Singleton && Unity.Netcode.NetworkManager.Singleton.IsListening) body = null;
+            else DressWhole();
             if (Application.isPlaying && !TryGetComponent<CarLights>(out _))
                 gameObject.AddComponent<CarLights>();
             if (Application.isPlaying && !TryGetComponent<CarDirt>(out _)) gameObject.AddComponent<CarDirt>();
@@ -75,6 +72,23 @@ namespace CarParty.Cars
             if (Application.isPlaying && !TryGetComponent<CarBreakaway>(out _)) gameObject.AddComponent<CarBreakaway>();
             if (Application.isPlaying && TryGetComponent<CarController>(out _) && !TryGetComponent<CarContactShadow>(out _))
                 gameObject.AddComponent<CarContactShadow>();
+            if (Application.isPlaying && TryGetComponent<CarController>(out _) && !TryGetComponent<CarFar>(out _)) gameObject.AddComponent<CarFar>();
+        }
+
+        void DressWhole()
+        {
+            if (Application.isPlaying || !body) Build();
+            else BindWheels();
+            Paint();
+            PaintRims();
+            Dress();
+            SeatDriver();
+            DressKit();
+        }
+
+        void Start()
+        {
+            if (!body && Application.isPlaying && library && library.Count > 0) DressWhole();
         }
 
         void OnDestroy()
@@ -97,6 +111,11 @@ namespace CarParty.Cars
             /// <summary>The number plates' text (CarPlate.Shown); null leaves them as they are.</summary>
             public string plate;
         }
+
+        /// <summary>Whether <see cref="SetLook"/> would build a new body for it (another model, parts, rims or tyres), not just repaint.</summary>
+        public bool Rebuilds(int newModel, CarKit newKit, CarParts newParts) =>
+            library && library.Count > 0 && (!body || Mathf.Clamp(newModel, 0, library.Count - 1) != model || newParts != Parts
+                || Kit.RimStyle != newKit.RimStyle || Kit.Tyre != newKit.Tyre);
 
         /// <summary>All of it at once: the body is built at most one time, where the separate setters build it for the model and
         /// again for the kit's wheels.</summary>

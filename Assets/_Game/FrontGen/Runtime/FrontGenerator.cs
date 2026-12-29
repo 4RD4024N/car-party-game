@@ -68,13 +68,13 @@ namespace CarParty.FrontGen
             FrontBorder border;
             using (BuildClock.Step("Front line")) border = BuildBorder(plan);
             var stores = PlanStores(plan, occupancy);
-            Terrain land;
-            using (BuildClock.Step("Front land")) land = BuildLand(plan, border, occupancy);
+            Terrain land, planted;
+            using (BuildClock.Step("Front land")) land = BuildLand(plan, border, occupancy, out planted);
             using (BuildClock.Step("Front landmarks")) PlaceThings(plan, stores);
             Physics.SyncTransforms();
             BuildGates(plan, land);
             Light(definition.theme.light);
-            Root.gameObject.AddComponent<MineFront>().Set(definition.lane, land, plan.Beyond, definition.theme.trail, definition.theme.dust);
+            Root.gameObject.AddComponent<MineFront>().Set(definition.lane, land, planted, plan.Beyond, definition.theme.trail, definition.theme.dust);
             DriveSurfaces.Forget();
 
             if (!Application.isPlaying)
@@ -94,7 +94,7 @@ namespace CarParty.FrontGen
 
         // ---- the land
 
-        Terrain BuildLand(FrontPlan plan, FrontBorder border, Occupancy occupancy)
+        Terrain BuildLand(FrontPlan plan, FrontBorder border, Occupancy occupancy, out Terrain planted)
         {
             var theme = definition.theme;
             int res = plan.resolution;
@@ -123,7 +123,12 @@ namespace CarParty.FrontGen
             var paint = plan.Paint(PaintTexels);
             data.SetAlphamaps(0, 0, paint);
 
-            Vegetation(plan, border, occupancy, data, bottom, range, paint);
+            // trees, rocks and grass stand on a copy of the land that is never drawn or dug: one hole in a terrain has it set up all it carries anew
+            var woods = new TerrainData { name = "Front_Woods", heightmapResolution = res };
+            owned.Add(woods);
+            woods.size = data.size;
+            woods.SetHeights(0, 0, heights);
+            Vegetation(plan, border, occupancy, woods, bottom, range, paint);
 
             var go = Terrain.CreateTerrainGameObject(data);
             go.name = "Ground";
@@ -132,15 +137,22 @@ namespace CarParty.FrontGen
             var terrain = go.GetComponent<Terrain>();
             if (theme.land) terrain.materialTemplate = theme.land;
             terrain.drawInstanced = true;
-            terrain.treeDistance = 1500f;
-            terrain.treeBillboardDistance = 180f;
-            terrain.treeCrossFadeLength = 30f;
-            terrain.detailObjectDistance = 110f;
+            var stand = new GameObject("Woods").AddComponent<Terrain>();
+            stand.transform.SetParent(go.transform, false);
+            stand.terrainData = woods;
+            stand.drawHeightmap = false;
+            stand.allowAutoConnect = false;
+            if (theme.land) stand.materialTemplate = theme.land;
+            stand.treeDistance = 1500f;
+            stand.treeBillboardDistance = 180f;
+            stand.treeCrossFadeLength = 30f;
+            stand.detailObjectDistance = 110f;
+            planted = stand;
             if (theme.surface) DriveSurfaceTag.Set(go, theme.surface);
             return terrain;
         }
 
-        void Vegetation(FrontPlan plan, FrontBorder border, Occupancy occupancy, TerrainData data, float bottom, float range, float[,,] paint)
+        void Vegetation(FrontPlan plan, FrontBorder border, Occupancy occupancy, TerrainData woods, float bottom, float range, float[,,] paint)
         {
             var theme = definition.theme;
             var rules = theme.biome ? theme.biome.scatter : new List<ScatterRule>();
@@ -161,7 +173,7 @@ namespace CarParty.FrontGen
                 prototypes.Add(new TreePrototype { prefab = rock });
                 feet.Add(ScatterPlanner.Footprint.Of(rock));
             }
-            data.treePrototypes = prototypes.ToArray();
+            woods.treePrototypes = prototypes.ToArray();
 
             var trees = new List<TreeInstance>(Scattered);
             foreach (var s in scatter) Plant(kindOf[s.rule], s.position, s.yaw, s.scale, s.heightScale);
@@ -174,14 +186,14 @@ namespace CarParty.FrontGen
                     float y = plan.HeightAt(at.x, at.y) - feet[kind].Sink(scale, tall, 0.2f, plan.SlopeAt(at.x, at.y));
                     Plant(firstRock + kind, new Vector3(at.x, y, at.y), FrontPlan.Next(random, 0f, Mathf.PI * 2f), scale, tall);
                 }
-            data.SetTreeInstances(trees.ToArray(), false);
+            woods.SetTreeInstances(trees.ToArray(), false);
 
             var biome = theme.biome;
             if (!biome || !biome.grassTexture || biome.grassDensity <= 0) return;
             int cells = plan.resolution - 1;
-            data.SetDetailResolution(cells, 32);
-            data.SetDetailScatterMode(DetailScatterMode.InstanceCountMode); // counts, not a share of the ground
-            data.detailPrototypes = new[] { Blades(0.4f, 0.8f, 0.12f, 0.26f), Blades(0.5f, 1.1f, 0.32f, 0.75f) };
+            woods.SetDetailResolution(cells, 32);
+            woods.SetDetailScatterMode(DetailScatterMode.InstanceCountMode); // counts, not a share of the ground
+            woods.detailPrototypes = new[] { Blades(0.4f, 0.8f, 0.12f, 0.26f), Blades(0.5f, 1.1f, 0.32f, 0.75f) };
             var low = new int[cells, cells];
             var high = new int[cells, cells];
             float px = FrontPlan.Next(random, 0f, 5000f), pz = FrontPlan.Next(random, 0f, 5000f), density = biome.grassDensity, patchy = biome.grassPatchiness;
@@ -205,8 +217,8 @@ namespace CarParty.FrontGen
                     else low[z, x] = Mathf.RoundToInt(density * 0.4f);
                 }
             });
-            data.SetDetailLayer(0, 0, 0, low);
-            data.SetDetailLayer(0, 0, 1, high);
+            woods.SetDetailLayer(0, 0, 0, low);
+            woods.SetDetailLayer(0, 0, 1, high);
 
             void Plant(int kind, Vector3 at, float yaw, float scale, float tall) => trees.Add(new TreeInstance
             {

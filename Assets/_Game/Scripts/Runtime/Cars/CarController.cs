@@ -1066,16 +1066,27 @@ namespace CarParty.Cars
                 wheels[i].visual = visuals[i];
                 CaptureVisualRest(wheels[i]);
             }
+            archTask = null;
             if (sameBody != null && ArchGaps.TryGetValue(sameBody, out var known) && known.Length == wheels.Length)
             {
                 for (int i = 0; i < wheels.Length; i++) wheels[i].archGap = known[i];
                 return;
             }
-            MeasureArchGaps();
-            if (sameBody == null || !Application.isPlaying) return;
-            var gaps = new float[wheels.Length];
-            for (int i = 0; i < gaps.Length; i++) gaps[i] = wheels[i].archGap;
-            ArchGaps[sameBody] = gaps;
+            archBody = sameBody;
+            MeasureArchGaps(wait: !Application.isPlaying);
+        }
+
+        // the gaps being measured, and for which body
+        System.Threading.Tasks.Task<float[]> archTask;
+        object archBody;
+
+        void TakeArchGaps()
+        {
+            if (archTask == null || !archTask.IsCompleted) return;
+            var gaps = archTask.Result;
+            archTask = null;
+            for (int i = 0; i < wheels.Length && i < gaps.Length; i++) wheels[i].archGap = gaps[i];
+            if (archBody != null && Application.isPlaying) ArchGaps[archBody] = gaps;
         }
 
         // arch room when a model's body can't be read: about what the kit's cars leave over their tyres
@@ -1085,27 +1096,39 @@ namespace CarParty.Cars
         // tread, less the tyre's height under it; the body's lean and the wheel's rise share this room (UpdateBodyLean)
         static readonly Unity.Profiling.ProfilerMarker ArchMarker = new("Car build: arches");
 
-        void MeasureArchGaps()
+        void MeasureArchGaps(bool wait)
         {
             using var _ = ArchMarker.Auto();
             foreach (var wheel in wheels) wheel.archGap = DefaultArchGap;
             if (!leanBody) return;
-            var gaps = new float[wheels.Length];
-            for (int i = 0; i < gaps.Length; i++) gaps[i] = float.PositiveInfinity;
+            var arches = new List<(Vector3 centre, float radius, float halfWidth)>();
+            foreach (var wheel in wheels)
+                arches.Add(wheel.visual ? (wheel.visualRestPosition, wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius, Mathf.Max(0.08f, WheelHalfWidth(wheel)))
+                    : (Vector3.zero, 0f, 0f));
+            var shapes = new List<(Vector3[] points, Matrix4x4 toCar)>();
             var toCar = transform.worldToLocalMatrix;
             foreach (var filter in leanBody.GetComponentsInChildren<MeshFilter>(true))
             {
                 var mesh = filter.sharedMesh;
                 if (!mesh || !mesh.isReadable || OnAWheel(filter.transform)) continue;
-                var vertices = mesh.vertices;
-                var m = toCar * filter.transform.localToWorldMatrix;
-                for (int i = 0; i < wheels.Length; i++)
+                shapes.Add((CarDamage.StockPoints(mesh), toCar * filter.transform.localToWorldMatrix));
+            }
+            archTask = System.Threading.Tasks.Task.Run(() => GapsOver(arches, shapes));
+            if (!wait) return;
+            archTask.Wait();
+            TakeArchGaps();
+        }
+
+        // any thread
+        static float[] GapsOver(List<(Vector3 centre, float radius, float halfWidth)> arches, List<(Vector3[] points, Matrix4x4 toCar)> shapes)
+        {
+            var gaps = new float[arches.Count];
+            for (int i = 0; i < gaps.Length; i++) gaps[i] = float.PositiveInfinity;
+            foreach (var (vertices, m) in shapes)
+                for (int i = 0; i < gaps.Length; i++)
                 {
-                    var wheel = wheels[i];
-                    if (!wheel.visual) continue;
-                    float r = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
-                    Vector3 c = wheel.visualRestPosition;
-                    float halfWidth = Mathf.Max(0.08f, WheelHalfWidth(wheel));
+                    var (c, r, halfWidth) = arches[i];
+                    if (r <= 0f) continue;
                     foreach (var v in vertices)
                     {
                         Vector3 p = m.MultiplyPoint3x4(v);
@@ -1116,9 +1139,8 @@ namespace CarParty.Cars
                         if (gap > 0.005f && gap < gaps[i]) gaps[i] = gap;
                     }
                 }
-            }
-            for (int i = 0; i < wheels.Length; i++)
-                if (!float.IsPositiveInfinity(gaps[i])) wheels[i].archGap = Mathf.Clamp(gaps[i], 0.01f, 0.2f);
+            for (int i = 0; i < gaps.Length; i++) gaps[i] = float.IsPositiveInfinity(gaps[i]) ? DefaultArchGap : Mathf.Clamp(gaps[i], 0.01f, 0.2f);
+            return gaps;
         }
 
         bool OnAWheel(Transform t)
@@ -1825,6 +1847,7 @@ namespace CarParty.Cars
         void Update()
         {
             float dt = Time.deltaTime;
+            TakeArchGaps();
             if (dt <= 0f) return;
 
             float speed;

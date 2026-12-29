@@ -24,7 +24,7 @@ namespace CarParty.Fx
         static readonly int HazeParamsId = Shader.PropertyToID("_HazeParams"), HazeSkyId = Shader.PropertyToID("_HazeSky"),
             HazeColourId = Shader.PropertyToID("_HazeColour"), HazeSunColourId = Shader.PropertyToID("_HazeSunColour"),
             HazeSunDirId = Shader.PropertyToID("_HazeSunDir");
-        static readonly int RimId = Shader.PropertyToID("_MapRim"), CarRimId = Shader.PropertyToID("_CarRim"),
+        static readonly int RimId = Shader.PropertyToID("_MapRim"), CarRimId = Shader.PropertyToID("_CarRim"), CarHorizonId = Shader.PropertyToID("_CarHorizon"),
             RimColourId = Shader.PropertyToID("_MapRimColour"), GroundOnId = Shader.PropertyToID("_MapGroundOn"), NightId = Shader.PropertyToID("_MapNight"),
             GroundRectId = Shader.PropertyToID("_MapGroundRect"), GroundHeightId = Shader.PropertyToID("_MapGroundHeight"),
             DustColourId = Shader.PropertyToID("_MapDustColour"), SunToneId = Shader.PropertyToID("_MapSunTone");
@@ -193,6 +193,10 @@ namespace CarParty.Fx
             Shader.SetGlobalColor(RimColourId, rim);
             Shader.SetGlobalFloat(RimId, mood.rim);
             Shader.SetGlobalFloat(CarRimId, mood.rim * 1.4f);
+            // paint and glass mirror this at the horizon (CarMirror.hlsl); alpha: how strongly. In the dark a full one covers the paint like fog
+            Color horizon = RenderSettings.fog ? RenderSettings.fogColor : RenderSettings.ambientEquatorColor;
+            horizon.a = Style == SkyStyle.Night ? 0.35f : Style == SkyStyle.Dusk ? 1f : 0.8f;
+            Shader.SetGlobalColor(CarHorizonId, horizon);
             // warm light, cool shade (RaceSunTone): full by day, a little under a low sun, faint under the moon
             Shader.SetGlobalFloat(SunToneId, !sun ? 0f : Style == SkyStyle.Night ? 0.3f : Style == SkyStyle.Dusk ? 0.8f : 1f);
             Shader.SetGlobalColor(DustColourId, mood.dust);

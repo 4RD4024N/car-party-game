@@ -154,15 +154,37 @@ namespace CarParty.Cars
 
         // rim radius (furthest rim vertex from the axle) and spoke-face depth along the axle; the disc sits on
         // that face inside the lip so no gap shows
-        static readonly List<Vector3> Vertices = new();
-        static readonly List<int> Indices = new();
-        static readonly List<float> Depths = new();
-
         // by wheel mesh, side and which of its submeshes are rubber; ids, so that the meshes themselves are not kept in memory
         static readonly Dictionary<(EntityId mesh, Vector3 centre, bool right, int rubber), (bool found, float radius, float face)> Rims = new();
 
+        // the same, being worked out on another core (MeasureAhead)
+        static readonly Dictionary<(EntityId mesh, Vector3 centre, bool right, int rubber), System.Threading.Tasks.Task<(bool found, float radius, float face)>> Ahead = new();
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetRims() => Rims.Clear();
+        static void ResetRims()
+        {
+            Rims.Clear();
+            Ahead.Clear();
+        }
+
+        /// <summary>Starts measuring a wheel mesh off the main thread, before a car wears it. The lists must not change any more; names: its
+        /// materials, one to each submesh.</summary>
+        internal static void MeasureAhead(Mesh mesh, List<Vector3> vertices, IReadOnlyList<List<int>> submeshes, IReadOnlyList<string> names, bool right)
+        {
+            bool split = submeshes.Count > 1 && names.Count == submeshes.Count;
+            int rubber = split ? 0 : -1;
+            for (int s = 0; split && s < names.Count && s < 31; s++)
+                if (IsRubber(names[s])) rubber |= 1 << s;
+            Vector3 centre = mesh.bounds.center;
+            var key = (mesh.GetEntityId(), centre, right, rubber);
+            if (Rims.ContainsKey(key) || Ahead.ContainsKey(key)) return;
+            Ahead[key] = System.Threading.Tasks.Task.Run(() =>
+            {
+                float radius = 0f, face = 0f;
+                bool found = MeasureRim(vertices, split ? submeshes : null, rubber, centre, right ? 1f : -1f, ref radius, ref face);
+                return (found, radius, face);
+            });
+        }
 
         internal static bool MeasureRim(Mesh mesh, Renderer renderer, Vector3 centre, float outward, out float radius, out float face)
         {
@@ -172,61 +194,66 @@ namespace CarParty.Cars
             bool split = materials != null && materials.Length == mesh.subMeshCount && mesh.subMeshCount > 1;
             int rubber = split ? 0 : -1;
             for (int s = 0; split && s < materials.Length && s < 31; s++)
-                if (IsRubber(materials[s])) rubber |= 1 << s;
+                if (IsRubber(materials[s] ? materials[s].name : "")) rubber |= 1 << s;
             var key = (mesh.GetEntityId(), centre, outward > 0f, rubber);
             if (Rims.TryGetValue(key, out var known))
             {
                 (radius, face) = (known.radius, known.face);
                 return known.found;
             }
-            bool found = MeasureRim(mesh, split ? materials : null, centre, outward, ref radius, ref face);
+            if (Ahead.Remove(key, out var begun))
+            {
+                known = Rims[key] = begun.Result;
+                (radius, face) = (known.radius, known.face);
+                return known.found;
+            }
+            var vertices = new List<Vector3>();
+            mesh.GetVertices(vertices);
+            var submeshes = split ? new List<int>[mesh.subMeshCount] : null;
+            for (int s = 0; split && s < submeshes.Length; s++) mesh.GetIndices(submeshes[s] = new List<int>(), s);
+            bool found = MeasureRim(vertices, submeshes, rubber, centre, outward, ref radius, ref face);
             Rims[key] = (found, radius, face);
             return found;
         }
 
-        static bool IsRubber(Material m)
+        static bool IsRubber(string material)
         {
-            string n = m ? m.name.ToLowerInvariant() : "";
+            string n = material.ToLowerInvariant();
             return n.Contains("tyre") || n.Contains("tire") || n.Contains("rubber");
         }
 
-        static bool MeasureRim(Mesh mesh, Material[] materials, Vector3 centre, float outward, ref float radius, ref float face)
+        // any thread; submeshes null: one material, told apart by radius
+        static bool MeasureRim(List<Vector3> vertices, IReadOnlyList<List<int>> submeshes, int rubber, Vector3 centre, float outward, ref float radius, ref float face)
         {
-            mesh.GetVertices(Vertices);
             float tyreRadius = 0f;
-            foreach (var v in Vertices) tyreRadius = Mathf.Max(tyreRadius, Radial(v, centre));
+            foreach (var v in vertices) tyreRadius = Mathf.Max(tyreRadius, Radial(v, centre));
             if (tyreRadius <= 0f) return false;
 
             // rim vertices: non-rubber submeshes, or with one material those well inside the tread
             var rim = new List<Vector3>();
-            if (materials != null)
+            for (int s = 0; submeshes != null && s < submeshes.Count; s++)
             {
-                for (int s = 0; s < mesh.subMeshCount; s++)
-                {
-                    if (IsRubber(materials[s])) continue;
-                    mesh.GetIndices(Indices, s);
-                    foreach (int i in Indices) rim.Add(Vertices[i]);
-                }
+                if (s < 31 && (rubber & 1 << s) != 0) continue;
+                foreach (int i in submeshes[s]) rim.Add(vertices[i]);
             }
             if (rim.Count < 8)
             {
                 rim.Clear();
-                foreach (var v in Vertices) if (Radial(v, centre) < tyreRadius * 0.72f) rim.Add(v);
+                foreach (var v in vertices) if (Radial(v, centre) < tyreRadius * 0.72f) rim.Add(v);
             }
             if (rim.Count < 8) return false;
 
             foreach (var v in rim) radius = Mathf.Max(radius, Radial(v, centre));
             radius = Mathf.Min(radius, tyreRadius * 0.9f);
             // spoke face: outer side of most of what lies between hub and lip, ignoring caps and nuts
-            Depths.Clear();
+            var depths = new List<float>();
             foreach (var v in rim)
             {
                 float r = Radial(v, centre);
-                if (r > radius * 0.2f && r < radius * 0.85f) Depths.Add((v.x - centre.x) * outward);
+                if (r > radius * 0.2f && r < radius * 0.85f) depths.Add((v.x - centre.x) * outward);
             }
-            if (Depths.Count < 4) return false;
-            Depths.Sort();
-            face = Depths[Mathf.Clamp(Mathf.RoundToInt((Depths.Count - 1) * 0.9f), 0, Depths.Count - 1)];
+            if (depths.Count < 4) return false;
+            face = OrderStat.At(depths.ToArray(), Mathf.Clamp(Mathf.RoundToInt((depths.Count - 1) * 0.9f), 0, depths.Count - 1));
             return face > 0f;
         }
 

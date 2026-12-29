@@ -49,7 +49,23 @@ namespace CarParty.UI.Hud
         {
             AddToClassList("nitro-bottle");
             pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
+            // what stands still (bottle, glass, marks) is drawn only when it changes, the liquid between them every frame
+            back = Layer(DrawBack);
+            liquid = Layer(DrawLive);
+            front = Layer(DrawFront);
+        }
+
+        readonly VisualElement back, liquid, front;
+        bool flashing;
+
+        VisualElement Layer(System.Action<MeshGenerationContext> draw)
+        {
+            var layer = new VisualElement { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
+            layer.style.position = Position.Absolute;
+            layer.style.left = layer.style.top = layer.style.right = layer.style.bottom = 0f;
+            layer.generateVisualContent += draw;
+            Add(layer);
+            return layer;
         }
 
         /// <summary>Per frame: the tank 0..1 (the car's own, unstepped), burning now, empty and waiting to refill.</summary>
@@ -58,6 +74,18 @@ namespace CarParty.UI.Hud
             float dt = Mathf.Min(UiClock.Delta, 0.05f);
             float before = this.tank;
             this.tank = Mathf.Clamp01(tank);
+            bool flash = UiClock.Now - flashAt < 0.4f;
+            if (waiting != this.waiting || flash || flashing)
+            {
+                back.MarkDirtyRepaint();
+                front.MarkDirtyRepaint();
+            }
+            flashing = flash;
+            if (burning || this.burning)
+            {
+                var tremble = new Translate(burning ? Mathf.Sin(UiClock.Now * 95f) * 0.5f : 0f, 0f);
+                back.style.translate = liquid.style.translate = front.style.translate = tremble;
+            }
             this.burning = burning;
             this.waiting = waiting;
             // the level chases the tank a moment behind, as a liquid settles
@@ -72,7 +100,7 @@ namespace CarParty.UI.Hud
             bobSpeed += (-70f * bob - 5f * bobSpeed - accel.y * 0.6f) * dt;
             bob = Mathf.Clamp(bob + bobSpeed * dt, -1f, 1f);
             ripple = Mathf.MoveTowards(ripple, burning ? 1f : Mathf.Max(0.15f, pour * 0.6f), dt * 3f);
-            MarkDirtyRepaint();
+            liquid.MarkDirtyRepaint();
         }
 
         /// <summary>Per frame: the car's velocity in its own frame (x right, y forward, m/s).</summary>
@@ -92,30 +120,46 @@ namespace CarParty.UI.Hud
         /// <summary>The tank just filled.</summary>
         public void Flash() => flashAt = UiClock.Now;
 
-        void Draw(MeshGenerationContext context)
-        {
-            var r = contentRect;
-            if (r.width < 24f || r.height < 90f) return;
-            var painter = context.painter2D;
-            float now = UiClock.Now;
-            float flash = Mathf.Clamp01(1f - (now - flashAt) / 0.4f);
-            float tremble = burning ? Mathf.Sin(now * 95f) * 0.5f : 0f;
+        float FlashNow => Mathf.Clamp01(1f - (UiClock.Now - flashAt) / 0.4f);
 
-            float mid = r.center.x + tremble, half = r.width * 0.5f - 2f;
-            float top = r.yMin + Head, bottom = r.yMax - 1f;
-            DrawValve(painter, mid, r.yMin, top, now);
-            DrawSteel(painter, mid, half, top, bottom, flash);
+        // where everything stands in the box; false while it is too small to draw
+        static bool Measure(MeshGenerationContext context, out Rect r, out float mid, out float glassTop, out float glassBottom)
+        {
+            r = context.visualElement.contentRect;
+            mid = r.center.x;
+            glassTop = r.yMin + Head + SightTop;
+            glassBottom = r.yMax - 1f - SightFoot;
+            return r.width >= 24f && r.height >= 90f;
+        }
+
+        void DrawBack(MeshGenerationContext context)
+        {
+            if (!Measure(context, out var r, out float mid, out float glassTop, out float glassBottom)) return;
+            var painter = context.painter2D;
+            DrawValve(painter, mid, r.yMin, r.yMin + Head);
+            DrawSteel(painter, mid, r.width * 0.5f - 2f, r.yMin + Head, r.yMax - 1f, FlashNow);
 
             // the sight glass, a slot with round ends
-            float glassTop = top + SightTop, glassBottom = bottom - SightFoot;
             Slot(painter, mid, Sight + 2f, glassTop - 2f, glassBottom + 2f);
             painter.fillColor = Strap;
             painter.Fill();
             Slot(painter, mid, Sight, glassTop, glassBottom);
             painter.fillColor = GlassFill;
             painter.Fill();
-            DrawLiquid(painter, mid, glassTop, glassBottom, now, flash);
+        }
 
+        void DrawLive(MeshGenerationContext context)
+        {
+            if (!Measure(context, out var r, out float mid, out float glassTop, out float glassBottom)) return;
+            if (burning) DrawGas(context.painter2D, mid, r.yMin, UiClock.Now);
+            DrawLiquid(context.painter2D, mid, glassTop, glassBottom, UiClock.Now, FlashNow);
+        }
+
+        void DrawFront(MeshGenerationContext context)
+        {
+            if (!Measure(context, out _, out float mid, out float glassTop, out float glassBottom)) return;
+            var painter = context.painter2D;
+            float flash = FlashNow;
             painter.lineWidth = 1f;
             painter.strokeColor = Tick;
             for (int i = 1; i <= 3; i++)
@@ -139,7 +183,7 @@ namespace CarParty.UI.Hud
         }
 
         // hand wheel, stem, valve body with its outlet to the side, and the collar it screws into
-        void DrawValve(Painter2D painter, float mid, float y, float shoulder, float now)
+        void DrawValve(Painter2D painter, float mid, float y, float shoulder)
         {
             // a dark rim behind it all, or the bare metal is lost against a bright sky
             Block(painter, mid - 10f, y, 20f, 7f, Strap);
@@ -156,8 +200,11 @@ namespace CarParty.UI.Hud
             Block(painter, mid + 2f, y + 9f, 4f, 10f, ValveDark);
             Block(painter, mid - 8f, y + 18f, 16f, shoulder - y - 14f, ValveDark);
             Block(painter, mid - 8f, y + 18f, 6f, shoulder - y - 14f, Valve);
-            if (!burning) return;
-            // gas at the outlet
+        }
+
+        // gas at the outlet
+        static void DrawGas(Painter2D painter, float mid, float y, float now)
+        {
             for (int i = 0; i < 4; i++)
             {
                 float t = Mathf.Repeat(now * 3.4f + i * 0.25f, 1f);

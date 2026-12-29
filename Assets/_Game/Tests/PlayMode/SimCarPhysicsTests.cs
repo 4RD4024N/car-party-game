@@ -543,7 +543,8 @@ namespace CarParty.Tests
             yield return Drive(car, 0f, 0f, 0.5f);
             var damage = car.GetComponent<CarDamage>();
             Assert.IsNotNull(damage, "every car gets a damage model");
-            var filters = car.GetComponentsInChildren<MeshFilter>().Where(f => f.sharedMesh && f.sharedMesh.name.EndsWith("(dented)")).ToArray();
+            // a part wears the model's own mesh until it is first bent: ask for its copy
+            var filters = car.GetComponentsInChildren<MeshFilter>().Where(f => damage.OwnMesh(f)).ToArray();
             Assert.IsNotEmpty(filters, "the body is a dentable copy");
             var bodyFilter = filters.OrderByDescending(f => f.sharedMesh.vertexCount).First();
             var stock = bodyFilter.sharedMesh.vertices;

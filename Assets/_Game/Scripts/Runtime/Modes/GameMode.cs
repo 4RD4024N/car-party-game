@@ -185,6 +185,13 @@ namespace CarParty.Modes
         /// <summary>Host: the round is about to start, before anyone is placed (pick this round's arena here).</summary>
         public virtual void PrepareRound() { }
 
+        /// <summary>Host, behind the loading screen, once everyone is placed: sides, cars and paint are given out here so the bodies are built
+        /// before the countdown. BeginRound follows with the same players, less those who left meanwhile.</summary>
+        public virtual void StagePlayers(IReadOnlyList<NetworkPlayer> players) { }
+
+        /// <summary>Puts players in cars and paint not their own. They keep them past the round's end, until the next round is laid out or the podium.</summary>
+        public virtual bool DressesPlayers => false;
+
         /// <summary>The cars this mode may put players in when its round begins (car library indices): got ready behind the loading screen.</summary>
         public virtual IEnumerable<int> RoundCars => System.Array.Empty<int>();
 

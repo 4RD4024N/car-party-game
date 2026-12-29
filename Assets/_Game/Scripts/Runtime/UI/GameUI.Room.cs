@@ -194,6 +194,19 @@ namespace CarParty.UI
             }, "btn-small");
             roomCodeRow.Add(inviteButton);
             titlePlate.Add(With(Row(hide, spectateButton, leaveButton), "room-corner"));
+            // test only: a level up, and with it a turn at the prize wheel. remove before release
+            var devLevel = Loc.Bind(Btn(string.Empty, null, "btn-small", "dev-level"), "ui.room.devlevel");
+            devLevel.clicked += () =>
+            {
+                if (Progression.AddLevel())
+                {
+                    if (RoomEditorOpen) RefreshEditor();
+                    return;
+                }
+                devLevel.text = Loc.T("ui.level.max");
+                devLevel.schedule.Execute(() => devLevel.text = Loc.T("ui.room.devlevel")).ExecuteLater(1200);
+            };
+            titlePlate.Add(devLevel);
 
             // who is in the room, under its name: a row a player, ready or not, and the free places after them
             var roster = With(new VisualElement(), "room-plate", "room-roster", "anim-in", "slide-left");

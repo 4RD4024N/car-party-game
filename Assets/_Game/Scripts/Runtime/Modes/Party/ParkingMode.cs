@@ -240,6 +240,8 @@ namespace CarParty.Modes
             return car.gameObject;
         }
 
+        const int CarsAFrame = 5;
+
         void ClearParkedCars()
         {
             foreach (var item in parkedCars.Values)
@@ -250,7 +252,8 @@ namespace CarParty.Modes
             parkedCars.Clear();
         }
 
-        void SyncParkedCars(PartyModeNet net, bool mine)
+        // the cars the host chose, most of them new ones at a time
+        void SyncParkedCars(PartyModeNet net, bool mine, int most)
         {
             if (!hall || !mine || net.ParkedCarCount != bays.Count)
             { ClearParkedCars(); return; }
@@ -265,7 +268,7 @@ namespace CarParty.Modes
                     if (existing.material) Destroy(existing.material);
                     parkedCars.Remove(i);
                 }
-                if (appearance == 0 || !library || library.Count == 0) continue;
+                if (appearance == 0 || !library || library.Count == 0 || most-- <= 0) continue;
                 var car = ParkedCar(library, bays[i], new System.Random((appearance * 48611) ^ (i * 7919)), out var material);
                 car.name = $"ParkedCar_{i}";
                 parkedCars[i] = (car, material, appearance);
@@ -295,7 +298,7 @@ namespace CarParty.Modes
             }
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd
                         && net.CellCount == bays.Count;
-            SyncParkedCars(net, mine);
+            SyncParkedCars(net, mine || net && gm && gm.IsSpawned && gm.Mode == this && gm.State == GameState.Loading, CarsAFrame);
             float pulse = 0.55f + 0.45f * Mathf.Sin(Time.time * 6f);
             for (int i = 0; i < bays.Count; i++)
             {
@@ -394,13 +397,28 @@ namespace CarParty.Modes
             turn = 0;
             playing = false;
             var net = PartyModeNet.Instance;
-            if (net)
-            {
-                net.ResetCells(bays.Count);
-                net.ResetParkedCars(hall ? bays.Count : 0);
-                for (int i = 0; i < bays.Count; i++) net.SetCell(i, 0);
-                PopulateParkedCars(net);
-            }
+            if (!net) return;
+            net.ResetCells(bays.Count);
+            for (int i = 0; i < bays.Count; i++) net.SetCell(i, 0);
+            if (!laidOut || net.ParkedCarCount != (hall ? bays.Count : 0)) LayOut(net, players);
+            laidOut = false;
+            SyncParkedCars(net, true, int.MaxValue);
+        }
+
+        // host: this round's parked cars were chosen behind the loading screen
+        bool laidOut;
+
+        public override void StagePlayers(IReadOnlyList<NetworkPlayer> players)
+        {
+            BindMall();
+            if (PartyModeNet.Instance) LayOut(PartyModeNet.Instance, players);
+            laidOut = true;
+        }
+
+        void LayOut(PartyModeNet net, IReadOnlyList<NetworkPlayer> players)
+        {
+            net.ResetParkedCars(hall ? bays.Count : 0);
+            PopulateParkedCars(net, players);
         }
 
         public override void OnPlayingStarted()
@@ -435,16 +453,16 @@ namespace CarParty.Modes
             phaseEnds = Time.time + turnTime;
         }
 
-        void PopulateParkedCars(PartyModeNet net)
+        void PopulateParkedCars(PartyModeNet net, IReadOnlyList<NetworkPlayer> players)
         {
             if (!hall || net.ParkedCarCount != bays.Count || !Library) return;
-            // layout chosen before the countdown; keep player spawn areas clear
+            // layout chosen before the countdown; keep player spawn areas clear (a car just sent there may not have arrived)
+            var spawns = players.Where(p => p).Select(p => GetSpawnPose(p.Slot).position).ToList();
             for (int i = 0; i < bays.Count; i++)
             {
-                if (NearPlayer(bays[i], 7f)) continue;
+                if (players.Any(p => p && p.IsInWorld && Near(bays[i], p.transform.position, 7f)) || spawns.Any(s => Near(bays[i], s, 7f))) continue;
                 net.SetParkedCar(i, Random.value < .28f ? (byte)Random.Range(1, 256) : (byte)0);
             }
-            SyncParkedCars(net, true);
         }
 
         public override void Tick(float deltaTime)
@@ -531,16 +549,11 @@ namespace CarParty.Modes
             return false;
         }
 
-        bool NearPlayer(Bay bay, float distance)
+        static bool Near(Bay bay, Vector3 point, float distance)
         {
-            foreach (var p in Players)
-            {
-                if (!p || !p.IsInWorld) continue;
-                Vector3 delta = p.transform.position - bay.middle;
-                delta.y = 0f;
-                if (delta.sqrMagnitude < distance * distance) return true;
-            }
-            return false;
+            Vector3 delta = point - bay.middle;
+            delta.y = 0f;
+            return delta.sqrMagnitude < distance * distance;
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)

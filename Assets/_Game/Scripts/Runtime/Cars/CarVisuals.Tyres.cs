@@ -94,7 +94,16 @@ namespace CarParty.Cars
             mesh.GetVertices(TyreVertices);
             mesh.GetIndices(TyreIndices, slot);
             float half = 0f, bead = radius;
+            // a corner is in some six triangles
+            var once = new List<int>();
+            var met = new bool[TyreVertices.Count];
             foreach (int i in TyreIndices)
+            {
+                if (met[i]) continue;
+                met[i] = true;
+                once.Add(i);
+            }
+            foreach (int i in once)
             {
                 Vector3 from = TyreVertices[i] - centre;
                 float a = Vector3.Dot(from, axle);
@@ -103,7 +112,7 @@ namespace CarParty.Cars
             }
             if (half <= 0f) return default;
             bool middle = false, pairs = false;
-            foreach (int i in TyreIndices)
+            foreach (int i in once)
             {
                 Vector3 from = TyreVertices[i] - centre;
                 float a = Vector3.Dot(from, axle), r = (from - axle * a).magnitude / radius;

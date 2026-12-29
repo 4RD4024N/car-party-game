@@ -266,13 +266,15 @@ namespace CarParty.Modes
             if (dirty != null)
             {
                 RefreshSand(dirty);
-                ReprojectTyreTrails(dirty, newCraters);
+                var changed = newCraters ?? filled;
+                if (newCraters != null && filled != null) (changed = new List<int>(newCraters)).AddRange(filled);
+                ReprojectTyreTrails(changed, newCraters);
                 salt?.OnCells(shown, Blown, MinePosition, CraterRadius);
             }
             else if (front && (newCraters != null || filled != null))
             {
                 front.Dig(newCraters ?? new List<int>(), filled ?? new List<int>(), Seed);
-                ReprojectTyreTrails(null, newCraters);
+                ReprojectTyreTrails(newCraters, newCraters);
             }
             bool trailRound = mine && gm.State == GameState.Playing;
             if (trailRound && !wasTrailRound)
@@ -577,20 +579,16 @@ namespace CarParty.Modes
         }
 
         // keep surviving tracks on the new collider, crater slopes included
-        void ReprojectTyreTrails(bool[] dirty, List<int> newCraters)
+        void ReprojectTyreTrails(List<int> changed, List<int> newCraters)
         {
             tyreLast.Clear();
             if (!tyreMesh || tyreSegments.Count == 0) return;
             var updated = new List<TyreSegment>(tyreSegments.Count);
             foreach (var segment in tyreSegments)
             {
-                int first = Mathf.FloorToInt((Mathf.Min(segment.a.z, segment.b.z, segment.c.z, segment.d.z) - center.z + HalfLength) / (SandChunkRows * cell));
-                int last = Mathf.FloorToInt((Mathf.Max(segment.a.z, segment.b.z, segment.c.z, segment.d.z) - center.z + HalfLength) / (SandChunkRows * cell));
                 bool affected = false;
-                if (dirty != null)
-                    for (int k = Mathf.Max(0, first); k <= Mathf.Min(dirty.Length - 1, last); k++) affected |= dirty[k];
-                else if (newCraters != null)
-                    foreach (int index in newCraters)
+                if (changed != null)
+                    foreach (int index in changed)
                     {
                         Vector3 away = segment.center - MinePosition(index);
                         affected |= away.x * away.x + away.z * away.z < 9f * 9f;

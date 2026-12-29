@@ -661,6 +661,7 @@ namespace CarParty.Cars
             readonly List<Vector3> vertices = new(), normals = new();
             readonly List<Vector2> uvs = new();
             readonly List<int>[] tris;
+            readonly string[] worn; // the stock materials' names
 
             WheelPlan plan;
             List<Vector3> outVerts;
@@ -691,6 +692,7 @@ namespace CarParty.Cars
                     string n = byMaterial && materials[s] ? NameOf(materials[s]).ToLowerInvariant() : "";
                     kinds[s] = byMaterial ? (IsTyre(n) ? 0 : IsDiscName(n) ? 2 : 1) : -1;
                 }
+                worn = System.Array.ConvertAll(materials ?? System.Array.Empty<Material>(), m => m ? m.name : "");
                 foreach (var m in materials)
                     bumped |= m && m.HasProperty(BumpMapId) && m.GetTexture(BumpMapId);
             }
@@ -698,6 +700,7 @@ namespace CarParty.Cars
             /// <summary>The new mesh from the worked out points (main thread).</summary>
             public WheelPlan Make()
             {
+                if (plan != null && plan.mesh) WheelBlur.MeasureAhead(plan.mesh, vertices, tris, worn, key.side > 0);
                 if (plan == null || plan.mesh || subsOut == null) return plan;
                 var result = new Mesh { name = name + " (kit)" };
                 if (outVerts.Count > 65000) result.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -710,6 +713,8 @@ namespace CarParty.Cars
                 // only a normal map asks for them
                 if (bumped) result.RecalculateTangents();
                 plan.mesh = result;
+                WheelBlur.MeasureAhead(result, outVerts, subsOut, System.Array.ConvertAll(plan.sources,
+                    src => src < 0 ? KitWheelName(-1 - src) : worn.Length > 0 ? worn[Mathf.Min(src, worn.Length - 1)] : ""), key.side > 0);
                 wheelsMade++;
                 return plan;
             }
@@ -897,18 +902,28 @@ namespace CarParty.Cars
             t.position += axleWorld * (plan.shift * Mathf.Abs(unit));
         }
 
+        static string KitWheelName(int slot) => slot switch
+        {
+            KitWheels.TyreSlot => "Tyre (kit)",
+            KitWheels.RimSlot => "Rim (kit)",
+            KitWheels.DarkSlot => "RimDark (kit)",
+            KitWheels.DiscSlot => "BrakeDisc (kit)",
+            KitWheels.StripeSlot => "TyreWall (kit)",
+            _ => "Chrome (kit)",
+        };
+
         Material WheelMaterial(int slot, int tyre, int index, Mesh mesh, Transform wheel)
         {
             if (!tyreShader) tyreShader = Shader.Find(TyreShaderName);
             if (!wheelShader) wheelShader = Shader.Find(WheelShaderName);
             Material m = slot switch
             {
-                KitWheels.TyreSlot => NewMaterial(tyreShader, "Tyre (kit)", new Color(0.075f, 0.075f, 0.08f), 0f, 0.22f),
-                KitWheels.RimSlot => NewMaterial(wheelShader, "Rim (kit)", new Color(0.74f, 0.75f, 0.77f), 0.2f, 0.45f),
-                KitWheels.DarkSlot => NewMaterial(wheelShader, "RimDark (kit)", new Color(0.045f, 0.045f, 0.05f), 0.1f, 0.3f),
-                KitWheels.DiscSlot => NewMaterial(wheelShader, "BrakeDisc (kit)", new Color(0.38f, 0.38f, 0.39f), 0.3f, 0.4f),
-                KitWheels.StripeSlot => NewMaterial(null, "TyreWall (kit)", tyre == 4 ? new Color(0.78f, 0.06f, 0.05f) : new Color(0.93f, 0.93f, 0.9f), 0f, 0.25f),
-                _ => NewMaterial(null, "Chrome (kit)", new Color(0.8f, 0.81f, 0.83f), 0.8f, 0.55f),
+                KitWheels.TyreSlot => NewMaterial(tyreShader, KitWheelName(slot), new Color(0.075f, 0.075f, 0.08f), 0f, 0.22f),
+                KitWheels.RimSlot => NewMaterial(wheelShader, KitWheelName(slot), new Color(0.74f, 0.75f, 0.77f), 0.2f, 0.45f),
+                KitWheels.DarkSlot => NewMaterial(wheelShader, KitWheelName(slot), new Color(0.045f, 0.045f, 0.05f), 0.1f, 0.3f),
+                KitWheels.DiscSlot => NewMaterial(wheelShader, KitWheelName(slot), new Color(0.38f, 0.38f, 0.39f), 0.3f, 0.4f),
+                KitWheels.StripeSlot => NewMaterial(null, KitWheelName(slot), tyre == 4 ? new Color(0.78f, 0.06f, 0.05f) : new Color(0.93f, 0.93f, 0.9f), 0f, 0.25f),
+                _ => NewMaterial(null, KitWheelName(slot), new Color(0.8f, 0.81f, 0.83f), 0.8f, 0.55f),
             };
             if (m.HasProperty(DiscId)) m.SetFloat(DiscId, slot == KitWheels.DiscSlot ? 1f : 0f);
             if (m.HasProperty(AxleId))

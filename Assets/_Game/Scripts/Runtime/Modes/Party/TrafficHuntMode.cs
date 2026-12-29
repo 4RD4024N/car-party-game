@@ -201,42 +201,48 @@ namespace CarParty.Modes
             playing = released = false;
             hadHunters = hunters.Count > 0;
             if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f);
+            foreach (var p in players)
+            {
+                p.SetBadge(hunters.Contains(p) ? HunterBadge : HiderBadge);
+                if (!hunters.Contains(p)) hiding.Add(p);
+            }
+
+            if (traffic == null || traffic.Placed) NewTraffic();
+            traffic?.Place(players.Select(p => GetSpawnPose(p.Slot).position).ToList());
+        }
+
+        public override bool DressesPlayers => true;
+
+        public override void StagePlayers(IReadOnlyList<NetworkPlayer> players)
+        {
             int police = PoliceModel();
             var streetCars = StreetCars();
             foreach (var p in players)
             {
                 if (hunters.Contains(p))
                 {
-                    p.SetBadge(HunterBadge);
                     p.SetTeamColor(CopsAndRobbersMode.PoliceBlue);
                     if (police >= 0) p.SetModelOverride(police);
+                    continue;
                 }
-                else
-                {
-                    // a paint the street cars wear too
-                    p.SetBadge(HiderBadge);
-                    p.SetTeamColor(TrafficSim.Palette[Random.Range(0, TrafficSim.Palette.Length)]);
-                    // and a street car's body: the others know a player's own
-                    if (streetCars.Count > 0)
-                    {
-                        int pick = Random.Range(0, streetCars.Count);
-                        p.SetModelOverride(streetCars[pick]);
-                        if (streetCars.Count > 1) streetCars.RemoveAt(pick);
-                    }
-                    hiding.Add(p);
-                }
+                // a paint the street cars wear too, and a street car's body: the others know a player's own
+                p.SetTeamColor(TrafficSim.Palette[Random.Range(0, TrafficSim.Palette.Length)]);
+                if (streetCars.Count == 0) continue;
+                int pick = Random.Range(0, streetCars.Count);
+                p.SetModelOverride(streetCars[pick]);
+                if (streetCars.Count > 1) streetCars.RemoveAt(pick);
             }
+            NewTraffic();
+        }
 
+        // host: this round's street cars, made a few a frame from here on (Update) and put on the lanes when the round begins
+        void NewTraffic()
+        {
             StopTraffic();
-            if (city != null && PartyModeNet.Instance)
-            {
-                int count = GameManager.Instance ? GameManager.Instance.Rules.TrafficCars : 60;
-                int seed = TrafficSim.NewSeed(count);
-                PartyModeNet.Instance.SetTrafficSeed(seed);
-                StartTraffic(seed);
-                var keepClear = players.Select(p => GetSpawnPose(p.Slot).position).ToList();
-                traffic.Place(keepClear);
-            }
+            if (city == null || !PartyModeNet.Instance) return;
+            int seed = TrafficSim.NewSeed(GameManager.Instance ? GameManager.Instance.Rules.TrafficCars : 60);
+            PartyModeNet.Instance.SetTrafficSeed(seed);
+            StartTraffic(seed);
         }
 
         // the bodies the traffic is made of (TrafficSim)
@@ -457,8 +463,6 @@ namespace CarParty.Modes
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
             {
                 p.SetBadge(string.Empty);
-                p.SetTeamColor();
-                p.SetModelOverride();
                 if (!p.IsInWorld) p.SetInWorld(true);
             }
             hiding.Clear();
@@ -580,6 +584,8 @@ namespace CarParty.Modes
             return nearest.transform.position + side * sign * 4.5f + dir * 3f;
         }
 
+        const int CarsAFrame = 4;
+
         void StartTraffic(int seed)
         {
             StopTraffic();
@@ -623,6 +629,7 @@ namespace CarParty.Modes
             var gm = GameManager.Instance;
             bool round = city != null && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
             SetTailLights(!round);
+            traffic?.Build(CarsAFrame);
             var local = NetworkPlayer.Local;
             if (round && IsHider(local) && gm.State == GameState.Playing && !PoliceWaiting && !InJam(local))
                 localStillness.Sample(local.transform.position, Time.time, slowKmh / 3.6f, sameSpot, slowSeconds);

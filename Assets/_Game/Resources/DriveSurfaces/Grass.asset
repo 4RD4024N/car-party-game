@@ -32,7 +32,7 @@ MonoBehaviour:
   debrisAmount: 1
   skidColor: {r: 0.16, g: 0.2, b: 0.08, a: 0.55}
   skidWidth: 1.2
-  rollingMarks: 0.12
+  rollingMarks: 0
   tireSqueal: 0.08
   rollSound: 2
   rollClip: {fileID: 0}

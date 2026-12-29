@@ -285,6 +285,7 @@ namespace CarParty.UI
 
             into.Add(Loc.Bind(Text("", "section"), "ui.settings.graphics"));
             into.Add(PresetRow());
+            into.Add(SuggestedPresetRow());
             foreach (var setting in GraphicsOptions.Basic) into.Add(GraphicsRow(setting));
 
             // one by one only for who asks for it
@@ -563,6 +564,40 @@ namespace CarParty.UI
             }
             Mark();
             row.Add(chips);
+            row.RegisterCallback<AttachToPanelEvent>(_ => GraphicsOptions.Changed += Mark);
+            row.RegisterCallback<DetachFromPanelEvent>(_ => GraphicsOptions.Changed -= Mark);
+            return row;
+        }
+
+        /// <summary>The preset this machine can carry (Core.CardSpeed), with a button to take it; never taken by itself.</summary>
+        static VisualElement SuggestedPresetRow()
+        {
+            var row = With(new VisualElement(), "graphics-row");
+            var says = Text("", "graphics-name", "muted");
+            var take = Loc.Bind(Btn("", null, "chip"), "gfx.suggested.apply");
+            int preset = -1;
+            void Mark()
+            {
+                Show(row, preset >= 0);
+                if (preset < 0) return;
+                bool on = GraphicsOptions.Preset == preset;
+                Loc.Bind(says, () => Loc.T(on ? "gfx.suggested.on" : "gfx.suggested", ("preset", Loc.T(GraphicsOptions.PresetNames[preset]))));
+                Show(take, !on);
+            }
+            take.clicked += () => GraphicsOptions.Preset = preset;
+            row.Add(says);
+            row.Add(With(new VisualElement(), "chips"));
+            row[1].Add(take);
+            Mark();
+            // the card is timed while the page stands, a little on each of some frames
+            bool known = false;
+            row.schedule.Execute(() =>
+            {
+                known = CardSpeed.Step();
+                if (!known) return;
+                preset = CardSpeed.Suggested();
+                Mark();
+            }).StartingIn(250).Every(20).Until(() => known);
             row.RegisterCallback<AttachToPanelEvent>(_ => GraphicsOptions.Changed += Mark);
             row.RegisterCallback<DetachFromPanelEvent>(_ => GraphicsOptions.Changed -= Mark);
             return row;

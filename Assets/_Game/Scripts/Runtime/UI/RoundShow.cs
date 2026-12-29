@@ -207,11 +207,14 @@ namespace CarParty.UI
             if (t >= LeaveTime) End();
         }
 
+        // a disguise tells nobody who is who
+        static Color ColorOf(NetworkPlayer p) => GameManager.Instance && GameManager.Instance.Mode is { DressesPlayers: true } ? p.OwnColor : p.Color;
+
         void Begin(GameManager gm)
         {
             showing = true;
             leaving = false;
-            bannerWipe.style.backgroundColor = gm.RoundWinners.FirstOrDefault(p => p) is { } first ? first.Color : new Color(1f, 0.78f, 0.17f);
+            bannerWipe.style.backgroundColor = gm.RoundWinners.FirstOrDefault(p => p) is { } first ? ColorOf(first) : new Color(1f, 0.78f, 0.17f);
             boardBuilt = pointsShown = matchShown = featsShown = leaderChanged = false;
             shownAt = UiClock.Now;
             style.display = DisplayStyle.Flex;
@@ -224,7 +227,7 @@ namespace CarParty.UI
 
             var winners = gm.RoundWinners.Where(p => p).ToList();
             winner = winners.FirstOrDefault(p => p.IsInWorld) ?? winners.FirstOrDefault();
-            Color accent = winners.Count > 0 ? winners[0].Color : new Color(0.75f, 0.78f, 0.88f);
+            Color accent = winners.Count > 0 ? ColorOf(winners[0]) : new Color(0.75f, 0.78f, 0.88f);
             bool mine = winners.Contains(NetworkPlayer.Local);
             bool draw = winners.Count == 0;
             bannerTag.text = Loc.T(mine ? "round.won.you" : "round.over");
@@ -271,7 +274,7 @@ namespace CarParty.UI
             {
                 var (p, rank, value, outOfIt) = order[i];
                 var row = new Row { player = p, roundIndex = i, outOfIt = outOfIt, root = Make<VisualElement>("rs-row") };
-                row.root.style.borderLeftColor = p.Color;
+                row.root.style.borderLeftColor = ColorOf(p);
                 row.root.EnableInClassList("rs-row--local", p == NetworkPlayer.Local);
                 row.root.EnableInClassList("rs-row--winner", winners.Contains(p));
                 row.rank = Make<Label>("rs-rank");
@@ -282,16 +285,16 @@ namespace CarParty.UI
                 row.name = Make<Label>("rs-name");
                 row.name.text = p.DisplayName;
                 row.name.enableRichText = false;
-                row.name.style.color = p.TextColor;
+                row.name.style.color = NetworkPlayer.Readable(ColorOf(p));
                 row.metric = Make<Label>("rs-metric");
                 row.metric.text = value;
                 row.badges = Make<VisualElement>("rs-badges");
                 row.bar = Make<VisualElement>("rs-bar");
                 row.fill = Make<VisualElement>("rs-fill");
-                row.fill.style.backgroundColor = p.Color;
+                row.fill.style.backgroundColor = ColorOf(p);
                 row.bar.Add(row.fill);
                 row.gain = Make<VisualElement>("rs-gain");
-                row.gain.style.backgroundColor = Color.Lerp(p.Color, Color.white, 0.55f);
+                row.gain.style.backgroundColor = Color.Lerp(ColorOf(p), Color.white, 0.55f);
                 row.bar.Add(row.gain);
                 row.bar.style.display = DisplayStyle.None;
                 row.score = Make<Label>("rs-score");

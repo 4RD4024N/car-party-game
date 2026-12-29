@@ -30,7 +30,8 @@ namespace CarParty.Cars
         {
             public Transform space;
             public float[] bodyWeight;
-            public Mesh mesh;
+            public MeshFilter filter;
+            public Mesh mesh; // this car's own copy; null while it still wears the model's (Own)
             public Stock source;
             public Vector3[] stock; // shared with every car of the model: never written to
             // this car's own, null until the first hit on this part (Touch)
@@ -42,6 +43,20 @@ namespace CarParty.Cars
             public bool gone; // a split panel lying in the road: hidden on the car, takes no dents till mended
 
             public Vector2[] Grain => source.grain; // null until worked out
+
+            /// <summary>This car's own copy of the mesh, made when it is first bent, cut or marked (or a little ahead, LateUpdate):
+            /// copying all of a car's parts took most of the frame it was built in.</summary>
+            public Mesh Own()
+            {
+                if (mesh || !filter) return mesh;
+                // what it wears now: a plate may have got a new text since
+                var worn = filter.sharedMesh;
+                if (!worn || worn.vertexCount != stock.Length) return null;
+                mesh = Instantiate(worn);
+                mesh.name = worn.name + " (dented)";
+                mesh.MarkDynamic();
+                return filter.sharedMesh = mesh;
+            }
 
             /// <summary>Makes room for this part's dents and marks; most parts of most cars are never hit.</summary>
             public void Touch()
@@ -96,6 +111,9 @@ namespace CarParty.Cars
             stock.reach = BoxOf(stock.points, Matrix4x4.identity);
             return Stocks[mesh] = stock;
         }
+
+        /// <summary>A body mesh's points, those of the models read once for all cars: not to be written to.</summary>
+        internal static Vector3[] StockPoints(Mesh mesh) => Stocks.TryGetValue(mesh, out var known) ? known.points : mesh.vertices;
 
         static List<Vector2> CleanMask(int count)
         {
@@ -178,6 +196,14 @@ namespace CarParty.Cars
         /// <summary>The mesh is this car's own copy, free to be bent and cut.</summary>
         public bool Owns(Mesh mesh) => parts.Exists(p => p.mesh == mesh);
 
+        /// <summary>The car's own copy of what this part of its body wears, made now if it has none; null when it is no part that dents.</summary>
+        public Mesh OwnMesh(MeshFilter filter)
+        {
+            foreach (var part in parts)
+                if (part.filter == filter) return part.Own();
+            return null;
+        }
+
         /// <summary>Takes the freshly built body (CarVisuals): drops old copies, prepares new parts.</summary>
         static readonly Unity.Profiling.ProfilerMarker BindMarker = new("Car build: damage"),
             DentMarker = new("Car damage: dent"), TearMarker = new("Car damage: tear off"),
@@ -210,12 +236,11 @@ namespace CarParty.Cars
                     else bounds.Encapsulate(box);
                     any = true;
                 }
-                var stock = StockOf(filter.sharedMesh);
-                var mesh = Instantiate(filter.sharedMesh);
-                mesh.name = filter.sharedMesh.name + " (dented)";
-                mesh.MarkDynamic();
-                filter.sharedMesh = mesh;
-                parts.Add(NewPart(filter.transform, mesh, stock, null));
+                var part = NewPart(filter.transform, null, StockOf(filter.sharedMesh), null);
+                part.filter = filter;
+                // a mesh that comes with marks of its own is wiped, which the model's must not be
+                if (part.source.marked && part.Own()) part.mesh.SetUVs(3, CleanMask(part.stock.Length));
+                parts.Add(part);
             }
             // skinned imported mesh holds body and wheels: damp by wheel-bone weight so wheels keep shape
             foreach (var skin in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
@@ -252,6 +277,7 @@ namespace CarParty.Cars
             dents.Clear();
             taken.Clear();
             Builds++;
+            copyNext = 0;
             scratchColorStrength = 0f;
             FindGlass();
             FindPanels(wheels);
@@ -406,7 +432,7 @@ namespace CarParty.Cars
             Color tint = g.stock.HasProperty(BaseColorId) ? g.stock.GetColor(BaseColorId) : Color.white;
             bool opaque = !g.stock.HasProperty("_Surface") || g.stock.GetFloat("_Surface") < 0.5f;
             // the car's own glass cracks as it is; CarDirt keeps the cracked pane as dirty as the rest
-            if (g.stock.shader && g.stock.shader.name == CarVisuals.GlassShaderName)
+            if (g.stock.shader && g.stock.shader.name is CarVisuals.GlassShaderName or CarVisuals.PaneShaderName)
             {
                 var pane = new Material(g.stock) { name = g.stock.name + " (cracked)" };
                 pane.SetFloat(CrackId, 1f);
@@ -504,7 +530,7 @@ namespace CarParty.Cars
         static Part NewPart(Transform space, Mesh mesh, Stock stock, float[] bodyWeight)
         {
             // clean mask: whatever UV3 held is not damage (a mesh without one reads as clean)
-            if (stock.marked) mesh.SetUVs(3, CleanMask(stock.points.Length));
+            if (mesh && stock.marked) mesh.SetUVs(3, CleanMask(stock.points.Length));
             return new Part
             {
                 space = space, mesh = mesh, source = stock, stock = stock.points, bodyWeight = bodyWeight,
@@ -592,11 +618,24 @@ namespace CarParty.Cars
                 }
                 showNext++;
             }
+            if (any || copyFrame == Time.frameCount) return;
+            // nothing to show: one more part gets its own mesh, one a frame for all cars together, so that the first hit finds them made
+            while (copyNext < parts.Count)
+            {
+                var part = parts[copyNext++];
+                if (part.mesh) continue;
+                copyFrame = Time.frameCount;
+                part.Own();
+                return;
+            }
         }
+
+        static int copyFrame;
+        int copyNext;
 
         static void Show(Part part)
         {
-            if (part.mesh && (part.bent || part.marked))
+            if ((part.bent || part.marked) && part.Own())
             {
                 using var _ = ShowMarker.Auto();
                 if (part.bent)
@@ -815,7 +854,7 @@ namespace CarParty.Cars
                 float far = radius / part.scale;
                 if (part.reach.SqrDistance(local) >= far * far) continue;
                 part.Touch();
-                if (Scratch(part.stock, part.mask, part.bodyWeight, local, Vector3.forward, radius / part.scale, 1f, 0f, amount))
+                if (Scratch(part.stock, part.mask, part.bodyWeight, local, Vector3.forward, radius / part.scale, 1f, 0f, amount) && part.Own())
                     part.mesh.SetUVs(3, part.mask);
             }
         }
@@ -840,10 +879,11 @@ namespace CarParty.Cars
             PutOutBlast();
             foreach (var part in parts)
             {
-                if (!part.mesh || part.moved == null) continue;
+                if (part.moved == null) continue;
                 part.bent = part.marked = false;
                 Array.Clear(part.offsets, 0, part.offsets.Length);
                 Array.Copy(part.stock, part.moved, part.stock.Length);
+                if (!part.mesh) continue;
                 part.mesh.vertices = part.stock;
                 part.mesh.RecalculateNormals();
                 part.mesh.RecalculateBounds();
@@ -868,9 +908,9 @@ namespace CarParty.Cars
         {
             foreach (var part in parts)
             {
-                if (!part.mesh || part.mask == null) continue;
+                if (part.mask == null) continue;
                 for (int i = 0; i < part.mask.Count; i++) part.mask[i] = Vector2.zero;
-                part.mesh.SetUVs(3, part.mask);
+                if (part.mesh) part.mesh.SetUVs(3, part.mask);
             }
             scratchColorStrength = 0f;
         }

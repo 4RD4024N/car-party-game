@@ -44,7 +44,7 @@ namespace CarParty.Modes
         }
 
         readonly Dictionary<int, Crater> craters = new();
-        TerrainData data;
+        TerrainData data, meadow;
         // the untouched strip: heightmap and paint windows, columns from heightFrom / paintFrom
         float[,] heights;
         float[,,] paint;
@@ -53,12 +53,13 @@ namespace CarParty.Modes
         int[][,] grass;
         System.Func<float, float, float> beyond;
 
-        /// <summary>Ready to play on. <paramref name="outside"/>: metres past the edge of the strip's ground at a local x and z (negative inside).</summary>
-        public void Set(MineLane lane, Terrain land, System.Func<float, float, float> outside, Color trail, Color dust)
+        /// <summary>Ready to play on. <paramref name="outside"/>: metres past the edge of the strip's ground at a local x and z (negative inside). <paramref name="planted"/>: the undug copy of the land its grass grows on.</summary>
+        public void Set(MineLane lane, Terrain land, Terrain planted, System.Func<float, float, float> outside, Color trail, Color dust)
         {
             Lane = lane;
             Land = land;
             data = land.terrainData;
+            meadow = planted.terrainData;
             beyond = outside;
             Trail = trail;
             Dust = dust;
@@ -71,10 +72,11 @@ namespace CarParty.Modes
             paintFrom = Mathf.Clamp(Mathf.FloorToInt((left - half) / data.size.x * texels), 0, texels - 1);
             int paintTo = Mathf.Clamp(Mathf.CeilToInt((left + half) / data.size.x * texels), paintFrom + 1, texels);
             paint = data.alphamapLayers > Burnt ? data.GetAlphamaps(paintFrom, 0, paintTo - paintFrom, texels) : null;
-            int kinds = data.detailPrototypes.Length;
+            int kinds = meadow.detailPrototypes.Length;
             grass = new int[kinds][,];
-            for (int l = 0; l < kinds; l++) grass[l] = data.GetDetailLayer(0, 0, data.detailWidth, data.detailHeight, l);
+            for (int l = 0; l < kinds; l++) grass[l] = meadow.GetDetailLayer(0, 0, meadow.detailWidth, meadow.detailHeight, l);
             craters.Clear();
+            unpainted.Clear();
             Current = this;
         }
 
@@ -141,15 +143,38 @@ namespace CarParty.Modes
                 spots.Add(new Vector2(at.x, at.z));
             }
             if (spots.Count == 0) return;
+            dugAt = Time.frameCount;
             foreach (var spot in spots) Redraw(spot);
             data.SyncHeightmap();
+            // the burnt earth goes on one spot a frame from the next: under the blast nobody sees it come, and a whole strip filled in at once would hold the game up
+            foreach (var spot in spots) unpainted.Enqueue(spot);
+            if (!Application.isPlaying) while (unpainted.Count > 0) Paint(unpainted.Dequeue());
         }
+
+        readonly Queue<Vector2> unpainted = new();
+        int dugAt;
+
+        void Update()
+        {
+            if (unpainted.Count > 0 && Time.frameCount > dugAt + 1) Paint(unpainted.Dequeue());
+        }
+
+        List<Crater> Near(Vector2 spot)
+        {
+            var near = new List<Crater>();
+            foreach (var crater in craters.Values)
+                if ((crater.middle - spot).sqrMagnitude < 4f * Reach * Reach) near.Add(crater);
+            return near;
+        }
+
+        // the land's corner in the strip's space
+        Vector3 Corner => Land.transform.position - transform.position;
 
         // no blades left hanging over a hole
         void Mow(Vector2 spot, List<Crater> near, Vector3 corner)
         {
             if (grass.Length == 0) return;
-            int wide = data.detailWidth, deep = data.detailHeight;
+            int wide = meadow.detailWidth, deep = meadow.detailHeight;
             float stepX = data.size.x / wide, stepZ = data.size.z / deep;
             int x0 = Mathf.Clamp(Mathf.FloorToInt((spot.x - Reach - corner.x) / stepX), 0, wide - 1), x1 = Mathf.Clamp(Mathf.CeilToInt((spot.x + Reach - corner.x) / stepX), x0, wide - 1);
             int z0 = Mathf.Clamp(Mathf.FloorToInt((spot.y - Reach - corner.z) / stepZ), 0, deep - 1), z1 = Mathf.Clamp(Mathf.CeilToInt((spot.y + Reach - corner.z) / stepZ), z0, deep - 1);
@@ -167,18 +192,15 @@ namespace CarParty.Modes
                         burnt |= crater.Bowl(corner.x + (x + 0.5f) * stepX, corner.z + (z + 0.5f) * stepZ, out float rim) > 0f || rim > 0f;
                     if (!burnt) part[z - z0, x - x0] = grass[l][z, x];
                 }
-                if (any) data.SetDetailLayer(x0, z0, l, part);
+                if (any) meadow.SetDetailLayer(x0, z0, l, part);
             }
         }
 
         // the land round a crater anew from the untouched one: craters may overlap
         void Redraw(Vector2 spot)
         {
-            var near = new List<Crater>();
-            foreach (var crater in craters.Values)
-                if ((crater.middle - spot).sqrMagnitude < 4f * Reach * Reach) near.Add(crater);
-            Vector3 corner = Land.transform.position - transform.position; // the land's corner in the strip's space
-
+            var near = Near(spot);
+            var corner = Corner;
             int res = data.heightmapResolution, wide = heights.GetLength(1);
             float stepX = data.size.x / (res - 1), stepZ = data.size.z / (res - 1);
             int x0 = Mathf.Clamp(Mathf.FloorToInt((spot.x - Reach - corner.x) / stepX), heightFrom, heightFrom + wide - 1);
@@ -201,7 +223,13 @@ namespace CarParty.Modes
             data.SetHeightsDelayLOD(x0, z0, part);
 
             Mow(spot, near, corner);
+        }
+
+        void Paint(Vector2 spot)
+        {
             if (paint == null) return;
+            var near = Near(spot);
+            var corner = Corner;
             int texels = data.alphamapResolution, layers = paint.GetLength(2), across = paint.GetLength(1);
             float texelX = data.size.x / texels, texelZ = data.size.z / texels;
             int u0 = Mathf.Clamp(Mathf.FloorToInt((spot.x - Reach - corner.x) / texelX), paintFrom, paintFrom + across - 1);

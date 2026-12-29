@@ -102,7 +102,7 @@ namespace CarParty.Cars
         {
             foreach (var part in parts)
             {
-                if (!part.mesh) continue;
+                if (!part.space) continue;
                 part.Touch();
                 for (int i = 0; i < part.mask.Count && i < part.moved.Length; i++)
                 {

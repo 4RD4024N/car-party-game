@@ -39,7 +39,8 @@ namespace CarParty.Modes
 
         sealed class Agent
         {
-            public int id;
+            public int id, model;
+            public Color paint;
             public TrafficCar view;
             public readonly List<Waypoint> path = new();
             public int next;
@@ -54,6 +55,8 @@ namespace CarParty.Modes
         readonly TrafficCity city;
         readonly bool host;
         readonly Transform root;
+        readonly CarModelLibrary library;
+        int made;
         readonly List<Agent> agents = new();
         readonly int[] locks;
         readonly float[] lockSince;
@@ -79,6 +82,7 @@ namespace CarParty.Modes
         {
             this.city = city;
             this.host = host;
+            this.library = library;
             random = new System.Random(seed);
             locks = new int[city.Nodes.Count];
             lockSince = new float[city.Nodes.Count];
@@ -95,15 +99,31 @@ namespace CarParty.Modes
             {
                 int model = selectable.Count > 0 ? selectable[random.Next(selectable.Count)] : 0;
                 var paint = Palette[random.Next(Palette.Length)];
-                var go = new GameObject($"TrafficCar_{i}");
-                go.transform.SetParent(root, false);
-                var view = go.AddComponent<TrafficCar>();
-                if (library) view.Setup(i, library, model, paint);
                 float pace = Pace(random);
-                var agent = new Agent { id = i, view = view, pace = pace, cruise = pace };
-                agents.Add(agent);
-                if (!host) go.SetActive(false);
+                agents.Add(new Agent { id = i, model = model, paint = paint, pace = pace, cruise = pace });
             }
+        }
+
+        /// <summary>Host: the cars are on their lanes and drive.</summary>
+        public bool Placed { get; private set; }
+
+        /// <summary>Makes the next few cars, hidden until they have a place; a model still being read holds them up. Until all are there.</summary>
+        public void Build(int most)
+        {
+            for (; made < agents.Count && most > 0; most--)
+            {
+                if (library && !CarLodTable.Ready(library[agents[made].model].model)) return;
+                Make(agents[made++]);
+            }
+        }
+
+        void Make(Agent a)
+        {
+            var go = new GameObject($"TrafficCar_{a.id}");
+            go.transform.SetParent(root, false);
+            a.view = go.AddComponent<TrafficCar>();
+            if (library) a.view.Setup(a.id, library, a.model, a.paint);
+            go.SetActive(false);
         }
 
         /// <summary>A driver's own pace in m/s: dawdlers 22-32 km/h, most 36-50, hurried 54-68, so a hider can't just match the stream</summary>
@@ -125,6 +145,9 @@ namespace CarParty.Modes
         public void Place(IReadOnlyList<Vector3> keepClear)
         {
             if (!host) return;
+            while (made < agents.Count) Make(agents[made++]);
+            foreach (var a in agents) a.view.gameObject.SetActive(true);
+            Placed = true;
             var placed = new List<Vector3>();
             foreach (var a in agents)
             {
@@ -155,7 +178,7 @@ namespace CarParty.Modes
         /// <summary>Host, every physics step: drive every car, now and then send positions</summary>
         public void HostStep(float dt, IReadOnlyList<NetworkPlayer> players)
         {
-            if (!host) return;
+            if (!host || !Placed) return;
             float now = Time.time;
             for (int i = 0; i < locks.Length; i++)
                 if (locks[i] >= 0 && now - lockSince[i] > LockMaxHold) locks[i] = -1;

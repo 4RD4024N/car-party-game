@@ -94,6 +94,33 @@ namespace CarParty.Core
         static bool UltraShadows => Shadows.Index >= 4;
         static int baseShadowResolution;
 
+        // the sun's shadow in low and medium: fewer slices of the view (each draws its casters again) and fewer reads a pixel; high and
+        // ultra keep what the project's pipeline asset says
+        static readonly (int cascades, SoftShadowQuality soft)[] CheapShadows =
+        {
+            (2, SoftShadowQuality.Low), (2, SoftShadowQuality.Low), (3, SoftShadowQuality.Medium),
+        };
+        // where the slices end, as shares of the shadow distance: close to where the four of high have theirs near the car
+        const float LowSplit = 0.3f;
+        static readonly Vector2 MediumSplit = new(0.16f, 0.45f);
+        static (UniversalRenderPipelineAsset asset, int cascades, float two, Vector2 three, SoftShadowQuality soft) ownShadows;
+
+        // URP keeps the filter's setting internal
+        static readonly System.Reflection.PropertyInfo SoftQuality = typeof(UniversalRenderPipelineAsset)
+            .GetProperty("softShadowQuality", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+
+        static void SetShadowCost(UniversalRenderPipelineAsset pipeline, int index)
+        {
+            if (ownShadows.asset != pipeline)
+                ownShadows = (pipeline, pipeline.shadowCascadeCount, pipeline.cascade2Split, pipeline.cascade3Split,
+                    SoftQuality != null ? (SoftShadowQuality)SoftQuality.GetValue(pipeline) : SoftShadowQuality.High);
+            bool cheap = index < CheapShadows.Length;
+            pipeline.shadowCascadeCount = cheap ? Mathf.Min(CheapShadows[index].cascades, ownShadows.cascades) : ownShadows.cascades;
+            pipeline.cascade2Split = cheap ? LowSplit : ownShadows.two;
+            pipeline.cascade3Split = cheap ? MediumSplit : ownShadows.three;
+            SoftQuality?.SetValue(pipeline, cheap ? CheapShadows[index].soft : ownShadows.soft);
+        }
+
         public static readonly Setting Detail = new("gfx.lod", "lodBias", 2,
             new Option("gfx.low", 0.6f), new Option("gfx.medium", 1f), new Option("gfx.high", 2f), new Option("gfx.ultra", 3f));
 
@@ -157,11 +184,26 @@ namespace CarParty.Core
             set
             {
                 if (value < 0 || value >= Presets.Length) return;
-                for (int i = 0; i < PresetSettings.Length; i++) PresetSettings[i].Store(Presets[value][i]);
+                Take(value);
                 PlayerPrefs.Save();
                 Apply();
                 Changed?.Invoke();
             }
+        }
+
+        static void Take(int preset)
+        {
+            for (int i = 0; i < PresetSettings.Length; i++) PresetSettings[i].Store(Presets[preset][i]);
+            // the blur alone needs every pixel's movement drawn first: not on a weak card. No part of the preset, so it can be put back on
+            if (preset < 2) MotionBlur.Store(0);
+        }
+
+        // the card is timed for up to a second or two: only where nothing moves yet
+        static int MeasuredPreset()
+        {
+            var since = System.Diagnostics.Stopwatch.StartNew();
+            while (!CardSpeed.Step() && since.ElapsedMilliseconds < 1500) { }
+            return CardSpeed.Suggested();
         }
 
         public static readonly Setting Shake = new("gfx.shake", "camShake", 2,
@@ -204,7 +246,7 @@ namespace CarParty.Core
         public static void RestorePicture()
         {
             foreach (var setting in All) setting.Restore();
-            Preset = PresetFor(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize);
+            Preset = Mathf.Min(2, CardSpeed.Suggested());
         }
 
         static readonly int MapPaintDetailOff = Shader.PropertyToID("_MapPaintDetailOff");
@@ -217,10 +259,11 @@ namespace CarParty.Core
             PlayerPrefs.SetInt(Picked, 1);
             foreach (var setting in PresetSettings)
                 if (PlayerPrefs.HasKey(setting.Key)) return;
-            int preset = PresetFor(SystemInfo.graphicsDeviceName, SystemInfo.graphicsMemorySize);
-            for (int i = 0; i < PresetSettings.Length; i++) PresetSettings[i].Store(Presets[preset][i]);
+            // high at most: ultra is asked for, not given
+            int preset = Mathf.Min(2, MeasuredPreset());
+            Take(preset);
             PlayerPrefs.Save();
-            Debug.Log($"[CarParty] First start: graphics preset {PresetNames[preset]} for {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsMemorySize} MB");
+            Debug.Log($"[CarParty] First start: graphics preset {PresetNames[preset]} for {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsMemorySize} MB, {CardSpeed.PassMs:0.00} ms a pass");
         }
 
         /// <summary>The preset (index) for a graphics card: low for those built into the processor and under 3 GB, medium under 6 GB, else high.</summary>
@@ -257,6 +300,7 @@ namespace CarParty.Core
             pipeline.shadowDistance = Shadows.Value;
             if (baseShadowResolution == 0) baseShadowResolution = pipeline.mainLightShadowmapResolution;
             pipeline.mainLightShadowmapResolution = UltraShadows ? Mathf.Max(UltraShadowResolution, baseShadowResolution) : baseShadowResolution;
+            SetShadowCost(pipeline, Shadows.Index);
             bool occlusion = Ambient.Value > 0f;
             foreach (var feature in AmbientOcclusion(pipeline))
             {
@@ -278,7 +322,7 @@ namespace CarParty.Core
             return field != null ? (bool)field.GetValue(settings) : null;
         }
 
-        static void SetHalfResolution(ScriptableRendererFeature feature, bool half)
+        public static void SetHalfResolution(ScriptableRendererFeature feature, bool half)
         {
             var settings = SsaoSettings?.GetValue(feature);
             var field = settings?.GetType().GetField("Downsample", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
@@ -344,6 +388,9 @@ namespace CarParty.Core
             Application.quitting += Restore;
         }
 
+        /// <summary>For the editor's own measuring: the project's values as they were before Apply.</summary>
+        public static void PutBack() => Restore();
+
         static void Restore()
         {
             if (!remembering) return;
@@ -358,6 +405,8 @@ namespace CarParty.Core
                 remembered.msaaSampleCount = originalMsaa;
                 remembered.upscalingFilter = originalUpscaling;
                 remembered.shadowDistance = originalShadows;
+                if (ownShadows.asset == remembered) SetShadowCost(remembered, int.MaxValue);
+                ownShadows = default;
                 if (baseShadowResolution != 0) remembered.mainLightShadowmapResolution = baseShadowResolution;
             }
             foreach (var (feature, active, half) in originalFeatures)

@@ -40,7 +40,7 @@ namespace CarParty.UI
             foreach (var p in NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot))
                 stagePlayers.Add(new Loading.LoadingStage.Player
                 {
-                    name = p.DisplayName, color = p.Color, progress = p.LoadProgress(token),
+                    name = p.DisplayName, color = p.OwnColor, progress = p.LoadProgress(token),
                     ready = gm.IsReadyToPlay(p), local = p == local,
                 });
 

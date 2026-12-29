@@ -360,9 +360,9 @@ namespace CarParty.FrontGen.EditorTools
                 else if (filter.name == "Far") far += count;
                 else things += count;
             }
-            var land = generator.Root.GetComponentInChildren<Terrain>();
+            var lands = generator.Root.GetComponentsInChildren<Terrain>();
             return $"{generator.name}: built in {generator.Milliseconds:0} ms; line near {near / 1000}k / far {far / 1000}k tris, things {things / 1000}k; " +
-                   $"{generator.Root.GetComponentsInChildren<Renderer>().Length} renderers, {land.terrainData.treeInstanceCount} scattered ({land.terrainData.treePrototypes.Length} kinds), " +
+                   $"{generator.Root.GetComponentsInChildren<Renderer>().Length} renderers, {lands.Sum(l => l.terrainData.treeInstanceCount)} scattered ({lands.Sum(l => l.terrainData.treePrototypes.Length)} kinds), " +
                    $"{generator.Plan.landmarks.Count} landmarks, {generator.Plan.runs.Count} runs\n" + string.Join("\n", BuildClock.Steps.Where(s => s.ms > 20).Select(s => $"  {s.step}: {s.ms:0} ms"));
         }
     }

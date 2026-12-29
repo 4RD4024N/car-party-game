@@ -168,7 +168,7 @@ namespace CarParty.Surfaces
                 s.debrisAmount = 1f;
                 s.skidColor = new Color(0.22f, 0.16f, 0.1f, 0.6f);
                 s.skidWidth = 1.25f;
-                s.rollingMarks = 0.2f;
+                s.rollingMarks = 0.06f;
                 s.tireSqueal = 0.2f;
                 s.rollSound = SurfaceRollSound.Dirt;
                 s.rollVolume = 0.6f;
@@ -212,7 +212,7 @@ namespace CarParty.Surfaces
                 s.debrisAmount = 1f;
                 s.skidColor = new Color(0.16f, 0.2f, 0.08f, 0.55f);
                 s.skidWidth = 1.2f;
-                s.rollingMarks = 0.12f;
+                s.rollingMarks = 0f;
                 s.tireSqueal = 0.08f;
                 s.rollSound = SurfaceRollSound.Grass;
                 s.rollVolume = 0.5f;

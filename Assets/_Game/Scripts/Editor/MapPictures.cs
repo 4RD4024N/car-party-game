@@ -226,8 +226,14 @@ namespace CarParty.EditorTools
                 : car.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).Min(r => r.bounds.min.y);
             car.transform.rotation = Quaternion.FromToRotation(Vector3.up, up) * turned;
             car.transform.position += up * (spot.y - low);
+            // CarDirt gives the car's shaders its own space while playing: shade under the sills and the drawn reflection stand in it
+            var frame = Matrix4x4.Translate(Vector3.down * car.transform.InverseTransformPoint(spot).y) * car.transform.worldToLocalMatrix;
+            foreach (var m in looks.GrimedMaterials.Append(looks.PaintMaterial)) if (m) m.SetMatrix("_DirtFrame", frame);
             Shade(car, up);
             if (lamps) Light(car);
+            else                                        // unlit lamp shells are hidden in play; shown, they cover the lenses with a beige plate
+                foreach (var shell in car.GetComponentsInChildren<Transform>().Where(t => t.parent && t.parent.name == "LampRig"))
+                    if (shell.TryGetComponent(out Renderer drawn)) drawn.enabled = false;
             return car;
         }
 

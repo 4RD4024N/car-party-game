@@ -125,6 +125,12 @@ namespace CarParty.UI
                 list.RemoveAt(0);
                 list.Insert(0, LevelBlock());
             }, "btn-small", "dev-level"));
+            list.Add(DevReset(() =>
+            {
+                browsing.Clear();
+                list.RemoveAt(0);
+                list.Insert(0, LevelBlock());
+            }));
             list.Add(Text(Loc.T("ui.stats.matches"), "section"));
             int matches = PlayerStats.MatchesPlayed, won = PlayerStats.MatchesWon;
             list.Add(StatRow(Loc.T("ui.stats.played"), matches.ToString()));
@@ -229,6 +235,38 @@ namespace CarParty.UI
             }
             if (!any) box.Add(Text(Loc.T("stats.boards.none"), "muted"));
             return box;
+        }
+
+        // test only: back to level 1; the first press asks, a second one soon after does it. remove before release
+        static Button DevReset(Action done)
+        {
+            Button reset = null;
+            bool asked = false;
+            void Ask(bool on)
+            {
+                asked = on;
+                reset.text = Loc.T(on ? "ui.garage.devreset.sure" : "ui.garage.devreset");
+            }
+            var calm = default(IVisualElementScheduledItem);
+            reset = Btn("", () =>
+            {
+                calm?.Pause();
+                if (!asked)
+                {
+                    Ask(true);
+                    calm = reset.schedule.Execute(() => Ask(false));
+                    calm.ExecuteLater(3000);
+                    return;
+                }
+                Ask(false);
+                Progression.ResetLevel();
+                var local = NetworkPlayer.Local;
+                if (local) local.ChangeLook(PlayerProfile.CarModel, PlayerProfile.ColorIndex, PlayerProfile.Finish);
+                else ApplyOfflineLook();
+                done();
+            }, "btn-small", "dev-level");
+            Ask(false);
+            return reset;
         }
 
         static VisualElement LevelBlock()

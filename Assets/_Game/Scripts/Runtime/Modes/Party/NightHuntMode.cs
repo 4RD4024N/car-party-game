@@ -169,6 +169,19 @@ namespace CarParty.Modes
             return new Pose(spot, facing);
         }
 
+        public override bool DressesPlayers => true;
+
+        public override void StagePlayers(IReadOnlyList<NetworkPlayer> players)
+        {
+            int van = VanModel();
+            foreach (var p in players)
+            {
+                if (!hunters.Contains(p)) continue;
+                p.SetTeamColor(HunterPaint);
+                if (van >= 0) p.SetModelOverride(van);
+            }
+        }
+
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             base.BeginRound(players);
@@ -184,15 +197,9 @@ namespace CarParty.Modes
             playing = false;
             hadHunters = hunters.Count > 0;
             if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f);
-            int van = VanModel();
             foreach (var p in players)
             {
-                if (hunters.Contains(p))
-                {
-                    p.SetBadge(HunterBadge);
-                    p.SetTeamColor(HunterPaint);
-                    if (van >= 0) p.SetModelOverride(van);
-                }
+                if (hunters.Contains(p)) p.SetBadge(HunterBadge);
                 else
                 {
                     p.SetBadge(HiderBadge);
@@ -356,8 +363,6 @@ namespace CarParty.Modes
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
             {
                 p.SetBadge(string.Empty);
-                p.SetTeamColor();
-                p.SetModelOverride();
                 if (!p.IsInWorld) p.SetInWorld(true);
             }
             escaped.Clear();

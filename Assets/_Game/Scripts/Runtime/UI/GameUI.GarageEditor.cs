@@ -122,6 +122,7 @@ namespace CarParty.UI
         readonly Vector3[] editorPoints = new Vector3[CarPins.Count];
         // the editor docked in the room's Garage drawer (its bar and choices in the drawer, the pins on your own car)
         bool editorInRoom;
+        Button editorReset;
         readonly List<(int pin, Vector2 at)> hotPlaced = new();
         // how far each pin leans aside from its neighbour now (eased; NaN while it is not out)
         readonly float[] hotLean = System.Array.ConvertAll(EditorPinSpots, _ => float.NaN);
@@ -197,6 +198,11 @@ namespace CarParty.UI
             editorGrid = With(new VisualElement(), "editor-grid");
             editorChoices.Add(editorGrid);
             editorPlate.Add(editorChoices);
+            editorPlate.Add(editorReset = DevReset(() =>
+            {
+                browsing.Clear();
+                RefreshEditor();
+            }));
             garageEditor.Add(editorPlate);
 
             editorTabs = With(new VisualElement(), "segments", "garage-editor-tabs");
@@ -871,6 +877,7 @@ namespace CarParty.UI
                 var tick = editorPicks[i].Q(className: "pick-tick");
                 if (tick != null) Show(tick, on);
             }
+            Show(editorReset, editorPart == EditorPart.Car && !editorInRoom);
             Show(editorLine, !saved);
             Show(editorPlateField, plate);
             Show(editorCount, plate);

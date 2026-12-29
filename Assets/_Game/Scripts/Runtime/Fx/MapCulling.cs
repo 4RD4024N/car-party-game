@@ -118,6 +118,19 @@ namespace CarParty.Fx
             }
         }
 
+        /// <summary>Solid boxes (world space, square to the axes) nothing is seen through, in place of the owner's earlier ones: for a map that
+        /// knows its own walls, as the labyrinth does.</summary>
+        public static void HideBehind(Object owner, IEnumerable<Bounds> walls)
+        {
+            var id = owner.GetEntityId();
+            boxes.RemoveAll(b => b.owner.Equals(id));
+            foreach (var wall in walls)
+                boxes.Add(new Box
+                {
+                    owner = id, centre = wall.center, x = new float3(wall.extents.x, 0f, 0f), y = new float3(0f, wall.extents.y, 0f), z = new float3(0f, 0f, wall.extents.z),
+                });
+        }
+
         static bool Opaque(Renderer r)
         {
             foreach (var m in r.sharedMaterials)

@@ -12,7 +12,9 @@ namespace CarParty.EditorTools
 {
     /// <summary>What a map's picture costs the graphics card, part by part: the same views drawn with one thing left out at a time, at a
     /// large size (pixels) and a small one (corners and draws). Milliseconds a picture, the best of a few tries (the card's clock wanders);
-    /// output/perf/gpu-LABEL.txt and one picture a view in output/perf/gpu-LABEL. -only takes the first few cases.</summary>
+    /// output/perf/gpu-LABEL.txt and one picture a view in output/perf/gpu-LABEL. -only takes the first few cases. -ultra yes: at 1440p with the
+    /// ultra preset's shadows, occlusion, reflections and temporal smoothing, and each of them taken down to high in turn. -presets yes: the
+    /// four graphics presets instead, 1440p and small, and what Core.CardSpeed makes of this card.</summary>
     /// <c>-batchmode -executeMethod CarParty.EditorTools.MapGpuCost.Batch -scenes Map_Mine_Gen_Mountain -label before</c>
     static class MapGpuCost
     {
@@ -28,13 +30,96 @@ namespace CarParty.EditorTools
                 string path = AssetDatabase.FindAssets(name + " t:Scene").Select(AssetDatabase.GUIDToAssetPath).First(p => p.EndsWith("/" + name + ".unity"));
                 EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 MapLoadCount.BuildMaps();
-                Measure(name, text, $"output/perf/gpu-{Arg("-label", "now")}", int.Parse(Arg("-only", "99")));
+                if (Arg("-presets", "no") == "yes") Presets(name, text);
+                else Measure(name, text, $"output/perf/gpu-{Arg("-label", "now")}", int.Parse(Arg("-only", "99")), Arg("-ultra", "no") == "yes");
             }
             System.IO.Directory.CreateDirectory("output/perf");
             System.IO.File.WriteAllText($"output/perf/gpu-{Arg("-label", "now")}.txt", text.ToString());
         }
 
-        static void Measure(string name, StringBuilder text, string folder, int only)
+        static void Presets(string name, StringBuilder text)
+        {
+            var go = new GameObject("CostCam");
+            var cam = go.AddComponent<Camera>();
+            (cam.fieldOfView, cam.farClipPlane, cam.nearClipPlane, cam.allowHDR) = (62f, 2000f, 0.2f, true);
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            var volume = go.AddComponent<Volume>();
+            (volume.isGlobal, volume.priority, volume.sharedProfile) = (true, 10f, ScriptableObject.CreateInstance<VolumeProfile>());
+            var views = MapLoadCount.SpawnViews();
+            views = Enumerable.Range(0, Mathf.Min(4, views.Count)).Select(i => views[i * (views.Count - 1) / Mathf.Max(1, Mathf.Min(4, views.Count) - 1)]).ToList();
+            var probe = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            var picture = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            var watch = new System.Diagnostics.Stopwatch();
+            var kept = Core.GraphicsOptions.All.Select(s => (s.Key, had: PlayerPrefs.HasKey(s.Key), was: PlayerPrefs.GetInt(s.Key))).ToArray();
+            string folder = "output/perf/gpu-presets";
+            System.IO.Directory.CreateDirectory(folder);
+            while (!Core.CardSpeed.Step()) { }
+            text.AppendLine($"{name}: card {Core.CardSpeed.PassMs:0.0000} ms a pass");
+            try
+            {
+                for (int p = 0; p < Core.GraphicsOptions.PresetNames.Length; p++)
+                {
+                    Core.GraphicsOptions.Preset = p;
+                    Fx.ScreenReflections.Fill(volume.sharedProfile, (int)Core.GraphicsOptions.Reflections.Value);
+                    data.antialiasing = Core.GraphicsOptions.CameraAntialiasing;
+                    float Time(int w, int h)
+                    {
+                        var target = RenderTexture.GetTemporary(w, h, 32, RenderTextureFormat.DefaultHDR);
+                        cam.targetTexture = target;
+                        void Wait()
+                        {
+                            RenderTexture.active = target;
+                            probe.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+                            RenderTexture.active = null;
+                        }
+                        float sum = 0f;
+                        foreach (var (from, to) in views)
+                        {
+                            go.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));
+                            for (int i = 0; i < 3; i++) cam.Render();
+                            Wait();
+                            float best = float.MaxValue;
+                            for (int t = 0; t < Tries; t++)
+                            {
+                                watch.Restart();
+                                for (int i = 0; i < Shots; i++) cam.Render();
+                                Wait();
+                                best = Mathf.Min(best, (float)watch.Elapsed.TotalMilliseconds / Shots);
+                            }
+                            sum += best;
+                        }
+                        cam.targetTexture = null;
+                        RenderTexture.ReleaseTemporary(target);
+                        return sum / views.Count;
+                    }
+                    float large = Time(2560, 1440), small = Time(640, 360);
+                    text.AppendLine($"  {Core.GraphicsOptions.PresetNames[p],-12} 1440p {large,6:0.00} ms   360p {small,6:0.00} ms   {(large - small) / 3.456f:0.00} ms a megapixel");
+                    var shot = RenderTexture.GetTemporary(1920, 1080, 32, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                    cam.targetTexture = shot;
+                    for (int i = 0; i < 6; i++) cam.Render();
+                    RenderTexture.active = shot;
+                    picture.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+                    RenderTexture.active = null;
+                    cam.targetTexture = null;
+                    RenderTexture.ReleaseTemporary(shot);
+                    System.IO.File.WriteAllBytes($"{folder}/{name}_{p}.png", picture.EncodeToPNG());
+                }
+            }
+            finally
+            {
+                // once more, with the card at work since a while
+                Core.CardSpeed.Again();
+                while (!Core.CardSpeed.Step()) { }
+                text.AppendLine($"  card, warm: {Core.CardSpeed.PassMs:0.0000} ms a pass");
+                foreach (var (key, had, was) in kept) if (had) PlayerPrefs.SetInt(key, was); else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+                Core.GraphicsOptions.PutBack();
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        static void Measure(string name, StringBuilder text, string folder, int only, bool ultra)
         {
             var go = new GameObject("CostCam");
             var cam = go.AddComponent<Camera>();
@@ -111,6 +196,33 @@ namespace CarParty.EditorTools
                 ("no shadows", () => { foreach (var l in lights) l.shadows = LightShadows.None; }, () => { for (int i = 0; i < lights.Length; i++) lights[i].shadows = kinds[i]; }),
                 ("no post", () => data.renderPostProcessing = false, () => data.renderPostProcessing = true),
             };
+            Volume volume = null;
+            var pipeline = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            int shadowSize = pipeline.mainLightShadowmapResolution;
+            var occlusion = features.OfType<ScreenSpaceAmbientOcclusion>().ToArray();
+            if (ultra)
+            {
+                volume = go.AddComponent<Volume>();
+                (volume.isGlobal, volume.priority, volume.sharedProfile) = (true, 10f, ScriptableObject.CreateInstance<VolumeProfile>());
+                void Mirrors(int quality) => Fx.ScreenReflections.Fill(volume.sharedProfile, quality);
+                void Occlusion(bool half) { foreach (var f in occlusion) Core.GraphicsOptions.SetHalfResolution(f, half); }
+                void Queue(int queue) { foreach (var t in terrains) if (t.materialTemplate) t.materialTemplate.renderQueue = queue; }
+                Mirrors(2);
+                Occlusion(false);
+                pipeline.mainLightShadowmapResolution = 4096;
+                data.antialiasing = AntialiasingMode.TemporalAntiAliasing;
+                cases.InsertRange(1, new (string, Action, Action)[]
+                {
+                    ("ground drawn last", () => Queue(2400), () => Queue(-1)),
+                    ("reflections high", () => Mirrors(1), () => Mirrors(2)),
+                    ("reflections off", () => Mirrors(0), () => Mirrors(2)),
+                    ("occlusion high", () => Occlusion(true), () => Occlusion(false)),
+                    ("shadow map 2048", () => pipeline.mainLightShadowmapResolution = 2048, () => pipeline.mainLightShadowmapResolution = 4096),
+                    ("no smoothing", () => data.antialiasing = AntialiasingMode.None, () => data.antialiasing = AntialiasingMode.TemporalAntiAliasing),
+                    ("render scale 85%", () => pipeline.renderScale = 0.85f, () => pipeline.renderScale = 1f),
+                    ("all again", () => { }, () => { }),
+                });
+            }
             foreach (var f in features) cases.Add(($"no {f.name}", () => f.SetActive(false), () => f.SetActive(true)));
 
             text.AppendLine($"{name}: {views.Count} views, {string.Join(", ", terrains.Select(t => $"{t.name} {t.terrainData.heightmapResolution} err {t.heightmapPixelError} base {t.basemapDistance} trees {t.terrainData.treeInstanceCount} layers {t.terrainData.terrainLayers.Length} {(t.materialTemplate ? t.materialTemplate.shader.name : "-")}"))}, {meshes.Length} meshes");
@@ -118,10 +230,15 @@ namespace CarParty.EditorTools
             foreach (var (what, off, on) in cases.Take(only))
             {
                 off();
-                float a = Time(3840, 2160), b = Time(640, 360);
+                float a = ultra ? Time(2560, 1440) : Time(3840, 2160), b = Time(640, 360);
                 on();
                 if (what == "all") (large, small) = (a, b);
-                text.AppendLine($"  {what,-28} 4K {a,6:0.00} ms ({a - large,6:0.00})   small {b,6:0.00} ms ({b - small,6:0.00})");
+                text.AppendLine($"  {what,-28} {(ultra ? "1440p" : "4K")} {a,6:0.00} ms ({a - large,6:0.00})   small {b,6:0.00} ms ({b - small,6:0.00})");
+            }
+            if (ultra)
+            {
+                foreach (var f in occlusion) Core.GraphicsOptions.SetHalfResolution(f, true);
+                pipeline.mainLightShadowmapResolution = shadowSize;
             }
             UnityEngine.Object.DestroyImmediate(go);
         }

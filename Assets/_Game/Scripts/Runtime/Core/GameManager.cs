@@ -449,6 +449,7 @@ namespace CarParty.Core
                     if (matchWinnerId.Value != NoPlayer)
                     {
                         LogAwards();
+                        OwnCarsBack();
                         SetState(GameState.MatchEnd, MatchEndSeconds);
                     }
                     else if (vote.Value.Active)
@@ -672,6 +673,7 @@ namespace CarParty.Core
                 alone.SetScore(alone.Score + 1);
                 matchWinnerId.Value = alone.NetworkObjectId;
                 LogAwards();
+                OwnCarsBack();
                 SetState(GameState.MatchEnd, MatchEndSeconds);
                 return;
             }
@@ -719,6 +721,18 @@ namespace CarParty.Core
                 PlaceAtSpawn(p, arena: true, freshStart: true);
                 p.SetInputEnabled(false);
                 if (plays) stagedPlayers.Add(p);
+            }
+            Mode.StagePlayers(stagedPlayers);
+        }
+
+        // the podium shows everyone in the car they chose
+        void OwnCarsBack()
+        {
+            if (!Mode || !Mode.DressesPlayers) return;
+            foreach (var p in Players)
+            {
+                p.SetTeamColor();
+                p.SetModelOverride();
             }
         }
 

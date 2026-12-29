@@ -648,9 +648,11 @@ namespace CarParty.Cities.Game
             if (!bush) Solid(parent, "BoulderBox", foot + Vector3.up * (0.4f * prop.height), Vector3.forward, Vector3.one * (1.1f * prop.height));
         }
 
-        /// <summary>Not drawn beyond about this many metres (at a 60 degree view).</summary>
+        /// <summary>Not drawn beyond about this many metres (at a 60 degree view); medium detail three quarters of it, low half.</summary>
         static void Until(GameObject go, float metres, float size)
         {
+            float bias = QualitySettings.lodBias;
+            metres *= bias >= 2f ? 1f : bias >= 1f ? 0.75f : 0.5f;
             var group = go.AddComponent<LODGroup>();
             group.SetLODs(new[] { new LOD(Mathf.Clamp(size / (metres * 1.155f) * QualitySettings.lodBias, 0.003f, 0.5f), go.GetComponentsInChildren<Renderer>()) });
             group.RecalculateBounds();

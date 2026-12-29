@@ -45,8 +45,24 @@ namespace CarParty.UI.Hud
         {
             AddToClassList("mine-radar");
             pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
+            // the backing and the lines stand still and are drawn once; the trail runs between them, the beam and the dots on top
+            Layer(DrawBacking);
+            trail = Layer(DrawTrail);
+            Layer(DrawLines);
+            top = Layer(DrawTop);
             style.display = DisplayStyle.None;
+        }
+
+        readonly VisualElement trail, top;
+
+        VisualElement Layer(System.Action<MeshGenerationContext> draw)
+        {
+            var layer = new VisualElement { pickingMode = PickingMode.Ignore };
+            layer.style.position = Position.Absolute;
+            layer.style.left = layer.style.top = layer.style.right = layer.style.bottom = 0f;
+            layer.generateVisualContent += draw;
+            Add(layer);
+            return layer;
         }
 
         /// <summary>Per frame; hidden without a minefield under way.</summary>
@@ -106,23 +122,36 @@ namespace CarParty.UI.Hud
                 cameAt.Remove(index);
                 found.Remove(index);
             }
-            MarkDirtyRepaint();
+            trail.MarkDirtyRepaint();
+            top.MarkDirtyRepaint();
         }
 
-        void Draw(MeshGenerationContext context)
+        static bool Measure(MeshGenerationContext context, out Vector2 middle, out float wide, out float radius)
         {
-            var area = contentRect;
-            float wide = area.width * 0.5f - 2f, radius = area.height * 0.5f;
-            if (wide < 10f || radius < 10f) return;
-            var middle = area.center;
-            var painter = context.painter2D;
-            painter.lineCap = LineCap.Butt;
-            float metre = radius / reach;
+            var area = context.visualElement.contentRect;
+            (middle, wide, radius) = (area.center, area.width * 0.5f - 2f, area.height * 0.5f);
+            return wide >= 10f && radius >= 10f;
+        }
 
+        static void DrawBacking(MeshGenerationContext context)
+        {
+            if (!Measure(context, out var middle, out float wide, out _)) return;
+            var painter = context.painter2D;
             HexagonPath(painter, middle, wide);
             painter.fillColor = Backing;
             painter.Fill();
-            Trail(context, middle, wide - 3f);
+        }
+
+        void DrawTrail(MeshGenerationContext context)
+        {
+            if (Measure(context, out var middle, out float wide, out _)) Trail(context, middle, wide - 3f);
+        }
+
+        static void DrawLines(MeshGenerationContext context)
+        {
+            if (!Measure(context, out var middle, out float wide, out float radius)) return;
+            var painter = context.painter2D;
+            painter.lineCap = LineCap.Butt;
             Hexagon(painter, middle, wide, 1f);
             Hexagon(painter, middle, wide * InnerHexagon, 1f);
             Dashes(painter, middle, Vector2.right, wide * 0.92f, 1.6f);
@@ -130,7 +159,14 @@ namespace CarParty.UI.Hud
             float slant = Mathf.Sqrt(0.5f);
             Dashes(painter, middle, new Vector2(slant, slant), wide * 0.62f, 1f);
             Dashes(painter, middle, new Vector2(slant, -slant), wide * 0.62f, 1f);
+        }
 
+        void DrawTop(MeshGenerationContext context)
+        {
+            if (!Measure(context, out var middle, out float wide, out float radius)) return;
+            var painter = context.painter2D;
+            painter.lineCap = LineCap.Butt;
+            float metre = radius / reach;
             var tip = middle + Way(beamShown) * EdgeAt(beamShown, wide - 3f);
             painter.lineWidth = 2.5f;
             painter.strokeColor = Lit(0.95f);

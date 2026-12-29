@@ -158,7 +158,12 @@ namespace CarParty.Modes
             builtSeed = seed;
             GenerateTemplate(seed);
             brokenWalls.Clear();
-            if (MapShown) BuildWalls();
+            if (!MapShown) return;
+            BuildWalls();
+            // the walls the map was taken in with are gone
+            Fx.MapCulling.Remove(this);
+            Fx.MapCulling.Add(this, floorRoot.GetComponentsInChildren<MeshRenderer>(true).Concat(wallRoot.GetComponentsInChildren<MeshRenderer>(true)));
+            HideBehindWalls();
         }
 
         /// <summary>How this round's maze is grown (from its seed, the same on every machine; see <see cref="GenerateTemplate"/>).</summary>
@@ -452,6 +457,7 @@ namespace CarParty.Modes
             ThemeDecor();
             // The temple and the library build their own shell.
             if (Arena is GardenArena or CornArena) MazeTempleShell();
+            HideBehindWalls();
         }
 
         const float Slim = 0.04f, TopStep = 0.03f;

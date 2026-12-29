@@ -25,6 +25,8 @@ namespace CarParty.Modes
         // corners whose node another piece takes (the temple's door posts), and the nodes laid
         readonly HashSet<Vector2Int> kitNodeTaken = new();
         readonly Dictionary<Vector2Int, GameObject> kitNodes = new();
+        // library edges whose shelf has a niche one sees through (WallC, over the bust)
+        readonly HashSet<(bool east, int x, int z)> kitNiches = new();
         // every inner wall edge by its template index (one per region)
         readonly Dictionary<int, List<(bool east, int x, int z)>> kitInnerEdges = new();
 
@@ -106,6 +108,7 @@ namespace CarParty.Modes
             kitNodeTaken.Clear();
             kitNodes.Clear();
             kitInnerEdges.Clear();
+            kitNiches.Clear();
             for (int region = 0; region < Regions; region++)
                 for (int i = 0; i < Q; i++)
                     kitBlocks.Add(MapCell(new Vector2Int(i, i), region));
@@ -130,10 +133,17 @@ namespace CarParty.Modes
         {
             Vector3 at = EdgeWorld(east, x, z);
             var wall = Solid(wallRoot, "Wall", at + Vector3.up * size.y * 0.5f, size);
-            ArenaKit.Place(wall.transform, KitSegment(index), at, EdgeTurn(east));
+            KitShow(wall.transform, index, east, x, z);
             if (!kitInnerEdges.TryGetValue(index, out var edges)) kitInnerEdges[index] = edges = new List<(bool, int, int)>();
             edges.Add((east, x, z));
             return wall;
+        }
+
+        void KitShow(Transform parent, int hash, bool east, int x, int z)
+        {
+            string piece = KitSegment(hash);
+            if (Arena == LibraryArena && piece.EndsWith("WallC")) kitNiches.Add((east, x, z));
+            ArenaKit.Place(parent, piece, EdgeWorld(east, x, z), EdgeTurn(east));
         }
 
         /// <summary>The fixed walls' segments and every corner's node</summary>
@@ -144,11 +154,11 @@ namespace CarParty.Modes
             for (int x = 0; x <= N; x++)
                 for (int z = 0; z < N; z++)
                     if (KitWall(true, x, z) && !innerEdges.ContainsKey((true, x, z)))
-                        ArenaKit.Place(fixedWalls, KitSegment(KitEdgeHash(true, x, z)), EdgeWorld(true, x, z), EdgeTurn(true));
+                        KitShow(fixedWalls, KitEdgeHash(true, x, z), true, x, z);
             for (int z = 0; z <= N; z++)
                 for (int x = 0; x < N; x++)
                     if (KitWall(false, x, z) && !innerEdges.ContainsKey((false, x, z)))
-                        ArenaKit.Place(fixedWalls, KitSegment(KitEdgeHash(false, x, z)), EdgeWorld(false, x, z), EdgeTurn(false));
+                        KitShow(fixedWalls, KitEdgeHash(false, x, z), false, x, z);
             for (int i = 0; i <= N; i++)
                 for (int j = 0; j <= N; j++)
                     KitNode(i, j);
@@ -206,6 +216,34 @@ namespace CarParty.Modes
                 else KitNode(x + 1, z);
             }
             kitInnerEdges.Remove(index);
+            HideBehindWalls();
+        }
+
+        // m: the core every wall and node piece keeps solid (docs/MazeKitSpec.md 3.3), a little under it, and what its top may lack
+        const float KitCore = 0.4f, KitTopLack = 0.15f;
+
+        /// <summary>The straight runs of wall as they stand now, for the culling of what is behind them. The corn is seen through between its
+        /// stalks, the library over its busts, and its turning shelves come out of their wall.</summary>
+        void HideBehindWalls()
+        {
+            var runs = new List<Bounds>();
+            if (kitOn && Arena != CornArena)
+            {
+                var open = new HashSet<(bool, int, int)>(kitNiches);
+                if (Arena == LibraryArena)
+                    foreach (var door in libraryDoors)
+                        if (kitInnerEdges.TryGetValue(door.index, out var edges)) open.UnionWith(edges);
+                float height = wallHeight - KitTopLack;
+                for (int line = 0; line <= N; line++)
+                    foreach (bool east in new[] { true, false })
+                        Runs(k => east ? KitWall(true, line, k) && !open.Contains((true, line, k)) : KitWall(false, k, line) && !open.Contains((false, k, line)), N, (from, to) =>
+                        {
+                            Vector3 a = east ? CornerWorld(line, from) : CornerWorld(from, line), b = east ? CornerWorld(line, to) : CornerWorld(to, line);
+                            float length = (to - from) * cellSize;
+                            runs.Add(new Bounds((a + b) * 0.5f + Vector3.up * height * 0.5f, east ? new Vector3(KitCore, height, length) : new Vector3(length, height, KitCore)));
+                        });
+            }
+            Fx.MapCulling.HideBehind(this, runs);
         }
 
         /// <summary>Floor collider and tiles (edges on cell lines), unturned</summary>

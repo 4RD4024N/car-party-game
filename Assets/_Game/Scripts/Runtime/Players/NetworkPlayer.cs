@@ -142,8 +142,10 @@ namespace CarParty.Players
         public ulong SteamId => steamId.Value;
         public int Slot => slot.Value;
         public Color Color =>
-            teamColor.Value.a > 0 ? teamColor.Value
-            : colorIndex.Value >= 0 ? PaintColors[colorIndex.Value % PaintColors.Length]
+            teamColor.Value.a > 0 ? teamColor.Value : OwnColor;
+        /// <summary>The paint they chose, whatever a mode has them in.</summary>
+        public Color OwnColor =>
+            colorIndex.Value >= 0 ? PaintColors[colorIndex.Value % PaintColors.Length]
             : slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
         public int CarModel => carModel.Value;
         public PaintFinish Finish => (PaintFinish)Mathf.Min(paintFinish.Value, CarVisuals.FinishCount - 1);
@@ -393,7 +395,7 @@ namespace CarParty.Players
         {
             if (!IsSpawned) return;
             // one car a frame, and not before its wheels are made: a body takes several ms to build. The driver's own does not wait
-            if (lookDue && (lookNow || lastLookFrame != Time.frameCount && (!visuals || visuals.WheelsReady(DrivenModel, Kit))))
+            if (lookDue && (lookNow || lastLookFrame != Time.frameCount && LookSettled && (!visuals || visuals.WheelsReady(DrivenModel, Kit))))
             {
                 lastLookFrame = Time.frameCount;
                 ApplyLook();
@@ -996,18 +998,25 @@ namespace CarParty.Players
         {
             lookNow |= Local == this;
             LookChanged();
+            lookSettlesAt = 0f;
         }
 
         /// <summary>Has the wheels this player's kit puts on a model made ahead, a little each call; true when nothing is left to do.</summary>
         public bool WarmModel(int model) => !visuals || visuals.WheelsReady(model, Kit);
 
         bool lookDue, lookNow;
+        // someone else trying one rim after another in the garage: their car is built here for the one they stop at, not for each
+        const float LookSettle = 0.4f;   // s
+        float lookSettlesAt;
+
+        bool LookSettled => Local == this || Time.unscaledTime >= lookSettlesAt || visuals && !visuals.Rebuilds(DrivenModel, Kit, WornParts);
         static int lastLookFrame = -1;
 
         // the choices come one by one (model, paint, rims, hat, kit), each with its own change: the car is built once for all of
         // them, in Update of the same frame (the next ones when other cars are due too)
         void LookChanged()
         {
+            lookSettlesAt = Time.unscaledTime + LookSettle;
             if (isActiveAndEnabled) lookDue = true;
             else ApplyLook();
         }

@@ -332,12 +332,12 @@ namespace CarParty.Fx
 
         static void ApplyPipelineShadowSettings()
         {
-            // boost URP shadow distance 50m -> 145m so the sign, distant cars and hills cast shadows
+            // boost URP shadow distance 50m -> 145m so the sign, distant cars and hills cast shadows; in play the player's setting says how far
             var asset = QualitySettings.renderPipeline ? QualitySettings.renderPipeline : GraphicsSettings.currentRenderPipeline;
             if (!asset) return;
             var prop = asset.GetType().GetProperty("shadowDistance", BindingFlags.Public | BindingFlags.Instance);
             if (prop != null && prop.CanWrite)
-                prop.SetValue(asset, 145f);
+                prop.SetValue(asset, Application.isPlaying ? Core.GraphicsOptions.Shadows.Value : 145f);
         }
 
         static void EnableCameraPostProcessing(Camera cam)

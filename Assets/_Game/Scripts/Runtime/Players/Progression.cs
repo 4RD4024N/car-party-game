@@ -204,25 +204,36 @@ namespace CarParty.Players
             Changed?.Invoke();
         }
 
+        /// <summary>Test only (garage dev button): level 1, no wheel turns used, none of the wheel's cars. What the car wears goes back
+        /// to what is open.</summary>
+        public static void ResetLevel()
+        {
+            SecureSave.SetInt(XpKey, 0);
+            WheelTickets.Forget();
+            PlayerProfile.CarModel = OpenModel(FindLibrary(), PlayerProfile.CarModel);
+            PlayerProfile.ColorIndex = OpenPaint(PlayerProfile.ColorIndex);
+            PlayerProfile.Finish = OpenFinish(PlayerProfile.Finish);
+            Changed?.Invoke();
+        }
+
+        /// <summary>Test only (lobby dev button): as if the next level had been earned, with its toast and its turn at the wheel. False at the top.</summary>
+        public static bool AddLevel()
+        {
+            if (Level >= MaxLevel) return false;
+            Add("Debug", XpAtLevel(Level + 1) - Xp);
+            return true;
+        }
+
 #if UNITY_EDITOR
         [UnityEditor.MenuItem("Car Party/Debug/Progression/Unlock Everything")]
         static void UnlockEverything() => SetMaxLevel();
 
         // a turn at the prize wheel to try it with
         [UnityEditor.MenuItem("Car Party/Debug/Progression/One Level Up")]
-        static void OneLevelUp()
-        {
-            if (Level < MaxLevel) Add("Debug", XpAtLevel(Level + 1) - Xp);
-        }
+        static void OneLevelUp() => AddLevel();
 
         [UnityEditor.MenuItem("Car Party/Debug/Progression/Reset To Level 1")]
-        static void ResetProgress()
-        {
-            SecureSave.SetInt(XpKey, 0);
-            SecureSave.Save();
-            WheelTickets.Forget();
-            Changed?.Invoke();
-        }
+        static void ResetProgress() => ResetLevel();
 #endif
     }
 }

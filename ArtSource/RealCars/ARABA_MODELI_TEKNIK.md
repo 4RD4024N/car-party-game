@@ -148,6 +148,9 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
   başına çatlar. Cam malzemesinin alfası 1'den küçükse (Blender'da Principled BSDF → Alpha) içe aktarıcı onu saydam
   yapar; saydam camda çatlak deseni UV ile çizildiği için cam mesh'lerinin **UV'si olmalıdır** (opak camda gerekmez).
   Saydam camın arkası görünür: gövdenin iç yüzü (tavan, direkler) ve bir iç mekân modellenmiş olmalıdır.
+- **Saydam cam oyunda** `CarParty/Car Pane` ile çizilir (adı `Glass` ile başlayan her saydam malzeme: pencere, far ve stop kapağı): modeldeki
+  renk koyulaştırılır, üstüne gökyüzü ve ufuk çizgisi yansır (`CarMirror.hlsl`; boya da aynı yansımayı kullanır). Renkli mercekler (`LensRed`,
+  `LensAmber`, `TailLens`, `TurnLens`) `Car Trim`'de prizmalı ve parlak çizilir; `LensWhite` düz kalır (iç mekânda da kullanılıyor).
 - Boya dışındaki malzemelerde oyun parlamayı ve yansımayı kapatır (`RealCarPostprocessor`): krom, jant, lens ve cam
   mat görünür. Üç istisna vardır: adı `GlassTail` ile başlayan stop camı güneşi ve gökyüzünü yansıtır; **krom** ve **plastikler** aşağıdaki gibi çizilir. Kalan
   her yerde ayrıntı malzeme parlaklığıyla değil, **geometri ve renk tonu farkıyla** verilir.

@@ -34,6 +34,8 @@ namespace CarParty.Cars
             [Tooltip("Front-left, front-right, back-left, back-right.")]
             public Part[] wheels = Array.Empty<Part>();
             public Part far = new();
+            [Tooltip("A player's car from far (CarFar): finer than far; paint, everything else, and its wheels last.")]
+            public Mesh player;
             public Mesh shadow;
             public Material paintSource;
             [Tooltip("Of all its parts together, car space.")]
@@ -48,7 +50,11 @@ namespace CarParty.Cars
 
         /// <summary>Lets go of the models read so far: a street still standing keeps its own, the rest is freed with the old map.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Release() => Read.Clear();
+        public static void Release()
+        {
+            Read.Clear();
+            Reading.Clear();
+        }
 
         /// <summary>The model's street car, or null (a skinned model, or a table not made yet).</summary>
         public static Street Of(GameObject model)
@@ -57,6 +63,20 @@ namespace CarParty.Cars
             if (!Read.TryGetValue(model.name, out var table) || !table && !Application.isPlaying)
                 Read[model.name] = table = Resources.Load<CarLodTable>(ResourceFolder + "/" + model.name);
             return table && table.street.body.mesh ? table.street : null;
+        }
+
+        static readonly Dictionary<string, ResourceRequest> Reading = new();
+
+        /// <summary>Has the model's table read off the main thread; true once Of has it without waiting.</summary>
+        public static bool Ready(GameObject model)
+        {
+            if (!model || Read.ContainsKey(model.name)) return true;
+            if (!Reading.TryGetValue(model.name, out var request))
+                Reading[model.name] = request = Resources.LoadAsync<CarLodTable>(ResourceFolder + "/" + model.name);
+            if (!request.isDone) return false;
+            Reading.Remove(model.name);
+            Read[model.name] = request.asset as CarLodTable;
+            return true;
         }
 
         // m: the light mesh takes over from here (at High detail; lower settings bring it nearer)

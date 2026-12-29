@@ -36,7 +36,7 @@ namespace CarParty.Fx
         }
 
         /// <summary>Sets a profile's reflections: 0 none, 1 half size, 2 full size.</summary>
-        internal static void Fill(VolumeProfile profile, int quality)
+        public static void Fill(VolumeProfile profile, int quality)
         {
 #if URP_SCREEN_SPACE_REFLECTION
             if (!profile.TryGet(out ScreenSpaceReflectionVolumeSettings settings)) settings = profile.Add<ScreenSpaceReflectionVolumeSettings>(true);
