@@ -44,7 +44,8 @@ namespace CarParty.Modes
         readonly HashSet<int> listed = new();
         readonly List<int> gone = new();
         readonly Material rock, shade;
-        readonly Mesh[] boulders = new Mesh[RockKinds];
+        // models: what is seen, and the plain hull each rolls and hits with
+        readonly Mesh[] boulders = new Mesh[RockKinds], hulls = new Mesh[RockKinds];
         readonly Mesh flat;
         readonly DriveSurface stone;
         readonly MaterialPropertyBlock block = new();
@@ -60,7 +61,13 @@ namespace CarParty.Modes
             var dark = Shader.Find("CarParty/Fall Shadow");
             if (dark) shade = new Material(dark) { name = "FallShadow" };
             else Debug.LogError("[Lava] Shader CarParty/Fall Shadow not found.");
-            for (int i = 0; i < RockKinds; i++) boulders[i] = LavaClimbShape.Boulder(i);
+            var look = LavaLook.Instance;
+            if (!look) Debug.LogError("[Lava] No Resources/LavaLook; falling rocks have no shape.");
+            for (int i = 0; look && i < RockKinds; i++)
+            {
+                boulders[i] = look.Piece("Boulder" + i).sharedMesh;
+                hulls[i] = look.Piece("BoulderHull" + i).sharedMesh;
+            }
             flat = new Mesh { name = "FallShadow" };
             flat.SetVertices(new List<Vector3> { new(-1f, 0f, -1f), new(-1f, 0f, 1f), new(1f, 0f, 1f), new(1f, 0f, -1f) });
             flat.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
@@ -124,7 +131,7 @@ namespace CarParty.Modes
                 thing.go = Rock("FallenRock", kind - 2);
                 var hull = thing.go.AddComponent<MeshCollider>();
                 hull.convex = true;
-                hull.sharedMesh = boulders[kind - 2];
+                hull.sharedMesh = hulls[kind - 2];
                 ImpactSurfaceTag.Set(thing.go, ImpactSurface.Concrete);
                 if (stone) DriveSurfaceTag.Set(thing.go, stone);
                 thing.chunks = new Transform[Chunks];
@@ -260,7 +267,6 @@ namespace CarParty.Modes
 
         public void Clear()
         {
-            foreach (var mesh in boulders) Drop(mesh);
             Drop(flat);
             Drop(shade);
             if (root) Drop(root.gameObject);

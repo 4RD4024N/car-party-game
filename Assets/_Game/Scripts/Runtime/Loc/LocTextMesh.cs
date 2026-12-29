@@ -19,6 +19,12 @@ namespace CarParty.Localization
             }
         }
 
+        /// <summary>The sign follows this key from now on.</summary>
+        public static void Follow(TextMesh sign, string key)
+        {
+            if (sign) sign.gameObject.AddComponent<LocTextMesh>().Key = key;
+        }
+
         void OnEnable()
         {
             Loc.Changed += Write;

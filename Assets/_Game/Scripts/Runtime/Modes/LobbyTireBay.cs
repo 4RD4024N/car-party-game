@@ -12,10 +12,13 @@ namespace CarParty.Modes
     {
         [SerializeField] Transform pad;
         [SerializeField] float padRadius = 3.8f;
-        [SerializeField] TextMesh label;
-        [SerializeField] Renderer[] borderRenderers;
+        [SerializeField] TextMesh[] labels;
+        [Tooltip("The pad's edge and the lines under the eaves, in the colour of the tyres that are on.")]
+        [SerializeField] Renderer state;
+        [Tooltip("Turns over the pad.")]
+        [SerializeField] Transform wheel;
 
-        const float Cooldown = 3.0f;
+        const float Cooldown = 3.0f, SignWidth = 7.6f;
         static readonly Color ReadyColor = new(1f, 0.78f, 0.12f);
         static readonly Color DriftColor = new(1f, 0.35f, 0.78f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -32,18 +35,30 @@ namespace CarParty.Modes
         Coroutine sfxRoutine;
 
         Transform indicatorRoot;
-        Transform bobbingChevron;
         Material beamMaterial;
         Material fillMaterial;
-        Material chevronMaterial;
-        Material borderMaterial;
+        Material stateMaterial;
+        float wheelHeight;
 
-        public void Configure(Transform padTransform, float radius, TextMesh statusLabel, Renderer[] borders = null)
+        public void Configure(Transform padTransform, float radius, TextMesh[] statusLabels, Renderer stateRenderer = null, Transform turningWheel = null)
         {
             pad = padTransform;
             padRadius = radius;
-            label = statusLabel;
-            borderRenderers = borders;
+            labels = statusLabels;
+            state = stateRenderer;
+            wheel = turningWheel;
+            if (wheel) wheelHeight = wheel.localPosition.y;
+        }
+
+        /// <summary>What the bay does and which tyres it gives next, on two lines that fit its board.</summary>
+        public static void Write(TextMesh label, bool drift)
+        {
+            string text = Localization.Loc.T(drift ? "lobby.tires.on" : "lobby.tires.off").Replace(" · ", "\n");
+            label.color = drift ? DriftColor : ReadyColor;
+            if (label.text == text) return;
+            label.text = text;
+            float width = label.GetComponent<Renderer>().localBounds.size.x;
+            label.transform.localScale = Vector3.one * (width > SignWidth ? SignWidth / width : 1f);
         }
 
         void Awake()
@@ -66,8 +81,7 @@ namespace CarParty.Modes
         {
             if (beamMaterial) Destroy(beamMaterial);
             if (fillMaterial) Destroy(fillMaterial);
-            if (chevronMaterial) Destroy(chevronMaterial);
-            if (borderMaterial) Destroy(borderMaterial);
+            if (stateMaterial) Destroy(stateMaterial);
         }
 
         void OnDisable()
@@ -98,40 +112,16 @@ namespace CarParty.Modes
             fillRenderer.sharedMaterial = fillMaterial;
             fillRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
-            chevronMaterial = ArenaKit.Glow(new Color(ReadyColor.r, ReadyColor.g, ReadyColor.b, 0.92f), 1.6f);
-            bobbingChevron = new GameObject("TireBayArrow").transform;
-            bobbingChevron.SetParent(indicatorRoot, false);
-            bobbingChevron.localPosition = new Vector3(0f, 2.65f, 0f);
-
-            void ArrowBar(string partName, Vector3 pos, Vector3 scale, Vector3 euler)
+            stateMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")) { name = "TireBayState" };
+            stateMaterial.EnableKeyword("_EMISSION");
+            stateMaterial.SetFloat("_Smoothness", 0.4f);
+            foreach (var r in new[] { state, wheel ? wheel.GetComponent<Renderer>() : null })
             {
-                var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Destroy(part.GetComponent<Collider>());
-                part.name = partName;
-                part.transform.SetParent(bobbingChevron, false);
-                part.transform.localPosition = pos;
-                part.transform.localRotation = Quaternion.Euler(euler);
-                part.transform.localScale = scale;
-                var r = part.GetComponent<MeshRenderer>();
-                r.sharedMaterial = chevronMaterial;
-                r.shadowCastingMode = ShadowCastingMode.Off;
-            }
-
-            // two crossed chevrons read from any camera angle
-            ArrowBar("ArmL_X", new Vector3(-0.42f, 0.22f, 0f), new Vector3(1.1f, 0.22f, 0.18f), new Vector3(0f, 0f, -40f));
-            ArrowBar("ArmR_X", new Vector3(0.42f, 0.22f, 0f), new Vector3(1.1f, 0.22f, 0.18f), new Vector3(0f, 0f, 40f));
-            ArrowBar("ArmL_Z", new Vector3(0f, 0.22f, -0.42f), new Vector3(0.18f, 0.22f, 1.1f), new Vector3(40f, 0f, 0f));
-            ArrowBar("ArmR_Z", new Vector3(0f, 0.22f, 0.42f), new Vector3(0.18f, 0.22f, 1.1f), new Vector3(-40f, 0f, 0f));
-            ArrowBar("Shaft", new Vector3(0f, 0.72f, 0f), new Vector3(0.24f, 0.9f, 0.24f), Vector3.zero);
-
-            if (borderRenderers != null && borderRenderers.Length > 0)
-            {
-                var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                borderMaterial = new Material(shader) { name = "TireBayBorderGlow" };
-                borderMaterial.EnableKeyword("_EMISSION");
-                borderMaterial.SetFloat("_Smoothness", 0.35f);
-                for (int i = 0; i < borderRenderers.Length; i++)
-                    if (borderRenderers[i]) borderRenderers[i].sharedMaterial = borderMaterial;
+                if (!r) continue;
+                var materials = r.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                    if (materials[i] && materials[i].name.EndsWith("_State")) materials[i] = stateMaterial;
+                r.sharedMaterials = materials;
             }
         }
 
@@ -145,18 +135,16 @@ namespace CarParty.Modes
                 Fx.FxGroundMarker.Tint(beamMaterial, driftActive ? new Color(DriftColor.r, DriftColor.g, DriftColor.b, 0.35f) : Fx.FxGroundMarker.GoGreen);
             if (fillMaterial)
                 ArenaKit.SetColor(fillMaterial, new Color(accent.r, accent.g, accent.b, 0.26f * pulse));
-            if (chevronMaterial)
-                ArenaKit.SetGlow(chevronMaterial, new Color(accent.r, accent.g, accent.b, 0.92f), 1.3f + 0.6f * pulse);
-            if (bobbingChevron)
+            if (wheel)
             {
-                bobbingChevron.localPosition = new Vector3(0f, 2.55f + 0.28f * Mathf.Sin(Time.time * 3.6f), 0f);
-                bobbingChevron.localRotation = Quaternion.Euler(0f, Time.time * 55f, 0f);
+                wheel.localPosition = new Vector3(0f, wheelHeight + 0.12f * Mathf.Sin(Time.time * 1.8f), 0f);
+                wheel.localRotation = Quaternion.Euler(0f, Time.time * 40f, 0f);
             }
-            if (borderMaterial)
+            if (stateMaterial)
             {
-                borderMaterial.SetColor(BaseColorId, accent);
-                borderMaterial.SetColor(ColorId, accent);
-                borderMaterial.SetColor(EmissionColorId, accent * (1.2f + 1.0f * pulse));
+                stateMaterial.SetColor(BaseColorId, accent);
+                stateMaterial.SetColor(ColorId, accent);
+                stateMaterial.SetColor(EmissionColorId, accent * (0.35f + 0.25f * pulse));
             }
         }
 
@@ -164,15 +152,9 @@ namespace CarParty.Modes
         {
             UpdateIndicatorVisuals();
 
-            if (label && Camera.main)
-            {
-                string text = Localization.Loc.T(driftActive ? "lobby.tires.on" : "lobby.tires.off");
-                if (label.text != text) label.text = text;
-                label.color = driftActive ? DriftColor : ReadyColor;
-                var toCamera = label.transform.position - Camera.main.transform.position;
-                toCamera.y = 0f;
-                if (toCamera.sqrMagnitude > 0.01f) label.transform.rotation = Quaternion.LookRotation(toCamera);
-            }
+            if (labels != null)
+                foreach (var label in labels)
+                    if (label) Write(label, driftActive);
 
             var gm = GameManager.Instance;
             bool inRoom = gm && gm.State == GameState.Lobby;

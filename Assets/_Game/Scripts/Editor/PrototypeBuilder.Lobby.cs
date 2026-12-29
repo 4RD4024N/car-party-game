@@ -510,7 +510,7 @@ namespace CarParty.EditorTools
             var label = CarParty.Modes.ArenaKit.Label(go.transform, "TireBayLabel", marker.position + Vector3.up * 3.8f, Quaternion.identity,
                 CarParty.Localization.Loc.T("lobby.tires.off"), 0.032f, new Color(1f, 0.85f, 0.25f));
             var bay = go.AddComponent<CarParty.Modes.LobbyTireBay>();
-            bay.Configure(marker, Mathf.Max(3.5f, Mathf.Abs(marker.lossyScale.x)), label);
+            bay.Configure(marker, Mathf.Max(3.5f, Mathf.Abs(marker.lossyScale.x)), new[] { label });
             EditorUtility.SetDirty(bay);
             return true;
         }

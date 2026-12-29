@@ -117,6 +117,7 @@ namespace CarParty.UI
                     opened.AddRange(Progression.OpenedAt(l).Select(u => u.Name));
                 resultsShownLevel = level;
                 resultsUnlocked.text = opened.Count > 0 ? Loc.T("results.levelup.opened", ("a", string.Join(", ", opened))) : Loc.T("results.levelup");
+                if (WheelTickets.Pool().Count > 0) resultsUnlocked.text += " · " + Loc.Plural("ui.feed.wheel.turn", level - Progression.LevelAt(start));
                 Show(resultsUnlocked, true);
                 resultsXp.AddToClassList("results-xp--up");
                 resultsXp.schedule.Execute(() => resultsXp.RemoveFromClassList("results-xp--up")).ExecuteLater(400);

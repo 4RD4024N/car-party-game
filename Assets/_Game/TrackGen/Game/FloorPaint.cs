@@ -89,10 +89,10 @@ namespace CarParty.TrackGen.Game
         }
 
         /// <summary>Words lying on the ground, read by someone looking along <paramref name="ahead"/>.</summary>
-        public static void Word(Transform parent, string name, Vector2 at, float ground, Vector2 ahead, string words, float height, Color colour)
+        public static TextMesh Word(Transform parent, string name, Vector2 at, float ground, Vector2 ahead, string words, float height, Color colour)
         {
             var up = new Vector3(ahead.x, 0f, ahead.y);
-            RaceGateKit.Word(parent, name, new Vector3(at.x, ground + Over + Layer * 4f, at.y), Quaternion.LookRotation(Vector3.down, up), words, height, colour);
+            return RaceGateKit.Word(parent, name, new Vector3(at.x, ground + Over + Layer * 4f, at.y), Quaternion.LookRotation(Vector3.down, up), words, height, colour);
         }
 
         public Mesh Show(Transform parent, string name)

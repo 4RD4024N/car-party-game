@@ -90,7 +90,7 @@ namespace CarParty.UI
             if (library && !Progression.IsCarOpen(library, model))
             {
                 SoundBank.PlayUi(SoundBank.UiTick, 0.5f);
-                presetSaid = Loc.T("ui.garage.locked", ("a", Progression.CarLevel(library[model].displayName)));
+                presetSaid = Loc.T("ui.garage.car.locked");
                 RefreshPresets();
                 return;
             }

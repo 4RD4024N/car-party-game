@@ -69,9 +69,11 @@ Shader "CarParty/Map Night Palette"
                 return dot(bent, bent) > 1e-20 ? normalize(bent) : n;
             }
 
+            // fog is worked out at the pixel: the ground's corners are far apart, and behind the camera theirs is cut off at none
             half4 Frag(SpleefVaryings input) : SV_Target
             {
                 float3 p = input.positionWS;
+                input.uvFog.z = ComputeFogFactor(TransformWorldToHClip(p).z);
                 float3 n = normalize(input.normalWS);
                 float3 v = GetWorldSpaceNormalizeViewDir(p);
                 half3 own = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, input.uvFog.xy, 0).rgb * _BaseColor.rgb;

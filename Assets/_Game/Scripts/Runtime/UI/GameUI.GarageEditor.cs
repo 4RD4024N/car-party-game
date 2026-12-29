@@ -759,9 +759,8 @@ namespace CarParty.UI
             _ => null,
         };
 
-        static int EditorItemLevel(EditorPart part, int index, CarModelLibrary library) => part switch
+        static int EditorItemLevel(EditorPart part, int index) => part switch
         {
-            EditorPart.Car => library ? Progression.CarLevel(library[index].displayName) : 0,
             EditorPart.Paint => Progression.PaintLevel(index),
             _ => Progression.FinishLevel(index),
         };
@@ -770,7 +769,7 @@ namespace CarParty.UI
         void BuildEditorPicks(CarModelLibrary library)
         {
             // the car's own parts differ from car to car
-            string key = $"{editorPart}:{(ModelledPart(editorPart, out _) ? CurrentModel() : -1)}:{Progression.Xp}:{Loc.Language}";
+            string key = $"{editorPart}:{(ModelledPart(editorPart, out _) ? CurrentModel() : -1)}:{Progression.Xp}:{WheelTickets.Spent}:{Loc.Language}";
             if (key == editorGridKey) return;
             editorGridKey = key;
             editorItems.Clear();
@@ -805,7 +804,7 @@ namespace CarParty.UI
                 if (!EditorOpen(editorPart, i, library))
                 {
                     tile.AddToClassList("pick--locked");
-                    var level = Text(Loc.T("editor.level", ("a", EditorItemLevel(editorPart, i, library))), "pick-lock");
+                    var level = Text(editorPart == EditorPart.Car ? Loc.T("ui.feed.wheel") : Loc.T("editor.level", ("a", EditorItemLevel(editorPart, i))), "pick-lock");
                     level.pickingMode = PickingMode.Ignore;
                     tile.Add(level);
                 }
@@ -878,7 +877,7 @@ namespace CarParty.UI
             editorItem.text = plate ? "" : EditorItemName(editorPart, shown, library);
             editorItem.EnableInClassList("picker-name--locked", !open);
             Show(editorLock, !open);
-            if (!open) editorLock.text = Loc.T("ui.garage.locked", ("a", EditorItemLevel(editorPart, shown, library)));
+            if (!open) editorLock.text = editorPart == EditorPart.Car ? Loc.T("ui.garage.car.locked") : Loc.T("ui.garage.locked", ("a", EditorItemLevel(editorPart, shown)));
             string summary = null;
             var tuning = editorPart == EditorPart.Car && library ? library[shown].tuning : null;
             Show(editorStats, tuning != null);

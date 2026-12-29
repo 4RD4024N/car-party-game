@@ -10,21 +10,10 @@ namespace CarParty.Modes
     /// <summary>Car bowling's alley (built in code on every machine), its loose pins, the let-go glide and the lane camera</summary>
     public partial class BowlingMode
     {
-        static readonly Color LaneWood = new(0.86f, 0.62f, 0.36f);
-        static readonly Color ApproachWood = new(0.93f, 0.74f, 0.48f);
-        static readonly Color DotWood = new(0.42f, 0.24f, 0.12f);
-        static readonly Color Gutter = new(0.36f, 0.4f, 0.48f);
-        static readonly Color Divider = new(0.16f, 0.26f, 0.72f);
-        static readonly Color Cap = new(0.95f, 0.95f, 0.93f);
-        static readonly Color PitBlack = new(0.1f, 0.1f, 0.13f);
-        static readonly Color Masking = new(0.2f, 0.12f, 0.42f);
-        static readonly Color Apron = new(0.62f, 0.6f, 0.68f);
-        static readonly Color FoulYellow = new(1f, 0.8f, 0.1f);
-        static readonly Color PinWhite = new(0.96f, 0.95f, 0.91f);
-        static readonly Color PinRed = new(0.86f, 0.12f, 0.16f);
-        static readonly Color BallBlue = new(0.12f, 0.3f, 0.86f);
-        static readonly Color NeonPink = new(1f, 0.3f, 0.75f);
-        static readonly Color NeonCyan = new(0.25f, 0.9f, 1f);
+        // the colliders' colours, which nobody sees, and what is still drawn plain
+        static readonly Color Wood = new(0.86f, 0.62f, 0.36f), Gutter = new(0.36f, 0.4f, 0.48f), Divider = new(0.16f, 0.26f, 0.72f);
+        static readonly Color PitBlack = new(0.1f, 0.1f, 0.13f), Skirt = new(0.13f, 0.17f, 0.28f), Apron = new(0.6f, 0.6f, 0.62f);
+        static readonly Color FoulYellow = new(1f, 0.8f, 0.1f), NumberNavy = new(0.1f, 0.16f, 0.32f);
 
         const float PinHeight = 2.63f, PinMass = 25f, DividerHeight = 1.2f, DeckWallHeight = 3.2f;
         const float AlleyHalf = Lanes * LanePitch * 0.5f;
@@ -34,7 +23,6 @@ namespace CarParty.Modes
         readonly List<Material> glows = new();
         Material foulGlow;
         readonly Rigidbody[] pins = new Rigidbody[Lanes * PinCount];
-        Mesh pinMesh, pinMeshFar;
         int rackedKey = -1;
 
         protected override bool BuildsMap => true;
@@ -42,6 +30,8 @@ namespace CarParty.Modes
         protected override void BuildMap()
         {
             root = ArenaKit.Root("BowlingAlley");
+            var look = BowlingLook.Instance;
+            if (!look) Debug.LogError("[Bowling] Resources/BowlingLook is missing: Car Party/Maps/Build Bowling Kit makes it.");
             var registry = Surfaces.DriveSurfaces.Registry;
             void Ground(GameObject go, string surface)
             {
@@ -53,16 +43,16 @@ namespace CarParty.Modes
             const float slab = 3f;
             float laneLength = LaneEnd;
             // the approach: one wooden floor across every lane, run-up to the foul line
-            Ground(ArenaKit.Box(root, "Approach", W(0f, -slab * 0.5f, ApproachStart * 0.5f), new Vector3(AlleyHalf * 2f, slab, -ApproachStart), ApproachWood), "Wood");
+            Ground(Unseen("Approach", W(0f, -slab * 0.5f, ApproachStart * 0.5f), new Vector3(AlleyHalf * 2f, slab, -ApproachStart), Wood), "Wood");
             for (int lane = 0; lane < Lanes; lane++)
             {
                 float x = LaneX(lane);
-                Ground(ArenaKit.Box(root, "Lane", W(x, -slab * 0.5f, laneLength * 0.5f), new Vector3(LaneHalf * 2f, slab, laneLength), LaneWood), "Wood");
+                Ground(Unseen("Lane", W(x, -slab * 0.5f, laneLength * 0.5f), new Vector3(LaneHalf * 2f, slab, laneLength), Wood), "Wood");
                 foreach (float side in new[] { -1f, 1f })
                 {
                     float gx = x + side * (LaneHalf + GutterWidth * 0.5f);
                     float top = -GutterDepth;
-                    Ground(ArenaKit.Box(root, "Gutter", W(gx, top - (slab - GutterDepth) * 0.5f, laneLength * 0.5f), new Vector3(GutterWidth, slab - GutterDepth, laneLength), Gutter), "Metal");
+                    Ground(Unseen("Gutter", W(gx, top - (slab - GutterDepth) * 0.5f, laneLength * 0.5f), new Vector3(GutterWidth, slab - GutterDepth, laneLength), Gutter), "Metal");
                 }
             }
             // the pit behind the pins, its cushion and the walls between lanes (tall round the pins, so they stay in their own lane)
@@ -85,95 +75,69 @@ namespace CarParty.Modes
                 Ground(ArenaKit.Box(root, "Apron", W(side * (AlleyHalf + 14f), -slab * 0.5f - 0.05f, (ApproachStart + PitEnd) * 0.5f - 4f),
                     new Vector3(26f, slab, PitEnd - ApproachStart + 22f), Apron), "Concrete");
             Ground(ArenaKit.Box(root, "ApronBack", W(0f, -slab * 0.5f - 0.05f, ApproachStart - 8.5f), new Vector3(AlleyHalf * 2f + 2.2f, slab, 15f), Apron), "Concrete");
-            ArenaKit.Box(root, "Skirt", W(0f, -slab - 3f, (ApproachStart + PitEnd) * 0.5f - 4f), new Vector3(AlleyHalf * 2f + 54f, 6f, PitEnd - ApproachStart + 20f), Masking, collider: false);
+            ArenaKit.Box(root, "Skirt", W(0f, -slab - 3f, (ApproachStart + PitEnd) * 0.5f - 4f), new Vector3(AlleyHalf * 2f + 54f, 6f, PitEnd - ApproachStart + 20f), Skirt, collider: false);
 
-            // the masking unit over the pit, a lane number over every lane
-            float maskZ = LaneEnd + (PitEnd - LaneEnd) * 0.5f + 1f;
-            ArenaKit.Box(root, "MaskingUnit", W(0f, 9f, maskZ), new Vector3(AlleyHalf * 2f + 2.2f, 5f, PitEnd - LaneEnd + 2f), Masking, collider: false);
-            for (int lane = 0; lane < Lanes; lane++)
-            {
-                var label = ArenaKit.Label(root, "LaneNumber", W(LaneX(lane), 9.2f, LaneEnd - 0.06f), Quaternion.identity, (lane + 1).ToString(), 0.42f, Cap);
-                label.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            }
-            Neon(W(0f, 6.4f, LaneEnd - 0.1f), new Vector3(AlleyHalf * 2f, 0.25f, 0.2f), NeonPink);
-            Neon(W(0f, 11.6f, LaneEnd - 0.1f), new Vector3(AlleyHalf * 2f, 0.25f, 0.2f), NeonCyan);
-
-            // markings: foul line, the approach dots, the arrows, a spot under every pin
-            var flat = new FlatMarks();
-            flat.Add(FoulYellow, W(0f, 0.02f, 0f), AlleyHalf * 2f, 0.5f);
-            for (int lane = 0; lane < Lanes; lane++)
-            {
-                float x = LaneX(lane);
-                for (int j = -2; j <= 2; j++)
-                {
-                    flat.Add(DotWood, W(x + j * 1.2f, 0.02f, -4f), 0.35f, 0.35f, 45f);
-                    flat.Add(DotWood, W(x + j * 1.2f, 0.02f, -14f), 0.35f, 0.35f, 45f);
-                }
-                for (int j = -3; j <= 3; j++)
-                {
-                    float ax = x + j * 0.9f, az = 14f + Mathf.Abs(j) * 1.1f;
-                    flat.Add(DotWood, W(ax - 0.12f, 0.02f, az), 0.22f, 0.9f, 25f);
-                    flat.Add(DotWood, W(ax + 0.12f, 0.02f, az), 0.22f, 0.9f, -25f);
-                }
-                for (int i = 0; i < PinCount; i++)
-                {
-                    var spot = PinSpot(i);
-                    flat.Add(DotWood, W(x + spot.x, 0.02f, spot.y), 0.5f, 0.5f, 45f);
-                }
-            }
-            flat.Build(root);
+            if (look) Dress(look);
 
             foulGlow = ArenaKit.Glow(new Color(FoulYellow.r, FoulYellow.g, FoulYellow.b, 0.5f), 2f);
             glows.Add(foulGlow);
             var foul = ArenaKit.Box(root, "FoulGlow", W(0f, 0.05f, 0f), new Vector3(AlleyHalf * 2f, 0.06f, 0.8f), FoulYellow, collider: false);
             Quiet(foul).sharedMaterial = foulGlow;
 
-            BuildPinMeshes();
-            // landmarks: a giant pin and a giant ball either side
             foreach (float side in new[] { -1f, 1f })
-            {
-                float x = side * (AlleyHalf + 14f);
-                ArenaKit.Box(root, "Plinth", W(x, 1f, 34f), new Vector3(12f, 2f, 12f), Divider, collider: true);
-                var giant = new GameObject("GiantPin");
-                giant.transform.SetParent(root, false);
-                giant.transform.SetPositionAndRotation(W(x, 2f, 34f), Quaternion.identity);
-                giant.transform.localScale = Vector3.one * 5f;
-                giant.AddComponent<MeshFilter>().sharedMesh = pinMesh;
-                giant.AddComponent<MeshRenderer>().sharedMaterials = new[] { ArenaKit.Lit(PinWhite), ArenaKit.Lit(PinRed) };
+                foreach (float z in new[] { 34f, -30f })
+                    Unseen("Plinth", W(side * (AlleyHalf + 14f), 1f, z), new Vector3(12f, 2f, 12f), Divider);
 
-                ArenaKit.Box(root, "Plinth", W(x, 1f, -30f), new Vector3(12f, 2f, 12f), Divider, collider: true);
-                var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                ball.name = "GiantBall";
-                ball.transform.SetParent(root, false);
-                ball.transform.SetPositionAndRotation(W(x, 6.5f, -30f), Quaternion.Euler(0f, side * 30f, 20f));
-                ball.transform.localScale = Vector3.one * 9f;
-                ball.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(BallBlue);
-                Destroy(ball.GetComponent<Collider>());
-                foreach (var hole in new[] { new Vector2(-0.9f, 0.6f), new Vector2(0.9f, 0.6f), new Vector2(0f, -1f) })
-                {
-                    Vector3 normal = ball.transform.rotation * new Vector3(hole.x, hole.y + 1.5f, -4f).normalized;
-                    var h = ArenaKit.Cylinder(root, "FingerHole", ball.transform.position + normal * 4.42f, 0.9f, 0.3f, PitBlack);
-                    h.transform.rotation = Quaternion.FromToRotation(Vector3.up, normal);
-                }
-            }
-
-            ArenaMerge.Shapes(root, made, r => r.name is "FoulGlow" or "FlatMarks" or "LaneNumber" or "Neon" or "GiantPin", "BowlingMerged");
+            ArenaMerge.Shapes(root, made, r => r.name is "FoulGlow" || r.name.StartsWith("BowlingLook_") || r is { sharedMaterials: { Length: > 1 } }, "BowlingMerged");
             BuildPins();
             rackedKey = -1;
         }
 
-        void Wall(Vector3 foot, Vector3 size)
+        /// <summary>The models: a set of pieces for every lane, the walls between them, and the pins and balls round the alley.</summary>
+        void Dress(BowlingLook look)
         {
-            ArenaKit.Box(root, "Divider", foot + Vector3.up * size.y * 0.5f, size, Divider);
-            ArenaKit.Box(root, "DividerCap", foot + Vector3.up * (size.y + 0.06f), new Vector3(size.x + 0.1f, 0.12f, size.z + 0.1f), Cap, collider: false);
+            for (int lane = 0; lane < Lanes; lane++)
+            {
+                var middle = W(LaneX(lane), 0f, 0f);
+                look.Lay("Lane", middle);
+                look.Lay("Approach", middle);
+                look.Lay("Back", middle);
+                look.Lay(lane % 2 == 0 ? "MaskNavy" : "MaskRed", middle);
+                RaceGateKit.Word(root, "LaneNumber", W(LaneX(lane), 9f, LaneEnd - 0.2f), Quaternion.identity, (lane + 1).ToString(), 2f, NumberNavy);
+            }
+            for (int k = 0; k <= Lanes; k++)
+            {
+                var at = W((k - Lanes * 0.5f) * LanePitch, 0f, 0f);
+                if (k is 0 or Lanes)
+                {
+                    look.Lay("Side", at);
+                    continue;
+                }
+                look.Lay("Divider", at);
+                look.Lay("Kickback", at);
+                if (k % 2 == 0) look.Lay("BallReturn", at);
+            }
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float x = side * (AlleyHalf + 14f);
+                look.Lay("Plinth", W(x, 0f, 34f));
+                look.Lay("Pin", W(x, 2.16f, 34f), 0f, 5f);
+                look.Lay("Plinth", W(x, 0f, -30f));
+                look.Lay("GiantBall", W(x, 6.5f, -30f), side * 30f);
+                foreach (float z in new[] { -6f, 8f }) look.Lay("BallRack", W(side * (AlleyHalf + 5f), -0.05f, z), side * 90f);
+            }
+            look.Draw(root, made);
         }
 
-        void Neon(Vector3 middle, Vector3 size, Color color)
+        /// <summary>What the cars drive on and run into; the models are drawn in its place.</summary>
+        GameObject Unseen(string name, Vector3 center, Vector3 size, Color color)
         {
-            var glow = ArenaKit.Glow(new Color(color.r, color.g, color.b, 0.9f), 2.2f);
-            glows.Add(glow);
-            Quiet(ArenaKit.Box(root, "Neon", middle, size, color, collider: false)).sharedMaterial = glow;
+            var go = ArenaKit.Box(root, name, center, size, color);
+            go.GetComponent<Renderer>().enabled = false;
+            return go;
         }
+
+        void Wall(Vector3 foot, Vector3 size) => Unseen("Divider", foot + Vector3.up * size.y * 0.5f, size, Divider);
 
         static Renderer Quiet(GameObject shape)
         {
@@ -182,37 +146,23 @@ namespace CarParty.Modes
             return renderer;
         }
 
-        // the pin: a turned shape, white with two red neck bands; a plainer one for far away
-
-        void BuildPinMeshes()
-        {
-            var profile = new List<Vector2>
-            {
-                new(0.3f, 0f), new(0.42f, 0.12f), new(0.55f, 0.45f), new(0.6f, 0.75f), new(0.55f, 1.05f), new(0.42f, 1.3f),
-                new(0.31f, 1.5f), new(0.28f, 1.6f), new(0.27f, 1.7f), new(0.28f, 1.8f), new(0.31f, 1.95f), new(0.33f, 2.15f),
-                new(0.3f, 2.35f), new(0.22f, 2.52f), new(0.1f, 2.61f), new(0f, PinHeight),
-            };
-            var stripes = new List<Vector2> { new(1.52f, 1.58f), new(1.72f, 1.78f) };
-            pinMesh = ArenaMerge.Lathe(profile, 18, stripes, "BowlingPin");
-            pinMeshFar = ArenaMerge.Lathe(profile, 8, stripes, "BowlingPinFar");
-            made.Add(pinMesh);
-            made.Add(pinMeshFar);
-        }
-
         void BuildPins()
         {
-            var materials = new[] { ArenaKit.Lit(PinWhite), ArenaKit.Lit(PinRed) };
+            var look = BowlingLook.Instance;
             for (int lane = 0; lane < Lanes; lane++)
                 for (int i = 0; i < PinCount; i++)
                 {
                     var go = new GameObject("Pin");
                     go.transform.SetParent(root, false);
                     go.transform.SetPositionAndRotation(PinHome(lane, i), Quaternion.identity);
-                    var near = Part(go.transform, "Near", pinMesh, materials, ShadowCastingMode.On);
-                    var far = Part(go.transform, "Far", pinMeshFar, materials, ShadowCastingMode.Off);
-                    var lods = go.AddComponent<LODGroup>();
-                    lods.SetLODs(new[] { new LOD(0.06f, new[] { near }), new LOD(0.012f, new[] { far }) });
-                    lods.RecalculateBounds();
+                    if (look)
+                    {
+                        var near = look.Stand("Pin", go.transform);
+                        var far = look.Stand("PinFar", go.transform, ShadowCastingMode.Off);
+                        var lods = go.AddComponent<LODGroup>();
+                        lods.SetLODs(new[] { new LOD(0.06f, new[] { near }), new LOD(0.012f, new[] { far }) });
+                        lods.RecalculateBounds();
+                    }
 
                     var capsule = go.AddComponent<CapsuleCollider>();
                     capsule.radius = 0.5f;
@@ -236,17 +186,6 @@ namespace CarParty.Modes
                 }
         }
 
-        static Renderer Part(Transform parent, string name, Mesh mesh, Material[] materials, ShadowCastingMode shadows)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = materials;
-            renderer.shadowCastingMode = shadows;
-            return renderer;
-        }
-
         Vector3 PinHome(int lane, int i)
         {
             var spot = PinSpot(i);
@@ -263,7 +202,6 @@ namespace CarParty.Modes
             glows.Clear();
             foulGlow = null;
             for (int i = 0; i < pins.Length; i++) pins[i] = null;
-            pinMesh = pinMeshFar = null;
             if (root) Destroy(root.gameObject);
             root = null;
             rackedKey = -1;

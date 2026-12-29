@@ -435,6 +435,8 @@ namespace CarParty.TrackGen
     public static class VenueMeshBuilder
     {
         const float Lift = 0.02f;
+        /// <summary>The lane's outer wall, front to back (m).</summary>
+        public const float WallThick = 0.45f;
 
         public static Mesh PitLane(TrackLine line, PitPlan plan, string name)
         {
@@ -484,14 +486,14 @@ namespace CarParty.TrackGen
 
         /// <summary>
         /// The lane's outer wall where it runs outside the track's barrier line (entry and exit), with the garages' fronts closed
-        /// by a collider only: <paramref name="visual"/> the concrete, <paramref name="collider"/> all of it, taller, so no car
-        /// leaves the pit except back onto the track.
+        /// by a collider only: <paramref name="runs"/> the lines the walls stand on, for the modelled sections, <paramref name="collider"/>
+        /// all of it, taller, so no car leaves the pit except back onto the track.
         /// </summary>
-        public static void PitWalls(TrackLine line, PitPlan plan, float height, float colliderHeight, out Mesh visual, out Mesh collider, string name)
+        public static void PitWalls(TrackLine line, PitPlan plan, float colliderHeight, out List<(Vector3[] feet, Vector3[] outward)> runs, out Mesh collider, string name)
         {
-            var look = new MeshData();
+            runs = new List<(Vector3[], Vector3[])>();
             var solid = new MeshData();
-            const float Thick = 0.45f, Below = 0.6f;
+            const float Below = 0.6f;
             foreach (var (from, to) in new[] { (plan.wallFrom, plan.middleFrom), (plan.middleTo, plan.wallTo) })
             {
                 if (to <= from) continue;
@@ -504,14 +506,13 @@ namespace CarParty.TrackGen
                     feet[k - from] = plan.Point(line, k, At(k));
                     outward[k - from] = Vector3.ProjectOnPlane(plan.Outward(line.samples[plan.samples[k]]), Vector3.up).normalized;
                 }
-                BarrierMeshBuilder.Concrete(look, feet, outward, BarrierMeshBuilder.Along(feet), 0, feet.Length - 1, height, Below, true, true);
-                WallStrip(solid, line, plan, from, to, At, Thick, -Below, colliderHeight, true);
+                runs.Add((feet, outward));
+                WallStrip(solid, line, plan, from, to, At, WallThick, -Below, colliderHeight, true);
             }
             // in front of the garages: a car can drive into its box, not through the building
             if (plan.middleTo > plan.middleFrom)
-                WallStrip(solid, line, plan, plan.middleFrom, plan.middleTo, k => plan.frontOffset + 1.5f, Thick, -Below, colliderHeight, false);
-            visual = look.ToMesh(name);
-            collider = solid.ToMesh(name + "_Collider");
+                WallStrip(solid, line, plan, plan.middleFrom, plan.middleTo, k => plan.frontOffset + 1.5f, WallThick, -Below, colliderHeight, false);
+            collider = solid.ToMesh(name);
         }
 
         static void WallStrip(MeshData m, TrackLine line, PitPlan plan, int from, int to, System.Func<int, float> offset, float thick,

@@ -5,22 +5,12 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Car curling's sky sheet (built in code on every machine) and the one camera everybody watches the throw through</summary>
+    /// <summary>Car curling's sky sheet (its models laid on every machine over plain colliders) and the one camera everybody watches the throw through</summary>
     public partial class CurlingMode
     {
-        static readonly Color Ice = new(0.86f, 0.94f, 1f);
-        static readonly Color IceSide = new(0.5f, 0.76f, 0.95f);
-        static readonly Color LaneAsphalt = new(0.27f, 0.31f, 0.38f);
-        static readonly Color Bench = new(0.8f, 0.78f, 0.72f);
-        static readonly Color Bumper = new(0.13f, 0.32f, 0.78f);
-        static readonly Color Cap = new(0.95f, 0.95f, 0.93f);
-        static readonly Color LineWhite = new(0.92f, 0.92f, 0.9f);
         static readonly Color LineYellow = new(1f, 0.8f, 0.1f);
-        static readonly Color RingBlue = new(0.12f, 0.4f, 0.92f);
-        static readonly Color RingRed = new(0.9f, 0.2f, 0.24f);
-        static readonly Color RingWhite = new(0.97f, 0.97f, 0.97f);
-        static readonly Color Granite = new(0.45f, 0.47f, 0.53f);
         static readonly Color ShotGold = new(1f, 0.78f, 0.2f);
+        static readonly Color Hidden = new(0.5f, 0.5f, 0.5f);
 
         Transform root;
         Material releaseGlow, shotGlow;
@@ -39,41 +29,21 @@ namespace CarParty.Modes
                 else Debug.LogError($"[Curling] No drive surface named {surface}.");
             }
 
-            // floors: the ice sheet, the run-up lane, the bench behind it; thick slabs so the sheet reads from afar
-            Ground(ArenaKit.Box(root, "CurlingIce", W(0f, -2f, SheetEnd * 0.5f), new Vector3(SheetHalf * 2f + 2f, 4f, SheetEnd), Ice), "Ice");
-            Ground(ArenaKit.Box(root, "CurlingLane", W(0f, -2f, LaneStart * 0.5f), new Vector3(LaneHalf * 2f + 1f, 4f, -LaneStart), LaneAsphalt), "Asphalt");
-            Ground(ArenaKit.Box(root, "CurlingBench", W(0f, -2f, LaneStart - 10f), new Vector3(38f, 4f, 20f), Bench), "Concrete");
-            ArenaKit.Box(root, "IceSkirt", W(0f, -4.5f, SheetEnd * 0.5f), new Vector3(SheetHalf * 2f + 2.6f, 1.2f, SheetEnd + 0.6f), IceSide, collider: false);
+            // what the cars touch is plain boxes, not drawn; the models lie on them with their tops at the same heights
+            Ground(Unseen("CurlingIce", W(0f, -2f, SheetEnd * 0.5f), new Vector3(SheetHalf * 2f + 2f, 4f, SheetEnd)), "Ice");
+            Ground(Unseen("CurlingLane", W(0f, -2f, LaneStart * 0.5f), new Vector3(LaneHalf * 2f + 1f, 4f, -LaneStart)), "Asphalt");
+            Ground(Unseen("CurlingBench", W(0f, -2f, LaneStart - 10f), new Vector3(38f, 4f, 20f)), "Concrete");
 
             // bumpers: down both sides of the sheet, across its front corners, along the lane and round the bench
-            Wall(W(-SheetHalf - 0.5f, 0f, SheetEnd * 0.5f), new Vector3(1f, 1.2f, SheetEnd));
-            Wall(W(SheetHalf + 0.5f, 0f, SheetEnd * 0.5f), new Vector3(1f, 1.2f, SheetEnd));
-            float corner = SheetHalf + 1f - LaneHalf - 0.5f;
-            Wall(W(-(LaneHalf + 0.5f + corner * 0.5f), 0f, -0.5f), new Vector3(corner, 1.2f, 1f));
-            Wall(W(LaneHalf + 0.5f + corner * 0.5f, 0f, -0.5f), new Vector3(corner, 1.2f, 1f));
-            Wall(W(-LaneHalf - 0.5f, 0f, LaneStart * 0.5f), new Vector3(1f, 1.2f, -LaneStart));
-            Wall(W(LaneHalf + 0.5f, 0f, LaneStart * 0.5f), new Vector3(1f, 1.2f, -LaneStart));
-            Wall(W(0f, 0f, LaneStart), new Vector3(38f, 1.2f, 1f));
-            Wall(W(0f, 0f, LaneStart - 20f), new Vector3(38f, 1.2f, 1f));
-            Wall(W(-19.5f, 0f, LaneStart - 10f), new Vector3(1f, 1.2f, 21f));
-            Wall(W(19.5f, 0f, LaneStart - 10f), new Vector3(1f, 1.2f, 21f));
-
-            // the house: blue, white, red rings and the button, each a hair above the last
-            Ring(HouseRadius * 2f, 0.01f, RingBlue);
-            Ring(8f * 2f, 0.02f, RingWhite);
-            Ring(4f * 2f, 0.03f, RingRed);
-            Ring(1.5f * 2f, 0.04f, RingWhite);
-
-            var flat = new FlatMarks();
-            flat.Add(LineYellow, W(0f, 0.02f, FarHog), SheetHalf * 2f, 0.6f);
-            flat.Add(LineWhite, W(0f, 0.06f, BackLine), SheetHalf * 2f, 0.3f);
-            flat.Add(LineWhite, W(0f, 0.06f, ButtonZ), SheetHalf * 2f, 0.2f);
-            flat.Add(LineWhite, W(0f, 0.06f, (FarHog + BackLine) * 0.5f), 0.2f, BackLine - FarHog);
-            flat.Add(LineWhite, W(-LaneHalf + 0.6f, 0.02f, LaneStart * 0.5f), 0.25f, -LaneStart);
-            flat.Add(LineWhite, W(LaneHalf - 0.6f, 0.02f, LaneStart * 0.5f), 0.25f, -LaneStart);
-            flat.Add(LineWhite, W(0f, 0.02f, StartZ - 3f), LaneHalf * 2f - 1.2f, 0.4f);
-            flat.Add(LineYellow, W(0f, 0.02f, 0f), SheetHalf * 2f, 0.8f);
-            flat.Build(root);
+            foreach (float s in Sides)
+            {
+                Wall(W(s * SheetWall, 0f, 0f), W(s * SheetWall, 0f, SheetEnd));
+                Wall(W(s * (LaneHalf + 0.5f), 0f, -0.5f), W(s * (SheetHalf + 1f), 0f, -0.5f));
+                Wall(W(s * LaneWall, 0f, LaneStart), W(s * LaneWall, 0f, 0f));
+                Wall(W(s * BenchWall, 0f, BenchEnd - 0.5f), W(s * BenchWall, 0f, LaneStart + 0.5f));
+            }
+            Wall(W(-19f, 0f, LaneStart), W(19f, 0f, LaneStart));
+            Wall(W(-19f, 0f, BenchEnd), W(19f, 0f, BenchEnd));
 
             // the release line glows while a car runs up at it
             releaseGlow = ArenaKit.Glow(new Color(LineYellow.r, LineYellow.g, LineYellow.b, 0.5f), 2f);
@@ -87,28 +57,22 @@ namespace CarParty.Modes
             shotMark = shot.transform;
             shot.SetActive(false);
 
-            // landmarks: a giant curling stone either side of the house
-            foreach (float side in new[] { -1f, 1f })
-            {
-                float x = side * (SheetHalf + 15f);
-                ArenaKit.Box(root, "StonePlinth", W(x, -2.5f, ButtonZ), new Vector3(15f, 5f, 15f), IceSide, collider: false);
-                ArenaKit.Cylinder(root, "GiantStone", W(x, 2.2f, ButtonZ), 11f, 4.4f, Granite);
-                ArenaKit.Cylinder(root, "GiantStoneBand", W(x, 2.2f, ButtonZ), 11.3f, 1f, side < 0f ? RingRed : RingBlue);
-                ArenaKit.Box(root, "GiantStoneHandlePost", W(x, 5f, ButtonZ + 1.6f), new Vector3(1.3f, 1.4f, 1.3f), side < 0f ? RingRed : RingBlue, collider: false);
-                ArenaKit.Box(root, "GiantStoneHandle", W(x, 5.9f, ButtonZ - 0.6f), new Vector3(1.3f, 1f, 5.6f), side < 0f ? RingRed : RingBlue, collider: false);
-            }
-
             Decorate();
         }
 
-        void Wall(Vector3 foot, Vector3 size)
+        GameObject Unseen(string name, Vector3 middle, Vector3 size)
         {
-            ArenaKit.Box(root, "Bumper", foot + Vector3.up * size.y * 0.5f, size, Bumper);
-            ArenaKit.Box(root, "BumperCap", foot + Vector3.up * (size.y + 0.06f), new Vector3(size.x + 0.1f, 0.12f, size.z + 0.1f), Cap, collider: false);
+            var go = ArenaKit.Box(root, name, middle, size, Hidden);
+            go.GetComponent<Renderer>().enabled = false;
+            return go;
         }
 
-        void Ring(float diameter, float height, Color color) =>
-            Quiet(ArenaKit.Cylinder(root, "HouseRing", Button + Vector3.up * height, diameter, 0.02f, color));
+        // a bumper a metre thick along the line between two points
+        void Wall(Vector3 from, Vector3 to)
+        {
+            Vector3 along = to - from;
+            Unseen("Bumper", (from + to) * 0.5f + Vector3.up * 0.6f, new Vector3(Mathf.Max(1f, Mathf.Abs(along.x)), 1.2f, Mathf.Max(1f, Mathf.Abs(along.z))));
+        }
 
         static Renderer Quiet(GameObject shape)
         {
@@ -143,6 +107,7 @@ namespace CarParty.Modes
                 float pulse = running ? 0.55f + 0.45f * Mathf.Sin(Time.time * 7f) : 0.15f;
                 ArenaKit.SetGlow(releaseGlow, new Color(LineYellow.r, LineYellow.g, LineYellow.b, 0.5f * pulse), 2f);
             }
+            ShowOnBoard(live ? net : null);
             if (!shotMark) return;
             NetworkPlayer shot = null;
             if (live)

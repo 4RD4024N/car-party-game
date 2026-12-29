@@ -193,6 +193,8 @@ namespace CarParty.UI
 #endif
             ApplyOfflineLook();
             Progression.LeveledUp += OnLeveledUp;
+            Modes.PrizeWheel.Won += OnWheelWon;
+            Modes.PrizeWheel.Refused += OnWheelRefused;
             GameManager.ChaosScored += OnChaosScored;
             GameManager.BountyScored += OnBountyScored;
             GameManager.BetPlaced += OnBetPlaced;
@@ -216,6 +218,8 @@ namespace CarParty.UI
             if (DeviceRoot == deviceRoot) DeviceRoot = null;
             RoomChat.Changed -= MarkChatDirty;
             Progression.LeveledUp -= OnLeveledUp;
+            Modes.PrizeWheel.Won -= OnWheelWon;
+            Modes.PrizeWheel.Refused -= OnWheelRefused;
             GameManager.ChaosScored -= OnChaosScored;
             GameManager.BountyScored -= OnBountyScored;
             GameManager.BetPlaced -= OnBetPlaced;
@@ -232,8 +236,21 @@ namespace CarParty.UI
             if (feed == null || (gm && gm.State == GameState.MatchEnd)) return;
             string what = opened.Count > 0 ? Loc.T("ui.feed.unlocked", ("a", string.Join(", ", opened.Select(u => u.Name))))
                 : Loc.T("ui.feed.levelup");
+            if (WheelTickets.Pool().Count > 0) what += " · " + Loc.Plural("ui.feed.wheel.turn", 1);
             feed.Push(Loc.T("ui.feed.level", ("a", level)), what, new Color(1f, 0.78f, 0.17f));
             SoundBank.Play2D(SoundBank.LevelUp, 0.7f);
+        }
+
+        void OnWheelWon(string name, Color colour, string car, bool mine)
+        {
+            if (feed == null) return;
+            feed.Push(name, Loc.T(mine ? "ui.feed.wheel.won.you" : "ui.feed.wheel.won", ("a", CarModelLibrary.ShownName(car))), colour);
+            if (mine) SoundBank.Play2D(SoundBank.LevelUp, 0.7f);
+        }
+
+        void OnWheelRefused(Modes.PrizeWheel.Refusal why)
+        {
+            if (feed != null) feed.Push(Loc.T("ui.feed.wheel"), Loc.T(why == Modes.PrizeWheel.Refusal.AllOwned ? "ui.feed.wheel.all" : "ui.feed.wheel.none"), new Color(1f, 0.78f, 0.17f));
         }
 
         void OnChaosScored(NetworkPlayer by)

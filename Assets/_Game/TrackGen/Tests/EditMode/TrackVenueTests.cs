@@ -120,6 +120,45 @@ namespace CarParty.TrackGen.Tests
         }
 
         [Test]
+        public void PitSection_BendsWithItsLine_FacingTheLane_OnEitherHand()
+        {
+            // a box section as the model is: front on +z, 3 m long
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var box = Object.Instantiate(cube.GetComponent<MeshFilter>().sharedMesh);
+            Object.DestroyImmediate(cube);
+            var v = box.vertices;
+            for (int i = 0; i < v.Length; i++) v[i] = new Vector3(v[i].x * 3f, v[i].y, v[i].z * 0.4f);
+            box.vertices = v;
+
+            foreach (float hand in new[] { -1f, 1f })
+            {
+                var path = new List<Vector3>();
+                var outward = new List<Vector3>();
+                for (int k = 0; k <= 60; k++)
+                {
+                    float a = k * 0.01f;
+                    var way = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a) * hand);
+                    path.Add(way * 100f + Vector3.up * a);
+                    outward.Add(way);
+                }
+                var bent = PitSections.Bend(box, 3f, path, outward, Vector2.one, "Bent");
+                Assert.That(bent.vertexCount, Is.EqualTo(20 * box.vertexCount), "60 m in 3 m lengths");
+                var at = bent.vertices;
+                var normals = bent.normals;
+                var tris = bent.triangles;
+                for (int i = 0; i < at.Length; i++)
+                    Assert.That(new Vector2(at[i].x, at[i].z).magnitude, Is.InRange(99.7f, 100.3f), "every corner stays by the line");
+                for (int i = 0; i < tris.Length; i += 3)
+                {
+                    var face = Vector3.Cross(at[tris[i + 1]] - at[tris[i]], at[tris[i + 2]] - at[tris[i]]);
+                    Assert.That(Vector3.Dot(face, normals[tris[i]]), Is.GreaterThanOrEqualTo(-1e-4f), "no face turned inside out");
+                }
+                Object.DestroyImmediate(bent);
+            }
+            Object.DestroyImmediate(box);
+        }
+
+        [Test]
         public void Pit_GoesWhereItIsPut_AndClearsTheKerbsAtItsMouths()
         {
             var b = Build();

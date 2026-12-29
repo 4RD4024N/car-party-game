@@ -11,7 +11,7 @@ namespace CarParty.Modes
 {
     /// <summary>Hunters catch hiders on a closed foggy map; free hiders score at time-up, else the hunters</summary>
     // lights and noise give a hider away; Muffle (left Ctrl) shuts the exhaust, past empty it bangs and shows the car
-    // village built in code (art keys "Haunt*"); night, fog, rings, outlines per machine
+    // village: colliders and places in code, models from HuntLook; night, fog, rings, outlines per machine
     public partial class NightHuntMode : GameMode
     {
         public const string HunterBadge = "YARATIK";
@@ -60,7 +60,6 @@ namespace CarParty.Modes
         static readonly Color Hay = new(0.42f, 0.36f, 0.2f);
         static readonly Color LampGlow = new(0.75f, 0.85f, 0.45f);
         static readonly Color Bark = new(0.2f, 0.14f, 0.09f);
-        static readonly Color DarkBark = new(0.14f, 0.1f, 0.07f);
         static readonly Color SawnWood = new(0.5f, 0.38f, 0.22f);
 
         readonly HashSet<NetworkPlayer> hunters = new();
@@ -126,6 +125,8 @@ namespace CarParty.Modes
             }
             rings.Clear();
             ClearTaskMarkers();
+            foreach (var mesh in made) if (mesh) Destroy(mesh);
+            made.Clear();
             if (root) Destroy(root.gameObject);
             root = null;
             shroomRig = null;
@@ -877,8 +878,8 @@ namespace CarParty.Modes
             {
                 Vector3 normal = Quaternion.Euler(0f, side * 90f, 0f) * Vector3.forward;
                 Vector3 along = Vector3.Cross(Vector3.up, normal);
-                Vector3 size = Abs(along * (span + 2f) + normal * 1.2f + Vector3.up * 5f);
-                ArenaKit.LongBox(root, "Wall", center + normal * (half + 0.6f) + Vector3.up * 2.5f, size, Stone, "HauntWall");
+                Vector3 size = new(1.2f, 5f, span + 2f);
+                Walls("Wall", center + normal * (half + 0.6f) + Vector3.up * 2.5f, size, Stone, "Wall", 10f, 5f, Quaternion.LookRotation(along));
             }
 
             float e = half - 14f;
@@ -899,6 +900,7 @@ namespace CarParty.Modes
             BuildLumberMill(R);
             BuildCryptHollow(R);
             BuildLamps();
+            if (Look) Look.Draw(root, made, cell: 40f);
 
             foreach (var (x, z) in new[] { (-3.5f, -2f), (3.5f, -2f), (-3.5f, 6f), (3.5f, 6f) })
                 hunterSpots.Add(At(x, z));
@@ -923,7 +925,6 @@ namespace CarParty.Modes
             villageMoon.enabled = false;
         }
 
-        static Vector3 Abs(Vector3 v) => new(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
 
         bool Free(float x, float z, float room = 7f)
         {
@@ -933,32 +934,83 @@ namespace CarParty.Modes
             return true;
         }
 
-        GameObject ArtOnly(string name, Vector3 middle, Vector3 size, string key, Quaternion? rotation = null)
-        {
-            var go = ArenaKit.Box(root, name, middle, size, Color.black, rotation, collider: false);
-            if (ArenaKit.Dress(go, key)) return go;
-            Destroy(go);
-            return null;
-        }
+        static HuntLook Look => HuntLook.Instance;
+        readonly List<Mesh> made = new();
 
-        static bool HasArt(string key) => ArenaKit.HasModel(key);
-
-        void Solid(string name, Vector3 middle, Vector3 solid, Vector3 look, Color color, string key, Quaternion? rotation = null)
+        /// <summary>What a car runs into; what is seen there is laid over it.</summary>
+        GameObject Unseen(string name, Vector3 middle, Vector3 size, Color color, Quaternion? turn = null)
         {
-            var box = ArenaKit.Box(root, name, middle, solid, color, rotation);
-            if (!HasArt(key)) return;
+            var box = ArenaKit.Box(root, name, middle, size, color, turn);
             box.GetComponent<Renderer>().enabled = false;
-            ArtOnly(name + "Look", middle, look, key, rotation);
+            return box;
         }
 
-        GameObject TurnedWall(string name, Vector3 middle, Vector3 size, Color color, string key, Quaternion turn, bool collider = true)
+        void Lay(string piece, Vector3 foot, Quaternion turn, Vector3 scale)
         {
+            if (Look) Look.Lay(piece, foot, turn, scale);
+        }
+
+        void Lay(string piece, Vector3 foot, Quaternion turn, float scale = 1f) => Lay(piece, foot, turn, Vector3.one * scale);
+
+        /// <summary>A wall in its box (long along x or z), a piece <paramref name="length"/> metres long and <paramref name="tall"/> high over and over along it;
+        /// {0} in the piece's name: its two kinds by turns.</summary>
+        void Walls(string name, Vector3 middle, Vector3 size, Color color, string piece, float length, float tall, Quaternion? turned = null)
+        {
+            var turn = turned ?? Quaternion.identity;
             if (size.x > size.z)
             {
                 size = new Vector3(size.z, size.y, size.x);
                 turn *= Quaternion.Euler(0f, 90f, 0f);
             }
-            return ArenaKit.Box(root, name, middle, size, color, turn, collider, key);
+            Unseen(name, middle, size, color, turn);
+            int n = Mathf.Max(1, Mathf.RoundToInt(size.z / length));
+            float each = size.z / n;
+            for (int i = 0; i < n; i++)
+                Lay(string.Format(piece, (i + Mathf.RoundToInt(size.z)) % 2 == 0 ? "a" : "b"), middle + turn * new Vector3(0f, -size.y * 0.5f, i * each - size.z * 0.5f), turn, new Vector3(1f, size.y / tall, each / length));
+        }
+
+        void RuinWall(Vector3 middle, Vector3 size, Quaternion? turn = null)
+        {
+            var (piece, tall) = size.y < 2.5f ? ("Ruin2{0}", 2f) : size.y < 3.8f ? ("Ruin3{0}", 3.2f) : ("Ruin4{0}", 4.5f);
+            Walls("RuinWall", middle, size, new Color(0.14f, 0.12f, 0.11f), piece, 3f, tall, turn);
+        }
+
+        void Grave(Vector3 at, Quaternion tilt, bool cross, int kind)
+        {
+            if (cross) Unseen("Cross", at + Vector3.up * 1.1f, new Vector3(0.3f, 2.2f, 0.3f), Stone, tilt);
+            else Unseen("Grave", at + Vector3.up * 0.7f, new Vector3(1f, 1.4f, 0.35f), Stone, tilt);
+            float up = cross ? 1.1f : 0.7f;
+            Lay(cross ? "Cross" : "Grave" + kind % 3, at + Vector3.up * up - tilt * Vector3.up * up, tilt);
+        }
+
+        void Crypt(Vector3 foot, Quaternion turn)
+        {
+            Unseen("Crypt", foot + Vector3.up * 2.5f, new Vector3(10f, 5f, 8f), Stone, turn);
+            Lay("Crypt", foot, turn);
+        }
+
+        void Altar(Vector3 foot)
+        {
+            Unseen("Altar", foot + Vector3.up * 0.6f, new Vector3(5f, 1.2f, 2f), Stone);
+            Lay("Altar", foot, Quaternion.identity);
+        }
+
+        void HayBale(Vector3 foot, Quaternion turn)
+        {
+            Unseen("Hay", foot + Vector3.up, new Vector3(3f, 2f, 3f), Hay, turn);
+            Lay("Hay", foot, turn);
+        }
+
+        void Crate(Vector3 foot, float size, Quaternion turn)
+        {
+            Unseen("Crate", foot + Vector3.up * (size * 0.5f), Vector3.one * size, Wood, turn);
+            Lay("Crate", foot, turn, size);
+        }
+
+        void Well(Vector3 foot)
+        {
+            ArenaKit.Cylinder(root, "Well", foot + Vector3.up * 0.6f, 3f, 1.2f, Stone, collider: true).GetComponent<Renderer>().enabled = false;
+            Lay("Well", foot, Quaternion.identity);
         }
 
         void BuildChapel()
@@ -966,7 +1018,7 @@ namespace CarParty.Modes
             float w = 22f, l = 30f, h = 8f, t = 1f;
             var wall = new Color(0.3f, 0.29f, 0.3f);
             void Wall(string name, float x, float z, float sx, float sz) =>
-                ArenaKit.LongBox(root, name, At(x, z, h * 0.5f), new Vector3(sx, h, sz), wall, "HauntChapelWall");
+                Walls(name, At(x, z, h * 0.5f), new Vector3(sx, h, sz), wall, "ChapelWall", 7.5f, 8f);
             Wall("ChapelWall_W", -w * 0.5f, 0f, t, l);
             Wall("ChapelWall_E", w * 0.5f, 0f, t, l);
             // south front 7 m door, north back 4 m
@@ -974,13 +1026,16 @@ namespace CarParty.Modes
             Wall("ChapelWall_SE", w * 0.25f + 1.75f, -l * 0.5f, w * 0.5f - 3.5f, t);
             Wall("ChapelWall_NW", -w * 0.25f - 1f, l * 0.5f, w * 0.5f - 2f, t);
             Wall("ChapelWall_NE", w * 0.25f + 1f, l * 0.5f, w * 0.5f - 2f, t);
-            ArenaKit.Box(root, "ChapelRoof", At(0f, 0f, h + 1.5f), new Vector3(w + 2f, 3f, l + 2f), new Color(0.16f, 0.15f, 0.16f),
-                collider: false, art: "HauntChapelRoof");
-            ArenaKit.Box(root, "BellTower", At(0f, l * 0.5f + 3.5f, 9f), new Vector3(6f, 18f, 6f), wall, art: "HauntSteeple");
-            ArenaKit.Box(root, "Altar", At(0f, l * 0.5f - 4f, 0.6f), new Vector3(5f, 1.2f, 2f), Stone, art: "HauntAltar");
+            Lay("ChapelRoof", At(0f, 0f, h), Quaternion.identity);
+            Unseen("BellTower", At(0f, l * 0.5f + 3.5f, 9f), new Vector3(6f, 18f, 6f), wall);
+            Lay("Steeple", At(0f, l * 0.5f + 3.5f), Quaternion.identity);
+            Altar(At(0f, l * 0.5f - 4f));
             for (int row = 0; row < 3; row++)
                 for (int s = -1; s <= 1; s += 2)
-                    ArenaKit.Box(root, "Pew", At(s * 5.5f, 2f + row * 4.5f, 0.5f), new Vector3(6f, 1f, 1.2f), Wood, art: "HauntPew");
+                {
+                    Unseen("Pew", At(s * 5.5f, 2f + row * 4.5f, 0.5f), new Vector3(6f, 1f, 1.2f), Wood);
+                    Lay("Pew", At(s * 5.5f, 2f + row * 4.5f), Quaternion.identity);
+                }
             hidingPlaces.Add(At(-8f, 11f));
             hidingPlaces.Add(At(8f, 11f));
         }
@@ -995,21 +1050,20 @@ namespace CarParty.Modes
                     if (R(0f, 1f) < 0.12f || Built(x, z)) continue;
                     var tilt = Quaternion.Euler(R(-12f, 12f), R(-25f, 25f), R(-10f, 10f));
                     bool cross = (row * 7 + col) % 4 == 0;
-                    if (cross) Solid("Cross", At(x, z, 1.1f), new Vector3(0.3f, 2.2f, 0.3f), new Vector3(1.2f, 2.2f, 0.25f), Stone, "HauntCross", tilt);
-                    else ArenaKit.Box(root, "Grave", At(x, z, 0.7f), new Vector3(1f, 1.4f, 0.35f), Stone, tilt, art: "HauntGrave");
+                    Grave(At(x, z), tilt, cross, row * 5 + col);
                 }
             foreach (float z in new[] { -38f, 38f })
             {
-                ArenaKit.Box(root, "Crypt", At(118f, z, 2.5f), new Vector3(10f, 5f, 8f), Stone, art: "HauntCrypt");
+                Crypt(At(118f, z), Quaternion.identity);
                 hidingPlaces.Add(At(127f, z));
             }
-            ArenaKit.Box(root, "Crypt", At(70f, 26f, 2.5f), new Vector3(10f, 5f, 8f), Stone, Quaternion.Euler(0f, 90f, 0f), art: "HauntCrypt");
+            Crypt(At(70f, 26f), Quaternion.Euler(0f, 90f, 0f));
             hidingPlaces.Add(At(70f, 34f));
             for (int i = 0; i < 9; i++) DeadTree(R, R(34f, 110f), R(-58f, 58f));
-            ArenaKit.LongBox(root, "GraveFence_W", At(30f, -33f, 0.6f), new Vector3(0.3f, 1.2f, 56f), IronTeal, "HauntFence");
-            ArenaKit.LongBox(root, "GraveFence_W", At(30f, 33f, 0.6f), new Vector3(0.3f, 1.2f, 56f), IronTeal, "HauntFence");
-            ArenaKit.LongBox(root, "GraveFence_N", At(70f, 61f, 0.6f), new Vector3(80f, 1.2f, 0.3f), IronTeal, "HauntFence");
-            ArenaKit.LongBox(root, "GraveFence_S", At(70f, -61f, 0.6f), new Vector3(80f, 1.2f, 0.3f), IronTeal, "HauntFence");
+            Walls("GraveFence_W", At(30f, -33f, 0.6f), new Vector3(0.3f, 1.2f, 56f), IronTeal, "Fence", 4f, 1.2f);
+            Walls("GraveFence_W", At(30f, 33f, 0.6f), new Vector3(0.3f, 1.2f, 56f), IronTeal, "Fence", 4f, 1.2f);
+            Walls("GraveFence_N", At(70f, 61f, 0.6f), new Vector3(80f, 1.2f, 0.3f), IronTeal, "Fence", 4f, 1.2f);
+            Walls("GraveFence_S", At(70f, -61f, 0.6f), new Vector3(80f, 1.2f, 0.3f), IronTeal, "Fence", 4f, 1.2f);
         }
 
         void BuildForest(System.Func<float, float, float> R)
@@ -1035,30 +1089,13 @@ namespace CarParty.Modes
         {
             if (!Free(x, z) || Built(x, z)) return;
             float height = R(7f, 12f);
-            var trunk = ArenaKit.Cylinder(root, "Trunk", At(x, z, height * 0.5f), R(0.6f, 1f), height, DeadWood, collider: true);
-            if (HasArt("HauntTree"))
-            {
-                trunk.GetComponent<Renderer>().enabled = false;
-                ArtOnly("Tree", At(x, z, height * 0.5f), new Vector3(5f, height, 5f), "HauntTree", Quaternion.Euler(0f, R(0f, 360f), 0f));
-                return;
-            }
-            for (int b = 0; b < 2; b++)
-            {
-                float yaw = R(0f, 360f), up = R(30f, 55f), at = height * R(0.55f, 0.85f);
-                var turn = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(up, 0f, 0f);
-                ArenaKit.Box(root, "Branch", At(x, z, at) + turn * Vector3.forward * 1.3f, new Vector3(0.25f, 0.25f, 2.8f), DeadWood, turn, collider: false);
-            }
+            float thick = R(0.6f, 1f);
+            ArenaKit.Cylinder(root, "Trunk", At(x, z, height * 0.5f), thick, height, DeadWood, collider: true).GetComponent<Renderer>().enabled = false;
+            float yaw = R(0f, 360f), wide = Mathf.Lerp(0.85f, 1.2f, (thick - 0.6f) / 0.4f);
+            Lay("Tree" + (int)(yaw * 10f) % 4, At(x, z), Quaternion.Euler(0f, yaw, 0f), new Vector3(wide, height / 9.5f, wide));
         }
 
-        void Scarecrow(Vector3 foot, float yaw)
-        {
-            if (ArtOnly("Scarecrow", foot + Vector3.up * 1.4f, new Vector3(1.6f, 2.8f, 0.5f), "HauntScarecrow", Quaternion.Euler(0f, yaw, 0f))) return;
-            var turn = Quaternion.Euler(0f, yaw, 0f);
-            ArenaKit.Box(root, "ScarecrowPost", foot + Vector3.up * 1.3f, new Vector3(0.18f, 2.6f, 0.18f), Wood, turn, collider: false);
-            ArenaKit.Box(root, "ScarecrowArms", foot + Vector3.up * 2f, new Vector3(1.6f, 0.15f, 0.15f), Wood, turn, collider: false);
-            ArenaKit.Box(root, "ScarecrowBody", foot + Vector3.up * 1.7f, new Vector3(0.7f, 0.9f, 0.35f), Hay, turn, collider: false);
-            ArenaKit.Box(root, "ScarecrowHead", foot + Vector3.up * 2.45f, new Vector3(0.45f, 0.45f, 0.45f), new Color(0.35f, 0.25f, 0.12f), turn, collider: false);
-        }
+        void Scarecrow(Vector3 foot, float yaw) => Lay("Scarecrow", foot, Quaternion.Euler(0f, yaw, 0f));
 
         void BuildHamlet(System.Func<float, float, float> R)
         {
@@ -1070,8 +1107,8 @@ namespace CarParty.Modes
             foreach (var (x, z, yaw) in sheds) Shed(At(x, z), yaw);
             var houses = new[] { (-5f, -88f, 0f, 12f, 10f), (35f, -92f, 90f, 10f, 9f), (75f, -78f, 180f, 11f, 10f), (40f, -145f, 0f, 12f, 9f), (-25f, -142f, 90f, 10f, 10f) };
             foreach (var (x, z, yaw, w, d) in houses) RuinedHouse(At(x, z), yaw, w, d, R);
-            ArenaKit.Cylinder(root, "Well", At(0f, -62f, 0.6f), 3f, 1.2f, Stone, collider: true, art: "HauntWell");
-            ArenaKit.Cylinder(root, "Well", At(60f, -128f, 0.6f), 3f, 1.2f, Stone, collider: true, art: "HauntWell");
+            Well(At(0f, -62f));
+            Well(At(60f, -128f));
             for (int i = 0; i < 18; i++)
             {
                 float x = R(-30f, 100f), z = R(-152f, -42f);
@@ -1082,7 +1119,7 @@ namespace CarParty.Modes
             {
                 float x = R(-30f, 100f), z = R(-152f, -32f), s = R(1.1f, 1.6f);
                 if (!Free(x, z) || Built(x, z)) continue;
-                ArenaKit.Box(root, "Crate", At(x, z, s * 0.5f), Vector3.one * s, Wood, Quaternion.Euler(0f, R(0f, 90f), 0f), art: "HauntCrate");
+                Crate(At(x, z), s, Quaternion.Euler(0f, R(0f, 90f), 0f));
             }
             for (int i = 0; i < 6; i++)
             {
@@ -1143,30 +1180,24 @@ namespace CarParty.Modes
             }
         }
 
-        void Hut(string name, Vector3 middle, Quaternion turn, Vector3 look, string key, Color color, params (Vector3 at, Vector3 size)[] parts)
+        void Hut(string name, Vector3 middle, Quaternion turn, Color color, params (Vector3 at, Vector3 size)[] parts)
         {
-            bool modelled = HasArt(key);
-            foreach (var (at, size) in parts)
-            {
-                var box = ArenaKit.Box(root, name, middle + turn * at, size, color, turn);
-                if (modelled) box.GetComponent<Renderer>().enabled = false;
-            }
-            if (modelled) ArtOnly(name + "Look", middle + Vector3.up * look.y * 0.5f, look, key, turn);
+            foreach (var (at, size) in parts) Unseen(name, middle + turn * at, size, color, turn);
+            Lay(name, middle, turn);
         }
 
         void Barn(Vector3 middle, float yaw)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
             float w = 14f, l = 20f, h = 6f;
-            TurnedWall("BarnWall", middle + turn * new Vector3(-w * 0.5f, h * 0.5f, 0f), new Vector3(0.5f, h, l), Wood, "HauntBarnWall", turn);
-            TurnedWall("BarnWall", middle + turn * new Vector3(w * 0.5f, h * 0.5f, 0f), new Vector3(0.5f, h, l), Wood, "HauntBarnWall", turn);
+            foreach (float side in new[] { -w * 0.5f, w * 0.5f })
+                Unseen("BarnWall", middle + turn * new Vector3(side, h * 0.5f, 0f), new Vector3(0.5f, h, l), Wood, turn);
             foreach (float end in new[] { -l * 0.5f, l * 0.5f })
                 foreach (float side in new[] { -5f, 5f })
-                    TurnedWall("BarnWall", middle + turn * new Vector3(side, h * 0.5f, end), new Vector3(4f, h, 0.5f), Wood, "HauntBarnWall", turn);
-            ArenaKit.Box(root, "BarnRoof", middle + turn * new Vector3(0f, h + 2f, 0f), new Vector3(w + 1f, 4f, l + 1f),
-                new Color(0.2f, 0.13f, 0.09f), turn, collider: false, art: "HauntBarnRoof");
-            ArenaKit.Box(root, "Hay", middle + turn * new Vector3(-4.5f, 1f, -4f), new Vector3(3f, 2f, 3f), Hay, turn, art: "HauntHay");
-            ArenaKit.Box(root, "Hay", middle + turn * new Vector3(4.5f, 1f, 5f), new Vector3(3f, 2f, 3f), Hay, turn, art: "HauntHay");
+                    Unseen("BarnWall", middle + turn * new Vector3(side, h * 0.5f, end), new Vector3(4f, h, 0.5f), Wood, turn);
+            Lay("Barn", middle, turn);
+            HayBale(middle + turn * new Vector3(-4.5f, 0f, -4f), turn);
+            HayBale(middle + turn * new Vector3(4.5f, 0f, 5f), turn);
             Reserve(middle, 14f);
             hidingPlaces.Add(middle + turn * new Vector3(-3f, 0f, 3f));
             hidingPlaces.Add(middle + turn * new Vector3(3f, 0f, -3f));
@@ -1175,7 +1206,7 @@ namespace CarParty.Modes
         void BigCrypt(Vector3 middle, float yaw)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
-            Hut("BigCrypt", middle, turn, new Vector3(12f, 7f, 14f), "HauntBigCrypt", Stone,
+            Hut("BigCrypt", middle, turn, Stone,
                 (new Vector3(0f, 3.5f, -6.5f), new Vector3(12f, 7f, 1f)),
                 (new Vector3(-5.5f, 3.5f, 0f), new Vector3(1f, 7f, 14f)),
                 (new Vector3(5.5f, 3.5f, 0f), new Vector3(1f, 7f, 14f)),
@@ -1189,7 +1220,7 @@ namespace CarParty.Modes
         void Culvert(Vector3 middle, float yaw)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
-            Hut("Culvert", middle, turn, new Vector3(5f, 4.6f, 12f), "HauntCulvert", Stone,
+            Hut("Culvert", middle, turn, Stone,
                 (new Vector3(-2.2f, 2.3f, 0f), new Vector3(0.6f, 4.6f, 12f)),
                 (new Vector3(2.2f, 2.3f, 0f), new Vector3(0.6f, 4.6f, 12f)),
                 (new Vector3(0f, 4.3f, 0f), new Vector3(5f, 0.6f, 12f)));
@@ -1204,9 +1235,7 @@ namespace CarParty.Modes
             foreach (float x in new[] { -3.3f, 3.3f })
                 foreach (float z in new[] { -4.3f, 4.3f })
                     poles.Add((new Vector3(x, 1.5f, z), new Vector3(0.2f, 3f, 0.2f)));
-            Hut("Tarp", middle, turn, new Vector3(7f, 3f, 9f), "HauntTarp", Wood, poles.ToArray());
-            if (!HasArt("HauntTarp"))
-                ArenaKit.Box(root, "TarpSheet", middle + turn * new Vector3(0f, 3f, 0f), new Vector3(7f, 0.1f, 9f), new Color(0.2f, 0.22f, 0.16f), turn, collider: false);
+            Hut("Tarp", middle, turn, Wood, poles.ToArray());
             Reserve(middle, 7f);
             hidingPlaces.Add(middle);
         }
@@ -1214,7 +1243,7 @@ namespace CarParty.Modes
         void Bus(Vector3 middle, float yaw)
         {
             var turn = Quaternion.Euler(0f, yaw, R0(middle) * 4f);
-            Hut("Bus", middle, turn, new Vector3(2.6f, 3.2f, 11f), "HauntBus", IronTeal, (new Vector3(0f, 1.6f, 0f), new Vector3(2.6f, 3.2f, 11f)));
+            Hut("Bus", middle, turn, IronTeal, (new Vector3(0f, 1.6f, 0f), new Vector3(2.6f, 3.2f, 11f)));
             Reserve(middle, 8f);
             hidingPlaces.Add(middle + turn * new Vector3(3.5f, 0f, 0f));
         }
@@ -1224,37 +1253,23 @@ namespace CarParty.Modes
 
         void LogPile(Vector3 middle, float yaw)
         {
-            LogStack(middle, yaw, 5f, 3, 1.1f, true);
+            LogStack(middle, yaw, 5f, 3, 1.1f);
             Reserve(middle, 5f);
         }
 
-        void LogStack(Vector3 middle, float yaw, float length, int rows, float thick, bool cutEnds = false)
+        void LogStack(Vector3 middle, float yaw, float length, int rows, float thick)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
             float rise = thick * 0.866f;
             float height = thick + (rows - 1) * rise;
-            var box = ArenaKit.Box(root, "LogStack", middle + Vector3.up * height * 0.5f, new Vector3(rows * thick, height, length), Bark, turn);
-            box.GetComponent<Renderer>().enabled = false;
-            var lying = turn * Quaternion.Euler(90f, 0f, 0f);
-            for (int row = 0; row < rows; row++)
-                for (int i = 0; i < rows - row; i++)
-                {
-                    float x = (i - (rows - row - 1) * 0.5f) * thick;
-                    // trunks are never cut quite even, so no two ends line up
-                    float along = ((row * 3 + i * 5) % 4 - 1.5f) * 0.09f;
-                    Vector3 at = middle + turn * new Vector3(x, thick * 0.5f + row * rise, along);
-                    var log = ArenaKit.Cylinder(root, "Log", at, thick * 0.96f, length, (row + i) % 2 == 0 ? Bark : DarkBark);
-                    log.transform.rotation = lying;
-                    if (!cutEnds) continue;
-                    var core = ArenaKit.Cylinder(root, "LogCore", at, thick * 0.76f, length + 0.05f, SawnWood);
-                    core.transform.rotation = lying;
-                }
+            Unseen("LogStack", middle + Vector3.up * height * 0.5f, new Vector3(rows * thick, height, length), Bark, turn);
+            Lay("Logs" + rows, middle, turn, new Vector3(thick, thick, length / 5f));
         }
 
         void RuinCorner(Vector3 middle, float yaw)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
-            Hut("RuinCorner", middle, turn, new Vector3(7f, 7f, 7f), "HauntRuinCorner", new Color(0.14f, 0.12f, 0.11f),
+            Hut("RuinCorner", middle, turn, new Color(0.14f, 0.12f, 0.11f),
                 (new Vector3(0f, 2f, -3.1f), new Vector3(7f, 4f, 0.8f)),
                 (new Vector3(-3.1f, 2f, -1.6f), new Vector3(0.8f, 4f, 3f)),
                 (new Vector3(3.1f, 2f, -1.6f), new Vector3(0.8f, 4f, 3f)),
@@ -1266,54 +1281,43 @@ namespace CarParty.Modes
         void HayFort(Vector3 middle, float yaw)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
-            TurnedWall("HayWall", middle + turn * new Vector3(0f, 1.5f, -5f), new Vector3(10f, 3f, 3f), Hay, "HauntHayWall", turn);
-            TurnedWall("HayWall", middle + turn * new Vector3(-5f, 1.5f, 0.75f), new Vector3(3f, 3f, 8.5f), Hay, "HauntHayWall", turn);
-            TurnedWall("HayWall", middle + turn * new Vector3(5f, 1.5f, 0.75f), new Vector3(3f, 3f, 8.5f), Hay, "HauntHayWall", turn);
+            Walls("HayWall", middle + turn * new Vector3(0f, 1.5f, -5f), new Vector3(10f, 3f, 3f), Hay, "HayWall", 2.5f, 3f, turn);
+            Walls("HayWall", middle + turn * new Vector3(-5f, 1.5f, 0.75f), new Vector3(3f, 3f, 8.5f), Hay, "HayWall", 2.5f, 3f, turn);
+            Walls("HayWall", middle + turn * new Vector3(5f, 1.5f, 0.75f), new Vector3(3f, 3f, 8.5f), Hay, "HayWall", 2.5f, 3f, turn);
             Reserve(middle, 9f);
             hidingPlaces.Add(middle);
         }
 
-        void Bush(Vector3 foot, float yaw)
-        {
-            if (ArtOnly("Bush", foot + Vector3.up * 0.85f, new Vector3(3.5f, 1.7f, 3.5f), "HauntBush", Quaternion.Euler(0f, yaw, 0f))) return;
-            ArenaKit.Box(root, "Bush", foot + Vector3.up * 0.7f, new Vector3(3f, 1.4f, 3f), new Color(0.13f, 0.12f, 0.08f), Quaternion.Euler(0f, yaw, 0f), collider: false);
-        }
+        void Bush(Vector3 foot, float yaw) => Lay("Bush", foot, Quaternion.Euler(0f, yaw, 0f));
 
-        void TallGrass(Vector3 foot, float yaw)
-        {
-            if (ArtOnly("TallGrass", foot + Vector3.up * 0.9f, new Vector3(6f, 1.8f, 6f), "HauntTallGrass", Quaternion.Euler(0f, yaw, 0f))) return;
-            ArenaKit.Box(root, "TallGrass", foot + Vector3.up * 0.75f, new Vector3(6f, 1.5f, 6f), new Color(0.3f, 0.28f, 0.16f), Quaternion.Euler(0f, yaw, 0f), collider: false);
-        }
+        void TallGrass(Vector3 foot, float yaw) => Lay("Grass", foot, Quaternion.Euler(0f, yaw, 0f));
 
         void GraveHole(Vector3 foot, float yaw)
         {
             if (!Free(foot.x - center.x, foot.z - center.z, 5f)) return;
             Reserve(foot, 3f);
-            if (ArtOnly("GraveHole", foot + Vector3.up * 0.4f, new Vector3(2f, 0.8f, 3.5f), "HauntGraveHole", Quaternion.Euler(0f, yaw, 0f))) return;
-            ArenaKit.Box(root, "GraveHeap", foot + Vector3.up * 0.3f, new Vector3(1.6f, 0.6f, 1.6f), Mud * 0.8f, Quaternion.Euler(0f, yaw, 0f), collider: false);
+            Lay("GraveHole", foot, Quaternion.Euler(0f, yaw, 0f));
         }
 
         void Shed(Vector3 middle, float yaw)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
             float w = 7f, d = 8f, h = 3.6f;
-            TurnedWall("ShedBack", middle + turn * new Vector3(0f, h * 0.5f, d * 0.5f), new Vector3(w, h, 0.4f), Wood, "HauntShedWall", turn);
-            TurnedWall("ShedSide", middle + turn * new Vector3(-w * 0.5f, h * 0.5f, 0f), new Vector3(0.4f, h, d), Wood, "HauntShedWall", turn);
-            TurnedWall("ShedSide", middle + turn * new Vector3(w * 0.5f, h * 0.5f, 0f), new Vector3(0.4f, h, d), Wood, "HauntShedWall", turn);
-            ArenaKit.Box(root, "ShedRoof", middle + turn * new Vector3(0f, h + 0.25f, 0f), new Vector3(w + 0.8f, 0.4f, d + 0.8f),
-                new Color(0.18f, 0.12f, 0.08f), turn, collider: false, art: "HauntShedRoof");
+            Unseen("ShedBack", middle + turn * new Vector3(0f, h * 0.5f, d * 0.5f), new Vector3(w, h, 0.4f), Wood, turn);
+            Unseen("ShedSide", middle + turn * new Vector3(-w * 0.5f, h * 0.5f, 0f), new Vector3(0.4f, h, d), Wood, turn);
+            Unseen("ShedSide", middle + turn * new Vector3(w * 0.5f, h * 0.5f, 0f), new Vector3(0.4f, h, d), Wood, turn);
+            Lay("Shed", middle, turn);
             hidingPlaces.Add(middle + turn * new Vector3(0f, 0f, 1f));
         }
 
         void RuinedHouse(Vector3 middle, float yaw, float w, float d, System.Func<float, float, float> R)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
-            var burnt = new Color(0.14f, 0.12f, 0.11f);
             float door = 4.5f, side = (w - door) * 0.5f;
             void Part(float x, float z, float sx, float sz)
             {
                 float h = R(1.8f, 4.5f);
-                TurnedWall("RuinWall", middle + turn * new Vector3(x, h * 0.5f, z), new Vector3(sx, h, sz), burnt, "HauntRuinWall", turn);
+                RuinWall(middle + turn * new Vector3(x, h * 0.5f, z), new Vector3(sx, h, sz), turn);
             }
             Part(0f, -d * 0.5f, w, 0.8f);
             Part(-w * 0.5f, 0f, 0.8f, d);
@@ -1325,7 +1329,6 @@ namespace CarParty.Modes
 
         void BuildFarm(System.Func<float, float, float> R)
         {
-            var burnt = new Color(0.14f, 0.12f, 0.11f);
             (float x, float z, float sx, float sz)[] walls =
             {
                 (-30f, 55f, 18f, 0.8f), (-39f, 64f, 0.8f, 18f), (-30f, 73f, 10f, 0.8f), (-21f, 60f, 0.8f, 9f),
@@ -1335,7 +1338,7 @@ namespace CarParty.Modes
             foreach (var (x, z, sx, sz) in walls)
             {
                 float height = R(1.8f, 5f);
-                ArenaKit.LongBox(root, "RuinWall", At(x, z, height * 0.5f), new Vector3(sx, height, sz), burnt, "HauntRuinWall");
+                RuinWall(At(x, z, height * 0.5f), new Vector3(sx, height, sz));
             }
             RuinedHouse(At(-10f, 125f), 180f, 12f, 10f, R);
             RuinedHouse(At(25f, 140f), 180f, 10f, 9f, R);
@@ -1344,7 +1347,7 @@ namespace CarParty.Modes
                 {
                     float x = -10f + col * 12f + R(-2f, 2f), z = 80f + row * 10f + R(-2f, 2f);
                     if (R(0f, 1f) < 0.35f || !Free(x, z) || Built(x, z)) continue;
-                    ArenaKit.Box(root, "Hay", At(x, z, 1f), new Vector3(3f, 2f, 3f), Hay, Quaternion.Euler(0f, R(0f, 90f), 0f), art: "HauntHay");
+                    HayBale(At(x, z), Quaternion.Euler(0f, R(0f, 90f), 0f));
                 }
             foreach (var (x, z, yaw) in new[] { (0f, 70f, 180f), (30f, 100f, 200f), (-12f, 82f, 160f), (50f, 125f, 190f) })
                 Scarecrow(At(x, z), yaw);
@@ -1371,13 +1374,19 @@ namespace CarParty.Modes
                     LogStack(At(x, z), yaw, 5f, R(0f, 1f) < 0.45f ? 3 : 2, 0.8f);
                 }
             foreach (var (x, z, length) in new[] { (103f, 105f, 60f), (130f, 92f, 30f) })
-                ArenaKit.LongBox(root, "MillFence", At(x, z, 0.6f), new Vector3(0.3f, 1.2f, length), Wood, "HauntFence");
+                Walls("MillFence", At(x, z, 0.6f), new Vector3(0.3f, 1.2f, length), Wood, "Paling", 4f, 1.2f);
             for (int i = 0; i < 20; i++)
             {
                 float x = R(104f, 152f), z = R(66f, 152f), s = R(1.1f, 1.6f), yaw = R(0f, 90f);
                 if (!Free(x, z) || Built(x, z)) continue;
-                if (i % 2 == 0) ArenaKit.Box(root, "Crate", At(x, z, s * 0.5f), Vector3.one * s, Wood, Quaternion.Euler(0f, yaw, 0f), art: "HauntCrate");
-                else ArenaKit.Box(root, "Planks", At(x, z, s * 0.3f), new Vector3(s, s * 0.6f, s * 3f), SawnWood, Quaternion.Euler(0f, yaw, 0f));
+                var turn = Quaternion.Euler(0f, yaw, 0f);
+                if (i % 2 == 0)
+                {
+                    Crate(At(x, z), s, turn);
+                    continue;
+                }
+                Unseen("Planks", At(x, z, s * 0.3f), new Vector3(s, s * 0.6f, s * 3f), SawnWood, turn);
+                Lay("Planks", At(x, z), turn, s);
             }
             hidingPlaces.Add(At(112f, 98f));
             hidingPlaces.Add(At(139f, 124f));
@@ -1387,13 +1396,9 @@ namespace CarParty.Modes
         {
             const float w = 16f, l = 12f, h = 5.5f;
             foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
-                ArenaKit.Box(root, "ShedPost", middle + new Vector3(sx * (w * 0.5f - 0.4f), h * 0.5f, sz * (l * 0.5f - 0.4f)), new Vector3(0.5f, h, 0.5f), Wood);
-            ArenaKit.Box(root, "ShedRoof", middle + Vector3.up * (h + 0.2f), new Vector3(w + 1f, 0.4f, l + 1f), DarkBark, collider: false);
-            ArenaKit.Box(root, "SawBench", middle + Vector3.up * 0.5f, new Vector3(7f, 1f, 1.8f), SawnWood);
-            var blade = ArenaKit.Cylinder(root, "SawBlade", middle + new Vector3(1.4f, 1.15f, 0f), 2.6f, 0.08f, new Color(0.5f, 0.52f, 0.55f));
-            blade.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            var trunk = ArenaKit.Cylinder(root, "SawLog", middle + new Vector3(-2f, 1.42f, 0f), 0.8f, 3f, Bark);
-            trunk.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+                Unseen("ShedPost", middle + new Vector3(sx * (w * 0.5f - 0.4f), h * 0.5f, sz * (l * 0.5f - 0.4f)), new Vector3(0.5f, h, 0.5f), Wood);
+            Unseen("SawBench", middle + Vector3.up * 0.5f, new Vector3(7f, 1f, 1.8f), SawnWood);
+            Lay("SawShed", middle, Quaternion.identity);
             Reserve(middle, 11f);
             hidingPlaces.Add(middle + new Vector3(-6f, 0f, 3f));
         }
@@ -1407,18 +1412,17 @@ namespace CarParty.Modes
                 Vector3 at = middle + turn * Vector3.forward * 22f;
                 Vector3 local = at - center;
                 if (Mathf.Abs(local.x) > half - 8f || Mathf.Abs(local.z) > half - 8f || !Free(local.x, local.z, 9f)) continue;
-                ArenaKit.Box(root, "Crypt", at + Vector3.up * 2.5f, new Vector3(10f, 5f, 8f), Stone, turn, art: "HauntCrypt");
+                Crypt(at, turn);
                 hidingPlaces.Add(middle + turn * Vector3.forward * 14f);
             }
-            ArenaKit.Box(root, "Altar", middle + Vector3.up * 0.6f, new Vector3(5f, 1.2f, 2f), Stone, art: "HauntAltar");
+            Altar(middle);
             for (int i = 0; i < 45; i++)
             {
                 float x = R(100f, 152f), z = R(-152f, -72f);
                 Vector3 p = At(x, z);
                 if (!Free(x, z, 6f) || Vector2.Distance(new Vector2(p.x, p.z), new Vector2(middle.x, middle.z)) < 6f || Built(x, z)) continue;
                 var tilt = Quaternion.Euler(R(-15f, 15f), R(0f, 360f), R(-12f, 12f));
-                if (i % 5 == 0) Solid("Cross", At(x, z, 1.1f), new Vector3(0.3f, 2.2f, 0.3f), new Vector3(1.2f, 2.2f, 0.25f), Stone, "HauntCross", tilt);
-                else ArenaKit.Box(root, "Grave", At(x, z, 0.7f), new Vector3(1f, 1.4f, 0.35f), Stone, tilt, art: "HauntGrave");
+                Grave(At(x, z), tilt, i % 5 == 0, i);
             }
             for (int i = 0; i < 14; i++)
             {
@@ -1439,7 +1443,8 @@ namespace CarParty.Modes
             foreach (var (x, z) in posts)
             {
                 if (!Free(x, z, 4f) || Built(x, z)) continue;
-                Solid("LampPost", At(x, z, 2.5f), new Vector3(0.35f, 5f, 0.35f), new Vector3(1.4f, 5.2f, 1.4f), IronTeal, "HauntLamp");
+                Unseen("LampPost", At(x, z, 2.5f), new Vector3(0.35f, 5f, 0.35f), IronTeal);
+                Lay("Lamp", At(x, z), Quaternion.identity);
                 var go = new GameObject("LampLight");
                 go.transform.SetParent(root, false);
                 go.transform.position = At(x, z, 4.8f);

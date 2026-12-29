@@ -29,6 +29,8 @@ namespace CarParty.TrackGen.Game
         // the raised bend), the tyre bay beside its west end
         const float DriftDX = 28f;
         static readonly Vector3 TireBayAt = new(-66f, 0f, 1f);
+        // the prize wheel past the pit's east end, facing back down the lane: straight on where the way out bends off to the road
+        static readonly Vector3 PrizeWheelAt = new(80f, 0f, -13f);
 
         [Header("Materials")]
         [SerializeField] Material concreteMaterial;
@@ -103,6 +105,7 @@ namespace CarParty.TrackGen.Game
             BuildPitAndDriftMarkings(root);
             BuildPitGarage(root, asphaltSurface);
             BuildTireBay(root, TireBayAt);
+            PrizeWheel.Place(root, PrizeWheelAt, Quaternion.Euler(0f, 90f, 0f));
             BuildProps(root);
             var spawns = BuildSpawns(root);
             BuildMapLinks(root, spawns);
@@ -153,7 +156,7 @@ namespace CarParty.TrackGen.Game
         Material PitGround => pitFloorMaterial ? pitFloorMaterial : concreteMaterial;
 
         // the pit lane beside the start straight (z -36): its wall, and how far either side of the start line things lie
-        const float RoadEdge = -28.5f, WallZ = -26f, LaneZ = -17f, LaneOuter = -9.2f;
+        const float RoadEdge = -28.5f, WallZ = -26f, LaneZ = -17f, LaneOuter = -9.2f, DrainZ = -13.5f;
         const float WallEnd = 51f, GantryAt = 52f, MouthInner = 56f, MouthOuter = 86f;
         static readonly Color PaintWhite = new(0.922f, 0.922f, 0.902f), PaintRed = new(0.84f, 0.16f, 0.16f), PaintYellow = new(0.96f, 0.78f, 0.14f),
             SignNavy = new(0.086f, 0.118f, 0.18f);
@@ -167,11 +170,25 @@ namespace CarParty.TrackGen.Game
             int pieces = Mathf.RoundToInt(WallEnd * 2f / step);
             for (int k = 0; k < pieces; k++)
             {
-                float cx = -WallEnd + (k + 0.5f) * step;
-                var seg = Box(pit, $"PitWall_{k + 1:00}", new Vector3(cx, wallH * 0.5f, WallZ), new Vector3(step, wallH, wallT), concreteMaterial, collider: true);
+                var seg = new GameObject($"PitWall_{k + 1:00}");
+                seg.transform.SetParent(pit, false);
+                seg.transform.localPosition = new Vector3(-WallEnd + (k + 0.5f) * step, wallH * 0.5f, WallZ);
+                seg.AddComponent<BoxCollider>().size = new Vector3(step, wallH, wallT);
                 ImpactSurfaceTag.Set(seg, ImpactSurface.Concrete);
-                Box(pit, $"PitWallCap_{k + 1:00}", new Vector3(cx, wallH + 0.06f, WallZ), new Vector3(step, 0.12f, wallT + 0.04f),
-                    k % 2 == 0 ? paintRedMaterial : paintWhiteMaterial, collider: false);
+            }
+            var sections = PitSections.Instance;
+            if (sections)
+            {
+                void Straight(string section, string name, float half, float y, float z, Vector3 outward) =>
+                    sections.Lay(section, pit, name, new[] { new Vector3(-half, y, z), new Vector3(half, y, z) }, new[] { outward, outward }, Vector2.one);
+
+                // the wall's front, its cable tray and sockets, is the lane's side
+                Straight(PitSections.Wall, "Pit_Wall", WallEnd, 0f, WallZ, Vector3.back);
+                Straight(PitSections.Cap, "Pit_Cap", WallEnd, wallH, WallZ, Vector3.back);
+                Straight(PitSections.Drain, "Pit_Drain", GantryAt - 1f, 0f, DrainZ, Vector3.forward);
+                // on the slope up to the garages' floor
+                Straight(PitSections.Lip, "Pit_Lip", PitGarages * PitBayWidth * 0.5f, 0f, PitAt.z - 0.2f, Vector3.forward);
+                foreach (float side in new[] { -1f, 1f }) MouthKerb(pit, sections, side);
             }
             // the wall's bare ends, where a late turn-in lands
             if (tireBarrierPrefab)
@@ -181,8 +198,8 @@ namespace CarParty.TrackGen.Game
             // the race tracks' own pit pieces
             if (venue != null && venue.pit.gantry)
             {
-                PitGantry(pit, venue.pit.gantry, "PitEntryGantry", -GantryAt, "PIT");
-                PitGantry(pit, venue.pit.gantry, "PitExitGantry", GantryAt, "EXIT");
+                PitGantry(pit, venue.pit.gantry, "PitEntryGantry", -GantryAt, "sign.pit");
+                PitGantry(pit, venue.pit.gantry, "PitExitGantry", GantryAt, "sign.pit.exit");
             }
             if (venue != null && venue.pit.wallStand)
                 foreach (float x in new[] { -33f, -12f, 12f, 33f })
@@ -200,10 +217,33 @@ namespace CarParty.TrackGen.Game
             var board = new GameObject("PitBoard").transform;
             board.SetParent(pit, false);
             board.localPosition = new Vector3(-82f, 0f, -20f);
-            Box(board, "Post", new Vector3(0f, 1.6f, 0f), new Vector3(0.4f, 3.2f, 0.4f), paintDarkMaterial, collider: true);
-            Box(board, "Panel", new Vector3(0f, 4.1f, 0f), new Vector3(0.3f, 2f, 4.4f), paintDarkMaterial, collider: false);
-            Box(board, "Trim", new Vector3(-0.02f, 3.02f, 0f), new Vector3(0.34f, 0.2f, 4.4f), paintYellowMaterial, collider: false);
-            RaceGateKit.Word(board, "Word", new Vector3(-0.18f, 4.15f, 0f), Quaternion.Euler(0f, 90f, 0f), "PIT", 1.3f, PaintWhite);
+            if (sections)
+            {
+                sections.Place(PitSections.Board, board, "Pit_Board", Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                foreach (float z in new[] { -1.5f, 1.5f })
+                {
+                    var leg = board.gameObject.AddComponent<BoxCollider>();
+                    leg.center = new Vector3(0.3f, 1.6f, z);
+                    leg.size = new Vector3(1.4f, 3.2f, 0.7f);
+                }
+                ImpactSurfaceTag.Set(board.gameObject, ImpactSurface.MetalBarrier);
+            }
+            LocTextMesh.Follow(RaceGateKit.Word(board, "Word", new Vector3(-0.18f, 4.15f, 0f), Quaternion.Euler(0f, 90f, 0f), Loc.T("sign.pit"), 1.3f, PaintWhite), "sign.pit");
+        }
+
+        /// <summary>The kerb round the outside of a way in or out, following its curve; to look at only, as every kerb.</summary>
+        static void MouthKerb(Transform pit, PitSections sections, float side)
+        {
+            var path = new List<Vector3>();
+            var outward = new List<Vector3>();
+            for (float x = MouthOuter - 1f; ; x = Mathf.Max(MouthInner, x - 1f))
+            {
+                Vector2 way = Outwards(x, side), at = new Vector2(x * side, MouthEdge(x)) + way * 0.125f; // beside the line, not under it
+                path.Add(new Vector3(at.x, 0f, at.y));
+                outward.Add(new Vector3(way.x, 0f, way.y));
+                if (x <= MouthInner) break;
+            }
+            sections.Lay(PitSections.Kerb, pit, side < 0f ? "Pit_KerbIn" : "Pit_KerbOut", path, outward, Vector2.one);
         }
 
         /// <summary>Paves the track's sloping verge between the road's own edge and the paddock slab, so the way in and out is level.</summary>
@@ -254,7 +294,7 @@ namespace CarParty.TrackGen.Game
             if (surface) DriveSurfaceTag.Set(go, surface);
         }
 
-        static void PitGantry(Transform parent, GameObject prefab, string name, float x, string word)
+        static void PitGantry(Transform parent, GameObject prefab, string name, float x, string key)
         {
             var gantry = Instantiate(prefab, parent);
             gantry.name = name;
@@ -267,7 +307,7 @@ namespace CarParty.TrackGen.Game
                 box.size = new Vector3(0.65f, 6f, 0.85f);
             }
             ImpactSurfaceTag.Set(gantry, ImpactSurface.MetalBarrier);
-            RaceGateKit.Word(gantry.transform, "Word", new Vector3(0f, 6.72f, 0.82f), Quaternion.Euler(0f, 180f, 0f), word, 0.75f, SignNavy);
+            LocTextMesh.Follow(RaceGateKit.Word(gantry.transform, "Word", new Vector3(1.6f, 7.2f, 0.53f), Quaternion.Euler(0f, 180f, 0f), Loc.T(key), 0.75f, SignNavy), key);
         }
 
         /// <summary>The lane's outer edge, <paramref name="x"/> metres from the start line: off the road's edge, swinging out to the lane's full width.</summary>
@@ -277,7 +317,7 @@ namespace CarParty.TrackGen.Game
             return Mathf.Lerp(RoadEdge + 0.3f, LaneOuter, t * t * (3f - 2f * t));
         }
 
-        /// <summary>Painted ways in and out: kerbed outer edge, hatched point before the wall, arrows; mirrored at the exit.</summary>
+        /// <summary>Painted ways in and out: the outer edge's line, hatched point before the wall, arrows; mirrored at the exit.</summary>
         static void BuildPitPaint(Transform root)
         {
             var paint = new List<(Vector3, Vector3, Vector3, Vector3, Color)>();
@@ -290,22 +330,11 @@ namespace CarParty.TrackGen.Game
 
             foreach (float side in new[] { -1f, 1f })
             {
-                // kerb round the outside, 1.5 m blocks, a white line along its lane side
-                const float block = 1.5f, kerb = 1.1f;
-                float x = MouthOuter - 1f;
-                for (int k = 0; x > MouthInner; k++)
+                // a white line round the outside, along the kerb
+                for (float x = MouthOuter - 1f; x > MouthInner; )
                 {
-                    // blocks of one length along the curve, not along x
-                    float slope = (MouthEdge(x - 0.1f) - MouthEdge(x + 0.1f)) / 0.2f;
-                    float next = Mathf.Max(MouthInner, x - block / Mathf.Sqrt(1f + slope * slope));
-                    Vector2 a = new(x * side, MouthEdge(x)), b = new(next * side, MouthEdge(next));
-                    Vector2 outA = Outwards(x, side), outB = Outwards(next, side);
-                    Vector2 inA = a + outA * 0.125f, inB = b + outB * 0.125f; // beside the line, not under it
-                    outA = inA + outA * kerb;
-                    outB = inB + outB * kerb;
-                    paint.Add((new(inA.x, 0f, inA.y), new(inB.x, 0f, inB.y), new(outB.x, 0f, outB.y), new(outA.x, 0f, outA.y),
-                        k % 2 == 0 ? PaintRed : PaintWhite));
-                    Line(a, b, 0.25f, PaintWhite);
+                    float next = Mathf.Max(MouthInner, x - 1f);
+                    Line(new Vector2(x * side, MouthEdge(x)), new Vector2(next * side, MouthEdge(next)), 0.25f, PaintWhite);
                     x = next;
                 }
                 Line(new Vector2(MouthInner * side, LaneOuter), new Vector2((GantryAt + 0.5f) * side, LaneOuter), 0.25f, PaintWhite);
@@ -481,7 +510,7 @@ namespace CarParty.TrackGen.Game
             // the park's name, read on the way in from the pits
             paint.Line(new Vector2(west + 5.2f, 26f), new Vector2(west + 5.2f, 52f), 0.5f, FloorPaint.Orange);
             paint.Line(new Vector2(west + 14.2f, 26f), new Vector2(west + 14.2f, 52f), 0.5f, FloorPaint.Teal);
-            FloorPaint.Word(words, "ParkName", new Vector2(west + 9.7f, 39f), ground, Vector2.right, "DRIFT", 5.6f, FloorPaint.White);
+            LocTextMesh.Follow(FloorPaint.Word(words, "ParkName", new Vector2(west + 9.7f, 39f), ground, Vector2.right, Loc.T("sign.drift"), 5.6f, FloorPaint.White), "sign.drift");
         }
 
         // the pit garage: a room for each player in a row, the room spawning in their boxes nose out, each room's band
@@ -748,37 +777,61 @@ namespace CarParty.TrackGen.Game
             bayRoot.SetParent(root, false);
             bayRoot.localPosition = localPos;
 
-            // canopy with glowing fascia; LobbyTireBay drives the HDR glow at runtime
-            var borderMat = paintYellowMaterial ? paintYellowMaterial : glowMaterial;
-            Box(bayRoot, "CanopyRoof", new Vector3(0f, 4.3f, 0f), new Vector3(11f, 0.35f, 8.5f), paintDarkMaterial, collider: false);
-            var trimS = Box(bayRoot, "CanopyTrimS", new Vector3(0f, 4.18f, -4.32f), new Vector3(11.08f, 0.16f, 0.12f), borderMat, collider: false);
-            var trimN = Box(bayRoot, "CanopyTrimN", new Vector3(0f, 4.18f, 4.32f), new Vector3(11.08f, 0.16f, 0.12f), borderMat, collider: false);
-            foreach (var sx in new[] { -5.1f, 5.1f })
-            foreach (var sz in new[] { -3.9f, 3.9f })
-                Box(bayRoot, "Pillar", new Vector3(sx, 2.15f, sz), new Vector3(0.32f, 4.3f, 0.32f), paintYellowMaterial, collider: true);
-
-            var borderN = Strip(bayRoot, "PadBorderN", new Vector3(0f, 0.04f, 3.2f), new Vector3(8.4f, 0.06f, 0.28f), 0f, borderMat);
-            var borderS = Strip(bayRoot, "PadBorderS", new Vector3(0f, 0.04f, -3.2f), new Vector3(8.4f, 0.06f, 0.28f), 0f, borderMat);
-            var borderE = Strip(bayRoot, "PadBorderE", new Vector3(4.06f, 0.04f, 0f), new Vector3(0.28f, 0.06f, 6.12f), 0f, borderMat);
-            var borderW = Strip(bayRoot, "PadBorderW", new Vector3(-4.06f, 0.04f, 0f), new Vector3(0.28f, 0.06f, 6.12f), 0f, borderMat);
+            // driven through along z; the racks of wheels close its sides
+            foreach (float side in new[] { -1f, 1f })
+            {
+                foreach (float z in new[] { -3.9f, 3.9f })
+                    BayCollider(bayRoot, "Pillar", new Vector3(side * 5.1f, 2.15f, z), new Vector3(0.6f, 4.3f, 0.6f), ImpactSurface.MetalBarrier);
+                BayCollider(bayRoot, "Rack", new Vector3(side * 5.05f, 1.2f, 0f), new Vector3(0.75f, 2.4f, 7.2f), ImpactSurface.Rubber);
+            }
 
             var pad = new GameObject("TireBayPad").transform;
             pad.SetParent(bayRoot, false);
-            pad.localPosition = Vector3.zero;
 
-            var label = ArenaKit.Label(bayRoot, "TireBayLabel", bayRoot.position + Vector3.up * 5.2f, Quaternion.identity,
-                Loc.T("lobby.tires.off"), 0.042f, new Color(1f, 0.85f, 0.25f));
-            var borders = new[]
+            Renderer state = null;
+            Transform wheel = null;
+            var sections = PitSections.Instance;
+            if (sections)
             {
-                borderN.GetComponent<Renderer>(),
-                borderS.GetComponent<Renderer>(),
-                borderE.GetComponent<Renderer>(),
-                borderW.GetComponent<Renderer>(),
-                trimS.GetComponent<Renderer>(),
-                trimN.GetComponent<Renderer>(),
-            };
-            var component = bayRoot.gameObject.AddComponent<LobbyTireBay>();
-            component.Configure(pad, 4.2f, label, borders);
+                sections.Place(PitSections.TyreBay, bayRoot, "Shelter", Vector3.zero, Quaternion.identity);
+                var edge = sections.Place(PitSections.TyreBayState, bayRoot, "State", Vector3.zero, Quaternion.identity);
+                if (edge) state = edge.GetComponent<Renderer>();
+                var turning = sections.Place(PitSections.TyreBayWheel, bayRoot, "Wheel", new Vector3(0f, 2.65f, 0f), Quaternion.identity);
+                if (turning) wheel = turning.transform;
+            }
+            var labels = new[] { BaySign(bayRoot, -0.15f, 0f), BaySign(bayRoot, 0.15f, 180f) };
+            bayRoot.gameObject.AddComponent<LobbyTireBay>().Configure(pad, 4.2f, labels, state, wheel);
+        }
+
+        static void BayCollider(Transform bay, string name, Vector3 at, Vector3 size, ImpactSurface surface)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(bay, false);
+            go.transform.localPosition = at;
+            go.AddComponent<BoxCollider>().size = size;
+            ImpactSurfaceTag.Set(go, surface);
+        }
+
+        // the board on the ridge, in the race's lettering; LobbyTireBay writes on it
+        static TextMesh BaySign(Transform bay, float z, float yaw)
+        {
+            var go = new GameObject("TireBayLabel");
+            go.transform.SetParent(bay, false);
+            go.transform.SetLocalPositionAndRotation(new Vector3(0f, 5.95f, z), Quaternion.Euler(0f, yaw, 0f));
+            var text = go.AddComponent<TextMesh>();
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.fontSize = 96;
+            text.characterSize = 0.062f;
+            text.lineSpacing = 0.85f;
+            var look = RaceGateLook.Instance;
+            if (look && look.font)
+            {
+                text.font = look.font;
+                go.GetComponent<MeshRenderer>().sharedMaterial = look.text ? look.text : look.font.material;
+            }
+            LobbyTireBay.Write(text, false);
+            return text;
         }
 
         void BuildProps(Transform root)
@@ -1072,38 +1125,6 @@ namespace CarParty.TrackGen.Game
             col.size = new Vector3(size.x, thickness, size.y);
 
             if (driveSurface) DriveSurfaceTag.Set(go, driveSurface);
-        }
-
-        static GameObject Box(Transform parent, string name, Vector3 localPos, Vector3 size, Material material, bool collider)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localScale = size;
-            if (material) go.GetComponent<Renderer>().sharedMaterial = material;
-            if (!collider)
-            {
-                var c = go.GetComponent<Collider>();
-                if (c) Remove(c);
-            }
-            return go;
-        }
-
-        static GameObject Strip(Transform parent, string name, Vector3 localPos, Vector3 size, float yaw, Material material)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            go.transform.localScale = size;
-            var renderer = go.GetComponent<Renderer>();
-            if (material) renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            var c = go.GetComponent<Collider>();
-            if (c) Remove(c);
-            return go;
         }
 
         static DriveSurface FindDriveSurface(string surfaceName) =>

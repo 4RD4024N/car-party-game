@@ -424,7 +424,7 @@ namespace CarParty.UI
         {
             for (int side = -1; side <= 1; side += 2)
             {
-                var from = StageAt + new Vector3(side * 9.5f, 0.8f, -1f);
+                var from = StageAt + new Vector3(side * 8.15f, 1.7f, 3.6f); // out of the modelled cannons
                 for (int i = 0; i < 80; i++)
                 {
                     var colour = palette[Random.Range(0, palette.Length)];
@@ -446,7 +446,7 @@ namespace CarParty.UI
             champion = null;
             confetti = null;
             trophy = halo = null;
-            haloGlow = null;
+            haloGlow = winnerPaint = lampGlow = null;
             championLight = null;
             headlights[0] = headlights[1] = null;
             sweeps[0] = sweeps[1] = null;

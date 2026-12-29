@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Players
 {
-    /// <summary>Local player's XP and level, kept in the signed save (<see cref="SecureSave"/>); levels open garage items (<see cref="Unlocks"/>). Bots earn none.</summary>
+    /// <summary>Local player's XP and level, kept in the signed save (<see cref="SecureSave"/>); levels open paints and finishes (<see cref="Unlocks"/>) and give a turn at the prize wheel, which gives the cars (<see cref="WheelTickets"/>). Bots earn none.</summary>
     public static class Progression
     {
         const string XpKey = "carparty.progress.xp";
@@ -46,58 +46,39 @@ namespace CarParty.Players
             return Mathf.Clamp01((xp - XpAtLevel(level)) / (float)XpToNext(level));
         }
 
-        public enum UnlockKind { Car, Paint, Finish }
+        public enum UnlockKind { Paint, Finish }
 
-        /// <summary>A car (by library name), a paint (by index) or a <see cref="PaintFinish"/> opened at a level.</summary>
+        /// <summary>A paint (by index) or a <see cref="PaintFinish"/> opened at a level.</summary>
         public readonly struct Unlock
         {
             public readonly int Level;
             public readonly UnlockKind Kind;
-            public readonly string Car;
             public readonly int Paint;
 
-            public Unlock(int level, string car) { Level = level; Kind = UnlockKind.Car; Car = car; Paint = -1; }
-            public Unlock(int level, int paint) { Level = level; Kind = UnlockKind.Paint; Car = null; Paint = paint; }
-            public Unlock(int level, PaintFinish finish) { Level = level; Kind = UnlockKind.Finish; Car = null; Paint = (int)finish; }
+            public Unlock(int level, int paint) { Level = level; Kind = UnlockKind.Paint; Paint = paint; }
+            public Unlock(int level, PaintFinish finish) { Level = level; Kind = UnlockKind.Finish; Paint = (int)finish; }
 
             public string Name => Kind switch
             {
-                UnlockKind.Car => CarModelLibrary.ShownName(Car),
                 UnlockKind.Finish => Localization.Loc.T("progress.unlock.finish", ("finish", PlayerProfile.FinishName(Paint))),
                 _ => Localization.Loc.T("progress.unlock.paint", ("color", PlayerProfile.ColorName(Paint))),
             };
         }
 
-        // cars not listed and the eight room colours are open from the start
+        // the eight room colours are open from the start
         public static readonly Unlock[] Unlocks =
         {
-            new(2, "Spor Sedan"),
-            new(3, "Mercedes W124"),
             new(4, 8), new(4, 9), // black, white
-            new(5, "L300"),
-            new(6, "Charger"),
             new(7, 10), // silver
-            new(8, "Delta Integrale"),
             new(9, 11), // claret
-            new(10, "Formula"),
             new(11, 12), // midnight blue
-            new(12, "Fütüristik"),
             new(13, 13), // racing green
             new(14, 14), // lime
-            new(15, "Countach"),
-            new(16, "S13"),
-            new(18, "911"),
             new(20, 15), // gold
             new(22, PaintFinish.Metallic),
             new(28, PaintFinish.Matte),
             new(35, PaintFinish.Pearl),
         };
-
-        public static int CarLevel(string name)
-        {
-            foreach (var u in Unlocks) if (u.Kind == UnlockKind.Car && u.Car == name) return u.Level;
-            return 1;
-        }
 
         public static int PaintLevel(int paint)
         {
@@ -116,7 +97,7 @@ namespace CarParty.Players
         public static int OpenFinish(int finish) => IsFinishOpen(finish) ? finish : 0;
 
         public static bool IsCarOpen(CarModelLibrary library, int model) =>
-            !library || model < 0 || model >= library.Count || CarLevel(library[model].displayName) <= Level;
+            !library || model < 0 || model >= library.Count || WheelTickets.Owned(library[model].displayName);
 
         public static bool IsPaintOpen(int paint) => paint < 0 || PaintLevel(paint) <= Level;
 
@@ -160,6 +141,7 @@ namespace CarParty.Players
             if (xp <= 0) return 0;
             // reason may be a localization key
             if (Localization.Loc.Has(reason)) reason = Localization.Loc.T(reason);
+            WheelTickets.BringOver(); // by the level before this
             int before = Xp;
             int after = before + xp;
             SecureSave.SetInt(XpKey, after);
@@ -195,6 +177,7 @@ namespace CarParty.Players
             return taken;
         }
 
+        /// <summary>What this level opens.</summary>
         public static List<Unlock> OpenedAt(int level)
         {
             var opened = new List<Unlock>();
@@ -213,11 +196,11 @@ namespace CarParty.Players
             return (0, new List<Unlock>());
         }
 
-        /// <summary>Test only (garage dev button): max level, no level-up toasts.</summary>
+        /// <summary>Test only (garage dev button): max level and every car, no level-up toasts.</summary>
         public static void SetMaxLevel()
         {
             SecureSave.SetInt(XpKey, XpAtLevel(MaxLevel));
-            SecureSave.Save();
+            WheelTickets.GiveAll();
             Changed?.Invoke();
         }
 
@@ -225,11 +208,19 @@ namespace CarParty.Players
         [UnityEditor.MenuItem("Car Party/Debug/Progression/Unlock Everything")]
         static void UnlockEverything() => SetMaxLevel();
 
+        // a turn at the prize wheel to try it with
+        [UnityEditor.MenuItem("Car Party/Debug/Progression/One Level Up")]
+        static void OneLevelUp()
+        {
+            if (Level < MaxLevel) Add("Debug", XpAtLevel(Level + 1) - Xp);
+        }
+
         [UnityEditor.MenuItem("Car Party/Debug/Progression/Reset To Level 1")]
         static void ResetProgress()
         {
             SecureSave.SetInt(XpKey, 0);
             SecureSave.Save();
+            WheelTickets.Forget();
             Changed?.Invoke();
         }
 #endif

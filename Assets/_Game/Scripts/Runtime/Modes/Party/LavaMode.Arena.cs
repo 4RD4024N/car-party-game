@@ -5,18 +5,10 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>Rising lava's crater (built in code on every machine): a stepped basalt mound, ramps between the levels, a wall round
-    /// it all and the lava sheet that climbs it</summary>
+    /// <summary>Rising lava's crater: a stepped temple of the sun, ramps between its levels, the crater's wall round it all and the lava sheet that climbs it.
+    /// Plain boxes here are what the cars drive on; what is seen is <see cref="LavaLook"/></summary>
     public partial class LavaMode
     {
-        static readonly Color Basalt = new(0.2f, 0.18f, 0.2f);
-        static readonly Color BasaltRim = new(0.34f, 0.3f, 0.3f);
-        static readonly Color GroundStone = new(0.52f, 0.44f, 0.38f);
-        static readonly Color Tier1Stone = new(0.62f, 0.52f, 0.42f);
-        static readonly Color Tier2Stone = new(0.7f, 0.6f, 0.47f);
-        static readonly Color PeakStone = new(0.78f, 0.7f, 0.55f);
-        static readonly Color RampStone = new(0.58f, 0.56f, 0.54f);
-        static readonly Color EdgeLight = new(0.9f, 0.86f, 0.78f);
         static readonly Color TargetGreen = new(0.3f, 1f, 0.45f);
         static readonly Color LavaHot = new(1f, 0.5f, 0.1f);
 
@@ -52,21 +44,21 @@ namespace CarParty.Modes
             }
 
             const float foot = -8f;
-            // the crater floor, then three ever smaller levels on it; each a solid block with a light lip round its top
-            Ground(Block("Ground", GroundHalf, GroundTop, foot, GroundStone), "Stone");
-            Ground(Block("Tier1", Tier1Half, Tier1Top, GroundTop - 1f, Tier1Stone), "Stone");
-            Ground(Block("Tier2", Tier2Half, Tier2Top, Tier1Top - 1f, Tier2Stone), "Stone");
-            Ground(Block("Peak", PeakHalf, PeakTop, Tier2Top - 1f, PeakStone), "Stone");
+            // the crater floor, then three ever smaller levels on it; each a solid block
+            Ground(Block("Ground", GroundHalf, GroundTop, foot), "Stone");
+            Ground(Block("Tier1", Tier1Half, Tier1Top, GroundTop - 1f), "Stone");
+            Ground(Block("Tier2", Tier2Half, Tier2Top, Tier1Top - 1f), "Stone");
+            Ground(Block("Peak", PeakHalf, PeakTop, Tier2Top - 1f), "Stone");
 
             // ramps: four up to the first level at the middle of its sides, four up to the second shifted along, two up to the peak
             for (int side = 0; side < 4; side++)
             {
                 var outward = Quaternion.Euler(0f, side * 90f, 0f) * Vector3.forward;
                 var along = Quaternion.Euler(0f, side * 90f, 0f) * Vector3.right;
-                Ground(Ramp(outward * (Tier1Half + 17f), GroundTop, outward * Tier1Half, Tier1Top, 11f), "Concrete");
-                Ground(Ramp(outward * (Tier2Half + 13f) + along * 9f, Tier1Top, outward * Tier2Half + along * 9f, Tier2Top, 9f), "Concrete");
+                Ground(Ramp("Ramp1", 18.2f, outward * (Tier1Half + 17f), GroundTop, outward * Tier1Half, Tier1Top, 11f), "Concrete");
+                Ground(Ramp("Ramp2", 14.4f, outward * (Tier2Half + 13f) + along * 9f, Tier1Top, outward * Tier2Half + along * 9f, Tier2Top, 9f), "Concrete");
                 if (side % 2 == 0)
-                    Ground(Ramp(outward * (PeakHalf + 11.5f) - along * 5f, Tier2Top, outward * PeakHalf - along * 5f, PeakTop, 7f), "Concrete");
+                    Ground(Ramp("Ramp3", 13f, outward * (PeakHalf + 11.5f) - along * 5f, Tier2Top, outward * PeakHalf - along * 5f, PeakTop, 7f), "Concrete");
             }
 
             // the crater wall: the lava runs in the ring between it and the floor, so it is there from the start
@@ -74,33 +66,11 @@ namespace CarParty.Modes
             foreach (float s in new[] { -1f, 1f })
             {
                 float at = s * (CraterHalf + wallThick * 0.5f);
-                ArenaKit.Box(root, "CraterWall", W(at, (wallTop + foot) * 0.5f, 0f), new Vector3(wallThick, wallTop - foot, CraterHalf * 2f + wallThick * 2f), Basalt);
-                ArenaKit.Box(root, "CraterWall", W(0f, (wallTop + foot) * 0.5f, at), new Vector3(CraterHalf * 2f, wallTop - foot, wallThick), Basalt);
-                ArenaKit.Box(root, "CraterRim", W(at, wallTop + 0.25f, 0f), new Vector3(wallThick + 0.4f, 0.5f, CraterHalf * 2f + wallThick * 2f + 0.4f), BasaltRim, collider: false);
-                ArenaKit.Box(root, "CraterRim", W(0f, wallTop + 0.25f, at), new Vector3(CraterHalf * 2f + 0.4f, 0.5f, wallThick + 0.4f), BasaltRim, collider: false);
+                Unseen("CraterWall", W(at, (wallTop + foot) * 0.5f, 0f), new Vector3(wallThick, wallTop - foot, CraterHalf * 2f + wallThick * 2f));
+                Unseen("CraterWall", W(0f, (wallTop + foot) * 0.5f, at), new Vector3(CraterHalf * 2f, wallTop - foot, wallThick));
             }
-            ArenaKit.Box(root, "CraterBed", W(0f, foot - 1f, 0f), new Vector3(CraterHalf * 2f + wallThick * 2f, 2f, CraterHalf * 2f + wallThick * 2f), Basalt);
-
-            // big basalt boulders on the crater rim, so it reads as a volcano from afar
-            var rng = new System.Random(4407);
-            for (int i = 0; i < 28; i++)
-            {
-                float a = i / 28f * Mathf.PI * 2f + (float)rng.NextDouble() * 0.15f;
-                float r = CraterHalf + wallThick + 4f + (float)rng.NextDouble() * 10f;
-                float size = 6f + (float)rng.NextDouble() * 8f;
-                var rock = ArenaKit.Box(root, "Boulder", W(Mathf.Sin(a) * r, wallTop - 4f + size * 0.3f, Mathf.Cos(a) * r),
-                    new Vector3(size, size * (0.8f + (float)rng.NextDouble() * 0.6f), size * 1.1f), i % 3 == 0 ? BasaltRim : Basalt,
-                    Quaternion.Euler((float)rng.NextDouble() * 25f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 25f), collider: false);
-                rock.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            }
-            // the volcano's shoulders outside the wall
-            const float shoulder = 30f, outer = CraterHalf + wallThick;
-            foreach (float s in new[] { -1f, 1f })
-            {
-                float at = s * (outer + shoulder * 0.5f);
-                ArenaKit.Box(root, "Shoulder", W(at, (wallTop - 1f + foot) * 0.5f, 0f), new Vector3(shoulder, wallTop - 1f - foot, (outer + shoulder) * 2f), Basalt, collider: false);
-                ArenaKit.Box(root, "Shoulder", W(0f, (wallTop - 1f + foot) * 0.5f, at), new Vector3(outer * 2f, wallTop - 1f - foot, shoulder), Basalt, collider: false);
-            }
+            Unseen("CraterBed", W(0f, foot - 1f, 0f), new Vector3(CraterHalf * 2f + wallThick * 2f, 2f, CraterHalf * 2f + wallThick * 2f));
+            Dress(wallTop);
 
             // the peak's goal: a green glowing ring on top
             peakGlow = ArenaKit.Glow(new Color(TargetGreen.r, TargetGreen.g, TargetGreen.b, 0.6f), 1.8f);
@@ -110,24 +80,21 @@ namespace CarParty.Modes
                 Glowing(ArenaKit.Box(root, "PeakEdge", W(0f, PeakTop + 0.04f, s * (PeakHalf - 0.35f)), new Vector3(PeakHalf * 2f - 0.2f, 0.06f, 0.5f), TargetGreen, collider: false));
             }
 
-            ArenaMerge.Shapes(root, made, r => r.name is "PeakEdge", "LavaMerged");
             BuildLava();
         }
 
-        GameObject Block(string name, float half, float top, float bottom, Color color)
+        GameObject Block(string name, float half, float top, float bottom) =>
+            Unseen(name, W(0f, (top + bottom) * 0.5f, 0f), new Vector3(half * 2f, top - bottom, half * 2f));
+
+        GameObject Unseen(string name, Vector3 at, Vector3 size, Quaternion? rotation = null)
         {
-            var block = ArenaKit.Box(root, name, W(0f, (top + bottom) * 0.5f, 0f), new Vector3(half * 2f, top - bottom, half * 2f), color);
-            // a lighter lip round the edge so each level reads from below and from above
-            foreach (float s in new[] { -1f, 1f })
-            {
-                ArenaKit.Box(root, "Lip", W(s * (half - 0.4f), top + 0.03f, 0f), new Vector3(0.8f, 0.06f, half * 2f), EdgeLight, collider: false);
-                ArenaKit.Box(root, "Lip", W(0f, top + 0.03f, s * (half - 0.4f)), new Vector3(half * 2f, 0.06f, 0.8f), EdgeLight, collider: false);
-            }
-            return block;
+            var box = ArenaKit.Box(root, name, at, size, Color.gray, rotation);
+            box.GetComponent<Renderer>().enabled = false;
+            return box;
         }
 
         /// <summary>A ramp from a spot on a lower level (its top height) up to the edge of a higher one, its top face flush with both</summary>
-        GameObject Ramp(Vector3 lowPlan, float lowY, Vector3 highPlan, float highY, float width)
+        GameObject Ramp(string piece, float modelled, Vector3 lowPlan, float lowY, Vector3 highPlan, float highY, float width)
         {
             const float thick = 2f;
             Vector3 low = W(lowPlan.x, lowY, lowPlan.z), high = W(highPlan.x, highY, highPlan.z);
@@ -136,13 +103,42 @@ namespace CarParty.Modes
             low -= way.normalized * 0.8f;
             way = high - low;
             var rotation = Quaternion.LookRotation(way.normalized, Vector3.up);
-            Vector3 middle = (low + high) * 0.5f - rotation * Vector3.up * (thick * 0.5f);
-            var ramp = ArenaKit.Box(root, "Ramp", middle, new Vector3(width, thick, way.magnitude), RampStone, rotation);
-            // side kerbs, light, so the way up reads from across the crater
-            foreach (float s in new[] { -1f, 1f })
-                ArenaKit.Box(root, "RampKerb", middle + rotation * new Vector3(s * (width * 0.5f - 0.3f), thick * 0.5f + 0.03f, 0f),
-                    new Vector3(0.6f, 0.06f, way.magnitude), EdgeLight, rotation, collider: false);
-            return ramp;
+            if (LavaLook.Instance) LavaLook.Instance.Lay(piece, low, rotation, new Vector3(1f, 1f, way.magnitude / modelled));
+            return Unseen("Ramp", (low + high) * 0.5f - rotation * Vector3.up * (thick * 0.5f), new Vector3(width, thick, way.magnitude), rotation);
+        }
+
+        /// <summary>The temple's stones over the blocks, the crater's columns with a face pouring lava on each side, the volcano outside.</summary>
+        void Dress(float wallTop)
+        {
+            var look = LavaLook.Instance;
+            if (!look)
+            {
+                Debug.LogError("[Lava] No Resources/LavaLook; the crater is not drawn.");
+                return;
+            }
+            float[] tops = { GroundTop, Tier1Top, Tier2Top, PeakTop };
+            for (int level = 0; level < tops.Length; level++)
+            {
+                look.Lay("Top" + level, W(0f, tops[level], 0f));
+                for (int side = 0; side < 4; side++) look.Lay("Side" + level, W(0f, tops[level], 0f), side * 90f);
+            }
+            look.Lay("Sun", W(0f, PeakTop, 0f));
+            for (int side = 0; side < 4; side++)
+                foreach (var piece in new[] { "Columns", "Head", "Fall" }) look.Lay(piece, W(0f, 0f, 0f), side * 90f);
+            look.Draw(root, made);
+
+            look.Lay("Cone", W(0f, 0f, 0f));
+            look.Lay("Peaks", W(0f, 0f, 0f));
+            // boulders thrown out round the rim, so it reads as a volcano from afar
+            var rng = new System.Random(4407);
+            for (int i = 0; i < 28; i++)
+            {
+                float a = i / 28f * Mathf.PI * 2f + (float)rng.NextDouble() * 0.15f, size = 5f + (float)rng.NextDouble() * 7f;
+                var way = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                float beyond = 8f + (float)rng.NextDouble() * 14f, r = (CraterHalf + beyond) / Mathf.Max(Mathf.Abs(way.x), Mathf.Abs(way.z));
+                look.Lay("Boulder" + i % 2, W(way.x * r, wallTop - 1.5f - (beyond - 5f) * 1.2f, way.z * r), Quaternion.Euler(i * 47f, i * 101f, i * 31f), Vector3.one * size);
+            }
+            look.Draw(root, made, true);
         }
 
         void Glowing(GameObject shape)

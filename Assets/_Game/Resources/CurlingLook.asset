@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 408594bcdf7dabe428e3786b9acffd41, type: 3}
+  m_Name: CurlingLook
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.CurlingLook
+  model: {fileID: 919132149155446097, guid: 83758cb02c180974181bac5a162323dc, type: 3}
+  stand: {fileID: 3115171946704904629, guid: 7cb731b0e84f84a51a15ad806f2a68c1, type: 3}

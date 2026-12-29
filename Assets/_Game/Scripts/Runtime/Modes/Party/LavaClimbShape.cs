@@ -29,12 +29,8 @@ namespace CarParty.Modes
             public readonly List<Vector2> run = new();
             public readonly List<int>[] triangles = new List<int>[Parts];
 
-            // metres to one of the mesh's own
-            readonly float across;
-
-            public Builder(float metres = 1f)
+            public Builder()
             {
-                across = metres;
                 for (int i = 0; i < Parts; i++) triangles[i] = new List<int>();
             }
 
@@ -49,7 +45,7 @@ namespace CarParty.Modes
             /// <summary>A face of rock with its own corners, so it stays sharp.</summary>
             public void Face(Vector3 a, Vector3 b, Vector3 c, float heatA = 0f, float heatB = 0f, float heatC = 0f)
             {
-                var tone = Tone((a + b + c) / 3f * across);
+                var tone = Tone((a + b + c) / 3f);
                 int first = Add(a, new Color(tone.r, tone.g, tone.b, heatA));
                 Add(b, new Color(tone.r, tone.g, tone.b, heatB));
                 Add(c, new Color(tone.r, tone.g, tone.b, heatC));
@@ -194,33 +190,6 @@ namespace CarParty.Modes
             return poses;
         }
 
-        /// <summary>A stretch of railing, as on the combat tracks' bridges: a post and a wide rail.</summary>
-        public static Mesh RailPiece()
-        {
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
-            void Box(Vector3 middle, Vector3 size)
-            {
-                foreach (var way in new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back })
-                {
-                    var across = way.y != 0f ? Vector3.right : Vector3.up;
-                    var other = Vector3.Cross(way, across);
-                    int v = vertices.Count;
-                    foreach (var (p, q) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) })
-                        vertices.Add(middle + Vector3.Scale(way + across * p + other * q, size) * 0.5f);
-                    triangles.AddRange(new[] { v, v + 1, v + 2, v, v + 2, v + 3 });
-                }
-            }
-            // a hair over its length, so the rail runs on round a bend
-            Box(new Vector3(0f, 0.72f, 0f), new Vector3(0.12f, 0.36f, RailLong + 0.08f));
-            Box(new Vector3(0f, PostHigh * 0.5f, -RailLong * 0.5f), new Vector3(0.18f, PostHigh, 0.18f));
-            var mesh = new Mesh { name = "ClimbRailPiece" };
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            return mesh;
-        }
-
         // ---- the flank: from under this road's edge down to the foot of the rock beside the road a lap below
 
         static void Flank(int seed, int leg, Builder seen, Builder hard)
@@ -329,138 +298,6 @@ namespace CarParty.Modes
             {
                 int v = start + i * 2;
                 into.triangles[Lava].AddRange(new[] { v, v + 2, v + 1, v + 1, v + 2, v + 3 });
-            }
-        }
-
-        /// <summary>A lump of lava rock about a metre across: rough basalt, still hot down in its hollows. Few enough faces to be its own convex collider.</summary>
-        public static Mesh Boulder(int kind)
-        {
-            var into = new Builder();
-            Vector3 Out(Vector3 way)
-            {
-                way.Normalize();
-                float lump = Noise(way * 1.3f + Vector3.one * (30f + kind * 17f)) - 0.5f, chip = Noise(way * 3.1f + Vector3.one * (70f + kind * 13f)) - 0.5f;
-                return Vector3.Scale(way, new Vector3(0.52f, 0.46f, 0.5f)) * (1f + lump * 0.5f + chip * 0.28f);
-            }
-            void Split(Vector3 a, Vector3 b, Vector3 c, int more)
-            {
-                if (more > 0)
-                {
-                    Vector3 ab = (a + b).normalized, bc = (b + c).normalized, ca = (c + a).normalized;
-                    Split(a, ab, ca, more - 1);
-                    Split(ab, b, bc, more - 1);
-                    Split(ca, bc, c, more - 1);
-                    Split(ab, bc, ca, more - 1);
-                    return;
-                }
-                Vector3 p = Out(a), q = Out(b), r = Out(c);
-                into.Face(p, q, r, Heat(p), Heat(q), Heat(r));
-            }
-            float Heat(Vector3 p) => Mathf.InverseLerp(0.47f, 0.39f, p.magnitude) * 0.8f;
-            foreach (float y in new[] { 1f, -1f })
-                for (int i = 0; i < 4; i++)
-                {
-                    Vector3 a = Quaternion.Euler(0f, i * 90f, 0f) * Vector3.forward, b = Quaternion.Euler(0f, i * 90f + 90f, 0f) * Vector3.forward, top = Vector3.up * y;
-                    if (y > 0f) Split(top, a, b, 2);
-                    else Split(top, b, a, 2);
-                }
-            // a shade lighter than the mountain, to stand out on the road
-            for (int i = 0; i < into.colors.Count; i++)
-            {
-                var tone = into.colors[i];
-                into.colors[i] = new Color(tone.r * 1.7f, tone.g * 1.6f, tone.b * 1.6f, tone.a);
-            }
-            var mesh = new Mesh { name = "ClimbBoulder" };
-            into.Into(mesh, Rock);
-            return mesh;
-        }
-
-        // ---- what stands round and over the road
-
-        /// <summary>The mountain's top over the road, one across from the axis to its foot: a cone open at the top, lava running over the rim.</summary>
-        public static Mesh Summit()
-        {
-            var into = new Builder(60f);
-            Cone(into, Vector3.zero, 1f, SummitTall, 0.42f, 30, 8, 0.11f, 5, true);
-            var mesh = new Mesh { name = "ClimbSummit" };
-            into.Into(mesh, Rock, Lava);
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        /// <summary>Other volcanoes out in the lava, far off.</summary>
-        public static Mesh Peaks()
-        {
-            var into = new Builder();
-            // round the axis (degrees), away from it, half width, height
-            foreach (var (turn, away, wide, tall) in new[]
-                     {
-                         (20f, 780f, 330f, 260f), (75f, 920f, 420f, 420f), (128f, 700f, 260f, 170f), (186f, 860f, 380f, 340f),
-                         (243f, 720f, 280f, 210f), (301f, 940f, 460f, 500f),
-                     })
-                Cone(into, Quaternion.Euler(0f, turn, 0f) * Vector3.forward * away + Vector3.down * 40f, wide, tall, 0.2f, 26, 9, wide * 0.09f, 0, false);
-            var mesh = new Mesh { name = "ClimbPeaks" };
-            into.Into(mesh, Rock);
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        static void Cone(Builder into, Vector3 foot, float wide, float tall, float mouth, int sides, int rows, float rough, int streams, bool pool)
-        {
-            // rows up the slope, then one down into the mouth
-            Vector3 At(int side, int row)
-            {
-                float a = side % sides * Mathf.PI * 2f / sides, v = Mathf.Min(row, rows) / (float)rows;
-                var way = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-                float radius = wide * (mouth + (1f - mouth) * Mathf.Pow(1f - v, 1.45f)), up = tall * v;
-                if (row > rows)
-                {
-                    radius *= 0.72f;
-                    up -= tall * 0.1f;
-                }
-                float n = Noise(new Vector3(way.x * 4f, v * 2.5f, way.z * 4f) + foot * 0.01f + Vector3.one * 9f) - 0.5f;
-                radius += n * rough * 2.4f * (row == 0 ? 0f : radius / wide);
-                if (row >= rows) up += n * tall * 0.05f;
-                return foot + way * radius + Vector3.up * up;
-            }
-
-            for (int side = 0; side < sides; side++)
-                for (int row = 0; row <= rows; row++)
-                {
-                    Vector3 a = At(side, row + 1), b = At(side + 1, row + 1), c = At(side, row), d = At(side + 1, row);
-                    float high = row >= rows - 1 ? 1f : 0f, low = row >= rows ? 1f : 0f;
-                    into.Face(a, c, b, high, low, high);
-                    into.Face(b, c, d, high, low, low);
-                }
-            if (pool)
-            {
-                int middle = into.Add(foot + Vector3.up * (tall * 0.9f), default, new Vector2(0f, 0f));
-                for (int side = 0; side < sides; side++)
-                {
-                    int v = into.Add(At(side, rows + 1), default, new Vector2(0.3f, 0f));
-                    into.Add(At(side + 1, rows + 1), default, new Vector2(0.3f, 0f));
-                    into.triangles[Lava].AddRange(new[] { middle, v, v + 1 });
-                }
-            }
-            for (int i = 0; i < streams; i++)
-            {
-                int side = Mathf.RoundToInt(sides * (i + 0.4f * Hash(i, 5, 5)) / streams), steps = rows - 1 - i % 3, start = into.vertices.Count;
-                for (int s = 0; s <= steps; s++)
-                {
-                    int row = rows - s;
-                    Vector3 left = At(side, row), right = At(side + 1, row), across = right - left;
-                    var middle = (left + right) * 0.5f + Vector3.ProjectOnPlane((left + right) * 0.5f - foot, Vector3.up).normalized * (wide * 0.012f);
-                    float half = Mathf.Lerp(0.38f, 0.1f, s / (float)steps);
-                    // metres as it stands over the road
-                    float down = s * tall * 45f / rows;
-                    into.Add(middle - across * half, default, new Vector2(-1f, down));
-                    into.Add(middle + across * half, default, new Vector2(1f, down));
-                }
-                for (int s = 0; s < steps; s++)
-                {
-                    int v = start + s * 2;
-                    into.triangles[Lava].AddRange(new[] { v, v + 2, v + 1, v + 1, v + 2, v + 3 });
-                }
             }
         }
     }

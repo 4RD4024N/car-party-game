@@ -29,7 +29,7 @@ namespace CarParty.Modes
         readonly float baseY;
         readonly Material[] materials, railMaterials;
         readonly Material rock, stream;
-        readonly Mesh[] pieces = new Mesh[2];
+        readonly Mesh piece;
         readonly List<Mesh> made = new();
         readonly Stack<Leg> spare = new();
         readonly SortedDictionary<int, Leg> standing = new();
@@ -87,10 +87,12 @@ namespace CarParty.Modes
 
             surface = DriveSurfaces.Registry ? DriveSurfaces.Registry.Find("Asphalt") : null;
             if (!surface) Debug.LogError("[Lava] No drive surface named Asphalt.");
-            for (int i = 0; i < 2; i++) pieces[i] = Own(LavaClimbShape.RailPiece());
+            var look = LavaLook.Instance;
+            piece = look ? look.Piece("Rail").sharedMesh : null;
+            if (!piece) Debug.LogError("[Lava] No Resources/LavaLook; the climb has no railing, summit or peaks.");
 
-            Scenery("Peaks", Own(LavaClimbShape.Peaks()), rock);
-            summit = Scenery("Summit", Own(LavaClimbShape.Summit()), rock, stream);
+            Scenery("Peaks");
+            summit = Scenery("Summit");
             var column = Application.isPlaying ? Fx.FxEmitters.SmokeColumn(root, centre, 14f) : null;
             if (column) smoke = column.transform;
         }
@@ -118,15 +120,17 @@ namespace CarParty.Modes
             return mesh;
         }
 
-        Transform Scenery(string name, Mesh mesh, params Material[] with)
+        // a model in this mountain's own rock and lava
+        Transform Scenery(string name)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(root, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var shown = go.AddComponent<MeshRenderer>();
+            var at = new GameObject(name).transform;
+            at.SetParent(root, false);
+            var shown = LavaLook.Instance ? LavaLook.Instance.Stand(name, at, ShadowCastingMode.Off) : null;
+            if (!shown) return at;
+            var with = shown.sharedMaterials;
+            for (int i = 0; i < with.Length; i++) with[i] = with[i] && with[i].name.EndsWith("Stream") ? stream : rock;
             shown.sharedMaterials = with;
-            shown.shadowCastingMode = ShadowCastingMode.Off;
-            return go.transform;
+            return at;
         }
 
         /// <summary>The legs that have to stand with the lava and the highest car at these heights (over the start).</summary>
@@ -237,9 +241,8 @@ namespace CarParty.Modes
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             foreach (var list in leg.railTriangles) list.Clear();
-            var shape = pieces[0];
-            Vector3[] at = shape.vertices, facing = shape.normals;
-            int[] corners = shape.triangles;
+            Vector3[] at = piece ? piece.vertices : new Vector3[0], facing = piece ? piece.normals : new Vector3[0];
+            int[] corners = piece ? piece.triangles : new int[0];
             for (int i = 0; i < poses.Count; i++)
             {
                 if (i == leg.rails.Count) leg.rails.Add(MakeRail(leg, i));
@@ -271,7 +274,7 @@ namespace CarParty.Modes
         {
             var go = new GameObject("ClimbRail");
             go.transform.SetParent(leg.go.transform, false);
-            go.AddComponent<MeshFilter>().sharedMesh = pieces[index & 1];
+            go.AddComponent<MeshFilter>().sharedMesh = piece;
             go.AddComponent<MeshRenderer>().sharedMaterial = railMaterials[index & 1];
             var box = go.AddComponent<BoxCollider>();
             box.center = Vector3.up * (LavaClimbShape.PostHigh * 0.5f);
@@ -282,7 +285,7 @@ namespace CarParty.Modes
             {
                 go.GetComponent<Renderer>().enabled = true;
                 var list = leg.railTriangles[index & 1];
-                int each = pieces[0].triangles.Length, from = index / 2 * each;
+                int each = piece ? piece.triangles.Length : 0, from = index / 2 * each;
                 for (int i = from; i < from + each && i < list.Count; i++) list[i] = 0;
                 leg.railLook.SetTriangles(list, index & 1);
             };

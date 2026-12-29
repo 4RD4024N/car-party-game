@@ -15,13 +15,8 @@ namespace CarParty.Modes
         static readonly float[] Rows = { -22f, 0f, 22f };
         static readonly float[] AisleLines = { -33f, -11f, 11f, 33f };
 
-        // slate asphalt, white lines, concrete pillars, yellow warning paint (ART_DIRECTION: ground table)
-        static readonly Color Asphalt = new(0.27f, 0.29f, 0.33f);
-        static readonly Color Line = new(0.92f, 0.92f, 0.9f);
-        static readonly Color Pillar = new(0.62f, 0.6f, 0.56f);
-        static readonly Color Warning = new(0.95f, 0.75f, 0.12f);
         static readonly Color ConeOrange = new(1f, 0.45f, 0.1f);
-        static readonly Color Booth = new(0.3f, 0.45f, 0.7f);
+        static readonly Color Hidden = new(0.5f, 0.5f, 0.5f);
 
         struct Bay
         {
@@ -38,42 +33,21 @@ namespace CarParty.Modes
         {
             root = ArenaKit.Root("ValetCarPark");
             var random = new System.Random(7311);
-            // looks only, merged per material: ground paint, props that cast shadows, the tower and skyline far off
-            var ground = new Shapes();
-            var props = new Shapes();
-            var far = new Shapes();
+            // what a car touches is plain boxes, not drawn; ValetLook's models lie on them
+            Tag(Unseen("Floor", Vector3.down * 0.5f, new Vector3(Half * 2f + 4f, 1f, Half * 2f + 4f), Quaternion.identity), "Asphalt");
 
-            // the plain slab in the shared map asphalt (the old floor model had oil patches on it)
-            var floor = ArenaKit.Box(root, "Floor", center + Vector3.down * 0.5f, new Vector3(Half * 2f + 4f, 1f, Half * 2f + 4f), Asphalt);
-            floor.GetComponent<Renderer>().sharedMaterial = DecorMaterial(new Look(Asphalt, Fx.MapPaint.Kind.Asphalt, 0.2f));
-            Tag(floor, "Asphalt");
-
-            for (int r = 0; r < Rows.Length; r++)
+            foreach (float row in Rows)
             {
-                float row = Rows[r];
-                PaintZone(ground, r);
                 for (int k = 0; k < BaysPerSide; k++)
                 {
                     float x = (k - (BaysPerSide - 1) * 0.5f) * BayWidth;
-                    AddBay(ground, new Vector3(x, 0f, row - BayDepth * 0.5f), Vector3.forward);
-                    AddBay(ground, new Vector3(x, 0f, row + BayDepth * 0.5f), Vector3.back);
+                    AddBay(new Vector3(x, 0f, row - BayDepth * 0.5f), Vector3.forward);
+                    AddBay(new Vector3(x, 0f, row + BayDepth * 0.5f), Vector3.back);
                 }
-                // on the bay lines where the two halves meet, every fourth bay
-                for (int k = 1; k <= BaysPerSide - 1; k += 4)
-                {
-                    float x = (k - BaysPerSide * 0.5f) * BayWidth;
-                    var pillar = ArenaKit.Box(root, "Pillar", center + new Vector3(x, 2f, row), new Vector3(0.8f, 4f, 0.8f), Pillar, art: "ParkPillar");
-                    Tag(pillar, "Concrete");
-                    SleevePillar(props, center + new Vector3(x, 0f, row), r);
-                }
+                foreach (float x in PillarLines) Tag(Unseen("Pillar", new Vector3(x, 2f, row), new Vector3(0.8f, 4f, 0.8f), Quaternion.identity), "Concrete");
                 // yellow kerb islands at the row ends
-                foreach (float side in new[] { -1f, 1f })
-                {
-                    var island = ArenaKit.Box(root, "Island", center + new Vector3(side * (BaysPerSide * 0.5f * BayWidth + 1.4f), 0.08f, row),
-                        new Vector3(2.4f, 0.16f, BayDepth * 2f), Warning);
-                    Tag(island, "Concrete");
-                    HatchIsland(ground, island.transform.position);
-                }
+                foreach (float side in Sides)
+                    Tag(Unseen("Island", new Vector3(side * (RowHalf + 1.4f), 0.08f, row), new Vector3(2.4f, 0.16f, BayDepth * 2f), Quaternion.identity), "Concrete");
             }
 
             // a third of the bays already taken: just in the way
@@ -102,20 +76,13 @@ namespace CarParty.Modes
             for (int side = 0; side < 4; side++)
             {
                 var turn = Quaternion.Euler(0f, side * 90f, 0f);
-                var barrier = ArenaKit.Box(root, "Barrier", center + turn * new Vector3(0f, 0.6f, Half + 0.5f), new Vector3(1f, 1.2f, Half * 2f + 2f), Warning,
-                    turn * Quaternion.Euler(0f, 90f, 0f), art: "ParkBarrier");
-                Tag(barrier, "Concrete");
-                ArenaKit.Box(root, "Booth", center + turn * new Vector3(Half - 3.5f, 1.5f, Half - 3.5f), new Vector3(3f, 3f, 3f), Booth,
-                    turn * Quaternion.Euler(0f, 225f, 0f), art: "ParkBooth");
+                Tag(Unseen("Barrier", turn * new Vector3(0f, 0.6f, Half + 0.5f), new Vector3(Half * 2f + 2f, 1.2f, 1f), turn), "Concrete");
+                Unseen("Booth", turn * BoothAt + Vector3.up * 1.5f, new Vector3(3f, 3f, 3f), turn * Quaternion.Euler(0f, 45f, 0f));
                 // lamps stand on the outer barrier line, out of the aisles
-                foreach (float along in new[] { -20f, 0f, 20f })
-                    ArenaKit.Box(root, "Lamp", center + turn * new Vector3(along, 3.5f, Half - 0.6f), new Vector3(0.4f, 7f, 0.4f), Pillar, art: "ParkLamp");
+                foreach (float along in LampsAlong) Unseen("Lamp", turn * new Vector3(along, 3.5f, LampLine), new Vector3(0.4f, 7f, 0.4f), turn);
             }
 
-            DressLot(ground, props, far);
-            ground.Build(this, root, "ValetPaint", false);
-            props.Build(this, root, "ValetDecor", true);
-            far.Build(this, root, "ValetBackdrop", false, backdrop: true);
+            Dress();
 
             // starts along the aisles and the ring road, either way along them
             foreach (float z in AisleLines)
@@ -151,15 +118,13 @@ namespace CarParty.Modes
             else Debug.LogError($"ValetMode: no drive surface '{surface}'");
         }
 
-        void AddBay(Shapes ground, Vector3 local, Vector3 into)
+        void AddBay(Vector3 local, Vector3 into) => bays.Add(new Bay { middle = center + local, into = into, right = new Vector3(into.z, 0f, -into.x) });
+
+        GameObject Unseen(string name, Vector3 local, Vector3 size, Quaternion turn)
         {
-            var bay = new Bay { middle = center + local, into = into, right = new Vector3(into.z, 0f, -into.x) };
-            bays.Add(bay);
-            float yaw = Mathf.Atan2(into.x, into.z) * Mathf.Rad2Deg;
-            var line = PaintOf(Line);
-            ground.Flat(line, bay.middle + Vector3.up * 0.02f + bay.right * BayWidth * 0.5f, 0.14f, BayDepth, yaw);
-            ground.Flat(line, bay.middle + Vector3.up * 0.02f - bay.right * BayWidth * 0.5f, 0.14f, BayDepth, yaw);
-            WheelStop(ground, bay.middle + into * (BayDepth * 0.5f - 0.5f) + Vector3.up * 0.075f, into);
+            var go = ArenaKit.Box(root, name, center + local, size, Hidden, turn);
+            go.GetComponent<Renderer>().enabled = false;
+            return go;
         }
 
         void ParkedCar(CarModelLibrary library, Bay bay, System.Random random, out Material material)

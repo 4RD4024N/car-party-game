@@ -234,7 +234,7 @@ namespace CarParty.UI
                 bool locked = browsed >= 0;
                 modelName.text = library ? CarModelLibrary.ShownName(library[model].displayName) : "—";
                 modelName.EnableInClassList("picker-name--locked", locked);
-                modelLock.text = locked && library ? Loc.T("ui.garage.locked", ("a", Progression.CarLevel(library[model].displayName))) : "";
+                modelLock.text = locked && library ? Loc.T("ui.garage.car.locked") : "";
                 Show(modelLock, locked);
                 var tuning = library ? library[model].tuning : null;
                 modelSummary.text = tuning != null ? CarModelLibrary.ShownSummary(library[model].displayName, tuning.summary) : "";

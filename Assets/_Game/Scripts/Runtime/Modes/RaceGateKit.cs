@@ -161,7 +161,7 @@ namespace CarParty.Modes
         }
 
         /// <summary>The inside line of a portal, from the left foot over the top to the right one, by its length.</summary>
-        sealed class Path
+        internal sealed class Path
         {
             readonly List<Vector2> points = new();
             readonly List<Vector2> outward = new();
@@ -214,10 +214,10 @@ namespace CarParty.Modes
             }
         }
 
-        static void Text(Transform gate, string name, Vector3 at, string words, float height, Color colour)
+        static TextMesh Text(Transform gate, string name, Vector3 at, string words, float height, Color colour)
         {
             var look = RaceGateLook.Instance;
-            if (!look || !look.font) return;
+            if (!look || !look.font) return null;
             var go = new GameObject(name);
             go.transform.SetParent(gate, false);
             go.transform.localPosition = at;
@@ -233,6 +233,7 @@ namespace CarParty.Modes
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = look.text ? look.text : look.font.material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return mesh;
         }
 
         /// <summary>Painted on the road: a chequered line at the start gate, and a box for every place on the grid.</summary>
@@ -289,12 +290,12 @@ namespace CarParty.Modes
         }
 
         /// <summary>A sign's word in the race's lettering, read from behind its back (looking along <paramref name="rotation"/>'s forward).</summary>
-        public static void Word(Transform parent, string name, Vector3 at, Quaternion rotation, string words, float height, Color colour)
+        public static TextMesh Word(Transform parent, string name, Vector3 at, Quaternion rotation, string words, float height, Color colour)
         {
             var turned = new GameObject(name).transform;
             turned.SetParent(parent, false);
             turned.SetLocalPositionAndRotation(at, rotation);
-            Text(turned, "Text", Vector3.zero, words, height, colour);
+            return Text(turned, "Text", Vector3.zero, words, height, colour);
         }
 
         static readonly RaycastHit[] Hits = new RaycastHit[24];
@@ -316,7 +317,7 @@ namespace CarParty.Modes
         static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
         // flat faces in vertex colours; alpha is the face's own light
-        sealed class Sketch
+        internal sealed class Sketch
         {
             readonly List<Vector3> vertices = new(), normals = new();
             readonly List<Color> colours = new();

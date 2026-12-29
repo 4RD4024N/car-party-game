@@ -66,8 +66,6 @@ namespace CarParty.Fx
             ["code:MineRaceMode#3"] = new[] { Level("F0ECE0", Dune, "AEBBC6"), Level("EDEDEB", Dune, "AEBBC6"), Level("F4ECD8", Dune, "B4BEC6"), All("8D8770", Cliff) },
             ["code:RedLightMode#2"] = new[] { Level("998566", Sand), Level("6E5640", Earth) },
             ["code:NightHuntMode#3"] = new[] { Level("4D3B2C", Earth), Level("8D8770", Earth) },
-            ["code:CurlingMode"] = new[] { All("E6F0FA", Dune), All("8091B2", Cliff), Level("CCC7B8", Concrete), All("737887", Concrete) },
-            ["code:LavaMode"] = new[] { All("332E33", Cliff), All("857061", Cliff), All("574C4C", Cliff), All("9E856B", Cliff), All("948F8A", Concrete), All("B29978", Cliff) },
             ["code:DynoMode#1"] = new[] { Level("241F24", Concrete) },
         };
 

@@ -419,6 +419,7 @@ namespace CarParty.TrackGen
             Lap("Road mesh");
 
             BuildBarriers(root, result);
+            if (result.pit != null) BuildPitWallCap(roadRoot, result);
             Lap("Barriers");
             BuildDebris(root, result);
             Lap("Marks and loose things");
@@ -827,16 +828,60 @@ namespace CarParty.TrackGen
             if (definition.road.generateColliders) lane.AddComponent<MeshCollider>().sharedMesh = mesh;
 
             // its own wall where it runs outside the track's barrier, and the garages' fronts closed
-            VenueMeshBuilder.PitWalls(line, result.pit, definition.barriers.concreteHeight, definition.barriers.colliderHeight,
-                out var wallMesh, out var wallCollider, "PitWall");
+            VenueMeshBuilder.PitWalls(line, result.pit, definition.barriers.colliderHeight, out var runs, out var wallCollider, "PitWall_Collider");
             var wall = new GameObject("PitWall");
             wall.transform.SetParent(parent, false);
             MarkStatic(wall);
-            wall.AddComponent<MeshFilter>().sharedMesh = wallMesh;
-            var wallMaterial = GetBarrierMaterial(BarrierType.Concrete);
-            var wallRenderer = wall.AddComponent<MeshRenderer>();
-            if (wallMaterial) wallRenderer.sharedMaterial = wallMaterial;
             wall.AddComponent<MeshCollider>().sharedMesh = wallCollider; // cleared with the wall, as barrier colliders are
+            var sections = PitSections.Instance;
+            if (!sections) return;
+            const float across = VenueMeshBuilder.WallThick / PitSections.WallThick;
+            float height = definition.barriers.concreteHeight;
+            foreach (var (feet, outward) in runs)
+            {
+                for (int k = 0; k < feet.Length; k++) feet[k] += outward[k] * (VenueMeshBuilder.WallThick * 0.5f);
+                Section(sections, PitSections.Wall, wall.transform, feet, outward, new Vector2(across, height / PitSections.WallHeight));
+                Section(sections, PitSections.Cap, wall.transform, Raised(feet, height), outward, new Vector2(across, 1f));
+            }
+        }
+
+        static Vector3[] Raised(Vector3[] path, float by) => System.Array.ConvertAll(path, p => p + Vector3.up * by);
+
+        static void Section(PitSections sections, string section, Transform parent, IReadOnlyList<Vector3> path, IReadOnlyList<Vector3> outward, Vector2 scale)
+        {
+            var go = sections.Lay(section, parent, "Pit_" + section, path, outward, scale);
+            if (go) MarkStatic(go);
+        }
+
+        /// <summary>The painted coping on the track's own concrete barrier where it is the pit wall, from the lane's way in to its way out.</summary>
+        void BuildPitWallCap(Transform parent, TrackBuildResult result)
+        {
+            var pit = result.pit;
+            var sections = PitSections.Instance;
+            if (!sections) return;
+            var line = new TrackLine(result.samples, definition.closed, result.length);
+            var concrete = new HashSet<int>();
+            foreach (var run in result.barrierRuns)
+                if (run.type == BarrierType.Concrete && run.right == pit.right) concrete.UnionWith(BarrierMeshBuilder.RunSamples(line, run));
+
+            var path = new List<Vector3>();
+            var outward = new List<Vector3>();
+            for (int k = pit.entryEnd; k <= pit.exitStart + 1; k++)
+            {
+                if (k <= pit.exitStart && concrete.Contains(pit.samples[k]))
+                {
+                    int i = pit.samples[k];
+                    var way = pit.Outward(line.samples[i]);
+                    // on the middle of the barrier's narrow top
+                    path.Add(BarrierPlanner.FootAt(line.samples[i], result.sections[i], pit.right, definition.bands.gravelDepth)
+                        + way * 0.25f + Vector3.up * definition.barriers.concreteHeight);
+                    outward.Add(way);
+                    continue;
+                }
+                if (path.Count > 1) Section(sections, PitSections.Cap, parent, path, outward, new Vector2(0.58f, 0.8f));
+                path.Clear();
+                outward.Clear();
+            }
         }
 
         /// <summary>
@@ -877,6 +922,22 @@ namespace CarParty.TrackGen
                             var (box, boxFacing) = PitPose(line, pit, start + (b + 0.5f) * bay, pit.frontOffset - WorkingLane * 0.5f);
                             Recolour(PlaceModel(settings.pitBox, rows, box + Vector3.up * 0.03f, boxFacing), "GV_Team", team);
                         }
+                    }
+                    var sections = PitSections.Instance;
+                    if (sections)
+                    {
+                        // the ramp up to each garage's floor, and the drain between the working and the fast lane
+                        List<Vector3> lip = new(), drain = new(), outward = new();
+                        for (int b = 0; b <= bays * 4; b++)
+                        {
+                            var (at, facing) = PitPose(line, pit, start + b * bay * 0.25f, pit.frontOffset);
+                            var way = facing * Vector3.back;
+                            outward.Add(way);
+                            lip.Add(at - way * 0.2f + Vector3.up * 0.02f);
+                            drain.Add(at - way * (WorkingLane + 0.35f) + Vector3.up * 0.02f);
+                        }
+                        Section(sections, PitSections.Lip, rows, lip, outward, Vector2.one);
+                        Section(sections, PitSections.Drain, rows, drain, outward, Vector2.one);
                     }
                     if (settings.gantry)
                     {

@@ -11,8 +11,10 @@ namespace CarParty.UI
     public partial class PodiumStage
     {
         const float FloorTop = 0.3f;
-        static readonly Color Navy = new(0.086f, 0.118f, 0.18f), Cobalt = new(0.17f, 0.33f, 0.68f), Cream = new(0.95f, 0.92f, 0.84f);
-        static readonly Color Red = new(0.9f, 0.22f, 0.27f), KerbWhite = new(0.92f, 0.92f, 0.9f);
+        static readonly Color LampWhite = new(1f, 0.94f, 0.82f);
+        static readonly Vector3 HaloAt = new(0f, 8.4f, 8.9f); // podium.py's HALO
+
+        Material winnerPaint, lampGlow;
 
         readonly List<(float at, float blend, Func<float, (Vector3 eye, Vector3 look, float fov)> pose)> shots = new();
         readonly Light[] sweeps = new Light[2];
@@ -20,56 +22,16 @@ namespace CarParty.UI
 
         void BuildSet()
         {
-            ArenaKit.Cylinder(stage, "Apron", StageAt + Vector3.down * 0.5f, 90f, 1f, Cobalt);
-            ArenaKit.Cylinder(stage, "StageFloor", StageAt + Vector3.up * (FloorTop * 0.5f), 28f, FloorTop, Cream);
-            // the winner's colour as a ring on the floor and a carpet up to the steps
-            ArenaKit.Cylinder(stage, "StageBand", StageAt + Vector3.up * (FloorTop + 0.01f), 18f, 0.04f, winner);
-            ArenaKit.Cylinder(stage, "StageInner", StageAt + Vector3.up * (FloorTop + 0.03f), 16f, 0.04f, Cream);
-            ArenaKit.Box(stage, "Carpet", StageAt + new Vector3(0f, FloorTop + 0.03f, -8.1f), new Vector3(3.2f, 0.06f, 11.8f), winner, collider: false);
+            var set = Modelled("Set", stage);
+            if (!set) Debug.LogError("[Podium] Resources/PodiumLook is missing: Car Party/Maps/Build Podium Kit makes it.");
+            Ground(new Vector3(0f, -0.5f, 0f), new Vector3(86f, 1f, 86f));
+            Ground(new Vector3(0f, FloorTop * 0.5f, 0f), new Vector3(20f, FloorTop, 20f));
 
-            // red and white kerb round the edge
-            const int kerbs = 40;
-            for (int k = 0; k < kerbs; k++)
-            {
-                var turn = Quaternion.Euler(0f, k * 360f / kerbs, 0f);
-                ArenaKit.Box(stage, "Kerb", StageAt + turn * new Vector3(0f, FloorTop, 14.1f), new Vector3(2.25f, 0.36f, 0.8f),
-                    k % 2 == 0 ? Red : KerbWhite, turn, collider: false);
-            }
-
-            for (int i = 0; i < Steps.Length; i++)
-            {
-                var (x, height, color) = Steps[i];
-                Vector3 foot = StageAt + new Vector3(x, FloorTop, 0f);
-                ArenaKit.Box(stage, $"StepBase{i + 1}", foot + Vector3.up * 0.12f, new Vector3(4.9f, 0.24f, 4.7f), Navy, collider: false);
-                ArenaKit.Box(stage, $"Step{i + 1}", foot + Vector3.up * height * 0.5f, new Vector3(4.4f, height, 4.2f), color, collider: false);
-                ArenaKit.Box(stage, $"StepLip{i + 1}", foot + Vector3.up * (height - 0.09f), new Vector3(4.7f, 0.18f, 4.5f), KerbWhite, collider: false);
-                ArenaKit.Label(stage, $"StepNumber{i + 1}", foot + new Vector3(0f, height * 0.45f, -2.12f), Quaternion.identity,
-                    (i + 1).ToString(), 0.34f, Navy);
-            }
-
-            // a curved wall of thick panels behind, tallest in the middle
-            float[] tall = { 6.5f, 8f, 9.5f, 11f, 9.5f, 8f, 6.5f };
-            for (int k = 0; k < tall.Length; k++)
-            {
-                float a = (k - 3) * 15f, h = tall[k];
-                var turn = Quaternion.Euler(0f, a, 0f);
-                Vector3 at = StageAt + turn * new Vector3(0f, FloorTop, 12f);
-                ArenaKit.Box(stage, "Backdrop", at + Vector3.up * h * 0.5f, new Vector3(3.4f, h, 0.9f), Brand, turn, collider: false);
-                ArenaKit.Box(stage, "BackdropCap", at + Vector3.up * (h + 0.35f), new Vector3(3.6f, 0.7f, 1.1f), Red, turn, collider: false);
-                var strip = ArenaKit.Box(stage, "BackdropLight", at + Vector3.up * (h * 0.5f) - turn * Vector3.forward * 0.47f,
-                    new Vector3(0.5f, h - 1.4f, 0.06f), Color.white, turn, collider: false);
-                int off = Mathf.Abs(k - 3);
-                strip.GetComponent<Renderer>().sharedMaterial = Glow(off == 2 ? Paper : winner, 1.8f);
-            }
-
-            // a big disc in the winner's colour behind the champion
-            var ring = ArenaKit.Cylinder(stage, "HaloRing", StageAt + new Vector3(0f, 8.4f, 9.2f), 8.8f, 0.4f, KerbWhite);
-            ring.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            var disc = ArenaKit.Cylinder(stage, "Halo", StageAt + new Vector3(0f, 8.4f, 8.9f), 7.4f, 0.3f, winner);
-            disc.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            haloGlow = Glow(winner, 0.6f);
-            disc.GetComponent<Renderer>().sharedMaterial = haloGlow;
-            halo = disc.transform;
+            // behind the champion, on a pivot of its own: it jumps as they land
+            halo = new GameObject("HaloPivot").transform;
+            halo.SetParent(stage, false);
+            halo.localPosition = HaloAt;
+            Modelled("Halo", halo);
 
             foreach (float x in new[] { -8f, 8f })
             {
@@ -78,9 +40,48 @@ namespace CarParty.UI
             }
             for (int s = 0; s < 2; s++)
             {
-                sweeps[s] = Lamp("Sweep", StageAt + new Vector3(s == 0 ? -11f : 11f, 13f, -3f), StageAt, 22f, 40f, winner);
+                sweeps[s] = Lamp("Sweep", StageAt + new Vector3(s == 0 ? -16.2f : 16.2f, 13f, 2.2f), StageAt, 22f, 46f, winner);
                 sweeps[s].intensity = 0f;
             }
+        }
+
+        // a part of the model with the winner's colour and the lights in it; its front, +z as imported, turned to the camera
+        Transform Modelled(string part, Transform parent)
+        {
+            var look = PodiumLook.Instance;
+            var source = look && look.model ? look.model.transform.Find(part) : null;
+            if (!source) return null;
+            var go = Instantiate(source.gameObject, parent, false);
+            go.name = part;
+            go.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 180f, 0f));
+            var renderer = go.GetComponent<Renderer>();
+            var paints = renderer.sharedMaterials;
+            for (int i = 0; i < paints.Length; i++)
+            {
+                if (!paints[i]) continue;
+                if (paints[i].name.EndsWith("_WinnerGlow")) paints[i] = haloGlow = haloGlow ? haloGlow : Glow(winner, 0.6f);
+                else if (paints[i].name.EndsWith("_Glow")) paints[i] = lampGlow = lampGlow ? lampGlow : Glow(LampWhite, 1.6f);
+                else if (paints[i].name.EndsWith("_Winner"))
+                {
+                    if (!winnerPaint)
+                    {
+                        winnerPaint = new Material(paints[i]);
+                        winnerPaint.SetColor("_BaseColor", winner);
+                        made.Add(winnerPaint);
+                    }
+                    paints[i] = winnerPaint;
+                }
+            }
+            renderer.sharedMaterials = paints;
+            return go.transform;
+        }
+
+        void Ground(Vector3 at, Vector3 size)
+        {
+            var go = new GameObject("Ground");
+            go.transform.SetParent(stage, false);
+            go.transform.localPosition = at;
+            go.AddComponent<BoxCollider>().size = size;
         }
 
         Light Lamp(string name, Vector3 at, Vector3 target, float angle, float range, Color color)
@@ -122,7 +123,7 @@ namespace CarParty.UI
             {
                 float pop = Mathf.Clamp01(since / 0.4f);
                 float s = 1f + 0.25f * Mathf.Sin(pop * Mathf.PI);
-                halo.localScale = new Vector3(7.4f * s, 0.15f, 7.4f * s);
+                halo.localScale = Vector3.one * s;
             }
             if (since >= 0f && !confettiRunning && confetti)
             {
@@ -147,55 +148,12 @@ namespace CarParty.UI
             return material;
         }
 
-        Material Metal(Color color, float metallic, float smooth)
-        {
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            var material = shader ? new Material(shader) : new Material(ArenaKit.Lit(color));
-            material.name = "PodiumMetal";
-            material.SetColor("_BaseColor", color);
-            material.SetColor("_Color", color);
-            material.SetFloat("_Metallic", metallic);
-            material.SetFloat("_Smoothness", smooth);
-            made.Add(material);
-            return material;
-        }
-
         Transform Trophy(Transform parent)
         {
             var root = new GameObject("Trophy").transform;
             root.SetParent(parent, false);
-            var gold = Metal(new Color(1f, 0.76f, 0.2f), 0.9f, 0.78f);
-            var deep = Metal(new Color(0.62f, 0.42f, 0.08f), 0.9f, 0.6f);
-            var foot = Metal(Navy, 0f, 0.45f);
-            var band = Metal(winner, 0f, 0.5f);
-            Part(root, PrimitiveType.Cube, new Vector3(0f, 0.1f, 0f), new Vector3(0.62f, 0.2f, 0.62f), foot);
-            Part(root, PrimitiveType.Cube, new Vector3(0f, 0.27f, 0f), new Vector3(0.46f, 0.14f, 0.46f), gold);
-            Part(root, PrimitiveType.Cylinder, new Vector3(0f, 0.51f, 0f), new Vector3(0.16f, 0.17f, 0.16f), gold);
-            Part(root, PrimitiveType.Sphere, new Vector3(0f, 0.66f, 0f), new Vector3(0.26f, 0.22f, 0.26f), gold);
-            Part(root, PrimitiveType.Sphere, new Vector3(0f, 1.02f, 0f), new Vector3(0.78f, 0.7f, 0.78f), gold);
-            Part(root, PrimitiveType.Cylinder, new Vector3(0f, 1.02f, 0f), new Vector3(0.8f, 0.045f, 0.8f), band);
-            Part(root, PrimitiveType.Cylinder, new Vector3(0f, 1.32f, 0f), new Vector3(0.82f, 0.05f, 0.82f), gold);
-            Part(root, PrimitiveType.Cylinder, new Vector3(0f, 1.37f, 0f), new Vector3(0.66f, 0.01f, 0.66f), deep);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Part(root, PrimitiveType.Cube, new Vector3(side * 0.47f, 1.2f, 0f), new Vector3(0.24f, 0.09f, 0.09f), gold);
-                Part(root, PrimitiveType.Cube, new Vector3(side * 0.57f, 1.03f, 0f), new Vector3(0.09f, 0.4f, 0.09f), gold);
-                Part(root, PrimitiveType.Cube, new Vector3(side * 0.45f, 0.86f, 0f), new Vector3(0.22f, 0.09f, 0.09f), gold);
-            }
+            Modelled("Trophy", root);
             return root;
-        }
-
-        static void Part(Transform root, PrimitiveType type, Vector3 at, Vector3 size, Material material)
-        {
-            // drawn a size and a half: it has to read from across the stage
-            const float scale = 1.5f;
-            var go = GameObject.CreatePrimitive(type);
-            ArenaKit.RemoveCollider(go.GetComponent<Collider>());
-            go.transform.SetParent(root, false);
-            go.transform.localPosition = at * scale;
-            go.transform.localScale = size * scale;
-            var renderer = go.GetComponent<Renderer>();
-            renderer.sharedMaterial = material;
         }
 
         static ParticleSystem Confetti(Transform parent, Vector3 at, Color winner)
