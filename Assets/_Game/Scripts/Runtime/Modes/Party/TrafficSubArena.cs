@@ -40,7 +40,6 @@ namespace CarParty.Modes
         static readonly Color Brick = new Color32(0xB5, 0x55, 0x3C, 255);
         static readonly Color Concrete = new Color32(0xB9, 0xB8, 0xB0, 255);
         static readonly Color StationBlue = new Color32(0x2F, 0x44, 0x68, 255);
-        static readonly Color FlagBlue = new Color32(0x24, 0x57, 0x9A, 255);
         static readonly Color[] HouseColor = { new Color32(0x8C, 0xBF, 0xE6, 255), new Color32(0xF4, 0xEC, 0xD8, 255), new Color32(0xC4, 0x6A, 0x45, 255) };
 
         /// <summary>Fills the city, throwing away its generated grid; addNav takes a world point of the bots' road map</summary>
@@ -169,8 +168,7 @@ namespace CarParty.Modes
 
                 // solid and higher than it looks, so nobody cuts across
                 Vector3 c = World(center, at);
-                ArenaKit.Cylinder(root, "IslandKerb", c + Vector3.up * 0.2f, TrafficSubLayout.RingIsland * 2f - 0.2f, 0.4f, Kerb);
-                ArenaKit.Cylinder(root, "IslandGrass", c + Vector3.up * 0.23f, TrafficSubLayout.RingIsland * 2f - 1f, 0.46f, Lawns[0]);
+                PartyProps.Place(root, "RoundIsland", c + Vector3.up * 0.2f, Quaternion.identity);
                 float s = TrafficSubLayout.RingIsland * 2f - 0.8f;
                 Hidden(root, "Island", c + Vector3.up * 0.6f, new Vector3(s, 1.2f, s), Quaternion.identity);
                 Hidden(root, "Island", c + Vector3.up * 0.6f, new Vector3(s, 1.2f, s), Quaternion.Euler(0f, 45f, 0f));
@@ -320,12 +318,11 @@ namespace CarParty.Modes
             flat.Add(Drive, new Vector3(33f, 0.012f, 31f), 15f, 6f);
             ArenaKit.Box(root, Key + "Bus", At(33f, 1.53f, 31f), new Vector3(2.76f, 3.08f, 10.55f), new Color32(0xF5, 0xCC, 0x1A, 255), west, art: Key + "Bus");
 
-            ArenaKit.Box(root, "Flagpole", At(-28f, 6f, 38f), new Vector3(0.2f, 12f, 0.2f), White);
+            PartyProps.Wear(ArenaKit.Box(root, "Flagpole", At(-28f, 6f, 38f), new Vector3(0.2f, 12f, 0.2f), White), "Flagpole");
             var flag = new GameObject("Flag").transform;
             flag.SetParent(root, false);
             flag.position = At(-28f, 11f, 38f);
-            ArenaKit.Box(flag, "FlagCloth", At(-26.7f, 11f, 38f), new Vector3(2.5f, 1.5f, 0.05f), FlagBlue, collider: false);
-            ArenaKit.Box(flag, "FlagBand", At(-26.7f, 11f, 38f), new Vector3(2.5f, 0.3f, 0.08f), White, collider: false);
+            PartyProps.Place(flag, "SchoolFlag", At(-26.7f, 11f, 38f), Quaternion.identity);
             motion.Flag = flag;
 
             flat.Add(Lawns[0], new Vector3(0f, 0.005f, 91f), 80f, 46f);
@@ -336,9 +333,9 @@ namespace CarParty.Modes
             ArenaKit.Box(root, Key + "Bleacher", At(0f, 1.61f, 117f), new Vector3(20f, 3.24f, 5f), Wood, south, art: Key + "Bleacher");
             foreach (float x in new[] { -38f, 38f })
             {
-                ArenaKit.Box(root, "Goalpost", At(x, 1.5f, 87.5f), new Vector3(0.15f, 3f, 0.15f), White);
-                ArenaKit.Box(root, "Goalpost", At(x, 1.5f, 94.5f), new Vector3(0.15f, 3f, 0.15f), White);
-                ArenaKit.Box(root, "Crossbar", At(x, 3f, 91f), new Vector3(0.15f, 0.15f, 7.15f), White, collider: false);
+                foreach (float post in new[] { 87.5f, 94.5f })
+                    ArenaKit.Box(root, "Goalpost", At(x, 1.5f, post), new Vector3(0.15f, 3f, 0.15f), White).GetComponent<Renderer>().enabled = false;
+                PartyProps.Place(root, "Goal", At(x, 1.5f, 91f), Quaternion.Euler(0f, x > 0f ? 0f : 180f, 0f));
             }
             Playground(root, At(33f, 0f, 52f), Quaternion.identity);
             flat.Add(new Color32(0xB8, 0xA5, 0x6A, 255), new Vector3(33f, 0.012f, 52f), 15f, 10f);

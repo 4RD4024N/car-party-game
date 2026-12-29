@@ -344,13 +344,8 @@ namespace CarParty.Modes
                 foreach (float side in new[] { -1f, 1f })
                 {
                     Vector3 at = center + Level(RedLightSiteDeckRoute.Point(s, side * WallLateral)) + Vector3.up * bottom;
-                    ArenaKit.Box(root, "CheckpointPost", at + Vector3.up * 3.2f, new Vector3(0.3f, 4f, 0.3f), new Color(0.15f, 0.15f, 0.17f), turn, collider: false);
-                    for (int k = 0; k < 4; k++)
-                        for (int r = 0; r < 2; r++)
-                        {
-                            Vector3 flag = center + Level(RedLightSiteDeckRoute.Point(s, side * (WallLateral - 0.5f - k * 0.5f))) + Vector3.up * (bottom + 4.6f + r * 0.5f);
-                            ArenaKit.Box(root, "CheckpointFlag", flag, new Vector3(0.5f, 0.5f, 0.05f), (k + r) % 2 == 0 ? Color.white : new Color(0.1f, 0.1f, 0.1f), turn, collider: false);
-                        }
+                    Vector3 inward = Level(RedLightSiteDeckRoute.Point(s, 0f) - RedLightSiteDeckRoute.Point(s, side * WallLateral));
+                    PartyProps.Place(root, "Checkpoint", at + Vector3.up * 3.2f, Vector3.Dot(turn * Vector3.right, inward) < 0f ? turn * Quaternion.Euler(0f, 180f, 0f) : turn);
                 }
             }
         }
@@ -404,7 +399,7 @@ namespace CarParty.Modes
             float loadTop = loadMiddleY + 1f;
             float cableTop = trolley.y - 1.5f;
             float cableBottom = center.y + loadTop;
-            ArenaKit.Box(pivot, "CraneCable", new Vector3(trolley.x, (cableTop + cableBottom) * 0.5f, trolley.z), new Vector3(0.14f, cableTop - cableBottom, 0.14f), Dark, turn, collider: false);
+            PartyProps.Hang(ArenaKit.Box(pivot, "CraneCable", new Vector3(trolley.x, (cableTop + cableBottom) * 0.5f, trolley.z), new Vector3(0.14f, cableTop - cableBottom, 0.14f), Dark, turn, collider: false));
 
             // kinematic body moved in the physics step
             var load = new GameObject("CraneLoad");
@@ -441,8 +436,7 @@ namespace CarParty.Modes
                 Prop(root, "Block", center + new Vector3(x, 0f, z), new Vector3(34f, 40f, 34f) * k, concrete, yaw, "RedLightSiteDeckBlock");
 
             Vector3 hoistAt = center + new Vector3(-78f + 17f + 1.8f, 0f, 30f);
-            foreach (float s in new[] { -1.3f, 1.3f })
-                ArenaKit.Box(root, "HoistRail", hoistAt + new Vector3(-1.6f, 19f, s), new Vector3(0.2f, 38f, 0.2f), Dark, collider: false);
+            PartyProps.Place(root, "HoistMast", hoistAt + new Vector3(-1.6f, 19f, 0f), Quaternion.identity);
             var hoist = Prop(root, "Hoist", hoistAt, new Vector3(3f, 3f, 3f), new Color(0.9f, 0.7f, 0.1f), 0f, "RedLightSiteDeckHoist");
             rig.AddHoist(hoist.transform, center.y + 1.5f, center.y + 34f);
 

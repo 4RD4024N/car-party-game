@@ -135,7 +135,7 @@ namespace CarParty.Modes
             for (int k = 0; k < 12; k++)
             {
                 var at = center + Polar(k * 30f, RailRadius);
-                ArenaKit.Box(ring, "Hook", at + Vector3.up * (RailHeight - 0.45f), new Vector3(0.2f, 0.9f, 0.2f), Steel, collider: false);
+                PartyProps.Wear(ArenaKit.Box(ring, "Hook", at + Vector3.up * (RailHeight - 0.45f), new Vector3(0.2f, 0.9f, 0.2f), Steel, Quaternion.Euler(0f, k * 30f, 0f), collider: false), "RailHook");
                 var bomb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 bomb.name = "RailBomb";
                 DestroyImmediate(bomb.GetComponent<Collider>());

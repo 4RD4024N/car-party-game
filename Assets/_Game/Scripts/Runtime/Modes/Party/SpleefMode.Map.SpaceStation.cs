@@ -189,10 +189,10 @@ namespace CarParty.Modes
                     Vector3 corner = turn * new Vector3(1f, 0f, 1f);
                     // up to the deck's nearest corner: four of its six this way, the other two straight out to the sides
                     Vector3 tip = Quaternion.Euler(0f, corner.x * corner.z > 0f ? 30f : -30f, 0f) * new Vector3(0f, 0f, corner.z) * (half - 3f);
-                    Beam(s, "DeckStrut", c + tip + Vector3.down * 1.55f, c + corner * (r - 1.5f) + Vector3.up * (RingTop + 0.2f), 1.1f, Steel);
+                    Strut(s, c + tip + Vector3.down * 1.55f, c + corner * (r - 1.5f) + Vector3.up * (RingTop + 0.2f));
                     if (side % 2 == 1)
-                        Beam(s, "DeckStrut", c + turn * Vector3.forward * (half - 3f) + Vector3.down * 1.55f,
-                            c + turn * Vector3.forward * (r - 1.5f) + Vector3.up * (RingTop + 0.2f), 1.1f, Steel);
+                        Strut(s, c + turn * Vector3.forward * (half - 3f) + Vector3.down * 1.55f,
+                            c + turn * Vector3.forward * (r - 1.5f) + Vector3.up * (RingTop + 0.2f));
                     Beacon(s, c + corner * r + Vector3.up * (RingTop + 0.6f), side % 2 == 0 ? red : green);
                 }
             }
@@ -207,7 +207,7 @@ namespace CarParty.Modes
                 foreach (float x in new[] { -43f, 0f, 43f })
                 {
                     Truss(s, c + new Vector3(x, RingY, half + RingOut + TrussWidth * 0.5f), c + new Vector3(x, RingY, z - TrussWidth * 0.5f));
-                    Mode.Prop(s, "Pylon", c + new Vector3(x, (RingTop + under) * 0.5f, z), new Vector3(2.4f, under - RingTop, 2.4f), Steel);
+                    PartyProps.Wear(Mode.Prop(s, "Pylon", c + new Vector3(x, (RingTop + under) * 0.5f, z), new Vector3(2.4f, under - RingTop, 2.4f), Steel), "StationPylon", new Vector3(1f, (under - RingTop) / 7.5f, 1f));
                     Wear(Mode.Prop(s, "Node", row + Vector3.right * x, Vector3.one * 13f, Hull, null, "SpleefStationNode"), hullLook);
                 }
                 foreach (float x in new[] { -64.5f, -21.5f, 21.5f, 64.5f })
@@ -233,7 +233,7 @@ namespace CarParty.Modes
                     {
                         float z = Mathf.Lerp(-0.66f, 0.66f, i / (count - 1f)) * half;
                         Vector3 foot = c + new Vector3(side * r, RingTop, z), head = c + new Vector3(side * r, WingY, z);
-                        Mode.Prop(s, "WingMast", (foot + head) * 0.5f, new Vector3(1.4f, head.y - foot.y, 1.4f), Hull);
+                        PartyProps.Wear(Mode.Prop(s, "WingMast", (foot + head) * 0.5f, new Vector3(1.4f, head.y - foot.y, 1.4f), Hull), "WingMast", new Vector3(1f, (head.y - foot.y) / 17f, 1f));
                         Wear(Mode.Prop(s, "WingJoint", head, Vector3.one * 4.5f, Steel, null, "SpleefStationNode"), hullLook);
                         // the model's root is its -z end: that end at the mast, the wing away from the floor
                         var turn = Quaternion.Euler(0f, 90f * side, 0f) * Quaternion.Euler(0f, 0f, -WingTilt * side);
@@ -254,7 +254,7 @@ namespace CarParty.Modes
                 Wear(Mode.Prop(s, "Module", c + new Vector3(0f, RingTop + 6f, z), ModuleSize, Hull, null, "SpleefStationModule"), hullLook);
 
                 Vector3 armFoot = c + new Vector3(0.5f * half, RingTop, z);
-                Mode.Prop(s, "ArmStand", armFoot + Vector3.up * 3f, new Vector3(5f, 6f, 5f), Steel);
+                PartyProps.Wear(Mode.Prop(s, "ArmStand", armFoot + Vector3.up * 3f, new Vector3(5f, 6f, 5f), Steel), "ArmStand");
                 var turn = Quaternion.Euler(0f, 90f, 0f);
                 Vector3 middle = armFoot + Vector3.up * (6f + ArmSize.y * 0.5f) + turn * (Vector3.forward * ArmFootBack);
                 Wear(Mode.Prop(s, "Arm", middle, ArmSize, Hull, turn, "SpleefStationArm"), hullLook);
@@ -487,8 +487,9 @@ namespace CarParty.Modes
                         "SpleefStationTruss", false), trussLook);
             }
 
-            void Beam(Transform s, string name, Vector3 a, Vector3 b, float thick, Color color) =>
-                Mode.Prop(s, name, (a + b) * 0.5f, new Vector3(thick, thick, (b - a).magnitude), color, Quaternion.LookRotation(b - a), null, false);
+            void Strut(Transform s, Vector3 a, Vector3 b) =>
+                PartyProps.Wear(Mode.Prop(s, "DeckStrut", (a + b) * 0.5f, new Vector3(1.1f, 1.1f, (b - a).magnitude), Steel, Quaternion.LookRotation(b - a), null, false),
+                    "StationStrut", new Vector3(1f, 1f, (b - a).magnitude / 70f));
 
             void Beacon(Transform s, Vector3 at, Material look) =>
                 Mode.Prop(s, "Beacon", at, Vector3.one * 0.9f, BeaconRed, null, null, false).GetComponent<Renderer>().sharedMaterial = look;

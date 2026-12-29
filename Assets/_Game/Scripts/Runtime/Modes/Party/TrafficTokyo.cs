@@ -698,6 +698,7 @@ namespace CarParty.Modes
                 Prop("TrafficParkingSign", middle + new Vector3(-23f, 3f, -24f), new Vector3(3f, 1.6f, 0.2f), Quaternion.LookRotation(Vector3.back), null);
                 var post = ArenaKit.Box(root, "SignPost", middle + new Vector3(-23f, 1.1f, -24f), new Vector3(0.2f, 2.2f, 0.2f), Metal);
                 post.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                PartyProps.Wear(post, "SignPost");
                 soft.Add(Neons[1], middle + new Vector3(0f, 0.08f, 0f), 26f, 26f);
             }
 

@@ -92,6 +92,7 @@ namespace CarParty.Modes
             Prop("Cross", center + Vector3.up * 27f, new Vector3(1.2f, 1.2f, 104f), dark, 90f, "NumberDiamondCross");
             var cable = ArenaKit.Box(root, "BallCable", center + Vector3.up * 24.9f, new Vector3(0.14f, 2.8f, 0.14f), new Color(0.23f, 0.24f, 0.26f), collider: false);
             cable.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            PartyProps.Hang(cable);
             discoBall = Prop("DiscoBall", center + Vector3.up * 17.5f, new Vector3(6f, 6f, 6f), new Color(0.8f, 0.8f, 0.85f), 0f, "NumberDiscoBall").transform;
 
             // the spots light the floor themselves: no cone drawn in the air

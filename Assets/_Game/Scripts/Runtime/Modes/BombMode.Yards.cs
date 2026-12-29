@@ -65,7 +65,7 @@ namespace CarParty.Modes
             var pivot = new GameObject("MagnetPivot").transform;
             pivot.SetParent(arenaRoot, false);
             pivot.position = At(x - 5f, z, foot + 8.2f);
-            ArenaKit.Box(pivot, "Chain", pivot.position + Vector3.down * 1.4f, new Vector3(0.2f, 2.8f, 0.2f), HazardDark, collider: false);
+            PartyProps.Wear(ArenaKit.Box(pivot, "Chain", pivot.position + Vector3.down * 1.4f, new Vector3(0.2f, 2.8f, 0.2f), HazardDark, collider: false), "Chain");
             ArenaKit.Box(pivot, "Magnet", pivot.position + Vector3.down * 3.4f, new Vector3(2.6f, 1.2f, 2.6f), ScrapGrey,
                 collider: false, art: "ScrapMagnet");
             pivot.gameObject.AddComponent<DriftWave>().Configure(Vector3.right, 9f, 4.2f, 0f);
@@ -146,9 +146,7 @@ namespace CarParty.Modes
             const float bearing = 350f;
             var turn = Quaternion.Euler(0f, bearing, 0f);
             Vector3 foot = OnBench(2, bearing, 5.5f);
-            ArenaKit.Box(arenaRoot, "Magazine", foot + Vector3.up * 1.6f, new Vector3(12f, 3.2f, 7f), DarkConcrete, turn);
-            ArenaKit.Box(arenaRoot, "MagazineRoof", foot + Vector3.up * 3.35f, new Vector3(12.6f, 0.3f, 7.6f), Concrete, turn, collider: false);
-            ArenaKit.Box(arenaRoot, "MagazineDoor", foot + turn * new Vector3(0f, 1.2f, -3.55f), new Vector3(2.4f, 2.4f, 0.12f), new Color(0.62f, 0.18f, 0.14f), turn, collider: false);
+            PartyProps.Wear(ArenaKit.Box(arenaRoot, "Magazine", foot + Vector3.up * 1.6f, new Vector3(12f, 3.2f, 7f), DarkConcrete, turn), "Magazine");
             foreach (var (x, z, n) in new[] { (9f, 1f, 4), (11.5f, 3f, 2), (-9f, 2f, 4), (-11f, 0f, 2) })
                 for (int k = 0; k < n; k++)
                     ArenaKit.Box(arenaRoot, "Explosives", foot + turn * new Vector3(x + (k % 2) * 1.3f, 0.5f + (k / 2) * 1f, z), new Vector3(1.2f, 1f, 1.2f),
@@ -171,6 +169,7 @@ namespace CarParty.Modes
                 float size = 0.7f + (float)random.NextDouble() * 0.5f;
                 var stone = ArenaKit.Box(arenaRoot, "Belt stone", At(4f, 0f, 7f), new Vector3(size * 1.3f, size, size), Limestone,
                     Quaternion.Euler(0f, k * 47f, 8f), collider: false);
+                PartyProps.Fill(stone, "Stone" + k % 3);
                 stone.AddComponent<BeltStone>().Configure(At(4f, 0f, 7.25f + size * 0.5f), At(60.5f, 0f, 15.15f + size * 0.5f), k / 9f, 16f);
             }
         }

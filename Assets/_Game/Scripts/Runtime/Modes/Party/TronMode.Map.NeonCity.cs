@@ -312,7 +312,7 @@ namespace CarParty.Modes
                     for (int i = 0; i < lane.cars; i++, n++)
                     {
                         var body = ArenaKit.Box(root, "FlyingCar", c + lane.from, FlyerSize, HeadLight, Quaternion.LookRotation(run), collider: false);
-                        var renderer = body.GetComponent<Renderer>();
+                        var renderer = PartyProps.Wear(body, "Flyer");
                         renderer.sharedMaterial = lane.tail ? tailLook : headLook;
                         renderer.shadowCastingMode = ShadowCastingMode.Off;
                         renderer.receiveShadows = false;

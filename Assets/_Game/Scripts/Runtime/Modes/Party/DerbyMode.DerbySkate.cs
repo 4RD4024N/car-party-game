@@ -11,8 +11,6 @@ namespace CarParty.Modes
         MeshCollider skateGround;
 
         static readonly Color SkateConcrete = new(0.784f, 0.78f, 0.753f);  // #C8C7C0
-        static readonly Color SkatePromenade = new(0.722f, 0.71f, 0.678f); // #B8B5AD
-        static readonly Color SkateSand = new(0.902f, 0.827f, 0.659f);     // #E6D3A8
         static readonly Color SkateSea = new(0.475f, 0.765f, 0.91f);       // #79C3E8
 
         float DerbySkateKitFloor => IsDerbySkate ? -DerbySkateLayout.BigBowlDepth : 0f;
@@ -88,8 +86,7 @@ namespace CarParty.Modes
                 if (Vector2.Dot(beforeOut, corners[i]) < 0f) beforeOut = -beforeOut;
                 Vector2 bisect = (beforeOut + normal).normalized;
                 Vector2 at = corners[i] + bisect * 0.95f;
-                ArenaKit.Box(root, "DerbySkatePost", center + new Vector3(at.x, 1.8f, at.y), new Vector3(1.4f, 3.8f, 1.4f), SkateConcrete,
-                    Quaternion.LookRotation(new Vector3(bisect.x, 0f, bisect.y)), collider: false);
+                PartyProps.Place(root, "SkatePier", center + new Vector3(at.x, 1.8f, at.y), Quaternion.LookRotation(new Vector3(bisect.x, 0f, bisect.y)));
             }
             Invisible("DerbySkateLid", center + Vector3.up * (SkateCage + 1f), new Vector3(x * 2f + 8f, 2f, z * 2f + 8f), Quaternion.identity);
         }
@@ -123,21 +120,10 @@ namespace CarParty.Modes
 
         void SkateShore(DerbySkateRig rig)
         {
-            // frames only round the deck: the bowls go down where a slab would be
-            void Frame(string name, Color colour, float top, float depth, float x0, float x1, float z0, float z1) =>
-                ArenaKit.Box(root, name, center + new Vector3((x0 + x1) * 0.5f, top - depth * 0.5f, (z0 + z1) * 0.5f),
-                    new Vector3(x1 - x0, depth, z1 - z0), colour, collider: false);
-
-            const float walkTop = -0.06f, walkDepth = 6f, sandTop = -1.1f, sandDepth = 8f, seaTop = -6f;
-            Frame("Boardwalk", SkatePromenade, walkTop, walkDepth, -100f, 100f, 55f, 76f);
-            Frame("Boardwalk", SkatePromenade, walkTop, walkDepth, -100f, 100f, -76f, -55f);
-            Frame("Boardwalk", SkatePromenade, walkTop, walkDepth, 79f, 100f, -55f, 55f);
-            Frame("Boardwalk", SkatePromenade, walkTop, walkDepth, -100f, -79f, -55f, 55f);
-            Frame("Beach", SkateSand, sandTop, sandDepth, -420f, 420f, 75f, 130f);
-            Frame("Beach", SkateSand, sandTop, sandDepth, -420f, 420f, -320f, -75f);
-            Frame("Beach", SkateSand, sandTop, sandDepth, 99f, 420f, -75f, 75f);
-            Frame("Beach", SkateSand, sandTop, sandDepth, -420f, -99f, -75f, 75f);
-            Frame("Sea", SkateSea, seaTop, 1f, -1500f, 1500f, -1500f, 1500f);
+            const float walkTop = -0.06f, sandTop = -1.1f, seaTop = -6f;
+            DerbyLook.Instance.Lay("Shore", center);
+            DerbyLook.Instance.Draw(root, made);
+            ArenaKit.Box(root, "Sea", center + Vector3.up * (seaTop - 0.5f), new Vector3(3000f, 1f, 3000f), SkateSea, collider: false);
 
             GameObject Scenery(string key, Vector3 foot, Vector3 size, float yaw)
             {

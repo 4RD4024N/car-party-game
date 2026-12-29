@@ -258,7 +258,7 @@ namespace CarParty.Modes
                 Vector3 p = chord.From;
                 if ((p.z > 0f && Mathf.Abs(p.x) < 20f) || Mathf.Abs(p.x) > 49f) continue;
                 Vector3 top = center + p + Vector3.up * 11f;
-                ArenaKit.Cylinder(root, "ColosseumMast", center + p + Vector3.up * 5.5f, 0.2f, 11f, new Color(0.45f, 0.3f, 0.16f));
+                PartyProps.Place(root, "BannerMast", center + p + Vector3.up * 5.5f, Quaternion.LookRotation(chord.Inward));
                 ColosseumBanner(rig, top + Vector3.down * 0.1f, chord.Inward, "DerbyColosseumBanner", i * 0.9f);
             }
 

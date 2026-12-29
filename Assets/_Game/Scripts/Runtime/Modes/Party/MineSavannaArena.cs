@@ -24,8 +24,6 @@ namespace CarParty.Modes
         static readonly Color Wood = new Color32(0x6B, 0x4A, 0x2E, 255);
         static readonly Color Leaf = new Color32(0x55, 0x7A, 0x48, 255);
         static readonly Color SkinColor = new Color32(0xE8, 0xC5, 0x47, 255);
-        static readonly Color SignGreen = new Color32(0x2F, 0x6A, 0x32, 255);
-        static readonly Color SignRed = new Color32(0x9E, 0x2E, 0x24, 255);
         static readonly Color Cream = new Color32(0xF4, 0xEC, 0xD8, 255);
         // Gece Laciverti, in place of black
         static readonly Color Navy = new Color32(0x16, 0x1E, 0x2E, 255);
@@ -221,9 +219,9 @@ namespace CarParty.Modes
         {
             const float x = MineSavannaLayout.RiskLeft, z = -99f;
             foreach (float px in new[] { x - 3f, x - 1f })
-                ArenaKit.Box(root, "ForkPost", center + new Vector3(px, 3.3f, z + 0.3f), new Vector3(0.5f, 6.8f, 0.3f), Wood, collider: false);
-            ArenaKit.Box(root, "ForkLeft", center + new Vector3(x - 5.6f, 6.2f, z), new Vector3(11f, 3f, 0.25f), SignGreen, collider: false);
-            ArenaKit.Box(root, "ForkRight", center + new Vector3(x + 5.6f, 6.2f, z), new Vector3(11f, 3f, 0.25f), SignRed, collider: false);
+                PartyProps.Place(root, "ForkPost", center + new Vector3(px, 3.3f, z + 0.42f), Quaternion.identity);
+            PartyProps.Place(root, "ForkLeft", center + new Vector3(x - 5.6f, 6.2f, z), Quaternion.identity);
+            PartyProps.Place(root, "ForkRight", center + new Vector3(x + 5.6f, 6.2f, z), Quaternion.identity);
             ArenaKit.LabelKey(root, "ForkLeftText", center + new Vector3(x - 5.6f, 6.2f, z - 0.16f), Quaternion.identity, "mode.mine.sign.long", 0.2f, Cream);
             ArenaKit.LabelKey(root, "ForkRightText", center + new Vector3(x + 5.6f, 6.2f, z - 0.16f), Quaternion.identity, "mode.mine.sign.short", 0.2f, Cream);
             for (float at = -85f; at <= 55f; at += 35f)

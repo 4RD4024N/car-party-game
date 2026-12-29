@@ -117,13 +117,14 @@ namespace CarParty.Modes
             bomb.transform.localScale = Vector3.one * 6f;
             bomb.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(BombBlack);
             ArenaKit.Dress(bomb, "BombGiant");
-            ArenaKit.Cylinder(arenaRoot, "GiantBombCap", At(0f, 0f, top + 1.5f + 6.1f), 2f, 0.8f, Steel);
+            PartyProps.Wear(ArenaKit.Cylinder(arenaRoot, "GiantBombCap", At(0f, 0f, top + 1.5f + 6.1f), 2f, 0.8f, Steel), "BombCap");
             var fuseBase = new GameObject("GiantFuse").transform;
             fuseBase.SetParent(arenaRoot, false);
             fuseBase.position = At(0f, 0f, top + 1.5f + 6.4f);
             fuseBase.rotation = Quaternion.Euler(0f, 0f, -25f);
-            var rope = ArenaKit.Cylinder(fuseBase, "Rope", fuseBase.position, 0.35f, 3f, FuseColor).transform;
-            rope.localPosition = Vector3.up * 1.5f;
+            var rope = ArenaKit.Cylinder(fuseBase, "Rope", fuseBase.position, 0.35f, 3f, FuseColor);
+            rope.transform.localPosition = Vector3.up * 1.5f;
+            PartyProps.Wear(rope, "Fuse");
             var spark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             spark.name = "GiantSpark";
             Destroy(spark.GetComponent<Collider>());
@@ -188,7 +189,7 @@ namespace CarParty.Modes
         {
             var crane = ArenaKit.Place(arenaRoot, "BombCrane", At(10f, -69f, 11.6f), Quaternion.Euler(0f, 90f, 0f));
             if (!crane) return;
-            ArenaKit.Box(arenaRoot, "Cable", At(10f, -56.5f, 18f), new Vector3(0.14f, 8f, 0.14f), HazardDark, collider: false);
+            PartyProps.Hang(ArenaKit.Box(arenaRoot, "Cable", At(10f, -56.5f, 18f), new Vector3(0.14f, 8f, 0.14f), HazardDark, collider: false));
             ArenaKit.Box(arenaRoot, "HungLoad", At(10f, -56.5f, 12.7f), new Vector3(2.45f, 2.6f, 12.2f), ContainerColors[1],
                 Quaternion.Euler(0f, 90f, 0f), collider: false, art: ContainerKeys[1]);
         }

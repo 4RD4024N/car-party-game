@@ -144,7 +144,7 @@ namespace CarParty.Modes
                     marker = RingMarker(hazard.A, hazard.Size * 0.5f);
                     thing = Body(PrimitiveType.Sphere, "Riser", new Vector3(hazard.Size, hazard.B.y * 2f, hazard.Size), Concrete, out thingBody);
                     ConvexCollider(thing);
-                    ArenaKit.Dress(thing, "HazardRiser");
+                    PartyProps.Fill(thing, "Riser");
                     thing.transform.position = hazard.A + Vector3.down * (hazard.B.y + Buried);
                     break;
                 case ArenaHazard.Bar:
@@ -153,7 +153,7 @@ namespace CarParty.Modes
                     Vector3 arm = turn * Vector3.forward * (hazard.Size * 0.5f);
                     marker = PathMarker(hazard.A - arm, hazard.A + arm, BarThickness + 0.8f);
                     thing = Body(PrimitiveType.Cube, "Bar", new Vector3(BarThickness, hazard.B.y, hazard.Size), BarYellow, out thingBody);
-                    ArenaKit.Dress(thing, "HazardBar");
+                    PartyProps.Fill(thing, "Bar");
                     thing.transform.SetPositionAndRotation(hazard.A + Vector3.down * (hazard.B.y * 0.5f + Buried), turn);
                     break;
                 }

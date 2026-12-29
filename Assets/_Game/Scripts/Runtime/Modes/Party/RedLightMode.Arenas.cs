@@ -97,11 +97,8 @@ namespace CarParty.Modes
                 foreach (float s in new[] { -1f, 1f })
                 {
                     Vector3 at = center + new Vector3(s * (HalfWidth + 0.6f), 0f, -HalfLength + q * length / 4f);
-                    ArenaKit.Box(root, "CheckpointPost", at + Vector3.up * 3.2f, new Vector3(0.3f, 4f, 0.3f), new Color(0.15f, 0.15f, 0.17f), collider: false);
-                    for (int k = 0; k < 4; k++)
-                        for (int r = 0; r < 2; r++)
-                            ArenaKit.Box(root, "CheckpointFlag", at + new Vector3(-s * (0.5f + k * 0.5f), 4.6f + r * 0.5f, 0f), new Vector3(0.5f, 0.5f, 0.05f),
-                                (k + r) % 2 == 0 ? Color.white : new Color(0.1f, 0.1f, 0.1f), collider: false);
+                    // the cloth hangs in over the road
+                    PartyProps.Place(root, "Checkpoint", at + Vector3.up * 3.2f, Quaternion.Euler(0f, s > 0f ? 180f : 0f, 0f));
                 }
         }
 

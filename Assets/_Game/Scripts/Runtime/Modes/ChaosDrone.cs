@@ -633,6 +633,7 @@ namespace CarParty.Modes
                 ChaosKind.Crack => ArenaKit.Box(root, "Charge", from, Vector3.one * 1.1f, ChargeColor, collider: false),
                 _ => ArenaKit.Cylinder(root, "Tyre", from, 1.5f, 0.55f, TyreColor),
             };
+            PartyProps.Wear(body, kind switch { ChaosKind.Oil => "OilDrum", ChaosKind.Crack => "ShockCharge", _ => "Tyre" });
             float radius = GameManager.ChaosRadiusNow(kind);
             var ring = ArenaKit.Cylinder(root, "DropRing", at + Vector3.up * 0.12f, radius * 2f, 0.02f, Color.white);
             ring.GetComponent<Renderer>().sharedMaterial = warnMaterial;

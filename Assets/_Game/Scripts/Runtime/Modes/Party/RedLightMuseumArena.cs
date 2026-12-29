@@ -201,8 +201,9 @@ namespace CarParty.Modes
             };
             var facing = route.Facing(g);
             Vector3 at = route.At(g, 1.5f, axis, 6.8f);
-            ArenaKit.Box(root, "Banner", at, new Vector3(9f, 1.8f, 0.15f), colour, facing, collider: false);
-            ArenaKit.Box(root, "BannerRod", route.At(g, 1.5f, axis, 7.7f + (RoofUnder - 7.7f) * 0.5f), new Vector3(0.14f, RoofUnder - 7.7f, 0.14f), Brass, facing, collider: false);
+            PartyProps.Wear(ArenaKit.Box(root, "Banner", at, new Vector3(9f, 1.8f, 0.15f), colour, facing, collider: false),
+                theme switch { Theme.Dinosaur => "BoardGreen", Theme.Space => "BoardBlue", _ => "BoardOchre" });
+            foreach (float side in new[] { -3.6f, 3.6f }) Hang(at + facing * Vector3.right * side, 7.7f);
         }
 
         // hidden label: the kit draws on top of everything, which would show room names through walls
@@ -338,15 +339,22 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "Rope", (a + b) * 0.5f + Vector3.up * 0.55f, new Vector3(0.5f, 1.1f, d.magnitude), Brass, Quaternion.LookRotation(d), art: Prefix + "Rope");
         }
 
+        // a brass rod from a board's top, this high over the floor, to the roof
+        void Hang(Vector3 at, float from)
+        {
+            float floor = route.At(0, 0f, 0f).y;
+            at.y = floor + (from + RoofUnder) * 0.5f;
+            PartyProps.Place(root, "BrassRod", at, Quaternion.identity, new Vector3(1f, RoofUnder - from, 1f));
+            at.y = floor + from + 0.1f;
+            PartyProps.Place(root, "BrassCuff", at, Quaternion.identity);
+        }
+
         void CheckpointFlag(int g, float side)
         {
             var facing = route.Facing(g);
             float t = side * (L.InnerHalf - 0.5f);
-            ArenaKit.Box(root, "CheckpointPost", route.At(g, L.GalleryLength, t, 3.2f), new Vector3(0.3f, 4f, 0.3f), new Color(0.15f, 0.15f, 0.17f), facing, collider: false);
-            for (int k = 0; k < 4; k++)
-                for (int r = 0; r < 2; r++)
-                    ArenaKit.Box(root, "CheckpointFlag", route.At(g, L.GalleryLength, t - side * (0.5f + k * 0.5f), 4.6f + r * 0.5f), new Vector3(0.5f, 0.5f, 0.05f),
-                        (k + r) % 2 == 0 ? Color.white : new Color(0.1f, 0.1f, 0.1f), facing, collider: false);
+            Vector3 at = route.At(g, L.GalleryLength, t, 3.2f), inward = route.At(g, L.GalleryLength, t - side, 3.2f) - at;
+            PartyProps.Place(root, "Checkpoint", at, Vector3.Dot(facing * Vector3.right, inward) < 0f ? facing * Quaternion.Euler(0f, 180f, 0f) : facing);
         }
 
 
@@ -360,9 +368,8 @@ namespace CarParty.Modes
             foreach (float t in new[] { -PillarSide, PillarSide })
                 Pillar(route.At(G, -25f, t));
             Vector3 sign = route.At(G, -0.8f, 0f, 9.6f);
-            ArenaKit.Box(root, "Sign", sign, new Vector3(24f, 2.6f, 0.2f), new Color(0.48f, 0.13f, 0.14f), collider: false);
-            foreach (float t in new[] { -10f, 10f })
-                ArenaKit.Box(root, "SignRod", route.At(G, -0.8f, t, 10.9f + (RoofUnder - 10.9f) * 0.5f), new Vector3(0.14f, RoofUnder - 10.9f, 0.14f), Brass, collider: false);
+            PartyProps.Wear(ArenaKit.Box(root, "Sign", sign, new Vector3(24f, 2.6f, 0.2f), new Color(0.48f, 0.13f, 0.14f), collider: false), "BoardRed");
+            foreach (float t in new[] { -10f, 10f }) Hang(route.At(G, -0.8f, t), 10.9f);
             Lamp(route.At(G, -14f, 0f, 10.5f), new Color(1f, 0.86f, 0.66f), 38f, 180f, false);
         }
 

@@ -55,7 +55,6 @@ namespace CarParty.Modes
             new(0f, 0f), new(6f, 4f), new(-5f, 3f), new(6f, -4f), new(-6f, -4f), new(0f, 7f), new(0f, -7f), new(8f, 0f), new(-8f, 0f),
         };
         static readonly Color KitWhite = new(0.95f, 0.95f, 0.95f);
-        static readonly Color KitRed = new(0.95f, 0.12f, 0.1f);
 
         const int Front = 0, Rear = 1, Left = 2, Right = 3;
         const float ZoneMax = 100f;
@@ -155,6 +154,8 @@ namespace CarParty.Modes
         {
             foreach (var m in paint) if (m) Destroy(m);
             paint.Clear();
+            foreach (var m in made) if (m) Destroy(m);
+            made.Clear();
             if (kitGlow) Destroy(kitGlow);
             kitGlow = null;
             kit = null;
@@ -162,6 +163,8 @@ namespace CarParty.Modes
             if (root) Destroy(root.gameObject);
             root = null;
         }
+
+        readonly List<Mesh> made = new();
 
         Vector3 OnOval(float angle, float scale = 1f) =>
             center + new Vector3(Mathf.Cos(angle) * radius.x * scale, 0f, Mathf.Sin(angle) * radius.y * scale);
@@ -171,8 +174,9 @@ namespace CarParty.Modes
             root = ArenaKit.Root("DerbyBowl");
             var random = new System.Random(808);
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
-            ArenaKit.Box(root, "Floor", center + Vector3.down * 0.5f, new Vector3(radius.x * 2f + 30f, 1f, radius.y * 2f + 30f), ThemeFloorColor, art: ThemeArt("Floor"));
+            ArenaKit.Box(root, "Floor", center + Vector3.down * 0.5f, new Vector3(radius.x * 2f + 30f, 1f, radius.y * 2f + 30f), Dirt).GetComponent<Renderer>().enabled = false;
 
+            var look = DerbyLook.Instance;
             const int segments = 44;
             for (int i = 0; i < segments; i++)
             {
@@ -181,18 +185,18 @@ namespace CarParty.Modes
                 Vector3 mid = (p0 + p1) * 0.5f;
                 float length = Vector3.Distance(p0, p1) + 0.4f;
                 var turn = Quaternion.LookRotation(p1 - p0);
-                ArenaKit.Box(root, "DerbyWall", mid + Vector3.up * 1.1f, new Vector3(1.2f, 2.2f, length), ThemeWallColor, turn, art: ThemeArt("Barrier"));
+                ArenaKit.Box(root, "DerbyWall", mid + Vector3.up * 1.1f, new Vector3(1.2f, 2.2f, length), Concrete, turn).GetComponent<Renderer>().enabled = false;
+                look.Lay(i % 2 == 0 ? "BarrierA" : "BarrierB", p0, turn.eulerAngles.y, new Vector3(1f, 1f, (length - 0.4f) / 6f));
                 Invisible("DerbyWallAbove", mid + Vector3.up * (WallTop + (CageHeight - WallTop) * 0.5f),
                     new Vector3(1.2f, CageHeight - WallTop, length), turn);
-                if (i % 2 == 0)
-                    ArenaKit.Cylinder(root, "TyreWall", OnOval((a0 + a1) * 0.5f, 0.995f) + Vector3.up * 0.6f, 1.4f, 1.2f, ThemeTyreColor, collider: true, art: ThemeArt("Tires"));
+                if (i % 2 == 0) Tyres("TyreWall", "TyresLow", OnOval((a0 + a1) * 0.5f, 0.995f), 1.4f, 1.2f, i * 40f);
             }
 
             // thick lid so nothing tunnels through
             Invisible("DerbyLid", center + Vector3.up * (CageHeight + 1f), new Vector3(radius.x * 2f + 8f, 2f, radius.y * 2f + 8f), Quaternion.identity);
 
             foreach (var (x, z) in new[] { (-22f, 0f), (22f, 0f), (0f, -14f), (0f, 14f) })
-                ArenaKit.Cylinder(root, "TyreStack", center + new Vector3(x, 0.9f, z), 2.4f, 1.8f, ThemeTyreColor, collider: true, art: ThemeArt("Tires"));
+                Tyres("TyreStack", "TyresHigh", center + new Vector3(x, 0f, z), 2.4f, 1.8f, x * 7f + z * 3f);
             var library = Library;
             if (library)
                 foreach (var (x, z, yaw) in new[] { (-10f, 5f, 30f), (12f, -6f, 200f) })
@@ -215,18 +219,55 @@ namespace CarParty.Modes
 
             foreach (float side in new[] { -1f, 1f })
                 for (int k = -1; k <= 1; k++)
-                    ArenaKit.Box(root, "Stand", center + new Vector3(k * 30f, 4f, side * (radius.y + 12f)), new Vector3(28f, 8f, 10f), Concrete,
-                        Quaternion.LookRotation(new Vector3(0f, 0f, -side)), collider: false, art: ThemeArt("Stand"));
+                    look.Lay((k + (int)side) % 2 == 0 ? "StandA" : "StandB", center + new Vector3(k * 30f, 0f, side * (radius.y + 12f)), side > 0f ? 0f : 180f);
             foreach (float sx in new[] { -1f, 1f })
                 foreach (float sz in new[] { -1f, 1f })
-                    ArenaKit.Box(root, "Floodlight", center + new Vector3(sx * (radius.x + 6f), 9f, sz * (radius.y + 6f)), new Vector3(3f, 18f, 3f), Concrete,
-                        Quaternion.LookRotation(new Vector3(-sx, 0f, -sz)), collider: false, art: ThemeArt("Light"));
+                    look.Lay("LightTower", center + new Vector3(sx * (radius.x + 6f), 0f, sz * (radius.y + 6f)), Quaternion.LookRotation(new Vector3(sx, 0f, sz)).eulerAngles.y);
             for (int i = 0; i < 8; i++)
             {
                 float a = R(0f, Mathf.PI * 2f);
-                ArenaKit.Box(root, "Flag", OnOval(a, 1.12f) + Vector3.up * 2.5f, new Vector3(0.8f, 5f, 0.2f), new Color(0.9f, 0.2f, 0.15f), collider: false, art: ThemeArt("Flag"));
+                look.Lay("Pennant", OnOval(a, 1.12f), a * 57f);
             }
-            ThemeScenery();
+            look.Lay("Floor", center);
+            look.Draw(root, made, cell: 100f);
+            Fair(look);
+        }
+
+        void Tyres(string name, string piece, Vector3 foot, float diameter, float height, float yaw)
+        {
+            ArenaKit.Cylinder(root, name, foot + Vector3.up * (height * 0.5f), diameter, height, Tyre, collider: true).GetComponent<Renderer>().enabled = false;
+            DerbyLook.Instance.Lay(piece, foot, yaw);
+        }
+
+        /// <summary>The county fair round the oval: nothing here is in reach of a car.</summary>
+        void Fair(DerbyLook look)
+        {
+            void At(string piece, float x, float z, float yaw = 0f, float scale = 1f) => look.Lay(piece, center + new Vector3(x, -0.06f, z), yaw, scale);
+
+            At("Gate", -63f, 0f, -90f);
+            At("Booth", 63f, 0f, 90f);
+            At("Hulks", 66f, -19f, 70f);
+            At("TowTruck", 69f, 15f, 205f);
+            At("Caravan", 76f, 26f, 30f);
+            At("Caravan", 84f, -30f, 115f);
+            At("TentRed", -70f, 21f, 10f);
+            At("TentBlue", -73f, -17f, 40f);
+            At("TentBlue", -62f, -33f);
+            At("BigTop", -92f, 48f);
+            At("TentRed", 58f, 58f, 25f);
+            At("TentBlue", 72f, 48f, 5f);
+            At("FerrisWheel", 22f, 84f);
+            At("WaterTower", 86f, -62f, 20f);
+            At("TentRed", -54f, -60f);
+            var random = new System.Random(31);
+            float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
+            for (int i = 0; i < 46; i++)
+            {
+                float a = (i + R(0f, 0.8f)) / 46f * Mathf.PI * 2f, far = R(62f, 96f);
+                At(i % 3 == 0 ? "Tree1" : "Tree0", Mathf.Cos(a) * (radius.x + far), Mathf.Sin(a) * (radius.y + far), R(0f, 360f), R(0.85f, 1.35f));
+            }
+            look.Lay("Land", center);
+            look.Draw(root, made, backdrop: true);
         }
 
         Vector3 KitPosition(int spot)
@@ -261,11 +302,7 @@ namespace CarParty.Modes
             box.SetParent(root, false);
             Vector3 at = KitPosition(spot) + Vector3.up * KitHover;
             box.position = at;
-            ArenaKit.Box(box, "KitBox", at, new Vector3(1.6f, 1f, 1.6f), KitWhite, collider: false);
-            ArenaKit.Box(box, "KitCross", at + Vector3.up * 0.51f, new Vector3(1.1f, 0.06f, 0.3f), KitRed, collider: false);
-            ArenaKit.Box(box, "KitCross", at + Vector3.up * 0.51f, new Vector3(0.3f, 0.06f, 1.1f), KitRed, collider: false);
-            ArenaKit.Box(box, "KitCross", at, new Vector3(1.66f, 0.3f, 0.3f), KitRed, collider: false);
-            ArenaKit.Box(box, "KitCross", at, new Vector3(0.3f, 0.3f, 1.66f), KitRed, collider: false);
+            PartyProps.Wear(ArenaKit.Box(box, "KitBox", at, new Vector3(1.6f, 1f, 1.6f), KitWhite, collider: false), "RepairKit");
             if (!kitGlow) kitGlow = ArenaKit.Glow(new Color(0.4f, 1f, 0.5f, 0.35f), 3f);
             var beam = ArenaKit.Cylinder(box, "KitBeam", at + Vector3.up * 6f, 0.8f, 12f, KitWhite);
             var look = beam.GetComponent<Renderer>();

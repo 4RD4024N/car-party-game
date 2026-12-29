@@ -130,10 +130,10 @@ namespace CarParty.Modes
                 // over the foot of the island's stairs, hung from the vault
                 MetroBoard(MAt(t * 57f, 0f, 8.6f), 90f, true);
                 foreach (float z in new[] { -2.4f, 2.4f })
-                    MBox("BoardRod", t * 57f, z, 14.4f, new Vector3(0.16f, 10.2f, 0.16f), MetroSteel, collider: false);
+                    PartyProps.Fill(MBox("BoardRod", t * 57f, z, 14.4f, new Vector3(0.16f, 10.2f, 0.16f), MetroSteel, collider: false), "Strut");
                 MetroBoard(MAt(t * 21f, 0f, 4.3f), 90f, true);
                 foreach (float z in new[] { -2.6f, 2.6f })
-                    MBox("BoardPost", t * 21f, z, 2f, new Vector3(0.24f, 4f, 0.24f), MetroSteel);
+                    PartyProps.Wear(MBox("BoardPost", t * 21f, z, 2f, new Vector3(0.24f, 4f, 0.24f), MetroSteel), "BoardPost");
 
                 metroRig.AddPigeons(MAt(t * 30f, -t * 6f), 5, arenaRoot);
                 metroRig.AddPigeons(MAt(t * 72f, t * 11f, MetroUp), 5, arenaRoot);
