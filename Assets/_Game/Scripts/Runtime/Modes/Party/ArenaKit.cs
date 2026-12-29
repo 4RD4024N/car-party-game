@@ -321,7 +321,7 @@ namespace CarParty.Modes
             }
         }
 
-        static void RemoveCollider(Collider collider)
+        internal static void RemoveCollider(Collider collider)
         {
 #if UNITY_EDITOR
             if (!Application.isPlaying)

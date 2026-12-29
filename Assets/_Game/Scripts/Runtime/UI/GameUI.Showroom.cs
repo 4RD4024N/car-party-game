@@ -72,12 +72,18 @@ namespace CarParty.UI
         // (the players' list out on the left) the middle of the gap between the two
         float RoomFrameAngle(Camera cam)
         {
-            var right = roomDrawerOpen ? roomDrawer : roomSummary;
             float width = roomPanel.layout.width, height = roomPanel.layout.height;
+            if (editorInRoom)
+            {
+                // the car's editor: only its choices are up, down the right side
+                float left = editorPlate.layout.xMin;
+                if (!(width > 1f && height > 1f && left > 1f)) return roomFrame;
+                return Mathf.Atan((width - left) * 0.5f / (height * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad))) * Mathf.Rad2Deg;
+            }
+            var right = roomDrawerOpen ? roomDrawer : roomSummary;
             float free = right.layout.xMin, taken = roomLeft.layout.xMax;
             if (!(width > 1f && height > 1f && right.layout.width > 1f && taken > 1f)) return roomFrame;
-            const float halfCar = 330f;
-            float at = roomGarageOpen ? Mathf.Min(width * 0.5f, free - halfCar) : (taken + free) * 0.5f;
+            float at = (taken + free) * 0.5f;
             return Mathf.Atan((width * 0.5f - at) / (height * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad))) * Mathf.Rad2Deg;
         }
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CarParty.Modes.Hud;
+using CarParty.Players;
 using CarParty.UI.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -9,7 +10,11 @@ namespace CarParty.UI
     /// <summary>Zone D feed: short lines that slide in for events, oldest leaves first. Mode events are two names and an icon, never a sentence.</summary>
     public sealed class MatchFeed : VisualElement
     {
-        const int MaxLines = 4;
+        const int MostLines = 4, PlainLines = 2;
+
+        /// <summary>Two lines at most, and only what the local player was in, a finish or a car out.</summary>
+        public bool Plain;
+        int MaxLines => Plain ? PlainLines : MostLines;
         const float Seconds = 4f;
 
         readonly List<(VisualElement line, float until)> lines = new();
@@ -34,14 +39,14 @@ namespace CarParty.UI
             {
                 var who = new Label(lead) { pickingMode = PickingMode.Ignore, enableRichText = false };
                 who.AddToClassList("feed-lead");
-                who.style.color = color;
+                who.style.color = NetworkPlayer.Readable(color);
                 line.Add(who);
             }
             var what = new Label(rest) { pickingMode = PickingMode.Ignore };
             what.AddToClassList("feed-text");
             line.Add(what);
             Insert(1, line);
-            lines.Insert(0, (line, Time.unscaledTime + Seconds));
+            lines.Insert(0, (line, UiClock.Now + Seconds));
             line.schedule.Execute(() => line.RemoveFromClassList("feed-line--in")).ExecuteLater(30);
             while (lines.Count > MaxLines)
             {
@@ -52,6 +57,8 @@ namespace CarParty.UI
 
         public void Push(HudEvent e)
         {
+            var me = NetworkPlayer.Local;
+            if (Plain && me && e.By != me && e.To != me && e.Icon is not (HudIcon.Finish or HudIcon.Skull or HudIcon.Explosion)) return;
             var line = new VisualElement { pickingMode = PickingMode.Ignore };
             line.AddToClassList("feed-line");
             line.AddToClassList("feed-line--in");
@@ -73,7 +80,7 @@ namespace CarParty.UI
             }
             if (e.To) line.Add(Name(e.To.DisplayName, e.To.Color));
             Insert(1, line);
-            lines.Insert(0, (line, Time.unscaledTime + Seconds));
+            lines.Insert(0, (line, UiClock.Now + Seconds));
             line.schedule.Execute(() => line.RemoveFromClassList("feed-line--in")).ExecuteLater(30);
             while (lines.Count > MaxLines)
             {
@@ -86,7 +93,7 @@ namespace CarParty.UI
         {
             var label = new Label(name) { pickingMode = PickingMode.Ignore, enableRichText = false };
             label.AddToClassList("feed-lead");
-            label.style.color = color;
+            label.style.color = NetworkPlayer.Readable(color);
             return label;
         }
 
@@ -101,7 +108,7 @@ namespace CarParty.UI
             for (int i = lines.Count - 1; i >= 0; i--)
             {
                 var (line, until) = lines[i];
-                float left = until - Time.unscaledTime;
+                float left = until - UiClock.Now;
                 if (left <= 0f)
                 {
                     line.RemoveFromHierarchy();

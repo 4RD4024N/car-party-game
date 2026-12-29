@@ -81,6 +81,10 @@ namespace CarParty.UI
             chatPeeking = peek;
             // above the room's bottom bar while the room menu is open
             chatPanel.EnableInClassList("chat-panel--raised", menuOpen);
+            // under a page of the room, beside its button
+            chatPanel.EnableInClassList("chat-panel--page", menuOpen && view == View.Room && RoomPageOpen);
+            chatPanel.EnableInClassList("chat-panel--editor", RoomEditorOpen);
+            chatPanel.EnableInClassList("chat-panel--peek", peek);
             if (!chatDirty || view != View.Room)
             {
                 if (turned) PickChat(!peek);

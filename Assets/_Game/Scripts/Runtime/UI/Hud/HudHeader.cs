@@ -19,6 +19,10 @@ namespace CarParty.UI.Hud
         readonly List<Label> counters = new();
         readonly List<Label> chipLabels = new();
 
+        /// <summary>Only what no other piece tells (<see cref="HudSay"/>). The last lap: the counter swells once and settles, instead of staying big beside a chip.</summary>
+        public bool Plain;
+        bool lastLap;
+
         public HudHeader()
         {
             AddToClassList("hud-header");
@@ -40,6 +44,11 @@ namespace CarParty.UI.Hud
             objective.Clear();
             if (demo) HudDemo.FillObjective(objective);
             else if (mode) mode.FillHudObjective(objective);
+            if (Plain)
+            {
+                objective.Counters.RemoveAll(static c => !HudSay.Shows(c));
+                objective.Chips.RemoveAll(static c => !HudSay.Shows(c));
+            }
 
             bool showMap = objective.MapKey != null && intoRound >= 0f && intoRound < MapNameSeconds;
             Show(map, showMap);
@@ -56,7 +65,18 @@ namespace CarParty.UI.Hud
                 var label = counters[i];
                 Set(label, c.Text.Render());
                 label.EnableInClassList("hud-counter--team", c.Team >= 0);
-                label.EnableInClassList("hud-counter--final", c.Icon == HudIcon.Lap && c.Max > 1f && c.Value >= c.Max);
+                bool final = c.Icon == HudIcon.Lap && c.Max > 1f && c.Value >= c.Max;
+                label.EnableInClassList("hud-counter--final", final);
+                label.EnableInClassList("hud-counter--plain", Plain);
+                if (c.Icon == HudIcon.Lap)
+                {
+                    if (Plain && final && !lastLap)
+                    {
+                        label.AddToClassList("hud-counter--beat");
+                        label.schedule.Execute(() => label.RemoveFromClassList("hud-counter--beat")).ExecuteLater(1100);
+                    }
+                    lastLap = final;
+                }
                 if (c.Team >= 0) label.style.borderBottomColor = TeamColor(c.Team);
                 else label.style.borderBottomColor = StyleKeyword.Null;
             }
@@ -66,7 +86,7 @@ namespace CarParty.UI.Hud
             for (int i = 0; i < objective.Chips.Count; i++) HudChips.Apply(chipLabels[i], objective.Chips[i]);
             Show(chips, objective.Chips.Count > 0);
 
-            bool hasFuse = objective.Fuse >= 0f;
+            bool hasFuse = objective.Fuse >= 0f && !Plain; // plain: round the bomb itself
             Show(fuse, hasFuse);
             if (hasFuse)
             {

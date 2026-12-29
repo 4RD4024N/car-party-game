@@ -473,9 +473,16 @@ namespace CarParty.Modes
                 hudHoldBay = bay;
                 hudHoldSince = Time.time;
             }
+            if (PlainHud) return; // the ring by the car
             var slot = HudSlot.Make(HudIcon.Parking, null, "hud.valet.hold");
             slot.Cooldown = Mathf.Clamp01(1f - (Time.time - hudHoldSince) / Mathf.Max(0.1f, holdTime));
             into.Add(slot);
+        }
+
+        public override void FillHudSigns(NetworkPlayer local, List<HudSign> into)
+        {
+            if (local && hudHoldBay >= 0)
+                into.Add(new HudSign { Icon = HudIcon.Parking, Own = true, Share = (Time.time - hudHoldSince) / Mathf.Max(0.1f, holdTime), Words = "hud.sign.park" });
         }
 
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)

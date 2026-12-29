@@ -22,8 +22,8 @@ namespace CarParty.UI.Hud
                 case HudValueKind.Metres: return Loc.Distance(e.Value);
                 case HudValueKind.Percent: return Loc.T("unit.percent", ("v", Loc.Number(e.Value)));
                 case HudValueKind.Health: return Loc.Number(Mathf.Ceil(e.Value));
-                case HudValueKind.GapMetres: return e.Value < 0.5f ? string.Empty : "+" + Loc.Distance(e.Value);
-                case HudValueKind.GapSeconds: return e.Value < 0.05f ? string.Empty : "+" + Loc.Number(e.Value, 1);
+                case HudValueKind.GapMetres: return "+" + Loc.Distance(e.Value);
+                case HudValueKind.GapSeconds: return "+" + Loc.Number(e.Value, 1);
                 case HudValueKind.LapTime: return Loc.LapTime(e.Value);
                 case HudValueKind.GapLap: return "+" + Loc.Number(e.Value, 2);
                 default: return string.Empty;

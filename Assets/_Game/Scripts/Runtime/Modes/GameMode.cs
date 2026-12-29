@@ -102,6 +102,9 @@ namespace CarParty.Modes
             return Localization.Loc.Has(key) ? Localization.Loc.T(key) : "#" + (option + 1);
         }
 
+        /// <summary>Every machine: this round's map by its name key (<see cref="MapOptionKey"/>), whatever else its choice holds.</summary>
+        public string MapNameKey => MapOptionKey(Mathf.Abs(mapChoice) % Mathf.Max(1, MapOptionCount));
+
         /// <summary>Host: the map choice that plays map number <paramref name="option"/>, where a mode packs more into its number.</summary>
         public virtual int MapChoiceForOption(int option) => TossesHour ? AtAnyHour(option) : option;
 
@@ -158,6 +161,10 @@ namespace CarParty.Modes
 
         public abstract string DisplayName { get; }
         public virtual string Instructions => string.Empty;
+        /// <summary>The loading screen's short lines: this key + ".goal", ".how" and ".watch"; what a mode lacks is taken from <see cref="Instructions"/>.</summary>
+        public virtual string BriefKey => "brief." + GetType().Name.Replace("Mode", string.Empty).ToLowerInvariant();
+        /// <summary>Something to know about this very map, in place of the brief's "watch" line; null for none.</summary>
+        public virtual string MapTipKey => null;
         public float TimeRemaining { get; protected set; }
         public abstract bool IsRoundOver { get; }
 
@@ -440,6 +447,12 @@ namespace CarParty.Modes
         /// <summary>Which layout the HUD draws this mode with; <see cref="HudArchetype.Legacy"/>: the text members.</summary>
         public virtual HudArchetype HudLayout => HudArchetype.Legacy;
 
+        /// <summary>The pared-down HUD (docs/HUD_SIMPLIFY.md): signs round the car instead of words, short standings, nothing said twice. Every mode; false brings back the full one.</summary>
+        public virtual bool PlainHud => true;
+
+        /// <summary>The plain HUD's standings are a row of coloured squares (who is in, on which side, who holds what), not three rows with values.</summary>
+        public virtual bool HudPips => HudLayout is HudArchetype.Elimination or HudArchetype.Team or HudArchetype.Asymmetric;
+
         /// <summary>Column header of the tower number (a key like "hud.metric.knocks"); null: named by its kind</summary>
         public virtual string HudMetricKey => null;
 
@@ -492,6 +505,36 @@ namespace CarParty.Modes
 
         /// <summary>Any machine: where <paramref name="local"/> should look (edge arrows, markers).</summary>
         public virtual void FillHudArrows(NetworkPlayer local, List<HudArrow> into) { }
+
+        /// <summary>Any machine, every frame: what is coming for <paramref name="local"/> (the arcs round the car); plain HUD only.</summary>
+        public virtual void FillHudThreats(NetworkPlayer local, List<HudThreat> into) { }
+
+        /// <summary>Any machine, every frame: the rings that fill where something is being done (<see cref="HudSign"/>); plain HUD only.</summary>
+        public virtual void FillHudSigns(NetworkPlayer local, List<HudSign> into) { }
+
+        /// <summary>Any machine, every frame: how far <paramref name="local"/>'s own car is heard, 0..1; plain HUD only.</summary>
+        public virtual float HudNoise(NetworkPlayer local) => 0f;
+
+        /// <summary>Any machine: the speed <paramref name="local"/> should have now, with what it has; plain HUD only.</summary>
+        public virtual bool HudAimSpeed(NetworkPlayer local, out HudAim aim)
+        {
+            aim = default;
+            return false;
+        }
+
+        /// <summary>The same beat for all of a mode's own threats.</summary>
+        protected static void Beat(List<HudThreat> threats, int from, float beat)
+        {
+            for (int i = from; i < threats.Count; i++)
+            {
+                var t = threats[i];
+                t.Beat = beat;
+                threats[i] = t;
+            }
+        }
+
+        /// <summary>Any machine: <paramref name="local"/> is driving against the road (the turn-back arrow); plain HUD only.</summary>
+        public virtual bool HudTurnBack(NetworkPlayer local) => false;
 
         /// <summary>Any machine: the minimap's marks, seen by <paramref name="local"/>'s side; false: this mode has no minimap.</summary>
         public virtual bool FillHudMap(NetworkPlayer local, HudMap into) => false;

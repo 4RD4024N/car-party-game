@@ -25,7 +25,7 @@ namespace CarParty.Cars
             if (value.Packed == kit) return;
             var old = Kit;
             kit = value.Packed;
-            if (!Application.isPlaying) return;
+            if (!Dressed) return;
             // rims and tyres live in the wheel meshes: a fresh body; the rest sit on top of it
             if (old.RimStyle != value.RimStyle || old.Tyre != value.Tyre)
             {
@@ -47,7 +47,7 @@ namespace CarParty.Cars
         void ClearKitMaterials()
         {
             foreach (var m in kitMaterials)
-                if (m) Destroy(m);
+                if (m) DestroySafe(m);
             kitMaterials.Clear();
             kitTopper = null;
         }
@@ -200,13 +200,13 @@ namespace CarParty.Cars
 
         void DressKit()
         {
-            if (!Application.isPlaying || !body) return;
+            if (!Dressed || !body) return;
             using var _ = KitMarker.Auto();
             foreach (Transform child in body)
                 if (child.name == AerialName)
                 {
                     child.name += " (old)";
-                    Destroy(child.gameObject);
+                    DestroySafe(child.gameObject);
                 }
             ClearKitMaterials();
             var neon = GetComponent<NeonUnderglow>();
@@ -477,12 +477,12 @@ namespace CarParty.Cars
             var shapes = new List<(Mesh, int, TyreKind, bool)>();
             foreach (var key in TyreShapes.Keys) if (loose.Contains(key.mesh)) shapes.Add(key);
             foreach (var key in shapes) TyreShapes.Remove(key);
-            foreach (var mesh in loose) Destroy(mesh);
+            foreach (var mesh in loose) DestroySafe(mesh);
         }
 
         void DressWheels(CarModelLibrary.Entry entry)
         {
-            if (Application.isPlaying && body) FitWheels(entry, Kit.RimStyle, Kit.Tyre);
+            if (Dressed && body) FitWheels(entry, Kit.RimStyle, Kit.Tyre);
         }
 
         struct WheelJob

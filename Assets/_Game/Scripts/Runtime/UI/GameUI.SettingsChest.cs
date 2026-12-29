@@ -7,7 +7,8 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI
 {
-    /// <summary>Settings in the garage: a category per tool chest drawer, the camera goes down into the open one's tray.</summary>
+    /// <summary>Settings in the garage: a category per tool chest drawer, the camera goes down into the open one's tray, where a bar
+    /// of tabs leads on to the others and back goes straight to the title.</summary>
     public partial class GameUI
     {
         VisualElement chestLabels;
@@ -46,7 +47,7 @@ namespace CarParty.UI
         void PlaceChestLabels()
         {
             if (chestLabels == null) return;
-            float now = Time.unscaledTime;
+            float now = UiClock.Now;
             bool up = ChestView && (!rig.Moving(now) || rig.Progress(now) >= 0.8f) && !GarageBusy && root.panel != null;
             for (int i = 0; i < drawerLabels.Count; i++)
             {
@@ -118,17 +119,6 @@ namespace CarParty.UI
             drawerFocus = index;
             SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
             OpenDrawer(index);
-        }
-
-        // Escape in an open drawer: it shuts and the camera steps back to the chest's front
-        bool CloseDrawerToChest()
-        {
-            if (!garageActive || page != Page.Settings || settingsDrawer < 0) return false;
-            drawerFocus = settingsDrawer;
-            settingsDrawer = -1;
-            SetPadFocus(null);
-            ShowPage(Page.Settings);
-            return true;
         }
     }
 }

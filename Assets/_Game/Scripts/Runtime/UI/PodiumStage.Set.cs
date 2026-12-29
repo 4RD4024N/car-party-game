@@ -190,7 +190,7 @@ namespace CarParty.UI
             // drawn a size and a half: it has to read from across the stage
             const float scale = 1.5f;
             var go = GameObject.CreatePrimitive(type);
-            Destroy(go.GetComponent<Collider>());
+            ArenaKit.RemoveCollider(go.GetComponent<Collider>());
             go.transform.SetParent(root, false);
             go.transform.localPosition = at * scale;
             go.transform.localScale = size * scale;

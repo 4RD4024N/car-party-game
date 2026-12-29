@@ -131,7 +131,7 @@ namespace CarParty.Modes
             }
             if (localOffSince < 0f) localOffSince = Time.time;
             float left = Mathf.Max(0f, offCourseSeconds - (Time.time - localOffSince));
-            return (new HudText("hud.combat.offcourse"), new HudText("hud.combat.offcourse.sub", Mathf.Ceil(left)));
+            return (new HudText("hud.combat.offcourse"), new HudText(PlainHud ? "hud.combat.emp.sub" : "hud.combat.offcourse.sub", Mathf.Ceil(left)));
         }
     }
 }

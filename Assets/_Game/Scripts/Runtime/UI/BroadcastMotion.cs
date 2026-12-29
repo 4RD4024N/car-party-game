@@ -25,17 +25,17 @@ namespace CarParty.UI
         /// <summary>Slides a row in from the side (negative: from the left), the index-th of a list.</summary>
         public static void SlideIn(VisualElement row, int index, float from = -32f, float delay = 0f)
         {
-            float start = Time.unscaledTime + delay + index * RowStagger;
+            float start = UiClock.Now + delay + index * RowStagger;
             row.style.opacity = 0f;
             row.style.translate = new Translate(from, 0f);
             row.schedule.Execute(() =>
             {
-                float t = Out((Time.unscaledTime - start) / RowTime);
+                float t = Out((UiClock.Now - start) / RowTime);
                 row.style.opacity = t;
                 row.style.translate = new Translate(from * (1f - t), 0f);
             }).Until(() =>
             {
-                if (Time.unscaledTime - start < RowTime) return false;
+                if (UiClock.Now - start < RowTime) return false;
                 row.style.opacity = StyleKeyword.Null;
                 row.style.translate = StyleKeyword.Null;
                 return true;
@@ -45,13 +45,13 @@ namespace CarParty.UI
         /// <summary>Rolls a number from one value to another.</summary>
         public static void Roll(Label label, int from, int to, float delay, float time, Func<int, string> format)
         {
-            float start = Time.unscaledTime + delay;
+            float start = UiClock.Now + delay;
             int shown = from;
             label.text = format(from);
             if (from == to) return;
             label.schedule.Execute(() =>
             {
-                int now = Mathf.RoundToInt(Mathf.Lerp(from, to, Out((Time.unscaledTime - start) / time)));
+                int now = Mathf.RoundToInt(Mathf.Lerp(from, to, Out((UiClock.Now - start) / time)));
                 if (now == shown) return;
                 shown = now;
                 label.text = format(now);

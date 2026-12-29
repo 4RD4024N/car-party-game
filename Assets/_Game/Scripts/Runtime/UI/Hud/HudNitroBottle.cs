@@ -55,7 +55,7 @@ namespace CarParty.UI.Hud
         /// <summary>Per frame: the tank 0..1 (the car's own, unstepped), burning now, empty and waiting to refill.</summary>
         public void Drive(float tank, bool burning, bool waiting)
         {
-            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float dt = Mathf.Min(UiClock.Delta, 0.05f);
             float before = this.tank;
             this.tank = Mathf.Clamp01(tank);
             this.burning = burning;
@@ -66,7 +66,7 @@ namespace CarParty.UI.Hud
             pour = Mathf.MoveTowards(pour, filling ? 1f : 0f, dt * (filling ? 6f : 2.5f));
 
             // surface springs: a slow tip across (the slosh is about a second and a half) and a quicker bob
-            float churn = burning ? (Mathf.PerlinNoise(Time.unscaledTime * 8f, 3.1f) - 0.5f) * 14f : 0f;
+            float churn = burning ? (Mathf.PerlinNoise(UiClock.Now * 8f, 3.1f) - 0.5f) * 14f : 0f;
             tipSpeed += (-26f * tip - 1.6f * tipSpeed + accel.x * 0.9f + churn) * dt;
             tip = Mathf.Clamp(tip + tipSpeed * dt, -1f, 1f);
             bobSpeed += (-70f * bob - 5f * bobSpeed - accel.y * 0.6f) * dt;
@@ -78,7 +78,7 @@ namespace CarParty.UI.Hud
         /// <summary>Per frame: the car's velocity in its own frame (x right, y forward, m/s).</summary>
         public void Feel(Vector2 localVelocity)
         {
-            float dt = Mathf.Max(Time.unscaledDeltaTime, 1e-3f);
+            float dt = Mathf.Max(UiClock.Delta, 1e-3f);
             if (hasVelocity)
             {
                 var now = (localVelocity - lastVelocity) / dt;
@@ -90,14 +90,14 @@ namespace CarParty.UI.Hud
         }
 
         /// <summary>The tank just filled.</summary>
-        public void Flash() => flashAt = Time.unscaledTime;
+        public void Flash() => flashAt = UiClock.Now;
 
         void Draw(MeshGenerationContext context)
         {
             var r = contentRect;
             if (r.width < 24f || r.height < 90f) return;
             var painter = context.painter2D;
-            float now = Time.unscaledTime;
+            float now = UiClock.Now;
             float flash = Mathf.Clamp01(1f - (now - flashAt) / 0.4f);
             float tremble = burning ? Mathf.Sin(now * 95f) * 0.5f : 0f;
 

@@ -54,9 +54,10 @@ namespace CarParty.UI
             public float yaw, height, length, landAt, hopAt = -9f, nextHop;
             public bool landed;
             public Light spot;
-            public TextMesh label;
+            public Vector3 nameAt;
+            public float nameSize;
             public string name, titles = string.Empty;
-            public int score, shown = -1;
+            public int score, points;
         }
 
         Transform stage;
@@ -87,7 +88,56 @@ namespace CarParty.UI
             Animate(gm, Time.time - shownAt);
         }
 
-        void Build(GameManager gm)
+        /// <summary>The plates over the cars of the ceremony that is up, if any.</summary>
+        public static void FillNames(List<PodiumNames.Entry> into)
+        {
+            if (!live || !live.stage) return;
+            // the steps last, so theirs lie over the floor's
+            foreach (var seat in live.crowd) into.Add(NameOf(seat));
+            foreach (var seat in live.seats) into.Add(NameOf(seat));
+        }
+
+        static PodiumNames.Entry NameOf(Seat seat) => new()
+        {
+            At = seat.nameAt, Name = seat.name, Titles = seat.titles, Color = seat.player ? seat.player.Color : Color.white, Place = seat.place, Points = seat.points, Size = seat.nameSize,
+        };
+
+#if UNITY_EDITOR
+        /// <summary>The UI gallery: the ceremony held at a moment after everyone has landed, moved into the gallery's own scene.</summary>
+        internal void Preview(GameManager gm, CarModelLibrary library, UnityEngine.SceneManagement.Scene world, Camera eye, float t)
+        {
+            live = this;
+            Build(gm, library);
+            shownAt = Time.time - t;
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(stage.gameObject, world);
+            foreach (var seat in seats.Concat(crowd))
+            {
+                seat.landed = true;
+                seat.points = seat.score;
+                seat.nameSize = 1f;
+                if (seat.car) seat.car.gameObject.SetActive(true);
+                if (seat.spot) seat.spot.intensity = 7f;
+            }
+            ReadTitles(gm);
+            if (trophy) trophy.gameObject.SetActive(true);
+            AnimateChampion(t);
+            AnimateSet(t);
+            var (at, look, fov) = shots[^1].pose(t);
+            eye.transform.SetPositionAndRotation(at, Quaternion.LookRotation(look - at));
+            eye.fieldOfView = fov;
+        }
+
+        internal IReadOnlyList<Material> PreviewMade => made;
+#endif
+
+        void ReadTitles(GameManager gm)
+        {
+            var awards = gm.Awards.ToList();
+            foreach (var seat in seats.Concat(crowd))
+                seat.titles = string.Join("  ·  ", awards.Where(a => a.who == seat.name).Select(a => a.title).Take(2));
+        }
+
+        void Build(GameManager gm, CarModelLibrary library = null)
         {
             Shows++;
             shownAt = Time.time;
@@ -99,7 +149,7 @@ namespace CarParty.UI
             stage.position = StageAt;
             BuildSet();
 
-            var library = FindAnyObjectByType<CarVisuals>()?.Library;
+            if (!library) library = FindAnyObjectByType<CarVisuals>()?.Library;
             for (int i = 0; i < ranked.Count; i++)
             {
                 var player = ranked[i];
@@ -127,17 +177,10 @@ namespace CarParty.UI
                     crowd.Add(seat);
                 }
                 if (library) seat.car = SpawnCar(library, seat);
-                float above = seat.place == 1 ? 4.6f : seat.place > 0 ? 1.6f : 1.0f;
-                seat.label = ArenaKit.Label(stage, $"Name_{seat.name}", seat.rest + Vector3.up * (seat.height + above), Quaternion.identity,
-                    string.Empty, seat.place == 1 ? 0.13f : seat.place > 0 ? 0.105f : 0.075f,
-                    // the champion's own colour glows behind their name
-                    seat.place == 1 ? Color.white : player.TextColor);
-                seat.label.richText = true;
-                if (seat.place > 0)
-                {
-                    if (seat.car) seat.car.gameObject.SetActive(false);
-                    seat.label.gameObject.SetActive(false);
-                }
+                // over the trophy, over the roof
+                seat.nameAt = seat.rest + Vector3.up * (seat.height + (seat.place == 1 ? 3.6f : 0.7f));
+                seat.nameSize = seat.place > 0 ? 0f : 1f;
+                if (seat.place > 0 && seat.car) seat.car.gameObject.SetActive(false);
                 if (seat.place == 1) champion = seat;
             }
 
@@ -203,25 +246,13 @@ namespace CarParty.UI
             return root;
         }
 
-        static string LabelText(Seat seat, int points)
-        {
-            string text = $"{seat.name}\n<size=40>{Localization.Loc.Plural("ui.podium.points", points)}</size>";
-            if (seat.titles.Length > 0) text += $"\n<size=30><color=#F6B926>{seat.titles}</color></size>";
-            return text;
-        }
-
         void Animate(GameManager gm, float t)
         {
             // titles come in the match log, which can land a moment after the state
             if (!titlesRead && t > 0.5f)
             {
                 titlesRead = true;
-                var awards = gm.Awards.ToList();
-                foreach (var seat in seats.Concat(crowd))
-                {
-                    seat.titles = string.Join("  ·  ", awards.Where(a => a.who == seat.name).Select(a => a.title).Take(2));
-                    seat.shown = -1;
-                }
+                ReadTitles(gm);
             }
 
             foreach (var seat in seats) AnimateSeat(seat, t);
@@ -296,19 +327,10 @@ namespace CarParty.UI
 
             float rolled = Mathf.Clamp01((since - 0.25f) / RollTime);
             rolled = 1f - (1f - rolled) * (1f - rolled) * (1f - rolled);
-            int now = Mathf.RoundToInt(seat.score * rolled);
-            if (seat.label && now != seat.shown)
-            {
-                seat.label.text = LabelText(seat, now);
-                seat.shown = now;
-            }
-            if (seat.label)
-            {
-                // the name pops in a beat after the car
-                float pop = Mathf.Clamp01((since - 0.1f) / 0.3f);
-                float scale = pop <= 0f ? 0f : 1f + 0.35f * Mathf.Sin(pop * Mathf.PI) * (1f - pop * 0.5f);
-                seat.label.transform.localScale = Vector3.one * scale;
-            }
+            seat.points = Mathf.RoundToInt(seat.score * rolled);
+            // the name pops in a beat after the car
+            float pop = Mathf.Clamp01((since - 0.1f) / 0.3f);
+            seat.nameSize = pop <= 0f ? 0f : 1f + 0.35f * Mathf.Sin(pop * Mathf.PI) * (1f - pop * 0.5f);
             if (seat.spot)
             {
                 float flash = Mathf.Exp(-since * 3f);
@@ -319,7 +341,6 @@ namespace CarParty.UI
         void Land(Seat seat, float t)
         {
             seat.landed = true;
-            if (seat.label) seat.label.gameObject.SetActive(true);
             var step = Steps[seat.place - 1];
             Vector3 foot = seat.rest;
             FxBursts.DustRing(foot + Vector3.up * 0.05f, 2.4f, Color.Lerp(step.color, Color.white, 0.4f));
@@ -354,12 +375,7 @@ namespace CarParty.UI
                 float tilt = lift * -14f;
                 seat.car.SetPositionAndRotation(seat.rest + Vector3.up * lift, Quaternion.Euler(tilt, seat.yaw, 0f));
             }
-            int now = Mathf.RoundToInt(seat.score * Mathf.Clamp01((t - 0.6f) / RollTime));
-            if (seat.label && now != seat.shown)
-            {
-                seat.label.text = LabelText(seat, now);
-                seat.shown = now;
-            }
+            seat.points = Mathf.RoundToInt(seat.score * Mathf.Clamp01((t - 0.6f) / RollTime));
         }
 
         // a single hop of the height and length starting at the time

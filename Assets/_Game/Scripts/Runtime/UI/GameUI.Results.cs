@@ -19,6 +19,8 @@ namespace CarParty.UI
     {
         void BuildResults()
         {
+            podiumNames = new PodiumNames();
+            root.Add(podiumNames);
             // no swoosh from Show: the panel waits for the podium and plays its own entrance (RefreshResults)
             resultsPanel = With(new VisualElement(), "panel", "results-panel", "anim-in", "pop");
             resultsTitle = Text("", "title");
@@ -81,7 +83,7 @@ namespace CarParty.UI
             if (!earned) return;
             if (resultsXpSince < 0f)
             {
-                resultsXpSince = Time.unscaledTime;
+                resultsXpSince = UiClock.Now;
                 resultsShownLevel = Progression.LevelAt(start);
                 resultsUnlocked.text = string.Empty;
                 Show(resultsUnlocked, false);
@@ -105,7 +107,7 @@ namespace CarParty.UI
             }
 
             // let the panel animate in first
-            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Time.unscaledTime - resultsXpSince - 0.8f) / 2.4f));
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((UiClock.Now - resultsXpSince - 0.8f) / 2.4f));
             int shown = Mathf.RoundToInt(Mathf.Lerp(start, now, t));
             int level = Progression.LevelAt(shown);
             if (level > resultsShownLevel)
@@ -123,6 +125,17 @@ namespace CarParty.UI
             SetText(resultsLevel, Loc.T("results.level", ("a", level)));
             SetText(resultsXpNote, Loc.T("results.xp.gain", ("a", shown - start)));
             resultsXpFill.style.width = Length.Percent(Progression.LevelProgress(shown) * 100f);
+        }
+
+        PodiumNames podiumNames;
+
+        bool PodiumEye(Vector3 world, out Vector2 at)
+        {
+            at = default;
+            var cam = Camera.main;
+            if (!cam || root.panel == null || cam.WorldToViewportPoint(world).z < 0.5f) return false;
+            at = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, world, cam);
+            return true;
         }
 
         int resultsCeremony = -1;
@@ -143,7 +156,10 @@ namespace CarParty.UI
             var champions = gm.MatchChampions;
             SetText(resultsTitle, champions.Count > 0
                 ? Loc.T("results.champion", ("player", string.Join(" & ", champions.Select(c => c.DisplayName)))) : Loc.T("results.over"));
-            if (champions.Count > 0) resultsTitle.style.color = champions[0].Color;
+            if (champions.Count > 0) resultsTitle.style.color = champions[0].TextColor;
+            // shared wins and a full room: smaller, so the panel stays on the screen
+            resultsPanel.EnableInClassList("results-panel--shared", champions.Count > 1);
+            resultsPanel.EnableInClassList("results-panel--full", gm.Players.Count(p => p) > 5);
 
             string back = resultsAskedBack
                 ? Loc.T("results.waiting", ("a", Mathf.Max(1, gm.BackToRoomVotes)), ("b", gm.BackToRoomNeeded))

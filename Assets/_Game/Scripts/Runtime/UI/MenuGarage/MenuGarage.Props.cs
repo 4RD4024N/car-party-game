@@ -102,7 +102,7 @@ namespace CarParty.UI
                     Vector3 right = Vector3.Cross(Vector3.up, face);
                     float half = Mathf.Abs(Vector3.Dot(b.extents, new Vector3(Mathf.Abs(right.x), 0f, Mathf.Abs(right.z))));
                     var led = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    Destroy(led.GetComponent<Collider>());
+                    MenuGarageGraybox.Discard(led.GetComponent<Collider>());
                     led.name = "TV_PowerLed";
                     led.transform.SetParent(set, true);
                     led.transform.position = b.center - right * (half - 0.04f) - Vector3.up * (b.extents.y + 0.03f) + face * 0.02f;
@@ -145,7 +145,7 @@ namespace CarParty.UI
             {
                 var shader = Resources.Load<Shader>("Shaders/GarageSign");
                 var card = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                Destroy(card.GetComponent<Collider>());
+                MenuGarageGraybox.Discard(card.GetComponent<Collider>());
                 card.name = "ExitLight";
                 card.transform.SetParent(set, false);
                 card.transform.localPosition = exitLocalCentre + exitLocalOut * 1.4f + Vector3.up * 0.3f;
@@ -341,7 +341,7 @@ namespace CarParty.UI
             if (glow)
             {
                 var r = glow.GetComponentInChildren<Renderer>();
-                exitGlow = r ? r.material : null;
+                exitGlow = !r ? null : Application.isPlaying ? r.material : r.sharedMaterial = new Material(r.sharedMaterial);
                 exitLight = new GameObject("ExitSpill").AddComponent<Light>();
                 exitLight.transform.SetParent(transform, false);
                 exitLight.transform.localPosition = exitLocalCentre + exitLocalOut * 0.4f + Vector3.up * 0.6f;

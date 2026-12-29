@@ -71,16 +71,22 @@ namespace CarParty.Cars
 
         void Clear()
         {
-            if (tubes) Destroy(tubes);
-            if (pool) Destroy(pool);
-            if (lamp) Destroy(lamp.gameObject);
+            if (tubes) Discard(tubes);
+            if (pool) Discard(pool);
+            if (lamp) Discard(lamp.gameObject);
             lamp = null;
-            if (tubeMaterial) Destroy(tubeMaterial);
-            if (poolMaterial) Destroy(poolMaterial);
-            if (tubeMesh) Destroy(tubeMesh);
+            if (tubeMaterial) Discard(tubeMaterial);
+            if (poolMaterial) Discard(poolMaterial);
+            if (tubeMesh) Discard(tubeMesh);
             tubes = pool = null;
             tubeMaterial = poolMaterial = null;
             tubeMesh = null;
+        }
+
+        static void Discard(Object o)
+        {
+            if (Application.isPlaying) Destroy(o);
+            else DestroyImmediate(o);
         }
 
         /// <summary>Puts the glow on in colour index (CarKit.NeonColors) under body; -1 takes it off.</summary>

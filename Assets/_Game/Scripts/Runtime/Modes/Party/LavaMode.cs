@@ -249,6 +249,21 @@ namespace CarParty.Modes
             if (Climb && local && local.IsInWorld) into.Sub = new HudText("hud.lava.under", Mathf.Max(0f, Mathf.Floor(OverLava(local))));
         }
 
+        HudThreat.Pace hudPace;
+
+        /// <summary>The climb: the lava close below, drawn behind the car.</summary>
+        public override void FillHudThreats(NetworkPlayer local, List<HudThreat> into)
+        {
+            if (!Climb || !local || !local.IsInWorld || LavaSeconds() < LavaClimbPath.LavaWait) return;
+            float over = OverLava(local);
+            if (over >= 7f) return;
+            float near = Mathf.InverseLerp(7f, 0.5f, over);
+            into.Add(new HudThreat
+            {
+                Icon = HudIcon.Boost, Position = local.transform.position - local.transform.forward, Near = near, Beat = hudPace.Step(near), Words = "hud.lava.near",
+            });
+        }
+
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             if (Climb || !local || !local.IsInWorld) return;

@@ -110,12 +110,21 @@ namespace CarParty.UI
             if (streak > 0) more.Add(Loc.Plural("ui.daily.streak", streak));
             if (more.Count > 0) text += "\n" + string.Join("   ·   ", more);
             dailyTag.text = text;
+            dailyButton.EnableInClassList("menu-btn--daily-record", more.Count > 0);
         }
 
         VisualElement BuildStats()
         {
             var list = With(new VisualElement(), "settings");
             list.Add(LevelBlock());
+            // test only: max level, everything unlocked. remove before release
+            list.Add(Btn(Loc.T("ui.garage.devmax"), () =>
+            {
+                Progression.SetMaxLevel();
+                browsing.Clear();
+                list.RemoveAt(0);
+                list.Insert(0, LevelBlock());
+            }, "btn-small", "dev-level"));
             list.Add(Text(Loc.T("ui.stats.matches"), "section"));
             int matches = PlayerStats.MatchesPlayed, won = PlayerStats.MatchesWon;
             list.Add(StatRow(Loc.T("ui.stats.played"), matches.ToString()));
@@ -245,7 +254,7 @@ namespace CarParty.UI
 
         static VisualElement StatRow(string name, string value)
         {
-            var row = With(new VisualElement(), "rule-row");
+            var row = With(new VisualElement(), "rule-row", "stats-row");
             row.Add(Text(name, "rule-title"));
             row.Add(Text(value, "rule-value"));
             return row;
@@ -336,14 +345,19 @@ namespace CarParty.UI
             errorBox = Row(errorText, menuRejoin, Loc.Bind(Btn("", () => SessionManager.LastError = null, "btn-small"), "ui.ok"));
             mainMenu.Add(errorBox);
 
-            tabBar = With(new VisualElement(), "row");
+            tabBar = With(new VisualElement(), "segments", "page-tabs");
             tabBar.style.marginTop = 14;
+            tabBar.Add(BarKey(-1));
             for (int i = 0; i < TabNames.Length; i++)
             {
                 var index = (Tab)i;
-                tabBar.Add(Loc.Bind(Btn("", () => SelectTab(index), "tab"), TabNames[i]));
+                pageTabs.Add(Loc.Bind(Btn("", () => SelectTab(index), "tab"), TabNames[i]));
+                tabBar.Add(pageTabs[i]);
             }
+            tabBar.Add(BarKey(1));
             mainMenu.Add(tabBar);
+
+            BuildSettingsTabs();
 
             tabPage = With(new VisualElement(), "page-body");
             tabPage.style.flexGrow = 1;
@@ -357,12 +371,14 @@ namespace CarParty.UI
             SelectTab(Tab.Create);
         }
 
+        readonly List<Button> pageTabs = new();
+
         void SelectTab(Tab value)
         {
             tab = value;
             PlayIn(tabPage);
-            for (int i = 0; i < tabBar.childCount; i++)
-                tabBar[i].EnableInClassList("tab--active", i == (int)tab);
+            for (int i = 0; i < pageTabs.Count; i++)
+                pageTabs[i].EnableInClassList("tab--active", i == (int)tab);
 
             tabPage.Clear();
             shownRooms = null;
@@ -412,7 +428,7 @@ namespace CarParty.UI
         {
             roomListHeader = Text("", "muted", "grow");
             tabPage.Add(Row(roomListHeader, Btn(Loc.T("ui.browse.refresh"), () => SessionManager.Instance.RefreshRoomList(), "btn-small")));
-            roomList = new ScrollView();
+            roomList = new ScrollView { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             roomList.style.flexGrow = 1;
             tabPage.Add(roomList);
         }
@@ -425,7 +441,7 @@ namespace CarParty.UI
             roomList.Clear();
             foreach (var room in session.RoomList)
             {
-                var info = new VisualElement { style = { flexGrow = 1 } };
+                var info = new VisualElement { style = { flexGrow = 1, flexShrink = 1, flexBasis = 0 } };
                 info.Add(Text(room.Name));
                 info.Add(Text(Loc.T(room.InGame ? "ui.browse.row.ingame" : "ui.browse.row", ("player", room.HostName), ("a", room.Players), ("b", room.MaxPlayers)), "muted"));
                 var lobbyId = room.LobbyId;
@@ -522,8 +538,12 @@ namespace CarParty.UI
         {
             pauseSettingsOpen = open;
             pauseSettingsScroll.Clear();
-            if (open && controls) BuildControls(pauseSettingsScroll);
-            else if (open) BuildSettings(pauseSettingsScroll, withControls: false);
+            if (open && controls)
+            {
+                pauseSettingsScroll.Add(Loc.Bind(Text("", "section"), "ui.controls"));
+                BuildControls(pauseSettingsScroll);
+            }
+            else if (open) BuildSettings(pauseSettingsScroll);
             Show(pauseButtons, !open);
             Show(pauseSettings, open);
         }

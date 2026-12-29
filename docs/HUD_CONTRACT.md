@@ -21,6 +21,10 @@ Kapsayıcılar temizlenmiş olarak gelir. HUD saniyede yaklaşık 10 kez sorar.
 | `FillHudPersonal(local, HudPersonal)` | G · kişisel (sol üst) | Büyük değer, alt satır, ▲/▼, bağlamsal ipucu (alt ortada çizilir), `Done` (bitirdi: yeşil) |
 | `FillHudSlots(local, List<HudSlot>)` | F · yuvalar | İkon, eylem kimliği (G-01 glifi), adet, bekleme 0–1, yanık |
 | `FillHudArrows(local, List<HudArrow>)` | yön okları | Dünya konumu, ikon, takım, birincil mi |
+| `PlainHud` | bütün HUD | Sade HUD (`HUD_SIMPLIFY.md`); bütün modlarda açık. Verilen metinlerden hangisinin yazılacağını `HudSay` seçer |
+| `HudPips` | sol üst | Tablo yerine oyuncu renginde kareler: eleme, takım, av modları ve Labirent |
+| `FillHudThreats(local, List<HudThreat>)` | arabanın çevresi | Her karede: gelen tehlikenin yeri, yakınlığı, türü (yalnız sade HUD) |
+| `HudTurnBack(local)` | orta | Ters yönde: dönüş oku (yalnız sade HUD) |
 | `HudCenter(local)` | E · merkez | İki `HudText` (büyük + alt) |
 | `HudEvents.Raise(HudEvent)` | D · akış / E | İkon + iki oyuncu (cümle yok) ya da merkez metni |
 | `HudEvent.Popup(text, tone)` | F'nin üstü | Yerel oyuncunun sayısı: yükselip sönen "+24" (sarı kazanım) / "-18" (kırmızı kayıp) — `HudPopups` |

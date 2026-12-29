@@ -4,6 +4,7 @@ using CarParty.Cameras;
 using CarParty.Cars;
 using CarParty.Core;
 using CarParty.Localization;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using Unity.Netcode;
 using UnityEngine;
@@ -317,6 +318,7 @@ namespace CarParty.Modes
                 float d = Vector3.Distance(p.position, position);
                 if (lockDistance >= 0f && d >= lockDistance) continue;
                 lockDistance = d;
+                lockAt = p.position;
                 lockLeader = p.kind == WeaponType.Leader;
                 lockFromBehind = Vector3.Dot(local.transform.forward, p.position - position) < 0f;
             }
@@ -327,8 +329,40 @@ namespace CarParty.Modes
             nextLockBeep -= dt;
             if (nextLockBeep > 0f) return;
             // 2/s far off, 10/s about to hit
-            nextLockBeep = Mathf.Lerp(0.08f, 0.5f, Mathf.InverseLerp(8f, 120f, lockDistance));
-            SoundBank.Play2D(SoundBank.HomingLock, 0.35f);
+            float near = HudThreat.NearAt(lockDistance);
+            nextLockBeep = lockBeepEvery = HudThreat.Interval(near);
+            // heard from the side it comes from: a few metres off the ear, so that it is as loud from far away
+            var ear = Camera.main;
+            Vector3 way = Vector3.ProjectOnPlane(lockAt - position, Vector3.up).normalized;
+            if (ear) SoundBank.PlayAt(SoundBank.HomingLock, ear.transform.position + way * 3f, 0.4f);
+            else SoundBank.Play2D(SoundBank.HomingLock, 0.35f);
+            Controls.Rumble.Add(0.05f + 0.25f * near, 0.1f + 0.4f * near, 0.06f);
+        }
+
+        float lockBeepEvery = 0.5f;
+        Vector3 lockAt;
+
+        /// <summary>What is after the local car, for the arcs round it: homing rockets, and whoever is shooting at it.</summary>
+        public void FillThreats(NetworkPlayer local, List<HudThreat> into)
+        {
+            ulong me = local.NetworkObjectId;
+            Vector3 position = AimPoint(local);
+            float beat = 1f - Mathf.Clamp01(nextLockBeep / lockBeepEvery);
+            foreach (var p in projectiles.Values)
+            {
+                if ((p.kind != WeaponType.Homing && p.kind != WeaponType.Leader) || p.target != me || !p.go) continue;
+                into.Add(new HudThreat
+                {
+                    Icon = HudIcon.Rocket, Look = p.kind == WeaponType.Leader ? HudThreatLook.Leader : HudThreatLook.Chasing,
+                    Position = p.position, Near = HudThreat.NearAt(Vector3.Distance(p.position, position)), Beat = beat,
+                });
+            }
+            foreach (var g in guns)
+            {
+                if (g.target != me || g.left <= 0f) continue;
+                var by = Find(g.shooter);
+                if (by) into.Add(new HudThreat { Icon = HudIcon.Gun, Look = HudThreatLook.Hitting, Position = by.transform.position, Near = 0.5f, Beat = Mathf.Repeat(Time.time * 3f, 1f) });
+            }
         }
 
         /// <summary>Distance (m) to a homing rocket after the local car; -1: none</summary>

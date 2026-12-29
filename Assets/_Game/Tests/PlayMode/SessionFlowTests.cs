@@ -74,6 +74,7 @@ namespace CarParty.Tests
             var gm = GameManager.Instance;
             var player = NetworkPlayer.Local;
             Assert.IsFalse(gm.CanStartMatch, "not everyone is ready yet");
+            Assert.IsTrue(gm.HostCanStart, "the host's own start button does not wait for the host");
 
             player.ToggleReady();
             yield return WaitUntil(() => player.IsReady, 2f, "ready");

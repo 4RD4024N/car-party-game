@@ -13,6 +13,9 @@ namespace CarParty.UI.Hud
         readonly HudPersonal data = new();
         readonly Label main, trend, sub;
 
+        /// <summary>Only what no other piece tells (<see cref="HudSay"/>).</summary>
+        public bool Plain;
+
         /// <summary>Hint shown bottom centre under the slots, not inside the plate.</summary>
         public GlyphText Hint { get; }
 
@@ -43,7 +46,7 @@ namespace CarParty.UI.Hud
         void Animate()
         {
             if (!moving) return;
-            float age = Time.unscaledTime - moveSince;
+            float age = UiClock.Now - moveSince;
             if (age >= ColourSeconds)
             {
                 moving = false;
@@ -66,6 +69,12 @@ namespace CarParty.UI.Hud
         {
             data.Clear();
             if (mode && local) mode.FillHudPersonal(local, data);
+            if (Plain)
+            {
+                data.Main = HudSay.Main(data.Main);
+                data.Sub = HudSay.Sub(data.Sub);
+                data.Hint = HudSay.Hint(data.Hint);
+            }
             bool plate = !data.Main.IsEmpty || !data.Sub.IsEmpty;
             Show(this, plate);
             EnableInClassList("personal-plate--done", data.Done);
@@ -83,7 +92,7 @@ namespace CarParty.UI.Hud
                 if (data.Trend != 0)
                 {
                     moveWay = data.Trend;
-                    moveSince = Time.unscaledTime;
+                    moveSince = UiClock.Now;
                     moving = true;
                 }
             }

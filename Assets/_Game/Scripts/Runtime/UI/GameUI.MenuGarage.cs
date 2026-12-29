@@ -79,11 +79,11 @@ namespace CarParty.UI
         public MenuGarage GarageSet => garage;
 
         /// <summary>The camera has arrived and holds its shot, nothing is in motion.</summary>
-        public bool GarageSettled => garageActive && rig.Settled(Time.unscaledTime) && driveStage == 0 && returnStage == 0 && arriveStage == 0 && quitStage != 2
+        public bool GarageSettled => garageActive && rig.Settled(UiClock.Now) && driveStage == 0 && returnStage == 0 && arriveStage == 0 && quitStage != 2
                                      && (deviceOn == null || devicePowered && garage.DisplayPowered(deviceOn.Value));
 
         /// <summary>A camera move is under way (tests take a frame of one).</summary>
-        public bool GarageMoving => garageActive && rig.Moving(Time.unscaledTime);
+        public bool GarageMoving => garageActive && rig.Moving(UiClock.Now);
 
         void BuildGarageTitle()
         {
@@ -131,8 +131,9 @@ namespace CarParty.UI
             quitPlate.Add(Loc.Bind(Text("", "garage-quit-title"), "ui.title.quit.ask"));
             var buttons = With(new VisualElement(), "row");
             buttons.Add(Loc.Bind(Btn("", ConfirmQuit, "btn-primary", "grow"), "ui.title.quit.yes"));
-            buttons.Add(Loc.Bind(Btn("", CancelQuit, "grow", "sound-back"), "ui.back"));
+            buttons.Add(Loc.Bind(Btn("", CancelQuit, "grow", "sound-back"), "ui.title.quit.no"));
             quitPlate.Add(buttons);
+            quitPlate.Add(With(GlyphText.FromKey("ui.title.quit.keys"), "muted", "garage-quit-keys"));
             quitPlate.style.display = DisplayStyle.None;
             root.Add(quitPlate);
 
@@ -158,7 +159,7 @@ namespace CarParty.UI
             feed.Push(Loc.T("ach.earned"), a.Name, new Color(1f, 0.78f, 0.17f));
         }
 
-        bool UseGarage() => !garageFailed && (chaseCamera || Camera.main);
+        bool UseGarage() => !garageFailed && (garageActive || chaseCamera || Camera.main);
 
         static bool GroundLoaded()
         {
@@ -241,7 +242,7 @@ namespace CarParty.UI
             {
                 // back from a drive: a short dip while the car is put back on the lift, then the camera flies in through the door
                 returnStage = 1;
-                returnAt = Time.unscaledTime;
+                returnAt = UiClock.Now;
                 rig.From(garageCam.transform.position, garageCam.transform.rotation, garageCam.fieldOfView);
                 var hold = (garageCam.transform.position, garageCam.transform.rotation, garageCam.fieldOfView);
                 rig.Hold((out Vector3 p, out Quaternion r, out float f) => { p = hold.position; r = hold.rotation; f = hold.fieldOfView; });
@@ -323,6 +324,8 @@ namespace CarParty.UI
             devicePanel.SetScreenToPanelSpaceFunction(DeviceScreenToPanel);
             // panel first, then enabled; not under this object, a UIDocument there would join this one's tree as a child
             var go = new GameObject("GarageScreensUI");
+            // the UI gallery's: never seen in or saved with the open scene
+            if (!Application.isPlaying) go.hideFlags = HideFlags.HideAndDontSave;
             go.SetActive(false);
             deviceDoc = go.AddComponent<UIDocument>();
             deviceDoc.panelSettings = devicePanel;
@@ -360,7 +363,7 @@ namespace CarParty.UI
                 deviceTexture = MakeDeviceTexture(width, height);
                 devicePanel.targetTexture = deviceTexture;
                 old.Release();
-                Destroy(old);
+                MenuGarageGraybox.Discard(old);
             }
             if (deviceOn != which) devicePowered = false;
             deviceOn = which;
@@ -474,12 +477,12 @@ namespace CarParty.UI
             if (!garage) return;
             shot(out var end, out _, out _);
             vias ??= garage.PathVias(rig.Position, end, arc);
-            rig.MoveTo(shot, vias, Time.unscaledTime, time);
+            rig.MoveTo(shot, vias, UiClock.Now, time);
         }
 
         void TitleShot(out Vector3 position, out Quaternion rotation, out float fov)
         {
-            float t = Time.unscaledTime;
+            float t = UiClock.Now;
             fov = TitleFov;
             garage.CameraPair("Title", out position, out var target);
             var look = Quaternion.LookRotation(target - position);
@@ -533,7 +536,7 @@ namespace CarParty.UI
             }
             if (chaseCamera && chaseCamera.enabled) chaseCamera.enabled = false;
             if (!garage.HasLogo) garage.SetLogo(LogoTexture());
-            float now = Time.unscaledTime;
+            float now = UiClock.Now;
             TickSolo(now);
             if (garagePending != null && now >= garagePendingAt)
             {
@@ -548,13 +551,13 @@ namespace CarParty.UI
             if (!garageActive) return;
             TickQuit(now);
             TickStation(now);
-            rig.Tick(now, Time.unscaledDeltaTime);
+            rig.Tick(now, UiClock.Delta);
             // between stations the camera stays in the room; only the ways out (driving, the exit door, coming back in) leave it
             bool outside = driveStage != 0 || returnStage != 0 || arriveStage != 0 || quitStage == 2;
             Vector3 camAt = rig.Position;
             Quaternion camTurn = rig.Rotation;
-            LookAround(ref camAt, ref camTurn, Time.unscaledDeltaTime);
-            if (!outside) TurnGarageCar(ref camAt, ref camTurn, Time.unscaledDeltaTime);
+            LookAround(ref camAt, ref camTurn, UiClock.Delta);
+            if (!outside) TurnGarageCar(ref camAt, ref camTurn, UiClock.Delta);
             else carTurn.Clear();
             garageCam.transform.SetPositionAndRotation(outside ? camAt : garage.KeepInside(camAt, 0.3f), camTurn);
             garageCam.fieldOfView = rig.Fov;
@@ -574,6 +577,15 @@ namespace CarParty.UI
         bool ReadCarDrag(bool allowed, out Vector2 turn)
         {
             turn = default;
+            // the pad's right stick turns it too
+            Vector2 stick = allowed && PadActive() ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
+            if (stick.sqrMagnitude > 0.06f)
+            {
+                float upright = Core.GraphicsOptions.InvertLook.Value > 0f ? -1f : 1f, by = Time.unscaledDeltaTime * Core.GraphicsOptions.LookSensitivity.Value;
+                turn = new Vector2(stick.x * 130f * by, -stick.y * 70f * upright * by);
+                carTurn.Dragging = true;
+                return true;
+            }
             var mouse = Mouse.current;
             if (!allowed || mouse == null || !mouse.rightButton.isPressed)
             {
@@ -654,16 +666,12 @@ namespace CarParty.UI
                 devicePowered = true;
                 garage.ShowOn(deviceOn, deviceTexture);
             }
-            bool hints = page is Page.Stats || page == Page.Garage || ChestView;
+            // the stats screen up close has its own back button, the hint would lie over it
+            bool hints = page == Page.Stats && !StatsScreenFocused || ChestView;
             Show(garageHints, hints && quitStage == 0);
-            // the editor's part tabs take the bottom edge (wrapping to more rows on a narrow screen): back and the hint sit above them
-            bool overTabs = page == Page.Garage && editorTabs != null && editorTabs.resolvedStyle.display == DisplayStyle.Flex
-                            && garageEditor.resolvedStyle.display == DisplayStyle.Flex && !float.IsNaN(editorTabs.worldBound.yMin);
-            garageHints.style.bottom = overTabs
-                ? new StyleLength(Mathf.Max(34f, root.worldBound.yMax - editorTabs.worldBound.yMin + 14f))
-                : new StyleLength(StyleKeyword.Null);
+            Show(trophyHead, page == Page.Stats && !StatsScreenFocused && quitStage == 0);
             if (hints)
-                SetText(garageHintText, Loc.T((page == Page.Stats ? "ui.trophy.hint" : ChestView ? "ui.chest.hint" : (editorGroup >= 0 ? "ui.editor.hint" : editorPins ? "ui.editor.pins.hint" : "ui.editor.overview.hint")) + (PadActive() ? ".pad" : "")));
+                SetText(garageHintText, Loc.T((page == Page.Stats ? "ui.trophy.hint" : "ui.chest.hint") + (PadActive() ? ".pad" : "")));
             if (page == Page.Stats) TickTrophies(now);
         }
 
@@ -701,17 +709,19 @@ namespace CarParty.UI
         void TickGarageFade()
         {
             if (fadeOutFrom < 0f || garageActive) return;
-            float k = (Time.unscaledTime - fadeOutFrom) / 0.4f;
+            float k = (UiClock.Now - fadeOutFrom) / 0.4f;
             SetFade(1f - Mathf.Clamp01(k));
             if (k >= 1f) fadeOutFrom = -1f;
         }
 
         void PlaceLabels()
         {
-            float now = Time.unscaledTime;
+            float now = UiClock.Now;
             bool settled = !rig.Moving(now) || rig.Progress(now) >= 0.8f;
             bool up = page == Page.Title && settled && quitStage == 0 && driveStage == 0 && returnStage == 0 && arriveStage == 0
                       && garagePending == null && root.panel != null;
+            // the question at the door stands alone
+            if (dailyButton != null) dailyButton.style.visibility = quitStage == 0 ? Visibility.Visible : Visibility.Hidden;
             placed.Clear();
             foreach (var (spot, label) in spotLabels)
             {
@@ -731,6 +741,9 @@ namespace CarParty.UI
                 label.style.minWidth = wide;
                 var panelPoint = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(at.x, garageCam.pixelHeight - at.y));
                 var local = garageLabels.WorldToLocal(panelPoint);
+                // a station at the picture's edge keeps its whole name on screen (4:3)
+                float half = wide * 0.5f + 16f, across = garageLabels.layout.width;
+                if (across > wide + 32f) local.x = Mathf.Clamp(local.x, half, across - half);
                 placed.Add((label.parent, local, wide));
             }
             // two stations close together from this camera: the lower strip steps down clear of the upper one
@@ -910,11 +923,11 @@ namespace CarParty.UI
                     if (!SessionManager.Instance) return;
                     soloFrom = rig.Position;
                     Go(SoloShot, 1.15f, arc: false);
-                    soloAt = Time.unscaledTime;
+                    soloAt = UiClock.Now;
                     garagePending = () =>
                     {
                         // the dark holds a moment past the cut, under the loading panel, then lifts
-                        fadeOutFrom = Time.unscaledTime + 0.35f;
+                        fadeOutFrom = UiClock.Now + 0.35f;
                         SessionManager.Instance?.StartSolo();
                     };
                     garagePendingAt = soloAt + SoloStart;
@@ -933,7 +946,7 @@ namespace CarParty.UI
                     break;
                 case GarageSpot.Quit:
                     quitStage = 1;
-                    quitAt = Time.unscaledTime;
+                    quitAt = UiClock.Now;
                     Go(ExitShot);
                     break;
             }
@@ -972,7 +985,7 @@ namespace CarParty.UI
             }
             if (quitStage != 1) return;
             quitStage = 2;
-            quitAt = Time.unscaledTime;
+            quitAt = UiClock.Now;
             Show(quitPlate, false);
             garage.SetExitDoor(1f);
             Go(ExitThroughShot, 1.65f, vias: garage.ExitVias());
@@ -1002,8 +1015,6 @@ namespace CarParty.UI
                 FocusTrophy(-1);
                 return true;
             }
-            if (EditorBack()) return true;
-            if (CloseDrawerToChest()) return true;
             // Escape on the title goes to the exit door (quit confirmation)
             if (page == Page.Title && garage.HasSpot(GarageSpot.Quit))
             {
@@ -1033,16 +1044,16 @@ namespace CarParty.UI
                 Go(DoorPushShot, 0.9f, arc: false);
                 garagePending = () =>
                 {
-                    fadeOutFrom = Time.unscaledTime;
+                    fadeOutFrom = UiClock.Now;
                     menuOpen = false;
                     LeaveGarage();
                 };
-                garagePendingAt = Time.unscaledTime + 0.9f;
+                garagePendingAt = UiClock.Now + 0.9f;
                 return;
             }
             driving = driver;
             driveStage = 1;
-            driveAt = Time.unscaledTime;
+            driveAt = UiClock.Now;
             garage.SetDoor(true);
             garage.SetInterior(0f);
             garage.SetFocus(null);

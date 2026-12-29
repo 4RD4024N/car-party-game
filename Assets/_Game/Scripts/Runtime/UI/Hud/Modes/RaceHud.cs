@@ -1,5 +1,6 @@
 using CarParty.Localization;
 using CarParty.Modes;
+using UnityEngine;
 using UnityEngine.UIElements;
 using static CarParty.UI.Hud.HudFormat;
 
@@ -13,6 +14,8 @@ namespace CarParty.UI.Hud
 
         readonly VisualElement[] bulbs = new VisualElement[3];
         readonly Label word;
+        readonly VisualElement left, leftFill;
+        float whole;
         int shown = -1;
 
         public VisualElement Lamp { get; }
@@ -31,6 +34,10 @@ namespace CarParty.UI.Hud
             word = NewLabel("hud-text", "race-lamp-word");
             Lamp.Add(housing);
             Lamp.Add(word);
+            left = Make(new VisualElement(), "race-lamp-left");
+            leftFill = Make(new VisualElement(), "race-lamp-left-fill");
+            left.Add(leftFill);
+            Lamp.Add(left);
             Frame = Make(new VisualElement(), "cp-layer", "race-edge");
             Show(Lamp, false);
             Show(Frame, false);
@@ -41,6 +48,7 @@ namespace CarParty.UI.Hud
         {
             int light = mode is RedLightMode red ? red.HudLight : RedLightMode.Idle;
             if (light is < RedLightMode.Green or > RedLightMode.Red) light = RedLightMode.Idle;
+            Wait(light);
             if (light == shown) return;
             shown = light;
             bool on = light != RedLightMode.Idle;
@@ -53,6 +61,18 @@ namespace CarParty.UI.Hud
                 Frame.EnableInClassList("race-edge--" + Tones[t], light == t);
             }
             Set(word, on ? Loc.T(Words[light]) : string.Empty);
+        }
+
+        // how much of the red is left to sit out; the green's end is not told
+        void Wait(int light)
+        {
+            var net = PartyModeNet.Instance;
+            bool red = light == RedLightMode.Red && net;
+            if (light != shown) whole = red ? net.PhaseRemaining : 0f;
+            Show(left, red);
+            if (!red) return;
+            whole = Mathf.Max(whole, net.PhaseRemaining);
+            leftFill.style.width = Length.Percent(whole > 0f ? Mathf.Clamp01(net.PhaseRemaining / whole) * 100f : 0f);
         }
     }
 }

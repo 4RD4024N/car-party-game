@@ -32,7 +32,12 @@ namespace CarParty.Core
             }
 
             public int Hz => Mathf.RoundToInt((float)Rate.value);
-            public string Label => Localization.Loc.T("ui.display.res.value", ("w", Width), ("h", Height), ("hz", Hz));
+            public string Label => Hz > 0
+                ? Localization.Loc.T("ui.display.res.value", ("w", Plain(Width)), ("h", Plain(Height)), ("hz", Plain(Hz)))
+                : Localization.Loc.T("ui.display.res.size", ("w", Plain(Width)), ("h", Plain(Height)));
+
+            // no thousands separator: 1920, not 1.920
+            static string Plain(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         public static event Action Changed;

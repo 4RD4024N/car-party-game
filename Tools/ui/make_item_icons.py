@@ -1,7 +1,7 @@
 """Draws the combat race items' HUD icons (white on clear, 128 px) into Assets/_Game/UI/Resources/Icons.
 Run from the project root: python Tools/ui/make_item_icons.py"""
 import math, os, uuid
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 OUT = "Assets/_Game/UI/Resources/Icons"
 FONT = "Assets/_Game/UI/Fonts/BarlowCondensed-Bold.ttf"
@@ -193,8 +193,22 @@ def mirror():
     return im
 
 
+def seen():
+    # a plain eye: the wheel-like eye.png does not read as one when small
+    im, d = canvas()
+    half, r = 226, 290
+    drop = math.sqrt(r * r - half * half)
+    top, low = Image.new("L", (S, S), 0), Image.new("L", (S, S), 0)
+    ImageDraw.Draw(top).ellipse([256 - r, 256 + drop - r, 256 + r, 256 + drop + r], fill=255)
+    ImageDraw.Draw(low).ellipse([256 - r, 256 - drop - r, 256 + r, 256 - drop + r], fill=255)
+    im.paste(Image.new("RGBA", (S, S), W), (0, 0), ImageChops.multiply(top, low))
+    disc(d, (256, 256), 86, CLEAR)
+    disc(d, (256, 256), 50)
+    return im
+
+
 ICONS = {"homing": homing, "gun": gun, "oil": oil, "shockwave": shockwave, "nitro": nitro, "emp": emp, "teleport": teleport,
-         "hook": hook, "smoke": smoke, "fakeBox": fake_box, "jump": jump, "boostThief": boost_thief, "mirror": mirror}
+         "hook": hook, "smoke": smoke, "fakeBox": fake_box, "jump": jump, "boostThief": boost_thief, "mirror": mirror, "seen": seen}
 
 
 def main():

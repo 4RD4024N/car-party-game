@@ -69,6 +69,7 @@ namespace CarParty.Modes
         int hudShownRank;
         int hudTrend;
         float hudTrendUntil;
+        float trackBest;
         // race order computed this frame (tower and plate ask in the same frame)
         readonly List<NetworkPlayer> hudOrder = new();
         int hudOrderFrame = -1;
@@ -516,7 +517,7 @@ namespace CarParty.Modes
             into.Trend = Time.time < hudTrendUntil ? hudTrend : 0;
 
             // back on track only when it helps: turned round, or stuck a while
-            if (gateWatch.Missed || wrongWayFor > 1.2f || stillFor > 3f) into.Hint = new HudText("hud.hint.reset");
+            if (gateWatch.Missed || wrongWayFor > (PlainHud ? 3f : 1.2f) || stillFor > 3f) into.Hint = new HudText("hud.hint.reset");
         }
 
         public override void FillHudLaps(NetworkPlayer local, HudLaps into)
@@ -527,6 +528,7 @@ namespace CarParty.Modes
             if (gateCount == 0) return;
             into.On = true;
             into.TakeLaps(local);
+            into.Track = trackBest;
             if (local.ModeValue < total) into.Running = timing.RunningLap(local);
             var order = HudOrder(NetworkPlayer.All, shown);
             int at = order.IndexOf(local);
@@ -541,6 +543,12 @@ namespace CarParty.Modes
             bool running = racing && state == GameState.Playing;
             // kept through the round's end, gone before the next one's grid
             if (running && !timingOn || !racing || state is not (GameState.Playing or GameState.RoundEnd)) timing.Clear();
+            if (running && !timingOn)
+            {
+                // the record to beat, read once: the new one is kept at the round's end (a twist's laps are not the track's)
+                var gm = GameManager.Instance;
+                trackBest = gm && gm.Mutator == RoundMutator.None && !string.IsNullOrEmpty(RecordKey) ? PlayerStats.Best(RecordKey) / 1000f : 0f;
+            }
             timingOn = running;
             int gateCount = GatesOf(shown).Length;
             if (!running || gateCount == 0) return;
@@ -569,6 +577,8 @@ namespace CarParty.Modes
                 OnScreen = true,
             });
         }
+
+        public override bool HudTurnBack(NetworkPlayer local) => local && !gateWatch.Missed && wrongWayFor > 1.2f;
 
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
@@ -938,7 +948,10 @@ namespace CarParty.Modes
             int value = LocalDisplayPassed(local);
             if (gateCount > 0 && Laps > 1 && cueValue >= 0 && value > cueValue && value < TotalGatesOf(shown)
                 && LapOf(value, gateCount) == Laps && LapOf(Mathf.Max(1, cueValue), gateCount) < Laps)
+            {
                 finalLapUntil = Time.time + 2.5f;
+                if (PlainHud) Audio.SoundBank.Play2D(Audio.SoundBank.Whistle, 0.4f);
+            }
             // through a gate: it turns green and rings, so passing one is never in doubt
             if (gateCount > 0 && cueValue >= 0 && value > cueValue && value < TotalGatesOf(shown))
             {

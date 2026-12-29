@@ -68,7 +68,7 @@ namespace CarParty.UI.Loading
                 scene = LoadingScenes.For(mode);
                 scene.Accent = accent;
             }
-            float now = Time.unscaledTime;
+            float now = UiClock.Now;
             if (token != restartToken)
             {
                 restartToken = token;
@@ -140,7 +140,7 @@ namespace CarParty.UI.Loading
             var box = canvas.contentRect;
             if (scene == null || box.width < 10f || box.height < 10f) return;
             var painter = context.painter2D;
-            float now = Time.unscaledTime;
+            float now = UiClock.Now;
             scene.DrawBack(painter, box, now, tokens, active);
             for (int i = 0; i < active; i++)
                 if (!tokens[i].hidden) scene.DrawCar(painter, box, now, tokens[i]);

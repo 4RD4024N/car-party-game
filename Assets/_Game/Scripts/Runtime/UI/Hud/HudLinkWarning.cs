@@ -31,15 +31,26 @@ namespace CarParty.UI.Hud
             Show(this, shown);
             if (!shown) return;
             EnableInClassList("link-warning--bad", bad);
-            Set(text, Words(bad));
+            Set(text, Words(bad, link.HighPing, link.Losing, link.Ping, link.LossPercent));
         }
 
-        string Words(bool bad)
+#if UNITY_EDITOR
+        /// <summary>The UI gallery: a slow link that also loses packets.</summary>
+        internal void Preview(int ping, int loss)
         {
-            if (!bad) return Loc.T("net.link.relay", ("a", link.Ping));
-            string words = link.HighPing ? Loc.T("net.link.ping", ("a", link.Ping)) : string.Empty;
-            if (link.Losing) words += (words.Length > 0 ? " · " : string.Empty) + Loc.T("net.link.loss", ("a", link.LossPercent));
-            if (link.Relayed) words += " · " + Loc.T("net.link.relayed");
+            Show(this, true);
+            AddToClassList("link-warning--bad");
+            Set(text, Words(true, ping > 0, loss > 0, ping, loss));
+        }
+#endif
+
+        // what it means first, then the number
+        static string Words(bool bad, bool slow, bool losing, int ping, int loss)
+        {
+            if (!bad) return Loc.T("net.link.relay", ("a", ping));
+            string words = Loc.T("net.link.bad");
+            if (slow) words += " · " + Loc.T("net.link.ping", ("a", ping));
+            if (losing) words += " · " + Loc.T("net.link.loss", ("a", loss));
             return words;
         }
     }

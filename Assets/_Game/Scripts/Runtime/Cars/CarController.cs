@@ -878,11 +878,23 @@ namespace CarParty.Cars
         /// <summary>All other modes retain their original handling.</summary>
         public DrivingVersion DrivingVersion => Handling == CarHandling.DriftMode ? SelectedDriftVersion : DrivingVersion.V1;
 
-        /// <summary>Temporary selection for this running game; saved scene/prefab defaults stay intact.</summary>
+        /// <summary>The player's pick for the running game (kept in PlayerPrefs once made in the settings); scene/prefab defaults stay intact.</summary>
         public static DrivingVersion? SessionDrivingVersion { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetDrivingSession() => SessionDrivingVersion = null;
+        static void ResetDrivingSession() => SessionDrivingVersion =
+            PlayerPrefs.HasKey(DriftVersionKey) ? (DrivingVersion)PlayerPrefs.GetInt(DriftVersionKey) : (DrivingVersion?)null;
+
+        const string DriftVersionKey = "carparty.driftVersion";
+
+        /// <summary>The settings' pick: for this game and the next ones; null forgets it.</summary>
+        public static void ChooseDrivingVersion(DrivingVersion? version)
+        {
+            if (version.HasValue) PlayerPrefs.SetInt(DriftVersionKey, (int)version.Value);
+            else PlayerPrefs.DeleteKey(DriftVersionKey);
+            PlayerPrefs.Save();
+            SetSessionDrivingVersion(version);
+        }
 
         public static void SetSessionDrivingVersion(DrivingVersion? version)
         {

@@ -210,6 +210,28 @@ namespace CarParty.Modes
             return gauge > 0f;
         }
 
+        /// <summary>The gauges of <see cref="HudBust"/> where they happen: by the robber's own car, over the one a cop is holding.</summary>
+        public override void FillHudSigns(NetworkPlayer local, List<HudSign> into)
+        {
+            var net = PartyModeNet.Instance;
+            if (!net || !local) return;
+            if (IsFree(local))
+            {
+                float held = net.Gauge(local.Slot), bag = net.SecondGauge(local.Slot);
+                if (held > 0f) into.Add(new HudSign { Icon = HudIcon.Handcuffs, Own = true, Look = HudSignLook.Danger, Share = held, Words = "hud.cops.bust.you" });
+                else if (bag > 0f) into.Add(new HudSign { Icon = HudIcon.Money, Own = true, Look = HudSignLook.Work, Share = bag, Words = "hud.cops.load" });
+                return;
+            }
+            if (!IsCop(local)) return;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!IsFree(p) || !p.IsInWorld || Horizontal(p.transform.position, local.transform.position) >= GaugeNear) continue;
+                float gauge = net.Gauge(p.Slot);
+                if (gauge > 0f)
+                    into.Add(new HudSign { Icon = HudIcon.Handcuffs, Position = p.transform.position + Vector3.up * 2.6f, Look = HudSignLook.Theirs, Share = gauge, Words = "hud.cops.bust.cop" });
+            }
+        }
+
         public override bool FillHudMap(NetworkPlayer local, HudMap into)
         {
             bool cop = IsCop(local);

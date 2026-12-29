@@ -1,5 +1,6 @@
 using CarParty.Modes;
 using CarParty.Players;
+using UnityEngine;
 using UnityEngine.UIElements;
 using static CarParty.UI.Hud.HudFormat;
 
@@ -11,12 +12,19 @@ namespace CarParty.UI.Hud
         const float Left = -90f, Right = 90f;
 
         public VisualElement Plate { get; }
+        readonly VisualElement left;
+        float whole;
 
         public CombatRaceHud()
         {
             Plate = Make(new VisualElement(), "emp-plate");
             AddCell(Left, Right);
             AddCell(Right, Left);
+            // how long it lasts, as a line that runs out
+            var time = Make(new VisualElement(), "emp-time");
+            left = Make(new VisualElement(), "emp-time-left");
+            time.Add(left);
+            Plate.Add(time);
             Show(Plate, false);
         }
 
@@ -37,6 +45,13 @@ namespace CarParty.UI.Hud
         }
 
         public void Refresh(GameMode mode, NetworkPlayer local) =>
-            Show(Plate, mode is CombatRaceMode && local && local.IsInWorld && local.SteerSwapped);
+            Refresh(mode is CombatRaceMode && local && local.IsInWorld && local.SteerSwapped ? local.ScrambledFor : 0f);
+
+        public void Refresh(float seconds)
+        {
+            Show(Plate, seconds > 0f);
+            whole = seconds > 0f ? Mathf.Max(whole, seconds) : 0f;
+            if (whole > 0f) left.style.width = Length.Percent(seconds / whole * 100f);
+        }
     }
 }

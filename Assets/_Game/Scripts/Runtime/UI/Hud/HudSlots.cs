@@ -36,13 +36,13 @@ namespace CarParty.UI.Hud
                 Root.Add(word);
             }
 
-            public void Set(string action, int aim, bool lit)
+            public void Set(string action, int aim, bool lit, bool plain)
             {
                 bool keyed = !string.IsNullOrEmpty(action);
                 key.Template = keyed ? "{" + action + "}" : null;
                 Show(key, keyed);
                 Show(arrow, aim != 0);
-                Show(word, aim != 0);
+                Show(word, aim != 0 && !plain);
                 if (aim != 0) HudFormat.Set(word, Loc.T(aim > 0 ? "hud.aim.forward" : "hud.aim.back"));
                 Root.EnableInClassList("hud-slot-use--back", aim < 0);
                 Root.EnableInClassList("hud-slot-use--lit", lit);
@@ -50,9 +50,12 @@ namespace CarParty.UI.Hud
             }
         }
 
-        static readonly Color Plain = new(1f, 0.78f, 0.17f, 1f);
+        static readonly Color OwnTint = new(1f, 0.78f, 0.17f, 1f), GoingTint = new(1f, 0.32f, 0.3f, 1f);
 
         readonly List<Slot> slots = new();
+
+        /// <summary>Picture and key only (an ability's name while it is new): no name, tag, way in words or free place (the name pops up as it is taken).</summary>
+        public bool Plain;
 
         public HudSlots()
         {
@@ -70,7 +73,7 @@ namespace CarParty.UI.Hud
             for (int i = 0; i < slots.Count; i++)
             {
                 var slot = slots[i];
-                bool used = i < count;
+                bool used = i < count && !(Plain && data[i].Vacant);
                 Show(slot.Root, used);
                 if (!used)
                 {
@@ -88,7 +91,9 @@ namespace CarParty.UI.Hud
                     selectedPopped |= d.Kind == HudSlotKind.Selected;
                 }
                 slot.Used = true;
-                var tint = d.Tint.a > 0f ? d.Tint : Plain;
+                // going: the card reddens, its picture shrinks and the ring closes round it
+                bool going = d.Discard > 0f;
+                var tint = going ? GoingTint : d.Tint.a > 0f ? d.Tint : OwnTint;
                 if (slot.ShownTint != tint)
                 {
                     slot.ShownTint = tint;
@@ -98,11 +103,11 @@ namespace CarParty.UI.Hud
                         slot.Box.style.borderLeftColor = slot.Box.style.borderRightColor = new Color(tint.r, tint.g, tint.b, 0.75f);
                     slot.Ring.style.color = tint;
                 }
-                bool named = !string.IsNullOrEmpty(d.NameKey);
+                bool named = !string.IsNullOrEmpty(d.NameKey) && (!Plain || going || d.Kind == HudSlotKind.Plain) && (!Plain || HudTeach.Words(d.NameKey));
                 Set(slot.Name, named ? Loc.T(d.NameKey) : string.Empty);
                 Show(slot.Name, named);
-                slot.Use.Set(d.Action, d.Aim, d.Lit);
-                slot.Back.Set(d.BackAction, string.IsNullOrEmpty(d.BackAction) ? 0 : -1, d.BackLit);
+                slot.Use.Set(d.Action, d.Aim, d.Lit, Plain);
+                slot.Back.Set(d.BackAction, string.IsNullOrEmpty(d.BackAction) ? 0 : -1, d.BackLit, Plain);
                 string tag = d.Kind switch
                 {
                     HudSlotKind.Selected => "hud.slot.selected",
@@ -110,12 +115,14 @@ namespace CarParty.UI.Hud
                     HudSlotKind.Effect => "hud.slot.effect",
                     _ => null,
                 };
-                Show(slot.Tag, tag != null);
+                Show(slot.Tag, tag != null && !Plain);
                 if (tag != null) Set(slot.Tag, Loc.T(tag));
                 Show(slot.Info, named || !string.IsNullOrEmpty(d.Action));
                 Set(slot.Count, d.Count >= 0 ? "×" + d.Count : string.Empty);
                 Show(slot.Count, d.Count >= 0);
-                SmoothBar.Fill(slot.Ring, d.Cooldown);
+                SmoothBar.Fill(slot.Ring, going ? d.Discard : d.Cooldown);
+                slot.Icon.style.scale = new Scale(Vector2.one * (1f - 0.55f * d.Discard));
+                slot.Root.EnableInClassList("hud-slot--going", going);
                 slot.Root.EnableInClassList("hud-slot--cooling", d.Cooldown > 0f);
                 slot.Root.EnableInClassList("hud-slot--lit", d.Lit && d.Cooldown <= 0f);
                 slot.Root.EnableInClassList("hud-slot--empty", d.Count == 0);
@@ -123,6 +130,8 @@ namespace CarParty.UI.Hud
                 slot.Root.EnableInClassList("hud-slot--spare", d.Kind == HudSlotKind.Spare);
                 slot.Root.EnableInClassList("hud-slot--effect", d.Kind == HudSlotKind.Effect);
                 slot.Root.EnableInClassList("hud-slot--vacant", d.Vacant);
+                // twice and a half a second: seen from the corner of the eye, no strobe
+                slot.Root.EnableInClassList("hud-slot--alert", d.Alert && Mathf.Repeat(UiClock.Now * 2.5f, 1f) < 0.55f);
             }
         }
 

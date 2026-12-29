@@ -111,12 +111,12 @@ namespace CarParty.Players
         public static bool IsEarned(Achievement a) => SecureSave.GetInt(Prefix + a.Id) == 1;
 
         /// <summary>Earned since the shelf last showed it.</summary>
-        public static bool IsNew(Achievement a) => IsEarned(a) && PlayerPrefs.GetInt(Prefix + "seen." + a.Id, 0) == 0;
+        public static bool IsNew(Achievement a) => IsEarned(a) && ProfilePrefs.GetInt(Prefix + "seen." + a.Id, 0) == 0;
 
         public static void MarkSeen(Achievement a)
         {
-            PlayerPrefs.SetInt(Prefix + "seen." + a.Id, 1);
-            PlayerPrefs.Save();
+            ProfilePrefs.SetInt(Prefix + "seen." + a.Id, 1);
+            ProfilePrefs.Save();
         }
 
         /// <summary>Shown progress: the target once earned (counts can be reset, an earned one stays).</summary>
@@ -135,6 +135,7 @@ namespace CarParty.Players
         /// <summary>Marks the ones reached since the last check as earned.</summary>
         public static void Check()
         {
+            if (ProfilePrefs.Trying) return;
             bool any = false;
             foreach (var a in All)
             {

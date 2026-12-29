@@ -99,6 +99,8 @@ namespace CarParty.Modes
             public Material material;
             public bool dirty;
             public Color color;
+            // the light left in it, 1: whole
+            public float lit = 1f;
         }
         readonly Dictionary<int, Ribbon> ribbons = new();
         int processed;
@@ -286,11 +288,14 @@ namespace CarParty.Modes
                     if (p && p.Slot == owner) { player = p; break; }
                 bool shown = player && player.IsInWorld;
                 if (ribbon.go.activeSelf != shown) ribbon.go.SetActive(shown);
-                if (player && player.Color != ribbon.color)
+                float lit = player && player == NetworkPlayer.Local ? OwnLight() : 1f;
+                if (player && (player.Color != ribbon.color || Mathf.Abs(lit - ribbon.lit) > 0.01f))
                 {
                     ribbon.color = player.Color;
-                    if (ribbon.material.HasProperty(TrailColorId)) ribbon.material.SetColor(TrailColorId, ribbon.color);
-                    else ArenaKit.SetGlow(ribbon.material, new Color(ribbon.color.r, ribbon.color.g, ribbon.color.b, 0.78f), 1.35f);
+                    ribbon.lit = lit;
+                    var shine = new Color(ribbon.color.r * lit, ribbon.color.g * lit, ribbon.color.b * lit, ribbon.color.a);
+                    if (ribbon.material.HasProperty(TrailColorId)) ribbon.material.SetColor(TrailColorId, shine);
+                    else ArenaKit.SetGlow(ribbon.material, new Color(shine.r, shine.g, shine.b, 0.78f), 1.35f);
                 }
                 if (ribbon.dirty) Rebuild(ribbon, now);
                 UpdateTip(ribbon, shown ? player : null, gm.State == GameState.Playing);
@@ -863,10 +868,25 @@ namespace CarParty.Modes
             cut.Cooldown = cutting ? 0f : Mathf.Clamp01(cooling / CutCooldown);
             cut.Lit = cutting || cooling <= 0f;
             into.Add(cut);
-            if (localSlowFor <= 0.3f) return;
+            if (PlainHud || localSlowFor <= 0.3f) return; // the ring by the car, and the trail's own light
             var slow = HudSlot.Make(HudIcon.Speed, null, "hud.tron.slow");
             slow.Cooldown = Mathf.Clamp01(1f - localSlowFor / Mathf.Max(0.1f, slowSeconds));
             into.Add(slow);
+        }
+
+        /// <summary>The own trail as it goes out for driving too slow: darker, and beating harder the nearer the end.</summary>
+        float OwnLight()
+        {
+            float out01 = Mathf.InverseLerp(0.3f, slowSeconds, localSlowFor);
+            if (out01 <= 0f) return 1f;
+            float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(8f, 20f, out01)) * GraphicsOptions.Shake.Value;
+            return Mathf.Lerp(1f, 0.12f + 0.3f * beat, Mathf.Clamp01(out01 * 1.6f));
+        }
+
+        public override void FillHudSigns(NetworkPlayer local, List<HudSign> into)
+        {
+            if (!local || !local.IsInWorld || localSlowFor <= 0.3f) return;
+            into.Add(new HudSign { Icon = HudIcon.Speed, Own = true, Look = HudSignLook.Danger, Share = 1f - localSlowFor / Mathf.Max(0.1f, slowSeconds), Words = "hud.sign.fast" });
         }
 
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)

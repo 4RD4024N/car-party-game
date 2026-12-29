@@ -32,6 +32,12 @@ namespace CarParty.Modes.Hud
         /// <summary>A free place: outline and word, no icon.</summary>
         public bool Vacant;
 
+        /// <summary>Use it now: the card blinks (the shield, with a rocket on its way).</summary>
+        public bool Alert;
+
+        /// <summary>0..1: how far the player is in throwing it away (the key held down).</summary>
+        public float Discard;
+
         public static HudSlot Make(HudIcon icon, string action, string nameKey = null) =>
             new() { Icon = icon, Action = action, NameKey = nameKey, Count = -1 };
     }

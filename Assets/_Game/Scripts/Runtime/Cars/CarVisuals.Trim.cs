@@ -41,10 +41,10 @@ namespace CarParty.Cars
         void ClearTrim()
         {
             foreach (var copy in glassCopies.Values)
-                if (copy) Destroy(copy);
+                if (copy) DestroySafe(copy);
             foreach (var copy in wheelCopies)
-                if (copy) Destroy(copy);
-            if (plateMaterial) Destroy(plateMaterial);
+                if (copy) DestroySafe(copy);
+            if (plateMaterial) DestroySafe(plateMaterial);
             glassCopies.Clear();
             GrimedMaterials.Clear();
             wheelCopies.Clear();
@@ -52,7 +52,7 @@ namespace CarParty.Cars
 
         void DressTrim(CarModelLibrary.Entry entry)
         {
-            if (!Application.isPlaying || !entry.ownMaterials || !body) return;
+            if (!Dressed || !entry.ownMaterials || !body) return;
             if (!glassShader) glassShader = Shader.Find(GlassShaderName);
             if (!tyreShader) tyreShader = Shader.Find(TyreShaderName);
             if (!wheelShader) wheelShader = Shader.Find(WheelShaderName);

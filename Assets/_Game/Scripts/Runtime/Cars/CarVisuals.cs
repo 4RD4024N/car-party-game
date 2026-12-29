@@ -49,6 +49,11 @@ namespace CarParty.Cars
         public Material PaintMaterial => material;
         public CarModelLibrary Library => library;
 
+        /// <summary>Paint, rims, hat, kit and trim in edit mode too (the UI gallery's garage); in play they always are.</summary>
+        [System.NonSerialized] public bool DressInEditor;
+
+        bool Dressed => Application.isPlaying || DressInEditor;
+
         void Awake()
         {
             if (Application.isPlaying && !TryGetComponent<CarDamage>(out _)) gameObject.AddComponent<CarDamage>();
@@ -74,11 +79,11 @@ namespace CarParty.Cars
 
         void OnDestroy()
         {
-            if (material) Destroy(material);
+            if (material) DestroySafe(material);
             ClearTrim();
             ClearRimCopies();
             ClearKitMaterials();
-            if (hatPaint) Destroy(hatPaint);
+            if (hatPaint) DestroySafe(hatPaint);
         }
 
         /// <summary>Everything a player chooses about the car's looks.</summary>
@@ -117,7 +122,7 @@ namespace CarParty.Cars
             bool kitChanged = look.kit.Packed != kit;
             bool wheels = kitChanged && (oldKit.RimStyle != look.kit.RimStyle || oldKit.Tyre != look.kit.Tyre);
             bool partsChanged = look.parts != Parts;
-            bool build = newModel != model || !body || partsChanged || wheels && Application.isPlaying;
+            bool build = newModel != model || !body || partsChanged || wheels && Dressed;
             // in the editor a car has plates only once a text is asked for
             build |= !Application.isPlaying && plate == null && look.plate != null;
             bool colorChanged = look.color != color, finishChanged = look.finish != finish;
@@ -441,13 +446,13 @@ namespace CarParty.Cars
 
         void Paint()
         {
-            if (!Application.isPlaying || !library || !body) return;
+            if (!Dressed || !library || !body) return;
             var entry = library[model];
             var source = entry.ownMaterials ? PaintSource(entry) : library.Material;
             if (!source) return;
             if (!material || materialSource != source)
             {
-                if (material) Destroy(material);
+                if (material) DestroySafe(material);
                 material = DamagePaint(source);
                 materialSource = source;
             }

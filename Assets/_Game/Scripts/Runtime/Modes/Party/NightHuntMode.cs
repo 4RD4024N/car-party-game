@@ -585,12 +585,38 @@ namespace CarParty.Modes
         public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             if (!IsHider(local)) return;
-            var noise = HudSlot.Make(HudIcon.Noise, null, "hud.night.noise");
-            noise.Cooldown = Noise(local);
-            into.Add(noise);
+            if (!PlainHud) // the rings running out from the car
+            {
+                var noise = HudSlot.Make(HudIcon.Noise, null, "hud.night.noise");
+                noise.Cooldown = Noise(local);
+                into.Add(noise);
+            }
             var lights = HudSlot.Make(HudIcon.Headlight, "Headlights", "hud.night.lights");
             lights.Lit = local.InputState.Headlights;
             into.Add(lights);
+        }
+
+        /// <summary>The hider's own: how far it is heard. What the hunters hear is theirs alone (<see cref="UpdateRings"/>).</summary>
+        public override float HudNoise(NetworkPlayer local) => IsHider(local) && local.IsInWorld ? Noise(local) : 0f;
+
+        /// <summary>The hider's own car only: the task under it, and the eye that opens as sitting still is about to show it, or has.</summary>
+        public override void FillHudSigns(NetworkPlayer local, List<HudSign> into)
+        {
+            if (!IsHider(local) || !local.IsInWorld) return;
+            float work = LocalTaskProgress(local);
+            if (work >= 0f) into.Add(new HudSign { Icon = HudIcon.Repair, Own = true, Look = HudSignLook.Work, Share = work, Words = "hud.night.task" });
+            if (HuntersWaiting) return;
+            float still = local.RevealedFor > 0f ? 1f : LocalStillShare;
+            if (still > 0f) into.Add(new HudSign { Icon = HudIcon.Seen, Own = true, Look = HudSignLook.Seen, Share = still, Words = still < 1f ? "hud.sign.still" : null });
+        }
+
+        /// <summary>The task being worked on fills over the bottom middle, as a bag being loaded does.</summary>
+        public override bool HudBust(NetworkPlayer local, out float gauge, out HudText caption, out HudGaugeLook look)
+        {
+            gauge = local && local.IsInWorld ? LocalTaskProgress(local) : -1f;
+            caption = new HudText("hud.night.task");
+            look = HudGaugeLook.Work;
+            return gauge >= 0f;
         }
 
         public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)

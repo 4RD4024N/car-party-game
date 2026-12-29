@@ -9,6 +9,14 @@ namespace CarParty.Core
         EndlessShift,
     }
 
+    /// <summary>When the short words beside the HUD's signs are written.</summary>
+    public enum HintWords
+    {
+        FirstTimes,
+        Always,
+        Off,
+    }
+
     /// <summary>This player's own settings, kept on this machine only (PlayerPrefs), never sent to anyone.</summary>
     public static class GameSettings
     {
@@ -22,6 +30,7 @@ namespace CarParty.Core
         const string PlayerCarKey = Prefix + "volume.car.";
         const string LanguageKey = Prefix + "language";
         const string ChatOpacityKey = Prefix + "chat.opacity";
+        const string HintsKey = Prefix + "hints";
 
         public static event Action Changed;
 
@@ -77,6 +86,17 @@ namespace CarParty.Core
             }
         }
 
+        public static HintWords Hints
+        {
+            get => (HintWords)Mathf.Clamp(PlayerPrefs.GetInt(HintsKey, 0), 0, (int)HintWords.Off);
+            set
+            {
+                PlayerPrefs.SetInt(HintsKey, (int)value);
+                PlayerPrefs.Save();
+                Changed?.Invoke();
+            }
+        }
+
         /// <summary>The language code (see Loc.All), empty until picked or taken from Steam. Switch with Loc.SetLanguage, which redraws.</summary>
         public static string Language
         {
@@ -96,6 +116,26 @@ namespace CarParty.Core
         public static void SetPlayerCarVolume(string playerKey, float value)
         {
             if (!string.IsNullOrEmpty(playerKey)) Set(PlayerCarKey + playerKey, value);
+        }
+
+        /// <summary>Every volume and the limiter's sound back to what the game comes with, for these players' cars too.</summary>
+        public static void RestoreSound(System.Collections.Generic.IEnumerable<string> playerKeys)
+        {
+            foreach (string key in new[] { MasterKey, CarsKey, EffectsKey, MusicKey, UiKey, LimiterKey }) PlayerPrefs.DeleteKey(key);
+            foreach (string player in playerKeys)
+                if (!string.IsNullOrEmpty(player)) PlayerPrefs.DeleteKey(PlayerCarKey + player);
+            PlayerPrefs.Save();
+            Apply();
+            Changed?.Invoke();
+        }
+
+        /// <summary>The hints and the chat, as the game comes.</summary>
+        public static void RestoreGame()
+        {
+            PlayerPrefs.DeleteKey(ChatOpacityKey);
+            PlayerPrefs.DeleteKey(HintsKey);
+            PlayerPrefs.Save();
+            Changed?.Invoke();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

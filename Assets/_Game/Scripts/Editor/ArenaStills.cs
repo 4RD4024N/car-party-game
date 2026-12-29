@@ -203,7 +203,7 @@ namespace CarParty.EditorTools
         }
 
         // the night the mode sets for a hider while a round is on
-        static void Night(GameMode mode, int map)
+        internal static void Night(GameMode mode, int map)
         {
             foreach (var light in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
                 if (light.type == LightType.Directional) light.enabled = light.name.IndexOf("moon", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -218,7 +218,7 @@ namespace CarParty.EditorTools
         static T Shroom<T>(string field) => (T)typeof(NightHuntMode).Assembly.GetTypes().First(t => t.Name == "HauntShroomRig")
             .GetField(field, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).GetValue(null);
 
-        static void Beams(Vector3 at, Vector3 ahead)
+        internal static void Beams(Vector3 at, Vector3 ahead)
         {
             foreach (float side in new[] { -0.7f, 0.7f })
             {

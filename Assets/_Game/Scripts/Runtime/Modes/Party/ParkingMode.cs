@@ -797,9 +797,16 @@ namespace CarParty.Modes
                 hudHoldBay = bay;
                 hudHoldSince = Time.time;
             }
+            if (PlainHud) return; // the ring by the car
             var slot = HudSlot.Make(HudIcon.Parking, null, "hud.park.hold");
             slot.Cooldown = Mathf.Clamp01(1f - (Time.time - hudHoldSince) / Mathf.Max(0.1f, holdTime));
             into.Add(slot);
+        }
+
+        public override void FillHudSigns(NetworkPlayer local, List<HudSign> into)
+        {
+            if (local && hudHoldBay >= 0)
+                into.Add(new HudSign { Icon = HudIcon.Parking, Own = true, Share = (Time.time - hudHoldSince) / Mathf.Max(0.1f, holdTime), Words = "hud.sign.park" });
         }
 
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
@@ -819,7 +826,7 @@ namespace CarParty.Modes
                 }
             }
             for (int i = 0; i < bays.Count; i++)
-                if (net.Cell(i) == Lit && net.ParkedCar(i) == 0)
+                if (net.Cell(i) == Lit && net.ParkedCar(i) == 0 && !(PlainHud && i == hudHoldBay))
                     into.Add(new HudArrow { Icon = HudIcon.Parking, Position = bays[i].middle, Team = -1, Primary = i == nearest, OnScreen = true });
         }
 
