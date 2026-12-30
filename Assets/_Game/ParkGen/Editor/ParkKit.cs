@@ -415,12 +415,14 @@ namespace CarParty.ParkGen.EditorTools
                 lamps.Box(head, new Vector3(0.52f, 0.3f, 0.26f), Coal, turn);
             }
             var coat = CoatBaker.Coat(true);
-            Show(hall.transform, "Bay posts", Keep(posts.Loose("BayPosts"), assets), true, coat);
+            var stands = Show(hall.transform, "Bay posts", Keep(posts.Loose("BayPosts"), assets), true, coat);
             var mesh = lamps.Loose("BayLamps");
             int corners = mesh.vertexCount / at.Length;
             var go = Show(hall.transform, "Bay lamps", Keep(mesh, assets), false, coat);
             hall.Lamps = go.AddComponent<ParkBayLamps>();
             hall.Lamps.Corners = corners;
+            // a car leans the standing ones over; the ones under a roof hang out of its reach
+            if (roof <= 0f) hall.Lamps.Posts = stands.GetComponent<MeshFilter>();
             for (int i = 0; i < at.Length; i++) hall.Bays[i].indicators = Array.Empty<Renderer>();
         }
 

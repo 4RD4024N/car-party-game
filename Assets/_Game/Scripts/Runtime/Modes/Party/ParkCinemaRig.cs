@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using CarParty.Cars;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -11,7 +10,6 @@ namespace CarParty.Modes
         const float FilmFps = 12f;
         const float LeaderSeconds = 3f, RoadSeconds = 11f, SaucerSeconds = 10f, RomanceSeconds = 9f, EndSeconds = 3f;
         const float LoopSeconds = LeaderSeconds + RoadSeconds + SaucerSeconds + RomanceSeconds + EndSeconds;
-        const float PostReach = 1.5f, PostStiffness = 90f, PostDamping = 5f, PostPush = 2600f, PostMaxTilt = 72f;
         const float BeaconHeight = 26f, BeaconRadius = 2.3f;
         const int MaxBeacons = 12;
 
@@ -59,8 +57,7 @@ namespace CarParty.Modes
         System.Random grain;
 
         Quaternion[] postRest;
-        float[] postTilt, postSpeed;
-        Vector3[] postAxis;
+        PostSway sway;
 
         void Awake()
         {
@@ -79,11 +76,10 @@ namespace CarParty.Modes
             BuildBeam();
 
             postRest = new Quaternion[posts.Length];
-            postTilt = new float[posts.Length];
-            postSpeed = new float[posts.Length];
-            postAxis = new Vector3[posts.Length];
+            var feet = new Vector3[posts.Length];
             for (int i = 0; i < posts.Length; i++)
-                if (posts[i]) postRest[i] = posts[i].rotation;
+                if (posts[i]) (postRest[i], feet[i]) = (posts[i].rotation, posts[i].position);
+            sway = new PostSway(feet);
         }
 
         void OnDestroy()
@@ -175,31 +171,10 @@ namespace CarParty.Modes
 
         void UpdatePosts(float dt)
         {
-            if (postRest == null) return;
-            foreach (var car in CarController.All)
-            {
-                if (!car || !car.IsInWorld) continue;
-                Vector3 at = car.transform.position;
-                for (int i = 0; i < posts.Length; i++)
-                {
-                    var post = posts[i];
-                    if (!post) continue;
-                    Vector3 away = post.position - at;
-                    away.y = 0f;
-                    float sqr = away.sqrMagnitude;
-                    if (sqr > PostReach * PostReach || sqr < 0.0001f) continue;
-                    postAxis[i] = Vector3.Cross(Vector3.up, away.normalized);
-                    postSpeed[i] += PostPush * (1f - Mathf.Sqrt(sqr) / PostReach) * dt;
-                }
-            }
+            if (sway == null) return;
+            sway.Step(dt);
             for (int i = 0; i < posts.Length; i++)
-            {
-                if (!posts[i] || (Mathf.Abs(postTilt[i]) < 0.05f && Mathf.Abs(postSpeed[i]) < 0.05f)) continue;
-                postSpeed[i] += (-PostStiffness * postTilt[i] - PostDamping * postSpeed[i]) * dt;
-                postTilt[i] = Mathf.Clamp(postTilt[i] + postSpeed[i] * dt, -PostMaxTilt, PostMaxTilt);
-                bool settled = Mathf.Abs(postTilt[i]) < 0.05f && Mathf.Abs(postSpeed[i]) < 0.05f;
-                posts[i].rotation = settled ? postRest[i] : Quaternion.AngleAxis(postTilt[i], postAxis[i]) * postRest[i];
-            }
+                if (posts[i] && sway.Changed(i)) posts[i].rotation = sway.Lean(i) * postRest[i];
         }
 
 

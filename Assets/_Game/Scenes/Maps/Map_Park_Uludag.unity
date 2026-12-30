@@ -4574,6 +4574,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.ParkBayLamps
   corners: 24
+  posts: {fileID: 1029462945}
 --- !u!23 &267808909
 MeshRenderer:
   m_ObjectHideFlags: 0
