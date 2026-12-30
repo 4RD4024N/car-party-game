@@ -664,6 +664,11 @@ namespace CarParty.UI
         Light sun;
         float sunIntensity, sunWritten = -1f;
         Color lobbySky, lobbyEquator, lobbyGround, writtenSky = Color.clear;
+        // what paint and glass mirror (CarMirror.hlsl): in here the lit walls, not the daylight outside, which made a black car slate blue
+        static readonly Color GarageHorizon = new(0.27f, 0.22f, 0.18f, 0.5f);
+        static readonly int CarHorizonId = Shader.PropertyToID("_CarHorizon");
+        Color lobbyHorizon;
+        Color? writtenHorizon;
         AmbientMode lobbyMode;
         float lobbyAmbientIntensity, lobbyReflection;
         float savedNear;
@@ -740,14 +745,26 @@ namespace CarParty.UI
             RenderSettings.ambientGroundColor = Color.Lerp(lobbyGround, GarageGround, k);
             RenderSettings.ambientIntensity = Mathf.Lerp(lobbyAmbientIntensity, 1f, k);
             RenderSettings.reflectionIntensity = Mathf.Lerp(lobbyReflection, 1f, k);
+            // Fx.MapLook writes it again when the map's hour changes: then that is the daylight
+            var horizon = Shader.GetGlobalColor(CarHorizonId);
+            if (horizon != writtenHorizon) lobbyHorizon = horizon;
+            Shader.SetGlobalColor(CarHorizonId, Color.Lerp(lobbyHorizon, GarageHorizon, k));
+            writtenHorizon = Shader.GetGlobalColor(CarHorizonId);
             // the roof keeps the sun off what the menu looks at; outside it comes back as the door goes up
             if (sun) sun.intensity = sunWritten = sunIntensity * (1f - 0.88f * k);
             if (keyLight) keyLight.enabled = rimLight.enabled = true;
             if (wallLight) wallLight.enabled = true;
         }
 
+        void RestoreHorizon()
+        {
+            if (writtenHorizon != null && Shader.GetGlobalColor(CarHorizonId) == writtenHorizon) Shader.SetGlobalColor(CarHorizonId, lobbyHorizon);
+            writtenHorizon = null;
+        }
+
         void RestoreLobby()
         {
+            RestoreHorizon();
             if (writtenSky == Color.clear && sunWritten < 0f) return;
             RenderSettings.ambientMode = lobbyMode;
             if (lobbyMode is AmbientMode.Trilight or AmbientMode.Flat or AmbientMode.Custom)

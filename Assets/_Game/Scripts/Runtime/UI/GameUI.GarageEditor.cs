@@ -130,11 +130,18 @@ namespace CarParty.UI
         TextField editorPlateField;
         int plateClosedFrame = -10;
         Label editorItem, editorLock, editorCount, editorSummary;
+        // the paint catalogue: the shown paint as a chip with its codes, and a dot for each family that goes to it in the list
+        VisualElement paintChip, paintFamilies;
+        Label paintCode, paintHex;
+        readonly List<Button> paintDots = new();
+        readonly Dictionary<PaintFamily, VisualElement> paintHeads = new();
         readonly List<Button> editorTabButtons = new();
         readonly List<VisualElement[]> editorPips = new();
         // the choices on show, in order, and their tiles
         readonly List<int> editorItems = new();
         readonly List<Button> editorPicks = new();
+        // where each tile stands
+        readonly List<(int row, int column)> editorSpots = new();
         string editorGridKey;
         // a locked item being looked at, per part (-2 none)
         readonly Dictionary<EditorPart, int> browsing = new();
@@ -169,6 +176,7 @@ namespace CarParty.UI
             editorPlate = With(new VisualElement(), "garage-editor-plate");
             editorSubtabs = With(new VisualElement(), "segments", "editor-subtabs");
             editorPlate.Add(editorSubtabs);
+            BuildPaintChip();
             editorItem = Text("", "garage-editor-item");
             editorItem.enableRichText = false;
             editorCount = Text("", "garage-editor-count");
@@ -193,6 +201,7 @@ namespace CarParty.UI
                 editorPips.Add(five);
             }
             editorPlate.Add(editorStats);
+            BuildPaintFamilies();
             editorChoices = With(new ScrollView(ScrollViewMode.Vertical), "editor-choices");
             editorChoices.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             editorGrid = With(new VisualElement(), "editor-grid");
@@ -236,6 +245,68 @@ namespace CarParty.UI
             BuildPresetPanel();
             garageEditor.style.display = DisplayStyle.None;
             root.Add(garageEditor);
+        }
+
+        // the shown paint, large, with its catalogue code and its HEX code on it
+        void BuildPaintChip()
+        {
+            paintChip = With(new VisualElement(), "paint-chip");
+            paintCode = Text("", "paint-chip-code");
+            paintHex = Text("", "paint-chip-hex");
+            paintChip.Add(paintCode);
+            paintChip.Add(paintHex);
+            editorPlate.Add(paintChip);
+        }
+
+        void BuildPaintFamilies()
+        {
+            paintFamilies = With(new VisualElement(), "paint-families");
+            foreach (PaintFamily family in System.Enum.GetValues(typeof(PaintFamily)))
+            {
+                var which = family;
+                var dot = With(new Button(() => ShowPaintFamily(which)) { focusable = false, text = "" }, "paint-family");
+                // the family's own look: the paint in the middle of it
+                var members = System.Array.FindAll(PaintCatalog.Order, i => PaintCatalog.Paints[i].Family == which);
+                var colour = With(new VisualElement(), "paint-family-dot");
+                colour.pickingMode = PickingMode.Ignore;
+                colour.style.backgroundColor = PaintCatalog.Colors[members[(members.Length - 1) / 2]];
+                dot.Add(colour);
+                paintDots.Add(dot);
+                paintFamilies.Add(dot);
+            }
+            editorPlate.Add(paintFamilies);
+        }
+
+        // the list to a family's heading; the car keeps its paint
+        void ShowPaintFamily(PaintFamily family)
+        {
+            if (!paintHeads.TryGetValue(family, out var head)) return;
+            float room = editorChoices.contentViewport.layout.height, all = editorChoices.contentContainer.layout.height;
+            if (!(room > 0f && all > 0f)) return;
+            SoundBank.PlayUi(SoundBank.UiTick, 0.5f);
+            editorChoices.scrollOffset = new Vector2(0f, Mathf.Clamp(head.layout.y, 0f, Mathf.Max(0f, all - room)));
+        }
+
+        static bool PaintPart(EditorPart part) => part is EditorPart.Paint or EditorPart.Pearl;
+
+        void RefreshPaintChip(int shown)
+        {
+            bool paints = PaintPart(editorPart);
+            Show(paintChip, paints);
+            Show(paintFamilies, paints);
+            if (!paints) return;
+            // no paint of its own chosen (the room's colour, the plain hue shift): the car's colour, without a code
+            var local = NetworkPlayer.Local;
+            int paint = shown >= 0 ? shown : editorPart == EditorPart.Pearl ? CurrentColor() : -1;
+            var colour = paint >= 0 && paint < PaintCatalog.Count ? PaintCatalog.Colors[paint] : local ? local.OwnColor : NetworkPlayer.SlotColors[0];
+            paintChip.style.backgroundColor = colour;
+            paintCode.text = shown >= 0 ? PaintCatalog.Paints[shown].Code : "";
+            paintHex.text = shown >= 0 ? PaintCatalog.Paints[shown].Hex : "";
+            // dark ink on a light paint
+            bool light = 0.2126f * colour.r + 0.7152f * colour.g + 0.0722f * colour.b > 0.55f;
+            paintChip.EnableInClassList("paint-chip--light", light);
+            for (int i = 0; i < paintDots.Count; i++)
+                paintDots[i].EnableInClassList("paint-family--on", shown >= 0 && (int)PaintCatalog.Paints[shown].Family == i);
         }
 
         // the number plate's text: seen on the car with every key, kept and sent when the box is left
@@ -594,7 +665,7 @@ namespace CarParty.UI
         }
 
         // tiles in a row (CarParty.uss .pick--colour, .pick--card)
-        const int ColourColumns = 6, CardColumns = 1;
+        const int ColourColumns = 6;
 
         static bool ColourPart(EditorPart part) => part is EditorPart.Paint or EditorPart.Pearl or EditorPart.Rims or EditorPart.Neon;
 
@@ -638,17 +709,14 @@ namespace CarParty.UI
             _ => true,
         };
 
-        // up and down; over the colours lies the one without a colour (auto, stock, none), a whole row wide
+        // up and down: the tile under or over this one, or the last of a shorter row
         void StepEditorRow(int down)
         {
-            if (!ColourPart(editorPart))
-            {
-                StepEditor(down * CardColumns, wrap: false);
-                return;
-            }
+            if (editorSpots.Count == 0) return;
             int at = Mathf.Max(0, editorItems.IndexOf(EditorShown(editorPart)));
-            if (at == 0) StepEditor(Mathf.Max(0, down), wrap: false);
-            else StepEditor(down < 0 && at <= ColourColumns ? -at : down * ColourColumns, wrap: false);
+            var (row, column) = editorSpots[at];
+            int to = editorSpots.FindLastIndex(s => s.row == row + down && s.column <= column);
+            if (to >= 0) StepEditor(to - at, wrap: false);
         }
 
         // along the tiles: sideways round the end, up and down only while there is a row
@@ -780,17 +848,34 @@ namespace CarParty.UI
             editorGridKey = key;
             editorItems.Clear();
             editorPicks.Clear();
+            editorSpots.Clear();
+            paintHeads.Clear();
             editorGrid.Clear();
             if (editorPart is EditorPart.Plate or EditorPart.Saved) return;
             var (from, to) = EditorRange(editorPart, library);
-            bool colours = ColourPart(editorPart);
-            for (int i = from; i <= to; i++)
+            bool colours = ColourPart(editorPart), paints = PaintPart(editorPart);
+            int row = -1, column = 0;
+            for (int n = from; n <= to; n++)
             {
+                // the paints stand by family, each under its name
+                int i = paints && n >= 0 ? PaintCatalog.Order[n] : n;
+                bool heads = paints && i >= 0 && !paintHeads.ContainsKey(PaintCatalog.Paints[i].Family);
+                if (heads)
+                {
+                    var family = PaintCatalog.Paints[i].Family;
+                    var head = Text(Loc.T(PaintCatalog.FamilyKey(family)), "paint-head");
+                    paintHeads[family] = head;
+                    editorGrid.Add(head);
+                }
                 if (editorPart == EditorPart.Car && library && library.Selectable(i) != i) continue;
                 int index = i;
                 var tile = With(new Button(() => PickEditorItem(index)) { focusable = false, text = "" }, "pick", colours ? "pick--colour" : "pick--card");
                 string name = EditorItemName(editorPart, i, library);
                 var colour = EditorItemColour(editorPart, i);
+                bool newRow = row < 0 || heads || colour == null || editorItems[^1] < 0 || ++column >= ColourColumns;
+                if (newRow) (row, column) = (row + 1, 0);
+                editorSpots.Add((row, column));
+                if (paints && i >= 0) tile.AddToClassList("pick--paint");
                 if (colour != null) tile.style.backgroundColor = colour.Value;
                 else
                 {
@@ -881,6 +966,7 @@ namespace CarParty.UI
             Show(editorLine, !saved);
             Show(editorPlateField, plate);
             Show(editorCount, plate);
+            RefreshPaintChip(shown);
             editorItem.text = plate ? "" : EditorItemName(editorPart, shown, library);
             editorItem.EnableInClassList("picker-name--locked", !open);
             Show(editorLock, !open);

@@ -12,6 +12,9 @@ namespace CarParty.UI
             Update();
         }
 
+        /// <summary>The gallery is shut: the open scene's cars mirror their own sky again.</summary>
+        internal void GalleryLeave() => RestoreHorizon();
+
         /// <summary>Reflections of the room as this camera sees it from the middle (a scripted probe would take the open scene).</summary>
         internal void GalleryReflections(Camera cam, RenderTexture cube)
         {

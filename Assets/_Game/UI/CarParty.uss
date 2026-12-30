@@ -6912,6 +6912,93 @@
     justify-content: center;
 }
 
+/* the paint catalogue: the paint now shown as a chip with its codes, a dot for each family, the families' names in the list */
+.paint-chip {
+    flex-shrink: 0;
+    height: 76px;
+    margin: 0 0 6px 0;
+    padding: 0 12px 4px 12px;
+    border-radius: var(--radius);
+    border-width: 1px;
+    border-color: var(--edge-strong);
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.paint-chip-code,
+.paint-chip-hex {
+    margin: 0;
+    color: var(--brand-white);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.paint-chip-code {
+    font-size: var(--fs-sub);
+}
+
+.paint-chip-hex {
+    font-size: var(--fs-small);
+    margin-bottom: 3px;
+}
+
+.paint-chip--light > .paint-chip-code,
+.paint-chip--light > .paint-chip-hex {
+    color: var(--ink);
+}
+
+.paint-families {
+    flex-direction: row;
+    flex-shrink: 0;
+    justify-content: space-between;
+    margin: 2px 0 6px 0;
+}
+
+.paint-family,
+.paint-family:hover {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-bottom-width: 3px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    align-items: center;
+    justify-content: center;
+}
+
+.paint-family:hover {
+    border-color: var(--white-soft);
+}
+
+.paint-family--on,
+.paint-family--on:hover {
+    border-color: var(--brand-white);
+}
+
+.paint-family-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: var(--edge-hover);
+}
+
+.paint-head {
+    width: 100%;
+    margin: 8px 3px 2px 3px;
+    font-size: var(--fs-caption);
+    color: var(--text-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
 /* the one without a colour of its own: a row to itself, its name on it */
 .pick--colour.pick--plain,
 .pick--colour.pick--plain:hover {
@@ -6931,12 +7018,19 @@
     top: 5px;
 }
 
+/* the darkest paints need an edge on the dark plate */
+.pick--colour.pick--paint {
+    border-width: 1px;
+    border-color: var(--edge-strong);
+}
+
 .pick--colour:hover {
     border-color: var(--white-soft);
 }
 
 .pick--colour.pick--on,
 .pick--colour.pick--on:hover {
+    border-width: 3px;
     border-color: var(--brand-white);
 }
 

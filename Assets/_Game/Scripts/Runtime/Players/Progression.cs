@@ -65,14 +65,14 @@ namespace CarParty.Players
             };
         }
 
-        // the eight room colours are open from the start
+        // the eight room colours and the rest of the catalogue (PaintCatalog) are open from the start
         public static readonly Unlock[] Unlocks =
         {
-            new(4, 8), new(4, 9), // black, white
-            new(7, 10), // silver
-            new(9, 11), // claret
-            new(11, 12), // midnight blue
-            new(13, 13), // racing green
+            new(4, 8), new(4, 9), // midnight navy, purple
+            new(7, 10), // pink
+            new(9, 11), // carmine
+            new(11, 12), // cobalt
+            new(13, 13), // emerald
             new(14, 14), // lime
             new(20, 15), // gold
             new(22, PaintFinish.Metallic),

@@ -31,20 +31,8 @@ namespace CarParty.Players
             new(0.93f, 0.92f, 0.88f),
         };
 
-        // garage paints: room colours first, then level unlocks (<see cref="Progression.Unlocks"/>); named in PlayerProfile.ColorNames
-        public static readonly Color[] PaintColors =
-        {
-            SlotColors[0], SlotColors[1], SlotColors[2], SlotColors[3], SlotColors[4], SlotColors[5], SlotColors[6], SlotColors[7],
-            // saturated only (ART_DIRECTION): no grey or silver, nothing darker than Gece Laciverti #161E2E
-            new(0.086f, 0.118f, 0.18f),
-            new(0.46f, 0.22f, 0.84f),
-            new(0.98f, 0.36f, 0.62f),
-            new(0.66f, 0.05f, 0.22f),
-            new(0.07f, 0.24f, 0.78f),
-            new(0.00f, 0.60f, 0.40f),
-            new(0.62f, 0.95f, 0.10f),
-            new(0.88f, 0.66f, 0.12f),
-        };
+        /// <summary>The garage paints' colours by index (<see cref="PaintCatalog"/>): the room colours first.</summary>
+        public static Color[] PaintColors => PaintCatalog.Colors;
 
         const float TeleportRetryDelay = 1f;
         static readonly List<NetworkPlayer> all = new();

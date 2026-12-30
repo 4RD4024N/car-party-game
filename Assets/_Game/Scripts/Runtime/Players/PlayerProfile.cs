@@ -6,18 +6,6 @@ namespace CarParty.Players
     {
         public const int AutoColor = -1;
 
-        public const int ColorCount = 16;
-
-        public static string[] ColorNames
-        {
-            get
-            {
-                var names = new string[ColorCount];
-                for (int i = 0; i < ColorCount; i++) names[i] = ColorName(i);
-                return names;
-            }
-        }
-
         public static string ColorName(int index) => Localization.Loc.T("color." + index);
 
         const string ModelKey = "carparty.carModel";

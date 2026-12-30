@@ -85,15 +85,14 @@ namespace CarParty.UI
                 ApplyLook(CurrentModel(), PlayerProfile.AutoColor);
             }, "swatch", "swatch-auto"), "ui.rules.auto");
             swatches.Add(auto);
-            for (int i = 0; i < NetworkPlayer.PaintColors.Length; i++)
+            foreach (int index in PaintCatalog.Order)
             {
-                int index = i;
                 var swatch = Btn("", () =>
                 {
                     FocusRoomShot("CarSide");
                     if (Progression.IsPaintOpen(index)) ApplyLook(CurrentModel(), index);
                 }, "swatch");
-                swatch.style.backgroundColor = NetworkPlayer.PaintColors[i];
+                swatch.style.backgroundColor = PaintCatalog.Colors[index];
                 swatches.Add(swatch);
                 buttons.Add(swatch);
             }
@@ -120,12 +119,11 @@ namespace CarParty.UI
             var pearlChips = With(new VisualElement(), "chips");
             pearlShift = Loc.Bind(Btn("", () => ApplyExtras(CurrentRim(), CurrentHat(), -1, "CarSide"), "swatch", "swatch-auto"), "ui.garage.pearl.shift");
             pearlChips.Add(pearlShift);
-            for (int i = 0; i < NetworkPlayer.PaintColors.Length; i++)
+            foreach (int index in PaintCatalog.Order)
             {
-                int index = i;
                 var swatch = Btn("", () => ApplyExtras(CurrentRim(), CurrentHat(), index, "CarSide"), "swatch");
-                swatch.style.backgroundColor = NetworkPlayer.PaintColors[i];
-                swatch.tooltip = PlayerProfile.ColorNames[i];
+                swatch.style.backgroundColor = PaintCatalog.Colors[index];
+                swatch.tooltip = PaintTip(index);
                 pearlChips.Add(swatch);
                 pearlButtons.Add(swatch);
             }
@@ -249,11 +247,12 @@ namespace CarParty.UI
                 auto.EnableInClassList("swatch--active", color == PlayerProfile.AutoColor);
                 for (int i = 0; i < buttons.Count; i++)
                 {
-                    bool open = Progression.IsPaintOpen(i);
-                    buttons[i].EnableInClassList("swatch--active", i == color);
+                    int paint = PaintCatalog.Order[i];
+                    bool open = Progression.IsPaintOpen(paint);
+                    buttons[i].EnableInClassList("swatch--active", paint == color);
                     buttons[i].EnableInClassList("swatch--locked", !open);
-                    buttons[i].text = open ? "" : Progression.PaintLevel(i).ToString();
-                    buttons[i].tooltip = open ? PlayerProfile.ColorNames[i] : Loc.T("ui.garage.paint.locked", ("b", PlayerProfile.ColorNames[i]), ("a", Progression.PaintLevel(i)));
+                    buttons[i].text = open ? "" : Progression.PaintLevel(paint).ToString();
+                    buttons[i].tooltip = open ? PaintTip(paint) : Loc.T("ui.garage.paint.locked", ("b", PaintTip(paint)), ("a", Progression.PaintLevel(paint)));
                 }
                 int rimNow = CurrentRim();
                 rimStock.EnableInClassList("swatch--active", rimNow < 0);
@@ -288,7 +287,7 @@ namespace CarParty.UI
                 Show(pearlSection, finish == (int)PaintFinish.Pearl);
                 int pearlNow = CurrentPearl();
                 pearlShift.EnableInClassList("swatch--active", pearlNow < 0);
-                for (int i = 0; i < pearlButtons.Count; i++) pearlButtons[i].EnableInClassList("swatch--active", i == pearlNow);
+                for (int i = 0; i < pearlButtons.Count; i++) pearlButtons[i].EnableInClassList("swatch--active", PaintCatalog.Order[i] == pearlNow);
             }
 
             void ChangeModel(int step)
@@ -344,6 +343,8 @@ namespace CarParty.UI
             Refresh();
             return garage;
         }
+
+        static string PaintTip(int paint) => $"{PlayerProfile.ColorName(paint)} · {PaintCatalog.Paints[paint].Code} · {PaintCatalog.Paints[paint].Hex}";
 
         // the room camera's shot for a garage add-on, as the main menu garage frames it
         static string KitShot(KitSlot slot) => slot switch

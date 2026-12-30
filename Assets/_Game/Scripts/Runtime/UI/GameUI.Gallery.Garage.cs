@@ -137,6 +137,7 @@ namespace CarParty.UI
 
         internal void GalleryDispose()
         {
+            if (garage) garage.GalleryLeave();
             garageActive = false;
             galleryCar = null;
             if (deviceDoc) DestroyImmediate(deviceDoc.gameObject);

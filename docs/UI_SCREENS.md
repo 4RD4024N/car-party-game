@@ -60,7 +60,7 @@ Tablo biçimini bozma: kimlik ters tırnak içinde, altı sütun (kimlik, ekran,
 | `menu.settings` | Ayarlar | yapıldı | GameUI.Settings.cs, GameUI.SettingsChest.cs | Forza Horizon 5 | Önce takım dolabı, çekmece açılınca üstte sekme çubuğu; Kontroller'de alt sekmeler, Oyun'da kısa ipuçları seçimi. Geri doğrudan ana menüye döner. Değerler bu bilgisayarın ayarlarıdır |
 | `menu.stats` | İstatistikler | yapıldı | GameUI.Menu.cs | Rocket League | Kupa rafındaki ekranda durur; değerler bu bilgisayarın kayıtlarıdır. DEV: maksimum seviye düğmesi burada |
 | `menu.pause` | Duraklatma | yapıldı | GameUI.Menu.cs | | |
-| `menu.garage` | Garaj ve modifiye | yapıldı | GameUI.GarageEditor.cs, GameUI.Garage.cs | Need for Speed Heat, Forza Horizon 5 | Üstte tek parça çubuğu, sağda tek sütun, kaydırılan seçenek listesi. Motor (turbo, süperşarj) kendi sekmesinde; kaput yalnızca oyunda açılır. Tıklanabilir; seçimler kaydedilmez |
+| `menu.garage` | Garaj ve modifiye | yapıldı | GameUI.GarageEditor.cs, GameUI.Garage.cs | Need for Speed Heat, Forza Horizon 5 | Üstte tek parça çubuğu, sağda tek sütun, kaydırılan seçenek listesi. Boya: 12 ailede 96 ton, kodu ve HEX değeriyle (`PaintCatalog.cs`; yeni ton listenin sonuna). Motor (turbo, süperşarj) kendi sekmesinde; kaput yalnızca oyunda açılır. Tıklanabilir; seçimler kaydedilmez |
 | `menu.presets` | Kayıtlı araba görünümleri | yapıldı | GameUI.Presets.cs | Forza Horizon 5 | Garaj çubuğunun son yeri (KAYITLI) |
 | `menu.trophies` | Kupa odası | yapıldı | GameUI.Trophies.cs | | Üstte kazanılan sayısı ve madenleri. Bütün kupalar kazanılmış gibi durur; oyunda denenmedi |
 | `menu.quit` | Çıkış onayı | yapıldı | GameUI.MenuGarage.cs | | Enter çıkar, Esc kalır; oyunda denenmedi |
