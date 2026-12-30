@@ -9,6 +9,8 @@ namespace CarParty.Modes
         public GameObject model;
         [Tooltip("The slices: glossy, their colours in the corners.")]
         public Material enamel;
+        [Tooltip("Every car of the game: as many slices as a player can choose from.")]
+        public Cars.CarModelLibrary cars;
         [Tooltip("The button's word, and its paint with this font's letters in it.")]
         public Font wordFont;
         public Material word;

@@ -12,7 +12,7 @@ namespace CarParty.Modes
     /// <summary>
     /// The prize wheel: a car drives into the upright button, the wheel turns the longer the harder it was hit, and the car it stops
     /// on belongs to that player. A module of its own: put it anywhere with <see cref="Place"/>, or drop Prefabs/Party/PrizeWheel in a
-    /// scene. Its forward is the way the cars drive into it; it stands on its origin and needs about 11 x 6 m, 10 m high, and a run-up.
+    /// scene. Its forward is the way the cars drive into it; it stands on its origin and needs about 14 x 9 m, 16 m high, and a run-up.
     /// </summary>
     public partial class PrizeWheel : MonoBehaviour
     {
@@ -35,7 +35,7 @@ namespace CarParty.Modes
         string winner, prize;
         Color winnerColour;
         float claimedUntil, nextHit, shownUntil, pressedAt = float.NegativeInfinity;
-        int lastEdge;
+        int lastEdge, slices;
         float nextTick, flap, nextLook;
         string language;
         bool beaconLit;
@@ -95,7 +95,6 @@ namespace CarParty.Modes
         public void Spin(NetworkPlayer by, float speed, int slice, float within)
         {
             if (turning) Tell();
-            int slices = WheelTickets.Cars.Length;
             from = Mathf.Repeat(angle, 360f);
             // another colour each time, the same on every machine: a colour must not give the car away
             int shown = (slice + Mathf.FloorToInt(Mathf.Abs(within) * 1000f)) % slices;
@@ -115,7 +114,7 @@ namespace CarParty.Modes
         void Tell() => Won?.Invoke(winner, winnerColour, prize, mine);
 
         // lines between slices gone past the pointer
-        static int Edge(float at) => Mathf.FloorToInt(at / (360f / WheelTickets.Cars.Length) + 0.5f);
+        int Edge(float at) => Mathf.FloorToInt(at / (360f / slices) + 0.5f);
 
         void Update()
         {
@@ -175,7 +174,7 @@ namespace CarParty.Modes
             SoundBank.PlayBig(SoundBank.Celebrate, disc.position, 0.9f, 20f, 140f);
             for (int i = 0; i < 70; i++)
             {
-                Vector3 at = disc.position + transform.right * UnityEngine.Random.Range(-3.4f, 3.4f) - transform.forward * 1.3f + Vector3.up * 3f;
+                Vector3 at = disc.position + transform.right * UnityEngine.Random.Range(-3.4f, 3.4f) * Size - transform.forward * (1.3f * Size) + Vector3.up * (3f * Size);
                 Vector3 way = Vector3.up * UnityEngine.Random.Range(1f, 5f) - transform.forward * UnityEngine.Random.Range(1f, 5f);
                 if (!FxBursts.Confetti(at, way, 0.6f, SliceColour(i % 12, 12))) break;
             }
@@ -195,7 +194,7 @@ namespace CarParty.Modes
             // the pit board: a line to say what, a big one to say how many or who
             bool shown = Time.time < shownUntil;
             Write(boardHead, turning || shown ? winner : Loc.T(!any ? "lobby.wheel.board.all" : turns > 0 ? "lobby.wheel.board.turns" : "lobby.wheel.board.none"), 0.3f, 2.2f);
-            Write(boardLine, turning ? "?" : shown ? CarModelLibrary.ShownName(prize) : !any ? WheelTickets.Cars.Length + "/" + WheelTickets.Cars.Length : turns > 0 ? turns.ToString() : "+1", 0.8f, 2.2f);
+            Write(boardLine, turning ? "?" : shown ? CarModelLibrary.ShownName(prize) : !any ? slices + "/" + slices : turns > 0 ? turns.ToString() : "+1", 0.8f, 2.2f);
         }
     }
 }

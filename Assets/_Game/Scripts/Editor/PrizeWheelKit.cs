@@ -12,6 +12,7 @@ namespace CarParty.EditorTools
         const string Model = Folder + "PrizeWheel.fbx";
         const string WordFont = "Assets/_Game/UI/Fonts/SairaStencilOne-Regular.ttf";
         const string Look = "Assets/_Game/Resources/PrizeWheelLook.asset";
+        const string Library = "Assets/_Game/Art/CarKit/CarModelLibrary.asset";
 
         [MenuItem("Car Party/Maps/Build Prize Wheel Kit")]
         public static void Build()
@@ -51,6 +52,7 @@ namespace CarParty.EditorTools
             if (!look) AssetDatabase.CreateAsset(look = ScriptableObject.CreateInstance<PrizeWheelLook>(), Look);
             look.model = AssetDatabase.LoadAssetAtPath<GameObject>(Model);
             look.enamel = enamel;
+            look.cars = AssetDatabase.LoadAssetAtPath<Cars.CarModelLibrary>(Library);
             look.wordFont = AssetDatabase.LoadAssetAtPath<Font>(WordFont);
             path = Folder + "PrizeWheel_Word.mat";
             look.word = AssetDatabase.LoadAssetAtPath<Material>(path);

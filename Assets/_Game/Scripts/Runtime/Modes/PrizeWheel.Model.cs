@@ -7,15 +7,17 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    // The model: PrizeWheel.fbx's parts set together, a spoke between every two slices, and the slices themselves, one for each of
-    // WheelTickets.Cars. They say nothing of the cars: what comes up is a surprise. Seen from the front one looks along +z, x to
+    // The model: PrizeWheel.fbx's parts set together, a spoke between every two slices, and the slices themselves, one for each
+    // car a player can drive. They say nothing of the cars: what comes up is a surprise. Seen from the front one looks along +z, x to
     // the right. Measures are prize_wheel.py's.
     public partial class PrizeWheel
     {
-        const float CentreY = 5.2f, TyreRadius = 3.785f, TyreHalf = 0.72f;
-        const float HubRadius = 0.58f, RimRadius = 2.78f, HubFace = -0.14f, RimFace = -0.4f;
+        // the wheel and its stand are this much larger than the numbers they are drawn with (prize_wheel.py SIZE)
+        const float Size = 1.6f;
+        const float CentreY = 5.2f * Size, TyreRadius = 3.785f * Size, TyreHalf = 0.72f * Size;
+        const float HubRadius = 0.58f * Size, RimRadius = 2.78f * Size, HubFace = -0.14f * Size, RimFace = -0.4f * Size;
         const float PadZ = -2.065f, SpringSeat = -1.19f, SpringLength = 0.54f;
-        static readonly Vector3 PinAt = new(0f, CentreY + 3.66f, -0.98f), BeaconAt = new(0f, CentreY + 4.39f, 0f), BoardAt = new(4.9f, 0f, -0.9f);
+        static readonly Vector3 PinAt = new(0f, CentreY + 3.66f * Size, -0.98f * Size), BeaconAt = new(0f, CentreY + 4.39f * Size, 0f), BoardAt = new(5.8f, 0f, -1.9f);
         const float BoardYaw = 14f, WordWidth = 1.95f, WordHeight = 0.8f;
         static readonly Vector3 WordAt = new(0f, 0.97f, PadZ - 0.02f);
 
@@ -37,8 +39,27 @@ namespace CarParty.Modes
         TextMesh boardHead, boardLine, buttonWord;
         readonly List<Mesh> meshes = new();
 
-        static Color SliceColour(int slice, int of) =>
-            of <= SliceColours.Length ? SliceColours[slice] : Color.HSVToRGB(slice / (float)of, slice % 2 == 0 ? 0.85f : 0.6f, slice % 2 == 0 ? 0.92f : 0.72f);
+        /// <summary>A slice for each car a player can drive, the ones open from the start too.</summary>
+        static int Slices
+        {
+            get
+            {
+                var look = PrizeWheelLook.Instance;
+                int cars = 0;
+                if (look && look.cars)
+                    for (int i = 0; i < look.cars.Count; i++) if (look.cars.IsSelectable(i)) cars++;
+                return Mathf.Max(cars, WheelTickets.Cars.Length);
+            }
+        }
+
+        // the paints over and over; the last slice, beside the first, never wears the first one's
+        static int PaintOf(int slice, int of)
+        {
+            int paint = slice % SliceColours.Length;
+            return slice > 0 && slice == of - 1 && paint == 0 ? SliceColours.Length / 2 : paint;
+        }
+
+        static Color SliceColour(int slice, int of) => SliceColours[PaintOf(slice, of)];
 
         static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
@@ -59,7 +80,7 @@ namespace CarParty.Modes
                 Debug.LogError("[PrizeWheel] Resources/PrizeWheelLook is missing: Car Party/Maps/Build Prize Wheel Kit makes it.");
                 return;
             }
-            int slices = WheelTickets.Cars.Length;
+            slices = Slices;
             Part(look, "Frame", transform);
 
             disc = Child("Disc", new Vector3(0f, CentreY, 0f));
@@ -153,16 +174,16 @@ namespace CarParty.Modes
             int cuts = Mathf.Max(1, Mathf.CeilToInt(step / 6f));
             for (int i = 0; i < slices; i++)
             {
-                Color colour = SliceColour(i, slices), line = i % slices == 1 ? SliceColour(0, slices) : Cream;
+                Color colour = SliceColour(i, slices), line = PaintOf(i, slices) == 1 ? SliceColours[0] : Cream;
                 for (int c = 0; c < cuts; c++)
                 {
                     float a = (i - 0.5f + c / (float)cuts) * step, b = (i - 0.5f + (c + 1f) / cuts) * step;
                     Vector3 lean = On(-(HubFace - RimFace) / (RimRadius - HubRadius), (a + b) * 0.5f, -1f).normalized;
                     void Band(float r0, float r1, Color paint) =>
                         s.Quad(On(r0, a, FaceAt(r0)), On(r1, a, FaceAt(r1)), On(r1, b, FaceAt(r1)), On(r0, b, FaceAt(r0)), lean, paint, 0.12f);
-                    Band(HubRadius, 2.5f, colour);
-                    Band(2.5f, 2.545f, line);
-                    Band(2.545f, RimRadius, colour);
+                    Band(HubRadius, 2.5f * Size, colour);
+                    Band(2.5f * Size, 2.545f * Size, line);
+                    Band(2.545f * Size, RimRadius, colour);
                 }
             }
             return s;
@@ -189,10 +210,10 @@ namespace CarParty.Modes
             Box("Seat", new Vector3(-1.45f, 0f, -1.7f), new Vector3(1.45f, 1.66f, -0.4f), ImpactSurface.MetalBarrier);
             foreach (int side in new[] { -1, 1 })
             {
-                Beam("Leg", new Vector3(side * 0.22f, CentreY + 0.25f, 0.98f), new Vector3(side * 3f, 0f, 0.98f), 0.36f);
-                Beam("BackLeg", new Vector3(side * 0.2f, CentreY - 0.35f, 1.1f), new Vector3(side * 1.9f, 0f, 3.3f), 0.26f);
+                Beam("Leg", new Vector3(side * 0.22f, 5.45f, 0.98f) * Size, new Vector3(side * 3f, 0f, 0.98f) * Size, 0.36f * Size);
+                Beam("BackLeg", new Vector3(side * 0.2f, 4.85f, 1.1f) * Size, new Vector3(side * 1.9f, 0f, 3.3f) * Size, 0.26f * Size);
             }
-            Beam("Cross", new Vector3(-2.35f, 1.22f, 0.98f), new Vector3(2.35f, 1.22f, 0.98f), 0.26f);
+            Beam("Cross", new Vector3(-2.35f, 1.22f, 0.98f) * Size, new Vector3(2.35f, 1.22f, 0.98f) * Size, 0.26f * Size);
             Beam("BoardPost", BoardAt, BoardAt + Vector3.up * 3.9f, 0.24f);
             var turn = Quaternion.Euler(0f, BoardYaw, 0f);
             Beam("BoardPanel", BoardAt + turn * new Vector3(-1.3f, 3f, -0.12f), BoardAt + turn * new Vector3(1.3f, 3f, -0.12f), 0.2f);

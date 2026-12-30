@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.PrizeWheelLook
   model: {fileID: 919132149155446097, guid: 723ec14e85848bd4a91177daa794425d, type: 3}
   enamel: {fileID: 2100000, guid: c24d8ce4b3e2b5241a29cca37f74cd15, type: 2}
+  cars: {fileID: 11400000, guid: fc991fc1b9bcda745bd9d02a1abc7b60, type: 2}
   wordFont: {fileID: 12800000, guid: 901733d8607c4974b3008bdebc074946, type: 3}
   word: {fileID: 2100000, guid: 09e136a693256b3438cfe490bb46e384, type: 2}

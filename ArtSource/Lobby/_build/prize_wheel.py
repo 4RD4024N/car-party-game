@@ -15,10 +15,14 @@ PAINT = {  # colour, metallic, roughness
     "Chrome": ((.78, .79, .80), 1, .14), "Frame": ((.50, .035, .025), 0, .32), "Dark": ((.03, .033, .04), 0, .45),
     "White": ((.80, .78, .72), 0, .38), "Pad": ((.9, .9, .9), 0, .5), "Lamp": ((1, .42, .04), 0, .2), "Panel": ((.012, .013, .016), 0, .55)}
 CENTRE = 5.2          # the axle's height
+SIZE = 1.6            # the wheel and its stand are drawn at 1 and made this much larger; the pad, its seat and the board keep a car's size
+SLICES = 42           # only for the shots: the game has one for each car a player can drive
 FACE_IN, FACE_OUT, R_IN, R_OUT = -.14, -.40, .58, 2.78   # the slices' dish: depth at the hub and at the rim
 
 sys.path.append(os.path.join(HERE, "..", "..", "_lib"))
 import shape_kit
+def grown(part):
+    for o in part.obs: o.data.transform(M.Scale(SIZE, 4))
 from shape_kit import Part, arc, bend, mat
 shape_kit.setup("PW_", PAINT, ("Lamp",))
 
@@ -41,20 +45,20 @@ for i in range(10): w.bolt((math.sin((i + .5) * math.pi / 5) * .575, -.365, math
 nut = [(.40, -.32), (.40, -.60), (.36, -.65), (.27, -.65), (.25, -.63), (.25, -.52), (0, -.52)]
 w.lathe(nut, "Frame", 12, angle=20)
 w.lathe([(.17, -.51), (.17, -.70), (.14, -.74), (0, -.74)], "Chrome", 24)
-w.done()
+grown(w); w.done()
 
-# ---- one spoke, straight up from the axle: tapered, a rib along it, bolted to the rim; the flapper clicks on its bolt
+# ---- one spoke, straight up from the axle: a rib along it, bolted to the rim; slim, so that some forty stand side by side
 s = Part("Spoke")
 def face(r): return FACE_IN + (FACE_OUT - FACE_IN) * (r - R_IN) / (R_OUT - R_IN)
 bm = bmesh.new(); rows = []
-for r, wide, high in ((.56, .15, .12), (1.0, .10, .10), (1.8, .075, .085), (2.45, .075, .08), (2.66, .12, .075), (2.86, .16, .07)):
+for r, wide, high in ((.56, .038, .10), (1.0, .034, .09), (1.8, .036, .08), (2.45, .042, .075), (2.66, .062, .07), (2.86, .075, .065)):
     y = face(r); rows.append([bm.verts.new(p) for p in ((-wide, y + .05, r), (-wide, y - high * .45, r), (-wide * .45, y - high, r), (wide * .45, y - high, r), (wide, y - high * .45, r), (wide, y + .05, r))])
 for p, q in zip(rows, rows[1:]):
     for k in range(5): bm.faces.new((p[k], p[k + 1], q[k + 1], q[k]))
 bm.faces.new(rows[-1]); bm.faces.new(rows[0][::-1])
-s.take(bm, "Steel", .012, 2, 30)
-s.bolt((0, face(2.74) - .07, 2.74), .062, "Chrome", .07)
-s.done()
+s.take(bm, "Steel", .008, 1, 30)
+s.bolt((0, face(2.74) - .065, 2.74), .042, "Chrome", .06)
+grown(s); s.done()
 
 # ---- the stand (does not move), all of it behind the wheel but the pad's seat
 f = Part("Frame")
@@ -78,6 +82,7 @@ f.tube(bend([(0, hubY + .02, CENTRE + .5), (0, hubY + .02, CENTRE + 4.28), (0, -
 f.lathe([(.17, -.05), (.17, .16), (.13, .19)], "Steel", 20, (0, hubY + .02, CENTRE + .72), "z")
 f.tube([(0, hubY, CENTRE + 2.9), (0, .22, CENTRE + 4.2)], .06, "Frame", 10)
 f.lathe([(.10, -.14), (.155, -.14), (.17, -.12), (.17, .12), (.155, .14), (.10, .14)], "Steel", 24, (0, -.98, CENTRE + 3.66))
+grown(f)
 # the pad's seat: back plate, struts to the floor and to the stand
 f.box((-1.42, -1.16, .22), (1.42, -1.02, 1.66), "Dark", .03)
 for sx in (-1, 1):
@@ -109,15 +114,15 @@ p.done()
 
 # ---- the flapper: a spring steel leaf with a painted tip, hung on its pin
 h = Part("Flapper")
-h.plate([(-.15, .06), (.15, .06), (.24, -.12), (.24, -.36), (.0, -1.02), (-.24, -.36), (-.24, -.12)], -.10, .04, "Frame", .022)
+h.plate([(-.15, .06), (.15, .06), (.24, -.12), (.24, -.36), (.0, -1.26), (-.24, -.36), (-.24, -.12)], -.10, .04, "Frame", .022)
 h.plate([(-.075, -.16), (.075, -.16), (.10, -.34), (0, -.66), (-.10, -.34)], -.118, -.09, "White", .006)
 h.lathe([(.13, -.13), (.13, -.18), (.10, -.21), (0, -.21)], "Chrome", 6, angle=20)
-h.done()
+grown(h); h.done()
 
 b = Part("Beacon")
 b.lathe([(.19, 0), (.19, .07), (.16, .09)], "Dark", 24, axis="z")
 b.lathe([(.15, .09), (.155, .26), (.13, .34), (.07, .385), (0, .395)], "Lamp", 24, axis="z")
-b.done()
+grown(b); b.done()
 
 # ---- the pit board on its own foot
 q = Part("Board")
@@ -137,7 +142,7 @@ q.done()
 names = ["Wheel", "Spoke", "Frame", "Spring", "Pad", "Flapper", "Beacon", "Board"]
 total = 0
 for nme in names:
-    o = bpy.data.objects[nme]; o.data.calc_loop_triangles(); t = len(o.data.loop_triangles); total += t * (10 if nme == "Spoke" else 4 if nme == "Spring" else 1)
+    o = bpy.data.objects[nme]; o.data.calc_loop_triangles(); t = len(o.data.loop_triangles); total += t * (SLICES if nme == "Spoke" else 4 if nme == "Spring" else 1)
     print("PW", nme, t, [m.name for m in o.data.materials], [round(d, 2) for d in o.dimensions])
 print("PW total as placed", total)
 shape_kit.export(names, OUT)
@@ -148,23 +153,24 @@ if "--shots" in sys.argv:
     lin = lambda c: ((c / 255 + .055) / 1.055) ** 2.4
     def put(name, m):
         o = bpy.data.objects[name].copy(); bpy.context.collection.objects.link(o); o.matrix_world = m; return o
-    axle = M.Translation((0, 0, CENTRE)); bpy.data.objects["Wheel"].matrix_world = axle
-    for i in range(10):
-        a = i * 36
-        put("Spoke", axle @ M.Rotation(math.radians(a + 18), 4, "Y"))
+    axle = M.Translation((0, 0, CENTRE * SIZE)); bpy.data.objects["Wheel"].matrix_world = axle
+    step = 360 / SLICES
+    for i in range(SLICES):
+        a = i * step
+        put("Spoke", axle @ M.Rotation(math.radians(a + step / 2), 4, "Y"))
         bm = bmesh.new()
         for c in range(5):
-            t = [math.radians(a - 18 + 36 * (c + e) / 5) for e in (0, 1)]
-            bm.faces.new([bm.verts.new((math.sin(x) * r, y, math.cos(x) * r)) for x, r, y in ((t[0], R_IN, FACE_IN), (t[1], R_IN, FACE_IN), (t[1], R_OUT, FACE_OUT), (t[0], R_OUT, FACE_OUT))])
+            t = [math.radians(a - step / 2 + step * (c + e) / 5) for e in (0, 1)]
+            bm.faces.new([bm.verts.new((math.sin(x) * r * SIZE, y * SIZE, math.cos(x) * r * SIZE)) for x, r, y in ((t[0], R_IN, FACE_IN), (t[1], R_IN, FACE_IN), (t[1], R_OUT, FACE_OUT), (t[0], R_OUT, FACE_OUT))])
         me = bpy.data.meshes.new("s"); bm.to_mesh(me); o = bpy.data.objects.new("s", me); bpy.context.collection.objects.link(o); o.matrix_world = axle
-        m = bpy.data.materials.new("s"); m.use_nodes = True; n = m.node_tree.nodes["Principled BSDF"]; h = COLS[i]
+        m = bpy.data.materials.new("s"); m.use_nodes = True; n = m.node_tree.nodes["Principled BSDF"]; h = COLS[i % len(COLS)]
         n.inputs["Base Color"].default_value = (lin(h >> 16), lin(h >> 8 & 255), lin(h & 255), 1); n.inputs["Roughness"].default_value = .28; me.materials.append(m)
     bpy.data.objects["Spoke"].hide_render = True
     for sx in (-1, 1):
         for z in (.52, 1.30): put("Spring", M.Translation((sx * 1.16, -1.19, z)))
     bpy.data.objects["Spring"].hide_render = True
-    bpy.data.objects["Flapper"].matrix_world = M.Translation((0, -.98, CENTRE + 3.66)); bpy.data.objects["Beacon"].matrix_world = M.Translation((0, 0, CENTRE + 4.39))
-    bpy.data.objects["Board"].matrix_world = M.Translation((4.9, -.9, 0)) @ M.Rotation(math.radians(-14), 4, "Z")
+    bpy.data.objects["Flapper"].matrix_world = M.Translation(V((0, -.98, CENTRE + 3.66)) * SIZE); bpy.data.objects["Beacon"].matrix_world = M.Translation(V((0, 0, CENTRE + 4.39)) * SIZE)
+    bpy.data.objects["Board"].matrix_world = M.Translation((5.8, -1.9, 0)) @ M.Rotation(math.radians(-14), 4, "Z")
     mat("Pad").node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.03, .42, .10, 1)
     bpy.ops.mesh.primitive_plane_add(size=200); m = bpy.data.materials.new("g"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.27, .29, .31, 1); bpy.context.object.data.materials.append(m)
     sc = bpy.context.scene; sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes.get("Background") or sc.world.node_tree.nodes.new("ShaderNodeBackground")
@@ -172,6 +178,6 @@ if "--shots" in sys.argv:
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3.6; sun.data.angle = .02; sun.rotation_euler = (math.radians(48), 0, math.radians(-38)); sc.collection.objects.link(sun)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
     sc.render.engine = "BLENDER_EEVEE"; sc.eevee.taa_render_samples = 32; sc.render.resolution_x, sc.render.resolution_y = 1100, 900; sc.view_settings.view_transform = "Standard"
-    for nme, at, to, lens in (("front", (0.6, -19, 4.2), (.6, 0, 4.7), 42), ("three", (-9.5, -12.5, 3.4), (.5, 0, 4.5), 40), ("pad", (-3.8, -6.2, 1.7), (.2, -1.2, 1.4), 38), ("back", (8, 14, 4.5), (0, 0, 4.4), 40)):
+    for nme, at, to, lens in (("front", (0.6, -29, 5), (.6, 0, 7.6), 42), ("three", (-14, -19, 3.4), (.5, 0, 7), 40), ("pad", (-3.8, -6.2, 1.7), (.2, -1.2, 1.4), 38), ("top", (0, -9, 13), (0, 0, 12.5), 40), ("back", (12, 22, 6), (0, 0, 7), 40)):
         cam.location = at; cam.rotation_euler = (V(to) - V(at)).to_track_quat("-Z", "Y").to_euler(); cam.data.lens = lens
         sc.render.filepath = os.path.join(folder, "b_" + nme + ".png"); bpy.ops.render.render(write_still=True)

@@ -11,7 +11,7 @@ namespace CarParty.Players
     {
         const float WheelReach = 25f;
 
-        /// <summary>The car's own machine: hit the wheel's button this hard (m/s), <paramref name="slice"/> drawn.</summary>
+        /// <summary>The car's own machine: hit the wheel's button this hard (m/s), <paramref name="slice"/> (an index in WheelTickets.Cars) drawn.</summary>
         public void HitWheel(float speed, int slice, float within)
         {
             if (IsSpawned && IsOwner && !IsBot) WheelHitRpc(speed, (byte)slice, within);

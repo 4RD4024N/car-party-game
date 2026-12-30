@@ -15,7 +15,7 @@ namespace CarParty.Players
 
         static readonly System.Random random = new();
 
-        /// <summary>A slice each, in this order on every machine; a car already owned keeps its slice.</summary>
+        /// <summary>The cars only the wheel gives, in this order on every machine. The wheel itself has a slice for every car of the game.</summary>
         public static readonly string[] Cars =
         {
             "Spor Sedan", "Mercedes W124", "L300", "Charger", "Delta Integrale", "Formula", "Fütüristik", "Countach", "S13", "911",
@@ -77,7 +77,7 @@ namespace CarParty.Players
             SecureSave.Save();
         }
 
-        /// <summary>The slices that can still come up for this player.</summary>
+        /// <summary>The cars, by index, that can still come up for this player.</summary>
         public static List<int> Pool()
         {
             var pool = new List<int>();
@@ -92,7 +92,7 @@ namespace CarParty.Players
             return pool.Count == 0 ? -1 : pool[random.Next(pool.Count)];
         }
 
-        /// <summary>Spends a turn on this slice's car and keeps the car; false (nothing changed) without a turn or for a car already owned.</summary>
+        /// <summary>Spends a turn on this car and keeps the car; false (nothing changed) without a turn or for a car already owned.</summary>
         public static bool Take(int slice)
         {
             if (slice < 0 || slice >= Cars.Length || Left <= 0 || Owned(Cars[slice])) return false;

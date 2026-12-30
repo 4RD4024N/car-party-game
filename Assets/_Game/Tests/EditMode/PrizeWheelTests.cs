@@ -27,7 +27,7 @@ namespace CarParty.Tests
         [Test]
         public void It_stops_on_the_slice_drawn()
         {
-            foreach (int slices in new[] { 3, 10, 31 })
+            foreach (int slices in new[] { 3, 10, 42 })
                 for (int slice = 0; slice < slices; slice++)
                     foreach (float from in new[] { 0f, 77f, 359f })
                         foreach (float within in new[] { -1f, 0f, 1f })
@@ -62,7 +62,16 @@ namespace CarParty.Tests
         }
 
         [Test]
-        public void Every_slice_is_another_car()
+        public void The_wheel_knows_every_car_and_can_give_the_ones_it_names()
+        {
+            var cars = PrizeWheelLook.Instance.cars;
+            Assert.IsTrue(cars);
+            var open = Enumerable.Range(0, cars.Count).Where(cars.IsSelectable).Select(i => cars[i].displayName).ToArray();
+            CollectionAssert.IsSubsetOf(WheelTickets.Cars, open);
+        }
+
+        [Test]
+        public void Every_prize_is_another_car()
         {
             Assert.That(WheelTickets.Cars.Length, Is.GreaterThan(2));
             Assert.AreEqual(WheelTickets.Cars.Length, WheelTickets.Cars.Distinct().Count());
