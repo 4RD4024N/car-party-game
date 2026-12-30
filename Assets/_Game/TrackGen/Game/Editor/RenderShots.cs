@@ -18,7 +18,7 @@ namespace CarParty.TrackGen.Game.EditorTools
         static readonly (string map, MapHour hour)[] Views =
         {
             ("Map_Race_Meadow", MapHour.Own), ("Map_Race_Marina", MapHour.Own), ("Map_Drift_Gen_Port", MapHour.Own),
-            ("Map_Park_Ferry", MapHour.Own), ("Map_Paint_IceLake", MapHour.Own), ("Map_Sumo_Tower", MapHour.Own), ("Map_Park_Stop", MapHour.Own), ("Map_Parking", MapHour.Own),
+            ("Map_Park_Canakkale", MapHour.Own), ("Map_Paint_IceLake", MapHour.Own), ("Map_Sumo_Tower", MapHour.Own), ("Map_Park_Bolu", MapHour.Own), ("Map_Park_Istanbul", MapHour.Own),
         };
 
         public static void Capture()

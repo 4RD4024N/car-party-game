@@ -1,0 +1,264 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f2bde36406484971ad9a8a8bf403931, type: 3}
+  m_Name: Park_Canakkale
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackDefinition
+  closed: 0
+  controlPoints:
+  - position: {x: 452, y: 8, z: 210}
+    bank: 0
+    widthLeft: 4.6
+    widthRight: 4.6
+  - position: {x: 402, y: 6, z: 142}
+    bank: 0
+    widthLeft: 4.6
+    widthRight: 4.6
+  - position: {x: 300, y: 3, z: 100}
+    bank: 0
+    widthLeft: 4.6
+    widthRight: 4.6
+  - position: {x: 160, y: 0.6, z: 82}
+    bank: 0
+    widthLeft: 4.6
+    widthRight: 4.6
+  - position: {x: 0, y: 0, z: 80}
+    bank: 0
+    widthLeft: 4.6
+    widthRight: 4.6
+  - position: {x: -110, y: 0.4, z: 86}
+    bank: 0
+    widthLeft: 4.6
+    widthRight: 4.6
+  - position: {x: -190, y: 1.4, z: 132}
+    bank: 0
+    widthLeft: 4.6
+    widthRight: 4.6
+  - position: {x: -262, y: 4, z: 206}
+    bank: 0
+    widthLeft: 4.6
+    widthRight: 4.6
+  - position: {x: -280, y: 7, z: 300}
+    bank: 0
+    widthLeft: 4.6
+    widthRight: 4.6
+  sampling:
+    spacing: 4
+    maxAngleStep: 3
+    minSpacing: 0.5
+    frameMode: 0
+    alpha: 0.5
+  analysis:
+    curvatureSmoothing: 12
+    cornerMaxRadius: 300
+    cornerMinTurn: 12
+    cornerMergeGap: 15
+    chicaneMaxGap: 40
+    hairpinTurn: 150
+    grip: 1
+    topSpeed: 60
+    acceleration: 5
+    braking: 9
+    minBrakeDrop: 3
+    racingLineEdgeMargin: 1.2
+    racingLineSpacing: 3
+    racingLineIterations: 250
+    bridgeClearance: 6
+  bands:
+    edgeLineWidth: 0.25
+    kerbWidth: 0
+    kerbCrown: 0.06
+    kerbMinTurn: 90
+    insideKerbSpan: 0.35
+    exitKerbExtra: 15
+    grassWidth: 2
+    runoffPerSpeedSquared: 0
+    runoffMin: 0
+    runoffMax: 0
+    runoffLead: 10
+    runoffTrail: 20
+    asphaltRunoffAboveSpeed: 1000
+    pavedApron: 0
+    blendLength: 20
+    barrierGap: 1
+    insideRadiusShare: 0.85
+    gravelDepth: 0.06
+  barriers:
+    enabled: 0
+    gaps: []
+    concreteAroundStart: 0
+    tyreWallMinRunoff: 1000
+    minRunLength: 20
+    colliderHeight: 3
+    tyreRadius: 0.32
+    tyreStack: 3
+    tyreRows: 2
+    tyresAtCorners: 0
+    tyreMinTurn: 25
+    tyreLead: 14
+    tyreTrail: 24
+    apexTyres: 10
+    paintBlock: 0
+    armcoHeight: 0.8
+    armcoPostSpacing: 4
+    concreteHeight: 1
+  race:
+    maxGateSpacing: 220
+    minGateSpacing: 60
+    crossingClearance: 100
+    gridSlots: 8
+    gridFirstSlot: 8
+    gridSpacing: 8
+    gridColumnOffset: 3
+    pathSpacing: 4
+    fallBelow: 10
+  terrain:
+    enabled: 1
+    flatZones:
+    - center: {x: 0, y: 60}
+      size: {x: 176, y: 26}
+      height: 0
+      blend: 12
+      sink: 0.06
+      yaw: 0
+    - center: {x: 0, y: 12}
+      size: {x: 162, y: 74}
+      height: 0
+      blend: 1
+      sink: 0.5
+      yaw: 0
+    - center: {x: -45, y: 99}
+      size: {x: 90, y: 7}
+      height: 0
+      blend: 11
+      sink: 0
+      yaw: 0
+    - center: {x: 88, y: 99}
+      size: {x: 128, y: 7}
+      height: 0
+      blend: 11
+      sink: 0
+      yaw: 0
+    - center: {x: -59.5, y: 124}
+      size: {x: 119, y: 7}
+      height: 0
+      blend: 11
+      sink: 0
+      yaw: 0
+    - center: {x: 103, y: 124}
+      size: {x: 158, y: 7}
+      height: 0
+      blend: 11
+      sink: 0
+      yaw: 0
+    - center: {x: -55, y: 149}
+      size: {x: 110, y: 7}
+      height: 0
+      blend: 11
+      sink: 0
+      yaw: 0
+    - center: {x: 103, y: 149}
+      size: {x: 158, y: 7}
+      height: 0
+      blend: 11
+      sink: 0
+      yaw: 0
+    - center: {x: -50.5, y: 174}
+      size: {x: 101, y: 7}
+      height: 0
+      blend: 11
+      sink: 0
+      yaw: 0
+    - center: {x: 103, y: 174}
+      size: {x: 158, y: 7}
+      height: 0
+      blend: 11
+      sink: 0
+      yaw: 0
+    - center: {x: -46, y: 199}
+      size: {x: 92, y: 7}
+      height: 0
+      blend: 11
+      sink: 0
+      yaw: 0
+    - center: {x: 103, y: 199}
+      size: {x: 158, y: 7}
+      height: 0
+      blend: 11
+      sink: 0
+      yaw: 0
+    margin: 720
+    resolution: 1025
+    platform: 4
+    blend: 26
+    maxSlope: 0.7
+    sinkUnderTrack: 0.3
+    terrainVerges: 1
+    seed: 31
+    amplitude: 9
+    scale: 210
+    octaves: 4
+    persistence: 0.48
+    lacunarity: 2.1
+    heightOffset: 0.6
+    coastDrop: 0
+    coastHeading: 200
+    coastStart: 0.15
+    coastWidth: 0.35
+    erosion: 0
+    layers:
+    - {fileID: 8574412962073106934, guid: e2e46ed24df9a42d6bf7456625c2da99, type: 2}
+    - {fileID: 8574412962073106934, guid: 89a9b9dd1bca24866999ba5a80b2d46d, type: 2}
+    - {fileID: 8574412962073106934, guid: 8c8fb2d42dfbe4419aed43476281eb67, type: 2}
+    rockSlope: 40
+    dirtAroundBarrier: 1.2
+    bridgeAbove: 2.5
+    pierSpacing: 14
+  biome: {fileID: 11400000, guid: 3d2c2d62735294ee5869cd6056f96d4d, type: 2}
+  circuit: {fileID: 0}
+  trackside:
+    enabled: 0
+    grandstandBelowSpeed: 22
+    startGrandstandLength: 70
+    cornerGrandstandLength: 40
+    grandstandRows: 8
+    grandstandGap: 4
+    brakeBoardMinDrop: 8
+    marshalSpacing: 300
+  pit:
+    enabled: 0
+    at: 0
+    side: 0
+    length: 340
+    nose: 50
+    merge: 60
+    wallApron: 3.5
+    laneWidth: 13
+    mouthWidth: 6
+    minRadius: 150
+    lineWidth: 0.3
+    laneMaterial: {fileID: 0}
+  debris:
+    enabled: 0
+    skidMarks: 1
+    marbles: 1
+    gravelSpill: 1
+    dirtTracks: 1
+    driftArcs: 0
+    intensity: 0.8
+    lift: 0.02
+    chicaneCones: 1
+    hairpinTyres: 1
+    maxLoose: 40
+  road:
+    lateralSegments: 4
+    chunkLength: 100
+    generateColliders: 1

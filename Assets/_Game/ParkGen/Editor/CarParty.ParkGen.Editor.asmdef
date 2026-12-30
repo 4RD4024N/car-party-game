@@ -1,0 +1,22 @@
+{
+    "name": "CarParty.ParkGen.Editor",
+    "rootNamespace": "CarParty.ParkGen.EditorTools",
+    "references": [
+        "CarParty.ParkGen",
+        "CarParty.TrackGen",
+        "CarParty.TrackGen.Editor",
+        "CarParty.TrackGen.Game",
+        "CarParty.TrackGen.Game.Editor",
+        "CarParty.CityGen",
+        "CarParty.CityGen.Game",
+        "CarParty.CityGen.Editor",
+        "CarParty.Runtime",
+        "CarParty.Editor",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}

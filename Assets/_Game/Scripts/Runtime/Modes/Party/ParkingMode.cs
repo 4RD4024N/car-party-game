@@ -17,7 +17,7 @@ namespace CarParty.Modes
 
         [SerializeField] ParkingHallView hall;
 
-        [Tooltip("Always this map (its scene's name, e.g. Map_Park_Cinema), to try one out; empty: another each time.")]
+        [Tooltip("Always this map (its scene's name, e.g. Map_Park_Arizona), to try one out; empty: another each time.")]
         [SerializeField] string onlyMap = string.Empty;
 
         [Header("Rules")]
@@ -65,13 +65,13 @@ namespace CarParty.Modes
         // scene name on screen (unknown: none); PrototypeBuilder.ParkMaps lists them
         static readonly Dictionary<string, string> MapNames = new()
         {
-            { "Map_Parking", "AVM Otoparkı" },
-            { "Map_Park_Cinema", "Açık Hava Sineması" },
-            { "Map_Park_Stop", "Otoyol Dinlenme Tesisi" },
-            { "Map_Park_Ferry", "Feribot İskelesi" },
-            { "Map_Park_Airport", "Havalimanı Otoparkı" },
-            { "Map_Park_Ski", "Kayak Merkezi" },
-            { "Map_Park_Fair", "Lunapark" },
+            { "Map_Park_Bolu", "Bolu Dağı Dinlenme Tesisi" },
+            { "Map_Park_Antalya", "Antalya Havalimanı" },
+            { "Map_Park_Canakkale", "Çanakkale İskelesi" },
+            { "Map_Park_Istanbul", "İstanbul AVM" },
+            { "Map_Park_Uludag", "Uludağ Kayak Merkezi" },
+            { "Map_Park_Arizona", "Arizona Arabalı Sineması" },
+            { "Map_Park_Izmir", "İzmir Lunaparkı" },
         };
 
         public string MapName => MapNames.ContainsKey(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;

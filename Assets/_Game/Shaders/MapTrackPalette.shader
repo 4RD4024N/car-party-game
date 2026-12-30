@@ -183,6 +183,8 @@ Shader "CarParty/Map Track Palette"
             // plaster only where a car drives or a crowd stands; x the set, y how much of it
             float2 CellSet(float kind, float up)
             {
+                // level green on a painted model is paint (a ferry's deck), not turf
+                if (_Grass < 0.5 && up > 0.5 && kind > 6.5 && kind < 8.5) return float2(MAPSET_NONE, 0.0);
                 if (kind > 5.5 && kind < 6.5) return float2(MAPSET_EARTH, 1.0);
                 if (kind > 8.5 && kind < 9.5) return float2(MAPSET_GRAVEL, 1.0);
                 if (kind > 19.5 && kind < 20.5) return float2(MAPSET_SAND, 1.0);

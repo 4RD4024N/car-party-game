@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>PARK USTASI's fairground (Map_Park_Fair): clock-driven train round the ring track, crossing lamps, turning rides, bay beams</summary>
+    /// <summary>PARK USTASI's fairground (Map_Park_Izmir): clock-driven train round the ring track, crossing lamps, turning rides, bay beams</summary>
     public class ParkFairRig : MonoBehaviour
     {
         /// <summary>Seconds the train takes round the track</summary>

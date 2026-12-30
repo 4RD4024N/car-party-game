@@ -29,7 +29,6 @@ namespace CarParty.EditorTools
             public (string ground, string colours)[] grounds;
         }
 
-        static readonly (string, string)[] ParkIsland = { ("Grass", "3F7A3A"), ("Concrete", "B9B8B0 C0C0C0") };
 
         static readonly Floor[] Floors =
         {
@@ -82,14 +81,6 @@ namespace CarParty.EditorTools
                     ("Stone", "7D746A 8D8478 5B5146 9E9C94 585C54 3F4D33 2F3A27 B5AD98 9E9E98 D8D1BE 8A8A85 5A4332 6E5640"),
                 },
             },
-            // car parks
-            new()
-            {
-                model = Arenas + "ParkFair.fbx", meshes = new[] { "ROAD_ParkFair_floor" },
-                grounds = new[] { ("Grass", "3F7A3A 4A8442"), ("Gravel", "8E8D86 9A9A94 5A5F66 6B6E66"), ("Dirt", "4D3B2C 5E4A36") },
-            },
-            new() { model = Arenas + "ParkStop.fbx", meshes = new[] { "SOLID_ParkStop_islands" }, grounds = ParkIsland },
-            new() { model = Arenas + "ParkAirport.fbx", meshes = new[] { "SOLID_ParkAirport_islands" }, grounds = ParkIsland },
         };
 
         // a listed model that comes in again has other triangles

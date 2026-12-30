@@ -1,0 +1,10 @@
+{
+    "name": "CarParty.ParkGen",
+    "rootNamespace": "CarParty.ParkGen",
+    "references": [
+        "CarParty.TrackGen",
+        "CarParty.Runtime",
+        "Unity.Netcode.Runtime"
+    ],
+    "autoReferenced": true
+}

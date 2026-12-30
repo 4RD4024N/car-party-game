@@ -13,7 +13,7 @@ namespace CarParty.EditorTools
 {
     /// <summary>What a camera has to draw, part by part: submeshes and triangles in view and shadow casters near it (LOD groups and
     /// Fx.MapCulling counted as they choose). A model of the load, not the profiler; for before and after.</summary>
-    /// <c>-batchmode -executeMethod CarParty.EditorTools.MapLoadCount.Scenes -scenes Map_Park_Fair,Map_Cops_Gen_Kiyi</c>
+    /// <c>-batchmode -executeMethod CarParty.EditorTools.MapLoadCount.Scenes -scenes Map_Park_Izmir,Map_Cops_Gen_Kiyi</c>
     public static class MapLoadCount
     {
         const float ShadowDistance = 145f;

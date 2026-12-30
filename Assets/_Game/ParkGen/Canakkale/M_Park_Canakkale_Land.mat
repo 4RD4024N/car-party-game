@@ -1,0 +1,101 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Park_Canakkale_Land
+  m_Shader: {fileID: 4800000, guid: 67a3522f4338c6e48a172e6d13552095, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Control:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DirtNrm:
+        m_Texture: {fileID: 2800000, guid: a8dcab6a0a10c4c75acce2d7e97c3711, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DirtTex:
+        m_Texture: {fileID: 2800000, guid: 1929e193a94554296bac066b6af477ca, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassNrm:
+        m_Texture: {fileID: 2800000, guid: 7679747ab69f644c28dee565e1ec0499, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassTex:
+        m_Texture: {fileID: 2800000, guid: 206ffb996ac3d4a6eb2f6a5c50aac8ce, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockNrm:
+        m_Texture: {fileID: 2800000, guid: 8676d53a256814853babd58c2b4f8ba3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockTex:
+        m_Texture: {fileID: 2800000, guid: 9aa23318ff6394961894e0bc4cec959a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowNrm:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TerrainHolesTexture:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _DetailFar: 30
+    - _DryAmount: 0.35
+    - _Flowers: 0.6
+    - _GrassSmoothness: 0.1
+    - _GroundMix: 1
+    - _Lichen: 0.3
+    - _Relief: 0.5
+    - _RockSmoothness: 0.22
+    - _Scorch: 0
+    - _SlopeRock: 0.8
+    - _Snow: 0
+    - _SnowLine: 40
+    - _Strata: 0.4
+    - _Trodden: 0
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _DirtColor: {r: 0.7882353, g: 0.69411767, b: 0.5176471, a: 1}
+    - _DirtSet: {r: 3, g: 0.2503, b: 0.1378, a: 0}
+    - _FlowerColor: {r: 1, g: 0.86, b: 0.25, a: 1}
+    - _GrassDark: {r: 0.4117647, g: 0.4509804, b: 0.24313726, a: 1}
+    - _GrassDry: {r: 0.7607843, g: 0.6784314, b: 0.43137255, a: 1}
+    - _GrassLush: {r: 0.5294118, g: 0.5647059, b: 0.2901961, a: 1}
+    - _GrassSet: {r: 3, g: 0.1686, b: 0.1908, a: 0}
+    - _RockColor: {r: 0.7607843, g: 0.7058824, b: 0.6039216, a: 1}
+    - _RockDark: {r: 0.5764706, g: 0.52156866, b: 0.43529412, a: 1}
+    - _RockSet: {r: 6, g: 0.2565, b: 0.2347, a: 0}
+    - _SnowSet: {r: 4, g: 0.3, b: 0.1, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

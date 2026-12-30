@@ -25,6 +25,13 @@ namespace CarParty.Modes
         [SerializeField] Transform[] reels = new Transform[0];
         [SerializeField] Transform popcorn;
         [SerializeField] Renderer bulbsA, bulbsB;
+        [Tooltip("The film ends on a star instead of a word (the maps carry no writing).")]
+        [SerializeField] bool wordless;
+        [Tooltip("How strong the projector's beam stands in the air: less against a bright evening sky.")]
+        [SerializeField, Range(0f, 0.1f)] float beam = 0.06f;
+
+        public bool Wordless { get => wordless; set => wordless = value; }
+        public float Beam { get => beam; set => beam = value; }
 
         public void Setup(ParkingHallView hall, Renderer film, Light filmLight, Transform lens, Transform[] posts, Transform[] reels,
             Transform popcorn, Renderer bulbsA, Renderer bulbsB)
@@ -159,7 +166,7 @@ namespace CarParty.Modes
             beam.transform.localScale = Vector3.one;
             beam.AddComponent<MeshFilter>().sharedMesh = beamMesh;
             var renderer = beam.AddComponent<MeshRenderer>();
-            beamMaterial = ArenaKit.Fade(new Color(0.85f, 0.9f, 1f, 0.06f));
+            beamMaterial = ArenaKit.Fade(new Color(0.85f, 0.9f, 1f, this.beam));
             renderer.sharedMaterial = beamMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
@@ -379,6 +386,20 @@ namespace CarParty.Modes
         void EndCard(float t)
         {
             Rect(0, 0, FilmWidth, FilmHeight, new Color32(12, 10, 10, 255));
+            if (wordless)
+            {
+                var gold = new Color32(240, 200, 90, 255);
+                for (int y = 0; y < FilmHeight; y++)
+                    for (int x = 0; x < FilmWidth; x++)
+                    {
+                        // five points, turning a little
+                        float dx = x - FilmWidth * 0.5f, dy = y - FilmHeight * 0.55f, a = Mathf.Repeat(Mathf.Atan2(dx, dy) + t * 0.25f + Mathf.PI * 0.2f, Mathf.PI * 0.4f) - Mathf.PI * 0.2f;
+                        if (Mathf.Sqrt(dx * dx + dy * dy) * Mathf.Cos(Mathf.PI * 0.4f - Mathf.Abs(a)) < 6.2f) Set(x, y, gold);
+                    }
+                Rect(26, 6, 102, 8, new Color32(200, 40, 40, 255));
+                Rect(26, 58, 102, 60, new Color32(200, 40, 40, 255));
+                return;
+            }
             string end = Localization.Loc.T("sign.cinema.end");
             Text(end, (FilmWidth - (end.Length * 4 - 1) * 7) / 2, 19, 7, new Color32(240, 232, 210, 255));
             Rect(26, 12, 102, 14, new Color32(200, 40, 40, 255));

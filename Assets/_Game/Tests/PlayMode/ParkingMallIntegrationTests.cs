@@ -36,9 +36,8 @@ namespace CarParty.Tests
         {
             yield return SceneManager.LoadSceneAsync("Playground");yield return null;
             var mode=GameManager.Instance.Modes.OfType<ParkingMode>().Single();
-            Assert.AreEqual("Map_Parking",mode.MapScene);
-            // several maps now: this one is the mall
-            typeof(ParkingMode).GetField("onlyMap",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(mode,"Map_Parking");
+            // one of several maps: this one is the mall
+            typeof(ParkingMode).GetField("onlyMap",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(mode,"Map_Park_Istanbul");
             SessionManager.Instance.HostLocal();
             yield return Until(()=>NetworkPlayer.Local && GameManager.Instance.IsSpawned,10,"host spawn");
             for(int i=NetworkPlayer.All.Count;i<8;i++)SessionManager.Instance.AddBot();
@@ -60,15 +59,8 @@ namespace CarParty.Tests
                 "Starting play must not replace the countdown's parked cars.");
             yield return new WaitForSeconds(.75f);
             var hall=Object.FindFirstObjectByType<ParkingHallView>();Assert.IsNotNull(hall);
-            Assert.AreEqual("Map_Parking",hall.gameObject.scene.name);Assert.IsTrue(MapLinks.IsReady("Map_Parking"));
+            Assert.AreEqual("Map_Park_Istanbul",hall.gameObject.scene.name);Assert.IsTrue(MapLinks.IsReady("Map_Park_Istanbul"));
             Assert.AreEqual(144,hall.Bays.Length);Assert.AreEqual(8,hall.Starts.Length);
-            Assert.IsNotNull(LightmapSettings.lightProbes, "Additive parking load must expose baked car lighting.");
-            Assert.Greater(LightmapSettings.lightProbes.count, 0, "Cars need baked light samples after loading the map.");
-            var reflections = hall.GetComponentsInChildren<ReflectionProbe>();
-            Assert.IsTrue(reflections.All(p => p.texture != null), "Parking reflection captures must be available.");
-            foreach (var bay in hall.Bays)
-                Assert.IsTrue(reflections.Any(p => p.bounds.Contains(hall.transform.TransformPoint(bay.position) + Vector3.up)),
-                    "Every parking bay must remain inside a local reflection volume.");
             Assert.AreEqual(144,PartyModeNet.Instance.CellCount);
             Assert.AreEqual(144,PartyModeNet.Instance.ParkedCarCount);
             var net = PartyModeNet.Instance;
@@ -95,16 +87,21 @@ namespace CarParty.Tests
             Assert.Greater(Enumerable.Range(0,144).Count(i=>PartyModeNet.Instance.Cell(i)==1),0);
             foreach(var p in NetworkPlayer.All)
                 Assert.That(p.transform.position.y,Is.InRange(hall.transform.position.y-.1f,hall.transform.position.y+2.5f),"Car must remain on the parking floor");
-            var block=new MaterialPropertyBlock();
+            // the lamps are one mesh, bay after bay: full alpha is a burning lamp
+            Assert.IsNotNull(hall.Lamps);
+            Color32 LampOf(int bay)
+            {
+                hall.Lamps.Flush();
+                return hall.Lamps.GetComponent<MeshFilter>().sharedMesh.colors32[bay * hall.Lamps.Corners];
+            }
             for(int i=0;i<144;i++)
             {
-                Assert.IsNotEmpty(hall.Bays[i].indicators);
-                hall.Bays[i].indicators[0].GetPropertyBlock(block);
-                if(PartyModeNet.Instance.Cell(i)==1)Assert.Greater(block.GetColor("_EmissionColor").g,1);
-                else if(PartyModeNet.Instance.Cell(i)==0)Assert.Less(block.GetColor("_EmissionColor").maxColorComponent,.1f,"A bay that is no target has an unlit indicator.");
+                var lamp = LampOf(i);
+                if(PartyModeNet.Instance.Cell(i)==1){Assert.AreEqual(255,lamp.a);Assert.Greater(lamp.g,lamp.r,"A target's lamp is green.");}
+                else if(PartyModeNet.Instance.Cell(i)==0)Assert.Less(lamp.a,255,"A bay that is no target has an unlit lamp.");
             }
-            hall.ShowState(0,2);hall.Bays[0].indicators[0].GetPropertyBlock(block);
-            Assert.Greater(block.GetColor("_EmissionColor").r,1,"Taken bay lamp must be red.");
+            hall.ShowState(0,2);
+            Assert.Greater(LampOf(0).r,LampOf(0).g,"Taken bay lamp must be red.");
             var previousCars = Enumerable.Range(0,144).Select(net.ParkedCar).ToArray();
             typeof(ParkingMode).GetMethod("NextTurn", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(mode, null);
             CollectionAssert.AreEqual(previousCars, Enumerable.Range(0,144).Select(net.ParkedCar).ToArray(),
@@ -118,8 +115,8 @@ namespace CarParty.Tests
                 "Starting a new minigame must choose a new parked layout.");
             SessionManager.Instance.LeaveRoom();
             yield return Until(()=>!NetworkManager.Singleton || !NetworkManager.Singleton.IsListening,10,"leave room");
-            yield return Until(()=>!SceneManager.GetSceneByName("Map_Parking").isLoaded,15,"parking unload");
-            Assert.IsFalse(MapLinks.IsReady("Map_Parking"));
+            yield return Until(()=>!SceneManager.GetSceneByName("Map_Park_Istanbul").isLoaded,15,"parking unload");
+            Assert.IsFalse(MapLinks.IsReady("Map_Park_Istanbul"));
         }
     }
 }

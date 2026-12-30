@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &3561677717575246333
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1340445898443002908, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1340445898443002908, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1340445898443002908, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1340445898443002908, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1340445898443002908, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1340445898443002908, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1340445898443002908, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1340445898443002908, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1340445898443002908, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1340445898443002908, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3341986741864231041, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_Name
+      value: Park_Bush_Flowering
+      objectReference: {fileID: 0}
+    - target: {fileID: 8641697354387810929, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_FadeMode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8641697354387810929, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LODs.Array.data[0].fadeTransitionWidth
+      value: 0.040674005
+      objectReference: {fileID: 0}
+    - target: {fileID: 8641697354387810929, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LODs.Array.data[1].fadeTransitionWidth
+      value: 0.12962961
+      objectReference: {fileID: 0}
+    - target: {fileID: 8641697354387810929, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LODs.Array.data[0].screenRelativeHeight
+      value: 0.09468697
+      objectReference: {fileID: 0}
+    - target: {fileID: 8641697354387810929, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}
+      propertyPath: m_LODs.Array.data[1].screenRelativeHeight
+      value: 0.023671743
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 72f6e3b141eea4ffe8963efb28e8c238, type: 3}

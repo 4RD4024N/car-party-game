@@ -7,29 +7,18 @@ using UnityEditor.SceneManagement;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>PARK USTASI's maps in one upkeep: changed models rebuilt, then every built map into the build and mode list</summary>
+    /// <summary>PARK USTASI's maps: every built one into the build and mode list</summary>
     public static partial class PrototypeBuilder
     {
-        // mall first (map 0), then the plan's order (docs/MapPlan.md 3.21)
-        static readonly string[] ParkScenes = 
+        // the order they come up in; built by ParkGen (ParkBolu, ParkAntalya, ParkCanakkale, ParkIstanbul, ParkUludag, ParkArizona, ParkIzmir)
+        static readonly string[] ParkScenes =
         {
-            "Map_Parking", ParkCinemaScene, ParkStopScene,
-            "Map_Park_Ferry", "Map_Park_Airport", "Map_Park_Ski", "Map_Park_Fair",
+            "Map_Park_Bolu", "Map_Park_Antalya", "Map_Park_Canakkale", "Map_Park_Istanbul", "Map_Park_Uludag", "Map_Park_Arizona", "Map_Park_Izmir",
         };
 
         static string[] BuiltParkScenes => ParkScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
 
-        public static void UpdateParkMaps()
-        {
-            BuildParkCinemaIfOutOfDate();
-            BuildParkStopIfOutOfDate();
-            BuildParkFerryIfOutOfDate();
-            BuildParkFairIfOutOfDate();
-            BuildParkAirportIfOutOfDate();
-            BuildParkSkiIfOutOfDate();
-            ApplyParkLookIfOutOfDate();
-            RegisterParkMaps();
-        }
+        public static void UpdateParkMaps() => RegisterParkMaps();
 
         static List<string> PlaygroundParkScenes()
         {

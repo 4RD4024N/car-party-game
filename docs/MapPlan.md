@@ -75,7 +75,7 @@ float at y = 300 in the sky, each at its own XZ, so the arenas never overlap.
 | Gece Avı | NightHuntMode.cs | 1: cursed village (chapel, graveyard, dead forest, hamlet, burnt farm, scrapyard, crypt) | A closed area, a hunter start, hider spawns round the edge, cover, dark and fog. | y < centre - 10, then spawn. |
 | Trafikte Saklambaç | TrafficHuntMode.cs, TrafficCity | 1: downtown grid | A lane graph for TrafficSim (right-hand, one lane each way), a nav graph, a police station. | y < centre - 10, then respawn. |
 | Hırsız Polis | CopsAndRobbersMode.cs | Map_Cops_Gen_* (CityGen) | Police station, hideout, escape zones, gold spawns, `Soaked` water put-back. | `fallHeight` or Soaked, then put back. |
-| Park Ustası | ParkingMode.cs | 1: Map_Parking (mall garage, baked light) | Rows of bays (target cells), parked-car slots, pillars. | Scene walls. No kill plane in code. |
+| Park Ustası | ParkingMode.cs | 7: Map_Park_* (Bolu, Antalya, Canakkale, Istanbul, Uludag, Arizona, Izmir), built by ParkGen | Rows of bays (target cells), parked-car slots, pillars. | Scene walls. No kill plane in code. |
 | Dyno | DynoMode.cs | 1 workshop, baked per player count (Map_Dyno_01..07) | 1-8 bays on rollers, a shared camera, a megascreen; the third miss blows the engine: out. | n/a (cars are fixed). |
 | Akrobasi | StuntRaceMode.cs, StuntTrack | 5 tracks, all sky: Sky, Walls, Tower, Flight, Snake | Pieces: straights, banks, spirals, wall rides, loops, kickers; checkpoints at the piece ends. | killY under the track, then the last checkpoint. |
 

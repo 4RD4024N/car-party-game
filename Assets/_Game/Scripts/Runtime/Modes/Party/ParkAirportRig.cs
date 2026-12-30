@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>PARK USTASI's airport car park (Map_Park_Airport): clock-driven barrier gates, bay beams, looks-only radar, beacon, windsock and airliner</summary>
+    /// <summary>PARK USTASI's airport car park (Map_Park_Antalya): clock-driven barrier gates, bay beams, looks-only radar, beacon, windsock and airliner</summary>
     public class ParkAirportRig : MonoBehaviour
     {
         /// <summary>Seconds a gate's timetable takes, and how long of it the gate stands open</summary>

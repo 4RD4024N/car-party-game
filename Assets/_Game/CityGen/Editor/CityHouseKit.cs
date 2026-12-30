@@ -90,7 +90,7 @@ namespace CarParty.Cities.EditorTools
 
         // ---------- the draft ----------
 
-        sealed class Draft
+        public sealed class Draft
         {
             readonly List<Vector3> vertices = new(), normals = new();
             readonly List<Vector2> uvs = new();
@@ -315,6 +315,18 @@ namespace CarParty.Cities.EditorTools
             {
                 Box(x - 0.42f, x + 0.42f, y, y + 0.58f, 0.05f, 0.36f, White, "b");
                 Pane(x - 0.3f, x + 0.12f, y + 0.09f, y + 0.49f, 0.37f, Dark);
+            }
+
+            /// <summary>As it was drawn, for kits with their own convention (the car parks').</summary>
+            public Mesh Loose(string name)
+            {
+                var mesh = new Mesh { name = name };
+                mesh.SetVertices(vertices);
+                mesh.SetNormals(normals);
+                mesh.SetUVs(0, uvs);
+                mesh.SetTriangles(triangles, 0);
+                mesh.RecalculateBounds();
+                return mesh;
             }
 
             /// <summary>Turned to the kit's convention: the pivot half way up, the front along -Z.</summary>

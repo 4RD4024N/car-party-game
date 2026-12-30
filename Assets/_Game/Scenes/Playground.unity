@@ -1709,13 +1709,13 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes:
-  - Map_Parking
-  - Map_Park_Cinema
-  - Map_Park_Stop
-  - Map_Park_Ferry
-  - Map_Park_Airport
-  - Map_Park_Ski
-  - Map_Park_Fair
+  - Map_Park_Bolu
+  - Map_Park_Antalya
+  - Map_Park_Canakkale
+  - Map_Park_Istanbul
+  - Map_Park_Uludag
+  - Map_Park_Arizona
+  - Map_Park_Izmir
   center: {x: -1200, y: 300, z: 2400}
   hall: {fileID: 0}
   onlyMap: 

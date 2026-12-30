@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>PARK USTASI's ski resort (Map_Park_Ski): clock-driven chairlift, bay beams, swaying pines; black ice is the scene's own</summary>
+    /// <summary>PARK USTASI's ski resort (Map_Park_Uludag): clock-driven chairlift, bay beams, swaying pines; black ice is the scene's own</summary>
     public class ParkSkiRig : MonoBehaviour
     {
         /// <summary>Cable speed (m/s)</summary>

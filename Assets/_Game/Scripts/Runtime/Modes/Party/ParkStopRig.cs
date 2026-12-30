@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>PARK USTASI's rest stop (Map_Park_Stop): clock-driven trucks, gate lamps and booms, bay beams, looks-only props</summary>
+    /// <summary>PARK USTASI's rest stop (Map_Park_Bolu): clock-driven trucks, gate lamps and booms, bay beams, looks-only props</summary>
     public class ParkStopRig : MonoBehaviour
     {
         /// <summary>Seconds between trucks, and truck speed (m/s)</summary>

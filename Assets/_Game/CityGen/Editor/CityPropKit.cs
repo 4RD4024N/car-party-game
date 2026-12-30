@@ -41,7 +41,7 @@ namespace CarParty.Cities.EditorTools
         // ---------- shapes ----------
 
         /// <summary>One mesh in corner colours; faces outwards, hard edges.</summary>
-        sealed class Shape
+        public sealed class Shape
         {
             readonly List<Vector3> vertices = new(), normals = new();
             readonly List<Color32> colours = new();
@@ -170,15 +170,19 @@ namespace CarParty.Cities.EditorTools
                 for (int i = 0; i < n; i++) Face(colour, smooth, 0f, P(i + 1, depth * 0.5f), P(i, depth * 0.5f), P(i, -depth * 0.5f), P(i + 1, -depth * 0.5f));
             }
 
-            public Mesh Mesh(string name)
+            /// <summary>The mesh, not kept anywhere: for kits that keep their own (the car parks').</summary>
+            public Mesh Loose(string name)
             {
                 var second = wire.Count > 0 ? wire : pane;
-                var mesh = new Mesh { name = name, vertices = vertices.ToArray(), normals = normals.ToArray(), colors32 = colours.ToArray(), uv = uvs.ToArray(), subMeshCount = second.Count > 0 ? 2 : 1 };
+                var mesh = new Mesh { name = name, vertices = vertices.ToArray(), normals = normals.ToArray(), colors32 = colours.ToArray(), uv = uvs.ToArray(),
+                    indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, subMeshCount = second.Count > 0 ? 2 : 1 };
                 mesh.SetTriangles(coat, 0);
                 if (second.Count > 0) mesh.SetTriangles(second, 1);
                 mesh.RecalculateBounds();
-                return Store(mesh);
+                return mesh;
             }
+
+            public Mesh Mesh(string name) => Store(Loose(name));
         }
 
         static GameObject Part(Transform parent, string name, Shape shape, bool lit = false, bool shadow = true)

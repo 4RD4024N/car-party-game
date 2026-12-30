@@ -248,5 +248,17 @@ namespace CarParty.EditorTools
             AssetDatabase.CreateAsset(mesh, path);
             return mesh;
         }
+
+        /// <summary>The palette's colours in the race tracks' look: clean paint, slate asphalt, the tracks' grass</summary>
+        public static Material ParkTrackPalette(string kind = "", float grass = 1f, float patches = 0.4f)
+        {
+            var m = MapShaderMaterial("Palette_Track" + kind, "CarParty/Map Track Palette");
+            m.SetFloat("_Grass", grass);
+            m.SetFloat("_Patches", patches);
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath));
+            m.SetTexture("_SurfaceIds", AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Art/Surfaces/_Built/SurfaceCells.asset"));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
     }
 }
