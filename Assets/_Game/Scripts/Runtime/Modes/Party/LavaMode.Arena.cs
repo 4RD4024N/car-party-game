@@ -150,7 +150,7 @@ namespace CarParty.Modes
 
         void BuildLava()
         {
-            var shader = Shader.Find(Recipe != null ? "CarParty/Lava Sea" : "CarParty/Tron Caldera Edge");
+            var shader = Shader.Find(Climb ? "CarParty/Lava Sea" : "CarParty/Tron Caldera Edge");
             var go = new GameObject("LavaSheet");
             go.transform.SetParent(root, false);
             go.transform.position = W(0f, LevelHere(0f), 0f);
@@ -189,13 +189,13 @@ namespace CarParty.Modes
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
 
-            if (shader && Recipe != null) lavaMaterial = new Material(shader) { name = "LavaSheet" };
+            if (shader && Climb) lavaMaterial = new Material(shader) { name = "LavaSheet" };
             else if (shader)
             {
                 lavaMaterial = new Material(shader) { name = "LavaSheet" };
-                lavaMaterial.SetColor(HotId, Climb ? new Color(1f, 0.3f, 0.03f) : LavaHot);
-                lavaMaterial.SetFloat(GlowId, Climb ? 0.95f : 2.2f);
-                lavaMaterial.SetFloat(ScaleId, Climb ? 14f : 3.2f);
+                lavaMaterial.SetColor(HotId, LavaHot);
+                lavaMaterial.SetFloat(GlowId, 2.2f);
+                lavaMaterial.SetFloat(ScaleId, 3.2f);
                 lavaMaterial.SetFloat(SwirlId, 0.01f);
                 lavaMaterial.SetVector(CenterId, go.transform.position);
             }

@@ -22,12 +22,14 @@ namespace CarParty.Modes
             rock = Themed("CarParty/Lava Climb Rock", LavaClimbShape.Dark);
             rock.SetVector(AxisId, centre);
             rock.SetColor(TintId, new Color(0.76f, 0.73f, 0.8f));
-            stream = Themed("CarParty/Tron Caldera Lava", LavaHot);
-            stream.SetColor(HotId, LavaHot);
+            stream = Themed("CarParty/Lava Flow", LavaHot);
             stream.SetFloat(WidthId, LavaClimbShape.StreamHalf);
-            stream.SetFloat(FlowId, 2f);
-            stream.SetFloat(GlowId, 1.3f);
-            stream.SetFloat(ScaleId, 1.8f);
+            stream.SetFloat("_FallWidth", LavaClimbShape.StreamHalf);
+            stream.SetFloat("_Scale", 1.8f);
+            stream.SetFloat("_Flow", 2f);
+            // down a slope, not through the air
+            stream.SetFloat("_FallFlow", 4f);
+            stream.SetFloat("_Torn", 0.12f);
             var look = LavaLook.Instance;
             var paved = look && look.road ? new Material(look.road) : Painted(RoadStone, Fx.MapPaint.Kind.Asphalt);
             materials = new[] { paved, rock, Painted(EdgeLine), Painted(OpenLine), stream, Painted(RailRed) };
@@ -65,6 +67,7 @@ namespace CarParty.Modes
         // the summit stands inside the topmost lap, and climbs as the road does
         protected override void After(float lava, float highest, bool atOnce)
         {
+            stream.SetFloat(LavaYId, baseY + lava);
             int top = -1;
             foreach (int n in standing.Keys) top = n;
             float foot = LavaClimbPath.Start(top - 2) * LavaClimbPath.Grade, wide = LavaClimbPath.Apart(top + 1) - 8f;

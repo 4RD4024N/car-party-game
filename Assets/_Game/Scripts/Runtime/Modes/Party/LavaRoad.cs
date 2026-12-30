@@ -14,8 +14,7 @@ namespace CarParty.Modes
         protected static readonly Color EdgeLine = new(0.95f, 0.92f, 0.84f), OpenLine = new(1f, 0.5f, 0.08f), RailLight = new(0.9f, 0.87f, 0.8f), RailRed = new(0.78f, 0.16f, 0.12f),
             LavaHot = new(1f, 0.36f, 0.05f);
         protected static readonly int LavaYId = Shader.PropertyToID("_LavaY"), AxisId = Shader.PropertyToID("_Axis"),
-            HotId = Shader.PropertyToID("_Hot"), WidthId = Shader.PropertyToID("_Width"), FlowId = Shader.PropertyToID("_Flow"), GlowId = Shader.PropertyToID("_Glow"),
-            ScaleId = Shader.PropertyToID("_Scale"), TintId = Shader.PropertyToID("_BaseColor");
+            WidthId = Shader.PropertyToID("_Width"), TintId = Shader.PropertyToID("_BaseColor");
 
         protected readonly Transform root;
         protected readonly float baseY;

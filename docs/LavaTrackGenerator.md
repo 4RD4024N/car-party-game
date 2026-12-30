@@ -29,14 +29,14 @@ ortaktır (`docs/LavaClimb.md`).
 
 | Shader | Nerede | Mesh'ten okuduğu |
 |---|---|---|
-| `LavaFlow` | Nehir, dökülen lav, uzak dağların akıntısı | UV1: enine -1..1, metre akış. Kırmızı köşe rengi: şelale dibindeki çalkantı. Dik yüzey şelaledir, kenarı yırtılır |
-| `LavaSea` | Yükselen lav (yalnızca üreticinin haritaları) | Yok, dünya konumundan çizer |
+| `LavaFlow` | Nehir, dökülen lav, uzak dağların ve Volkan Bacası yamacının akıntısı | UV1: enine -1..1, metre akış. Kırmızı köşe rengi: şelale dibindeki çalkantı. Dik yüzey şelaledir, kenarı yırtılır |
+| `LavaSea` | Yükselen lav (krater dışındaki haritalar) | Yok, dünya konumundan çizer |
 | `LavaIce` | Buzulun kayası | Köşe rengi: ton, alfa: ısı |
 | `LavaCrystal` | `Cyan`, `Magenta` | Yok |
 | `LavaFire` | `Flame` | UV1: enine -1..1, dipten uca 0..1 |
 | `LavaWindow` | Şehrin bütün pencereleri (`Window`) | UV1: pencerenin ortasından metre. Kırmızı, yeşil: hangi pencere; mavi: 0 karanlık, 0,5 ışıklı, 1 yanan (`realm_kit.panes`) |
 
-Lavın renk geçişi ve kabuğu `LavaRealm.hlsl` içindedir; rengi değiştirmek için `LavaHeat` yeter. Volkan Bacası kendi lavını kullanmaya devam eder.
+Lavın renk geçişi ve kabuğu `LavaRealm.hlsl` içindedir; rengi değiştirmek için `LavaHeat` yeter. Krater haritası (`map.lava.0`) eski lavını kullanır.
 
 ## Yol nasıl kurulur
 1. Düzlük, viraj, düzlük. Viraj çoğunlukla öncekinin tersine döner. Yol haritanın ana yönünden `swing` (55°) dereceden fazla sapmaz; kendini

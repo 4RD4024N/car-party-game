@@ -8,7 +8,7 @@ namespace CarParty.Modes
     /// mountain, so every machine has the same rock and neighbouring legs meet without a gap.</summary>
     public static class LavaClimbShape
     {
-        public const float RailLong = 4f, PostHigh = 0.95f, PostWide = 0.16f, StreamHalf = 1.8f, SummitTall = 1.25f;
+        public const float RailLong = 4f, PostHigh = 0.95f, PostWide = 0.16f, StreamHalf = 2.6f, SummitTall = 1.25f;
         // the road carries on this far under the railing, and on the mountain's side to the foot of the rock and a little under it
         const float Kerb = 0.7f, RailOut = 0.4f, Ditch = 0.5f, Under = 1f, Thick = 1.2f;
         const float Step = 1.25f, Overlap = 0.05f;
