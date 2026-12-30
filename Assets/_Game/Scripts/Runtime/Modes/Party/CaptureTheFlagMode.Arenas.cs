@@ -4,15 +4,15 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Flag fields: each of mapScenes is a whole Blender scene whose MapLinks give the bases and starts.</summary>
+    /// <summary>Flag fields: each of mapScenes is a whole scene (FlagGen) whose MapLinks give the bases and starts.</summary>
     public partial class CaptureTheFlagMode
     {
         static readonly Dictionary<string, string> SceneArenaNames = new()
         {
-            ["Map_Ctf_Golf"] = "Golf Kulübü",
-            ["Map_Ctf_Forest"] = "Orman Kampı",
-            ["Map_Ctf_Mars"] = "Mars Üssü",
-            ["Map_Ctf_Pirate"] = "Korsan Koyu",
+            ["Map_Flag_Golf"] = "Kıyı Golf Kulübü",
+            ["Map_Flag_Forest"] = "Şelale Kampı",
+            ["Map_Flag_Pirate"] = "Kalyon Koyu",
+            ["Map_Flag_Mars"] = "Krater Üssü",
         };
 
         [Header("Field (set by the scene's map links)")]
@@ -23,7 +23,7 @@ namespace CarParty.Modes
         [SerializeField] Transform[] redSpawns = System.Array.Empty<Transform>();
         [SerializeField] Transform[] blueSpawns = System.Array.Empty<Transform>();
 
-        [Tooltip("Always this field (its index in mapScenes: 0 golf club, 1 forest camp, 2 Mars base, 3 pirate cove), to try one out; -1: another each time.")]
+        [Tooltip("Always this field (its index in mapScenes: 0 seaside golf club, 1 waterfall camp, 2 galleon cove, 3 crater base), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         // how far under its base a field lets a dropped flag fall before it goes home
@@ -57,7 +57,7 @@ namespace CarParty.Modes
         {
             root = ArenaKit.Root("FlagArena");
             // the golf club keeps its pin flags; the other fields fly the plain ones
-            string art = ArenaScene == "Map_Ctf_Golf" ? "CtfGolfFlag_" : "Flag_";
+            string art = ArenaScene == "Map_Flag_Golf" ? "CtfGolfFlag_" : "Flag_";
             redVisual = FlagVisual(Red, art + "Red");
             blueVisual = FlagVisual(Blue, art + "Blue");
         }

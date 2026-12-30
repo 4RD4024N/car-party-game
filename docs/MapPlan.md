@@ -742,6 +742,11 @@ edge is **Wall**: walls 2.4 m plus the shell.
 Constraint: 140 x 76, mirror-symmetric (fair), two bases, cover. The edge is **Wall**: walls 3 m plus the shell.
 `y < centre - 8` stays the safety.
 
+> **Rebuilt (2026-12-30):** four fields built from code on one kit, `FlagGen/Editor/FlagKit.cs`, with the layouts below and every
+> ground tagged with its own grip (docs/SURFACES.md): `Map_Flag_Golf` (Scottish coast), `Map_Flag_Forest` (granite valley with a
+> waterfall), `Map_Flag_Pirate` (two galleons, a rock arch in place of the skull), `Map_Flag_Mars` (paler ground, lander, greenhouse).
+> The modelled maps `Map_Ctf_*` are gone; their Blender sources stay in `ArtSource/Maps`.
+
 **1. Golf Kulübü (T of Gökyüzü Çayırı)**
 - **Theme / mood:** a golf course on a sunny afternoon. The flags are golf flags, the bases are greens, the cover is
   bunkers (sand, slows), with golf carts and a clubhouse.

@@ -72,18 +72,6 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Maps/Map_Paint_IceLake.unity
     guid: e325626cd40c4df4ca744cfde763e3e5
   - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Ctf_Mars.unity
-    guid: d1a1441dc6933f04da9d22b4966c007e
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Ctf_Golf.unity
-    guid: 7bfaa8c745c073048986743ca10d7609
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Ctf_Pirate.unity
-    guid: d96266639811a824ba769e4fe17cc9f2
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Ctf_Forest.unity
-    guid: 4fc0d325f66250746b0afa4e7b19ee48
-  - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Bomb_Fisekhane.unity
     guid: 6d684ba92d9d14c9c83626763c6a1e0b
   - enabled: 1
@@ -179,5 +167,17 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Pitch_Fjord.unity
     guid: 85ed002d0f45a4a1fa586a8299fb7a4a
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Flag_Golf.unity
+    guid: 467429cf4e60f4347a7efa2c631004e8
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Flag_Forest.unity
+    guid: 5357ef0d6835b4ec9830afa033023c63
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Flag_Pirate.unity
+    guid: f052e7bc8752a428988a740b8e41630d
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Flag_Mars.unity
+    guid: fe6591f66d694491f8c92fdf14950485
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

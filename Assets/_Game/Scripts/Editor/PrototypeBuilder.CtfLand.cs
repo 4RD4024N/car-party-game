@@ -12,7 +12,7 @@ using UnityEngine.Rendering;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>What the golf and forest fields share: centre, stamp, palette variants, MapLinks, loose bodies, particles and the contract check.</summary>
+    /// <summary>What the flag fields share: centre, MapLinks, loose bodies, particles and the contract check.</summary>
     public static partial class PrototypeBuilder
     {
         // the bots' map of a modelled flag field: CaptureTheFlagMode.BotArea, the field's 140 x 76 and 30 more each way
@@ -28,33 +28,6 @@ namespace CarParty.EditorTools
             if (!match.Success) return fallback;
             float Value(int group) => float.Parse(match.Groups[group].Value, System.Globalization.CultureInfo.InvariantCulture);
             return new Vector3(Value(1), Value(2), Value(3));
-        }
-
-        static string CtfLandStamp(string modelPath, int version)
-        {
-            var bytes = File.Exists(modelPath) ? File.ReadAllBytes(modelPath) : new byte[0];
-            return Hash128.Compute(System.Convert.ToBase64String(System.Security.Cryptography.MD5.Create().ComputeHash(bytes))
-                                   + "|" + CtfLandOrigin().ToString("F2") + "|v" + version).ToString().Substring(0, 10);
-        }
-
-        /// <summary>Model present, scene missing or built from another model / centre / version</summary>
-        static bool CtfLandOutOfDate(string modelPath, string scenePath, string stampPrefix, int version)
-        {
-            if (!File.Exists(modelPath)) return false;
-            return !File.Exists(scenePath) || !File.ReadAllText(scenePath).Contains("m_Name: " + stampPrefix + CtfLandStamp(modelPath, version));
-        }
-
-        // a changed model of either field is rebuilt by the next upkeep
-        class CtfLandImports : AssetPostprocessor
-        {
-            static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
-            {
-                foreach (string raw in imported)
-                {
-                    string path = raw.Replace('\\', '/');
-                    if (path.EndsWith(CtfGolfModelPath) || path.EndsWith(Root + "/Art/Arenas/CtfForestMap.fbx")) playgroundDue = true;
-                }
-            }
         }
 
         /// <summary>The scene's links: the mode's two base markers and each team's starts, in the markers' order</summary>
@@ -172,18 +145,6 @@ namespace CarParty.EditorTools
             gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
                 new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, full), new GradientAlphaKey(1f, hold), new GradientAlphaKey(0f, 1f) });
             fade.color = gradient;
-        }
-
-        /// <summary>A thing that a script moves: an upright carrier where it stands, the thing under it as modelled, nothing of it static</summary>
-        static Transform CtfLandCarrier(Transform thing, Transform parent, string name)
-        {
-            var carrier = new GameObject(name).transform;
-            carrier.SetParent(parent, false);
-            var heading = Vector3.ProjectOnPlane(thing.forward, Vector3.up);
-            carrier.SetPositionAndRotation(thing.position, heading.sqrMagnitude > 0.01f ? Quaternion.LookRotation(heading.normalized) : Quaternion.identity);
-            thing.SetParent(carrier, true);
-            foreach (var child in thing.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(child.gameObject, 0);
-            return carrier;
         }
 
         static readonly RaycastHit[] CtfLandHits = new RaycastHit[32];

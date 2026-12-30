@@ -119,10 +119,6 @@ namespace CarParty.EditorTools
                 Try("paint factory", UpdatePaintFactory); // after the playground's
                 Try("paint ice lake", UpdatePaintIceLake); // after the factory's
                 Try("paint arenas", UpdatePaintArenas); // the later arenas, in arena order
-                Try("ctf golf", UpdateCtfGolf);
-                Try("ctf forest", UpdateCtfForest);
-                Try("ctf mars", UpdateCtfMars);
-                Try("ctf pirate", UpdateCtfPirate);
                 Try("bomb maps", RegisterBombFisekhane); // after the playground's
             }
             if (mazeKitDue)

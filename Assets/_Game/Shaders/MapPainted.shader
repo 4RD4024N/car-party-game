@@ -26,6 +26,7 @@ Shader "CarParty/Map Painted"
         _Wet ("Standing water", Range(0, 1)) = 0
         _Runs ("Rain runs on upright faces", Range(0, 1)) = 0
         [HDR] _Heat ("Heat out of its gaps (basalt)", Color) = (0, 0, 0, 0)
+        _Rim ("Light round its outline", Range(0, 1)) = 1
         _Cap ("What grows or lies on its shelves (A how level it must be, 0: nothing)", Color) = (0, 0, 0, 0)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
@@ -42,7 +43,7 @@ Shader "CarParty/Map Painted"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor, _EmissionColor;
-            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull, _Ground, _GroundDrift, _GroundAmount, _Wet, _Runs;
+            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull, _Ground, _GroundDrift, _GroundAmount, _Wet, _Runs, _Rim;
             half4 _Heat, _Cap;
         CBUFFER_END
 
@@ -286,7 +287,7 @@ Shader "CarParty/Map Painted"
                 surface.alpha = 1;
                 surface.emission = _EmissionColor.rgb + heat;
                 half3 colour = RaceSunTone(UniversalFragmentPBR(inputData, surface).rgb, p, lit, inputData.shadowCoord)
-                    + RaceRim(n, inputData.viewDirectionWS);
+                    + RaceRim(n, inputData.viewDirectionWS) * _Rim;
                 colour = MixFog(colour, input.fog);
                 return half4(colour, 1);
             }

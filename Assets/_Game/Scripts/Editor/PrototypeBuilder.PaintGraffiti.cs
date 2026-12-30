@@ -61,7 +61,7 @@ namespace CarParty.EditorTools
         static void BuildPaintGraffitiScene() => BuildPaintArenaScene(PaintGraffitiName, PaintGraffitiScene, PaintGraffitiVersion, (root, origin) =>
         {
             var layer = PaintGraffitiLook(root);
-            int props = CtfMarsPirateLooseProps(root, PaintGraffitiProps);
+            int props = PaintLooseProps(root, PaintGraffitiProps);
             int air = PaintGraffitiAir(root);
             int moving = PaintArenaSpinners(root, _ => 24f);
             return (layer, $"{props} loose props, {air} lamps and sprays, {moving} things turning");

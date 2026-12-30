@@ -1956,10 +1956,10 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes:
-  - Map_Ctf_Golf
-  - Map_Ctf_Forest
-  - Map_Ctf_Mars
-  - Map_Ctf_Pirate
+  - Map_Flag_Golf
+  - Map_Flag_Forest
+  - Map_Flag_Pirate
+  - Map_Flag_Mars
   redBase: {fileID: 0}
   blueBase: {fileID: 0}
   redSpawns: []

@@ -38,45 +38,6 @@ namespace CarParty.EditorTools
 
         static readonly Dictionary<string, Shot[]> Maps = new()
         {
-            ["Map_Ctf_Golf"] = new[]
-            {
-                new Shot("overview", "", new Vector3(0f, 70f, -85f), Vector3.zero),
-                new Shot("burn", "", new Vector3(-3f, 4.5f, 13f), new Vector3(-12f, -0.3f, 20f)),
-                new Shot("burn_low", "", new Vector3(-4f, 1.4f, 11.3f), new Vector3(-14f, -0.3f, 22.4f)),
-                new Shot("bridge", "", new Vector3(10f, 3f, -11f), new Vector3(0f, -0.3f, 0f)),
-                new Shot("pond", "MK_FOUNTAIN_0", new Vector3(0f, 7f, 24f), Vector3.zero, Frame.Inward),
-                new Shot("pond_low", "MK_FOUNTAIN_0", new Vector3(4f, 1.8f, 17f), new Vector3(0f, 0.3f, 0f), Frame.Inward),
-            },
-            ["Map_Ctf_Forest"] = new[]
-            {
-                new Shot("overview", "", new Vector3(0f, 70f, -85f), Vector3.zero),
-                new Shot("falls", "MK_FALLS", new Vector3(0.5f, 2.2f, 13f), new Vector3(0f, 3.5f, 0f), Frame.Inward),
-                new Shot("falls_wide", "MK_FALLS", new Vector3(7f, 10f, 24f), new Vector3(0f, 3f, 0f), Frame.Inward),
-                new Shot("river", "", new Vector3(0f, 2.4f, -1f), new Vector3(0f, -3.1f, 15f)),
-                new Shot("river_low", "MK_FALLS", new Vector3(0.6f, 1.5f, 24f), new Vector3(0f, 1.5f, 0f), Frame.Inward),
-                new Shot("cave", "MK_CAVE", new Vector3(0.5f, 2.2f, 13f), new Vector3(0f, 1f, 0f), Frame.Inward),
-                new Shot("fire", "MK_FIRE_RED", new Vector3(2f, 2.2f, 7f), new Vector3(0f, 0.6f, 0f), Frame.Inward),
-            },
-            ["Map_Ctf_Mars"] = new[]
-            {
-                new Shot("overview", "", new Vector3(0f, 70f, -85f), Vector3.zero),
-                new Shot("base", "MK_RED_BASE", new Vector3(8f, 5f, 28f), new Vector3(0f, 3f, 0f), Frame.Inward),
-                new Shot("vent", "MK_VENT_lander", new Vector3(3f, 3f, 14f), new Vector3(0f, 2f, 0f), Frame.Inward),
-                new Shot("dust", "MK_DUST_01", new Vector3(0f, 3f, 18f), new Vector3(0f, 1f, 0f), Frame.Inward),
-                new Shot("beacon", "MK_BLINK_comm", new Vector3(4f, -4f, 26f), new Vector3(0f, -3f, 0f), Frame.Inward),
-                new Shot("low", "", new Vector3(-20f, 2f, -14f), new Vector3(20f, 4f, 10f)),
-            },
-            ["Map_Ctf_Pirate"] = new[]
-            {
-                new Shot("overview", "", new Vector3(0f, 70f, -85f), Vector3.zero),
-                new Shot("lagoon", "", new Vector3(-40f, 7f, -16f), new Vector3(-22f, 0f, 6f)),
-                new Shot("lagoon_low", "", new Vector3(-41f, 1.7f, -5f), new Vector3(-24f, 0f, 3f)),
-                new Shot("sea", "", new Vector3(6f, 7f, 16f), new Vector3(0f, 0f, 70f)),
-                new Shot("falls", "MK_MIST_01", new Vector3(2f, 3f, 20f), new Vector3(0f, 6f, 0f), Frame.Inward),
-                new Shot("falls_wide", "MK_MIST_01", new Vector3(13f, 5f, 27f), new Vector3(0f, 5f, 0f), Frame.Inward),
-                new Shot("ship", "MK_LAMP_ship_red", new Vector3(10f, 2f, 22f), new Vector3(0f, 0f, 0f), Frame.Inward),
-                new Shot("tunnel", "", new Vector3(-26f, 2.6f, 3f), new Vector3(0f, 2.4f, 0f)),
-            },
             ["Map_Paint_Factory"] = new[]
             {
                 new Shot("overview", "", new Vector3(46f, 16f, -46f), new Vector3(0f, 4f, 0f), fov: 70f),
@@ -118,10 +79,6 @@ namespace CarParty.EditorTools
         {
             var wanted = (Argument("-shotMaps") ?? "").Split(',').Where(s => s.Length > 0).ToArray();
             bool Wanted(string map) => wanted.Length == 0 || wanted.Any(w => map.Equals(w, System.StringComparison.OrdinalIgnoreCase));
-            if (Wanted("Golf")) PrototypeBuilder.BuildAndCheckCtfGolf();
-            if (Wanted("Forest")) PrototypeBuilder.BuildAndCheckCtfForest();
-            if (Wanted("Mars")) PrototypeBuilder.BuildAndCheckCtfMars();
-            if (Wanted("Pirate")) PrototypeBuilder.BuildAndCheckCtfPirate();
             if (Wanted("Factory")) PrototypeBuilder.BuildAndCheckPaintFactory();
             if (Wanted("IceLake")) PrototypeBuilder.BuildAndCheckPaintIceLake();
             if (Wanted("Tulip")) PrototypeBuilder.BuildAndCheckPaintTulip();

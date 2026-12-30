@@ -32,44 +32,6 @@ namespace CarParty.EditorTools
 
         static readonly Floor[] Floors =
         {
-            // flag fields
-            new()
-            {
-                model = Arenas + "CtfGolfMap.fbx", meshes = new[] { "SOLID_CtfGolf_ground" }, drives = true,
-                grounds = new[]
-                {
-                    // fairways, rough, greens, the burn's banks, the team rings painted on the turf
-                    ("Grass", "5E9B4F 78B35E 5C9E4D 6FAE59 4A8442 4F8F45 3F7A3A 557A48 8FC35A C8D88A 6EAD4D 38853D E63C32 2878F0"),
-                    ("Stone", "D8D1BE D0CFC8"),          // the cart paths
-                    ("Gravel", "8D8770 B5A784 8C7F6B"),  // the burn's bed
-                    ("Sand", "E6D3A8 EBDDBE E2CFA3 D9C79E"),
-                },
-            },
-            new() { model = Arenas + "CtfGolfMap.fbx", meshes = new[] { "COL_CtfGolf_bridge" }, drives = true, grounds = new[] { ("Stone", "") } },
-            new()
-            {
-                model = Arenas + "CtfForestMap.fbx", meshes = new[] { "SOLID_CtfForest_ground" }, drives = true,
-                grounds = new[]
-                {
-                    ("Grass", "4F7A44 4E7343 557A48 5E9B4F 5C9E4D 5E6B3C"),
-                    // tracks (and the rings painted on them), camps, needles under the pines
-                    ("Dirt", "B5A784 B5AD98 8D8770 8C7F6B 7A5A3C 735233 6E5640 E63C32 A82A22 2878F0 1C56AA"),
-                    ("Gravel", "9E9C94 6F6A5C 575246"),  // the river's bed
-                    ("Stone", "5A5F66 7C828A 9AA0A8 62666C 8B8F93"),
-                },
-            },
-            // the log bridges' decks are in with the cover
-            new() { model = Arenas + "CtfForestMap.fbx", meshes = new[] { "COL_CtfForest_cover" }, drives = true, grounds = new[] { ("Wood", "") } },
-            new()
-            {
-                model = Arenas + "CtfMarsMap.fbx", meshes = new[] { "SOLID_CtfMarsMap_ground" },
-                grounds = new[]
-                {
-                    ("Dirt", "C66A3D C46A45 B5553C AD5233 9C4F32 9E402E A6402F C48D55 B07A45 8F4230 9A5A3C 7A3E30 4A4034 3B322C 5A4332 6E4330"),
-                    ("Metal", "8F979F 9AA1A9 7C828A 5A5F66 3A3C41 F5CC1A"),
-                    ("Concrete", "B9B8B0 D0CFC8 9E9E98 8E8D86 2878F0 D62828"),
-                },
-            },
             // the hill's lighthouse
             new()
             {

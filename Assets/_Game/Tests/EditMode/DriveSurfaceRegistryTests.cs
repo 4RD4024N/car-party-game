@@ -29,16 +29,16 @@ namespace CarParty.Tests
         }
 
         [Test]
-        public void TheGolfCourse_HasBothItsTurfAndItsPaths()
+        public void TheLighthousePlateau_HasBothItsTurfAndItsRock()
         {
-            // its material's name ("turf") once made the stone paths grass
+            // one mesh, several grounds: its material's name alone would make it all one
             var grounds = MapGrounds.Instance;
             Assert.IsNotNull(grounds);
-            var golf = grounds.entries.Find(e => e.mesh == "SOLID_CtfGolf_ground");
-            Assert.IsNotNull(golf);
-            Assert.AreEqual(golf.triangles, golf.perTriangle.Length);
-            foreach (var name in new[] { "Grass", "Stone", "Sand" })
-                Assert.IsTrue(Array.Exists(golf.perTriangle, t => t < golf.grounds.Length && golf.grounds[t].name == name), name);
+            var plateau = grounds.entries.Find(e => e.mesh == "ROAD_HillLighthousePlateau");
+            Assert.IsNotNull(plateau);
+            Assert.AreEqual(plateau.triangles, plateau.perTriangle.Length);
+            foreach (var name in new[] { "Grass", "Stone" })
+                Assert.IsTrue(Array.Exists(plateau.perTriangle, t => t < plateau.grounds.Length && plateau.grounds[t].name == name), name);
         }
 
         [Test]

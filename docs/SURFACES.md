@@ -39,7 +39,7 @@ Pitch, Wood, Metal, Stone, Snow, Ice, LakeIce, Chocolate, Honey), listesi `Drive
 
 ## Tek mesh'li modelli harita (MapGrounds)
 
-Çim, yol ve kum aynı mesh'teyse materyal adı bütün haritayı tek zemin yapar (`CtfGolf_Turf`: taş yol da çim gibi sürülüyordu).
+Çim, yol ve kum aynı mesh'teyse materyal adı bütün haritayı tek zemin yapar (eski golf sahasında taş yol da çim gibi sürülüyordu).
 Bu haritalarda hangi palet renginin hangi zemin olduğu `Scripts/Editor/MapGroundsBaker.cs` içindeki tabloya yazılır. Renklerin anlamı
 modelin `ArtSource/Maps/_build` betiğindedir.
 

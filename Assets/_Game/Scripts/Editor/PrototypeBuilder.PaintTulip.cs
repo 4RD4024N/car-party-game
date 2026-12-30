@@ -62,7 +62,7 @@ namespace CarParty.EditorTools
         static void BuildPaintTulipScene() => BuildPaintArenaScene(PaintTulipName, PaintTulipScene, PaintTulipVersion, (root, origin) =>
         {
             var layer = PaintTulipLook(root);
-            int props = CtfMarsPirateLooseProps(root, PaintTulipProps);
+            int props = PaintLooseProps(root, PaintTulipProps);
             int air = PaintTulipAir(root);
             int moving = PaintArenaSpinners(root, _ => 13f);  // sails: one turn in half a minute
             return (layer, $"{props} loose props, {air} lamps and smokes, {moving} things turning");
@@ -200,6 +200,34 @@ namespace CarParty.EditorTools
                 if (Mathf.Abs(axis.z) * size.z + Mathf.Abs(axis.x) * size.x > 4f || size.y < 15f) Fail("the sails do not lie across their shaft");
             }
             return ok;
+        }
+
+        /// <summary>Loose props (BRK_): own mass and sound, round ones a rolling shape over a flat foot</summary>
+        static int PaintLooseProps(Transform root, Dictionary<string, (float mass, bool round, Impact.ImpactSurface surface)> types)
+        {
+            int count = 0;
+            foreach (var body in root.GetComponentsInChildren<Rigidbody>(true))
+            {
+                if (!body.name.StartsWith("BRK_")) continue;
+                count++;
+                if (!types.TryGetValue(BreakableType(body.name), out var type)) continue;
+                body.mass = type.mass;
+                Impact.ImpactSurfaceTag.Set(body.gameObject, type.surface);
+                var fitted = body.GetComponent<BoxCollider>();
+                if (!type.round || !fitted) continue;
+                Vector3 size = fitted.size, centre = fitted.center;
+                Object.DestroyImmediate(fitted);
+                float radius = Mathf.Max(size.x, size.z) * 0.5f, foot = Mathf.Min(0.25f, size.y * 0.25f);
+                var capsule = body.gameObject.AddComponent<CapsuleCollider>();
+                capsule.direction = 1;
+                capsule.radius = radius;
+                capsule.height = Mathf.Max(size.y - foot * 0.5f, radius * 2f);
+                capsule.center = new Vector3(centre.x, centre.y + size.y * 0.5f - capsule.height * 0.5f, centre.z);
+                var flat = body.gameObject.AddComponent<BoxCollider>();
+                flat.size = new Vector3(radius * 1.38f, foot, radius * 1.38f);
+                flat.center = new Vector3(centre.x, centre.y - size.y * 0.5f + foot * 0.5f, centre.z);
+            }
+            return count;
         }
     }
 }

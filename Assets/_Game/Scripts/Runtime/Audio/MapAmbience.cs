@@ -145,7 +145,7 @@ namespace CarParty.Audio
             ["Map_Drift_Gen_Desert"] = Bed.Desert, ["Map_Drift_Gen_Rize"] = Bed.Forest, ["Map_Drift_Gen_Airport"] = Bed.Open, 
             ["Map_Paint_Factory"] = Bed.Workshop, ["Map_Paint_IceLake"] = Bed.Snow, ["Map_Paint_Tulip"] = Bed.Garden, ["Map_Paint_Graffiti"] = Bed.City,
             ["Map_Pitch_Stadium"] = Bed.Open, ["Map_Pitch_Beach"] = Bed.Sea, ["Map_Pitch_Street"] = Bed.City, ["Map_Pitch_Fjord"] = Bed.Snow,
-            ["Map_Ctf_Golf"] = Bed.Countryside, ["Map_Ctf_Forest"] = Bed.Forest, ["Map_Ctf_Mars"] = Bed.Mars, ["Map_Ctf_Pirate"] = Bed.Sea,
+            ["Map_Flag_Golf"] = Bed.Sea, ["Map_Flag_Forest"] = Bed.Forest, ["Map_Flag_Pirate"] = Bed.Sea, ["Map_Flag_Mars"] = Bed.Mars,
             ["Map_Cops_Gen_Kiyi"] = Bed.CityCoast,
             ["Map_Sumo_Carrier"] = Bed.Ship, ["Map_Sumo_Volcano"] = Bed.Volcano, ["Map_Sumo_Viaduct"] = Bed.Mountain, ["Map_Sumo_Dam"] = Bed.Mountain,
             ["Map_Sumo_Launch"] = Bed.NightWater, ["Map_Sumo_Tower"] = Bed.Rooftop,
