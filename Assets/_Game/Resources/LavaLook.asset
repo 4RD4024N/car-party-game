@@ -13,3 +13,9 @@ MonoBehaviour:
   m_Name: LavaLook
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.LavaLook
   model: {fileID: 919132149155446097, guid: 0acc137c768899246a485f11d014e955, type: 3}
+  road: {fileID: 2100000, guid: 5651df9998bef3f4caa7cbd2b960efc9, type: 2}
+  roads:
+  - {fileID: 2100000, guid: 5651df9998bef3f4caa7cbd2b960efc9, type: 2}
+  - {fileID: 2100000, guid: 74e7b7ab3556e0e468780bc605180871, type: 2}
+  - {fileID: 2100000, guid: da8be9378fdcf684db99659e2e0433e4, type: 2}
+  - {fileID: 2100000, guid: fd3e2256d4dcd524fb62b7108965cd85, type: 2}

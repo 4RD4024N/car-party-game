@@ -41,10 +41,10 @@ namespace CarParty.Modes
         bool playing;
 
         public override string DisplayName => Loc.T("mode.lava.name");
-        public override string Instructions => Loc.T(Climb ? "mode.lava.rules.climb" : "mode.lava.rules");
+        public override string Instructions => Loc.T(Recipe != null ? "mode.lava.rules." + Recipe.name : Climb ? "mode.lava.rules.climb" : "mode.lava.rules");
         public override bool AllowsMutators => false;
         public override bool BotsUseGrid => false;
-        public override string MapOptionKey(int option) => "map.lava." + Mathf.Abs(option) % 2;
+        public override string MapOptionKey(int option) => "map.lava." + Mathf.Abs(option) % Maps;
         public override bool IsRoundOver => TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1);
 
         Vector3 W(float x, float y, float z) => center + new Vector3(x, y, z);
@@ -161,7 +161,7 @@ namespace CarParty.Modes
                 }
                 if (!p.IsInWorld || p.TeleportPending) continue;
                 Vector3 at = p.Car && p.Car.Body ? p.Car.Body.worldCenterOfMass : p.transform.position;
-                if (at.y < level + burnAbove || Fell(p, center.y - 12f))
+                if (at.y < level + burnAbove || Fell(p, center.y - 12f) || Recipe != null && OffRoad(at))
                 {
                     net.Boom(new Vector3(at.x, Mathf.Max(at.y, level), at.z), 2.2f);
                     p.SetInWorld(false);
@@ -177,7 +177,7 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             playing = false;
-            // on the climb the highest one wins when time runs out
+            // on an endless road the highest one wins should time ever run out
             if (Climb && alive.Count > 1 && Highest() is { } highest) return new List<NetworkPlayer> { highest };
             // the last one up wins; several still up when time runs out (or none) is a draw
             return alive.Count == 1 && alive[0] ? new List<NetworkPlayer> { alive[0] } : new List<NetworkPlayer>();
@@ -246,6 +246,7 @@ namespace CarParty.Modes
         public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
         {
             hud.EliminationPlate(local, into);
+            if (Climb) KeepBest(local);
             if (Climb && local && local.IsInWorld) into.Sub = new HudText("hud.lava.under", Mathf.Max(0f, Mathf.Floor(OverLava(local))));
         }
 

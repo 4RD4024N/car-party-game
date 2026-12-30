@@ -25,10 +25,10 @@ namespace CarParty.Modes
 
         protected override void BuildMap()
         {
-            root = ArenaKit.Root(Climb ? "LavaClimb" : "LavaCrater");
+            root = ArenaKit.Root(Climb ? Recipe != null ? "LavaTrack" : "LavaClimb" : "LavaCrater");
             if (Climb)
             {
-                road = new LavaClimbRoad(root, center);
+                road = Recipe is { } recipe ? new LavaTrackRoad(root, center, recipe) : new LavaClimbRoad(root, center);
                 falling = new LavaClimbFalls(root, center, road.Rock);
                 RefreshClimb(LevelHere(0f));
                 BuildLava();
@@ -150,7 +150,7 @@ namespace CarParty.Modes
 
         void BuildLava()
         {
-            var shader = Shader.Find("CarParty/Tron Caldera Edge");
+            var shader = Shader.Find(Recipe != null ? "CarParty/Lava Sea" : "CarParty/Tron Caldera Edge");
             var go = new GameObject("LavaSheet");
             go.transform.SetParent(root, false);
             go.transform.position = W(0f, LevelHere(0f), 0f);
@@ -189,18 +189,19 @@ namespace CarParty.Modes
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
 
-            if (shader)
+            if (shader && Recipe != null) lavaMaterial = new Material(shader) { name = "LavaSheet" };
+            else if (shader)
             {
                 lavaMaterial = new Material(shader) { name = "LavaSheet" };
                 lavaMaterial.SetColor(HotId, Climb ? new Color(1f, 0.3f, 0.03f) : LavaHot);
                 lavaMaterial.SetFloat(GlowId, Climb ? 0.95f : 2.2f);
-                lavaMaterial.SetFloat(ScaleId, Climb ? 9f : 3.2f);
+                lavaMaterial.SetFloat(ScaleId, Climb ? 14f : 3.2f);
                 lavaMaterial.SetFloat(SwirlId, 0.01f);
                 lavaMaterial.SetVector(CenterId, go.transform.position);
             }
             else
             {
-                Debug.LogError("[Lava] Shader CarParty/Tron Caldera Edge not found; the lava is drawn flat.");
+                Debug.LogError("[Lava] The lava's shader was not found; it is drawn flat.");
                 lavaMaterial = ArenaKit.Glow(new Color(LavaHot.r, LavaHot.g, LavaHot.b, 1f), 2f);
             }
             renderer.sharedMaterial = lavaMaterial;
@@ -246,6 +247,8 @@ namespace CarParty.Modes
                 RefreshClimb(level);
                 // the mountain hides a light in the middle: it goes along under the camera
                 var eye = Camera.main;
+                // a road that runs away takes its sea along: the melt is drawn on the world, so only the sheet's edge moves
+                if (Recipe != null && eye) lavaSheet.position = new Vector3(eye.transform.position.x, at.y, eye.transform.position.z);
                 if (lavaLight && eye) lavaLight.transform.position = new Vector3(eye.transform.position.x, at.y + 3f, eye.transform.position.z);
             }
             if (lavaMaterial && lavaMaterial.HasProperty(CenterId)) lavaMaterial.SetVector(CenterId, at);

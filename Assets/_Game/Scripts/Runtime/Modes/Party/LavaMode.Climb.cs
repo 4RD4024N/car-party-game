@@ -6,11 +6,12 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Rising lava's second map: an endless road winding up a volcano (<see cref="LavaClimbPath"/>), the lava behind ever faster.
-    /// Plan and figures: docs/LavaClimb.md</summary>
+    /// <summary>Rising lava's endless maps: a road winding up a volcano (<see cref="LavaClimbPath"/>) and those made from a recipe (<see cref="LavaTrack"/>), the lava
+    /// behind ever faster. Plan and figures: docs/LavaClimb.md, docs/LavaTrackGenerator.md</summary>
     public partial class LavaMode
     {
-        const float ClimbTime = 240f, ClimbLava = 360f, ClimbSheet = 1000f;
+        // no time limit: the lava, faster and faster, ends the round long before this
+        const float ClimbTime = 3600f, ClimbLava = 3600f, ClimbSheet = 1000f;
         // a reset car goes back this far, not oftener than so many seconds, and only from on the road
         const float PutBackBy = 4f, PutBackEvery = 3f, BotStuck = 4f, OffRoadBelow = 3f;
 
@@ -20,7 +21,7 @@ namespace CarParty.Modes
         // the host tells the lava's height and speed this often
         const float TideEvery = 0.4f;
 
-        LavaClimbRoad road;
+        LavaRoad road;
         LavaClimbFalls falling;
         readonly List<ClimbFall> lying = new();
         float nextFall, nextTide;
@@ -28,14 +29,22 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, float> putBackAt = new();
         readonly Dictionary<NetworkPlayer, (float best, float since)> botWay = new();
 
-        protected override int CodeMapCount => 2;
-        bool Climb => Mathf.Abs(MapChoice) % 2 == 1;
+        // the crater, the volcano, then the generated ones
+        static readonly LavaRecipe[] Recipes = LavaRecipe.All;
+        static int Maps => 2 + Recipes.Length;
+        protected override int CodeMapCount => Maps;
+        /// <summary>One of the endless roads.</summary>
+        bool Climb => Mathf.Abs(MapChoice) % Maps != 0;
+        LavaRecipe Recipe => Mathf.Abs(MapChoice) % Maps - 2 is >= 0 and var n ? Recipes[n] : null;
+        LavaRoute Route => Recipe is { } recipe ? LavaTrack.For(recipe, ClimbSeed) : LavaClimbRoute.For(ClimbSeed);
+        public override bool Endless => Climb;
+        public override float FullTime => Climb ? ClimbTime : roundTimeLimit;
         int lastMap = -1;
 
-        /// <summary>The other map than last time's.</summary>
+        /// <summary>Another map than last time's.</summary>
         public override int PickMapChoice()
         {
-            lastMap = lastMap < 0 ? Random.Range(0, 2) : 1 - lastMap;
+            lastMap = lastMap < 0 ? Random.Range(0, Maps) : (lastMap + Random.Range(1, Maps)) % Maps;
             return lastMap;
         }
 
@@ -49,17 +58,17 @@ namespace CarParty.Modes
         // rows of three up the first straight, facing up it
         Pose ClimbSpawn(int rank)
         {
-            var spot = LavaClimbPath.At(24f - rank / 3 * 9f);
+            var spot = Route.At(24f - rank / 3 * 9f);
             return new Pose(center + spot.At((rank % 3 - 1) * 3.7f, 0.6f), Quaternion.LookRotation(spot.forward, spot.up));
         }
 
-        float RoadOf(NetworkPlayer p, out float outBy) => LavaClimbPath.Along(p.transform.position - center, out outBy);
+        float RoadOf(NetworkPlayer p, out float outBy) => Route.Along(p.transform.position - center, out outBy);
 
         bool OnClimb(NetworkPlayer p, out float s)
         {
             s = RoadOf(p, out float outBy);
-            float over = p.transform.position.y - center.y - LavaClimbPath.At(s).At(outBy).y;
-            return Mathf.Abs(outBy) < LavaClimbPath.HalfWidth(ClimbSeed, s) + 1.5f && over > -OffRoadBelow && over < 8f;
+            float over = p.transform.position.y - center.y - Route.At(s).At(outBy).y;
+            return Mathf.Abs(outBy) < Route.HalfWidth(s) + 1.5f && over > -OffRoadBelow && over < 8f;
         }
 
         void RefreshClimb(float level)
@@ -72,6 +81,7 @@ namespace CarParty.Modes
             road.Refresh(ClimbSeed, level, highest);
             var net = PartyModeNet.Instance;
             ReadFalls(net);
+            if (falling != null) falling.Route = Route;
             falling?.Refresh(lying, net ? net.ServerNow : 0);
         }
 
@@ -134,15 +144,15 @@ namespace CarParty.Modes
             {
                 // one in four at the car itself, the others about it and up the road
                 bool aimed = Random.value < 0.25f;
-                float at = there + (aimed ? Random.Range(-3f, 6f) : Random.Range(-14f, 60f)), half = LavaClimbPath.HalfWidth(ClimbSeed, at);
-                bool wreck = Random.value < 0.45f;
+                float at = there + (aimed ? Random.Range(-3f, 6f) : Random.Range(-14f, 60f)), half = Route.HalfWidth(at);
+                bool wreck = Random.value < (Recipe?.wrecks ?? 0.45f);
                 var fall = new ClimbFall
                 {
                     Id = fallsMade, Kind = wreck ? (byte)Random.Range(0, 2) : (byte)Random.Range(2, 4), S = at, Turn = Random.Range(-180f, 180f),
                     Size = wreck ? 1f : Random.Range(1.9f, 3.9f), Lands = net.ServerNow + RainWarns, Breaks = !wreck && Random.value < 0.3f,
                 };
                 // the last tries, and all on the one-car road, are rocks that burst: nothing may stop up the way
-                if (tries > 4 || LavaClimbPath.Slim(ClimbSeed, at) > 0f)
+                if (tries > 4 || Route.Slim(at) > 0f)
                 {
                     fall.Kind = (byte)Random.Range(2, 4);
                     fall.Size = Mathf.Min(half * 0.9f, Random.Range(1.6f, 2.6f));
@@ -150,7 +160,7 @@ namespace CarParty.Modes
                 }
                 float most = Mathf.Max(0f, half - LavaClimbHazards.HalfAcross(fall));
                 fall.Out = aimed ? Mathf.Clamp(lane, -most, most) : Random.Range(-most, most);
-                if (!LavaClimbHazards.MayFall(ClimbSeed, fall, lying)) continue;
+                if (!LavaClimbHazards.MayFall(Route, fall, lying)) continue;
                 net.AddFall(fall);
                 fallsMade++;
                 return;
@@ -166,11 +176,12 @@ namespace CarParty.Modes
             s -= PutBackBy;
             if (s * LavaClimbPath.Grade < Level + 2f) return;
             putBackAt[player] = Time.time + PutBackEvery;
-            var spot = LavaClimbPath.At(s);
-            float lane = 0f;
-            foreach (float at in new[] { 0f, -3f, 3f })
+            var spot = Route.At(s);
+            float lane = Route.Lane(s, 0f);
+            foreach (float at in new[] { lane, lane - 3f, lane + 3f })
             {
-                if (Mathf.Abs(at) > LavaClimbPath.HalfWidth(ClimbSeed, s) - 1.2f || Taken(player, center + spot.At(at)) || LavaClimbHazards.InTheWay(lying, s, at)) continue;
+                if (Mathf.Abs(Route.Lane(s, at) - at) > 0.1f) continue;
+                if (Mathf.Abs(at) > Route.HalfWidth(s) - 1.2f || Taken(player, center + spot.At(at)) || LavaClimbHazards.InTheWay(lying, s, at)) continue;
                 lane = at;
                 break;
             }
@@ -201,23 +212,24 @@ namespace CarParty.Modes
             }
             float pace = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f, haste = Aggression(bot);
             // each its own lane, so that they come up side by side
-            var ahead = LavaClimbPath.At(s + Mathf.Clamp(pace * 0.7f, 9f, 22f));
+            var ahead = Route.At(s + Mathf.Clamp(pace * 0.7f, 9f, 22f));
             const float braking = 7f, flatOut = 34f;
-            float clear = LavaClimbPath.ToCorner(s, out float radius);
+            float clear = Route.ToCorner(s, out float radius);
             float corner = Mathf.Min(flatOut, Mathf.Lerp(2.8f, 3.4f, haste) * Mathf.Sqrt(radius));
             float speed = Mathf.Min(flatOut, Mathf.Sqrt(corner * corner + 2f * braking * Mathf.Max(0f, clear - 4f)));
             // in file where the road is one car wide, and slower
-            float slim = LavaClimbPath.Slim(ClimbSeed, s + Mathf.Clamp(pace * 1.2f, 10f, 30f)), lane = (bot.Slot % 3 - 1) * 2.4f * (1f - slim);
+            float slim = Route.Slim(s + Mathf.Clamp(pace * 1.2f, 10f, 30f)), lane = (bot.Slot % 3 - 1) * 2.4f * (1f - slim);
             speed = Mathf.Min(speed, Mathf.Lerp(flatOut, Mathf.Lerp(19f, 24f, haste), slim));
             // round what lies or is about to land ahead; the bold ones see it later
             double now = PartyModeNet.Instance ? PartyModeNet.Instance.ServerNow : 0;
-            bool blocked = LavaClimbHazards.WayPast(ClimbSeed, lying, s, Mathf.Lerp(48f, 32f, haste), now, pace, out float past, out bool wait);
+            bool blocked = LavaClimbHazards.WayPast(Route, lying, s, Mathf.Lerp(48f, 32f, haste), now, pace, out float past, out bool wait);
             if (blocked)
             {
                 lane = past;
                 speed = Mathf.Min(speed, wait ? 7f : Mathf.Lerp(16f, 21f, haste));
             }
-            return BotGoal.DriveTo(center + ahead.At(lane), speed, boost: clear > 35f && !blocked && slim <= 0f).AvoidingCars();
+            float further = s + Mathf.Clamp(pace * 0.7f, 9f, 22f);
+            return BotGoal.DriveTo(center + ahead.At(Route.Lane(further, lane)), speed, boost: clear > 35f && !blocked && slim <= 0f).AvoidingCars();
         }
 
         /// <summary>Metres from the lava up to the car.</summary>
@@ -235,8 +247,40 @@ namespace CarParty.Modes
         public override float Placing(NetworkPlayer player) =>
             Lasted(player) + (Climb && player && alive.Contains(player) ? (player.transform.position.y - center.y) * 0.0001f : 0f);
 
+        // the body's middle has gone under the road, or down where it is missing
+        bool OffRoad(Vector3 at)
+        {
+            float s = Route.Along(at - center, out float outBy);
+            return Route.Lost(s, outBy, at.y - center.y - Route.At(s).At(outBy).y);
+        }
+
+        // how high the local car has been on this map, this round and ever
+        float highest, best = -1f;
+        string bestOf;
+
+        void KeepBest(NetworkPlayer local)
+        {
+            string key = "lava.best." + MapOptionKey(MapChoice);
+            if (bestOf != key)
+            {
+                bestOf = key;
+                best = PlayerPrefs.GetFloat(key, 0f);
+            }
+            if (LavaSeconds() <= 0f) highest = 0f;
+            else if (local && local.IsInWorld && OnClimb(local, out _)) highest = Mathf.Max(highest, local.transform.position.y - center.y);
+            if (highest < best + 1f) return;
+            best = highest;
+            PlayerPrefs.SetFloat(key, best);
+        }
+
         void ClimbObjective(HudObjective into)
         {
+            // a first round has no best to beat
+            bool beaten = highest >= best - 0.5f;
+            into.Counters.Add(new HudCounter
+            {
+                Icon = HudIcon.Flag, Key = beaten ? "hud.lava.height" : "hud.lava.height.best", Value = Mathf.Floor(Mathf.Max(0f, highest)), Max = beaten ? 0f : Mathf.Floor(best), Team = -1,
+            });
             float seconds = LavaSeconds();
             if (seconds < LavaClimbPath.LavaWait) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.lava.next", LavaClimbPath.LavaWait - seconds));
             else if (NetworkPlayer.Local && NetworkPlayer.Local.IsInWorld && OverLava(NetworkPlayer.Local) < 7f)
@@ -249,8 +293,14 @@ namespace CarParty.Modes
             var at = new GameObject("Atmosphere");
             // with the lava, so the camera is always near
             at.transform.SetParent(lavaSheet, false);
+            if (Recipe is { } r)
+            {
+                at.AddComponent<Fx.DriftAtmosphere>().Within(1500f).ClearToSky().Sky(r.style)
+                    .Configure(r.sun, r.sunColour, r.sunPower, r.fog, r.fogThick, r.sky, r.skyLight, r.sideLight, r.groundLight, 1f);
+                return;
+            }
             at.AddComponent<Fx.DriftAtmosphere>().Within(1500f).ClearToSky().Sky(Fx.SkyStyle.GoldenHour)
-                .Configure(new Vector3(36f, 215f, 0f), new Color(1f, 0.8f, 0.62f), 1.4f, new Color(0.44f, 0.27f, 0.21f), 0.0014f,
+                .Configure(new Vector3(36f, 215f, 0f), new Color(1f, 0.8f, 0.62f), 1.6f, new Color(0.47f, 0.25f, 0.16f), 0.0014f,
                     new Color(0.2f, 0.19f, 0.25f), new Color(0.5f, 0.47f, 0.52f), new Color(0.52f, 0.4f, 0.35f), new Color(0.46f, 0.22f, 0.12f), 1f);
         }
 

@@ -315,6 +315,93 @@ namespace CarParty.Fx
             return root.gameObject;
         }
 
+        /// <summary>Something burning as it falls: flames and dark smoke left behind it, sparks blown off. The caller moves it; <see cref="Burn"/> turns it up and down.</summary>
+        public static GameObject FallTrail(Transform parent)
+        {
+            if (!FxLibrary.Instance) return null;
+            var root = Root("FxFallTrail", parent, Vector3.zero, Quaternion.identity);
+            var smoke = System(root, "Smoke", FxKind.Smoke, true, 60, 0.2f);
+            var main = smoke.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.8f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.1f, 0.085f, 0.08f, 0.75f), new Color(0.23f, 0.19f, 0.175f, 0.6f));
+            main.gravityModifier = -0.06f;
+            Ball(smoke);
+            Grow(smoke, 0.6f, 1.9f);
+            FadeInOut(smoke);
+
+            var fire = System(root, "Fire", FxKind.Fire, true, 90, 0.3f);
+            main = fire.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.6f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 1.2f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.72f, 0.34f), new Color(1f, 0.38f, 0.1f));
+            main.gravityModifier = -0.3f;
+            Ball(fire);
+            Shrink(fire, 1f, 0.25f);
+            FadeOut(fire, 1f);
+
+            var sparks = System(root, "Sparks", FxKind.Spark, true, 60, 0f);
+            main = sparks.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1f, 4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.16f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.85f, 0.45f), new Color(1f, 0.45f, 0.12f));
+            main.gravityModifier = 0.25f;
+            Ball(sparks);
+            FadeOut(sparks, 1f);
+            return root.gameObject;
+        }
+
+        /// <summary>How hard a <see cref="FallTrail"/> burns (1 in flight, 0 out), on a thing this wide.</summary>
+        public static void Burn(GameObject trail, float strength, float width)
+        {
+            if (!trail) return;
+            foreach (var system in trail.GetComponentsInChildren<ParticleSystem>())
+            {
+                bool smoke = system.name == "Smoke", fire = system.name == "Fire";
+                var main = system.main;
+                if (smoke) main.startSize = new ParticleSystem.MinMaxCurve(width * 0.6f, width);
+                if (fire) main.startSize = new ParticleSystem.MinMaxCurve(width * Mathf.Lerp(0.2f, 0.5f, strength), width * Mathf.Lerp(0.35f, 0.85f, strength));
+                var shape = system.shape;
+                shape.radius = width * 0.35f;
+                var emission = system.emission;
+                emission.rateOverTime = strength * (smoke ? 22f : fire ? 70f : 36f);
+            }
+        }
+
+        static void Ball(ParticleSystem system)
+        {
+            var shape = system.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.5f;
+            Rate(system, 0f);
+        }
+
+        /// <summary>A volcano's mouth throwing lava up, seen from far off.</summary>
+        public static GameObject LavaFountain(Transform parent, float scale)
+        {
+            if (!FxLibrary.Instance) return null;
+            var root = Root("FxLavaFountain", parent, Vector3.zero, Quaternion.identity);
+            var blobs = System(root, "Blobs", FxKind.Fire, true, 90, 0.3f);
+            var main = blobs.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.6f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.9f * scale, 1.7f * scale);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.14f * scale, 0.32f * scale);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.7f, 0.3f), new Color(1f, 0.36f, 0.08f));
+            main.gravityModifier = 0.1f * scale;
+            Cone(blobs, 16f, 0.25f * scale);
+            var shape = blobs.shape;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            Rate(blobs, 26f);
+            Shrink(blobs, 1f, 0.35f);
+            FadeOut(blobs, 1f);
+            return root.gameObject;
+        }
+
         /// <summary>Pickup sparkle: motes of its colour rising around it.</summary>
         public static GameObject Sparkle(Transform parent, float radius, Color color)
         {

@@ -150,7 +150,7 @@ namespace CarParty.Audio
             ["Map_Sumo_Carrier"] = Bed.Ship, ["Map_Sumo_Volcano"] = Bed.Volcano, ["Map_Sumo_Viaduct"] = Bed.Mountain, ["Map_Sumo_Dam"] = Bed.Mountain,
             ["Map_Sumo_Launch"] = Bed.NightWater, ["Map_Sumo_Tower"] = Bed.Rooftop,
             ["Map_Dyno"] = Bed.Workshop, ["Map_Bomb_Fisekhane"] = Bed.Open,
-            ["map.stunt"] = Bed.Sky,
+            ["map.stunt"] = Bed.Sky, ["map.lava.2"] = Bed.Volcano, ["map.lava.3"] = Bed.Snow, ["map.lava.4"] = Bed.Volcano, ["map.lava.5"] = Bed.Rooftop,
             ["map.mine.0"] = Bed.Open, ["map.mine.1"] = Bed.Electric, ["map.mine.2"] = Bed.Desert, ["map.mine.3"] = Bed.Desert,
             ["Map_Mine_Gen_Mountain"] = Bed.Mountain, ["Map_Mine_Gen_Desert"] = Bed.Desert,
             ["map.redlight.0"] = Bed.Countryside, ["map.redlight.1"] = Bed.Garden, ["map.redlight.2"] = Bed.City, ["map.redlight.3"] = Bed.Hall,

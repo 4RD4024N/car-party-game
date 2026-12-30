@@ -18,10 +18,14 @@ namespace CarParty.Modes
         // legs worked out below the start (their flanks and the last grid rows need them) and in all: over 10 km
         const int Under = 6, Legs = 160;
 
-        // the lava: how high it starts, how long it waits, its own pace as it sets off and SpeedUp seconds on (and still gaining after)
-        public const float LavaStart = -8f, LavaWait = 6f, LavaSlow = 1.2f, LavaFast = 2.6f, SpeedUp = 170f;
-        // metres it leaves under the leading car and under the middle one, at first and RoomShrinks seconds on, and its top speed (a car flat out climbs 3 m/s)
-        const float LeadRoom = 24f, LeadRoomLast = 6f, MiddleRoom = 16f, MiddleRoomLast = 4f, RoomShrinks = 180f, LavaMost = 4.5f;
+        // the lava: how high it starts and how long it waits. It creeps at first and is at its full strength Wakes seconds after it set off
+        public const float LavaStart = -8f, LavaWait = 12f, Wakes = 60f;
+        // its own pace as it sets off and once awake, and what it still gains each second from GainFrom on
+        const float LavaSlow = 0.45f, LavaFast = 1.5f, Gain = 0.0079f, GainFrom = 30f;
+        // its top speed as it sets off and once awake (a car flat out climbs 3 m/s)
+        const float MostSlow = 1.3f, LavaMost = 4.5f;
+        // metres it leaves under the leading car and under the middle one, at first and RoomShrinks seconds on
+        const float LeadRoom = 40f, LeadRoomLast = 6f, MiddleRoom = 28f, MiddleRoomLast = 4f, RoomShrinks = 180f;
         // the one-car road: half its width, how it narrows into it (m), the first straight it may start on, and one every so many straights
         public const float SlimHalf = 1.9f;
         const float SlimsIn = 16f;
@@ -256,14 +260,33 @@ namespace CarParty.Modes
             return h % 1000u < 480u;
         }
 
+        /// <summary>A bridge of rock stands over the road where straight <paramref name="straight"/> is halfway: about once a lap, on wide road with a railing.</summary>
+        public static bool Arch(int seed, int straight)
+        {
+            if (straight < 1) return false;
+            for (int n = Mathf.Max(1, straight / LegsPerLap * LegsPerLap); n <= straight; n++)
+                if (!OpenEdge(seed, n) && Slim(seed, Start(n)) <= 0f) return n == straight;
+            return false;
+        }
+
+        /// <summary>So close to a bridge of rock that nothing can come down here.</summary>
+        public static bool UnderArch(int seed, float s)
+        {
+            int leg = LegAt(s);
+            for (int n = leg; n <= leg + 1; n++)
+                if (Mathf.Abs(s - Start(n)) < 7f && Arch(seed, n)) return true;
+            return false;
+        }
+
         /// <summary>How fast the lava climbs (m/s) this many seconds in, being at <paramref name="level"/> with the leading car and the middle one of those left
         /// at these heights: never slower than its own pace, and after the cars when they get away. The room it leaves them shrinks all round.</summary>
         public static float LavaSpeed(float seconds, float level, float leader, float middle)
         {
             if (seconds < LavaWait) return 0f;
-            float t = seconds - LavaWait, own = LavaSlow + (LavaFast - LavaSlow) * t / SpeedUp, tight = Mathf.Clamp01(t / RoomShrinks);
+            float t = seconds - LavaWait, awake = Mathf.SmoothStep(0f, 1f, t / Wakes), tight = Mathf.Clamp01(t / RoomShrinks);
+            float own = Mathf.Lerp(LavaSlow, LavaFast, awake) + Gain * Mathf.Max(0f, t - GainFrom), most = Mathf.Lerp(MostSlow, LavaMost, awake);
             float behind = Mathf.Max(leader - Mathf.Lerp(LeadRoom, LeadRoomLast, tight), middle - Mathf.Lerp(MiddleRoom, MiddleRoomLast, tight)) - level;
-            return Mathf.Clamp(behind * 0.4f, own, Mathf.Max(own, LavaMost));
+            return Mathf.Clamp(behind * 0.4f, own, Mathf.Max(own, most));
         }
     }
 }

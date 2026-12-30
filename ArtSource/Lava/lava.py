@@ -20,8 +20,13 @@ kit.setup("LV_", {
     "Mid1": ((.48, .33, .18), 0, .8), "Mid2": ((.43, .29, .16), 0, .8), "High1": ((.6, .46, .26), 0, .8), "High2": ((.54, .41, .23), 0, .8),
     "Joint": ((.1, .06, .045), 0, .9), "Ramp1": ((.3, .28, .26), 0, .8), "Ramp2": ((.26, .24, .23), 0, .8), "Edge": ((.78, .71, .58), 0, .7),
     "Inlay": ((.03, .1, .26), 0, .6), "Gold": ((.75, .42, .05), .3, .4), "Mask": ((.27, .22, .19), 0, .8), "MaskDark": ((.05, .035, .03), 0, .9),
-    "Basalt1": ((.05, .042, .05), 0, .8), "Basalt2": ((.075, .063, .068), 0, .8), "Rail": ((.8, .8, .75), 0, .5), "Rock": ((.06, .05, .055), 0, .9), "Stream": ((1, .3, .03), 0, .5)},
-    ("Stream",))
+    "Basalt1": ((.05, .042, .05), 0, .8), "Basalt2": ((.075, .063, .068), 0, .8), "Rail": ((.8, .8, .75), 0, .5), "Rock": ((.06, .05, .055), 0, .9), "Stream": ((1, .3, .03), 0, .5),
+    "Wood": ((.16, .08, .035), 0, .9), "Iron": ((.035, .03, .03), .4, .6), "White": ((.8, .78, .7), 0, .6), "Red": ((.55, .03, .015), 0, .6), "Lamp": ((1, .6, .2), 0, .4),
+    "Orange": ((.8, .2, .02), 0, .5), "Steel": ((.3, .33, .36), .4, .5), "Tyre": ((.03, .03, .035), 0, .9), "Glass": ((.03, .07, .11), 0, .2), "Plate": ((.2, .13, .1), .4, .5), "Cyan": ((.05, .65, .85), 0, .2), "Magenta": ((.75, .08, .6), 0, .2),
+    "Concrete": ((.42, .4, .39), 0, .8), "ConcreteDark": ((.17, .165, .17), 0, .8), "Brick": ((.33, .1, .06), 0, .9), "Sandstone": ((.5, .33, .18), 0, .8), "GlassWall": ((.05, .15, .19), 0, .3), "Copper": ((.12, .4, .33), 0, .6), "Yellow": ((.85, .5, .03), 0, .5),
+    "Net": ((.1, .4, .2), 0, .9), "Window": ((.9, .5, .2), 0, .4), "Flame": ((1, .45, .05), 0, .4), "Far0": ((.03, .035, .06), 0, .9), "Far1": ((.05, .045, .07), 0, .9),
+    "Wreck0": ((.36, .07, .03), .1, .7), "Wreck1": ((.05, .2, .2), .1, .7), "Rust": ((.2, .07, .03), .1, .9), "Soot": ((.02, .018, .018), 0, .95), "Bare": ((.3, .29, .28), .5, .5)},
+    ("Stream", "Lamp", "Cyan", "Magenta", "Window", "Flame"))
 rng = masonry.rng = random.Random(4407)
 GROUND, TIER1, TIER2, PEAK, CRATER = 56, 32, 18, 6, 66
 
@@ -277,16 +282,169 @@ def boulder(k):
     for v in bm.verts:
         w = v.co.normalized(); s = sorted(d / max(1e-3, w.dot(c)) for c, d in cuts if w.dot(c) > .1); d = min(1.02, s[0]); near = s[1] - s[0] if len(s) > 1 else 1
         d -= .03 * max(0, 1 - near / .12) + .035 * n01(w * 3.4 + V((k, 9, 9)))
-        crack = abs(noise.noise(w * 1.5 + V((k * 7, 3, 1)))); c = max(0, 1 - crack / .055); d -= .055 * c; hot.append(c * .9)
+        crack = abs(noise.noise(w * 1.5 + V((k * 7, 3, 1)))); c = max(0, 1 - crack / .1); d -= .075 * c; hot.append(c)
         v.co = V((w.x * .55, w.y * .53, w.z * .49)) * d
     vs = [v.co.copy() for v in bm.verts]; fs = [[v.index for v in f.verts] for f in bm.faces]; bm.free()
-    p = Part(f"Boulder{k}"); rock(p, vs, fs, lambda i: hot[i], 1, 1.65, 24); p.done()
+    p = Part(f"Boulder{k}"); rock(p, vs, fs, lambda i: hot[i], 1, 1.1, 24); p.done()
     bm = bmesh.new(); w = [V(q) for q in vs[::9]]
     for q in w: bm.verts.new(q)
     g = bmesh.ops.convex_hull(bm, input=bm.verts); bmesh.ops.delete(bm, geom=list({e for e in g["geom_interior"] + g["geom_unused"] if isinstance(e, bmesh.types.BMVert)}), context="VERTS")
     me = bpy.data.meshes.new("h"); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(f"BoulderHull{k}", me); bpy.context.collection.objects.link(ob); me.materials.append(kit.mat("Rock")); ob.name = me.name = f"BoulderHull{k}"
     bpy.ops.object.select_all(action="DESELECT"); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
     m = ob.modifiers.new("d", "DECIMATE"); m.ratio = min(1, 150 / len(me.polygons)); bpy.ops.object.modifier_apply(modifier="d")
+
+
+def prism(verts, faces, heat, at, wide, tall, sides, turn, lean, r, hot=0):
+    """one basalt column with a broken, slanting top"""
+    first = len(verts); slope = V((r.uniform(-.35, .35), r.uniform(-.35, .35), 0)); way = V((lean.x, lean.y, 1))
+    for z, k in ((-1.5, 1.04), (tall, .97)):
+        for i in range(sides):
+            a = turn + 2 * math.pi * i / sides; o = V((math.cos(a), math.sin(a), 0)) * wide * k
+            verts.append(at + o + way * z + (UP * o.dot(slope) if z == tall else V((0, 0, 0)))); heat.append(hot if z < 0 else 0)
+    for i in range(sides):
+        if math.sin(turn + 2 * math.pi * (i + .5) / sides) > .6: continue                                       # its back is never seen
+        j = (i + 1) % sides; faces.append((first + i, first + j, first + sides + j, first + sides + i))
+    faces.append(tuple(first + sides + i for i in range(sides)))
+
+
+def pipes(k):
+    """organ pipes: a cluster of basalt columns to stand against the rock beside the road; its front (-y) is flat, its tallest behind"""
+    r = random.Random(300 + k); p = Part(f"Pipes{k}"); vs, fs, heat = [], [], []; wide = .52; across = (4, 6, 3)[k]; high = (5.4, 3.8, 6)[k]
+    for row in range(3):
+        for i in range(across + (row & 1)):
+            x = (i - (across - 1 + (row & 1)) / 2) * wide * 1.76; edge = 1 - (abs(x) / (across * wide)) ** 2 * .62
+            prism(vs, fs, heat, V((x + r.uniform(-.05, .05), .55 + row * wide * 1.54, 0)), wide * r.uniform(.98, 1.05), high * edge * (.42 + .3 * row) * r.uniform(.78, 1.15), 6, math.pi / 6 + r.uniform(-.06, .06), V((0, 0, 0)), r, .55)
+    rock(p, vs, fs, lambda i: heat[i], 9, 1.15, 12); return p
+
+
+def arch():
+    """a bridge of rock over the road, 9 m clear: its -x foot stands outside the railing and runs down the mountain, the other one in the rock"""
+    p = Part("Arch"); path = [V((-9.4, 0, -15)), V((-9.2, 0, -6)), V((-8.9, 0, 0)), V((-8.7, 0, 4.5)), V((-7.6, 0, 8.6)), V((-4.8, 0, 11.3)), V((-1, 0, 12.3)), V((3.2, 0, 11.9)), V((6.8, 0, 10.2)), V((9.2, 0, 7)), V((10.6, 0, 2.5)), V((11.4, 0, -2))]
+    fine = []
+    for i in range(len(path) - 1):
+        a, b, c, d = path[max(0, i - 1)], path[i], path[i + 1], path[min(len(path) - 1, i + 2)]
+        for t in (0, .5): fine.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    fine.append(path[-1]); sides = 11; vs, fs = [], []; crack = []
+    for i, q in enumerate(fine):
+        way = (fine[min(i + 1, len(fine) - 1)] - fine[max(i - 1, 0)]).normalized(); out = way.cross(V((0, 1, 0))).normalized(); thick = 1.35 + .75 * abs(i / (len(fine) - 1) - .5) * 2
+        for s in range(sides):
+            a = 2 * math.pi * s / sides; o = out * math.cos(a) * thick * .82 + V((0, 1, 0)) * math.sin(a) * thick * 1.25; at = q + o
+            at += o.normalized() * (.75 * noise.noise(at * .33 + V((3, 8, 1))) + .3 * noise.noise(at * .9)) ; vs.append(at); crack.append(max(0, 1 - abs(noise.noise(at * .16 + V((7, 2, 5)))) / .07) * .8)
+    for i in range(len(fine) - 1):
+        for s in range(sides): t = (s + 1) % sides; fs += [(i * sides + s, i * sides + t, (i + 1) * sides + t), (i * sides + s, (i + 1) * sides + t, (i + 1) * sides + s)]
+    fs += [tuple(range(sides)), tuple((len(fine) - 1) * sides + s for s in range(sides))]
+    rock(p, vs, fs, lambda i: crack[i], 1, 1.1, 14); return p
+
+
+def shell(p, stations, paint, bevel=.03):
+    """a body drawn through cross-sections: (y, half width at the sill, at the belt, bottom, belt, top edge drawn in)"""
+    bm = bmesh.new(); rows = []
+    for y, sill, belt, low, high, tuck in stations:
+        half = [(sill * .86, low), (sill, low + .1), (belt, (low + high) * .52), (belt * .985, high - .07), (belt - tuck, high)]
+        rows.append([bm.verts.new((x, y, z)) for x, z in half + [(-x, z) for x, z in half[::-1]]])
+    for a, b in zip(rows, rows[1:]):
+        for k in range(len(a)): j = (k + 1) % len(a); bm.faces.new((a[k], a[j], b[j], b[k]))
+    bm.faces.new(rows[0]); bm.faces.new(rows[-1][::-1]); return p.take(bm, paint, bevel, 1, 30)
+
+
+def cut(ob, at, radius, wide, inside):
+    """a wheel arch out of the body, soot inside"""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=radius, depth=wide, location=at, rotation=(0, math.pi / 2, 0)); tool = bpy.context.object; tool.data.materials.append(kit.mat(inside))
+    bpy.ops.object.select_all(action="DESELECT"); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+    m = ob.modifiers.new("cut", "BOOLEAN"); m.operation = "DIFFERENCE"; m.object = tool; m.solver = "EXACT"; m.material_mode = "TRANSFER"; bpy.ops.object.modifier_apply(modifier="cut"); bpy.data.objects.remove(tool)
+
+
+def crushed(p, seed, dents):
+    """everything so far bent by the fall: pushed in at the dents, and buckled a little all over"""
+    for o in p.obs:
+        for v in o.data.vertices:
+            q = v.co
+            for at, wide, push in dents:
+                near = max(0, 1 - (q - V(at)).length / wide); q += V(push) * near * near * (3 - 2 * near)
+            q += V((noise.noise(q * 1.9 + V((seed, 0, 0))), noise.noise(q * 1.7 + V((0, seed, 4))), noise.noise(q * 2.1 + V((9, 2, seed))))) * .05; v.co = q
+
+
+def wheel(p, at, lean, tyre):
+    x, y, z = at; s = 1 if x > 0 else -1; first = len(p.obs)
+    if tyre: p.lathe([(.2, -.11), (.31, -.12), (.345, -.08), (.35, 0), (.345, .08), (.31, .12), (.2, .11)], "Soot", 20, axis="x")
+    p.lathe([(0, .07 * s), (.07, .08 * s), (.09, .02 * s), (.19, .03 * s), (.215, .1 * s), (.225, .09 * s), (.225, -.09 * s), (0, -.08 * s)], "Bare", 14, axis="x")
+    for o in p.obs[first:]: o.data.transform(M.Translation(V(at)) @ M.Rotation(lean, 4, "Y") @ M.Rotation(lean * .6, 4, "Z"))
+
+
+def cabin(p, paint, y0, y1, belt, roof, half, rake0, rake1, dropped):
+    """pillars, a roof stove in and nothing in the windows"""
+    top = [(-half * .8, y0 + rake0, roof), (half * .8, y0 + rake0, roof), (half * .8, y1 - rake1, roof - dropped), (-half * .8, y1 - rake1, roof - dropped)]
+    foot = [(-half * .95, y0, belt), (half * .95, y0, belt), (half * .95, y1, belt), (-half * .95, y1, belt)]
+    for a, b in zip(foot, top): p.beam(a, b, .1, .1, paint, .02)
+    for s in (0, 1):
+        mid = (V(top[s]) + V(top[3 - s])) / 2; p.beam((mid.x * 1.18, (y0 + y1) / 2 + .1, belt), mid, .1, .13, paint, .02)
+    bm = bmesh.new(); n, m = 6, 8; r = random.Random(int(half * 1000) + int(y0 * 100))
+    grid = [[None] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        for j in range(m + 1):
+            u, v = i / n, j / m; a = V(top[0]).lerp(V(top[1]), u); b = V(top[3]).lerp(V(top[2]), u); q = a.lerp(b, v); bow = math.sin(u * math.pi) * math.sin(v * math.pi)
+            grid[i][j] = bm.verts.new(q + UP * (.05 - .17 * bow + r.uniform(-.02, .02) * (bow > .01)))
+    for i in range(n):
+        for j in range(m): bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+    ex = bmesh.ops.extrude_face_region(bm, geom=list(bm.faces)); bmesh.ops.translate(bm, vec=(0, 0, -.055), verts=[v for v in ex["geom"] if isinstance(v, bmesh.types.BMVert)]); p.take(bm, paint, 0, 1, 25)
+
+
+def seats(p, spots, z):
+    for x, y in spots: p.box((x - .24, y - .25, z), (x + .24, y + .25, z + .22), "Soot", .04, seg=1); p.box((x - .23, y - .33, z + .15), (x + .23, y - .2, z + .72), "Soot", .04, M.Translation((x, y, z)) @ M.Rotation(.2, 4, "X") @ M.Translation((-x, -y, -z)), seg=1)
+
+
+def wreck_car():
+    """a burnt-out saloon, nose to +y; origin in the middle of its 2 x 4.4 x 1.4 m"""
+    p = Part("Wreck0"); w = "Wreck0"
+    body = shell(p, [(-2.16, .74, .8, .34, .84, .1), (-1.95, .82, .88, .22, .92, .1), (-1.2, .86, .92, .17, .93, .08), (-.55, .87, .93, .16, .9, .07), (.6, .87, .93, .16, .88, .07), (1.25, .86, .91, .18, .85, .1), (1.9, .82, .87, .22, .76, .13), (2.12, .72, .78, .33, .68, .1)], w)
+    for x in (-.93, .93):
+        for y in (-1.32, 1.36): cut(body, (x, y, .31), .41, .62, "Soot")
+    tub = p.box((-.78, -1.02, .5), (.78, .62, .95), "Soot", 0); cutout = tub                                   # the open inside, a dark floor under the belt
+    p.box((-.72, 1.02, .8), (.72, 1.92, .872), "Soot", .02, seg=1)                                             # engine bay
+    p.box((-.3, 1.12, .84), (.26, 1.7, .97), "Bare", .04, seg=1); p.lathe([(.13, 0), (.13, .1), (0, .12)], "Rust", 12, (.42, 1.4, .85), "z")
+    p.box((-.77, .98, .9), (.77, 1.98, .935), w, .012, M.Translation((0, .98, .9)) @ M.Rotation(.42, 4, "X") @ M.Rotation(.06, 4, "Y") @ M.Translation((0, -.98, -.9)), seg=1)   # bonnet sprung open
+    cabin(p, w, -1.12, .88, .9, 1.4, .86, .38, .62, .1); seats(p, ((-.4, .1), (.4, .1), (-.4, -.72), (.4, -.72)), .62)
+    p.lathe([(.16, -.02), (.185, 0), (.16, .02), (.15, 0), (.16, -.02)], "Soot", 14, (.4, .55, 1.0), "y")
+    for y, z, h in ((2.14, .42, .15), (-2.18, .5, .16)): p.beam((-.8, y, z), (.84, y + .05, z - (.1 if y > 0 else 0)), h, .1, "Bare", .03)
+    for x in (-.56, .56): p.lathe([(.12, 0), (.13, .05), (.1, .06), (.09, .01), (0, .0)], "Bare", 14, (x, 2.1, .6), "y"); p.box((x - .15, -2.2, .66), (x + .15, -2.14, .79), "Rust", .02, seg=1)
+    for s in (-1, 1): p.box((min(s * .9, s * .945), -.98, .2), (max(s * .9, s * .945), .92, .33), "Rust", .015, seg=1); p.beam((s * .93, -.12, .3), (s * .915, -.12, .86), .025, .02, "Soot", 0); p.beam((s * .935, .02, .72), (s * .935, .2, .72), .04, .05, "Bare", .01)
+    crushed(p, 3, [((.95, 1.9, .7), 1.1, (-.34, -.3, -.12)), ((-.9, -.2, 1.3), .9, (.1, 0, -.16)), ((-.7, -2.2, .7), .8, (.12, .24, .05))])
+    wheel(p, (-.86, 1.36, .3), .2, True); wheel(p, (.84, -1.32, .3), 0, True); wheel(p, (-.84, -1.32, .27), -.12, False); wheel(p, (.8, 1.3, .27), .34, False)
+    for o in p.obs: o.data.transform(M.Translation((0, 0, -.7)))
+    return p
+
+
+def wreck_pickup():
+    """a rusted-out pickup, its bed empty and its tailgate hanging"""
+    p = Part("Wreck1"); w = "Wreck1"
+    body = shell(p, [(-.62, .84, .9, .3, .98, .06), (-.3, .86, .93, .24, 1.0, .06), (.75, .86, .93, .24, .98, .06), (1.2, .85, .91, .26, .96, .1), (1.95, .82, .86, .28, .9, .12), (2.14, .76, .8, .38, .84, .08)], w)
+    for x in (-.93, .93): cut(body, (x, 1.42, .33), .43, .6, "Soot")
+    for s in (-1, 1):                                                                                          # bed: sides, rails and wheel housings
+        side_ = shell(p, [(-2.14, .05, .055, .36, .95, .01), (-.64, .05, .055, .36, .95, .01)], w); side_.data.transform(M.Translation((s * .87, 0, 0))); cut(side_, (s * .87, -1.36, .33), .43, .6, "Soot")
+        p.box((s * .87 - .075, -2.16, .93), (s * .87 + .075, -.62, .985), "Rust", .015, seg=1); a, b = sorted((s * .5, s * .84)); p.box((a, -1.74, .5), (b, -.98, .74), "Rust", .05, seg=1)
+    p.box((-.86, -2.12, .44), (.86, -.62, .5), "Rust", .01, seg=1); p.box((-.86, -.7, .5), (.86, -.62, .97), w, .015, seg=1)
+    for i in range(6): p.box((-.8, -2.05 + i * .24, .5), (.8, -1.97 + i * .24, .522), "Rust", 0)
+    p.box((-.8, -2.18, .46), (.8, -2.12, .94), w, .02, M.Translation((0, -2.14, .46)) @ M.Rotation(1.15, 4, "X") @ M.Rotation(.07, 4, "Y") @ M.Translation((0, 2.14, -.46)), seg=1)
+    p.box((-.78, -.5, .6), (.78, .6, 1.03), "Soot", 0); cabin(p, w, -.56, .86, .98, 1.5, .87, .1, .5, .06); seats(p, ((-.4, -.05), (.4, -.05)), .7)
+    p.box((-.72, 1.0, .9), (.72, 1.9, .975), "Soot", .02, seg=1); p.box((-.26, 1.1, .95), (.3, 1.75, 1.08), "Rust", .04, seg=1); p.box((.4, 1.2, .95), (.62, 1.5, 1.1), "Bare", .02, seg=1)
+    p.box((-.66, 2.12, .56), (.66, 2.18, .8), "Soot", .02, seg=1)
+    for i in range(5): p.box((-.62, 2.17, .585 + i * .045), (.62, 2.195, .6 + i * .045), "Bare", 0)
+    p.beam((-.88, 2.2, .44), (.86, 2.16, .36), .17, .09, "Bare", .025)
+    for x in (-.74, .74): p.lathe([(.1, 0), (.12, .05), (.095, .06), (.08, .01), (0, 0)], "Bare", 14, (x, 2.12, .69), "y")
+    for y in (-1.95, 0, 1.8): p.box((-.55, y - .05, .24), (.55, y + .05, .34), "Soot", .01, seg=1)
+    for x in (-.5, .5): p.box((x - .05, -2.1, .2), (x + .05, 2.0, .34), "Soot", .01, seg=1)
+    crushed(p, 8, [((-.95, 1.8, .8), 1.0, (.3, -.22, -.1)), ((.4, .3, 1.5), .9, (0, 0, -.2)), ((.95, -1.6, .9), .8, (-.2, 0, -.06))])
+    wheel(p, (.85, 1.42, .33), -.16, True); wheel(p, (-.85, -1.36, .33), .1, True); wheel(p, (.84, -1.36, .3), .22, False)
+    p.lathe([(.05, -.95), (.05, .95)], "Rust", 8, (0, -1.36, .33), "x")
+    for o in p.obs: o.data.transform(M.Translation((0, 0, -.72)))
+    return p
+
+
+def afar(name):
+    """a wreck from down the road"""
+    o = bpy.data.objects[name].copy(); o.data = o.data.copy(); o.name = o.data.name = name + "Far"; bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT"); bpy.context.view_layer.objects.active = o; o.select_set(True)
+    m = o.modifiers.new("less", "DECIMATE"); m.ratio = .16; bpy.ops.object.modifier_apply(modifier="less")
 
 
 def rail():
@@ -305,7 +463,25 @@ side("Side3", PEAK, 4, [(-3.3, -2.05), (-4.05, -3.3)], ["High1", "High2"], (-2.0
 flags("Top0", GROUND, TIER1, 4, ["Ground1", "Ground1", "Ground2"]).done(); flags("Top1", TIER1, TIER2, 3, ["Low1", "Low1", "Low2"]).done()
 flags("Top2", TIER2, PEAK, 2.6, ["Mid1", "Mid1", "Mid2"]).done(); flags("Top3", PEAK, 0, 2.04, ["High1", "High2"]).done(); sun().done()
 ramp("Ramp1", 11, 18.2).done(); ramp("Ramp2", 9, 14.4).done(); ramp("Ramp3", 7, 13).done()
-columns().done(); head().done(); fall().done(); cone().done(); peaks().done(); summit().done(); rail().done(); boulder(0); boulder(1)
+columns().done(); head().done(); fall().done(); cone().done(); peaks().done(); summit().done(); rail().done(); arch().done(); wreck_car().done(); wreck_pickup().done(); afar("Wreck0"); afar("Wreck1")
+for k in range(3): pipes(k).done()
+boulder(0); boulder(1)
+for part in ("canyon", "realm_kit", "ice", "cave", "city"): exec(compile(open(os.path.join(HERE, part + ".py"), encoding="utf-8").read(), part + ".py", "exec"))   # the generated maps'
 names = [o.name for o in bpy.data.objects if o.type == "MESH"]
 for n in names: me = bpy.data.objects[n].data; me.calc_loop_triangles(); print("PIECE", n, len(me.loop_triangles), "verts", len(me.vertices), [round(c, 2) for c in bpy.data.objects[n].dimensions])
 kit.export(names, OUT)
+
+if "--shots" in sys.argv:
+    folder = sys.argv[sys.argv.index("--shots") + 1]; sc = bpy.context.scene
+    for o in bpy.data.objects: o.hide_render = True
+    vc = kit.mat("Rock"); nt = vc.node_tree; col = nt.nodes.new("ShaderNodeVertexColor"); col.layer_name = "Shade"; b = nt.nodes["Principled BSDF"]; nt.links.new(col.outputs[0], b.inputs["Base Color"])
+    b.inputs["Emission Color"].default_value = (1, .2, .02, 1); nt.links.new(col.outputs[1], b.inputs["Emission Strength"])
+    for n, x, y in (("Wreck0", -3.2, 0), ("Wreck1", 3.2, 0), ("Boulder0", -1.2, 5), ("Boulder1", 1.2, 5), ("Pipes0", -8, 10), ("Pipes1", 0, 10), ("Pipes2", 8, 10), ("Arch", 0, 26)):
+        o = bpy.data.objects[n]; o.hide_render = False; o.location = (x, y, .7 if n[0] in "WB" else 0)
+        if n[0] == "W": o.rotation_euler = (0, 0, math.radians(215 if x < 0 else 150))
+        if n[0] == "B": o.scale = (1.8,) * 3
+    bpy.ops.mesh.primitive_plane_add(size=300); sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes.get("Background") or sc.world.node_tree.nodes.new("ShaderNodeBackground"); bg.inputs[0].default_value = (.5, .6, .8, 1); bg.inputs[1].default_value = .8
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3.5; sun.rotation_euler = (math.radians(48), 0, math.radians(-38)); sc.collection.objects.link(sun)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam; sc.render.engine = "BLENDER_EEVEE"; sc.eevee.taa_render_samples = 24; sc.render.resolution_x, sc.render.resolution_y = 1400, 800; sc.view_settings.view_transform = "Standard"
+    for n, at, to, lens in (("wrecks", (0, -9, 3.6), (0, 0, .7), 38), ("rear", (0, 9, 4), (0, 0, .7), 38), ("rocks", (0, -4, 4), (0, 10, 2.4), 32), ("arch", (0, 0, 4), (0, 26, 5), 30)):
+        cam.location = at; cam.rotation_euler = (V(to) - V(at)).to_track_quat("-Z", "Y").to_euler(); cam.data.lens = lens; sc.render.filepath = os.path.join(folder, "lava_" + n + ".png"); bpy.ops.render.render(write_still=True)

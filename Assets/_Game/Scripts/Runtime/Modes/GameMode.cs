@@ -165,7 +165,13 @@ namespace CarParty.Modes
         public virtual string BriefKey => "brief." + GetType().Name.Replace("Mode", string.Empty).ToLowerInvariant();
         /// <summary>Something to know about this very map, in place of the brief's "watch" line; null for none.</summary>
         public virtual string MapTipKey => null;
+        /// <summary>No time limit worth showing: the clock counts up.</summary>
+        public virtual bool Endless => false;
+
         public float TimeRemaining { get; protected set; }
+
+        /// <summary>What the round's clock started at.</summary>
+        public virtual float FullTime => roundTimeLimit;
         public abstract bool IsRoundOver { get; }
 
         /// <summary>Host: one line of live round info for everyone's HUD (leader, timer, score...).</summary>

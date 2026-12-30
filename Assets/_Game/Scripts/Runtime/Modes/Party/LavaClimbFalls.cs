@@ -17,25 +17,31 @@ namespace CarParty.Modes
         // the flight: seconds of it seen, its speed as it lands (down, and in from over the edge) and the pull on it
         const float Flies = 1.75f, Down = 14f, In = 5.5f, Pull = 18f, SolidAfter = 0.25f, ShadowFor = LavaMode.RainWarns;
         const float ChunksFor = 1.1f;
-        const int Chunks = 6, RockKinds = 2;
+        // it burns this long after it landed, and the ground under it glows this long
+        const float BurnsFor = 5f, GlowsFor = 7f;
+        const int Chunks = 6, RockKinds = 2, WreckKinds = 2;
 
-        static readonly string[] Models = { "ScrapHulk", "HauntWreck" };
-        static readonly Color[] Plain = { new(0.45f, 0.24f, 0.15f), new(0.3f, 0.33f, 0.36f) };
-        static readonly Color Dust = new(0.36f, 0.3f, 0.28f, 0.8f);
-        static readonly int DarkId = Shader.PropertyToID("_Dark"), SoftId = Shader.PropertyToID("_Soft");
+        static readonly Color Dust = new(0.24f, 0.2f, 0.19f, 0.85f);
+        static readonly int DarkId = Shader.PropertyToID("_Dark"), SoftId = Shader.PropertyToID("_Soft"), HeatId = Shader.PropertyToID("_Heat"), SeedId = Shader.PropertyToID("_Seed"),
+            FireId = Shader.PropertyToID("_Fire"), LooseId = Shader.PropertyToID("_Loose"), CrackSizeId = Shader.PropertyToID("_CrackSize"), GlowId = Shader.PropertyToID("_CrackGlow"),
+            LavaYId = Shader.PropertyToID("_LavaY");
 
         sealed class Thing
         {
             public int kind;
             public ClimbFall fall;
-            public GameObject go, shadow;
-            public Renderer shade;
+            public GameObject go, shadow, scar, trail;
+            public Renderer shade, burn;
+            // a rock's own: it cools by itself
+            public Material hot;
             public Collider solid;
             public Transform[] chunks;
             public LavaClimbPath.Spot spot;
             public Vector3 at;
             public Quaternion turn;
             public bool landed, over;
+            // how hard its trail burns now
+            public float burns;
         }
 
         readonly Transform root;
@@ -43,12 +49,17 @@ namespace CarParty.Modes
         readonly Stack<Thing>[] spare = { new(), new(), new(), new() };
         readonly HashSet<int> listed = new();
         readonly List<int> gone = new();
-        readonly Material rock, shade;
+        readonly Material rock, shade, scorch;
         // models: what is seen, and the plain hull each rolls and hits with
         readonly Mesh[] boulders = new Mesh[RockKinds], hulls = new Mesh[RockKinds];
+        readonly MeshFilter[] wrecks = new MeshFilter[WreckKinds], wrecksFar = new MeshFilter[WreckKinds];
+        readonly List<Material> hots = new();
         readonly Mesh flat;
         readonly DriveSurface stone;
         readonly MaterialPropertyBlock block = new();
+
+        /// <summary>The road they come down on.</summary>
+        public LavaRoute Route { get; set; } = LavaClimbRoute.For(1);
 
         public int Count => things.Count;
 
@@ -61,8 +72,16 @@ namespace CarParty.Modes
             var dark = Shader.Find("CarParty/Fall Shadow");
             if (dark) shade = new Material(dark) { name = "FallShadow" };
             else Debug.LogError("[Lava] Shader CarParty/Fall Shadow not found.");
+            var scarred = Shader.Find("CarParty/Fall Scar");
+            if (scarred) scorch = new Material(scarred) { name = "FallScar" };
+            else Debug.LogError("[Lava] Shader CarParty/Fall Scar not found.");
             var look = LavaLook.Instance;
-            if (!look) Debug.LogError("[Lava] No Resources/LavaLook; falling rocks have no shape.");
+            if (!look) Debug.LogError("[Lava] No Resources/LavaLook; what falls has no shape.");
+            for (int i = 0; look && i < WreckKinds; i++)
+            {
+                wrecks[i] = look.Piece("Wreck" + i);
+                wrecksFar[i] = look.Piece("Wreck" + i + "Far");
+            }
             for (int i = 0; look && i < RockKinds; i++)
             {
                 boulders[i] = look.Piece("Boulder" + i).sharedMesh;
@@ -105,16 +124,22 @@ namespace CarParty.Modes
         {
             var thing = spare[fall.Kind].Count > 0 ? spare[fall.Kind].Pop() : Make(fall.Kind);
             thing.fall = fall;
-            thing.spot = LavaClimbPath.At(fall.S);
+            thing.spot = Route.At(fall.S);
             thing.landed = thing.over = false;
             thing.solid.enabled = false;
             // sunk a little: it came down hard
             thing.at = root.position + thing.spot.At(fall.Out, fall.IsRock ? fall.Size * 0.3f : 0.66f);
             thing.turn = Quaternion.LookRotation(thing.spot.forward, thing.spot.up) * Quaternion.Euler(0f, fall.Turn, 0f);
-            thing.go.transform.localScale = fall.IsRock ? Vector3.one * fall.Size : new Vector3(LavaClimbHazards.WreckWide, 1.4f, LavaClimbHazards.WreckLong);
+            thing.go.transform.localScale = Vector3.one * (fall.IsRock ? fall.Size : 1f);
             thing.go.SetActive(false);
             thing.shadow.transform.SetPositionAndRotation(root.position + thing.spot.At(fall.Out, 0.07f), thing.turn);
             thing.shadow.SetActive(true);
+            thing.scar.transform.SetPositionAndRotation(root.position + thing.spot.At(fall.Out, 0.05f), thing.turn);
+            // a rock's own breadth and half as much round it, a car's length and a little
+            thing.scar.transform.localScale = fall.IsRock ? new Vector3(fall.Size, 1f, fall.Size) * 0.95f : new Vector3(2.1f, 1f, 3.1f);
+            thing.scar.SetActive(false);
+            Burning(thing, 0f);
+            Heat(thing, 1f);
             return thing;
         }
 
@@ -123,12 +148,22 @@ namespace CarParty.Modes
             var thing = new Thing { kind = kind };
             if (kind < 2)
             {
-                thing.go = ArenaKit.Box(root, "FallenWreck", root.position, new Vector3(LavaClimbHazards.WreckWide, 1.4f, LavaClimbHazards.WreckLong), Plain[kind], art: Models[kind]);
+                thing.go = Wreck(kind);
                 ImpactSurfaceTag.Set(thing.go, ImpactSurface.MetalCar);
             }
             else
             {
-                thing.go = Rock("FallenRock", kind - 2);
+                if (rock)
+                {
+                    thing.hot = new Material(rock) { name = "FallenRock" };
+                    thing.hot.SetFloat(LooseId, 1f);
+                    thing.hot.SetFloat(CrackSizeId, 1.25f);
+                    thing.hot.SetFloat(GlowId, 2.6f);
+                    // it rolls about: no lava of the mountain's shows on it
+                    thing.hot.SetFloat(LavaYId, -10000f);
+                    hots.Add(thing.hot);
+                }
+                thing.go = Rock("FallenRock", kind - 2, thing.hot);
                 var hull = thing.go.AddComponent<MeshCollider>();
                 hull.convex = true;
                 hull.sharedMesh = hulls[kind - 2];
@@ -137,28 +172,62 @@ namespace CarParty.Modes
                 thing.chunks = new Transform[Chunks];
                 for (int i = 0; i < Chunks; i++)
                 {
-                    thing.chunks[i] = Rock("RockChunk", i % RockKinds).transform;
+                    thing.chunks[i] = Rock("RockChunk", i % RockKinds, thing.hot).transform;
                     thing.chunks[i].gameObject.SetActive(false);
                 }
             }
             thing.solid = thing.go.GetComponent<Collider>();
-            thing.shadow = new GameObject("FallShadow");
-            thing.shadow.transform.SetParent(root, false);
-            thing.shadow.AddComponent<MeshFilter>().sharedMesh = flat;
-            thing.shade = thing.shadow.AddComponent<MeshRenderer>();
-            thing.shade.sharedMaterial = shade;
-            thing.shade.enabled = shade;
-            thing.shade.shadowCastingMode = ShadowCastingMode.Off;
-            thing.shade.receiveShadows = false;
+            thing.shadow = OnRoad("FallShadow", shade, out thing.shade);
+            thing.scar = OnRoad("FallScar", scorch, out thing.burn);
+            thing.trail = Fx.FxEmitters.FallTrail(root);
             return thing;
         }
 
-        GameObject Rock(string name, int kind)
+        GameObject OnRoad(string name, Material material, out Renderer renderer)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = flat;
+            renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.enabled = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return go;
+        }
+
+        // a burnt-out car, a plainer one from down the road
+        GameObject Wreck(int kind)
+        {
+            var go = new GameObject("FallenWreck");
+            go.transform.SetParent(root, false);
+            go.AddComponent<BoxCollider>().size = new Vector3(LavaClimbHazards.WreckWide, 1.4f, LavaClimbHazards.WreckLong);
+            var seen = new List<Renderer>();
+            foreach (var piece in new[] { wrecks[kind], wrecksFar[kind] })
+            {
+                if (!piece) continue;
+                var part = new GameObject("Look");
+                part.transform.SetParent(go.transform, false);
+                part.AddComponent<MeshFilter>().sharedMesh = piece.sharedMesh;
+                var renderer = part.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials = piece.GetComponent<MeshRenderer>().sharedMaterials;
+                seen.Add(renderer);
+            }
+            if (seen.Count == 2)
+            {
+                var group = go.AddComponent<LODGroup>();
+                group.SetLODs(new[] { new LOD(0.09f, new[] { seen[0] }), new LOD(0.006f, new[] { seen[1] }) });
+                group.RecalculateBounds();
+            }
+            return go;
+        }
+
+        GameObject Rock(string name, int kind, Material material)
         {
             var go = new GameObject(name);
             go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = boulders[kind];
-            go.AddComponent<MeshRenderer>().sharedMaterial = rock;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
             return go;
         }
 
@@ -166,9 +235,30 @@ namespace CarParty.Modes
         {
             thing.go.SetActive(false);
             thing.shadow.SetActive(false);
+            thing.scar.SetActive(false);
+            Burning(thing, 0f);
             if (thing.chunks != null)
                 foreach (var chunk in thing.chunks) chunk.gameObject.SetActive(false);
             spare[thing.kind].Push(thing);
+        }
+
+        static float Width(in ClimbFall fall) => fall.IsRock ? fall.Size : 2.2f;
+
+        static void Burning(Thing thing, float strength)
+        {
+            if (thing.burns == strength) return;
+            thing.burns = strength;
+            Fx.FxEmitters.Burn(thing.trail, strength, Width(thing.fall));
+        }
+
+        void Heat(Thing thing, float heat)
+        {
+            // the crust closes over, but what is inside stays hot
+            if (thing.hot) thing.hot.SetFloat(FireId, Mathf.Lerp(0.12f, 1f, heat));
+            block.Clear();
+            block.SetFloat(HeatId, heat * heat);
+            block.SetFloat(SeedId, thing.fall.Id * 7.3f % 50f);
+            thing.burn.SetPropertyBlock(block);
         }
 
         void Show(Thing thing, float left)
@@ -180,12 +270,17 @@ namespace CarParty.Modes
                 float near = 1f - Mathf.Clamp01(left / ShadowFor), size = Mathf.Lerp(1.9f, 1.25f, near);
                 var half = thing.fall.IsRock ? Vector2.one * (thing.fall.Size * 0.5f) : new Vector2(LavaClimbHazards.WreckWide, LavaClimbHazards.WreckLong) * 0.5f;
                 thing.shadow.transform.localScale = new Vector3(half.x * size, 1f, half.y * size);
+                block.Clear();
                 block.SetFloat(DarkId, Mathf.Lerp(0.5f, 0.96f, near));
                 block.SetFloat(SoftId, Mathf.Lerp(0.6f, 0.15f, near));
                 thing.shade.SetPropertyBlock(block);
                 bool seen = left < Flies;
                 if (thing.go.activeSelf != seen) thing.go.SetActive(seen);
-                if (seen) thing.go.transform.SetPositionAndRotation(InFlight(thing, left), Tumble(thing.fall, left) * thing.turn);
+                if (!seen) return;
+                var at = InFlight(thing, left);
+                thing.go.transform.SetPositionAndRotation(at, Tumble(thing.fall, left) * thing.turn);
+                if (thing.trail) thing.trail.transform.position = at;
+                Burning(thing, 1f);
                 return;
             }
             if (!thing.landed)
@@ -194,17 +289,22 @@ namespace CarParty.Modes
                 thing.shadow.SetActive(false);
                 thing.go.transform.SetPositionAndRotation(thing.at, thing.turn);
                 thing.go.SetActive(!thing.fall.Breaks);
+                thing.scar.SetActive(true);
+                Burning(thing, 0f);
+                if (thing.trail) thing.trail.transform.position = thing.at + Vector3.up * 0.3f;
                 // one that was down before this machine drew it makes no noise
                 if (left > -0.6f && Application.isPlaying) Lands(thing);
             }
-            if (thing.fall.Breaks)
+            float since = -left;
+            Heat(thing, 1f - Mathf.Clamp01(since / GlowsFor));
+            if (thing.fall.Breaks) Burst(thing, since);
+            else
             {
-                Burst(thing, -left);
-                return;
+                if (since >= SolidAfter) thing.solid.enabled = true;
+                // low flames on it for a while; what came down long ago is out
+                Burning(thing, since < BurnsFor ? 0.3f : 0f);
             }
-            if (left > -SolidAfter) return;
-            thing.solid.enabled = true;
-            thing.over = true;
+            thing.over = since >= GlowsFor;
         }
 
         static Vector3 InFlight(Thing thing, float left) =>
@@ -228,7 +328,6 @@ namespace CarParty.Modes
                 chunk.rotation = Quaternion.AngleAxis(since * 400f, Vector3.Cross(Vector3.up, way)) * Quaternion.Euler(i * 50f, i * 80f, 0f);
                 chunk.localScale = Vector3.one * (thing.fall.Size * (0.24f + 0.05f * (i % 3)) * Mathf.Clamp01((ChunksFor - since) * 4f));
             }
-            thing.over = done;
         }
 
         static void Lands(Thing thing)
@@ -238,6 +337,7 @@ namespace CarParty.Modes
             float weight = rock ? Mathf.InverseLerp(1.4f, 3.9f, thing.fall.Size) : 0.6f;
             Fx.FxBursts.DustRing(ground, Mathf.Lerp(1.6f, 3f, weight), Dust);
             Fx.FxBursts.Impact(ground, 1f);
+            Fx.FxBursts.Lava(ground, (rock ? Mathf.Lerp(0.9f, 1.8f, weight) : 0.9f) * (thing.fall.Breaks ? 1.3f : 1f));
             SoundBank.PlayBig(rock ? SoundBank.Thud : SoundBank.Crunch, thing.at, Mathf.Lerp(0.7f, 1f, weight), 10f, 130f);
             var local = Players.NetworkPlayer.Local;
             if (local)
@@ -269,6 +369,9 @@ namespace CarParty.Modes
         {
             Drop(flat);
             Drop(shade);
+            Drop(scorch);
+            foreach (var hot in hots) Drop(hot);
+            hots.Clear();
             if (root) Drop(root.gameObject);
             things.Clear();
         }

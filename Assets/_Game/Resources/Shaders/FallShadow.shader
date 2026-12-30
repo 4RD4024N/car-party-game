@@ -1,5 +1,5 @@
 // the shadow gathering under something about to land (rising lava's climb): a dark disc or a car's oblong on the road, about 1 across each way
-// _Dark: how black, _Soft: how much of it is soft edge. A thin ember rim shows it on road that lies in shade itself
+// _Dark: how black, _Soft: how much of it is soft edge. An ember rim, brighter the sooner it lands, shows it on road that lies in shade itself
 Shader "CarParty/Fall Shadow"
 {
     Properties
@@ -46,8 +46,9 @@ Shader "CarParty/Fall Shadow"
                 float2 p = i.place * i.place;
                 float r = pow(p.x * abs(i.place.x) + p.y * abs(i.place.y), 1.0 / 3.0);
                 float cover = 1.0 - smoothstep(1.0 - max(_Soft, 0.04), 1.0, r);
-                float rim = exp(-pow((r - 0.92) / 0.06, 2.0)) * saturate(_Dark * 1.8 - 0.8);
-                return half4(lerp(half3(0.012, 0.008, 0.014), half3(1.0, 0.24, 0.05), rim * 0.8), max(cover * _Dark, rim * 0.6));
+                float at = (r - 0.91) / 0.075;
+                float rim = exp(-at * at) * saturate(_Dark * 1.5 - 0.4);
+                return half4(lerp(half3(0.012, 0.008, 0.014), half3(1.7, 0.33, 0.035), rim), max(cover * _Dark, rim * 0.95));
             }
             ENDHLSL
         }

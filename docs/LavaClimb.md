@@ -1,5 +1,7 @@
 # Yükselen Lav: sonsuz tırmanış planı
 
+Bu dosya Volkan Bacası'nı (`map.lava.1`) anlatır. Tariften üretilen haritalar (Lav Kanyonu): `docs/LavaTrackGenerator.md`.
+
 Durum: **yol, kovalayan lav, tek arabalık yollar, araba ve kaya yağmuru ile volkan görünümü yazıldı.** Hiçbiri sürülerek denenmedi. Hareketli
 duvarlar denendi, beğenilmedi ve kaldırıldı. Yolun ve lavın sayıları `LavaClimbPath`, yağmurunkiler `LavaMode.Climb` başındadır.
 
@@ -37,17 +39,23 @@ Eğim %10, köşede içe yatma 10°. İlk tur 950 m yol ve 95 m yükseliştir; �
 - Her makine, lavın biraz altından en öndeki arabanın yaklaşık bir tur üstüne kadarını tutar. Altta kalan bölüm havuza döner.
 
 ## 3. Lav
-- 6 saniye bekler. Sonra iki hızdan büyüğüyle yükselir: kendi temposu (1,2'den 2,6 m/s'ye, artmaya devam eder) ya da arabaları kovalama hızı (en çok 4,5 m/s).
-- Kovalarken en öndeki arabanın 24 m, ortadakinin 16 m altında kalmaya çalışır; bu pay 180 saniyede 6 ve 4 m'ye iner. Yani hızlı gitmek farkı açmaz,
+- 12 saniye bekler. Sonra iki hızdan büyüğüyle yükselir: kendi temposu ya da arabaları kovalama hızı.
+- **Yavaş uyanır:** ilk 60 saniyede kendi temposu 0,45'ten 1,5 m/s'ye, kovalama hızının sınırı 1,3'ten 4,5 m/s'ye çıkar (`Wakes`). Tempo sonrasında da
+  artar. Yaklaşık 90. saniyeden sonraki baskı eskisi gibidir.
+- Kovalarken en öndeki arabanın 40 m, ortadakinin 28 m altında kalmaya çalışır; bu pay 180 saniyede 6 ve 4 m'ye iner. Yani hızlı gitmek farkı uzun süre açık tutmaz,
   geride kalan yanar.
 - Yüksekliği host 0,4 saniyede bir hızıyla birlikte yayınlar (`LavaTide`), makineler arasını kendisi doldurur.
-- Süre sınırı 240 sn. Süre dolarsa berabere değil, **en yüksekteki** kazanır.
+- **Süre sınırı yok**: saat ileri sayar, turu hızlanan lav bitirir. HUD'da kendi yüksekliğin ve bu haritadaki rekorun yazar (`KeepBest`, bu bilgisayarda saklanır).
+- Teknik üst sınır 60 dakikadır (`ClimbTime`); dolarsa **en yüksekteki** kazanır.
 
 ## 4. Yukarıdan yağanlar
 - Hurda arabalar ve 1,9-3,9 m'lik kayalar **rastgele** yağar: host, rastgele bir arabanın 2,4 sn sonra olacağı yerin çevresine bırakır; dörtte biri doğrudan arabaya
   nişanlıdır. Ara sıra art arda 2-4 tane gelir.
 - Sıklık: 9. saniyede başlar, ortalama 1,5 saniyede bir; 140 saniye içinde 0,42 saniyeye iner.
-- **Uyarı gölgedir:** 2,4 sn önce geniş ve soluk başlar, küçülüp koyulaşır (`Fall Shadow`). Cisim dış kenarın üstünden kavis çizerek gelir.
+- **Uyarı gölgedir:** 2,4 sn önce geniş ve soluk başlar, küçülüp koyulaşır, turuncu kenarı parlar (`Fall Shadow`). Cisim dış kenarın üstünden
+  alev ve duman bırakarak kavis çizer (`FxEmitters.FallTrail`).
+- İndiği yer yanar ve çatlar (`Fall Scar`), kor 7 saniyede söner; kayanın çatlakları da onunla soğur. Enkazlar (`Wreck0`, `Wreck1`) uzakta sade modele geçer.
+- Kaya köprünün altına hiçbir şey düşmez (`UnderArch`).
 - İnen cisim engel olarak kalır. Kayaların bir kısmı ve tek arabalık yola düşenlerin **hepsi** parçalanır; o yol hiç tıkanmaz.
 - Ne kadar yağarsa yağsın en az 3,8 m geçit kalır (`LavaClimbHazards.MayFall`).
 - Altında kalan yana savrulur; parçalanan kaya ayrıca yavaşlatır.
@@ -78,6 +86,8 @@ Yeni dosyalar: `LavaClimbPath` (seed'den yol, saf hesap), `LavaClimbRoad` (böl�
 - **Şekil:** `LavaClimbShape` yolu, yamacı, zirveyi ve uzaktaki volkanları kurar. Yamaç bir bölümün altından bir tur aşağıdaki yolun iç kenarına
   iner; kabarıklığı yalnızca yerinden hesaplanır, komşu bölümler boşluksuz birleşir. Kaya `Lava Climb Rock` ile çizilir: bazalt sütunları, lav
   çatlakları, lava yakın yerde kızarma.
+- **Süs:** yamacın dibinde bazalt sütun kümeleri (`Pipes0-2`), turda yaklaşık bir kez yolun üstünden geçen kaya köprü (`Arch`), köşenin iç kenarında kırmızı beyaz
+  bloklar. Hepsi bölümün kendi mesh'ine katılır, ek çizim yalnızca kırmızı bloklardır. Modeller `ArtSource/Lava/lava.py`'dedir.
 - **Yük:** karede en çok bir bölüm kurulur, collider'ı işçi iş parçacığında pişer. Ölçülen (başlangıç, 13 bölüm): 60 bin üçgen, 25 çizilen nesne,
   hepsinin kurulumu editörde 68 ms. Korkuluk bölüm başına tek mesh'tir; kopan parça o an kendi başına çizilir.
 

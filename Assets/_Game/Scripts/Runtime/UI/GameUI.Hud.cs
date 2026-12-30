@@ -399,6 +399,7 @@ namespace CarParty.UI
             if (inMatch)
             {
                 int t = Mathf.CeilToInt(state == GameState.Playing ? gm.RoundTimeRemaining : gm.Mode.TimeRemaining);
+                if (gm.Mode.Endless && state == GameState.Playing) t = Mathf.Max(0, Mathf.FloorToInt(gm.Mode.FullTime) - t);
                 int clock = state == GameState.Playing ? t : -1;
                 if (clock != shownClock || gm.Mode != shownClockMode)
                 {
@@ -407,7 +408,7 @@ namespace CarParty.UI
                     bool named = !plainHud || clock < 0 || playingSince < 0f || Time.unscaledTime - playingSince < NameFor;
                     SetText(hudTitle, clock < 0 ? gm.Mode.DisplayName : named ? $"{gm.Mode.DisplayName}   {t / 60}:{t % 60:00}" : $"{t / 60}:{t % 60:00}");
                 }
-                bool hurry = state == GameState.Playing && t <= 10 && t > 0;
+                bool hurry = !gm.Mode.Endless && state == GameState.Playing && t <= 10 && t > 0;
                 hudTitle.EnableInClassList("hud-title--hurry", hurry);
                 if (hurry && t != lastTimerSecond)
                 {

@@ -101,6 +101,10 @@ namespace CarParty.EditorTools
             }
             if (mode is DynoMode && views == null) shots.AddRange(DynoViews(mode));
             else
+            if (mode is LavaMode && map == 1 && views == null) shots.AddRange(ClimbViews(mode, middle));
+            else
+            if (mode is LavaMode && map > 1 && views == null) shots.AddRange(TrackViews(mode, middle));
+            else
             if (night)
             {
                 // one work site as it stands in a round, half done
@@ -202,6 +206,99 @@ namespace CarParty.EditorTools
                 if (mode.CameraPose(at, out var p, out var r, out float fov)) shots.Add((name, p, p + r * Vector3.forward * 10f, fov));
             }
             return shots;
+        }
+
+        // a generated lava map from behind a car, at one of each thing on its road
+        static List<(string, Vector3, Vector3, float)> TrackViews(GameMode mode, Vector3 middle)
+        {
+            int seed = int.Parse(Argument("-seed") ?? "3");
+            var recipe = (LavaRecipe)mode.GetType().GetProperty("Recipe", Any).GetValue(mode);
+            var road = (LavaRoad)mode.GetType().GetField("road", Any).GetValue(mode);
+            var track = LavaTrack.For(recipe, seed);
+            var found = new List<(string name, float s)> { ("start", 24f), ("bend", track.ToCorner(40f, out _) + 30f) };
+            foreach (LavaEvent kind in Enum.GetValues(typeof(LavaEvent)))
+                foreach (var it in track.stretches)
+                    if (it.kind == kind)
+                    {
+                        found.Add((kind.ToString().ToLowerInvariant(), it.from - (kind == LavaEvent.Fissure ? 24f : 14f)));
+                        break;
+                    }
+            float most = found.Max(f => f.s) * LavaRoute.Grade;
+            // -lava <metres up>: only what stands in a round by then
+            float lava = float.TryParse(Argument("-lava"), out float up) ? up : LavaClimbPath.LavaStart;
+            if (Argument("-lava") != null)
+            {
+                most = lava + 12f;
+                found.RemoveAll(f => f.s * LavaRoute.Grade < lava || f.s * LavaRoute.Grade > most + 12f);
+                foreach (float on in new[] { 60f, 90f, 120f, 150f }) found.Add(("at" + on, lava / LavaRoute.Grade + on));
+            }
+            road.Refresh(seed, lava, most, 0);
+            for (int i = 0; i < 400; i++)
+            {
+                road.Refresh(seed, lava, most, 99);
+                System.Threading.Thread.Sleep(5);
+                if (road.Standing > (most - lava) / 12f + 8f) break;
+            }
+            Physics.SyncTransforms();
+            // in the game they go along with the camera
+            var far = UnityEngine.Object.FindObjectsByType<MeshFilter>().FirstOrDefault(m => m.name == "Peaks");
+            if (far)
+            {
+                var eye = track.At(Mathf.Max(lava, 0f) / LavaRoute.Grade + 100f).At(0f);
+                far.transform.localPosition = new Vector3(eye.x, lava, eye.z);
+                Debug.Log($"[ArenaStills] far mountains {far.sharedMesh.vertices.Where(v => v.y > 0f).Min(v => new Vector2(v.x, v.z).magnitude):0} m off, "
+                    + $"{far.sharedMesh.vertices.Where(v => v.y > 0f && v.x < 0f && Mathf.Abs(v.z) < -v.x * 0.6f).Select(v => new Vector2(v.x, v.z).magnitude).DefaultIfEmpty(9999f).Min():0} m up the road");
+            }
+            Vector3 At(float s, float outBy, float over) => middle + track.At(s).At(outBy, over);
+            var shots = found.Select(f => (f.name, At(f.s - 8f, 0f, 3.4f), At(f.s + 10f, 0f, 1f), 65f)).ToList();
+            foreach (var (name, s) in found.Where(f => f.name is "bridge" or "fissure" or "tunnel" or "fork")) shots.Add((name + "over", At(s - 22f, 9f, 24f), At(s + 34f, 0f, 0f), 60f));
+            foreach (var (name, s) in found.Where(f => f.name is "bridge" or "fissure" or "tunnel" or "fork"))
+            {
+                float on = s + (name == "fissure" ? 14f : 22f);
+                shots.Add((name + "on", At(on - 8f, 1.5f, 3f), At(on + 8f, -0.5f, 0.4f), 65f));
+            }
+            shots.Add(("back", At(60f, 0f, 3.4f), At(20f, 0f, 0f), 65f));
+            shots.Add(("air", At(0f, 0f, 190f) + new Vector3(60f, 0f, 120f), At(260f, 0f, 0f), 55f));
+            Debug.Log($"[ArenaStills] legs {road.Standing}, {string.Join(", ", found.Select(f => f.name + " " + f.s.ToString("0")))}");
+            return shots;
+        }
+
+        // rising lava's climb from behind a car at a few places on the road, with things lying on it, in the air and about to land
+        static List<(string, Vector3, Vector3, float)> ClimbViews(GameMode mode, Vector3 middle)
+        {
+            var road = (LavaRoad)mode.GetType().GetField("road", Any).GetValue(mode);
+            var falling = (LavaClimbFalls)mode.GetType().GetField("falling", Any).GetValue(mode);
+            road.Refresh(1, LavaClimbPath.LavaStart, 40f, 99);
+            var falls = new List<ClimbFall>();
+            void Fall(int kind, float s, float outBy, float size, float left) => falls.Add(new ClimbFall
+                { Id = falls.Count, Kind = (byte)kind, S = s, Out = outBy, Turn = 35f + falls.Count * 77f, Size = size, Lands = 100.0 + left, Breaks = left < 0f && left > -1f });
+            Fall(0, 372f, -2.6f, 1f, -9f);
+            Fall(2, 380f, 3f, 3.4f, -9f);
+            Fall(1, 390f, 3.2f, 1f, -9f);
+            Fall(3, 384f, -1.5f, 2.4f, 0.35f);
+            Fall(0, 394f, -1f, 1f, 0.6f);
+            Fall(2, 404f, 2f, 3.6f, 1f);
+            Fall(3, 378f, 0.5f, 2.4f, -0.3f);
+            Fall(3, 398f, -3f, 3f, 1.9f);
+            // the last seconds played through, for the smoke and flames behind them
+            foreach (float before in new[] { 9f, 5f, 3f }) falling.Refresh(falls, 100.0 - before);
+            for (double now = 98.0; now <= 100.0; now += 0.04)
+            {
+                falling.Refresh(falls, now);
+                foreach (var system in UnityEngine.Object.FindObjectsByType<ParticleSystem>())
+                    if (system.transform.parent && system.transform.parent.name == "FxFallTrail") system.Simulate(0.04f, false, false, false);
+            }
+            Physics.SyncTransforms();
+            Vector3 At(float s, float outBy, float over) => middle + LavaClimbPath.At(s).At(outBy, over);
+            (string, Vector3, Vector3, float) Chase(string name, float s) => (name, At(s - 8f, 0f, 3.4f), At(s + 10f, 0f, 1f), 65f);
+            return new List<(string, Vector3, Vector3, float)>
+            {
+                Chase("start", 24f), Chase("corner", 150f), Chase("lap", 700f), Chase("falls", 366f),
+                ("near", At(364f, 0.5f, 1.7f), At(380f, 0.5f, 1.3f), 50f),
+                ("edge", At(200f, -2f, 4f), At(260f, 30f, -14f), 65f),
+                ("back", At(60f, 0f, 3.4f), At(20f, 0f, 0f), 65f),
+                ("air", middle + new Vector3(230f, 130f, 330f), middle + Vector3.up * 55f, 55f),
+            };
         }
 
         // four water crowns side by side, a fifth of their life apart

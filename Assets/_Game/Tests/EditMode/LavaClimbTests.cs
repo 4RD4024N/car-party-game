@@ -87,13 +87,42 @@ namespace CarParty.Tests
         public void Lava_StaysOnTheHeelsOfFastCars_AndHasTheSlowOnesSoon()
         {
             // flat out all the way: never far ahead of it
-            Assert.Less(Chased(28f, 28f).room, 27f);
+            Assert.Less(Chased(28f, 28f).room, 85f);
             Assert.Greater(Chased(28f, 28f).caught, 150f);
-            Assert.Less(Chased(20f, 20f).room, 24f);
+            Assert.That(Chased(20f, 20f).caught, Is.InRange(150f, 200f));
             // left behind by the others: a while, not at once and not for long
-            Assert.That(Chased(15f, 24f).caught, Is.InRange(20f, 60f));
+            Assert.That(Chased(15f, 24f).caught, Is.InRange(40f, 90f));
             // all of them dawdling: its own pace has them
-            Assert.Less(Chased(8f, 8f).caught, 60f);
+            Assert.Less(Chased(8f, 8f).caught, 100f);
+        }
+
+        [Test]
+        public void Lava_CreepsAtFirst_AndIsAtFullPaceAMinuteLater()
+        {
+            float Speed(float seconds, float ahead) => LavaClimbPath.LavaSpeed(seconds, 0f, ahead, ahead);
+            Assert.AreEqual(0f, Speed(LavaClimbPath.LavaWait - 0.1f, 200f));
+            // however far ahead the cars are, no rush in the first seconds
+            Assert.Less(Speed(LavaClimbPath.LavaWait + 1f, 200f), 1.5f);
+            Assert.Less(Speed(LavaClimbPath.LavaWait + 1f, 0f), 0.6f);
+            Assert.Greater(Speed(LavaClimbPath.LavaWait + LavaClimbPath.Wakes, 200f), 4.4f);
+            for (float t = LavaClimbPath.LavaWait; t < 300f; t += 1f) Assert.GreaterOrEqual(Speed(t + 1f, 0f), Speed(t, 0f));
+        }
+
+        [Test]
+        public void Arches_StandAboutOnceALap_NeverOnSlimOrOpenRoad_AndNothingComesDownOnThem()
+        {
+            int arches = 0;
+            for (int seed = 1; seed < 40; seed++)
+                for (int n = 0; n < 40; n++)
+                {
+                    if (!LavaClimbPath.Arch(seed, n)) continue;
+                    arches++;
+                    Assert.IsFalse(LavaClimbPath.OpenEdge(seed, n));
+                    Assert.AreEqual(0f, LavaClimbPath.Slim(seed, LavaClimbPath.Start(n)));
+                    foreach (float off in new[] { -5f, 0f, 5f })
+                        Assert.IsFalse(LavaClimbHazards.MayFall(seed, new ClimbFall { Kind = 2, S = LavaClimbPath.Start(n) + off, Size = 2f, Breaks = true }, new()));
+                }
+            Assert.That(arches / 39f, Is.InRange(8f, 10f));
         }
 
         [Test]

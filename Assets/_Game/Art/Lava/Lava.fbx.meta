@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: LV_Bare
+    second: {fileID: 2100000, guid: 2efce7c7219b4084e9da7d64371c1aed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: LV_Basalt1
     second: {fileID: 2100000, guid: 5c572f02c70fb1642a2e1c5977fe397d, type: 2}
   - first:
@@ -17,8 +22,58 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: LV_Brick
+    second: {fileID: 2100000, guid: 5c18e7502a5cd9142a7a48106b5a77c8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Concrete
+    second: {fileID: 2100000, guid: 1002205f949a09e4b9e1ce6176995caf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_ConcreteDark
+    second: {fileID: 2100000, guid: 05ad8a55853387f48a80699273f0b00c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Copper
+    second: {fileID: 2100000, guid: d25d1eaf1967fb4488bc91b05a8796ee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Cyan
+    second: {fileID: 2100000, guid: e420b8e1323432542aac5b7c86de3db9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: LV_Edge
     second: {fileID: 2100000, guid: 105f1705b5ae2c5439985a9b7ad4f58d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Far0
+    second: {fileID: 2100000, guid: 6bd9c94f50acb344faf677f618d5b9e0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Far1
+    second: {fileID: 2100000, guid: 9e26efa38c22f784187ea7fc7ef4f501, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Flame
+    second: {fileID: 2100000, guid: 1d98fb705cd295a43abc4e469f4eff12, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Glass
+    second: {fileID: 2100000, guid: 0d1a322c78a6cca4bb7f2b1a077107d3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_GlassWall
+    second: {fileID: 2100000, guid: f88e153ccea6d6a4881de9d34ed999b4, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -52,8 +107,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: LV_Iron
+    second: {fileID: 2100000, guid: 33cf197aec59dfc419ea561b007d9f66, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: LV_Joint
     second: {fileID: 2100000, guid: 9e3cca8473dfb3946a3451295af238bf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Lamp
+    second: {fileID: 2100000, guid: affc743c45ce66a4bad76ed781e5b9c8, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -64,6 +129,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: LV_Low2
     second: {fileID: 2100000, guid: eb0289fd2429ee94abd682d882d33de4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Magenta
+    second: {fileID: 2100000, guid: 62802218fa00afa44b42397db9681fe4, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -87,6 +157,21 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: LV_Net
+    second: {fileID: 2100000, guid: 1b009cd5d52866e4ca81ea631e2b89df, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Orange
+    second: {fileID: 2100000, guid: 8c045833669f6cc43937a50f2ff4c92a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Plate
+    second: {fileID: 2100000, guid: 83b314fc54c85c147a71abe18e2097ad, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: LV_Rail
     second: {fileID: 2100000, guid: 041575ae75b82a842ab2fcefc51d9e28, type: 2}
   - first:
@@ -102,13 +187,83 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: LV_Red
+    second: {fileID: 2100000, guid: 8932ad95c10c4f14f8e8e94c169ecdcc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_RedLamp
+    second: {fileID: 2100000, guid: 422d0741ca20c7e4aa68207f076670ad, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: LV_Rock
     second: {fileID: 2100000, guid: c35cd54bf274b104fa40ca7651936e13, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: LV_Rust
+    second: {fileID: 2100000, guid: 491b7a2dd21e7a745a7f4d9a5c332466, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Sandstone
+    second: {fileID: 2100000, guid: 8243f539f3397b0488424f033172e46e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Soot
+    second: {fileID: 2100000, guid: 47e31376f730a5348a0ca28c60ee53ee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Steel
+    second: {fileID: 2100000, guid: c12793e3480bd594d890779eb10e4797, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Stone
+    second: {fileID: 2100000, guid: 6b67d0796a4062f499e1d107145c9f4b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: LV_Stream
     second: {fileID: 2100000, guid: e40c9c470f6ec094da5eb6a19da37b6e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Tyre
+    second: {fileID: 2100000, guid: e3936e367923a6747bdd19c16d51d477, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_White
+    second: {fileID: 2100000, guid: 331256c88cbd8f74e8886c9ad015e707, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Window
+    second: {fileID: 2100000, guid: 65cd2f33ae73e7247a19cc25211e5b0c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Wood
+    second: {fileID: 2100000, guid: ed996fb63a181814a8d294389aef2daa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Wreck0
+    second: {fileID: 2100000, guid: f0dc882b8391f8e4b906d5207ffb43c7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Wreck1
+    second: {fileID: 2100000, guid: adff3dc4f014993418afe6213c37f70d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_Yellow
+    second: {fileID: 2100000, guid: b2fa0b2c4105c4e4481f9d097a463362, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

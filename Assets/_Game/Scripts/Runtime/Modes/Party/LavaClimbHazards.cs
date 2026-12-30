@@ -63,8 +63,11 @@ namespace CarParty.Modes
         }
 
         /// <summary>May it come down here with these already on the road or on their way.</summary>
-        public static bool MayFall(int seed, in ClimbFall fall, List<ClimbFall> others)
+        public static bool MayFall(int seed, in ClimbFall fall, List<ClimbFall> others) => MayFall(LavaClimbRoute.For(seed), fall, others);
+
+        public static bool MayFall(LavaRoute route, in ClimbFall fall, List<ClimbFall> others)
         {
+            if (!route.MayLand(fall.S)) return false;
             int near = 0;
             foreach (var other in others)
             {
@@ -73,19 +76,19 @@ namespace CarParty.Modes
                 if (!other.Breaks && off < Crowd) near++;
             }
             if (fall.Breaks) return true;
-            if (near >= CrowdMost || LavaClimbPath.Slim(seed, fall.S) > 0f) return false;
+            if (near >= CrowdMost || route.Slim(fall.S) > 0f) return false;
             // a car's length either side of it, and by everything it then lies next to
-            if (Widest(seed, fall.S, HalfAlong(fall), others, fall, out _) < Gap) return false;
+            if (Widest(route, fall.S, HalfAlong(fall), others, fall, out _) < Gap) return false;
             foreach (var other in others)
                 if (!other.Breaks && Mathf.Abs(other.S - fall.S) < HalfAlong(other) + HalfAlong(fall) + Together
-                    && Widest(seed, other.S, HalfAlong(other), others, fall, out _) < Gap) return false;
+                    && Widest(route, other.S, HalfAlong(other), others, fall, out _) < Gap) return false;
             return true;
         }
 
         static readonly List<(float from, float to)> taken = new();
 
         // the widest free way across the road at a place, counting what lies near it (and one more), and its middle
-        static float Widest(int seed, float s, float along, List<ClimbFall> lying, ClimbFall? more, out float outBy)
+        static float Widest(LavaRoute route, float s, float along, List<ClimbFall> lying, ClimbFall? more, out float outBy)
         {
             taken.Clear();
             void Take(in ClimbFall fall)
@@ -96,7 +99,7 @@ namespace CarParty.Modes
             foreach (var fall in lying) Take(fall);
             if (more is { } one) Take(one);
             taken.Sort((a, b) => a.from.CompareTo(b.from));
-            float half = LavaClimbPath.HalfWidth(seed, s), free = -half, widest = -1f;
+            float half = route.HalfWidth(s), free = -half, widest = -1f;
             outBy = 0f;
             for (int i = 0; i <= taken.Count; i++)
             {
@@ -121,7 +124,10 @@ namespace CarParty.Modes
 
         /// <summary>The middle of the way past the nearest thing in the next <paramref name="look"/> metres; false when the road is clear.
         /// <paramref name="wait"/>: a rock is about to burst on the one-car road there, better let it.</summary>
-        public static bool WayPast(int seed, List<ClimbFall> lying, float s, float look, double now, float pace, out float outBy, out bool wait)
+        public static bool WayPast(int seed, List<ClimbFall> lying, float s, float look, double now, float pace, out float outBy, out bool wait) =>
+            WayPast(LavaClimbRoute.For(seed), lying, s, look, now, pace, out outBy, out wait);
+
+        public static bool WayPast(LavaRoute route, List<ClimbFall> lying, float s, float look, double now, float pace, out float outBy, out bool wait)
         {
             float nearest = look;
             ClimbFall? found = null;
@@ -143,12 +149,12 @@ namespace CarParty.Modes
             if (found is not { } it) return false;
             if (it.Breaks)
             {
-                float half = LavaClimbPath.HalfWidth(seed, it.S), over = HalfAcross(it);
+                float half = route.HalfWidth(it.S), over = HalfAcross(it);
                 wait = half < 3f;
                 outBy = wait ? 0f : it.Out > 0f ? (it.Out - over - half) * 0.5f : (it.Out + over + half) * 0.5f;
                 return true;
             }
-            Widest(seed, it.S, HalfAlong(it), lying, null, out outBy);
+            Widest(route, it.S, HalfAlong(it), lying, null, out outBy);
             return true;
         }
     }
