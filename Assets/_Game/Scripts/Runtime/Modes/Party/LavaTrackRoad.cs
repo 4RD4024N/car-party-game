@@ -43,6 +43,7 @@ namespace CarParty.Modes
             rock.SetColor("_Ash", recipe.ledge);
             rock.SetFloat("_CrackShare", recipe == LavaRecipe.Glacier ? 0f : 0.13f);
             if (recipe != LavaRecipe.Canyon) loose = Themed("CarParty/Lava Climb Rock", recipe.rock);
+            rock.SetFloat("_Hex", recipe.columns ? 1f : 0f);
             // far off, beds of stone would be stripes
             distant = recipe == LavaRecipe.Glacier ? rock : new Material(rock) { name = "Distant" };
             if (recipe != LavaRecipe.Canyon) distant.SetColor("_Layer", Color.clear);

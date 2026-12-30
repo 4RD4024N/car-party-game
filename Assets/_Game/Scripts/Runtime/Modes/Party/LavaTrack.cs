@@ -11,13 +11,13 @@ namespace CarParty.Modes
         public const float LegLong = 120f;
         /// <summary>Road below the start, and in all (nobody outruns the lava this far).</summary>
         public const float Below = 240f, Far = 12000f;
-        public const float SlimHalf = 1.9f, ForkHalf = 10.5f, BridgeHalf = 2.6f;
+        public const float ForksIn = 24f, SlimHalf = 1.9f, ForkHalf = 10.5f, BridgeHalf = 2.6f;
         /// <summary>The way left beside a gap.</summary>
         public const float Beside = 4.6f;
         public const float GapLong = 6f, KickLong = 9f, KickHigh = 0.8f;
         /// <summary>From the edge of the road to where the rock or the drop starts.</summary>
         public const float Ditch = 0.6f;
-        const float Step = 2f, Ease = 18f, SlimsIn = 16f, ForksIn = 24f, MostReach = 120f;
+        const float Step = 2f, Ease = 18f, SlimsIn = 16f, MostReach = 120f;
 
         public readonly struct Stretch
         {

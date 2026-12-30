@@ -131,6 +131,24 @@ def lamp():
     p = Part("CityLamp"); p.box((-.35, -.3, -.6), (.35, .3, .9), "Concrete", .05, seg=1); p.lathe([(.2, .8), (.15, 8.2), (0, 8.3)], "Steel", 8, (0, 0, 0), "z"); p.beam((0, .1, 8), (0, -2.9, 8.7), .22, .22, "Steel", 0); p.box((-.34, -4.2, 8.55), (.34, -2.6, 8.82), "Steel", .05, seg=1); p.box((-.26, -4.1, 8.48), (.26, -2.75, 8.56), "Lamp", 0); return p
 
 
+def nose():
+    """over the end of the wall that parts the road: a crash cushion striped yellow and black, a striped board and two lamps over it; its front to -y"""
+    p = Part("CityNose"); high, at = 1.32, (-1.3, -.7, .2, 1.6); f = []; wide = lambda y: .78 * math.sqrt(y + 1.9) + .03; a = wide(-1.3)
+    # as wide as the wall it covers (LavaTrack.Island)
+    q = lambda y, s, z, out=0.: V((s * (next(wide(u) + (wide(v) - wide(u)) * (y - u) / (v - u) for u, v in zip(at, at[1:]) if y <= v + 1e-6) + out), y, z))
+    f.append(([V((-a, -1.3, -.1)), V((a, -1.3, -.1)), V((a, -1.3, high)), V((-a, -1.3, high))], "Yellow", V((0, -1, 0)))); f.extend(([q(u, -1, high), q(u, 1, high), q(v, 1, high), q(v, -1, high)], "Yellow", UP) for u, v in zip(at, at[1:])); f.append(([q(1.6, -1, .9), q(1.6, 1, .9), q(1.6, 1, high), q(1.6, -1, high)], "Yellow", V((0, 1, 0))))
+    for s in (-1, 1):
+        f.extend(([q(u, s, -.1), q(v, s, -.1), q(v, s, high), q(u, s, high)], "Yellow", V((s, 0, 0))) for u, v in zip(at, at[1:]))
+        for i in range(3): y = -1.05 + i * .95; f.append(([q(y, s, .05, .04), q(y + .4, s, .05, .04), q(y + .75, s, high - .12, .04), q(y + .35, s, high - .12, .04)], "Iron", V((s, 0, 0))))
+        for i in range(2): z = .12 + i * .55; f.append(([V((0, -1.315, z + .32)), V((s * a * .92, -1.315, z)), V((s * a * .92, -1.315, z + .26)), V((0, -1.315, z + .58))], "Iron", V((0, -1, 0))))
+        p.box((s * .62 - .09, -.1, high - .05), (s * .62 + .09, .08, 2.75), "Iron", 0); p.lathe([(.2, 2.72), (.24, 2.8), (.24, 3.02), (.12, 3.14), (0, 3.16)], "Lamp", 10, (s * .62, 0, 0), "z", 30)
+    p.box((-.95, -.2, 1.6), (.95, -.1, 2.62), "Yellow", .03, seg=1)
+    for i in range(-2, 3):
+        x = [max(-.93, min(.93, i * .5 + d)) for d in (-.1, .15, .55, .3)]
+        if x[1] - x[0] > .05 or x[2] - x[3] > .05: f.append(([V((x[0], -.215, 1.63)), V((x[1], -.215, 1.63)), V((x[2], -.215, 2.59)), V((x[3], -.215, 2.59))], "Iron", V((0, -1, 0))))
+    skin(p, f); p.done()
+
+
 def pier():
     p = Part("CityTrestle"); p.plate([(-3.2, -.5), (3.2, -.5), (3.2, -1.3), (1.3, -2.9), (-1.3, -2.9), (-3.2, -1.3)], -.9, .9, "Concrete", .06); p.lathe([(1.25, -2.8), (1.25, -25), (0, -25)], "Concrete", 12, (0, 0, 0), "z"); p.lathe([(1.3, -14), (1.32, -14), (1.32, -12.8), (1.3, -12.8)], "Yellow", 12, (0, 0, 0), "z")
     for x in (-2.1, 2.1): p.box((x - .22, -5.6, -.5), (x + .22, 5.6, -.06), "Steel", 0)
@@ -154,4 +172,4 @@ def skyline():
     t.done()
 
 
-office(); brick(); glass(); frame(); deco(); gate(); lamp().done(); pier().done(); plates("CityDeck", "Steel", "Yellow").done(); skyline()
+office(); brick(); glass(); frame(); deco(); gate(); lamp().done(); pier().done(); nose(); plates("CityDeck", "DeckCity", "Yellow").done(); skyline()

@@ -8,7 +8,6 @@ Shader "CarParty/Lava Climb Rock"
         _Grain ("Rock grain", Range(0, 1)) = 0.6
         _Relief ("Rock relief", Range(0, 2)) = 0.9
         _Ash ("Ash on ledges", Color) = (0.2, 0.182, 0.185, 1)
-        [HDR] _HeatColor ("Heat", Color) = (1, 0.24, 0.025, 1)
         _CrackSize ("Crack plates (m)", Float) = 7
         _CrackShare ("Share of the rock that is cracked", Range(0, 1)) = 0.34
         _CrackGlow ("Crack glow", Float) = 1.7
@@ -18,8 +17,7 @@ Shader "CarParty/Lava Climb Rock"
         [ToggleUI] _Loose ("A loose rock: drawn on itself, not on the mountain", Float) = 0
         [ToggleUI] _Facing ("Walls run any way (a canyon), not round the axis", Float) = 0
         _Layer ("Layers of another stone (A: how strong)", Color) = (0, 0, 0, 0)
-        _Gloss ("Smoothness (ice)", Range(0, 1)) = 0.12
-        _Lit ("Light that comes back out of it (ice; A: lava shows orange, not through its blue)", Color) = (0, 0, 0, 0)
+        [ToggleUI] _Hex ("Stands in basalt columns", Float) = 0
         _Fire ("How hot a loose rock still is", Range(0, 1)) = 1
     }
     SubShader
@@ -31,13 +29,14 @@ Shader "CarParty/Lava Climb Rock"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _Ash, _HeatColor, _Layer, _Lit;
+            half4 _BaseColor, _Ash, _Layer;
             float4 _Axis;
-            float _Grain, _Relief, _CrackSize, _CrackShare, _CrackGlow, _HeatHeight, _LavaY, _Loose, _Fire, _Facing, _Gloss;
+            float _Grain, _Relief, _CrackSize, _CrackShare, _CrackGlow, _HeatHeight, _LavaY, _Loose, _Fire, _Facing, _Hex;
         CBUFFER_END
 
         #define CALDERA_DEPTH_PASSES
         #include "TronCalderaShared.hlsl"
+        #include "LavaRealm.hlsl"
         #include "Assets/_Game/Shaders/MapShared.hlsl"
         #include "Assets/_Game/Shaders/MapSets.hlsl"
         ENDHLSL
@@ -138,6 +137,29 @@ Shader "CarParty/Lava Climb Rock"
                 return float2(lerp(0.5, own, keep.x), lerp(1.0, smoothstep(0.0, 0.11, second - nearest), keep.x));
             }
 
+            // where one column ends and the next begins, in columns
+            float Between(float k) { return k + 0.45 * CalderaHash(float2(k - 256.0 * floor(k / 256.0), 3.0)); }
+
+            // six-sided basalt seen from the side: three faces of each, a dark split between two, broken across at its own heights
+            // x: shade, y: 0 in a split, z: which way the face is turned along the wall (-1..1)
+            float3 Hex(float2 q, float keep, float pixel)
+            {
+                const float wide = 1.7, tall = 3.4;
+                float x = (q.x + q.y * 0.1) / wide + CalderaNoise(float2(q.y * 0.07, 8.0)) * 0.5;
+                float c = floor(x);
+                if (x < Between(c)) c -= 1.0;
+                float from = Between(c), room = Between(c + 1.0) - from, u = (x - from) / room;
+                float2 own = CalderaHash2(float2(c - 256.0 * floor(c / 256.0), 17.0));
+                float y = q.y / tall + own.x * 7.0, block = floor(y), v = frac(y);
+                float mine = CalderaHash(CalderaCell(float2(c, block)));
+                // faces a third each, no two columns turned alike
+                float a = 0.2 + 0.2 * own.y, b = 0.62 + 0.2 * own.x, soft = 0.02 + pixel / wide;
+                float faces = smoothstep(b - soft, b + soft, u) - 1.0 + smoothstep(a - soft, a + soft, u);
+                float split = min(u, 1.0 - u) * room * wide, across = min(v, 1.0 - v) * tall + step(mine, 0.3);
+                float open = smoothstep(0.02, 0.1 + pixel, split) * lerp(0.45, 1.0, smoothstep(0.015, 0.05 + pixel, across));
+                return float3(lerp(0.5, 0.25 + 0.5 * mine + 0.12 * faces, keep), lerp(0.88, open, keep), faces * keep);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 n = normalize(input.normalFog.xyz);
@@ -154,21 +176,37 @@ Shader "CarParty/Lava Climb Rock"
                 const float reach = 0.18;
                 float3 h = 0;
                 float2 columns = 0;
+                float3 hex = 0;
                 [branch] if (turned < 0.99)
                 {
                     float2 q = float2(place.x, place.y + place.z * 0.35);
                     h += float3(Height(q, keep), Height(q + float2(reach, 0), keep), Height(q + float2(0, reach), keep)) * (1.0 - turned);
-                    columns += Columns(q, keep) * (1.0 - turned);
+                    [branch] if (_Hex > 0.5) hex += Hex(q, saturate(1.5 - fine * 3.2), fine) * (1.0 - turned);
+                    else columns += Columns(q, keep) * (1.0 - turned);
                 }
                 [branch] if (turned > 0.01)
                 {
                     float2 q = float2(place.z + 61.0, place.y + place.x * 0.35);
                     h += float3(Height(q, keep), Height(q + float2(reach, 0), keep), Height(q + float2(0, reach), keep)) * turned;
-                    columns += Columns(q, keep) * turned;
+                    [branch] if (_Hex > 0.5) hex += Hex(q, saturate(1.5 - fine * 3.2), fine) * turned;
+                    else columns += Columns(q, keep) * turned;
+                }
+                [branch] if (_Hex > 0.5)
+                {
+                    columns = hex.xy;
+                    // from above, the columns' broken ends
+                    half top = smoothstep(0.72, 0.85, abs(n.y));
+                    [branch] if (top > 0.0)
+                    {
+                        columns = lerp(columns, Columns(float2(place.x, place.z * 3.6), keep), top);
+                        hex.z *= 1.0 - top;
+                    }
+                    // blotches would be soot on clean faces: less of the rock's own unevenness
+                    h = 0.5 + (h - 0.5) * 0.4;
                 }
                 float2 lean = (h.yz - h.x) * _Relief * keep.x * (1.0 - 0.7 * _Loose);
                 float3 faceN = n;
-                n = normalize(n - float3(lean.x * (1.0 - turned), lean.y, lean.x * turned) / reach * 0.35);
+                n = normalize(n - float3(lean.x * (1.0 - turned), lean.y, lean.x * turned) / reach * 0.35 + float3(1.0 - turned, 0.0, turned) * hex.z * 0.55);
 
                 half3 albedo = input.color.rgb * _BaseColor.rgb;
                 // bands of old flows, bent a little
@@ -195,7 +233,7 @@ Shader "CarParty/Lava Climb Rock"
                 half bank = input.color.a * lerp(1.0, _Fire, _Loose);
                 cracked = lerp(cracked, 1.0, _Loose);
                 half opened = saturate(cracked + near + bank * 0.7);
-                half heat = 0, white = 0;
+                half3 glow = 0;
                 float wide = fine / _CrackSize;
                 [branch] if (opened > 0.01)
                 {
@@ -203,14 +241,15 @@ Shader "CarParty/Lava Climb Rock"
                     half3 joint = Joint((turned > 0.5 ? place.zy : place.xy) / _CrackSize + 17.0, wide);
                     half beat = 0.75 + 0.25 * sin(_Time.y * 1.1 + place.y * 0.15 + place.x * 0.05);
                     half fire = saturate(opened * 1.7) * beat * lerp(1.0, _Fire, _Loose);
-                    heat = (joint.x + joint.y * 0.16) * fire * _CrackGlow;
-                    white = joint.z * fire;
+                    // the generated maps' lava: hot threads run in the split's middle, skin and dull red at its banks
+                    float2 run = (turned > 0.5 ? place.zy : place.xy) * float2(1.5, 1.0) + float2(0.0, CalderaLoop(_Time.y * 0.5));
+                    half thread = CalderaNoise(run) * 0.6 + CalderaNoise(run * 3.0 + 5.0) * 0.4;
+                    half heat = max(joint.x * (0.55 + 0.3 * joint.z + 0.4 * thread), joint.y * 0.46);
+                    glow = LavaHeat(saturate(heat * lerp(0.7, 1.0, fire))) * smoothstep(0.1, 0.28, heat) * smoothstep(0.0, 0.6, fire) * _CrackGlow * 0.7;
                     albedo *= 1.0 - 0.6 * saturate(joint.y * 1.3) * opened;
                 }
-                heat += (near * near * 0.55 + bank * bank * 0.3) * (0.6 + 0.8 * h.x);
+                glow += half3(0.9, 0.13, 0.008) * (near * near * 0.6 + bank * bank * 0.32) * (0.6 + 0.8 * h.x);
 
-                half melt = 1.0 - saturate(heat * 1.6) * _Lit.a;
-                albedo *= melt;
                 float gloss = 1.0;
                 MapSetOver(MAPSET_CLIFF, 0.7 * saturate(_Grain / 0.6), p, albedo, gloss, n);
 
@@ -227,11 +266,11 @@ Shader "CarParty/Lava Climb Rock"
                 surface.albedo = albedo;
                 surface.metallic = 0;
                 surface.specular = 0;
-                surface.smoothness = _Gloss;
+                surface.smoothness = 0.12;
                 surface.normalTS = half3(0, 0, 1);
                 surface.occlusion = lerp(1.0, cavity, _Grain * 0.6);
                 surface.alpha = 1;
-                surface.emission = lerp(_HeatColor.rgb, half3(1.0, 0.43, 0.07), white * 0.75) * heat + _Lit.rgb * melt * (0.3 + 1.0 * h.x) * cavity;
+                surface.emission = glow;
 
                 half4 colour = UniversalFragmentPBR(inputData, surface);
                 colour.rgb = MixFog(colour.rgb, input.normalFog.w);

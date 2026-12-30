@@ -497,22 +497,24 @@ namespace CarParty.Modes
 
         // ---- what stands on the road
 
-        // the ridge that parts it, red and white round its foot
+        // the ridge that parts it, red and white round its foot; between streets a low wall with a crash cushion at its end
         void Ridge(LavaTrack.Stretch it, float from, float to)
         {
-            float High(float s) => track.Island(s) * Mathf.Lerp(1.3f, 2.6f, LavaClimbShape.Noise(new Vector3(s / 9f, 3f, track.seed % 89)));
+            float High(float s) => look.streets ? 1.15f : track.Island(s) * Mathf.Lerp(1.3f, 2.6f, LavaClimbShape.Noise(new Vector3(s / 9f, 3f, track.seed % 89)));
             // out across the ridge and up, as shares
-            var section = new Vector2[] { new(-1f, -0.05f), new(-0.8f, 0.62f), new(-0.35f, 1f), new(0.4f, 0.93f), new(0.85f, 0.5f), new(1f, -0.05f) };
-            int n = Steps(it.from, it.to, IslandStep);
+            var section = look.streets ? new Vector2[] { new(-1f, -0.05f), new(-0.93f, 0.35f), new(-0.86f, 1f), new(0.86f, 1f), new(0.93f, 0.35f), new(1f, -0.05f) } : new Vector2[] { new(-1f, -0.05f), new(-0.8f, 0.62f), new(-0.35f, 1f), new(0.4f, 0.93f), new(0.85f, 0.5f), new(1f, -0.05f) };
+            // the low wall has blunt ends, the first of them inside its cushion
+            float blunt = look.streets ? LavaTrack.ForksIn + 0.7f : 0f, first = it.from + blunt, last = it.to - blunt;
+            int n = Steps(first, last, IslandStep);
             for (int i = 0; i < n; i++)
             {
-                float a = Mathf.Lerp(it.from, it.to, i / (float)n), b = Mathf.Lerp(it.from, it.to, (i + 1f) / n);
+                float a = Mathf.Lerp(first, last, i / (float)n), b = Mathf.Lerp(first, last, (i + 1f) / n);
                 if (a < from || a >= to || track.Island(a) <= 0f && track.Island(b) <= 0f) continue;
                 Vector3 P(float s, Vector2 q)
                 {
                     float wide = track.Island(s);
                     var at = track.At(s).At(q.x * wide, q.y > 0f ? q.y * High(s) : -0.05f);
-                    return q.y > 0f ? at + new Vector3(LavaClimbShape.Noise(at / 2f) - 0.5f, LavaClimbShape.Noise(at / 3f + Vector3.one * 7f) - 0.5f, 0f) * Mathf.Min(0.8f, wide * 0.4f) : at;
+                    return q.y > 0f && !look.streets ? at + new Vector3(LavaClimbShape.Noise(at / 2f) - 0.5f, LavaClimbShape.Noise(at / 3f + Vector3.one * 7f) - 0.5f, 0f) * Mathf.Min(0.8f, wide * 0.4f) : at;
                 }
                 var inside = track.At((a + b) * 0.5f).At(0f, 0.2f);
                 for (int k = 0; k + 1 < section.Length; k++)
@@ -521,7 +523,13 @@ namespace CarParty.Modes
                     // away from its own middle
                     Quad(p, q, r, t, (p + q + r + t) * 0.5f - inside, true, k == 0 ? 0.5f : 0f, k == section.Length - 2 ? 0.5f : 0f);
                 }
+                if (!look.streets || i > 0 && i < n - 1) continue;
+                float end = i == 0 ? a : b;
+                for (int k = 0; k < 2; k++)
+                    Quad(P(end, section[k]), P(end, section[5 - k]), P(end, section[k + 1]), P(end, section[4 - k]), track.At(end).At(0f, 0.5f) - inside, true, 0f, 0f);
             }
+            float nose = it.from + LavaTrack.ForksIn + 1.9f;
+            if (look.nose != null && nose >= from && nose < to) Stand(look.nose, nose, 0f, 0f, Vector3.one);
             for (int k = 0; k * 1.5f < it.to - it.from; k++)
             {
                 float a = it.from + k * 1.5f, b = Mathf.Min(it.to, a + 1.5f);

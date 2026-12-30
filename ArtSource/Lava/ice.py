@@ -47,10 +47,13 @@ def pylon(name, frame, brace):
 
 
 def plates(name, plate, edge):
-    """one stretch of a bridge's side, 4 m along and 1 wide: steel plates on two bearers, their outer edges painted"""
+    """one stretch of a bridge's side, 4 m along and 1 wide: steel boards on two bearers"""
     p = Part(name)
-    for y in (-1, 1): p.box((-.5, y - .98, -.1), (.5, y + .98, 0), plate, .02, seg=1)
-    for i in range(4): p.box((-.44, -1.72 + i, 0), (.44, -1.6 + i, .025), plate, 0)
+    for i in range(8): p.box((-.5, -2 + i * .5, -.1), (.5, -1.55 + i * .5, 0), plate, 0)
+    # metres across and along for CarParty/Lava Deck, stretched as the game stretches it (about four wide)
+    for o in p.obs:
+        layer = o.data.uv_layers.new(name="Plain")
+        for l in o.data.loops: q = o.data.vertices[l.vertex_index].co; layer.data[l.index].uv = (1.8 + (q.x + .5) * 4, q.y + 2)
     for x in (-.36, .36): p.box((x - .05, -2, -.32), (x + .05, 2, -.1), edge, 0)
     return p
 
@@ -105,4 +108,4 @@ def ice_peaks():
     return p
 
 
-for q in (serac(0), serac(1), serac(2), icicles(0), icicles(1), ice_frame(), pylon("IceTrestle", "Orange", "Steel"), plates("IceDeck", "Steel", "Orange"), station(), snowcat(), camp(), ice_peaks()): q.done()
+for q in (serac(0), serac(1), serac(2), icicles(0), icicles(1), ice_frame(), pylon("IceTrestle", "Orange", "Steel"), plates("IceDeck", "DeckIce", "Orange"), station(), snowcat(), camp(), ice_peaks()): q.done()

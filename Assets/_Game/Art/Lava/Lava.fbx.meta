@@ -47,6 +47,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: LV_DeckCity
+    second: {fileID: 2100000, guid: 52bfacbec1b719e4a9000f1960ac7854, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LV_DeckIce
+    second: {fileID: 2100000, guid: fc1b85d9f63ecc2489090efbe6ad7872, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: LV_Edge
     second: {fileID: 2100000, guid: 105f1705b5ae2c5439985a9b7ad4f58d, type: 2}
   - first:

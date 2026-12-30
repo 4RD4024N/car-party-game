@@ -81,11 +81,11 @@ namespace CarParty.EditorTools
             Paint("GlassWall", 0.17f, 0.32f, 0.38f, 0.6f);
             Paint("Copper", 0.3f, 0.6f, 0.52f, 0.3f);
             Paint("Yellow", 0.95f, 0.7f, 0.12f, 0.3f);
-            Paint("Net", 0.24f, 0.5f, 0.33f, 0.05f);
+            paints["LV_Net"] = Plain("Net", "CarParty/Lava Net");
             Paint("Far0", 0.11f, 0.105f, 0.165f, 0.05f);
             Paint("Far1", 0.145f, 0.125f, 0.18f, 0.05f);
             foreach (string name in new[] { "Concrete", "ConcreteDark", "Brick", "Sandstone" }) paints["LV_" + name].SetFloat("_Runs", 0.6f);
-            foreach (string name in new[] { "Far0", "Far1", "Tyre", "Net" }) paints["LV_" + name].SetFloat("_Rim", 0f);
+            foreach (string name in new[] { "Far0", "Far1", "Tyre" }) paints["LV_" + name].SetFloat("_Rim", 0f);
             void Crystal(string name, Color colour, Color deep, Color light)
             {
                 var stone = Plain(name, "CarParty/Lava Crystal");
@@ -94,18 +94,26 @@ namespace CarParty.EditorTools
                 stone.SetColor("_Light", light);
                 paints["LV_" + name] = stone;
             }
+            // the bridges' steel: snow on the glacier's, rust on the city's
+            var deck = paints["LV_DeckIce"] = Plain("DeckIce", "CarParty/Lava Deck");
+            deck.SetColor("_BaseColor", new Color(0.44f, 0.5f, 0.56f));
+            deck.SetFloat("_Rust", 0.36f);
+            deck.SetFloat("_Snow", 1f);
+            deck = paints["LV_DeckCity"] = Plain("DeckCity", "CarParty/Lava Deck");
+            deck.SetColor("_BaseColor", new Color(0.4f, 0.4f, 0.42f));
+            deck.SetFloat("_Rust", 0.68f);
             paints["LV_Window"] = Plain("Window", "CarParty/Lava Window");
             paints["LV_Flame"] = Plain("Flame", "CarParty/Lava Fire");
             // the crater's rock stays dark: no lava stands against its outside
             var rock = Own("Rock", "CarParty/Lava Climb Rock");
             rock.SetVector("_Axis", new Vector4(5000f, 300f, -1200f));
             rock.SetFloat("_LavaY", -10000f);
-            var stream = Own("Stream", "CarParty/Tron Caldera Lava");
-            stream.SetColor("_Hot", new Color(1f, 0.42f, 0.07f));
-            stream.SetFloat("_Width", 2.2f);
-            stream.SetFloat("_Flow", 3f);
-            stream.SetFloat("_Glow", 1.7f);
+            var stream = Plain("Stream", "CarParty/Lava Flow");
+            stream.SetFloat("_Width", 2.35f);
+            stream.SetFloat("_FallWidth", 2.35f);
+            stream.SetFloat("_FallFlow", 7f);
             stream.SetFloat("_Scale", 1.8f);
+            stream.SetFloat("_Torn", 0.2f);
             paints["LV_Rock"] = rock;
             paints["LV_Stream"] = stream;
 

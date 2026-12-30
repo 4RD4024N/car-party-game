@@ -12,8 +12,7 @@ namespace CarParty.Modes
         static readonly Color TargetGreen = new(0.3f, 1f, 0.45f);
         static readonly Color LavaHot = new(1f, 0.5f, 0.1f);
 
-        static readonly int HotId = Shader.PropertyToID("_Hot"), GlowId = Shader.PropertyToID("_Glow"), ScaleId = Shader.PropertyToID("_Scale"),
-            SwirlId = Shader.PropertyToID("_Swirl"), CenterId = Shader.PropertyToID("_Center");
+        static readonly int GlowId = Shader.PropertyToID("_Glow");
 
         Transform root, lavaSheet;
         Material lavaMaterial, peakGlow;
@@ -150,7 +149,7 @@ namespace CarParty.Modes
 
         void BuildLava()
         {
-            var shader = Shader.Find(Climb ? "CarParty/Lava Sea" : "CarParty/Tron Caldera Edge");
+            var shader = Shader.Find("CarParty/Lava Sea");
             var go = new GameObject("LavaSheet");
             go.transform.SetParent(root, false);
             go.transform.position = W(0f, LevelHere(0f), 0f);
@@ -189,15 +188,11 @@ namespace CarParty.Modes
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
 
-            if (shader && Climb) lavaMaterial = new Material(shader) { name = "LavaSheet" };
-            else if (shader)
+            if (shader)
             {
                 lavaMaterial = new Material(shader) { name = "LavaSheet" };
-                lavaMaterial.SetColor(HotId, LavaHot);
-                lavaMaterial.SetFloat(GlowId, 2.2f);
-                lavaMaterial.SetFloat(ScaleId, 3.2f);
-                lavaMaterial.SetFloat(SwirlId, 0.01f);
-                lavaMaterial.SetVector(CenterId, go.transform.position);
+                // the crater's is a ring a few metres wide at first
+                if (!Climb) lavaMaterial.SetFloat("_Scale", 4.5f);
             }
             else
             {
@@ -251,12 +246,9 @@ namespace CarParty.Modes
                 if (Recipe != null && eye) lavaSheet.position = new Vector3(eye.transform.position.x, at.y, eye.transform.position.z);
                 if (lavaLight && eye) lavaLight.transform.position = new Vector3(eye.transform.position.x, at.y + 3f, eye.transform.position.z);
             }
-            if (lavaMaterial && lavaMaterial.HasProperty(CenterId)) lavaMaterial.SetVector(CenterId, at);
             // the lava beats brighter while it climbs
             bool rising = live && !Climb && NextRise(LavaSeconds(), out _, out bool r) && r || live && Climb && LavaSeconds() > LavaClimbPath.LavaWait;
-            float glow = rising ? 2.6f + 0.4f * Mathf.Sin(Time.time * 5f) : 2.2f;
-            // by daylight, a sheet this wide washes out at the crater's glow
-            if (Climb) glow *= 0.43f;
+            float glow = rising ? 1.12f + 0.17f * Mathf.Sin(Time.time * 5f) : 0.95f;
             if (lavaMaterial && lavaMaterial.HasProperty(GlowId)) lavaMaterial.SetFloat(GlowId, glow);
             if (lavaLight) lavaLight.intensity = rising ? 4f : 3f;
             if (peakGlow) ArenaKit.SetGlow(peakGlow, new Color(TargetGreen.r, TargetGreen.g, TargetGreen.b, 0.5f + 0.15f * Mathf.Sin(Time.time * 3f)), 1.8f);

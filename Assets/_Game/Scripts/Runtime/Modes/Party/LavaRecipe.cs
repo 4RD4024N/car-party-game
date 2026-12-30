@@ -91,12 +91,16 @@ namespace CarParty.Modes
         /// <summary>Beside streets: the towers, what a tunnel is (24 m of it), and the lamps.</summary>
         public string[] towers = { };
         public string gate, lamp;
+        /// <summary>Over the end of the wall that parts a street.</summary>
+        public string nose;
+        /// <summary>Its rock stands in basalt columns.</summary>
+        public bool columns;
 
         public IEnumerable<string> Models
         {
             get
             {
-                foreach (var some in new[] { stands, grown, hung, foot, camps, towers, new[] { frame, trestle, landmark, gate, lamp, "BoardL", "BoardR" } })
+                foreach (var some in new[] { stands, grown, hung, foot, camps, towers, new[] { frame, trestle, landmark, gate, lamp, nose, "BoardL", "BoardR" } })
                     foreach (string one in some)
                         if (one != null) yield return one;
             }
@@ -117,7 +121,7 @@ namespace CarParty.Modes
             rock = new(0.2f, 0.47f, 0.66f), rockLight = new(0.5f, 0.75f, 0.86f), rockDark = new(0.07f, 0.25f, 0.46f), layer = new(0.09f, 0.32f, 0.55f, 0.55f), ledge = new(0.86f, 0.92f, 0.98f),
             sun = new(34f, 130f, 0f), sunColour = new(1f, 0.93f, 0.84f), sunPower = 1.6f, fog = new(0.66f, 0.77f, 0.86f), fogThick = 0.002f, sky = new(0.42f, 0.62f, 0.85f),
             skyLight = new(0.66f, 0.76f, 0.9f), sideLight = new(0.56f, 0.68f, 0.82f), groundLight = new(0.42f, 0.4f, 0.42f), style = Fx.SkyStyle.Day,
-            paints = new[] { "Steel", "Tyre", "Lamp", "Orange", "Glass" }, frame = "IceFrame", trestle = "IceTrestle", deck = "IceDeck", deckSurface = "Metal", backdrop = "IcePeaks", backdropScale = 1.7f, road = "RoadIce",
+            paints = new[] { "DeckIce", "Tyre", "Lamp", "Orange", "Glass", "Steel" }, frame = "IceFrame", trestle = "IceTrestle", deck = "IceDeck", deckSurface = "Metal", backdrop = "IcePeaks", backdropScale = 1.7f, road = "RoadIce",
             stands = new[] { "Serac0", "Serac1", "Serac2" }, onLedge = false, hung = new[] { "Icicles0", "Icicles1" }, lip = 5, camps = new[] { "Snowcat", "Camp" }, landmark = "Station",
         };
 
@@ -129,7 +133,7 @@ namespace CarParty.Modes
             events = new[] { 1.2f, 1f, 1f, 1.4f, 0.6f }, open = 0.62f, bare = 0.4f, wrecks = 0.08f,
             wall = new Vector2[] { new(0f, 0f), new(1f, 3.4f), new(1.8f, 7.5f), new(2.2f, 12f), new(1.6f, 17f), new(-0.4f, 21.5f), new(-1.6f, 24.5f), new(1.5f, 29f), new(5f, 32f), new(20f, 34f), new(46f, 29f), new(56f, -34f) },
             drop = new Vector2[] { new(0f, -0.04f), new(0.6f, -5f), new(1.8f, -12f), new(3f, -19f), new(5f, -25f), new(27f, -25f), new(31f, -11f), new(31.5f, 5f), new(28f, 15f), new(25f, 20f), new(33f, 27f), new(72f, -34f) },
-            rough = 1.2f, falls = 0.5f,
+            rough = 1.2f, falls = 0.5f, columns = true,
             rock = new(0.15f, 0.144f, 0.155f), rockLight = new(0.27f, 0.255f, 0.26f), rockDark = new(0.07f, 0.067f, 0.077f), layer = new(0f, 0f, 0f, 0f), ledge = new(0.18f, 0.165f, 0.165f),
             sun = new(62f, 60f, 0f), sunColour = new(1f, 0.7f, 0.5f), sunPower = 1.1f, fog = new(0.19f, 0.08f, 0.05f), fogThick = 0.0021f, sky = new(0.19f, 0.085f, 0.06f),
             skyLight = new(0.72f, 0.74f, 0.8f), sideLight = new(0.74f, 0.63f, 0.58f), groundLight = new(0.85f, 0.38f, 0.17f), style = Fx.SkyStyle.Dusk,
@@ -152,10 +156,10 @@ namespace CarParty.Modes
             skyLight = new(0.72f, 0.71f, 0.74f), sideLight = new(0.78f, 0.58f, 0.52f), groundLight = new(0.8f, 0.36f, 0.15f), style = Fx.SkyStyle.Dusk,
             paints = new[]
             {
-                "Steel", "Iron", "Lamp", "Concrete", "ConcreteDark", "Brick", "Sandstone", "GlassWall", "Copper", "Yellow", "Net", "Window", "Flame",
+                "DeckCity", "Iron", "Lamp", "Steel", "Concrete", "ConcreteDark", "Brick", "Sandstone", "GlassWall", "Copper", "Yellow", "Net", "Window", "Flame",
             },
             frame = null, trestle = "CityTrestle", deck = "CityDeck", deckSurface = "Metal", backdrop = "Skyline", backdropScale = 1.1f, road = "RoadCity",
-            stands = new string[0], landmark = null, towers = new[] { "Tower0", "Tower1", "Tower2", "Tower3", "Tower4" }, gate = "Gate", lamp = "CityLamp",
+            stands = new string[0], landmark = null, towers = new[] { "Tower0", "Tower1", "Tower2", "Tower3", "Tower4" }, gate = "Gate", lamp = "CityLamp", nose = "CityNose",
         };
 
         /// <summary>By their number on the ballot: new ones at the end.</summary>

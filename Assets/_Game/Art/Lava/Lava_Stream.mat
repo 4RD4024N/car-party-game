@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Lava_Stream
-  m_Shader: {fileID: 4800000, guid: 57259478ec9a5834ba36b46410fed4ad, type: 3}
+  m_Shader: {fileID: 4800000, guid: ed4b9eae9115a4e44a6698aff0464597, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -18,27 +18,22 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses:
-  - MOTIONVECTORS
+  disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Cool: 180
-    - _EdgeBand: 0.6
+    - _FallFlow: 7
+    - _FallWidth: 2.35
     - _Flow: 3
-    - _FogBlend: 0.6
-    - _Glow: 1.7
-    - _Open: 0.9
-    - _OpenBank: 0.3
+    - _FogBlend: 0.55
+    - _Glow: 1
+    - _LavaY: -10000
     - _Scale: 1.8
-    - _Threads: 0.3
-    - _Width: 2.2
-    m_Colors:
-    - _Crust: {r: 0.049999982, g: 0.022, b: 0.02, a: 1}
-    - _Edge: {r: 1.6, g: 0.42, b: 0.04, a: 1}
-    - _Hot: {r: 1, g: 0.42, b: 0.07, a: 1}
+    - _Torn: 0.2
+    - _Width: 2.35
+    m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
