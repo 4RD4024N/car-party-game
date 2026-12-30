@@ -13,7 +13,7 @@ namespace CarParty.EditorTools
         {
             "Assets/_Game/Scenes/Maps/Map_Cops_Gen_Kiyi.unity", "Assets/_Game/Scenes/Maps/Map_Race_Valley.unity",
             "Assets/_Game/Scenes/Maps/Map_Sumo_Tower.unity", "Assets/_Game/Scenes/Maps/Map_Lobby.unity",
-            "Assets/_Game/Scenes/Maps/Map_Football.unity",
+            "Assets/_Game/Scenes/Maps/Map_Pitch_Stadium.unity",
         };
 
         public static void RenderFromCommandLine()

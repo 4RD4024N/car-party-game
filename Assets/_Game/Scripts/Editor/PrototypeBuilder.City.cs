@@ -121,48 +121,6 @@ namespace CarParty.EditorTools
         }
 
 
-        public static void ReportArenas()
-        {
-            foreach (var map in FootballMaps) ReportPrefixedModel(FootballMapModel(map.theme));
-        }
-
-        static void ReportPrefixedModel(string path)
-        {
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (!asset)
-            {
-                Debug.LogError($"[CityReport] No model at {path}");
-                return;
-            }
-            var all = asset.GetComponentsInChildren<Transform>(true).Where(t => t != asset.transform).ToList();
-            string Prefix(string name) => name.Contains('_') ? name.Substring(0, name.IndexOf('_') + 1) : name;
-            var lines = new List<string> { $"[CityReport] {path}: {all.Count} objects; root rot {asset.transform.localEulerAngles} scale {asset.transform.localScale}" };
-            foreach (var group in all.GroupBy(t => Prefix(t.name)).OrderBy(g => g.Key))
-            {
-                int tris = group.Sum(t => t.TryGetComponent(out MeshFilter f) && f.sharedMesh ? f.sharedMesh.triangles.Length / 3 : 0);
-                lines.Add($"  {group.Key}: {group.Count()} objects, {tris} tris");
-            }
-            var bounds = new Bounds();
-            bool first = true;
-            foreach (var r in asset.GetComponentsInChildren<Renderer>(true))
-            {
-                if (first) { bounds = r.bounds; first = false; }
-                else bounds.Encapsulate(r.bounds);
-            }
-            lines.Add($"  bounds {bounds.center:F1} size {bounds.size:F1}");
-            var breakables = all.Where(t => t.name.StartsWith("BRK_"));
-            lines.Add("  BRK types: " + string.Join(", ", breakables.GroupBy(t => BreakableType(t.name)).Select(g => $"{g.Key}×{g.Count()}")));
-            lines.Add("  BRKSET: " + string.Join(", ", all.Where(t => t.name.StartsWith("BRKSET_")).Select(t => $"{t.name}({t.childCount})")));
-            foreach (var t in all.Where(t => t.name.StartsWith("MK_") || t.name.StartsWith("ARENA_") || t.name.StartsWith("ROT_")).OrderBy(t => t.name))
-                lines.Add($"  {t.name}: parent {t.parent.name} pos {t.position:F1} fwd {t.forward:F2} up {t.up:F2} scale {t.lossyScale:F1}");
-            foreach (var t in all.Where(t => t.name.StartsWith("BRK_")).Take(6))
-            {
-                var r = t.GetComponent<Renderer>();
-                lines.Add($"  sample {t.name}: pos {t.position:F2} parent {t.parent.name} bounds min {(r ? r.bounds.min : Vector3.zero):F2} max {(r ? r.bounds.max : Vector3.zero):F2}");
-            }
-            Debug.Log(string.Join("\n", lines));
-        }
-
         /// <summary>"BRK_lamp_014" → "lamp", "BRK_tree_small_3" → "tree_small", "BRK_piece_2" → "piece".</summary>
         static string BreakableType(string name)
         {

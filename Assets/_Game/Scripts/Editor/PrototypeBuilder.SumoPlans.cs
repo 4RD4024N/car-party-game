@@ -301,6 +301,7 @@ namespace CarParty.EditorTools
             return m;
         }
 
+        // the football volcano map is gone; its two lava materials stay as what these are copied from
         static Material SumoLava(string kind, string from, Action<Material> set) => SumoShaderMaterial(kind, "CarParty/Football Lava", m =>
         {
             m.CopyPropertiesFromMaterial(AssetDatabase.LoadAssetAtPath<Material>($"{Root}/Art/Arenas/FootballMat/FootballLava_{from}.mat"));

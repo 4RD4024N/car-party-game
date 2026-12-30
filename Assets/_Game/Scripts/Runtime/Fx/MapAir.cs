@@ -109,7 +109,7 @@ namespace CarParty.Fx
             return Air.Motes;
         }
 
-        // snow, embers, mist or dust the map lays over itself already (football ice and volcano, haunted dam, savanna...)
+        // snow, embers, mist or dust the map lays over itself already (football ice, haunted dam, savanna...)
         static bool OwnWeather()
         {
             foreach (var ps in FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))

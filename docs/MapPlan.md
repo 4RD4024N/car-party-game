@@ -55,7 +55,7 @@ float at y = 300 in the sky, each at its own XZ, so the arenas never overlap.
 
 | Mode | Script | Maps today | Gameplay constraint the layout must provide | Fall handling today |
 |---|---|---|---|---|
-| Futbol | FootballMode.cs | Map_Football (stadium), Map_Football_Beach, Map_Football_Street (night cage) | Pitch on X: red goal at -X, blue at +X. Goals whose posts slide in during the last minute (NarrowTo). Space under the pitch to park `ball2`. `ballOutHeight`. A closed box so the ball never leaves. | Ball: `ballOutHeight`. Cars: none. The walls are the only guard. **Z-fighting reported by the user.** |
+| Futbol | FootballMode.cs | Map_Pitch_Stadium, Map_Pitch_Beach, Map_Pitch_Street, Map_Pitch_Fjord | Pitch on X: red goal at -X, blue at +X. Goals whose posts slide in during the last minute (NarrowTo). Space under the pitch to park `ball2`. `ballOutHeight`. A closed box so the ball never leaves. | Ball: `ballOutHeight`. Cars: none. The walls are the only guard. **Z-fighting reported by the user.** |
 | Sumo | SumoMode.cs + SumoArenaSet | 6 scenes `Map_Sumo_*` (3.2) | Built from a plan file; 8 spawns, wind, boulders, sudden death. | Below `EliminationHeight` is out. Falling off is the game. |
 | Taç Kapma | KingOfTheHillMode.cs | Shares Sumo 01, 02 and 05 | A ring at the centre (`hill`, `hill_r`), room for 8, a platform you can be shoved off. Gusts and boulders through the ring. | `fallHeight`, then respawn. |
 | Yarış | RaceMode.cs + RaceTrackSet | GrandPrix, CoastalRoad, MountainPass | Closed loop, checkpoint gates, `fallY` per track, a reset to the last gate. | `fallY`, then the last gate. |
@@ -220,10 +220,13 @@ Every map entry gives the same fields:
 Parts already in the project are reused where noted.
 
 ### 3.1 FUTBOL (scenes; wave 1)
-> **Rebuilt (2026-12):** all five maps now stand on one pitch, `ArtSource/Arenas/_build/football_shell.py`: 82 x 56 m between
+> **Rebuilt (2026-12-30):** all maps stand on one pitch built from code, `PitchGen/Editor/PitchKit.cs`: 82 x 56 m between
 > the walls, rounded corners (10 m), a 2.5 m cove up a 3 m wall, goal mouth 14 x 6 m, invisible walls to a ceiling at 18 m,
-> starts for 4 v 4. A theme (`football_<theme>.py` and `DressFootball<Theme>` in the editor builder) only adds colours,
-> light, surroundings and life; the volcano keeps its two vents. The per-map layouts below (dunes, bowl and plateau,
+> starts for 4 v 4, every ground tagged (docs/SURFACES.md). A map adds its colours, light and surroundings: `Map_Pitch_Stadium`
+> (floodlit, in a town), `Map_Pitch_Beach` (Copacabana by day, sand and wood), `Map_Pitch_Street` (an Istanbul quarter by night,
+> asphalt and concrete), `Map_Pitch_Fjord` (Lofoten, late winter afternoon, ice and wood). The modelled maps `Map_Football*`
+> are gone; their Blender sources stay in `ArtSource/Arenas/_build`.
+> The per-map layouts below (dunes, bowl and plateau,
 > hockey rink with play behind the goals) are retired; their themes and set pieces still describe the maps.
 
 Constraint recap:

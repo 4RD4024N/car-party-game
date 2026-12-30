@@ -44,7 +44,7 @@ namespace CarParty.Tests
                 int index = gm.Modes.ToList().FindIndex(m => m is FootballMode);
                 Assert.GreaterOrEqual(index, 0, "No football mode");
                 var football = (FootballMode)gm.Modes[index];
-                string map = Environment.GetEnvironmentVariable("FOOTBALL_ONLY") is { Length: > 0 } only ? only : "Map_Football";
+                string map = Environment.GetEnvironmentVariable("FOOTBALL_ONLY") is { Length: > 0 } only ? only : "Map_Pitch_Stadium";
                 Private("onlyMap").SetValue(football, map);
                 Private("goalsToWin").SetValue(football, 99);
                 // driven from here, as a bot's keys are

@@ -133,7 +133,7 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 
 - Aynı doku setleri bütün modların haritalarında okunur (sahibinin isteği, 2026-12-28; ölçüt `Map_Combat_Gen_Jungle`). On set tek dizide durur
   (`Art/Surfaces/Resources/GroundSets.asset`), her haritaya birden bağlanır (`GroundSets.cs`) ve `MapSets.hlsl` ile okunur: `Map Track Palette`,
-  `Map Painted`, `Surface Triplanar`, `Map Ground`, `Football Terrain`, `Mine Sand`, `Map Street`, park zeminleri. Renk materyalin kalır, set
+  `Map Painted`, `Surface Triplanar`, `Map Ground`, `Mine Sand`, `Map Street`, park zeminleri. Renk materyalin kalır, set
   yalnızca taneyi, çatlağı ve kabartmayı verir. `Art/Ground` ya da `Art/Roads` dokusu değişince **Car Party → Roads → Pack Ground Sets** çalışır.
 - Palet hücresinin adı zeminin ne olduğunu her zaman söylemez (derbinin toprağı "tahta" hücresindedir). Haritaya özel karşılığı
   `GroundTones.cs` tablosuna yazılır: renk → zemin, istenirse gösterilecek renk (güneşte bembeyaz yanan zemin için); `Keep` eskisi gibi bırakır.

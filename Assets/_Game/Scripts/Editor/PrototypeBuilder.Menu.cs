@@ -80,11 +80,10 @@ namespace CarParty.EditorTools
             RebakeCarBodies();
         }
 
-        /// <summary>Logs city, arenas and car models, checks lamp rigs, renders car previews</summary>
+        /// <summary>Logs car models, checks lamp rigs, renders car previews</summary>
         [MenuItem("Car Party/Cars/Check Models", priority = 20)]
         public static void CheckModels()
         {
-            ReportArenas();
             ReportCarModels();
             ValidateCarLampRigs();
             RenderCarModelPreviews();

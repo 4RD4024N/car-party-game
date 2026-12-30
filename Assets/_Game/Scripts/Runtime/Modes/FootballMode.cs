@@ -29,12 +29,12 @@ namespace CarParty.Modes
         [SerializeField] int goalsToWin = 2;
         [Tooltip("Seconds everyone waits in their half after a goal before the kick-off.")]
         [SerializeField] float kickoffPause = 2.5f;
-        [Tooltip("Always this pitch (its scene's name, e.g. Map_Football_Volcano), to try one out; empty: another each time.")]
+        [Tooltip("Always this pitch (its scene's name, e.g. Map_Pitch_Beach), to try one out; empty: another each time.")]
         [SerializeField] string onlyMap = string.Empty;
 
         static readonly HashSet<string> MapScenes = new()
         {
-            "Map_Football", "Map_Football_Beach", "Map_Football_Street", "Map_Football_Volcano", "Map_Football_Fjord",
+            "Map_Pitch_Stadium", "Map_Pitch_Beach", "Map_Pitch_Street", "Map_Pitch_Fjord",
         };
 
         public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;

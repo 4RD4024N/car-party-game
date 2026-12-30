@@ -123,7 +123,6 @@ namespace CarParty.Fx
         public static MapLighting LightingFor(string mapKey) => mapKey switch
         {
             "Map_Lobby" or "" or null => Lobby,
-            "Map_Football" => Evening,
             "Map_Race_Valley" => GoldenHour,
             "Map_Race_Summit" => Alpine,
             "Map_Combat_Gen_Summit" => CombatSummit,
@@ -135,7 +134,6 @@ namespace CarParty.Fx
         public static SkyStyle StyleFor(string sceneName) => sceneName switch
         {
             "Map_Hill_01" or "Map_Dyno" => SkyStyle.Indoor,
-            "Map_Football_Volcano" => SkyStyle.Dusk,
             _ => SkyStyle.Auto,
         };
 

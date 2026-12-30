@@ -64,7 +64,6 @@ namespace CarParty.EditorTools
                     else if (path.Contains("/Art/Arenas/Hill")) playgroundDue = true;
                     else if (IsSumoMapModel(path)) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Park")) playgroundDue = true;
-                    else if (path.Contains("/Art/Arenas/Football_")) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Combat")) playgroundDue = true;
                     else if (path.EndsWith(PaintFactoryModelPath)) playgroundDue = true;
                     else if (path.EndsWith(PaintIceLakeModelPath)) playgroundDue = true;
@@ -114,7 +113,7 @@ namespace CarParty.EditorTools
                 Try("cops maps", BuildCopsMapsIfOutOfDate); // after the playground's
                 Try("hill maps", BuildHillMapsIfOutOfDate);
                 Try("sumo maps", UpdateSumoMaps); // after the playground's
-                Try("football maps", BuildFootballMapsIfOutOfDate);
+                Try("football maps", UpdateFootballMaps);
                 Try("park maps", UpdateParkMaps);
                 Try("combat maps", BuildCombatMapsIfOutOfDate); // after the playground's
                 Try("paint factory", UpdatePaintFactory); // after the playground's
@@ -168,7 +167,7 @@ namespace CarParty.EditorTools
             BuildCopsMapsIfOutOfDate();
             BuildHillMapsIfOutOfDate();
             UpdateSumoMaps();
-            BuildFootballMapsIfOutOfDate();
+            UpdateFootballMaps();
             UpdateParkMaps();
             BuildCombatMapsIfOutOfDate();
             UpdatePaintFactory();

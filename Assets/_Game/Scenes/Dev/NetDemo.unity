@@ -3085,11 +3085,10 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes:
-  - Map_Football
-  - Map_Football_Beach
-  - Map_Football_Street
-  - Map_Football_Volcano
-  - Map_Football_Fjord
+  - Map_Pitch_Stadium
+  - Map_Pitch_Beach
+  - Map_Pitch_Street
+  - Map_Pitch_Fjord
   field: {fileID: 0}
   ball: {fileID: 0}
   goalLine: 41

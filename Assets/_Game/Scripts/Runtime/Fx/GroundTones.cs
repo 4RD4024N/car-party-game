@@ -41,8 +41,6 @@ namespace CarParty.Fx
         static readonly Dictionary<string, Tone[]> Maps = new()
         {
             ["Map_Ctf_Forest"] = new[] { Level("8D8770", Earth), Level("B5A784", Earth), All("7C828A", Cliff), All("F2F2ED", Dune), Level("575246", Earth), Level("6F6A5C", Earth) },
-            ["Map_Football_Fjord"] = new[] { Level("F2F2ED", Dune), Level("F4ECD8", Dune), Level("F0ECE0", Dune) },
-            ["Map_Football_Volcano"] = new[] { All("2A2826", Cliff), All("3A3836", Cliff) },
             ["Map_Paint_IceLake"] = new[] { All("F2F2ED", Dune), All("EDEDEB", Dune), All("EFEFEA", Dune) },
             ["Map_Paint_Tulip"] = new[] { Level("5F3E22", Earth) },
             ["Map_Dyno"] = new[] { All("403D36", Concrete) },

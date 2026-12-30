@@ -134,7 +134,7 @@ namespace CarParty.ParkGen.EditorTools
         }
 
         // a great dome on half domes, a court before it, four minarets; its door to the lot
-        static void Mosque(Shape s, Vector3 at)
+        public static void Mosque(Shape s, Vector3 at)
         {
             void Dome(Vector3 foot, float r, float drum, Color32 roof)
             {
@@ -190,7 +190,7 @@ namespace CarParty.ParkGen.EditorTools
         }
 
         // the round stone tower with its cone
-        static void Tower(Shape s, Vector3 at)
+        public static void Tower(Shape s, Vector3 at)
         {
             Color32 stone = new(190, 170, 138, 255), dark = new(150, 132, 104, 255), slate = new(84, 100, 116, 255);
             s.Turned(at, Quaternion.identity, 24, 0.15f, (9.4f, 0f, dark), (8.8f, 4f, stone), (8.3f, 32f, dark), (8.9f, 32.8f, stone), (8.9f, 37.5f, dark), (9.8f, 38.3f, dark), (9.8f, 39.6f, stone), (7.6f, 39.6f, stone), (7.6f, 45f, dark), (8.8f, 45.4f, slate), (0.3f, 60f, Gold), (0f, 64f, Gold));

@@ -1,5 +1,5 @@
 // the ground texture sets (Art/Ground and Art/Roads) as one array for every map shader that paints flat colours: Map Track
-// Palette, Map Painted, Surface Triplanar, Map Ground, Football Terrain, Mine Sand, Map Street. The colour stays the material's,
+// Palette, Map Painted, Surface Triplanar, Map Ground, Mine Sand, Map Street. The colour stays the material's,
 // the set gives stones, blades and cracks over its own mean (RoadTexture.hlsl does the same for a road with textures of its own).
 // Bound for all of them at once by GroundSets.cs; _MapSetsOn is 0 where it is not there. Include after Core.hlsl and MapShared.hlsl
 #ifndef CARPARTY_MAP_SETS_INCLUDED
