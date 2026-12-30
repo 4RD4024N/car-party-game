@@ -17,6 +17,10 @@ namespace CarParty.Fx
         static readonly int AlbedoId = Shader.PropertyToID("_MapSetAlbedo"), NormalId = Shader.PropertyToID("_MapSetNormal"),
             TableId = Shader.PropertyToID("_MapSetTable"), OnId = Shader.PropertyToID("_MapSetsOn");
 
+        // held here: a texture only a shader global points at counts as unused, and the first map change unloaded it. The ground
+        // then read an empty array: smooth, shiny, its normals tilted, another colour from every side
+        static GroundSets bound;
+
         public void Set(Texture2DArray albedoArray, Texture2DArray normalArray, Vector4[] values)
         {
             albedo = albedoArray;
@@ -29,11 +33,12 @@ namespace CarParty.Fx
         {
             var sets = Resources.Load<GroundSets>(ResourceName);
             bool ready = sets && sets.albedo && sets.normal && sets.table is { Length: > 0 };
-            Shader.SetGlobalFloat(OnId, ready ? 1f : 0f);
-            if (!ready) return;
-            Shader.SetGlobalTexture(AlbedoId, sets.albedo);
-            Shader.SetGlobalTexture(NormalId, sets.normal);
-            Shader.SetGlobalVectorArray(TableId, sets.table);
+            bound = ready ? sets : null;
+            Shader.SetGlobalFloat(OnId, bound ? 1f : 0f);
+            if (!bound) return;
+            Shader.SetGlobalTexture(AlbedoId, bound.albedo);
+            Shader.SetGlobalTexture(NormalId, bound.normal);
+            Shader.SetGlobalVectorArray(TableId, bound.table);
         }
     }
 }
