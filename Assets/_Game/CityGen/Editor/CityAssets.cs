@@ -189,6 +189,7 @@ namespace CarParty.Cities.EditorTools
             k.petrol = Building("CityGenGasStation", 18f, 6f, 12f, 1f);
             k.glass = WindowMaterial();
             k.setts = SettMaterial();
+            k.ways = WayMaterial();
             k.earth = EarthMaterial();
             CityDress.Materials(k);
             k.things = new List<CityKit.Thing>();
@@ -334,12 +335,29 @@ namespace CarParty.Cities.EditorTools
         }
 
         /// <summary>The market streets' granite.</summary>
-        static Material SettMaterial()
+        static Material SettMaterial() => Paving("City_Setts");
+
+        /// <summary>The ways in over the pavement: the same stones in the shore walk's brick, a paler course round them. Told from asphalt and pavement at a glance.</summary>
+        public static Material WayMaterial() => Paving("City_Ways", m =>
         {
-            const string path = Folder + "/City_Setts.mat", maps = "Assets/_Game/Art/MapPaint/Resources/MapPaint/MapPaint_Paver";
+            m.SetColor("_Granite", new Color(0.56f, 0.30f, 0.22f));
+            m.SetColor("_GraniteWarm", new Color(0.66f, 0.40f, 0.28f));
+            m.SetColor("_Edging", new Color(0.72f, 0.69f, 0.62f));
+        });
+
+        // its colours are set once, when it is made: they can be changed in the material
+        static Material Paving(string name, System.Action<Material> fresh = null)
+        {
+            string path = $"{Folder}/{name}.mat";
+            const string maps = "Assets/_Game/Art/MapPaint/Resources/MapPaint/MapPaint_Paver";
             var shader = Shader.Find("CarParty/City Setts");
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m) AssetDatabase.CreateAsset(m = new Material(shader) { name = "City_Setts" }, path);
+            if (!m)
+            {
+                m = new Material(shader) { name = name };
+                fresh?.Invoke(m);
+                AssetDatabase.CreateAsset(m, path);
+            }
             m.shader = shader;
             m.SetTexture("_SettMap", AssetDatabase.LoadAssetAtPath<Texture2D>(maps + ".png"));
             m.SetTexture("_SettNormal", AssetDatabase.LoadAssetAtPath<Texture2D>(maps + "_N.png"));

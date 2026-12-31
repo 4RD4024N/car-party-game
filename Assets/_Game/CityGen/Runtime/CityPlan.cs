@@ -110,6 +110,8 @@ namespace CarParty.Cities
         public float width;
         /// <summary>Its own four corners, where it is a piece of a wide way over a slanting kerb; null: square across.</summary>
         public Vector2[] corners;
+        /// <summary>The pavement itself comes down to the street there (<see cref="CityMeshBuilder"/>); else asphalt is laid over it.</summary>
+        public bool dropped;
     }
 
     /// <summary>A place to stand a car: a car park's stall, or a bay at the kerb (<see cref="kerb"/>: the way to it).</summary>

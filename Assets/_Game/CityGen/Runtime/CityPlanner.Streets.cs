@@ -13,6 +13,8 @@ namespace CarParty.Cities
         {
             /// <summary>Where lights and signs stand: nothing else goes there.</summary>
             readonly List<Vector2> posts = new();
+            /// <summary>The benches round the park.</summary>
+            readonly List<Vector2> seats = new();
 
             // ---------- crossings ----------
 
@@ -150,21 +152,6 @@ namespace CarParty.Cities
 
             // ---------- lots ----------
 
-            /// <summary>Where a line from inside a plot leaves it.</summary>
-            static Vector2 Leaves(List<Vector2> plot, Vector2 from, Vector2 dir)
-            {
-                float far = 0f;
-                for (int i = 0; i < plot.Count; i++)
-                {
-                    Vector2 a = plot[i], e = plot[(i + 1) % plot.Count] - a;
-                    float den = Cross(dir, e);
-                    if (Mathf.Abs(den) < 1e-6f) continue;
-                    float t = Cross(a - from, e) / den, s = Cross(a - from, dir) / den;
-                    if (s >= 0f && s <= 1f && t > far) far = t;
-                }
-                return from + dir * far;
-            }
-
             /// <summary>Panels round a plot, a little in from its edge, with a gap at each way in.</summary>
             void FenceRound(List<Vector2> plot, FenceKind kind, float inside, List<(Vector2 at, float width)> gaps)
             {
@@ -197,7 +184,7 @@ namespace CarParty.Cities
                 Vector2 kerb = Leaves(block.kerb, at - outward * 0.5f, outward);
                 // nobody makes a way in at a crossing; a car park has to have its two
                 if (block.kind != BlockKind.CarPark && (plan.junctions.Any(j => Vector2.Distance(j, kerb) < 24f) || plan.crosswalks.Any(w => Vector2.Distance(w.at, kerb) < 13f))) return;
-                if (Vector2.Distance(kerb, at) < 9f) plan.driveways.Add(new CityDriveway { from = at - outward * 0.6f, to = kerb, width = width });
+                if (Vector2.Distance(kerb, at) < 9f) plan.driveways.Add(new CityDriveway { from = at - outward * 0.6f, to = kerb, width = width, dropped = true });
             }
 
             /// <summary>Two rows of stalls, and a double one between two lanes where there is room, a wire fence round it all; the way in has a booth between

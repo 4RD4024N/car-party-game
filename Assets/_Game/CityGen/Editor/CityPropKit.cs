@@ -38,6 +38,28 @@ namespace CarParty.Cities.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>Only the lamps and traffic lights; the other props' files and the rest of the kit are left as they are.</summary>
+        [MenuItem("Car Party/City Generator/Build Street Poles Only (lamps, traffic lights)", priority = 60)]
+        public static void BuildPoles()
+        {
+            Poles();
+            var kit = CityAssets.Shore().kit;
+            var fresh = ScriptableObject.CreateInstance<CityKit>();
+            Use(fresh);
+            foreach (var kind in new[] { PropKind.Lamp, PropKind.LampDouble, PropKind.Signal }) kit.things[kit.things.FindIndex(t => t.kind == kind)] = fresh.Find(kind);
+            Object.DestroyImmediate(fresh);
+            EditorUtility.SetDirty(kit);
+            AssetDatabase.SaveAssetIfDirty(kit);
+            AssetDatabase.SaveAssetIfDirty(AssetDatabase.LoadMainAssetAtPath(Meshes));
+        }
+
+        static void Poles()
+        {
+            Lamp("CityLamp", false);
+            Lamp("CityLampDouble", true);
+            Signal();
+        }
+
         // ---------- shapes ----------
 
         /// <summary>One mesh in corner colours; faces outwards, hard edges.</summary>
@@ -122,6 +144,105 @@ namespace CarParty.Cities.EditorTools
                             uvs.Add(Vector2.zero);
                         }
                         if (i < sides) coat.AddRange(new[] { from + i * 2, from + i * 2 + 1, from + i * 2 + 2, from + i * 2 + 2, from + i * 2 + 1, from + i * 2 + 3 });
+                    }
+                }
+            }
+
+            /// <summary>A pipe along a line, round to the light all about and round its bends; closed at the far end.</summary>
+            public void Tube(IReadOnlyList<Vector3> line, float r0, float r1, Color32 colour, int sides, float smooth = 0.42f)
+            {
+                int from = vertices.Count, n = line.Count;
+                var across = Vector3.zero;
+                for (int k = 0; k < n; k++)
+                {
+                    Vector3 along = (line[Mathf.Min(k + 1, n - 1)] - line[Mathf.Max(k - 1, 0)]).normalized;
+                    // carried on from ring to ring: it never twists
+                    if (k == 0) across = Mathf.Abs(along.y) > 0.9f ? Vector3.right : Vector3.up;
+                    across = Vector3.ProjectOnPlane(across, along).normalized;
+                    Vector3 up = Vector3.Cross(along, across);
+                    float r = Mathf.Lerp(r0, r1, k / (n - 1f));
+                    for (int i = 0; i <= sides; i++)
+                    {
+                        float angle = i * Mathf.PI * 2f / sides;
+                        var out1 = across * Mathf.Cos(angle) + up * Mathf.Sin(angle);
+                        vertices.Add(line[k] + out1 * r);
+                        normals.Add(out1);
+                        colours.Add(As(colour, smooth, 0f));
+                        uvs.Add(Vector2.zero);
+                        if (k == 0 || i == sides) continue;
+                        int a = from + (k - 1) * (sides + 1) + i, b = a + sides + 1;
+                        coat.AddRange(new[] { a, a + 1, b, b, a + 1, b + 1 });
+                    }
+                }
+                int last = vertices.Count - sides - 1;
+                var end = new Vector3[sides];
+                for (int i = 0; i < sides; i++) end[i] = vertices[last + i];
+                Face(colour, smooth, 0f, end);
+            }
+
+            /// <summary>A slab with rounded corners looking along its own +Z: at each step (depth, how far its rim is drawn in), its rim round to the light, its front
+            /// and back flat.</summary>
+            public void Rounded(Vector3 middle, Quaternion turn, Vector2 size, float corner, int cuts, Color32 colour, float smooth, float lamp, params (float z, float inset)[] steps)
+            {
+                int n = 4 * (cuts + 1);
+                (Vector3 p, Vector3 out1) On(int i, float z, float inset)
+                {
+                    int c = i % n / (cuts + 1);
+                    float angle = (c + i % n % (cuts + 1) / (float)cuts) * Mathf.PI * 0.5f, r = Mathf.Max(0.001f, corner - inset);
+                    var dir = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
+                    var centre = new Vector3((c is 0 or 3 ? 1f : -1f) * (size.x * 0.5f - corner), (c < 2 ? 1f : -1f) * (size.y * 0.5f - corner), z);
+                    return (centre + dir * r, dir);
+                }
+                for (int k = 0; k + 1 < steps.Length; k++)
+                {
+                    var (a, b) = (steps[k], steps[k + 1]);
+                    var lean = new Vector2(b.z - a.z, b.inset - a.inset).normalized;
+                    int from = vertices.Count;
+                    for (int i = 0; i <= n; i++)
+                    {
+                        foreach (var (z, inset) in new[] { a, b })
+                        {
+                            var (p, out1) = On(i, z, inset);
+                            vertices.Add(middle + turn * p);
+                            normals.Add(turn * (out1 * lean.x + Vector3.forward * lean.y));
+                            colours.Add(As(colour, smooth, lamp));
+                            uvs.Add(Vector2.zero);
+                        }
+                        if (i < n) coat.AddRange(new[] { from + i * 2, from + i * 2 + 2, from + i * 2 + 1, from + i * 2 + 1, from + i * 2 + 2, from + i * 2 + 3 });
+                    }
+                }
+                var (first, end) = (steps[0], steps[^1]);
+                Face(colour, smooth, lamp, Enumerable.Range(0, n).Select(i => middle + turn * On(i, end.z, end.inset).p).ToArray());
+                Face(colour, smooth, lamp, Enumerable.Range(0, n).Select(i => middle + turn * On(n - i, first.z, first.inset).p).ToArray());
+            }
+
+            /// <summary>A sun hood over a round lens: the upper part of a pipe along +Z, seen from both sides, shorter towards its ends.</summary>
+            public void Hood(Vector3 middle, float radius, float length, Color32 colour, int cuts)
+            {
+                const float from = -0.1f, to = 1.1f;
+                Vector3 On(int i, bool front, float r)
+                {
+                    float t = i / (float)cuts, angle = Mathf.Lerp(from, to, t) * Mathf.PI, z = front ? length * (0.45f + 0.55f * Mathf.Sin(t * Mathf.PI)) : 0f;
+                    return middle + new Vector3(Mathf.Cos(angle) * r, Mathf.Sin(angle) * r, z);
+                }
+                foreach (bool outside in new[] { true, false })
+                {
+                    int first = vertices.Count;
+                    float r = outside ? radius : radius - 0.012f;
+                    for (int i = 0; i <= cuts; i++)
+                    {
+                        float angle = Mathf.Lerp(from, to, i / (float)cuts) * Mathf.PI;
+                        var normal = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * (outside ? 1f : -1f);
+                        foreach (bool front in new[] { false, true })
+                        {
+                            vertices.Add(On(i, front, r));
+                            normals.Add(normal);
+                            colours.Add(As(colour, 0.3f, 0f));
+                            uvs.Add(Vector2.zero);
+                        }
+                        if (i == cuts) continue;
+                        int a = first + i * 2;
+                        coat.AddRange(outside ? new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 } : new[] { a, a + 1, a + 2, a + 1, a + 3, a + 2 });
                     }
                 }
             }
@@ -235,9 +356,7 @@ namespace CarParty.Cities.EditorTools
             AssetDatabase.Refresh();
             // the booth's and the digger's glass
             CityDress.Materials(CityAssets.Shore().kit);
-            Lamp("CityLamp", false);
-            Lamp("CityLampDouble", true);
-            Signal();
+            Poles();
             Gate();
             Booth();
             ParkingSign();
@@ -266,22 +385,64 @@ namespace CarParty.Cities.EditorTools
         }
 
         const float LampHeight = 7.4f, Reach = 2.3f;
+        /// <summary>Street poles are as thin as this from the ground up (m): what a car runs down looks it.</summary>
+        const float PoleRadius = 0.07f;
+
+        /// <summary>The fine model near, the plain one far off (CityMap sets how far); what tells it from afar, its light and colours, is in both.
+        /// The plain one goes by <paramref name="shared"/> renderers too.</summary>
+        static void Steps(GameObject go, Shape far, params Renderer[] shared)
+        {
+            var plain = Part(go.transform, "Far", far);
+            var group = go.AddComponent<LODGroup>();
+            group.SetLODs(new[] { new LOD(0.15f, shared.Prepend(go.GetComponent<Renderer>()).ToArray()), new LOD(0.02f, shared.Prepend(plain.GetComponent<Renderer>()).ToArray()) });
+            group.RecalculateBounds();
+            group.fadeMode = LODFadeMode.CrossFade;
+            group.animateCrossFading = true;
+        }
+
+        // straight up, then over in one round bend
+        static List<Vector3> Bent(float straight, Vector3 towards, float rise, float reach, int cuts)
+        {
+            var line = new List<Vector3> { Vector3.zero, Vector3.up * straight };
+            for (int i = 1; i <= cuts; i++)
+            {
+                float angle = i * Mathf.PI * 0.5f / cuts;
+                line.Add(Vector3.up * (straight + Mathf.Sin(angle) * rise) + towards * ((1f - Mathf.Cos(angle)) * reach));
+            }
+            return line;
+        }
 
         static void Lamp(string name, bool both)
         {
-            var s = new Shape();
-            s.Bar(Vector3.zero, Vector3.up * 0.9f, 0.24f, 0.19f, Steel);
-            s.Bar(Vector3.up * 0.9f, Vector3.up * (LampHeight - 0.5f), 0.15f, 0.1f, Steel);
-            foreach (float z in both ? new[] { 1f, -1f } : new[] { 1f })
+            Shape Draw(bool near)
             {
-                // the neck bends over the road
-                var bend = new Vector3(0f, LampHeight - 0.05f, z * 0.55f);
-                s.Bar(Vector3.up * (LampHeight - 0.5f), bend, 0.1f, 0.09f, Steel, 6);
-                s.Bar(bend, new Vector3(0f, LampHeight + 0.12f, z * (Reach - 0.5f)), 0.09f, 0.08f, Steel, 6);
-                s.Box(new Vector3(0f, LampHeight + 0.13f, z * Reach), new Vector3(0.46f, 0.2f, 1.15f), Steel, taper: 0.25f);
-                s.Box(new Vector3(0f, LampHeight + 0.01f, z * Reach), new Vector3(0.36f, 0.05f, 0.95f), Warm, lamp: 1.7f);
+                var s = new Shape();
+                int sides = near ? 10 : 4;
+                foreach (float z in both ? new[] { 1f, -1f } : new[] { 1f })
+                {
+                    // a little into the head, which lies level on it
+                    var line = Bent(LampHeight - 1.35f, Vector3.forward * z, 1.45f, Reach - 0.75f, near ? 7 : 3);
+                    line.Add(line[^1] + Vector3.forward * (z * 0.4f));
+                    // the second arm leaves the pole where it begins to bend
+                    if (z < 0f) line.RemoveAt(0);
+                    s.Tube(line, PoleRadius, 0.05f, Steel, sides);
+                    var head = new Vector3(0f, LampHeight + 0.06f, z * Reach);
+                    if (near)
+                    {
+                        s.Rounded(head, Quaternion.Euler(-90f, 0f, 0f), new Vector2(0.44f, 1.16f), 0.2f, 3, Steel, 0.42f, 0f, (0f, 0.02f), (0.03f, 0f), (0.09f, 0.015f), (0.14f, 0.06f), (0.165f, 0.13f));
+                        s.Rounded(head, Quaternion.Euler(90f, 0f, 0f), new Vector2(0.34f, 0.92f), 0.16f, 3, Warm, 0.6f, 1.7f, (-0.005f, 0f), (0.02f, 0.015f), (0.035f, 0.06f));
+                    }
+                    else
+                    {
+                        s.Box(head + Vector3.up * 0.075f, new Vector3(0.42f, 0.15f, 1.12f), Steel, taper: 0.3f);
+                        s.Face(Warm, 0.6f, 1.7f, head + new Vector3(-0.17f, -0.03f, -0.46f), head + new Vector3(0.17f, -0.03f, -0.46f), head + new Vector3(0.17f, -0.03f, 0.46f), head + new Vector3(-0.17f, -0.03f, 0.46f));
+                    }
+                }
+                Band(s, near ? 10 : 4);
+                return s;
             }
-            var go = Part(null, name, s);
+            var go = Part(null, name, Draw(true));
+            Steps(go, Draw(false));
             var light = new GameObject("Lamp").AddComponent<Light>();
             light.transform.SetParent(go.transform, false);
             light.transform.SetLocalPositionAndRotation(new Vector3(0f, LampHeight - 0.1f, both ? 0f : Reach), Quaternion.Euler(both ? 90f : 80f, 0f, 0f));
@@ -295,7 +456,33 @@ namespace CarParty.Cities.EditorTools
             light.shadows = LightShadows.None;
             light.enabled = false; // TrackFloodlight's, once it is dark
             go.AddComponent<TrackFloodlight>().Set(light, intensity, range, 120f);
+            var lies = new List<(Vector3, Vector3)> { (new Vector3(0f, LampHeight + 0.06f, Reach), new Vector3(0.44f, 0.2f, 1.16f)) };
+            if (both) lies.Add((new Vector3(0f, LampHeight + 0.06f, -Reach), new Vector3(0.44f, 0.2f, 1.16f)));
+            Falls(go, lies.ToArray());
             Save(go);
+        }
+
+        // one a car can run down, and the boxes its heads lie on then
+        static void Falls(GameObject go, params (Vector3 middle, Vector3 size)[] heads)
+        {
+            var lies = new GameObject("Fallen");
+            lies.transform.SetParent(go.transform, false);
+            foreach (var (middle, size) in heads)
+            {
+                var box = lies.AddComponent<BoxCollider>();
+                (box.center, box.size) = (middle, size);
+            }
+            lies.SetActive(false);
+            go.AddComponent<CityPole>().Set(lies);
+        }
+
+        /// <summary>The yellow sleeve at bumper height that all poles share which a car can run down.</summary>
+        static void Band(Shape s, int sides)
+        {
+            const float r = PoleRadius + 0.006f;
+            if (sides > 4) s.Turned(Vector3.zero, Quaternion.identity, sides, 0.35f, (PoleRadius, 0.62f, Yellow), (r, 0.63f, Yellow), (r, 0.87f, Yellow), (PoleRadius, 0.88f, Yellow));
+            // far off just its colour
+            else s.Turned(Vector3.zero, Quaternion.identity, sides, 0.35f, (r + 0.004f, 0.62f, Yellow), (r + 0.004f, 0.88f, Yellow));
         }
 
         static readonly Color32[] LensOn = { new(255, 24, 14, 255), new(255, 150, 10, 255), new(6, 226, 70, 255) }, LensOff = { new(84, 24, 22, 255), new(88, 62, 20, 255), new(18, 74, 46, 255) };
@@ -303,36 +490,56 @@ namespace CarParty.Cities.EditorTools
         // the pole at the kerb, one head low on it and one over the lane; the drivers it speaks to look at its front
         static void Signal()
         {
-            const float arm = 4.3f;
-            var heads = new[] { new Vector3(0f, 3.1f, 0.3f), new Vector3(arm, 5.9f, 0.16f) };
-            var s = new Shape();
-            s.Bar(Vector3.zero, Vector3.up * 0.7f, 0.24f, 0.19f, Steel);
-            s.Bar(Vector3.up * 0.7f, Vector3.up * 6.1f, 0.14f, 0.12f, Steel);
-            s.Bar(new Vector3(0f, 5.9f, 0f), new Vector3(arm + 0.3f, 6.1f, 0f), 0.1f, 0.08f, Steel);
-            s.Box(new Vector3(0f, 1.25f, 0.2f), new Vector3(0.3f, 0.42f, 0.18f), Yellow);
-            foreach (var head in heads)
+            const float arm = 4.3f, lens = 0.17f, gap = 0.46f;
+            var heads = new[] { new Vector3(0f, 3.1f, 0.22f), new Vector3(arm, 5.9f, 0.16f) };
+            Vector3 Lens(Vector3 head, int i) => head + new Vector3(0f, gap - gap * i, 0f);
+            Shape Draw(bool near)
             {
-                // a pale rim makes the head stand out against the houses
-                s.Box(head - Vector3.forward * 0.03f, new Vector3(0.86f, 1.78f, 0.03f), White);
-                s.Box(head, new Vector3(0.76f, 1.68f, 0.05f), Dark);
-                s.Box(head + Vector3.forward * 0.1f, new Vector3(0.48f, 1.44f, 0.2f), Dark);
-                for (int i = 0; i < 3; i++)
+                var s = new Shape();
+                int sides = near ? 10 : 4;
+                var line = Bent(5.1f, Vector3.right, 0.9f, 0.9f, near ? 7 : 3);
+                line.Add(new Vector3(arm + 0.25f, 6.08f, 0f));
+                s.Tube(line, PoleRadius, 0.055f, Steel, sides);
+                Band(s, sides);
+                foreach (var head in heads)
                 {
-                    var at = head + new Vector3(0f, 0.46f - 0.46f * i, 0.205f);
-                    s.Disc(at, 0.17f, LensOff[i]);
-                    s.Box(at + new Vector3(0f, 0.19f, 0.1f), new Vector3(0.38f, 0.03f, 0.22f), Dark);
+                    if (!near)
+                    {
+                        // a pale rim makes the head stand out against the houses
+                        s.Box(head - Vector3.forward * 0.03f, new Vector3(0.84f, 1.76f, 0.03f), White);
+                        s.Box(head + Vector3.forward * 0.09f, new Vector3(0.74f, 1.66f, 0.2f), Dark);
+                        for (int i = 0; i < 3; i++) s.Disc(Lens(head, i) + Vector3.forward * 0.195f, lens, LensOff[i], 0f, 6);
+                        continue;
+                    }
+                    s.Rounded(head - Vector3.forward * 0.045f, Quaternion.identity, new Vector2(0.84f, 1.76f), 0.16f, 4, White, 0.35f, 0f, (0f, 0f), (0.03f, 0f));
+                    s.Rounded(head - Vector3.forward * 0.015f, Quaternion.identity, new Vector2(0.75f, 1.67f), 0.13f, 4, Dark, 0.35f, 0f, (0f, 0f), (0.03f, 0f));
+                    s.Rounded(head, Quaternion.identity, new Vector2(0.46f, 1.44f), 0.12f, 4, Dark, 0.4f, 0f, (0f, 0f), (0.15f, 0f), (0.185f, 0.012f), (0.2f, 0.04f));
+                    // what holds it to the pole
+                    s.Box(head + new Vector3(0f, 0.1f, -0.1f), new Vector3(0.09f, 0.12f, 0.16f), Steel);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var at = Lens(head, i) + Vector3.forward * 0.2f;
+                        s.Turned(at, Quaternion.Euler(90f, 0f, 0f), 14, 0.6f, (lens, 0f, LensOff[i]), (lens * 0.8f, 0.018f, LensOff[i]), (lens * 0.45f, 0.03f, LensOff[i]), (0f, 0.034f, LensOff[i]));
+                        s.Hood(at, lens + 0.03f, 0.24f, Dark, 8);
+                    }
                 }
+                return s;
             }
-            var go = Part(null, "CitySignal", s);
+            var go = Part(null, "CitySignal", Draw(true));
             var lit = new GameObject[3];
             for (int i = 0; i < 3; i++)
             {
-                var lens = new Shape();
-                foreach (var head in heads) lens.Disc(head + new Vector3(0f, 0.46f - 0.46f * i, 0.225f), 0.18f, LensOn[i], i == 0 ? 0.9f : 0.6f);
-                lit[i] = Part(go.transform, new[] { "Red", "Amber", "Green" }[i], lens, true, false);
-                lit[i].SetActive(i == 0);
+                var glass = new Shape();
+                float shine = i == 0 ? 0.9f : 0.6f;
+                foreach (var head in heads)
+                    glass.Turned(Lens(head, i) + Vector3.forward * 0.206f, Quaternion.Euler(90f, 0f, 0f), 14, 0.6f, shine, (lens + 0.004f, 0f, LensOn[i]), (lens * 0.8f, 0.02f, LensOn[i]), (0f, 0.038f, LensOn[i]));
+                lit[i] = Part(go.transform, new[] { "Red", "Amber", "Green" }[i], glass, true, false);
             }
+            // the lights themselves are the same near and far
+            Steps(go, Draw(false), lit.Select(l => (Renderer)l.GetComponent<MeshRenderer>()).ToArray());
+            for (int i = 0; i < 3; i++) lit[i].SetActive(i == 0);
             go.AddComponent<CitySignal>().Lenses(lit[0], lit[1], lit[2]);
+            Falls(go, heads.Select(h => (h + Vector3.forward * 0.08f, new Vector3(0.84f, 1.76f, 0.26f))).ToArray());
             Save(go);
         }
 
@@ -1133,9 +1340,10 @@ namespace CarParty.Cities.EditorTools
                 Put(new CityKit.Thing { kind = kind, model = Prefab(Models + model + ".fbx"), size = size, solid = solid }, speed, kg, sound);
             Vector3 V(float x, float y, float z) => new(x, y, z);
 
-            Own(PropKind.Lamp, "CityLamp", V(0.5f, 7.6f, 5f), V(0.36f, 7f, 0.36f));
-            Own(PropKind.LampDouble, "CityLampDouble", V(0.5f, 7.6f, 5.8f), V(0.36f, 7f, 0.36f));
-            Own(PropKind.Signal, "CitySignal", V(5f, 6.6f, 0.6f), V(0.36f, 6f, 0.36f));
+            // thin, and down at a touch: lamps and lights never stop a chase
+            Own(PropKind.Lamp, "CityLamp", V(0.5f, 7.6f, 5f), V(0.2f, 7f, 0.2f), 3.2f, 70f);
+            Own(PropKind.LampDouble, "CityLampDouble", V(0.5f, 7.6f, 5.8f), V(0.2f, 7f, 0.2f), 3.2f, 80f);
+            Own(PropKind.Signal, "CitySignal", V(5f, 6.6f, 0.6f), V(0.2f, 6f, 0.2f), 3.2f, 80f);
             Own(PropKind.Gate, "CityGate", V(3.6f, 1.2f, 0.6f), V(0.36f, 1.2f, 0.42f));
             Own(PropKind.Booth, "CityBooth", V(2.4f, 2.6f, 2.6f), V(1.8f, 2.5f, 2f));
             Own(PropKind.ParkingSign, "CityParkingSign", V(1.6f, 4.5f, 0.3f), V(0.3f, 4.5f, 0.3f), 6f, 60f);

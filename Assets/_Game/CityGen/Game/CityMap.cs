@@ -141,7 +141,7 @@ namespace CarParty.Cities.Game
                 var go = Child(parent, piece.name).gameObject;
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var renderer = go.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = piece.look == CityLook.Setts && definition.kit.setts ? definition.kit.setts : piece.look == CityLook.Earth && definition.kit.earth ? definition.kit.earth
+                renderer.sharedMaterial = piece.look == CityLook.Ways && definition.kit.ways ? definition.kit.ways : piece.look is CityLook.Setts or CityLook.Ways && definition.kit.setts ? definition.kit.setts : piece.look == CityLook.Earth && definition.kit.earth ? definition.kit.earth
                     : piece.look == CityLook.Site && definition.kit.site ? definition.kit.site : definition.kit.palette;
                 renderer.enabled = !piece.unseen;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -520,11 +520,13 @@ namespace CarParty.Cities.Game
             if (look.TryGetComponent(out CitySignal signal)) signal.Setup(prop.variant);
             if (look.TryGetComponent(out CityGate gate)) gate.Setup(prop.variant % 2 == 0);
             if (thing.breakSpeed > 0f && thing.solid != Vector3.zero) go.AddComponent<CityKnockable>().Setup(thing.breakSpeed, thing.mass, (ImpactSound)thing.sound, null, null);
-            if (prop.kind == PropKind.Fountain && look.TryGetComponent(out LODGroup steps))
+            if (prop.kind is PropKind.Fountain or PropKind.Lamp or PropKind.LampDouble or PropKind.Signal && look.TryGetComponent(out LODGroup steps))
             {
-                // its fine model to 45 m, the plain one to 260 m, whatever the detail setting
+                // the fountain's fine model to 45 m, the plain one to 260 m, whatever the detail setting; there are hundreds of poles: 28 m, then as far as the setting lets the rest
+                bool pole = prop.kind != PropKind.Fountain;
+                float near = pole ? 28f : 45f, far = pole ? 260f * Reach() : 260f;
                 var lods = steps.GetLODs();
-                for (int i = 0; i < lods.Length; i++) lods[i].screenRelativeTransitionHeight = Mathf.Clamp(steps.size / ((i == 0 ? 45f : 260f) * 1.155f) * QualitySettings.lodBias, 0.003f, i == 0 ? 0.8f : 0.5f);
+                for (int i = 0; i < lods.Length; i++) lods[i].screenRelativeTransitionHeight = Mathf.Clamp(steps.size / ((i == 0 ? near : far) * 1.155f) * QualitySettings.lodBias, 0.003f, i == 0 ? 0.8f : 0.5f);
                 steps.SetLODs(lods);
             }
             if (!go.GetComponentInChildren<LODGroup>())
@@ -648,11 +650,13 @@ namespace CarParty.Cities.Game
             if (!bush) Solid(parent, "BoulderBox", foot + Vector3.up * (0.4f * prop.height), Vector3.forward, Vector3.one * (1.1f * prop.height));
         }
 
+        // how much of its distance the detail setting leaves a thing
+        static float Reach() => QualitySettings.lodBias >= 2f ? 1f : QualitySettings.lodBias >= 1f ? 0.75f : 0.5f;
+
         /// <summary>Not drawn beyond about this many metres (at a 60 degree view); medium detail three quarters of it, low half.</summary>
         static void Until(GameObject go, float metres, float size)
         {
-            float bias = QualitySettings.lodBias;
-            metres *= bias >= 2f ? 1f : bias >= 1f ? 0.75f : 0.5f;
+            metres *= Reach();
             var group = go.AddComponent<LODGroup>();
             group.SetLODs(new[] { new LOD(Mathf.Clamp(size / (metres * 1.155f) * QualitySettings.lodBias, 0.003f, 0.5f), go.GetComponentsInChildren<Renderer>()) });
             group.RecalculateBounds();

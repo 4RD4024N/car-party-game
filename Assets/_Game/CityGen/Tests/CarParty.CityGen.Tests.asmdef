@@ -3,6 +3,7 @@
     "rootNamespace": "CarParty.Cities.Tests",
     "references": [
         "CarParty.CityGen",
+        "CarParty.CityGen.Game",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

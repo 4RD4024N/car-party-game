@@ -515,6 +515,37 @@ namespace CarParty.Cities
             shapes[at] = area / Mathf.Max(1e-6f, (b - a).sqrMagnitude + (c - b).sqrMagnitude + (a - c).sqrMagnitude);
         }
 
+        /// <summary>Where a line from inside a polygon leaves it.</summary>
+        public static Vector2 Leaves(List<Vector2> p, Vector2 from, Vector2 dir)
+        {
+            float far = 0f;
+            for (int i = 0; i < p.Count; i++)
+            {
+                Vector2 a = p[i], e = p[(i + 1) % p.Count] - a;
+                float den = Cross(dir, e);
+                if (Mathf.Abs(den) < 1e-6f) continue;
+                float t = Cross(a - from, e) / den, s = Cross(a - from, dir) / den;
+                if (s >= 0f && s <= 1f && t > far) far = t;
+            }
+            return from + dir * far;
+        }
+
+        /// <summary>The part of the polygon on the left of a line.</summary>
+        public static List<Vector2> LeftOf(IReadOnlyList<Vector2> p, Vector2 at, Vector2 dir)
+        {
+            var part = new List<Vector2>(p.Count + 4);
+            Vector2 inward = Left(dir);
+            for (int i = 0; i < p.Count; i++)
+            {
+                Vector2 a = p[i], b = p[(i + 1) % p.Count];
+                float da = Vector2.Dot(a - at, inward), db = Vector2.Dot(b - at, inward);
+                if (da >= 0f) part.Add(a);
+                if (da >= 0f != db >= 0f) part.Add(a + (b - a) * (da / (da - db)));
+            }
+            Tidy(part);
+            return part;
+        }
+
         /// <summary>The part of the polygon inside a square.</summary>
         public static List<Vector2> ClipToRect(IReadOnlyList<Vector2> p, Rect r)
         {
@@ -536,6 +567,12 @@ namespace CarParty.Cities
                 }
                 (current, next) = (next, current);
             }
+            Tidy(current);
+            return current;
+        }
+
+        static void Tidy(List<Vector2> current)
+        {
             for (int i = current.Count - 1; i >= 0 && current.Count > 0; i--)
                 if (Vector2.Distance(current[i], current[(i + 1) % current.Count]) < 1e-3f) current.RemoveAt(i);
             // where a hollow outline leaves the square and comes back, it runs up the side and down again: an ear cut there would lie outside the outline
@@ -552,7 +589,6 @@ namespace CarParty.Cities
                 clean = 0;
                 i = (i + current.Count - 2) % current.Count;
             }
-            return current;
         }
 
         /// <summary>Turns the side two triangles share wherever that leaves rounder ones: no thin slivers, which stand up steeply where the ground bends.</summary>

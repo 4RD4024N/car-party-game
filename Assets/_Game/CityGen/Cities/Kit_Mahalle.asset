@@ -21,6 +21,7 @@ MonoBehaviour:
   glass: {fileID: 2100000, guid: 65581487dbed04663a18a27320207b61, type: 2}
   setts: {fileID: 2100000, guid: 9daeb5028ed044dc6bb4c2a67f6721f7, type: 2}
   earth: {fileID: 2100000, guid: a458ebed428f64bfc8d5880bf173eb8a, type: 2}
+  ways: {fileID: 2100000, guid: 8af9eab7151b2415d9e24259c8f6efd2, type: 2}
   site: {fileID: 2100000, guid: 352ec2a8fca2d423cbc574f1573e31f3, type: 2}
   sand: {fileID: 2100000, guid: 7699bb233c8954e17a5e5c4e431fb5ec, type: 2}
   marble: {fileID: 2100000, guid: 613d636cbc523464dba3a106a3957bd3, type: 2}
@@ -405,9 +406,9 @@ MonoBehaviour:
     prefab: 1
     size: {x: 0.5, y: 7.6, z: 5}
     centre: {x: 0, y: 0}
-    solid: {x: 0.36, y: 7, z: 0.36}
-    breakSpeed: 0
-    mass: 60
+    solid: {x: 0.2, y: 7, z: 0.2}
+    breakSpeed: 3.2
+    mass: 70
     sound: 5
     pieces: []
     mesh: {fileID: 0}
@@ -417,9 +418,9 @@ MonoBehaviour:
     prefab: 1
     size: {x: 0.5, y: 7.6, z: 5.8}
     centre: {x: 0, y: 0}
-    solid: {x: 0.36, y: 7, z: 0.36}
-    breakSpeed: 0
-    mass: 60
+    solid: {x: 0.2, y: 7, z: 0.2}
+    breakSpeed: 3.2
+    mass: 80
     sound: 5
     pieces: []
     mesh: {fileID: 0}
@@ -429,9 +430,9 @@ MonoBehaviour:
     prefab: 1
     size: {x: 5, y: 6.6, z: 0.6}
     centre: {x: 0, y: 0}
-    solid: {x: 0.36, y: 6, z: 0.36}
-    breakSpeed: 0
-    mass: 60
+    solid: {x: 0.2, y: 6, z: 0.2}
+    breakSpeed: 3.2
+    mass: 80
     sound: 5
     pieces: []
     mesh: {fileID: 0}

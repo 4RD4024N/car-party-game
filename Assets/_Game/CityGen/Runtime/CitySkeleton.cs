@@ -31,8 +31,7 @@ namespace CarParty.Cities
             RoadKind.Street => 1.8f,
             RoadKind.Lane => 1.4f,
             RoadKind.Alley => 0.5f,
-            // a dirt road: the grass starts at its edge
-            RoadKind.Promenade => 0.4f,
+            RoadKind.Promenade => 2.4f,
             RoadKind.Shore => 5f,
             _ => 0.5f,
         };

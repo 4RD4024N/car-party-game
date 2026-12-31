@@ -30,6 +30,7 @@ namespace CarParty.Cities.Game
         [Tooltip("Long and flat (a fence panel, a gate's arm): what counts is the speed across it, wherever along it the car comes.")]
         [SerializeField] bool panel;
         bool loose;
+        CityPole pole;
 
         public bool Loose => loose;
 
@@ -98,12 +99,17 @@ namespace CarParty.Cities.Game
             }
             else
             {
+                // a lamp or a traffic light goes over like a pole, and out
+                pole = GetComponentInChildren<CityPole>(true);
+                if (pole) pole.Out(true);
                 var body = Body(gameObject, mass);
                 body.linearVelocity = velocity * Mathf.Lerp(0.45f, 0.8f, light) + Vector3.up * Mathf.Lerp(1.2f, 3.5f, light) * Mathf.Clamp01(speed / 12f + 0.3f) + aside * R() * 1.5f;
                 body.angularVelocity = new Vector3(R(), R() * 0.5f, R()) * Mathf.Lerp(2.5f, 8f, light);
+                if (pole) CityPole.Topple(body, velocity, R(), R());
             }
 
-            Vector3 at = transform.position + Vector3.up * 0.8f;
+            // a pole's middle is far above the bumper
+            Vector3 at = (pole ? pole.transform.position : transform.position) + Vector3.up * 0.8f;
             float loud = Mathf.Clamp01(0.4f + speed / 25f);
             OneShotPool.Play(SoundBank.ImpactClip(sound, random.Next(SoundBank.ImpactVariants)), at, loud, 0.9f + 0.2f * (float)random.NextDouble(), true, 0, 45f);
             if (pieces.Length > 0) OneShotPool.Play(SoundBank.ImpactClip(ImpactSound.Glass, random.Next(SoundBank.ImpactVariants)), at, loud, 1f, true, 0, 45f);
@@ -144,6 +150,7 @@ namespace CarParty.Cities.Game
             transform.SetLocalPositionAndRotation(homePosition, homeRotation);
             foreach (var c in GetComponents<Collider>()) c.enabled = true;
             if (look) look.SetActive(true);
+            if (pole) pole.Out(false);
             foreach (var (t, position, rotation) in pieceHomes)
             {
                 if (!t) continue;

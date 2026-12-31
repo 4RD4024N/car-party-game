@@ -80,7 +80,8 @@ Yalnızca görseldir, çarpışması yoktur. Açık geçişten ve kapıdan geçm
 
 ### Biçim
 - Önce siluet: uzaktan ne olduğu anlaşılmalı. Her haritada bir iki büyük simge yapı olur.
-- Arabanın ulaştığı harita parçası incecik olmaz: uzaktan seçilmez, çarpınca haksız gelir. Direk en az 14 cm, aydınlatma direği 35-40 cm, kaldırım en az 12 cm yüksek.
+- Arabanın ulaştığı harita parçası incecik olmaz: uzaktan seçilmez, çarpınca haksız gelir. Direk en az 14 cm, aydınlatma direği 35-40 cm (arabanın
+  devirdiği şehir lambası ve trafik ışığı dışında: onlar yerden tepeye 14 cm'dir, ince oluşu devrileceğini anlatır), kaldırım en az 12 cm yüksek.
 - Keskin yüzler korunur (flat shading). Küçük detay yerine büyük ve az parça.
 - "Oyuncak" iyi anlamda: kalın, net, canlı. İnce, gelişigüzel lekeli ve boş bir maket değil.
 

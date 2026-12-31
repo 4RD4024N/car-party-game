@@ -33,6 +33,15 @@ namespace CarParty.Cities.Game
             return t < Green ? 2 : t < Green + Amber ? 1 : t > Turn * 2f - 1f ? 3 : 0;
         }
 
+        /// <summary>Run down: no light at all until it stands again.</summary>
+        public void Out(bool down)
+        {
+            enabled = !down;
+            Show(down ? Dark : At(PortClock.Now, turn, offset));
+        }
+
+        const int Dark = 4;
+
         void Update() => Show(At(PortClock.Now, turn, offset));
 
         void Show(int phase)

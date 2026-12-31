@@ -234,23 +234,19 @@ namespace CarParty.Cities
                         Prop(PropKind.Boulder, c + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (radius * 0.9f), Vector2.up, R(rLots, 0.9f, 1.5f), variant: rLots.Next(1 << 16));
                     }
                 }
-                // planes in a loose line along the track, benches and bins between them looking at the sea
+                // planes in a loose line along the track
                 foreach (var road in track)
                     foreach (float side in new[] { -1f, 1f })
                         for (float s = side > 0f ? 9f : 15f; s < road.Length - 8f; s += R(rLots, 10f, 14f))
                         {
-                            Vector2 at = At(road.line, s, out var dir), out1 = Left(dir) * side, p = at + out1 * (road.Half + 3.2f);
+                            Vector2 at = At(road.line, s, out var dir), out1 = Left(dir) * side, p = at + out1 * (road.Half + RoadSizes.Walk(road.kind) + 2.2f);
                             if (!Inside(block.plot, p) || Distance(p, block.plot, true) < 2f || Room(p) < 1.6f) continue;
                             Prop(PropKind.StreetTree, p, Vector2.up, R(rLots, 6f, 8f));
-                            Vector2 seat = At(road.line, s + 4.5f, out var ahead) + Left(ahead) * side * (road.Half + 1.9f), sea = Nearest(plan.shore, seat) - seat;
-                            if (!Inside(block.plot, seat) || Room(seat) < 1f || rLots.NextDouble() < 0.4) continue;
-                            Vector2 look = Left(ahead) * (Vector2.Dot(Left(ahead), sea) > 0f ? 1f : -1f);
-                            Prop(PropKind.Bench, seat, look, Size(PropKind.Bench).y);
-                            if (rLots.NextDouble() < 0.5) Prop(PropKind.Bin, seat + ahead * 1.9f, look, Size(PropKind.Bin).y);
                         }
+                Seats(block);
                 // the walk along the water: benches looking out over it
                 foreach (var line in plan.shore)
-                    for (float s = 8f; s < Length(line); s += 19f)
+                    for (float s = 8f; s < Length(line); s += 10f)
                     {
                         Vector2 at = At(line, s, out var dir), inward = Left(dir);
                         if (!Inside(plan.land, at + inward * 3f)) inward = -inward;
@@ -258,6 +254,31 @@ namespace CarParty.Cities
                         if (!Inside(block.kerb, p) || Distance(p, block.kerb, true) < 3f || sk.piers.Any(k => Distance(p, k.from, k.to) < 6f)) continue;
                         Prop(PropKind.Bench, p, -inward, Size(PropKind.Bench).y, CityMeshBuilder.KerbHeight);
                     }
+            }
+
+            /// <summary>Benches all along the pavement round the park, their backs to the grass or to the street, whichever way the sea is; a bin by every third.</summary>
+            void Seats(CityBlock block)
+            {
+                const float every = 10f;
+                var edge = new List<Vector2>(block.plot) { block.plot[0] };
+                float length = Length(edge);
+                int count = 0;
+                for (float s = every * 0.5f; s < length - every * 0.4f; s += every)
+                {
+                    Vector2 at = At(edge, s, out var dir), out1 = -Left(dir), seat = at + out1 * 0.5f;
+                    // on the walk by the water stand its own
+                    if (FromShore(seat) < 9f) continue;
+                    // not in a bend, at a crossing or where a trodden way comes out
+                    At(edge, Mathf.Max(0.01f, s - 2f), out var before);
+                    At(edge, Mathf.Min(length - 0.01f, s + 2f), out var after);
+                    if (Vector2.Dot(before, after) < 0.93f || !Inside(block.kerb, seat) || Distance(seat, block.kerb, true) < 1.2f) continue;
+                    if (plan.crosswalks.Any(w => Distance(seat, w.at - Left(w.toward) * 12f, w.at + Left(w.toward) * 12f) < 4f)) continue;
+                    if (plan.trails.Any(t => Distance(seat, t.line) < t.half + 2f) || posts.Any(q => Vector2.Distance(q, seat) < 2f)) continue;
+                    Vector2 look = Vector2.Dot(Nearest(plan.shore, seat) - seat, out1) > 0f ? out1 : -out1;
+                    seats.Add(seat);
+                    Prop(PropKind.Bench, seat, look, Size(PropKind.Bench).y, CityMeshBuilder.KerbHeight);
+                    if (count++ % 3 == 0) Prop(PropKind.Bin, seat + dir * 1.9f, look, Size(PropKind.Bin).y, CityMeshBuilder.KerbHeight);
+                }
             }
 
             static Vector2 Nearest(IEnumerable<List<Vector2>> lines, Vector2 p)
