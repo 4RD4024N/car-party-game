@@ -244,6 +244,7 @@ namespace CarParty.Cars
             ReleasedForce = 0f;
             if (LaunchBlend > 0f)
             {
+                gearTopSpeed = Mathf.Min(gearTopSpeed, profile.burnoutGear);
                 float launchForce = Mathf.Min(maxDrive, profile.power / Mathf.Max(1f, profile.launchPowerSpeed));
                 if (PreparingLaunch)
                     drive = engine.Prepare(easedThrottle, tread, gearTopSpeed, launchForce, profile.power,

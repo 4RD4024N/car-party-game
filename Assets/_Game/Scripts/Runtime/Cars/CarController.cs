@@ -927,7 +927,11 @@ namespace CarParty.Cars
                 else if (profile.frontDriveShare > .65f) profile.frontDriveShare = 1f;
                 if (profile.frontDriveShare <= 0f) profile.sidewaysStability += profile.rearDriveStability;
             }
-            if (driftHandling) profile.rearDriveTraction = 1f;
+            if (driftHandling)
+            {
+                profile.rearDriveTraction = 1f;
+                profile.burnoutGear = SimCarProfile.DriftBurnoutGear;
+            }
             sim.MaxSteerAngle = driftHandling ? maxSteerAngle * DriftSteerLockScale : maxSteerAngle;
             if (driftHandling && DrivingVersion == DrivingVersion.V1)
             {
@@ -1517,7 +1521,7 @@ namespace CarParty.Cars
             HoldToMuffledSpeed(dt);
             StepDraft(dt);
             float throttle = InputEnabled ? throttleInput : 0f;
-            if (BurnoutBraking && (sim == null || UsesDriftHandling)) throttle = Mathf.Abs(ForwardSpeed) > .5f ? -Mathf.Sign(ForwardSpeed) : 0f;
+            if (BurnoutBraking && sim == null) throttle = Mathf.Abs(ForwardSpeed) > .5f ? -Mathf.Sign(ForwardSpeed) : 0f;
             float steer = InputEnabled ? steerInput : 0f;
             if (Wear != Vector4.zero)
             {
@@ -1670,7 +1674,7 @@ namespace CarParty.Cars
             // the boost goes through the drivetrain too: nothing reaches the wheels with the clutch out
             sim.Step(throttle, steer, handbrake, SpeedLimit, Mathf.Min(topReverseSpeed, SpeedLimit), dt, gearbox.DriveFactor,
                 boostAcceleration * boostPowerScale * rb.mass * boostShare * gearbox.DriveFactor, stuntAcceleration, OnStuntSurface,
-                BurnoutBraking && !UsesDriftHandling, gearbox.CurrentGearTopSpeed, !UsesDriftHandling);
+                BurnoutBraking, gearbox.CurrentGearTopSpeed);
             steerAngle = sim.SteerAngle;
 
             int grounded = 0;

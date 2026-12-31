@@ -113,13 +113,12 @@ namespace CarParty.Cars
             StuntSurfaceStep();
             if (!Mathf.Approximately(twistGravity, 1f)) rb.AddForce(Physics.gravity * (twistGravity - 1f), ForceMode.Acceleration);
             float throttle = Throttle;
-            if (BurnoutBraking && UsesDriftHandling) throttle = Mathf.Abs(ForwardSpeed) > .5f ? -Mathf.Sign(ForwardSpeed) : 0f;
             boostShare = Mathf.MoveTowards(boostShare, IsBoosting ? 1f : 0f, dt / Mathf.Max(0.01f, boostRampTime));
             sim.EnginePull = gearbox.Pull;
             sim.EngineRevs = gearbox.Rpm;
             sim.Step(throttle, InputEnabled ? steerInput : 0f, Handbrake, SpeedLimit, Mathf.Min(topReverseSpeed, SpeedLimit), dt,
                 gearbox.DriveFactor, boostAcceleration * boostPowerScale * rb.mass * boostShare * gearbox.DriveFactor,
-                stuntAcceleration, OnStuntSurface, BurnoutBraking && !UsesDriftHandling, gearbox.CurrentGearTopSpeed, false);
+                stuntAcceleration, OnStuntSurface, BurnoutBraking, gearbox.CurrentGearTopSpeed, false);
 
             // pushed into another player's car: that one gives way too
             foreach (var other in All)
