@@ -99,6 +99,9 @@ namespace CarParty.Cars
         CarBeams beams;
         readonly CarPopups popups = new();
         readonly Vector3[] lampPoints = new Vector3[4];
+        CarView view;
+        // s since the lamps were last seen to
+        float step;
         readonly bool[] lampKnown = new bool[4];
 
         /// <summary>Lamp i (0, 1 the headlights left and right; 2, 3 the tail lamps) in the world; false where the car has none
@@ -146,7 +149,7 @@ namespace CarParty.Cars
                 glow = target;
                 return;
             }
-            glow = Mathf.Lerp(glow, target, 1f - Mathf.Exp(-2.2f / Mathf.Max(0.01f, seconds) * Mathf.Min(Time.deltaTime, 0.1f)));
+            glow = Mathf.Lerp(glow, target, 1f - Mathf.Exp(-2.2f / Mathf.Max(0.01f, seconds) * Mathf.Min(step, 0.1f)));
             if (Mathf.Abs(glow - target) < 0.002f) glow = target;
         }
 
@@ -248,7 +251,9 @@ namespace CarParty.Cars
                 return;
             }
 
-            popups.Step(HeadlightsOn || headlightGlow > 0.02f, Time.deltaTime);
+            // the lamps and what they throw hang on the car and go with it: only their strength is seen to less often from far
+            if (!view.Due(car, out step)) return;
+            popups.Step(HeadlightsOn || headlightGlow > 0.02f, step);
             Filament(ref headlightGlow, HeadlightsOn && popups.Clear);
             Filament(ref brakeGlow, state.Burnout || CarController.IsServiceBraking(state.Throttle, car.ForwardSpeed));
 
@@ -308,7 +313,7 @@ namespace CarParty.Cars
                 lamps = lampPoints, frontLeft = frontLeft, frontRight = frontRight, rearLeft = rearLeft && TailLights, rearRight = rearRight && TailLights,
                 head = head, tail = head, brake = brake, darkness = CarLightBudget.Darkness, grant = CarLightBudget.Of(this),
                 style = Beam, flicker = Flicker(Beam.flicker),
-            }, Mathf.Min(Time.deltaTime, 0.1f));
+            }, Mathf.Min(step, 0.1f));
         }
 
         void PointAt(Renderer lamp, int index)

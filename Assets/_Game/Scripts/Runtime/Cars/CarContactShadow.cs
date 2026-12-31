@@ -6,7 +6,7 @@ namespace CarParty.Cars
     /// <summary>A soft dark patch on the ground under the car, darkest where the tyres stand, so where it sits and how high it flies
     /// read even where the sun's shadow is short, off or behind it. Drawn over whatever the depth texture shows there (the Car Contact
     /// Shadow shader), as the race tracks' ground takes no decals. Fades and spreads as the car rises</summary>
-    [DisallowMultipleComponent]
+    [DisallowMultipleComponent, DefaultExecutionOrder(CarView.AfterCameras)]
     public sealed class CarContactShadow : MonoBehaviour
     {
         const float Reach = 3.5f;       // m above the ground the patch is gone by
@@ -26,6 +26,7 @@ namespace CarParty.Cars
         readonly Vector4[] wheels = new Vector4[MaxWheels];
         readonly RaycastHit[] hits = new RaycastHit[8];
         float shown;
+        bool unseen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -43,6 +44,11 @@ namespace CarParty.Cars
 
         void LateUpdate()
         {
+            if (!CarView.Seen(car))
+            {
+                unseen = true;
+                return;
+            }
             var bounds = car.BodyBounds;
             float height = float.PositiveInfinity;
             Vector3 ground = default, normal = Vector3.up;
@@ -67,7 +73,9 @@ namespace CarParty.Cars
 
             float rise = Mathf.Clamp01(height / Reach);
             float want = float.IsInfinity(height) ? 0f : Strength * (1f - rise) * (1f - rise);
-            shown = Mathf.MoveTowards(shown, want, Time.deltaTime * 4f);
+            // back in the picture it lies there already
+            shown = unseen ? want : Mathf.MoveTowards(shown, want, Time.deltaTime * 4f);
+            unseen = false;
             if (shown <= 0.01f || float.IsInfinity(height)) return;
 
             Vector3 forward = Vector3.ProjectOnPlane(transform.forward, normal);

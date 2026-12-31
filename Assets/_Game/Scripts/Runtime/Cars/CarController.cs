@@ -580,10 +580,20 @@ namespace CarParty.Cars
         Bounds bodyBounds = new(new Vector3(0f, 0.65f, 0f), new Vector3(1.8f, 0.7f, 4f));
 
         /// <summary>The colliders the body is made of (hull box and model shape), not the bump stops: what a mine, rocket, catch or ball meets.</summary>
-        public IReadOnlyList<Collider> BodyColliders => bodyColliders;
+        public ReadOnlyItems<Collider> BodyColliders => new(bodyColliders);
 
         /// <summary>The whole body in car space: the hull box and its shape together, roof and all.</summary>
         public Bounds BodyBounds => bodyBounds;
+
+        /// <summary>m from the car's origin beyond which nothing of its body lies.</summary>
+        public float BodyReach
+        {
+            get
+            {
+                Vector3 scale = transform.lossyScale;
+                return (bodyBounds.center.magnitude + bodyBounds.extents.magnitude) * Mathf.Max(Mathf.Abs(scale.x), Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+            }
+        }
 
         void RefreshBody()
         {

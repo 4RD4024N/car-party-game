@@ -37,9 +37,9 @@ namespace CarParty.Players
         const float TeleportRetryDelay = 1f;
         static readonly List<NetworkPlayer> all = new();
 
-        public static IReadOnlyList<NetworkPlayer> All => all;
+        public static ReadOnlyItems<NetworkPlayer> All => new(all);
         /// <summary>Spectators in the room: never in <see cref="All"/>, never in the world.</summary>
-        public static IReadOnlyList<NetworkPlayer> Spectators => spectators;
+        public static ReadOnlyItems<NetworkPlayer> Spectators => new(spectators);
         static readonly List<NetworkPlayer> spectators = new();
         public static NetworkPlayer Local { get; private set; }
 

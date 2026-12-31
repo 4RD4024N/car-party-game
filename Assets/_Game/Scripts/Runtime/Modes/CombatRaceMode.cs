@@ -438,7 +438,7 @@ namespace CarParty.Modes
                 {
                     if (!p || !p.IsInWorld || (Held(p) != WeaponType.None && Spare(p) != WeaponType.None)) continue;
                     float h = CatchUpOf(p);
-                    if (Blasts.BodyDistance(p, box.position) > Weapons.PickupReach + CombatCatchUp.ReachBonus * h) continue;
+                    if (!Blasts.Reaches(p, box.position, Weapons.PickupReach + CombatCatchUp.ReachBonus * h)) continue;
                     ranks ??= Ranks();
                     // a showing box gives exactly that; a "?" box decides now: the further back, the likelier a strong one
                     var gets = box.mystery
@@ -894,7 +894,7 @@ namespace CarParty.Modes
                 foreach (var p in Players)
                 {
                     if (!p || !p.IsInWorld) continue;
-                    bool inside = Blasts.BodyDistance(p, drop.position) <= reach;
+                    bool inside = Blasts.Reaches(p, drop.position, reach);
                     // owner spared until it has left once; back in, fair game
                     if (p == drop.owner && !drop.ownerClear)
                     {

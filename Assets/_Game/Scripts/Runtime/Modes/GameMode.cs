@@ -178,7 +178,8 @@ namespace CarParty.Modes
         [Obsolete("Host text in the host's language: give the HUD data instead (FillHudObjective, HudRank; UI_HUD_PLAN 10). Kept for modes not moved yet.")]
         public virtual string Status => string.Empty;
 
-        protected IReadOnlyList<NetworkPlayer> Players { get; private set; }
+        // the list itself: over an interface every foreach makes garbage, and some modes go over it for each of their boxes each frame
+        protected List<NetworkPlayer> Players { get; private set; }
 
         public virtual Pose GetSpawnPose(int slot)
         {
@@ -203,7 +204,7 @@ namespace CarParty.Modes
 
         public virtual void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
-            Players = players;
+            Players = players as List<NetworkPlayer> ?? players?.ToList();
             TimeRemaining = roundTimeLimit;
         }
 

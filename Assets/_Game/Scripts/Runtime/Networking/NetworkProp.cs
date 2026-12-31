@@ -20,7 +20,7 @@ namespace CarParty.Networking
         const float MaxGhostTime = 2f;
 
         static readonly List<NetworkProp> all = new();
-        public static IReadOnlyList<NetworkProp> All => all;
+        public static ReadOnlyItems<NetworkProp> All => new(all);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void SetupLayers()

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace CarParty.Cars
 {
     /// <summary>Road grime on the paint (_Dirt): slow on tarmac, fast on loose ground and when sliding; kept for the match, visual only</summary>
-    [DisallowMultipleComponent]
+    [DisallowMultipleComponent, DefaultExecutionOrder(CarView.AfterCameras)]
     public class CarDirt : MonoBehaviour
     {
         // per metre, 1 = as dirty as it gets: ~22 km of clean road, 1.8 km of dirt track
@@ -45,6 +45,10 @@ namespace CarParty.Cars
         float ground;
         float amount;
         Color mud = RoadGrime;
+        CarView view;
+        // driven since the grime was last worked out, and whether a jump lay between
+        float path;
+        bool jumped;
         GameManager subscribed;
 
         public float Amount => amount;
@@ -103,12 +107,16 @@ namespace CarParty.Cars
             Vector3 position = transform.position;
             float moved = Vector3.Distance(position, lastPosition);
             lastPosition = position;
+            if (moved < TeleportDistance) path += moved;
+            else jumped = true;
             if (!paint || !car) return;
+            bool fresh = false;
             if (paint != bound || visuals.BodyVersion != boundBody)
             {
                 bound = paint;
                 boundBody = visuals.BodyVersion;
                 ground = MeasureGround();
+                fresh = true;
                 System.Array.Clear(scrub, 0, scrub.Length);
                 System.Array.Clear(heat, 0, heat.Length);
                 for (int i = 0; i < wheelRenderers.Length; i++)
@@ -118,7 +126,23 @@ namespace CarParty.Cars
                 }
             }
 
-            if (car.IsInWorld && moved > 0.0005f && moved < TeleportDistance)
+            // where the grime and the crash marks lie on the body: every frame it is seen, or they would slide about on a moving car
+            // (the marks are drawn in this frame too, so it is set on a clean car as well)
+            if (CarView.Seen(car))
+            {
+                var frame = Frame;
+                paint.SetMatrix(DirtFrameId, frame);
+                foreach (var grimed in visuals.GrimedMaterials)
+                    if (grimed) grimed.SetMatrix(DirtFrameId, frame);
+            }
+
+            if (!view.Due(car, out float dt) && !fresh) return;
+            moved = path;
+            bool steady = !jumped;
+            path = 0f;
+            jumped = false;
+
+            if (car.IsInWorld && moved > 0.0005f)
             {
                 float loose = 0f, slide = 0f;
                 Color under = Color.black;
@@ -145,22 +169,17 @@ namespace CarParty.Cars
             }
 
             paint.SetFloat(DirtId, amount * MostShown);
-            // crash marks are drawn in this frame too, so it is set on a clean car as well
-            var frame = Frame;
-            paint.SetMatrix(DirtFrameId, frame);
             if (amount > 0f) paint.SetColor(DirtColorId, mud);
             foreach (var grimed in visuals.GrimedMaterials)
             {
                 if (!grimed) continue;
                 grimed.SetFloat(DirtId, amount * MostShown);
                 grimed.SetColor(DirtColorId, mud);
-                grimed.SetMatrix(DirtFrameId, frame);
             }
 
             // braking read off the car's own slowing, so every machine sees the same discs without knowing anyone's pedal
-            float dt = Time.deltaTime;
             float speed = car.IsInWorld ? car.Velocity.magnitude : 0f;
-            float slowing = dt > 1e-5f && moved < TeleportDistance ? Mathf.Clamp((lastSpeed - speed) / dt, 0f, HardestDecel) : 0f;
+            float slowing = dt > 1e-5f && steady ? Mathf.Clamp((lastSpeed - speed) / dt, 0f, HardestDecel) : 0f;
             lastSpeed = speed;
             float braking = Mathf.Max(0f, slowing - CoastDecel) * speed * HeatPerBraking;
 

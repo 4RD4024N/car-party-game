@@ -13,6 +13,16 @@ namespace CarParty.Modes
         public static float BodyDistance(NetworkPlayer car, Vector3 point) =>
             car.Car ? car.Car.BodyDistance(point) : Vector3.Distance(car.transform.position, point);
 
+        // m a car's body may lie from where it is drawn: the frame's place runs a step behind the physics'
+        const float Lag = 4f;
+
+        /// <summary>The body is within <paramref name="reach"/> of the point; the exact look is only taken at a car anywhere near it.</summary>
+        public static bool Reaches(NetworkPlayer car, Vector3 point, float reach)
+        {
+            float far = reach + Lag + (car.Car ? car.Car.BodyReach : 0f);
+            return (car.transform.position - point).sqrMagnitude <= far * far && BodyDistance(car, point) <= reach;
+        }
+
         /// <summary>Strikes the car: <paramref name="push"/> m/s away along the ground, <paramref name="lift"/> m/s up, keeping <paramref name="keepSpeed"/> of its speed.</summary>
         public static void Strike(NetworkPlayer car, Vector3 blast, float push, float lift, float keepSpeed, Vector3? along = null)
         {

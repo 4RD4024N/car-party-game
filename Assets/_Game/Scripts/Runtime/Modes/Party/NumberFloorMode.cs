@@ -58,6 +58,9 @@ namespace CarParty.Modes
         GameObject[] cellObjects;
         Renderer[] cellRenderers;
         TextMesh[] cellLabels;
+        // the number each label shows (-1: not set yet); asking the label itself makes a string every time
+        int[] cellNumbers;
+        static readonly string[] Digits = { string.Empty, "1", "2", "3", "4" };
         Material[] fadeMaterials;
         Material[] cellMaterials;
         float[] flickerOffset;
@@ -106,6 +109,8 @@ namespace CarParty.Modes
             cellObjects = new GameObject[CellCount];
             cellRenderers = new Renderer[CellCount];
             cellLabels = new TextMesh[CellCount];
+            cellNumbers = new int[CellCount];
+            System.Array.Fill(cellNumbers, -1);
             fadeMaterials = new Material[CellCount];
             cellMaterials = new Material[CellCount];
             flickerOffset = new float[CellCount];
@@ -164,9 +169,12 @@ namespace CarParty.Modes
                     number = PartyModeNet.LabelOf(cell);
                 }
                 var label = cellLabels[i];
-                string text = number > 0 ? number.ToString() : string.Empty;
-                if (label.text != text) label.text = text;
-                label.color = NumberColors[Mathf.Clamp(number, 0, 4)];
+                if (cellNumbers[i] != number)
+                {
+                    cellNumbers[i] = number;
+                    label.text = number <= 0 ? string.Empty : number < Digits.Length ? Digits[number] : number.ToString();
+                    label.color = NumberColors[Mathf.Clamp(number, 0, 4)];
+                }
 
                 if (state == PartyModeNet.Fading)
                 {

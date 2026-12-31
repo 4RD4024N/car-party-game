@@ -25,6 +25,8 @@ namespace CarParty.UI.Hud
         Vector2 at;
         float heading;
         bool settled;
+        Redraw redraw;
+        float turnedAt;
 
         public bool Shown { get; private set; }
 
@@ -44,6 +46,7 @@ namespace CarParty.UI.Hud
         /// <summary>Per frame. The marks are what <paramref name="local"/>'s side knows; the middle is the car on screen.</summary>
         public void Refresh(GameMode mode, NetworkPlayer local, NetworkPlayer watched)
         {
+            if (Shown && mode && local && !redraw.Due()) return;
             map.Clear();
             Shown = mode && local && mode.FillHudMap(local, map);
             style.display = Shown ? DisplayStyle.Flex : DisplayStyle.None;
@@ -54,7 +57,8 @@ namespace CarParty.UI.Hud
             }
             var car = watched ? watched : local;
             Vector3 nose = car.transform.forward;
-            Turn(car.transform.position, Mathf.Atan2(nose.x, nose.z), map, StreetMap.Active ? StreetMap.Active.Streets : null, Time.deltaTime);
+            Turn(car.transform.position, Mathf.Atan2(nose.x, nose.z), map, StreetMap.Active ? StreetMap.Active.Streets : null, Time.time - turnedAt);
+            turnedAt = Time.time;
         }
 
         /// <summary>Puts the map round a place, turning after the car's heading (radians from north, clockwise).</summary>

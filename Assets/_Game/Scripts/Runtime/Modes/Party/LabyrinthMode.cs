@@ -74,6 +74,7 @@ namespace CarParty.Modes
         Transform floorRoot, wallRoot;
         readonly Dictionary<int, List<GameObject>> wallPieces = new();
         readonly HashSet<int> brokenWalls = new();
+        CellWatch cellWatch;
         // host: horn as last seen (rising edge smashes)
         readonly Dictionary<NetworkPlayer, bool> hornHeld = new();
         readonly HashSet<NetworkPlayer> breakUsed = new();
@@ -539,6 +540,7 @@ namespace CarParty.Modes
             var gm = GameManager.Instance;
             if (!net || !gm || !gm.IsSpawned || gm.Mode != this || net.CellCount != CellCount || templateLinks == null) return;
             if (gm.State is not (GameState.Countdown or GameState.Playing or GameState.RoundEnd)) return;
+            if (!cellWatch.Due(net, true, templateLinks)) return;
             for (int i = 0; i < WallCellCount; i++)
                 if (net.Cell(i) == Broken && !brokenWalls.Contains(i)) ApplyBreak(i);
         }

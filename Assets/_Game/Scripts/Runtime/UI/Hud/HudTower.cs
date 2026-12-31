@@ -65,10 +65,9 @@ namespace CarParty.UI.Hud
             var mode = gm ? gm.Mode : null;
             squares = Near && mode && mode.HudPips;
             board = false;
-            var players = gm ? gm.Players : null;
-            if (mode) mode.HudRanks(players, entries);
-            else if (players != null)
-                foreach (var p in players)
+            if (mode) mode.HudRanks(gm.Players, entries);
+            else if (gm)
+                foreach (var p in gm.Players)
                     if (p) entries.Add(HudRankEntry.For(p));
             Lay();
         }

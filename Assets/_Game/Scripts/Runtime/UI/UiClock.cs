@@ -15,4 +15,20 @@ namespace CarParty.UI
         public static float Delta => Time.unscaledDeltaTime;
 #endif
     }
+
+    /// <summary>For a drawing that never rests: its shapes are cut anew thirty times a second, not with every frame.</summary>
+    public struct Redraw
+    {
+        // a little under a thirtieth, so that at 60 frames it is every other one
+        const float Every = 0.028f;
+        float last;
+
+        public bool Due()
+        {
+            float now = UiClock.Now;
+            if (last > 0f && now - last < Every && now >= last) return false;
+            last = now;
+            return true;
+        }
+    }
 }

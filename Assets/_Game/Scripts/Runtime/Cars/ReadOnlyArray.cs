@@ -32,4 +32,20 @@ namespace CarParty.Cars
             public T Current => items[index];
         }
     }
+
+    /// <summary>The same for a list.</summary>
+    public readonly struct ReadOnlyItems<T> : IReadOnlyList<T>
+    {
+        static readonly List<T> None = new();
+        readonly List<T> items;
+
+        public ReadOnlyItems(List<T> items) => this.items = items;
+
+        public int Count => items?.Count ?? 0;
+        public T this[int index] => items[index];
+
+        public List<T>.Enumerator GetEnumerator() => (items ?? None).GetEnumerator();
+        IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 }

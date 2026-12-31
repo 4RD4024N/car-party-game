@@ -21,17 +21,22 @@ namespace CarParty.Fx
         // 0 rubber on a hard road, 1 a rut in loose ground (the Skid Mark shader's uv1.x)
         float loose;
         Color colour;
-        readonly List<Point> points = new();
+        // strips come and go all the time in a race: their lists are handed on, grown as they are
+        static readonly Stack<List<Point>> Spare = new();
+        List<Point> points;
         Point head;
         bool hasHead, emitting = true, dirty;
         float refreshAt;
         Mesh mesh;
-        readonly List<Vector3> vertices = new();
-        readonly List<Vector3> normals = new();
-        readonly List<Vector2> uvs = new();
-        readonly List<Vector2> kinds = new();
-        readonly List<Color> colours = new();
-        readonly List<int> triangles = new();
+        // filled and handed to the mesh within one Rebuild
+        static readonly List<Vector3> vertices = new();
+        static readonly List<Vector3> normals = new();
+        static readonly List<Vector2> uvs = new();
+        static readonly List<Vector2> kinds = new();
+        static readonly List<Color> colours = new();
+        static readonly List<int> triangles = new();
+
+        void Awake() => points = Spare.Count > 0 ? Spare.Pop() : new List<Point>(MaxPoints + 1);
 
         public bool Full => points.Count >= MaxPoints;
         /// <summary>Newest point, to start the next stretch from; false when there is none.</summary>
@@ -189,6 +194,8 @@ namespace CarParty.Fx
         void OnDestroy()
         {
             if (mesh) Destroy(mesh);
+            points.Clear();
+            Spare.Push(points);
         }
     }
 }

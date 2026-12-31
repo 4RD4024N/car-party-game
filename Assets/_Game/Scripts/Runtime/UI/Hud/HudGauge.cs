@@ -15,7 +15,10 @@ namespace CarParty.UI.Hud
         static readonly Color Reading = new(1f, 0.78f, 0.17f, 1f);
         static readonly Color Hot = new(1f, 0.33f, 0.27f, 1f);
 
-        float speed, shownSpeed;
+        // the arc's length that shows as a change: about half a pixel
+        const float Step = 0.0015f;
+        float speed, shownSpeed, drawnSpeed = -1f;
+        Redraw redraw;
 
         public HudGauge()
         {
@@ -29,6 +32,8 @@ namespace CarParty.UI.Hud
         {
             this.speed = Mathf.Clamp01(speed);
             shownSpeed = Mathf.Lerp(shownSpeed, this.speed, 1f - Mathf.Exp(-UiClock.Delta * 14f));
+            if (Mathf.Abs(shownSpeed - drawnSpeed) < Step || !redraw.Due()) return;
+            drawnSpeed = shownSpeed;
             MarkDirtyRepaint();
         }
 

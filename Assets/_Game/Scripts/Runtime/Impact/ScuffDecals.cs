@@ -41,7 +41,7 @@ namespace CarParty.Impact
         static readonly List<Mark> live = new();
         static readonly Stack<DecalProjector> spare = new();
         static readonly Dictionary<int, Material> materials = new();
-        static Color32[] strip;
+        static Color32[] strip, tinted;
         static int stripWidth, stripHeight;
         static bool stripLooked;
         static Shader shader;
@@ -168,6 +168,14 @@ namespace CarParty.Impact
             }
         }
 
+        /// <summary>Makes a paint's material ahead of its first scrape; false when it was there already (or cannot be made).</summary>
+        public static bool Warm(Color paint)
+        {
+            int before = materials.Count;
+            MaterialFor(paint);
+            return materials.Count != before;
+        }
+
         /// <summary>The decal material for <paramref name="paint"/>, shared by similar colours; null without the stroke texture.</summary>
         public static Material MaterialFor(Color paint)
         {
@@ -190,7 +198,9 @@ namespace CarParty.Impact
             if (!LoadStrip()) return null;
             var smear = Color.Lerp(paint, Color.black, 0.15f);
             var scratch = Color.Lerp(paint, new Color(0.1f, 0.09f, 0.08f), 0.7f);
-            var pixels = new Color32[strip.Length];
+            // a megabyte: one for all paints
+            if (tinted == null || tinted.Length != strip.Length) tinted = new Color32[strip.Length];
+            var pixels = tinted;
             for (int i = 0; i < strip.Length; i++)
             {
                 var p = strip[i];

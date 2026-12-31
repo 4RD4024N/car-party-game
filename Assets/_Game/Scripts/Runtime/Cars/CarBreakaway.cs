@@ -261,8 +261,9 @@ namespace CarParty.Cars
         void Loosen(Holder h, int index, in ImpactEvent e)
         {
             var piece = h.Shells.pieces[index];
-            var copy = Extract(h, index, out Vector3[] verts);
+            var copy = Extract(h, index);
             if (!copy) return;
+            var verts = Points;
             // hangs from the end far from the hit, which still holds
             Vector3 hit = h.filter.transform.InverseTransformPoint(e.point);
             Vector3 pivot = verts[piece.vertices[0]];
@@ -298,7 +299,7 @@ namespace CarParty.Cars
             }
             else
             {
-                piece = Extract(h, index, out _);
+                piece = Extract(h, index);
                 if (piece) piece.transform.SetParent(null, true);
                 lost++;
             }
@@ -317,9 +318,15 @@ namespace CarParty.Cars
             piece.AddComponent<FallenPart>().Launch(velocity, GetComponentsInChildren<Collider>());
         }
 
-        GameObject Extract(Holder h, int index, out Vector3[] verts)
+        // a body's points and triangles are over a megabyte: read into the same lists for every piece, not into new arrays in the
+        // middle of a crash. Points stay as read until the next piece
+        static readonly List<Vector3> Points = new(), Normals = new(), PiecePoints = new(), PieceNormals = new();
+        static readonly List<Vector2> Uvs = new(), PieceUvs = new();
+        static readonly List<int> Kept = new();
+        static readonly Dictionary<int, int> PieceIndex = new();
+
+        GameObject Extract(Holder h, int index)
         {
-            verts = null;
             if (!h.filter) return null;
             var dented = damage.OwnMesh(h.filter);
             if (dented) h.mesh = dented;
@@ -335,14 +342,16 @@ namespace CarParty.Cars
             using var _ = CutMarker.Auto();
             var piece = h.Shells.pieces[index];
             var mesh = h.mesh;
-            verts = mesh.vertices;
-            var normals = mesh.normals;
-            var uv = mesh.uv;
-
-            var map = new Dictionary<int, int>();
-            var pv = new List<Vector3>();
-            var pn = new List<Vector3>();
-            var pu = new List<Vector2>();
+            List<Vector3> verts = Points, normals = Normals, pv = PiecePoints, pn = PieceNormals;
+            List<Vector2> uv = Uvs, pu = PieceUvs;
+            mesh.GetVertices(verts);
+            mesh.GetNormals(normals);
+            mesh.GetUVs(0, uv);
+            var map = PieceIndex;
+            map.Clear();
+            pv.Clear();
+            pn.Clear();
+            pu.Clear();
             var bySub = new SortedDictionary<int, List<int>>();
             foreach (int packed in piece.triangles)
             {
@@ -356,8 +365,8 @@ namespace CarParty.Cars
                     {
                         map[v] = n = pv.Count;
                         pv.Add(verts[v]);
-                        pn.Add(normals.Length > v ? normals[v] : Vector3.up);
-                        pu.Add(uv.Length > v ? uv[v] : Vector2.zero);
+                        pn.Add(normals.Count > v ? normals[v] : Vector3.up);
+                        pu.Add(uv.Count > v ? uv[v] : Vector2.zero);
                     }
                     list.Add(n);
                 }
@@ -382,7 +391,8 @@ namespace CarParty.Cars
 
             foreach (int s in bySub.Keys)
             {
-                var keep = new List<int>(h.stock[s].Length);
+                var keep = Kept;
+                keep.Clear();
                 var t = h.stock[s];
                 for (int k = 0; k + 2 < t.Length; k += 3)
                 {
@@ -502,6 +512,7 @@ namespace CarParty.Cars
         const int MaxAround = 40;
         static readonly Queue<FallenPart> Around = new();
 
+        static readonly List<Material> Worn = new();
         float born;
         Renderer shown;
 
@@ -536,7 +547,11 @@ namespace CarParty.Cars
         {
             float age = Time.time - born;
             // paint belongs to the car: if it is gone (player left), the piece goes too
-            if (shown && System.Array.Exists(shown.sharedMaterials, m => !m)) age = Life;
+            if (shown)
+            {
+                shown.GetSharedMaterials(Worn);
+                foreach (var m in Worn) if (!m) age = Life;
+            }
             if (age > Life - Sink)
             {
                 if (TryGetComponent(out Rigidbody rb) && !rb.isKinematic)

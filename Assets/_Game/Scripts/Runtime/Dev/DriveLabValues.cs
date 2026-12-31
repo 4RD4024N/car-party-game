@@ -34,7 +34,7 @@ namespace CarParty.Dev
             P("Motor ve vites", Target.Car, "throttleSoftness", "Gaz yumuşaklığı (sn)", 0f, 0.8f, "Gazın tam açılma süresi"),
             P("Motor ve vites", Target.Car, "topSpeedScale", "Son hız / vites boyu", 0.8f, 1.3f, "Viteslerin uzunluğu ve son hız"),
             P("Motor ve vites", Target.Car, "dragScale", "Hava direnci", 0.5f, 3f, "Yüksek hızda ne kadar tutulur"),
-            P("Motor ve vites", Target.Car, "gearCount", "Vites sayısı", 1f, 7f, ""),
+            P("Motor ve vites", Target.Car, "gearCount", "Vites sayısı", 1f, 8f, ""),
             P("Motor ve vites", Target.Car, "shiftTime", "Vites süresi (sn)", 0f, 0.8f, "Vites geçerken gücün kesildiği süre"),
             P("Motor ve vites", Target.Car, "frontDriveShare", "Ön çekiş payı", 0f, 1f, "0 arkadan, 1 önden itiş"),
             P("Motor ve vites", Target.Car, "liftBrake", "Gaz kesince yavaşlama", 0f, 3f, "Bu arabanın motor freni"),

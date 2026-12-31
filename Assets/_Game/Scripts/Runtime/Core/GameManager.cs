@@ -182,7 +182,7 @@ namespace CarParty.Core
         public float IntroSeconds => introDuration;
         public int RoundNumber => roundNumber.Value;
         public int MinPlayersToStart => minPlayersToStart;
-        public IReadOnlyList<NetworkPlayer> Players => NetworkPlayer.All;
+        public Cars.ReadOnlyItems<NetworkPlayer> Players => NetworkPlayer.All;
 
         public bool LobbyLoading => State == GameState.Lobby && !string.IsNullOrEmpty(lobbyScene) && !MapLinks.IsReady(lobbyScene);
 
@@ -394,6 +394,7 @@ namespace CarParty.Core
             if (!IsSpawned) return;
             MapPrep.Tick();
             WarmRoundCars();
+            WarmScuffs();
             ReportMapReady();
             TrackLoadProgress();
             CountForStats();
@@ -1238,6 +1239,7 @@ namespace CarParty.Core
             while (UnityEngine.SceneManagement.SceneManager.sceneCount > scenesLeft && Time.realtimeSinceStartup < until)
                 yield return null;
             yield return null;
+            Cars.CarDamage.ForgetGoneMeshes();
             freeAssetsOp = Resources.UnloadUnusedAssets();
             yield return freeAssetsOp;
             freeAssetsOp = null;
@@ -1279,6 +1281,14 @@ namespace CarParty.Core
                 foreach (int car in roundCars)
                     if (p && !p.WarmModel(car)) return;
             roundCars = Array.Empty<int>();
+        }
+
+        // each paint's scuff picture is coloured in here, one a frame, not in the frame of its first scrape
+        void WarmScuffs()
+        {
+            if (State != GameState.Loading) return;
+            foreach (var p in Players)
+                if (p && Impact.ScuffDecals.Warm(p.Color)) return;
         }
 
         [Rpc(SendTo.Server)]

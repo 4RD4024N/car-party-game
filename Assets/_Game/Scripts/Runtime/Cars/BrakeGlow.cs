@@ -42,6 +42,7 @@ namespace CarParty.Cars
         CarLights lights;
         MaterialPropertyBlock block;
         float lastSpeed, temperature;
+        CarView view;
 
         /// <summary>The brakes' temperature bar, 0..Max</summary>
         public float Temperature => temperature;
@@ -65,8 +66,7 @@ namespace CarParty.Cars
 
         void LateUpdate()
         {
-            if (!car) return;
-            float dt = Time.deltaTime;
+            if (!car || !view.Due(car, out float dt)) return;
             // smoothed: a remote car's velocity comes in steps
             float raw = Vector3.Dot(car.Velocity, transform.forward);
             float speed = hasLast && dt > 0f ? Mathf.Lerp(lastSpeed, raw, 1f - Mathf.Exp(-dt / 0.08f)) : raw;

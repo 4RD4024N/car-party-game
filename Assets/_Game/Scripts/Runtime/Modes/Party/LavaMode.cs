@@ -131,15 +131,14 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             if (!net) return;
             net.ResetCells(0);
-            net.ClearFalls();
-            net.SetLava(LavaClimbPath.LavaStart, 0f);
             net.ClearItems();
-            net.SetPhase(0, 0f);
+            LavaDown(net);
         }
 
         public override void OnPlayingStarted()
         {
             playing = true;
+            LiftSunk();
             var net = PartyModeNet.Instance;
             if (net) net.SetPhase(LavaPhase, LavaTotal);
         }

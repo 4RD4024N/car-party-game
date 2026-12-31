@@ -49,7 +49,7 @@ namespace CarParty.UI.Hud
         {
             AddToClassList("nitro-bottle");
             pickingMode = PickingMode.Ignore;
-            // what stands still (bottle, glass, marks) is drawn only when it changes, the liquid between them every frame
+            // what stands still (bottle, glass, marks) is drawn only when it changes, the liquid between them all the time
             back = Layer(DrawBack);
             liquid = Layer(DrawLive);
             front = Layer(DrawFront);
@@ -57,6 +57,7 @@ namespace CarParty.UI.Hud
 
         readonly VisualElement back, liquid, front;
         bool flashing;
+        Redraw redraw;
 
         VisualElement Layer(System.Action<MeshGenerationContext> draw)
         {
@@ -100,7 +101,7 @@ namespace CarParty.UI.Hud
             bobSpeed += (-70f * bob - 5f * bobSpeed - accel.y * 0.6f) * dt;
             bob = Mathf.Clamp(bob + bobSpeed * dt, -1f, 1f);
             ripple = Mathf.MoveTowards(ripple, burning ? 1f : Mathf.Max(0.15f, pour * 0.6f), dt * 3f);
-            liquid.MarkDirtyRepaint();
+            if (redraw.Due()) liquid.MarkDirtyRepaint();
         }
 
         /// <summary>Per frame: the car's velocity in its own frame (x right, y forward, m/s).</summary>

@@ -76,7 +76,10 @@ namespace CarParty.Cameras.Studio
         void Update()
         {
             float now = FilmClock.Now;
-            recent.RemoveAll(m => now - m.At > 60f);
+            // oldest first
+            int old = 0;
+            while (old < recent.Count && now - recent[old].At > 60f) old++;
+            if (old > 0) recent.RemoveRange(0, old);
             var gm = GameManager.Instance;
             bool playing = gm && gm.IsSpawned && gm.State is GameState.Playing or GameState.Countdown or GameState.Lobby;
             SteamMode(gm);

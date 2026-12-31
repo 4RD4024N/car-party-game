@@ -605,6 +605,7 @@ namespace CarParty.Modes
         }
 
         readonly Dictionary<NetworkPlayer, BombIcon> icons = new();
+        readonly List<NetworkPlayer> staleIcons = new();
         MaterialPropertyBlock block;
 
         // bomb over the badge holder, fuse burning down (tenths as ModeValue), flashing red at the end
@@ -627,10 +628,15 @@ namespace CarParty.Modes
                 }
                 if (want) Animate(icon, p.ModeValue / 10f);
             }
-            foreach (var gone in icons.Keys.Where(k => !k).ToList())
+            if (icons.Count > 0)
             {
-                if (icons[gone].root) Destroy(icons[gone].root);
-                icons.Remove(gone);
+                staleIcons.Clear();
+                foreach (var p in icons.Keys) if (!p) staleIcons.Add(p);
+                foreach (var gone in staleIcons)
+                {
+                    if (icons[gone].root) Destroy(icons[gone].root);
+                    icons.Remove(gone);
+                }
             }
             Warn(round && gm.State == GameState.Playing);
         }

@@ -62,11 +62,53 @@ namespace CarParty.Cars
             public void Touch()
             {
                 if (moved != null) return;
-                moved = (Vector3[])stock.Clone();
-                offsets = new Vector3[stock.Length];
-                mask = CleanMask(stock.Length);
+                MakeRoom();
+                (moved, offsets, mask) = room;
+                room = default;
+            }
+
+            // made ahead (LateUpdate) and not in the frame of the crash, where a whole side's worth came to a megabyte
+            (Vector3[] moved, Vector3[] offsets, List<Vector2> mask) room;
+
+            public bool HasRoom => moved != null || room.moved != null;
+
+            public void MakeRoom()
+            {
+                if (HasRoom) return;
+                int count = stock.Length;
+                if (Rooms.TryGetValue(count, out var left) && left.Count > 0)
+                {
+                    room = left.Pop();
+                    roomsHeld -= count;
+                    Array.Clear(room.offsets, 0, count);
+                    room.mask.Clear();
+                    room.mask.AddRange(NoMarks(count));
+                }
+                else room = (new Vector3[count], new Vector3[count], CleanMask(count));
+                Array.Copy(stock, room.moved, count);
+            }
+
+            /// <summary>The body is gone: the next car's parts of the same size take these.</summary>
+            public void GiveBack()
+            {
+                if (moved != null) room = (moved, offsets, mask);
+                moved = offsets = null;
+                mask = null;
+                int count = stock.Length;
+                if (room.moved != null && roomsHeld + count <= MostRoomsHeld)
+                {
+                    if (!Rooms.TryGetValue(count, out var left)) Rooms[count] = left = new();
+                    left.Push(room);
+                    roomsHeld += count;
+                }
+                room = default;
             }
         }
+
+        // by vertex count; kept up to this many vertices in all (some 16 MB)
+        const int MostRoomsHeld = 500_000;
+        static readonly Dictionary<int, Stack<(Vector3[] moved, Vector3[] offsets, List<Vector2> mask)>> Rooms = new();
+        static int roomsHeld;
 
         // what binding a car reads off a model's mesh, kept for the next car (and the next round) with the same one
         class Stock
@@ -102,7 +144,23 @@ namespace CarParty.Cars
         static readonly Dictionary<Mesh, Stock> Stocks = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStocks() => Stocks.Clear();
+        static void ResetStocks()
+        {
+            Stocks.Clear();
+            Rooms.Clear();
+            roomsHeld = 0;
+        }
+
+        static readonly List<Mesh> gone = new();
+
+        /// <summary>Lets go of the points of meshes destroyed since: tuning parts are made anew with every body a car gets.</summary>
+        internal static void ForgetGoneMeshes()
+        {
+            gone.Clear();
+            foreach (var mesh in Stocks.Keys) if (!mesh) gone.Add(mesh);
+            foreach (var mesh in gone) Stocks.Remove(mesh);
+            gone.Clear();
+        }
 
         static Stock StockOf(Mesh mesh)
         {
@@ -115,10 +173,12 @@ namespace CarParty.Cars
         /// <summary>A body mesh's points, those of the models read once for all cars: not to be written to.</summary>
         internal static Vector3[] StockPoints(Mesh mesh) => Stocks.TryGetValue(mesh, out var known) ? known.points : mesh.vertices;
 
-        static List<Vector2> CleanMask(int count)
+        static List<Vector2> CleanMask(int count) => new(NoMarks(count));
+
+        static ArraySegment<Vector2> NoMarks(int count)
         {
             if (noMarks.Length < count) noMarks = new Vector2[count];
-            return new List<Vector2>(new ArraySegment<Vector2>(noMarks, 0, count));
+            return new ArraySegment<Vector2>(noMarks, 0, count);
         }
 
         /// <summary>The size of a hit on the body (see <see cref="ShapeOf"/>).</summary>
@@ -619,13 +679,14 @@ namespace CarParty.Cars
                 showNext++;
             }
             if (any || copyFrame == Time.frameCount) return;
-            // nothing to show: one more part gets its own mesh, one a frame for all cars together, so that the first hit finds them made
+            // nothing to show: one more part gets its own mesh and room for its dents, one a frame for all cars together, so that the first hit finds them made
             while (copyNext < parts.Count)
             {
                 var part = parts[copyNext++];
-                if (part.mesh) continue;
+                if (part.mesh && part.HasRoom) continue;
                 copyFrame = Time.frameCount;
                 part.Own();
+                part.MakeRoom();
                 return;
             }
         }
@@ -1072,7 +1133,10 @@ namespace CarParty.Cars
         void Release()
         {
             foreach (var part in parts)
+            {
                 if (part.mesh) Destroy(part.mesh);
+                part.GiveBack();
+            }
             parts.Clear();
             Uncrack();
             DropCracked();

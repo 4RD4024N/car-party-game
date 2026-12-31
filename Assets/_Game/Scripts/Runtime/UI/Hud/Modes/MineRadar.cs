@@ -65,6 +65,8 @@ namespace CarParty.UI.Hud
             return layer;
         }
 
+        Redraw redraw;
+
         /// <summary>Per frame; hidden without a minefield under way.</summary>
         public void Refresh(GameMode mode, NetworkPlayer local)
         {
@@ -122,6 +124,7 @@ namespace CarParty.UI.Hud
                 cameAt.Remove(index);
                 found.Remove(index);
             }
+            if (!redraw.Due()) return;
             trail.MarkDirtyRepaint();
             top.MarkDirtyRepaint();
         }

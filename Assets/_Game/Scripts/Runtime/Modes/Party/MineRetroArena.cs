@@ -306,6 +306,8 @@ namespace CarParty.Modes
         readonly GameObject[] raised = new GameObject[MineRetroGrid.Count];
         readonly GameObject[] overlay = new GameObject[MineRetroGrid.Count], number = new GameObject[MineRetroGrid.Count];
         readonly byte[] shown = new byte[MineRetroGrid.Count];
+        CellWatch cellWatch;
+        int blown;
         readonly List<(Transform t, float speed)> spinners = new();
 
         Transform smileyHolder, cursor;
@@ -475,8 +477,9 @@ namespace CarParty.Modes
             var gm = GameManager.Instance;
             bool live = net && gm && gm.IsSpawned && gm.Mode == mode && net.CellCount == MineRetroGrid.Count
                         && (gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd);
-            int blown = 0;
-            for (int i = 0; i < MineRetroGrid.Count; i++)
+            bool look = cellWatch.Due(net, live);
+            if (look) blown = 0;
+            for (int i = 0; look && i < MineRetroGrid.Count; i++)
             {
                 byte cell = live ? net.Cell(i) : (byte)0;
                 if (MineRetroGrid.StateOf(cell) == MineRetroGrid.Blown) blown++;

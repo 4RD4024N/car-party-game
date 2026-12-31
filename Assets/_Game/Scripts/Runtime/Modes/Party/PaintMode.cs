@@ -60,6 +60,7 @@ namespace CarParty.Modes
         Transform root;
         Material floorMaterial;
         byte[] shown;
+        CellWatch cellWatch;
         sealed class BombView
         {
             public GameObject root, bomb, chute, target;
@@ -160,7 +161,7 @@ namespace CarParty.Modes
             wasCurrent = current;
             // the bombs: on the host's cells, once this round's are in
             bool mine = current && net.CellCount == CellCount;
-            if (mine || !current)
+            if ((mine || !current) && cellWatch.Due(net, mine, shown))
                 for (int i = 0; i < CellCount; i++)
                 {
                     byte value = mine ? (byte)(net.Cell(i) & BombBit) : (byte)0;

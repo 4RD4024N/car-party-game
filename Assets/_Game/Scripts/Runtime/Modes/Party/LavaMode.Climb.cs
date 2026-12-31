@@ -52,7 +52,25 @@ namespace CarParty.Modes
 
         public override void PrepareRound()
         {
-            if (Climb && PartyModeNet.Instance) PartyModeNet.Instance.SetMazeSeed(Random.Range(1, int.MaxValue));
+            var net = PartyModeNet.Instance;
+            if (!net) return;
+            // the cars are placed long before the countdown: by the last round's lava the road under them would be gone
+            LavaDown(net);
+            if (Climb) net.SetMazeSeed(Random.Range(1, int.MaxValue));
+        }
+
+        static void LavaDown(PartyModeNet net)
+        {
+            net.ClearFalls();
+            net.SetLava(LavaClimbPath.LavaStart, 0f);
+            net.SetPhase(0, 0f);
+        }
+
+        // host: a car that got under the road before the start (its machine had none yet) is put back on it
+        void LiftSunk()
+        {
+            foreach (var p in alive)
+                if (p && p.IsInWorld && !p.TeleportPending && p.transform.position.y < GetSpawnPose(p.Slot).position.y - 2f) PlaceAtSpawn(p);
         }
 
         // rows of three up the first straight, facing up it

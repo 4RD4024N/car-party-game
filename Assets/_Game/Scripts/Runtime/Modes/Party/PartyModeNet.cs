@@ -87,6 +87,8 @@ namespace CarParty.Modes
         public int Pick => pick.Value;
         public float PhaseRemaining => IsSpawned ? Mathf.Max(0f, (float)(phaseEndsAt.Value - NetworkManager.ServerTime.Time)) : 0f;
         public int CellCount => cells != null ? cells.Count : 0;
+        /// <summary>Goes up with every change of the cells, on every machine (see <see cref="CellWatch"/>)</summary>
+        public int CellsVersion { get; private set; }
         public Vector3 RedFlag => redFlag.Value;
         public Vector3 BlueFlag => blueFlag.Value;
         public ulong RedCarrier => redCarrier.Value;
@@ -96,6 +98,7 @@ namespace CarParty.Modes
         {
             Instance = this;
             cells = new NetworkList<byte>();
+            cells.OnListChanged += _ => CellsVersion++;
             parkedCars = new NetworkList<byte>();
             cellDeadlines = new NetworkList<double>();
             trail = new NetworkList<TrailPoint>();

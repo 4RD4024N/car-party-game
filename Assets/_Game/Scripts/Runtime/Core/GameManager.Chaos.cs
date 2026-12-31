@@ -161,7 +161,7 @@ namespace CarParty.Core
             if (strike.kind == ChaosKind.Crack) Mode.ChaosCrack(strike.at);
             foreach (var p in Players)
             {
-                if (!ChaosTarget(p) || Blasts.BodyDistance(p, strike.at) > radius) continue;
+                if (!ChaosTarget(p) || !Blasts.Reaches(p, strike.at, radius)) continue;
                 if (strike.kind == ChaosKind.Tyre)
                 {
                     Blasts.Strike(p, strike.at, 7.5f, 3f, 0.7f);
@@ -176,7 +176,7 @@ namespace CarParty.Core
             float radius = ChaosRadiusNow(ChaosKind.Oil);
             foreach (var p in Players)
             {
-                if (!ChaosTarget(p) || Blasts.BodyDistance(p, slick.at) > radius) continue;
+                if (!ChaosTarget(p) || !Blasts.Reaches(p, slick.at, radius)) continue;
                 if (slick.lastHit.TryGetValue(p, out float last) && now - last < ChaosOilRespin) continue;
                 slick.lastHit[p] = now;
                 p.Knock(Vector3.zero, (UnityEngine.Random.value < 0.5f ? -1f : 1f) * 3.2f, 0.8f);
