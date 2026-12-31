@@ -137,6 +137,10 @@ namespace CarParty.Core
         public static readonly Setting AirLight = new("gfx.airlight", "airLight", 1,
             new Option("gfx.off", 0), new Option("gfx.medium", 1), new Option("gfx.high", 2));
 
+        /// <summary>Race and drift asphalt still wet from the rain in the evening and under cloud (Fx.MapLook.Wetness).</summary>
+        public static readonly Setting WetRoads = new("gfx.wetroads", "wetRoads", 1,
+            new Option("gfx.off", 0), new Option("gfx.on", 1));
+
         /// <summary>The open sky as the game draws it, or photographed (Fx.PhotoSky).</summary>
         public static readonly Setting Sky = new("gfx.sky", "sky", 1,
             new Option("gfx.sky.drawn", 0), new Option("gfx.sky.photo", 1));
@@ -156,22 +160,22 @@ namespace CarParty.Core
         public static readonly Setting Textures = new("gfx.textures", "textures", 0,
             new Option("gfx.full", 0f), new Option("gfx.half", 1f), new Option("gfx.quarter", 2f));
 
-        public static readonly Setting[] All = { FrameCap, VSync, LowLatency, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, MotionBlur, Ambient, Reflections, AirLight, Sky, Grass };
+        public static readonly Setting[] All = { FrameCap, VSync, LowLatency, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, MotionBlur, Ambient, Reflections, WetRoads, AirLight, Sky, Grass };
 
         /// <summary>The ones a new player needs; the rest of <see cref="All"/> is behind "advanced".</summary>
         public static readonly Setting[] Basic = { FrameCap, VSync };
 
         public static readonly string[] PresetNames = { "gfx.low", "gfx.medium", "gfx.high", "gfx.ultra" };
 
-        static readonly Setting[] PresetSettings = { RenderScale, AntiAliasing, Shadows, Detail, Effects, Ambient, Grass, Textures, Reflections, AirLight };
+        static readonly Setting[] PresetSettings = { RenderScale, AntiAliasing, Shadows, Detail, Effects, Ambient, Grass, Textures, Reflections, AirLight, WetRoads };
 
         // option indices, in PresetSettings' order; the defaults are "high"
         static readonly int[][] Presets =
         {
-            new[] { 2, 0, 1, 0, 0, 0, 0, 1, 0, 0 },
-            new[] { 4, 4, 2, 1, 1, 0, 1, 0, 0, 0 },
-            new[] { 4, 5, 3, 2, 1, 1, 2, 0, 1, 1 },
-            new[] { 4, 5, 4, 3, 1, 2, 2, 0, 2, 2 },
+            new[] { 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0 },
+            new[] { 4, 4, 2, 1, 1, 0, 1, 0, 0, 0, 0 },
+            new[] { 4, 5, 3, 2, 1, 1, 2, 0, 1, 1, 1 },
+            new[] { 4, 5, 4, 3, 1, 2, 2, 0, 2, 2, 1 },
         };
 
         /// <summary>The preset the settings match now, or -1 when they were set one by one.</summary>
@@ -286,6 +290,7 @@ namespace CarParty.Core
             if (!Application.isEditor) PickFirstPreset();
             // new with an update: a machine kept at low or medium must not start paying for it
             if (!PlayerPrefs.HasKey(AirLight.Key) && Shadows.Index < 3) AirLight.Store(0);
+            if (!PlayerPrefs.HasKey(WetRoads.Key) && Shadows.Index < 3) WetRoads.Store(0);
             var pipeline = (QualitySettings.renderPipeline ? QualitySettings.renderPipeline : GraphicsSettings.defaultRenderPipeline)
                 as UniversalRenderPipelineAsset;
             Remember(pipeline);

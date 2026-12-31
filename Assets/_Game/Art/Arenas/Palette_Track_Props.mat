@@ -24,6 +24,14 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _AsphaltNrm:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _AsphaltTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _BaseMap:
         m_Texture: {fileID: 2800000, guid: 67a3923e28903e7418f0a83333aeb73a, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -52,6 +60,14 @@ Material:
         m_Texture: {fileID: 2800000, guid: 0560f93a3a159c14f80fb46f27a3d201, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _GrassNrm:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MetalMap:
         m_Texture: {fileID: 2800000, guid: a8c75486c449a614494d990b8726972d, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -72,6 +88,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _WearMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _WoodMap:
         m_Texture: {fileID: 2800000, guid: 089a85885cee03f4785efdd78482f748, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -82,6 +102,12 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AsphaltFar: 28
+    - _AsphaltKeep: 0.8
+    - _AsphaltMean: 0.18
+    - _AsphaltMix: 0
+    - _AsphaltSmooth: 0.25
+    - _AsphaltTile: 3
     - _CellDetail: 0.6
     - _DetailFar: 26
     - _Drift: 0
@@ -89,9 +115,14 @@ Material:
     - _Flowers: 0
     - _Grain: 0
     - _Grass: 0
+    - _GroundMix: 0
     - _Mottle: 0.05
     - _Patches: 1
+    - _Runs: 0.4
     - _Smoothness: 0.28
+    - _WearAmount: 0
+    - _WearDepth: 0.012
+    - _WearSize: 24
     m_Colors:
     - _Asphalt: {r: 0.1, g: 0.1, b: 0.11, a: 1}
     - _AsphaltAged: {r: 0.1, g: 0.1, b: 0.11, a: 1}
@@ -101,6 +132,7 @@ Material:
     - _GrassDark: {r: 0.19999996, g: 0.39999998, b: 0.09999997, a: 1}
     - _GrassDry: {r: 0.65999997, g: 0.6399999, b: 0.35999998, a: 1}
     - _GrassLush: {r: 0.34999996, g: 0.6, b: 0.14999998, a: 1}
+    - _GrassSet: {r: 3, g: 0.169, b: 0.19, a: 0}
     - _RockColor: {r: 0.6399999, g: 0.61, b: 0.56, a: 1}
     - _RockDark: {r: 0.36999997, g: 0.34999996, b: 0.31999996, a: 1}
   m_BuildTextureStacks: []

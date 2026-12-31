@@ -48,14 +48,17 @@ namespace CarParty.TrackGen.EditorTools
         {
             string path = $"{Folder}PitSections_{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!m) AssetDatabase.CreateAsset(m = new Material(Shader.Find("CarParty/Map Painted")), path);
+            if (!m)
+            {
+                AssetDatabase.CreateAsset(m = new Material(Shader.Find("CarParty/Map Painted")), path);
+                m.SetFloat("_DetailStrength", 0f); // Car Party/Maps/Build All Kits gives them their detail
+            }
             m.SetColor("_BaseColor", colour);
             m.SetFloat("_Metallic", metallic);
             m.SetFloat("_Smoothness", smoothness);
             m.SetFloat("_Ground", ground);
             m.SetFloat("_GroundDrift", 0f); // the drifts are drawn for a yard: on a wall they are blotches
             m.SetFloat("_GroundAmount", 0.4f);
-            m.SetFloat("_DetailStrength", 0f);
             EditorUtility.SetDirty(m);
             return m;
         }

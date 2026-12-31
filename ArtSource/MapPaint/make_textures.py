@@ -3,7 +3,7 @@
 # normal by it, so seams are drawn as rounded shoulders, not thin dark lines), B: smoothness shift (0.5 none)
 # and MapPaint_<kind>_N, the same height as a normal map
 # clean on purpose (docs/ART_DIRECTION.md): bold forms and joints, no cracks, stains or grime
-# usage: python make_textures.py <out folder>
+# usage: python make_textures.py <out folder> [kind ...] (no kinds: all of them)
 import os
 import sys
 
@@ -41,6 +41,16 @@ def stretched(scale, seed, sx, sy):
     gx = (x * N * sx).astype(int) % N
     gy = (y * N * sy).astype(int) % N
     return n[gy, gx]
+
+
+def lines(across, along, seed):
+    # tiling streaks along v: fine across (cycles per tile), long along it
+    r = np.random.default_rng(seed)
+    f = np.fft.fft2(r.standard_normal((N, N)))
+    ky = np.fft.fftfreq(N)[:, None] * N
+    kx = np.fft.fftfreq(N)[None, :] * N
+    n = np.real(np.fft.ifft2(f * np.exp(-((kx / across) ** 2) - ((ky / along) ** 2))))
+    return np.clip(n / (3 * n.std()), -1, 1)
 
 
 def wrapdist(a, period):
@@ -262,9 +272,100 @@ def paver(out):
     save("Paver", tone, cavity, smooth, out)
 
 
+# the kinds below have no joints: they go on models whose boards, plates and bales are modelled. v runs along a piece
+
+def grain(out):
+    # one board's face: rings drawn out along it, fibres between them, a knot here and there that they part round
+    drift = lines(5, 1.6, 120)
+    rings = np.sin((x * 14 + 1.5 * drift) * 2 * np.pi)
+    late = np.clip(rings, 0, 1) ** 2
+    fibre = lines(170, 5, 121)
+    broad = lines(8, 2, 122)
+    tone = 0.5 + 0.085 * broad - 0.13 * late + 0.075 * fibre
+    cavity = 0.94 - 0.22 * late - 0.16 * np.clip(-fibre, 0, 1)
+    save("Grain", tone, cavity, 0.5 + 0.08 * fibre - 0.08 * late, out)
+
+
+def brushed(out):
+    # rolled steel: hairlines along it, slow clouds, a few longer scratches
+    hair = lines(260, 6, 130)
+    long = np.clip(lines(60, 2, 131) - 0.62, 0, 1) * 2.6
+    cloud = fbm([3, 8], 132)
+    tone = 0.5 + 0.06 * hair + 0.075 * cloud + 0.1 * long
+    cavity = 0.97 - 0.05 * np.clip(-hair, 0, 1) - 0.12 * long
+    save("Brushed", tone, cavity, 0.5 + 0.12 * hair + 0.16 * cloud - 0.1 * long, out)
+
+
+def rust(out):
+    # scaled iron: dark plates still holding, pitted orange between them
+    big = 0.55 * fbm([5, 12], 140) + 0.3 * noise(30, 144) + 0.35 * noise(75, 145)
+    held = np.clip((big - 0.04) / 0.3, 0, 1)
+    held = held * held * (3 - 2 * held)
+    pits = np.clip(noise(110, 142) - 0.25, 0, 1)
+    tone = 0.57 - 0.17 * held + 0.08 * noise(60, 143) - 0.12 * pits
+    cavity = 0.72 + 0.26 * held - 0.4 * pits * (1 - held)
+    save("Rust", tone, cavity, 0.42 + 0.2 * held, out)
+
+
+def weave(out):
+    # canvas: threads over and under each other, slubs, soft folds; no seams
+    n = 56
+    u, v = x * n, y * n
+    over = (np.floor(u) + np.floor(v)) % 2
+    warp, weft = np.sin(np.mod(u, 1) * np.pi), np.sin(np.mod(v, 1) * np.pi)
+    height = np.where(over > 0.5, warp * (0.6 + 0.4 * weft), weft * (0.6 + 0.4 * warp))
+    slub = lines(56, 3, 150) * (over > 0.5) + lines(56, 3, 151).T * (over < 0.5)
+    tone = 0.5 + 0.1 * (height - 0.6) + 0.06 * slub + 0.08 * fbm([3, 7], 152)
+    save("Weave", tone, 0.55 + 0.45 * height, 0.5 - 0.05 * height, out)
+
+
+def granite(out):
+    # polished stone: dark and pale grains of three sizes
+    fine, mid = noise(200, 160), noise(90, 161)
+    dark = np.clip((noise(70, 162) - 0.3) * 6, 0, 1)
+    pale = np.clip((noise(80, 163) - 0.34) * 6, 0, 1)
+    tone = 0.5 + 0.09 * fine + 0.08 * mid - 0.2 * dark + 0.2 * pale + 0.05 * fbm([3, 6], 164)
+    save("Granite", tone, 0.98 - 0.04 * dark, 0.5 - 0.06 * dark, out)
+
+
+def straw(out):
+    # stalks pressed together, most of them along the piece
+    a, b = lines(75, 6, 170), lines(60, 5, 171)
+    lean = np.roll(b, 0)
+    for i in range(N):  # a second lot lies aslant; whole turns per tile, so it still tiles
+        lean[i] = np.roll(b[i], i)
+    top = np.maximum(a, lean)
+    tone = 0.46 + 0.17 * top + 0.05 * noise(5, 172)
+    save("Straw", tone, 0.62 + 0.38 * np.clip(top, 0, 1), 0.5 + 0.06 * a, out)
+
+
+def bark(out):
+    # long plates with deep cracks between them that run together and part again
+    warp = 0.05 * lines(7, 3, 180)
+    d = np.abs(np.sin((x * 9 + 9 * warp + 0.28 * lines(14, 6, 181)) * np.pi))
+    broken = np.clip(lines(16, 12, 182) - 0.35, 0, 1)
+    plate = np.clip(d * 2.0, 0, 1) * (1 - 0.7 * broken)
+    tone = 0.36 + 0.2 * plate + 0.08 * lines(120, 14, 183)
+    save("Bark", tone, 0.25 + 0.75 * plate, 0.5 + 0.04 * plate, out)
+
+
+def worn(out):
+    # a coat of paint outdoors for some years: roller marks, faded patches, small chips down to the primer, few scratches
+    roller = lines(24, 3, 190)
+    fade = fbm([2, 5, 12], 191)
+    where = np.clip(noise(6, 192) * 2.2 + 0.1, 0, 1)
+    chip = np.clip((0.6 * noise(26, 193) + 0.5 * noise(70, 194) - 0.52 + 0.16 * where) * 14, 0, 1)
+    rim = np.clip(chip * (1 - chip) * 4, 0, 1)
+    scratch = np.clip(lines(150, 9, 195) * lines(9, 9, 196) - 0.42, 0, 1) * 3
+    tone = 0.5 + 0.045 * roller + 0.11 * fade - 0.17 * chip + 0.08 * rim + 0.1 * np.clip(scratch, 0, 1)
+    save("Worn", tone, 0.97 - 0.3 * chip, 0.5 + 0.12 * fade - 0.25 * chip, out)
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
-    for make in (paint, concrete, brick, wood, metal, corrugated, fabric, roof, stone, tile, plaster, paver):
-        make(out)
+    for make in (paint, concrete, brick, wood, metal, corrugated, fabric, roof, stone, tile, plaster, paver,
+                 grain, brushed, rust, weave, granite, straw, bark, worn):
+        if len(sys.argv) < 3 or make.__name__ in sys.argv[2:]:
+            make(out)
     print("done", out)

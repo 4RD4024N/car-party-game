@@ -59,6 +59,7 @@ Shader "CarParty/Race Asphalt"
         TEXTURE2D(_CrackMap); SAMPLER(sampler_CrackMap);
         #define CARPARTY_RACE_DEPTH_PASSES
         #define CARPARTY_RACE_SEAM
+        #define CARPARTY_RACE_WET
         #include "RaceShared.hlsl"
         #include "RoadTexture.hlsl"
         ENDHLSL
@@ -79,6 +80,7 @@ Shader "CarParty/Race Asphalt"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_REFLECTION
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
@@ -225,7 +227,7 @@ Shader "CarParty/Race Asphalt"
                 }
 
                 // the racing line wanders across the road; two darker wheel tracks
-                float lineAt = 0.5 + (MapNoise(float2(along * 0.012, 1.7)) - 0.5) * 0.75 + (MapNoise(float2(along * 0.045, 4.3)) - 0.5) * 0.12;
+                float lineAt = RaceLine(along);
                 float d = side - lineAt;
                 float onLine = exp(-d * d * 30.0);
                 float wk = (abs(d) - 0.085) * 26.0;
@@ -374,7 +376,19 @@ Shader "CarParty/Race Asphalt"
                     }
                 }
 
-                half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, 0, (half)saturate(smoothness * _Gloss), 1);
+                smoothness = saturate(smoothness * _Gloss);
+                [branch] if (_MapWet > 0.0)
+                {
+                    // rain: the pores fill and darken, water lies flat over the stones; paint takes less of it than asphalt
+                    float3 up = normalize(input.normalWS);
+                    float2 wet = RaceWetness(w, side, along, up.y, fp);
+                    albedo *= 1.0 - max(wet.x * 0.34, wet.y * 0.5) * (1.0 - 0.6 * _Paint);
+                    smoothness = RaceWetSmoothness(smoothness, wet);
+                    n = normalize(lerp(n, up, max(wet.y * 0.97, wet.x * 0.15)));
+                    raceWetHere = step(0.5, wet.y);
+                }
+
+                half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, 0, (half)smoothness, 1);
                 return half4(colour, 1);
             }
             ENDHLSL
@@ -415,8 +429,9 @@ Shader "CarParty/Race Asphalt"
             ZWrite On
 
             HLSLPROGRAM
-            #pragma vertex RaceDepthVert
-            #pragma fragment RaceNormalsFrag
+            #pragma vertex RaceWetVert
+            #pragma fragment RaceWetNormalsFrag
+            #pragma multi_compile_fragment _ _WRITE_SMOOTHNESS
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             ENDHLSL
         }

@@ -217,7 +217,7 @@ namespace CarParty.EditorTools
         {
             if (!material.shader || material.shader.name != MapPaint.ShaderName) return false;
             var map = material.GetTexture("_DetailMap");
-            if (!map || !map.name.StartsWith("MapPaint_")) return false;
+            if (!map || !map.name.StartsWith("MapPaint_") || PieceKit.Styled(material)) return false;
             if (!MapPaint.TryKind(material.name, out var kind)) return false;
             if (kind != MapPaint.Kind.Tile && kind != MapPaint.Kind.Plaster && kind != MapPaint.Kind.Paver && kind <= MapPaint.Kind.Grass) return false;
             if (map.name == "MapPaint_" + kind) return false;

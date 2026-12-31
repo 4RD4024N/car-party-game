@@ -27,7 +27,7 @@ namespace CarParty.Fx
         static readonly int RimId = Shader.PropertyToID("_MapRim"), CarRimId = Shader.PropertyToID("_CarRim"), CarHorizonId = Shader.PropertyToID("_CarHorizon"),
             RimColourId = Shader.PropertyToID("_MapRimColour"), GroundOnId = Shader.PropertyToID("_MapGroundOn"), NightId = Shader.PropertyToID("_MapNight"),
             GroundRectId = Shader.PropertyToID("_MapGroundRect"), GroundHeightId = Shader.PropertyToID("_MapGroundHeight"),
-            DustColourId = Shader.PropertyToID("_MapDustColour"), SunToneId = Shader.PropertyToID("_MapSunTone");
+            DustColourId = Shader.PropertyToID("_MapDustColour"), SunToneId = Shader.PropertyToID("_MapSunTone"), WetId = Shader.PropertyToID("_MapWet");
 
         static readonly int SkyZenithId = Shader.PropertyToID("_SkyZenith"), WindId = Shader.PropertyToID("_MapWind");
 
@@ -163,12 +163,25 @@ namespace CarParty.Fx
             bool changed = style != Style;
             Style = style;
             Shader.SetGlobalFloat(NightId, style == SkyStyle.Night ? 1f : style == SkyStyle.Dusk ? 0.5f : 0f);
+            Shader.SetGlobalFloat(WetId, GraphicsOptions.WetRoads.Value > 0f ? Wetness(key, style) : 0f);
             PushGlobals();
             // the water mirrors the sky it is under now (a night round dims the same map)
             foreach (var water in waters)
                 if (water) water.SetColor(SkyZenithId, RenderSettings.ambientSkyColor);
             if (changed && probe) RenderProbe();
             if (changed) DimProbes();
+        }
+
+        // where it doesn't rain, or snows
+        static readonly string[] Dry = { "Desert", "Marina", "Summit" };
+
+        /// <summary>How much of the rain a race or drift map's asphalt still holds: an evening and an overcast day come after it. Looks only, the grip is the same.</summary>
+        internal static float Wetness(string map, SkyStyle style)
+        {
+            if (map == null || !(map.StartsWith("Map_Race_") || map.StartsWith("Map_Drift_"))) return 0f;
+            foreach (string dry in Dry)
+                if (map.Contains(dry)) return 0f;
+            return style switch { SkyStyle.Night => 0.6f, SkyStyle.Overcast => 0.75f, _ => 0f };
         }
 
         void DimProbes()
@@ -229,6 +242,7 @@ namespace CarParty.Fx
             probeStrength.Clear();
             Shader.SetGlobalFloat(GroundOnId, 0f);
             Shader.SetGlobalFloat(NightId, 0f);
+            Shader.SetGlobalFloat(WetId, 0f);
         }
 
         IEnumerator Build()
@@ -678,8 +692,9 @@ namespace CarParty.Fx
 #if UNITY_EDITOR
         /// <summary>A still in the editor (<see cref="MapStill"/>) takes the hour as the game does: shader globals here, the haze on
         /// its camera.</summary>
-        internal static void Preview(in MapMood mood, List<Renderer> renderers, Vector3 middle)
+        internal static void Preview(in MapMood mood, List<Renderer> renderers, Vector3 middle, float wet = 0f)
         {
+            Shader.SetGlobalFloat(WetId, wet);
             ShadeFor(mood);
             if (mood.lampsLight && renderers != null) Lamps(renderers, middle);
         }

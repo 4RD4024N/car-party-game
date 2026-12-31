@@ -29,6 +29,8 @@ namespace CarParty.Fx
         public static bool Contact = true, Sky = true;
         /// <summary>The photographed sky; the light in the air as the setting's steps (0 none .. 2).</summary>
         public static bool Photo;
+        /// <summary>What the rain left on the road.</summary>
+        public static bool Wet = true;
         public static int Air;
 
         /// <summary>Lights the open scene: by the map's rig, or by the table of maps without one.</summary>
@@ -75,7 +77,7 @@ namespace CarParty.Fx
             PartyAtmosphere.PreviewSky(look, Style, Photo);
             var renderers = new List<Renderer>(Object.FindObjectsByType<MeshRenderer>());
             groundY = Ground(renderers, air ? air.transform.position.y : 0f);
-            MapLook.Preview(mood, renderers, air ? air.transform.position : Vector3.zero);
+            MapLook.Preview(mood, renderers, air ? air.transform.position : Vector3.zero, Wet ? MapLook.Wetness(scene, Style) : 0f);
             Mirror(look);
             SkyAmbient.Enabled = Sky;
             SkyAmbient.Keep(look);

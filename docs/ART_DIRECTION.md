@@ -210,6 +210,12 @@ Bütün haritalarda ortaktır, haritaya ayrıca kurulmaz:
   `MapPaintUpkeep` malzemeye takar.
 - **Temas gölgesi ve yansıma** (`Fx.ContactShadows`, `Fx.ScreenReflections`): ayarlardaki Gölgeler ve Yansımalar'a bağlıdır. Yansıma yalnız
   smoothness 0,5 üstünde çıkar; ıslak, buzlu ya da camsı yeni shader `DepthNormals` alfasına smoothness yazar (örnek: `ParkFerryWet`).
+- **Islak yol (sahibinin isteği, 2027-01-01):** kapalı ve akşam saatinde yarış ve drift asfaltında koyu, yansıtan su durur (`RaceWetness`; miktarı
+  `MapLook.Wetness`). Yalnız görüntüdür, tutuşu değiştirmez; çöl, marina ve zirvede yoktur. Ayarı "Islak yollar", düşük ve ortada kapalı.
+- **Yağmur izi:** açık havadaki beton, tuğla, saç ve sıva duvarda `_Runs` 0,4 (`RaceRuns`). Kapalı mekânda ve oyuncak yüzeyde 0 kalır.
+- **Blender setlerinin yüzeyi:** `PieceKit.Surface` detayı boyanın adından seçer (ahşap, pas, kumaş, granit, saman, kabuk, aşınmış boya); cam, lamba,
+  yaprak ve takım rengi düz kalır. Parça boyunca giden doku UV0'ı okur (`shape_kit.py` `along`). Ad değişince `Car Party/Maps/Build All Kits`.
+- **Keskin zemin sınırı:** asfalt çimin ya da toprağın üstüne düz konmuşsa sınırına `EdgeSeams` ile toprak serilir (örnek: `Map_Ground`, Fişekhane).
 - **Yeni opak shader hareket geçişi taşır**, yoksa TAA altında iz bırakır:
   `UsePass "Hidden/Universal Render Pipeline/ObjectMotionVectorFallback/MOTIONVECTORS"`. Malzemede bu geçiş kapalı işaretli durur
   (`MapPaintUpkeep` yapar): Unity onu yalnız nesne hareket ederken çizer, açık kalırsa duran harita da her kare yeniden çizilir.
@@ -229,7 +235,7 @@ Yalnızca harita ortamı içindir (0. bölüm). Arabaya, efekte ve oynanışa uy
 
 | Kaçın | Neden | Buna girmez |
 |---|---|---|
-| Fotoğraf doku seti; malzemeye ait olmayan, gelişigüzel serpilmiş kir, pas, yağ, akıntı lekesi, dekor su birikintisi | Yol karışık görünür, oyuncu yolu ve hedefi seçemez | "Yüzey detayı" kurallarına uyan stilize detay (agrega, yama, derz, kenar tozu), araba kiri ve hasarı, yağ silahı, yarış yollarının yıpranması, toprak yolun teker izi, temanın kendi öğesi (lav çatlağı, tapınak taşı) |
+| Fotoğraf doku seti; malzemeye ait olmayan, gelişigüzel serpilmiş kir, pas, yağ, akıntı lekesi, dekor su birikintisi | Yol karışık görünür, oyuncu yolu ve hedefi seçemez | "Yüzey detayı" kurallarına uyan stilize detay (agrega, yama, derz, kenar tozu), araba kiri ve hasarı, yağ silahı, yarış yollarının yıpranması, kapalı ve akşam saatindeki ıslak yarış yolu, açık hava duvarındaki yağmur izi (`_Runs`), toprak yolun teker izi, temanın kendi öğesi (lav çatlağı, tapınak taşı) |
 | Sokak lambasına ve projektöre modellenmiş ışık konisi ya da hale | Havada duran katı bir cisim gibi görünür | Gerçek ışıklar, araba farı, polis çakarı, gece avının feneri, oynanışa ait ışın ve işaretler |
 | Çok sayıda ince ve birbirinin aynısı parça | Uzaktan titreşir, kalabalık yapar | Çit ve tel gibi ince olması gereken az sayıda parça |
 | Sıradan zemin (asfalt, çim, toprak) için haritaya özel shader | Haritalar birbirinden kopar; ortak shader'a özellik eklenir | Ortak shader'ın çizemeyeceği temalı zemin (lav, neon, buz) ve var olan shader'lar |

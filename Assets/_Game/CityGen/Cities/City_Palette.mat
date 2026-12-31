@@ -118,6 +118,7 @@ Material:
     - _GroundMix: 1
     - _Mottle: 0.05
     - _Patches: 0.4
+    - _Runs: 0.4
     - _Smoothness: 0.28
     - _WearAmount: 1
     - _WearDepth: 0.012

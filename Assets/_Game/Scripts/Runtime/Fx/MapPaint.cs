@@ -8,7 +8,7 @@ namespace CarParty.Fx
     {
         public const string ShaderName = "CarParty/Map Painted";
 
-        public enum Kind { Paint, Concrete, Brick, Wood, Metal, Corrugated, Fabric, Roof, Stone, Tile, Plaster, Paver, Asphalt, Grass, Earth, Sand, Gravel, Rock, Snow, Slab, Screed, Deck, Plate, Basalt, Strata }
+        public enum Kind { Paint, Concrete, Brick, Wood, Metal, Corrugated, Fabric, Roof, Stone, Tile, Plaster, Paver, Grain, Brushed, Rust, Weave, Granite, Straw, Bark, Worn, Asphalt, Grass, Earth, Sand, Gravel, Rock, Snow, Slab, Screed, Deck, Plate, Basalt, Strata }
 
         // detail tile (m), strength, strength on upward faces
         static readonly (float tile, float strength, float floor)[] Looks =
@@ -25,6 +25,15 @@ namespace CarParty.Fx
             (2f, 0.6f, 0.5f),    // Tile
             (3f, 0.5f, 0.4f),    // Plaster
             (2f, 0.75f, 0.55f),  // Paver
+            // without joints, for models that have their boards and plates modelled; laid along each piece (UV0) where it matters
+            (0.9f, 0.85f, 0.85f), // Grain
+            (1.1f, 0.6f, 0.6f),  // Brushed
+            (1.6f, 0.9f, 0.7f),  // Rust
+            (0.5f, 0.7f, 0.7f),  // Weave
+            (0.7f, 0.7f, 0.7f),  // Granite
+            (0.8f, 0.95f, 0.95f), // Straw
+            (1.1f, 0.95f, 0.8f), // Bark
+            (2.2f, 0.85f, 0.7f), // Worn (paint)
             // no map: drawn as the race tracks' asphalt and grass (owner, 2026-12-16: no flat asphalt or grass)
             (4f, 0f, 0f),        // Asphalt
             (3f, 0f, 0f),        // Grass

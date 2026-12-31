@@ -2,7 +2,7 @@
 
 Metres, z up; seen from the front one looks along +y, x to the right. An outline that is turned should be closed: its outside is found by itself.
 """
-import bpy, bmesh, math
+import bpy, bmesh, math, random
 from mathutils import Vector as V, Matrix as M
 
 PREFIX, PAINT, GLOWS = "", {}, ()
@@ -135,7 +135,48 @@ def drawn(p, prof, y0, y1, paint, angle=30):
     bm.faces.new(a); bm.faces.new(b[::-1]); return p.take(bm, paint, angle=angle)
 
 
+def along(me):
+    """UV0 in metres for the detail maps with a direction (CarParty/Map Painted, _DetailUV): v runs along every piece, u across it, each piece from its own place on the map"""
+    import numpy as np
+    nv, ne, nl, nf = len(me.vertices), len(me.edges), len(me.loops), len(me.polygons)
+    co = np.empty(nv * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    ev = np.empty(ne * 2, int); me.edges.foreach_get("vertices", ev); ev = ev.reshape(-1, 2)
+    lv, le = np.empty(nl, int), np.empty(nl, int); me.loops.foreach_get("vertex_index", lv); me.loops.foreach_get("edge_index", le)
+    fn = np.empty(nf * 3); me.polygons.foreach_get("normal", fn); fn = fn.reshape(-1, 3)
+    fa, fm, total = np.empty(nf), np.empty(nf, int), np.empty(nf, int)
+    me.polygons.foreach_get("area", fa); me.polygons.foreach_get("material_index", fm); me.polygons.foreach_get("loop_total", total)
+    lf = np.repeat(np.arange(nf), total)
+    # a piece: faces of one paint that hang together by their edges
+    top = list(range(nf)); first = {}
+    def root(i):
+        while top[i] != i: top[i] = top[top[i]]; i = top[i]
+        return i
+    for f, e in zip(lf.tolist(), le.tolist()):
+        k = (e, fm[f])
+        if k in first: top[root(f)] = root(first[k])
+        else: first[k] = f
+    pieces = {}
+    for f in range(nf): pieces.setdefault(root(f), []).append(f)
+    order = np.argsort(lf, kind="stable"); start = np.concatenate(([0], np.cumsum(total)))
+    uv = np.zeros((nl, 2)); place = random.Random(4099)
+    for faces in pieces.values():
+        faces = np.array(faces); ls = np.concatenate([order[start[f]:start[f + 1]] for f in faces]); es = np.unique(le[ls])
+        d = co[ev[es, 1]] - co[ev[es, 0]]; size = np.linalg.norm(d, axis=1); d = d[size > 1e-6] / size[size > 1e-6, None]; size = size[size > 1e-6]
+        off = V((place.uniform(0, 7), place.uniform(0, 7)))
+        if not len(d): continue
+        # the way most of its edges run
+        d[(d @ (1, .31, .17)) < 0] *= -1; key, back = np.unique(np.round(d, 2), axis=0, return_inverse=True); a = key[np.argmax(np.bincount(back.ravel(), size))]; a = a / np.linalg.norm(a)
+        n = fn[faces]; side = np.abs(n @ a) < .8
+        b = n[np.argmax(fa[faces] * side)] if side.any() else np.array(V(a).orthogonal()); b = b - a * (b @ a); b /= np.linalg.norm(b); c = np.cross(a, b)
+        p = co[lv[ls]]; end = np.abs(fn[lf[ls]] @ a) >= .8; pa, pb, pc = p @ a, p @ b, p @ c
+        # across is both ways at once: no seam where a face turns the corner
+        uv[ls, 0] = np.where(end, pb, pb + pc) + off.x; uv[ls, 1] = np.where(end, pc, pa) + off.y
+    me.uv_layers.new(name="Along").data.foreach_set("uv", uv.ravel())
+
+
 def export(names, out):
+    for me in {bpy.data.objects[n].data for n in names}:
+        if not me.uv_layers: along(me)
     bpy.ops.object.select_all(action="DESELECT")
     for n in names: bpy.data.objects[n].select_set(True)
     bpy.ops.export_scene.fbx(filepath=out, use_selection=True, object_types={"MESH"}, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y",

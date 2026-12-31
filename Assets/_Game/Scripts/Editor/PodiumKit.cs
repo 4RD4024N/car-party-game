@@ -61,7 +61,7 @@ namespace CarParty.EditorTools
             m.SetFloat("_Metallic", metallic);
             m.SetFloat("_Smoothness", smoothness);
             m.SetFloat("_Ground", ground);
-            m.SetFloat("_DetailStrength", ground > 0f ? 0.5f : 0f);
+            PieceKit.Surface(m, false);
             EditorUtility.SetDirty(m);
             return m;
         }

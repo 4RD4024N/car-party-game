@@ -12,12 +12,14 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _DETAILUV_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap: {}
+  stringTagMap:
+    OwnDetail: 1
   disabledShaderPasses:
   - MOTIONVECTORS
   m_LockedProperties: 
@@ -29,11 +31,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: c959af8b270a6ba4e92ddb909957d80f, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailNormal:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 34868624dab26bb4fa142215d115a150, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -41,9 +43,10 @@ Material:
     - _Cull: 2
     - _DetailBump: 0.015
     - _DetailFar: 70
-    - _DetailStrength: 0
-    - _DetailTile: 2.5
-    - _FloorStrength: 0.4
+    - _DetailStrength: 0.6
+    - _DetailTile: 1.1
+    - _DetailUV: 1
+    - _FloorStrength: 0.6
     - _Ground: 0
     - _GroundAmount: 1
     - _GroundDrift: 0

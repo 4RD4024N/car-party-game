@@ -44,6 +44,7 @@ Shader "CarParty/Map Track Palette"
         _Mottle ("Paint's slow shade", Range(0, 0.2)) = 0.05
         _Smoothness ("Paint smoothness", Range(0, 1)) = 0.28
         _DetailFar ("Fine detail gone by (m)", Float) = 26
+        _Runs ("Rain runs on concrete, brick and sheet walls", Range(0, 1)) = 0
         _CellDetail ("Detail maps on painted cells (Art/MapPaint)", Range(0, 1)) = 0
         [NoScaleOffset] _ConcreteMap ("Concrete detail", 2D) = "grey" {}
         [NoScaleOffset] _BrickMap ("Brick detail", 2D) = "grey" {}
@@ -70,7 +71,7 @@ Shader "CarParty/Map Track Palette"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor, _Asphalt, _AsphaltAged, _GrassLush, _GrassDry, _GrassDark, _FlowerColor, _DirtColor, _RockColor, _RockDark;
-            float _Drift, _Patches, _Grain, _Grass, _DryAmount, _Flowers, _Mottle, _Smoothness, _DetailFar, _CellDetail;
+            float _Drift, _Patches, _Grain, _Grass, _DryAmount, _Flowers, _Mottle, _Smoothness, _DetailFar, _CellDetail, _Runs;
             float _AsphaltMix, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean, _AsphaltSmooth, _WearAmount, _WearSize, _WearDepth;
             float4 _GrassSet;
             float _GroundMix;
@@ -317,6 +318,10 @@ Shader "CarParty/Map Track Palette"
                     lean *= s;
                     n = normalize(n + lean - n * dot(lean, n));
                 }
+
+                // brick, concrete, sheet, plaster and cut stone standing in the rain
+                [branch] if (_Runs > 0.0 && n.y < 0.5 && ((id.r > 2.5 && id.r < 5.5) || (id.r > 12.5 && id.r < 13.5) || (id.r > 15.5 && id.r < 16.5) || (id.r > 20.5 && id.r < 21.5)))
+                    albedo *= RaceRuns(p, n, fp, _Runs);
 
                 half3 colour = RaceLit(p, input.positionCS, input.pivotFog.w, n, (half3)albedo, 0, (half)smoothness, 1);
                 return half4(colour, 1);

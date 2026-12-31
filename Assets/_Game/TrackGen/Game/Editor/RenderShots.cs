@@ -17,7 +17,7 @@ namespace CarParty.TrackGen.Game.EditorTools
     {
         static readonly (string map, MapHour hour)[] Views =
         {
-            ("Map_Race_Meadow", MapHour.Own), ("Map_Race_Marina", MapHour.Own), ("Map_Drift_Gen_Port", MapHour.Own),
+            ("Map_Race_Meadow", MapHour.Own), ("Map_Race_Marina", MapHour.Own), ("Map_Drift_Gen_Port", MapHour.Own), ("Map_Drift_Gen_Rize", MapHour.Own), ("Map_Race_Valley", MapHour.Own),
             ("Map_Park_Canakkale", MapHour.Own), ("Map_Paint_IceLake", MapHour.Own), ("Map_Sumo_Tower", MapHour.Own), ("Map_Park_Bolu", MapHour.Own), ("Map_Park_Istanbul", MapHour.Own),
         };
 
@@ -60,6 +60,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                     MapStill.Contact = !off.Contains("contact") && !off.Contains("shadows");
                     MapStill.Sky = !off.Contains("sky");
                     MapStill.Reflections = off.Contains("reflections") ? 0 : 1;
+                    MapStill.Wet = !off.Contains("wet");
                     MapStill.Photo = !off.Contains("photo");
                     MapStill.Air = off.Contains("air") ? 0 : off.Contains("fineair") ? 1 : 2;
                     foreach (var feature in ((UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).rendererDataList[0].rendererFeatures)

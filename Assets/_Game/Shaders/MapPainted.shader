@@ -14,6 +14,7 @@ Shader "CarParty/Map Painted"
         [HDR] _EmissionColor ("Emission (state lights set it per renderer)", Color) = (0, 0, 0, 0)
         [NoScaleOffset] _DetailMap ("Detail (R tone, G cavity, B smoothness)", 2D) = "grey" {}
         [NoScaleOffset] [Normal] _DetailNormal ("Detail's normal map", 2D) = "bump" {}
+        [Toggle] _DetailUV ("Detail along each piece (UV0 in metres)", Float) = 0
         _DetailTile ("Detail tile (m)", Float) = 2.5
         _DetailStrength ("Detail strength", Range(0, 1)) = 0.5
         _FloorStrength ("On upward faces", Range(0, 1)) = 0.4
@@ -43,7 +44,7 @@ Shader "CarParty/Map Painted"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor, _EmissionColor;
-            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull, _Ground, _GroundDrift, _GroundAmount, _Wet, _Runs, _Rim;
+            float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull, _Ground, _GroundDrift, _GroundAmount, _Wet, _Runs, _Rim, _DetailUV;
             half4 _Heat, _Cap;
         CBUFFER_END
 
@@ -153,6 +154,17 @@ Shader "CarParty/Map Painted"
                 return d / max(used, 1e-4);
             }
 
+            // laid along each piece by its UV0; lean is in the world here
+            half3 DetailAlong(float2 uv, float3 p, float3 n, float relief, out float3 lean)
+            {
+                float2 q = uv / _DetailTile, dx = ddx(uv), dy = ddy(uv);
+                float3 a = cross(ddy(p), n), b = cross(n, ddx(p));
+                float3 across = a * dx.x + b * dy.x, along = a * dx.y + b * dy.y;
+                float2 l = MapDetailLean(SAMPLE_TEXTURE2D_GRAD(_DetailNormal, sampler_DetailMap, q, dx / _DetailTile, dy / _DetailTile), relief);
+                lean = (across * l.x + along * l.y) * rsqrt(max(max(dot(across, across), dot(along, along)), 1e-20));
+                return SAMPLE_TEXTURE2D_GRAD(_DetailMap, sampler_DetailMap, q, dx / _DetailTile, dy / _DetailTile).rgb;
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -229,8 +241,12 @@ Shader "CarParty/Map Painted"
                 float3 dx = ddx(input.positionMS), dy = ddy(input.positionMS);
                 half3 d = half3(0.5, 1, 0.5);
                 float3 lean = 0;
+                float relief = MapDetailRelief(_DetailBump, _DetailTile) * strength;
                 [branch] if (strength > 0.01)
-                    d = Detail(input.positionMS, normalize(input.normalOS), dx, dy, MapDetailRelief(_DetailBump, _DetailTile) * strength, lean);
+                {
+                    [branch] if (_DetailUV > 0.5) d = DetailAlong(input.uvLightmap.xy, p, n, relief, lean);
+                    else d = Detail(input.positionMS, normalize(input.normalOS), dx, dy, relief, lean);
+                }
                 // G is a height now (joints, rivets, domes): only the deep part darkens, the rest is left to the bent normal
                 half cavity = saturate(d.g * 1.5);
                 albedo *= 1.0 + (d.r - 0.5) * 1.6 * strength;
@@ -240,19 +256,14 @@ Shader "CarParty/Map Painted"
 
                 // the object's axes in the world, without its scale; the map's own mips flatten the joints far off
                 float4x4 m = GetObjectToWorldMatrix();
-                float3 turned = SafeNormalize(m._m00_m10_m20) * lean.x + SafeNormalize(m._m01_m11_m21) * lean.y + SafeNormalize(m._m02_m12_m22) * lean.z;
+                float3 turned = _DetailUV > 0.5 ? lean : SafeNormalize(m._m00_m10_m20) * lean.x + SafeNormalize(m._m01_m11_m21) * lean.y + SafeNormalize(m._m02_m12_m22) * lean.z;
                 float3 lit = onSet || _Ground > 0.5 ? groundN : normalize(n + turned - n * dot(turned, n));
                 // a slow shade over the whole surface, so big flat walls are not one colour edge to edge
                 float slow = MapFbm(p.xz * 0.04 + p.y * 0.06 + 1.7);
                 albedo *= 1.0 + (slow - 0.5) * 2.0 * _Mottle * (1.0 - _MapPaintDetailOff);
                 albedo = RaceGroundDust(p, n, albedo);
                 [branch] if (_Runs > 0.0 && n.y < 0.5)
-                {
-                    // rain runs: narrow, long, starting at uneven heights
-                    float along = dot(p.xz, normalize(float2(n.z, -n.x) + 1e-4));
-                    float run = MapFbm(float2(along * 0.9, p.y * 0.045 + 7.1)) * 0.65 + MapFbm(float2(along * 3.7 + 3.0, p.y * 0.10)) * 0.35;
-                    albedo *= 1.0 - _Runs * 0.55 * smoothstep(0.46, 0.72, run);
-                }
+                    albedo *= RaceRuns(p, n, max(length(worldDx), length(worldDy)), _Runs);
                 [branch] if (_Wet > 0.0 && n.y > 0.7)
                 {
                     // water stands in the low places, its rim only damp

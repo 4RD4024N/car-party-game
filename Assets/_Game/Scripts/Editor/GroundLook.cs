@@ -66,6 +66,7 @@ namespace CarParty.EditorTools
 
             int trees = SwapTrees(roots.FirstOrDefault(r => r.name == "Trees"));
 
+            EdgeSeams.Ground(scene);
             var stamp = new GameObject(StampPrefix + GroundLookVersion);
             SceneManager_Move(stamp, scene);
             EditorSceneManager.MarkSceneDirty(scene);

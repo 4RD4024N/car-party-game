@@ -234,6 +234,40 @@ half3 RaceSunTone(half3 colour, float3 positionWS, float3 n, float4 shadowCoord)
     return colour * lerp(1.0, lerp(shade, sunny, lit), _MapSunTone);
 }
 
+// rain runs on an upright face: narrow, long, starting at uneven heights; far off, their average. The share of the colour that stays
+float RaceRuns(float3 p, float3 n, float footprint, float amount)
+{
+    float along = dot(p.xz, normalize(float2(n.z, -n.x) + 1e-4));
+    float run = MapFbm(float2(along * 0.9, p.y * 0.045 + 7.1)) * 0.65 + MapFbm(float2(along * 3.7 + 3.0, p.y * 0.10)) * 0.35;
+    return 1.0 - amount * 0.55 * lerp(0.3, smoothstep(0.46, 0.72, run), RaceKeep(footprint, 0.5));
+}
+
+float _MapWet;                  // 0 dry .. 1: how much of a wet road (CARPARTY_RACE_WET) still holds the rain
+static half raceWetHere = 0;    // set by the surface: its water keeps its gloss at night
+
+// where cars mostly go, across the road 0..1
+float RaceLine(float along)
+{
+    return 0.5 + (MapNoise(float2(along * 0.012, 1.7)) - 0.5) * 0.75 + (MapNoise(float2(along * 0.045, 4.3)) - 0.5) * 0.12;
+}
+
+// what the rain left on a road: x damp, y standing water. It lies in the low places and by the sides; the cars have dried their line,
+// and on a slope it has run off
+float2 RaceWetness(float2 w, float side, float along, float level, float footprint)
+{
+    float d = side - RaceLine(along);
+    float low = MapFbm(w * 0.075 + 21.0) + (MapFbm(w * 0.5 + 3.0) - 0.5) * 0.3 - 0.12 * exp(-d * d * 30.0);
+    float t = 0.72 - 0.26 * _MapWet;
+    float rim = 0.004 + footprint * 0.15;
+    return float2(smoothstep(t - 0.12, t - 0.02, low), smoothstep(t - rim, t + rim, low) * smoothstep(0.985, 0.996, level)) * saturate(_MapWet * 4.0);
+}
+
+float RaceWetSmoothness(float dry, float2 wet)
+{
+    // damp is dark, not shiny, and nothing lies between it and water: half smooth, the edge would catch the moon as a white rim
+    return lerp(lerp(dry, max(dry, 0.3), wet.x), 0.94, step(0.5, wet.y));
+}
+
 // rim only on what stands up: level ground at a glancing angle would whiten the whole distance
 half3 RaceRim(float3 n, float3 view)
 {
@@ -266,7 +300,7 @@ half3 RaceLit(float3 positionWS, float4 positionCS, float fog, float3 n, half3 a
     surface.specular = 0;
     // at night every lamp lay in the floor as a bright smear: level ground is held matt
     half level = smoothstep(0.6, 0.9, n.y);
-    surface.smoothness = smoothness * (1.0 - 0.5 * _MapNight * level);
+    surface.smoothness = smoothness * (1.0 - 0.5 * _MapNight * level * (1.0 - raceWetHere));
     surface.normalTS = half3(0, 0, 1);
     surface.occlusion = occlusion;
     surface.alpha = 1;
@@ -323,6 +357,52 @@ half4 RaceNormalsFrag(RaceDepthVaryings input) : SV_Target
         return half4(n, 0);
     #endif
 }
+
+#ifdef CARPARTY_RACE_WET
+struct RaceWetAttributes
+{
+    float4 positionOS : POSITION;
+    float3 normalOS : NORMAL;
+    float2 uv : TEXCOORD0;
+    float2 uv2 : TEXCOORD1;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+};
+
+struct RaceWetVaryings
+{
+    float4 positionCS : SV_POSITION;
+    float3 normalWS : TEXCOORD0;
+    float4 place : TEXCOORD1;       // xy: world xz, z: across the road 0..1, w: metres along it
+};
+
+RaceWetVaryings RaceWetVert(RaceWetAttributes input)
+{
+    RaceWetVaryings o;
+    UNITY_SETUP_INSTANCE_ID(input);
+    float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+    o.positionCS = TransformWorldToHClip(positionWS);
+    o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+    o.place = float4(positionWS.xz, input.uv2.x, input.uv.y);
+    return o;
+}
+
+// the water's gloss goes with the normals: screen space reflections trace what is smooth there
+half4 RaceWetNormalsFrag(RaceWetVaryings input) : SV_Target
+{
+    float3 n = normalize(input.normalWS);
+    half gloss = 0;
+    #if defined(_WRITE_SMOOTHNESS)
+        [branch] if (_MapWet > 0.0)
+            gloss = RaceWetSmoothness(0.0, RaceWetness(input.place.xy, input.place.z, input.place.w, n.y, max(length(ddx(input.place.xy)), length(ddy(input.place.xy)))));
+    #endif
+    #if defined(_GBUFFER_NORMALS_OCT)
+        float2 oct = PackNormalOctQuadEncode(n) * 0.5 + 0.5;
+        return half4(PackFloat2To888(saturate(oct)), gloss);
+    #else
+        return half4(n, gloss);
+    #endif
+}
+#endif
 
 float3 _LightDirection;
 float3 _LightPosition;
