@@ -120,3 +120,6 @@ __pycache__/
 # parked car LODs: built by the editor upkeep (PrototypeBuilder.CarLods), ~90 MB
 /Assets/_Game/Resources/CarLods/
 /Assets/_Game/Resources/CarLods.meta
+
+# logs, stills and measurements the tools and tests write
+/output/
