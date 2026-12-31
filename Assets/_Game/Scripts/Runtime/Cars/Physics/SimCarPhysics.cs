@@ -278,6 +278,7 @@ namespace CarParty.Cars
 
             float massShare = body.mass / Mathf.Max(1, wheels.Length);
             int grounded = 0;
+            Vector3 road = Vector3.zero;
             foreach (var wheel in wheels)
             {
                 wheel.PeakSlipRatio = profile.peakSlipRatio;
@@ -295,9 +296,13 @@ namespace CarParty.Cars
                 wheel.UpdateContact(hullForward, hullUp, SteerAngle, friction, massShare);
                 AddedForce(wheel.SuspensionForce, wheel.SuspensionAnchor);
                 if (wheel.SurfaceDragForce != Vector3.zero) AddedForce(wheel.SurfaceDragForce, wheel.SurfaceDragPoint);
-                if (wheel.IsGrounded) grounded++;
+                if (!wheel.IsGrounded) continue;
+                grounded++;
+                road += wheel.GroundNormal;
             }
             GroundedCount = grounded;
+            road = road.normalized;
+            foreach (var wheel in wheels) wheel.RoadNormal = road;
             UpdateFrontHold(dt);
 
             ApplyAntiRollBars(massShare, hullUp);

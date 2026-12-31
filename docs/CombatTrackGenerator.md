@@ -255,6 +255,8 @@ küçük kayalar ve çalılar. Burası "ceza alanı", yasak değil. İtilen arab
 
 **Fizik:**
 - Yamaç ve setler arazinin kendi collider'ı. Kenarı yumuşak, araba takılmaz, kayar.
+- Yamacın dibi 5 m içinde dikleşir (`SlopeEdge.Foot`) ve kenarlar çizildikten sonra bir kez yumuşatılır (`EdgeSmoother`). Arazi noktaları
+  1,3–2 m aralıklıdır: bir çizgide dikleşen yamaç yol boyunca 80 cm'lik dişlere dönüşüyor, araba onlardan havaya fırlıyordu.
 - Ağaç ve kayalarda basit kapsül / küre collider. Keskin köşe yok, araba sekip yola döner.
 - Set profili yumuşak bir eğri (`smoothstep`). Tepe noktası yuvarlak, araba setin üstünden takla atmaz.
 

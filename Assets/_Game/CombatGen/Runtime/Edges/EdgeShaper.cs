@@ -84,6 +84,50 @@ namespace CarParty.CombatGen
         }
     }
 
+    /// <summary>Takes the grid's teeth off the edges just drawn (TrackGen smooths its own banks before them): one light blur past the shoulder, never the road or its shoulder.</summary>
+    public class EdgeSmoother : ITerrainShaper
+    {
+        readonly EdgeProfile[] left, right;
+        readonly float blendOut;
+
+        // m past the shoulder where it begins, and where it is at full strength
+        const float From = 1f, Full = 3f;
+
+        public EdgeSmoother(EdgeProfile[] left, EdgeProfile[] right, float blendOut)
+        {
+            this.left = left;
+            this.right = right;
+            this.blendOut = Mathf.Max(1f, blendOut);
+        }
+
+        public void Shape(TrackDistanceField field, float[,] heights, Func<Vector2, float> hills)
+        {
+            int res = field.resolution;
+            var across = new float[res, res];
+            Rows.Each(res, z =>
+            {
+                for (int x = 0; x < res; x++)
+                    across[z, x] = (heights[z, Mathf.Max(0, x - 1)] + 2f * heights[z, x] + heights[z, Mathf.Min(res - 1, x + 1)]) * 0.25f;
+            });
+            Rows.Each(res, z =>
+            {
+                int down = Mathf.Max(0, z - 1), up = Mathf.Min(res - 1, z + 1);
+                for (int x = 0; x < res; x++)
+                {
+                    ref var cell = ref field.At(x, z);
+                    if (cell.segment < 0) continue;
+                    var profiles = cell.lateral >= 0f ? right : left;
+                    if (profiles == null || cell.segment >= profiles.Length) continue;
+                    var p = profiles[cell.segment];
+                    float d = cell.pastRoad - p.shoulder;
+                    if (d <= From || d >= p.verge + p.Reach() + blendOut) continue;
+                    float smooth = (across[down, x] + 2f * across[z, x] + across[up, x]) * 0.25f;
+                    heights[z, x] = Mathf.Lerp(heights[z, x], smooth, Mathf.SmoothStep(0f, 1f, (d - From) / (Full - From)));
+                }
+            });
+        }
+    }
+
     /// <summary>Last in the chain: no lip where road meets land. Drops near the outer edge are eased to 1:2 (they rolled cars, 2026-12-08); canyons, cliffs and bridges stay.</summary>
     public class EdgeGuard : ITerrainShaper
     {
