@@ -429,6 +429,40 @@ namespace CarParty.CombatGen.Tests
                 }
         }
 
+        // a slope that starts on one line came out as a row of teeth up to 80 cm high, each a little jump ramp (2026-12-31)
+        [Test]
+        public void SlopesStartWithoutTeeth([Values(1, 4)] int seed)
+        {
+            var plan = Plan(seed, ("canyon", 180f, 240f), ("canyon", 180f, 240f));
+            var land = new TrackTerrainBuilder(plan.line, plan.sections, CombatTrackGenerator.LandSettings(plan));
+            int slope = EdgeKinds.IndexOf("slope"), n = plan.samples.Length, seen = 0;
+            var teeth = new System.Collections.Generic.List<float>();
+            foreach (bool right in new[] { false, true })
+            {
+                var profiles = right ? plan.right : plan.left;
+                for (int i = 0; i < n; i++)
+                {
+                    // the foot's height over the road's edge at three points a sample apart: a tooth stands out from its neighbours
+                    float Foot(int k)
+                    {
+                        var s = plan.samples[k % n];
+                        var p = profiles[k % n];
+                        float edge = (right ? s.widthRight : s.widthLeft) + p.shoulder, side = right ? 1f : -1f;
+                        var foot = s.PointAt(side * (edge + p.verge + 0.5f));
+                        return land.GroundAt(foot.x, foot.z) - s.PointAt(side * edge).y;
+                    }
+                    bool all = true;
+                    for (int k = 0; k < 3; k++) all &= profiles[(i + k) % n] is var p && p.kindA == slope && p.blend <= 0f;
+                    if (!all) continue;
+                    seen++;
+                    teeth.Add(Mathf.Abs(Foot(i + 1) - 0.5f * (Foot(i) + Foot(i + 2))));
+                }
+            }
+            Assert.Greater(seen, 60, "no slopes to look at");
+            teeth.Sort();
+            Assert.Less(teeth[(int)(teeth.Count * 0.95f)], 0.1f, "teeth along the foot of the slopes (m)");
+        }
+
         static Basin Basin(BasinKind kind) => new()
         {
             kind = kind, centre = Vector2.zero, along = Vector2.up, floorY = 0f, floorHalfWidth = 30f, bankSlope = 0.45f,

@@ -204,12 +204,14 @@ namespace CarParty.CombatGen
 
         static TrackTerrainBuilder Land(CombatPlan plan, TrackTerrainSettings settings) => new(plan.line, plan.sections, settings);
 
-        static TrackTerrainSettings LandSettings(CombatPlan plan)
+        /// <summary>The land's settings for a plan, with everything that shapes it in order.</summary>
+        public static TrackTerrainSettings LandSettings(CombatPlan plan)
         {
             var definition = plan.definition;
             var settings = definition.terrain.WithFlatZones(System.Array.Empty<TerrainFlatZone>());
             if (definition.roadStyle) settings.dirtAroundBarrier = definition.roadStyle.earthFringe;
             settings.shaper = new ShaperChain(new EdgeShaper(plan.left, plan.right, definition.edges.blendOut, plan.seed, plan.samples),
+                new EdgeSmoother(plan.left, plan.right, definition.edges.blendOut),
                 new CutShaper(plan.terrainCuts, plan.samples, plan.length),
                 new BasinShaper(plan.basins, plan.samples, plan.length),
                 new EdgeGuard(plan.left, plan.right, plan.samples, plan.length, BridgeSpans(plan)));
@@ -335,8 +337,9 @@ namespace CarParty.CombatGen
             Landmarks.Place(build, definition.landmarks,
                 p => NearOtherRoad(land, p) || InWater(plan, p, land.GroundAt(p.x, p.y)));
 
+            // nor on a bank's face: a stack of logs halfway up a rock wall
             var dressed = DressingPlanner.Plan(plan.line, plan.analysis, plan.sections, land, dressing, plan.ShoulderDepth, plan.seed,
-                build.occupancy, p => NearOtherRoad(land, p) || InWater(plan, p, land.GroundAt(p.x, p.y)));
+                build.occupancy, p => NearOtherRoad(land, p) || land.SlopeAt(p.x, p.y) > 24f || InWater(plan, p, land.GroundAt(p.x, p.y)));
             var dressingRoot = new GameObject("Dressing").transform;
             dressingRoot.SetParent(build.root, false);
             DressingPlanner.Build(dressingRoot, dressed);
