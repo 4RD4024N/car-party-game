@@ -93,7 +93,6 @@ namespace CarParty.UI
         VisualElement ModeSearchRow()
         {
             modeSearch = With(new TextField { maxLength = 32 }, "field", "grow");
-            Loc.Changed += () => modeSearch.textEdition.placeholder = Loc.T("room.modes.search");
             modeSearch.textEdition.placeholder = Loc.T("room.modes.search");
             modeSearch.RegisterValueChangedCallback(e =>
             {

@@ -77,7 +77,27 @@ namespace CarParty.Modes
                 if (p && count > 0) yield return ("feat.ctf.passes", "featunit.ctf.passes", p, count);
         }
         public override bool IsRoundOver =>
-            TimeRemaining <= 0f || redCaptures >= capturesToWin || blueCaptures >= capturesToWin;
+            TimeRemaining <= 0f || redCaptures >= capturesToWin || blueCaptures >= capturesToWin || TeamGone != null;
+
+        // both sides had players when the round began
+        bool hadRed, hadBlue;
+
+        /// <summary>Host: the team whose players have all left the game; null while both have someone (or one never had).</summary>
+        string TeamGone
+        {
+            get
+            {
+                if (Players == null || !hadRed || !hadBlue) return null;
+                bool anyRed = false, anyBlue = false;
+                foreach (var p in Players)
+                {
+                    if (!p) continue;
+                    if (TeamOf(p) == RedTeam) anyRed = true;
+                    else anyBlue = true;
+                }
+                return !anyRed && anyBlue ? RedTeam : !anyBlue && anyRed ? BlueTeam : null;
+            }
+        }
 
         public string TeamOf(NetworkPlayer player)
         {
@@ -172,6 +192,8 @@ namespace CarParty.Modes
                 p.SetTeamColor(TeamOf(p) == RedTeam ? Red : Blue);
                 p.SetBadge(TeamOf(p));
             }
+            hadRed = players.Any(p => p && TeamOf(p) == RedTeam);
+            hadBlue = players.Any(p => p && TeamOf(p) == BlueTeam);
             Publish();
         }
 
@@ -375,7 +397,10 @@ namespace CarParty.Modes
         {
             playing = false;
             NetworkPlayer.CarsCollided -= OnCarsCollided;
-            string winner = redCaptures > blueCaptures ? RedTeam : blueCaptures > redCaptures ? BlueTeam : null;
+            // a team that left loses, whatever the score
+            string gone = TeamGone;
+            string winner = gone == RedTeam ? BlueTeam : gone == BlueTeam ? RedTeam
+                : redCaptures > blueCaptures ? RedTeam : blueCaptures > redCaptures ? BlueTeam : null;
             var players = Players ?? new List<NetworkPlayer>();
             var winners = winner == null ? new List<NetworkPlayer>() : players.Where(p => p && TeamOf(p) == winner).ToList();
             foreach (var p in players.Where(p => p))

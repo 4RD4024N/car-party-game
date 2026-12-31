@@ -279,6 +279,31 @@ namespace CarParty.Modes
 
         public virtual void OnPlayerLeft(NetworkPlayer player) { }
 
+        /// <summary>Host: which of two teams has left the game to the last player (0: the first, 1: the other), -1 while both have someone
+        /// or one never had. <paramref name="started"/>: everyone the round began with, those who left too.</summary>
+        protected static int TeamGone(IReadOnlyList<NetworkPlayer> started, System.Func<NetworkPlayer, bool> first)
+        {
+            if (started == null) return -1;
+            bool hadFirst = false, hadOther = false, anyFirst = false, anyOther = false;
+            foreach (var p in started)
+            {
+                // a player who left is still in the list, destroyed
+                if (p is null) continue;
+                if (first(p))
+                {
+                    hadFirst = true;
+                    anyFirst |= p;
+                }
+                else
+                {
+                    hadOther = true;
+                    anyOther |= p;
+                }
+            }
+            if (!hadFirst || !hadOther || anyFirst == anyOther) return -1;
+            return anyFirst ? 1 : 0;
+        }
+
         /// <summary>Host: the player asked to be put back on track (reset key). Ignored by default.</summary>
         public virtual void OnRespawnRequested(NetworkPlayer player) { }
 

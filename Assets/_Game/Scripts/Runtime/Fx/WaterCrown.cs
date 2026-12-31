@@ -39,7 +39,7 @@ namespace CarParty.Fx
                 instance = go.AddComponent<WaterCrown>();
                 instance.Make(shader);
             }
-            instance.Start(point, radius, height, velocity);
+            instance.Raise(point, radius, height, velocity);
             return true;
         }
 
@@ -62,7 +62,8 @@ namespace CarParty.Fx
             }
         }
 
-        void Start(Vector3 point, float radius, float height, Vector3 velocity)
+        // not "Start": Unity takes that name for its own and logs an error over the parameters
+        void Raise(Vector3 point, float radius, float height, Vector3 velocity)
         {
             var one = all[next];
             next = (next + 1) % Kept;

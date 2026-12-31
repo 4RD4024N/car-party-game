@@ -165,8 +165,9 @@ namespace CarParty.Modes
                 }
                 thing.go = Rock("FallenRock", kind - 2, thing.hot);
                 var hull = thing.go.AddComponent<MeshCollider>();
-                hull.convex = true;
+                // the simple hull first: made convex before it, the collider works out the shown rock's mesh, which has too many faces
                 hull.sharedMesh = hulls[kind - 2];
+                hull.convex = true;
                 ImpactSurfaceTag.Set(thing.go, ImpactSurface.Concrete);
                 if (stone) DriveSurfaceTag.Set(thing.go, stone);
                 thing.chunks = new Transform[Chunks];

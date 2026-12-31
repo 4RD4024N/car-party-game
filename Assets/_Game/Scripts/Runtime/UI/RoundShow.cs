@@ -107,6 +107,9 @@ namespace CarParty.UI
             return e;
         }
 
+        /// <summary>The screen goes: the event would keep it in memory.</summary>
+        public void Release() => GameManager.ChaosScored -= OnDroneHit;
+
         void OnDroneHit(NetworkPlayer by)
         {
             if (by) droneHits[by.NetworkObjectId] = droneHits.GetValueOrDefault(by.NetworkObjectId) + 1;

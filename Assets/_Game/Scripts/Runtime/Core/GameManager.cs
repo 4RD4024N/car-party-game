@@ -73,7 +73,7 @@ namespace CarParty.Core
         public const float MatchEndMinSeconds = 15f;
         float MatchEndSeconds => Mathf.Max(matchEndDuration, MatchEndMinSeconds);
         [SerializeField] float matchEndDuration = 8f;
-        [Tooltip("Seconds to wait for every machine to load a map before the round starts anyway.")]
+        [Tooltip("Seconds the others get to load a map once the host has it; the round then starts without those still loading.")]
         [SerializeField] float mapLoadTimeout = 30f;
 
         readonly NetworkVariable<GameState> state = new(GameState.Lobby);
@@ -106,8 +106,9 @@ namespace CarParty.Core
         bool matchBegun;
         float statusRefreshTimer;
         readonly List<int> playlist = new();
-        string loadedScene;
-        Coroutine sceneSwap;
+        // server: the map scene that is up, the one asked for last, and whether the first is still on its way to the second
+        string loadedScene, wantedScene;
+        bool swappingScene, sceneSwapFailed;
         readonly HashSet<ulong> mapReady = new();
         float loadingSince;
         // server: when every machine had the map (-1: not yet), then the loading screen stays this long
@@ -123,6 +124,10 @@ namespace CarParty.Core
         bool freeAssetsDue;
         Coroutine freeingAssets;
         bool lobbyPending;
+        // server: still loading the park when the others were put in it
+        readonly List<NetworkPlayer> lateForLobby = new();
+        // too few have the map after this (s): back to the room
+        const float MapLoadGiveUp = 120f;
 
         public GameState State => state.Value;
         public IReadOnlyList<GameMode> Modes => modes;
@@ -273,9 +278,20 @@ namespace CarParty.Core
                 ReturnToLobby();
                 return;
             }
+            // a spectator is not among those waited for
+            if (!HumanOf(sender)) return;
             backToRoom.Add(sender);
             backToRoomVotes.Value = backToRoom.Count;
             if (backToRoom.Count >= BackToRoomNeeded) ReturnToLobby();
+        }
+
+        // who leaves takes their press along, and is waited for no longer
+        void ForgetBackToRoom(NetworkPlayer gone)
+        {
+            if (State != GameState.MatchEnd || gone.IsBot) return;
+            backToRoom.Remove(gone.OwnerClientId);
+            backToRoomVotes.Value = backToRoom.Count;
+            if (backToRoom.Count > 0 && backToRoom.Count >= Players.Count(p => p && p != gone && !p.IsBot)) ReturnToLobby();
         }
 
         public IEnumerable<(string title, string who, string what)> RoundFeatsOf(int round)
@@ -385,7 +401,7 @@ namespace CarParty.Core
             ShareLocalRecord();
             CarParty.Cars.CarController.BouncyCrashes = Mutator == RoundMutator.BumperCars && State is GameState.Countdown or GameState.Playing;
             // keep the loading screen smooth (60 fps) by capping per-frame async upload time while a scene loads
-            bool loadingNow = State == GameState.Loading || (State == GameState.Lobby && lobbyPending) || sceneSwap != null || freeingAssets != null;
+            bool loadingNow = State == GameState.Loading || (State == GameState.Lobby && lobbyPending) || swappingScene || freeingAssets != null;
             var wantPriority = loadingNow ? ThreadPriority.Low : ThreadPriority.Normal;
             if (Application.backgroundLoadingPriority != wantPriority) Application.backgroundLoadingPriority = wantPriority;
             if (!IsServer) return;
@@ -393,7 +409,12 @@ namespace CarParty.Core
             switch (State)
             {
                 case GameState.Loading:
-                    if (sceneSwap != null) break;
+                    if (swappingScene) break;
+                    if (sceneSwapFailed)
+                    {
+                        ReturnToLobby();
+                        break;
+                    }
                     if (EveryoneHasTheMap)
                     {
                         if (everyoneLoadedAt < 0f)
@@ -411,17 +432,28 @@ namespace CarParty.Core
                     {
                         if (everyoneLoadedAt >= 0f) playReadyDeadline.Value = -1.0;
                         everyoneLoadedAt = -1f;
-                        if (Time.time - loadingSince > mapLoadTimeout) BeginRound(currentMode.Value);
+                        float loadingFor = Time.time - loadingSince;
+                        if (loadingFor > mapLoadTimeout && EnoughHaveTheMap)
+                        {
+                            Debug.LogWarning($"[CarParty] Round starts without {MissingTheMap()}: map not loaded after {loadingFor:0} s");
+                            BeginRound(currentMode.Value);
+                        }
+                        else if (loadingFor > MapLoadGiveUp)
+                        {
+                            Debug.LogWarning($"[CarParty] Back to the room, map not loaded after {loadingFor:0} s by {MissingTheMap()}");
+                            ReturnToLobby();
+                        }
                     }
                     break;
 
                 case GameState.Lobby:
                     if (lobbyPending)
                     {
-                        if (sceneSwap == null && MapLinks.IsReady(lobbyScene)
+                        if (!swappingScene && MapLinks.IsReady(lobbyScene)
                             && (EveryoneHasTheMap || Time.time - loadingSince > mapLoadTimeout)) PlaceInLobby();
                         break;
                     }
+                    PlaceLateInLobby();
                     RespawnFallenCars();
                     if (IsPractice && DailyChallenge.Pending) DailyChallenge.SetUpRoom(this);
                     if (IsHost && StartKeyPressed()) HostStart();
@@ -708,7 +740,8 @@ namespace CarParty.Core
             stagedPlayers.Clear();
             foreach (var p in Players)
             {
-                bool plays = !finalRound.Value || finalists.Contains(p.NetworkObjectId);
+                // still loading the map: no ground under it yet, so it sits this round out
+                bool plays = HasTheMap(p) && (!finalRound.Value || finalists.Contains(p.NetworkObjectId));
                 p.SetInWorld(plays);
                 p.SetBadge(string.Empty);
                 p.SetModeValue(0);
@@ -1047,10 +1080,28 @@ namespace CarParty.Core
         void PlaceInLobby()
         {
             lobbyPending = false;
+            lateForLobby.Clear();
             foreach (var p in Players)
             {
-                p.SetInWorld(true);
-                PlaceAtSpawn(p, arena: false, freshStart: true);
+                if (string.IsNullOrEmpty(lobbyScene) || HasTheMap(p)) PutInLobby(p);
+                else lateForLobby.Add(p);
+            }
+        }
+
+        void PutInLobby(NetworkPlayer player)
+        {
+            player.SetInWorld(true);
+            PlaceAtSpawn(player, arena: false, freshStart: true);
+        }
+
+        void PlaceLateInLobby()
+        {
+            for (int i = lateForLobby.Count - 1; i >= 0; i--)
+            {
+                var p = lateForLobby[i];
+                if (p && !HasTheMap(p)) continue;
+                lateForLobby.RemoveAt(i);
+                if (p && !p.IsSpectator) PutInLobby(p);
             }
         }
 
@@ -1078,38 +1129,83 @@ namespace CarParty.Core
 
         bool EveryoneHasTheMap => NetworkManager.ConnectedClientsIds.All(mapReady.Contains);
 
+        // a bot's car is the host's
+        bool HasTheMap(NetworkPlayer player) => mapReady.Contains(player.OwnerClientId);
+
+        // the host, and somebody to play against (unless there is only one player)
+        bool EnoughHaveTheMap => mapReady.Contains(NetworkManager.ServerClientId)
+            && Players.Count(p => p && HasTheMap(p) && (!finalRound.Value || finalists.Contains(p.NetworkObjectId))) >= Mathf.Min(2, Players.Count);
+
+        string MissingTheMap() => string.Join(", ", NetworkManager.ConnectedClientsIds.Where(id => !mapReady.Contains(id)).Select(id => "client " + id));
+
         void SwapMapScene(string scene)
         {
-            if (sceneSwap != null) StopCoroutine(sceneSwap);
-            sceneSwap = null;
-            if (SessionEnding) return;
-            sceneSwap = StartCoroutine(SwapMapSceneRoutine(scene));
+            wantedScene = scene;
+            sceneSwapFailed = false;
+            // one under way finishes its step, then goes for the new scene: cut short, it lost track of what was loaded
+            if (swappingScene || SessionEnding) return;
+            swappingScene = true;
+            StartCoroutine(SwapMapSceneRoutine());
         }
 
         // no scene event may start while the session closes (NGO throws on a missing AsyncOperation then)
         bool SessionEnding => !NetworkManager || NetworkManager.ShutdownInProgress || !NetworkManager.IsListening;
 
-        IEnumerator SwapMapSceneRoutine(string scene)
+        IEnumerator SwapMapSceneRoutine()
         {
             var scenes = NetworkManager.SceneManager;
-            if (scenes != null && !string.IsNullOrEmpty(loadedScene) && loadedScene != scene)
+            string unloaded = null;
+            float slowAt = Time.realtimeSinceStartup + SlowSwap;
+            while (!SessionEnding && scenes != null && (loadedScene ?? string.Empty) != (wantedScene ?? string.Empty))
             {
-                var old = UnityEngine.SceneManagement.SceneManager.GetSceneByName(loadedScene);
-                float until = Time.time + 15f;
-                while (!SessionEnding && old.isLoaded && scenes.UnloadScene(old) != SceneEventProgressStatus.Started && Time.time < until)
+                bool leaving = !string.IsNullOrEmpty(loadedScene);
+                string scene = leaving ? loadedScene : wantedScene;
+                var old = leaving ? UnityEngine.SceneManagement.SceneManager.GetSceneByName(scene) : default;
+                var status = !leaving ? scenes.LoadScene(scene, UnityEngine.SceneManagement.LoadSceneMode.Additive)
+                    : old.isLoaded ? scenes.UnloadScene(old) : SceneEventProgressStatus.SceneNotLoaded;
+
+                // somebody is still at the last scene: Netcode takes the next one only when all are done (or after its own timeout)
+                if (status == SceneEventProgressStatus.SceneEventInProgress)
+                {
+                    if (Time.realtimeSinceStartup > slowAt)
+                    {
+                        slowAt = float.PositiveInfinity;
+                        Debug.LogWarning($"[CarParty] Map {wantedScene} waits: a player is still loading or leaving the last one");
+                    }
                     yield return null;
-                while (!SessionEnding && old.isLoaded && Time.time < until) yield return null;
-                loadedScene = null;
+                    continue;
+                }
+                if (status != SceneEventProgressStatus.Started) Debug.LogWarning($"[CarParty] Map {scene} not {(leaving ? "unloaded" : "loaded")}: {status}");
+
+                if (leaving)
+                {
+                    while (!SessionEnding && old.isLoaded && status == SceneEventProgressStatus.Started) yield return null;
+                    loadedScene = null;
+                    unloaded = scene;
+                    continue;
+                }
+                if (status != SceneEventProgressStatus.Started)
+                {
+                    sceneSwapFailed = true;
+                    break;
+                }
+                loadedScene = scene;
+                // left and wanted again: some may have reported the old copy as ready, so everyone is asked anew
+                if (unloaded == scene && wantedScene == scene)
+                {
+                    mapReady.Clear();
+                    var again = map.Value;
+                    again.Token++;
+                    map.Value = again;
+                }
+                while (!SessionEnding && !MapLinks.IsReady(scene)) yield return null;
             }
-            if (scenes != null && !string.IsNullOrEmpty(scene) && loadedScene != scene)
-            {
-                float until = Time.time + 15f;
-                while (!SessionEnding && scenes.LoadScene(scene, UnityEngine.SceneManagement.LoadSceneMode.Additive) != SceneEventProgressStatus.Started
-                       && Time.time < until) yield return null;
-                if (!SessionEnding) loadedScene = scene;
-            }
-            sceneSwap = null;
+            // the others' time to load counts from here
+            loadingSince = Time.time;
+            swappingScene = false;
         }
+
+        const float SlowSwap = 15f;
 
         // shows the map of the mode now played on, takes down other maps' arenas, owes the host a ready
         void OnMapChanged(MapState previous, MapState current) => ShowMapHere(current);
@@ -1197,6 +1293,7 @@ namespace CarParty.Core
             if (State != GameState.Loading) Mode.OnPlayerLeft(player);
             if (!player.IsBot && player.Score > 0) leftScores[player.SettingsKey] = player.Score;
             if (Players.Count(p => p != player) < minPlayersToStart) ReturnToLobby();
+            else ForgetBackToRoom(player);
         }
 
         void RespawnFallenCars()

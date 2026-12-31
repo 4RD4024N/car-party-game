@@ -33,7 +33,7 @@ namespace CarParty.Core
         public NetworkPlayer LocalBet { get; private set; }
         public int LocalBetStake { get; private set; }
         public float LocalBetOdds { get; private set; }
-        int localBetRound = -1;
+        int localBetRound = -1, lostBetRound = -1;
         // what this machine asked to stake: a host cannot raise it
         int askedStake;
 
@@ -179,7 +179,13 @@ namespace CarParty.Core
         {
             var who = FindPlayer(by);
             if (!who) return;
-            if (who == NetworkPlayer.Local && !who.IsBot) stake = Progression.Spend("progress.reason.betlost", stake);
+            if (who == NetworkPlayer.Local && !who.IsBot)
+            {
+                // no more than this machine put down, and once a round, whatever the host says
+                if (localBetRound != roundNumber.Value || lostBetRound == localBetRound) return;
+                lostBetRound = localBetRound;
+                stake = Progression.Spend("progress.reason.betlost", Mathf.Min(stake, LocalBetStake));
+            }
             BetLost?.Invoke(who, stake);
         }
 

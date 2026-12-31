@@ -90,6 +90,7 @@ namespace CarParty.UI
             impactFlash = With(new VisualElement(), "cp-layer", "impact-flash");
             impactFlash.style.opacity = 0f;
             hud.Add(impactFlash);
+            raceHud?.Release();
             raceHud = new RaceHud();
             hud.Add(raceHud.Frame);
             bombHud = new BombHud();
@@ -160,6 +161,7 @@ namespace CarParty.UI
             hud.Add(hudCenter);
             modeCard = new ModeCard();
             hud.Add(modeCard);
+            roundShow?.Release();
             roundShow = new RoundShow();
             hud.Add(roundShow);
             votePanel = new VotePanel();

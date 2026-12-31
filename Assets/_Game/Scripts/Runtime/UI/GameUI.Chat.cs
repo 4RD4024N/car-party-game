@@ -17,6 +17,13 @@ namespace CarParty.UI
 {
     public partial class GameUI
     {
+        // let go of in OnDestroy: the event would keep the whole old interface in memory
+        void OnPlaceholderLanguage()
+        {
+            if (chatInput != null) chatInput.textEdition.placeholder = Loc.T("ui.chat.placeholder");
+            if (modeSearch != null) modeSearch.textEdition.placeholder = Loc.T("room.modes.search");
+        }
+
         void BuildChat()
         {
             chatPanel = With(new VisualElement(), "chat-panel");
@@ -25,7 +32,8 @@ namespace CarParty.UI
             chatPanel.Add(chatList);
             chatInput = With(new TextField { maxLength = RoomChat.MaxLength }, "chat-input");
             chatInput.textEdition.placeholder = Loc.T("ui.chat.placeholder");
-            Loc.Changed += () => chatInput.textEdition.placeholder = Loc.T("ui.chat.placeholder");
+            Loc.Changed -= OnPlaceholderLanguage;
+            Loc.Changed += OnPlaceholderLanguage;
             chatInput.RegisterCallback<KeyDownEvent>(e =>
             {
                 if (e.keyCode is not (KeyCode.Return or KeyCode.KeypadEnter)) return;

@@ -41,8 +41,13 @@ namespace CarParty.UI.Hud
             Frame = Make(new VisualElement(), "cp-layer", "race-edge");
             Show(Lamp, false);
             Show(Frame, false);
-            Loc.Changed += () => shown = -1;
+            Loc.Changed += OnLanguage;
         }
+
+        void OnLanguage() => shown = -1;
+
+        /// <summary>The screen goes: the event would keep it in memory.</summary>
+        public void Release() => Loc.Changed -= OnLanguage;
 
         public void Refresh(GameMode mode)
         {

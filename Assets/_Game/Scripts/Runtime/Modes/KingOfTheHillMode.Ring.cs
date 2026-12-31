@@ -177,7 +177,8 @@ namespace CarParty.Modes
             return left <= MoveWarn && left > 0f && (ring.Next - ring.At).sqrMagnitude > 1f;
         }
 
-        static Transform Start(SumoArenaSet.Arena a, int n)
+        // not "Start": that name is Unity's own
+        static Transform SpawnMark(SumoArenaSet.Arena a, int n)
         {
             string name = "MK_SPAWN_" + n;
             foreach (var s in a.spawns)
@@ -190,8 +191,8 @@ namespace CarParty.Modes
         static bool ModelFrame(SumoArenaSet.Arena a, Vector2 b1, Vector2 b3, out Vector3 ex, out Vector3 ey)
         {
             ex = ey = Vector3.zero;
-            var s1 = Start(a, 1);
-            var s3 = Start(a, 3);
+            var s1 = SpawnMark(a, 1);
+            var s3 = SpawnMark(a, 3);
             float det = b1.x * b3.y - b3.x * b1.y;
             if (!s1 || !s3 || Mathf.Abs(det) < 1e-3f) return false;
             Vector3 u1 = s1.position - a.center.position, u3 = s3.position - a.center.position;

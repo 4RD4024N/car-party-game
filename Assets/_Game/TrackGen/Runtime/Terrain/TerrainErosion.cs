@@ -104,13 +104,14 @@ namespace CarParty.TrackGen
                 settings = settings,
                 res = res,
                 maxChange = settings.maxChange * toCells,
-                drops = new NativeArray<Vector2>(drops, Allocator.TempJob),
-                h = new NativeArray<float>(h, Allocator.TempJob),
-                m = new NativeArray<float>(m, Allocator.TempJob),
-                start = new NativeArray<float>(h, Allocator.TempJob),
-                bx = new NativeArray<int>(brushX.ToArray(), Allocator.TempJob),
-                bz = new NativeArray<int>(brushZ.ToArray(), Allocator.TempJob),
-                bw = new NativeArray<float>(brushW.ToArray(), Allocator.TempJob),
+                // off the main thread it takes many frames: longer than TempJob memory may live
+                drops = new NativeArray<Vector2>(drops, Allocator.Persistent),
+                h = new NativeArray<float>(h, Allocator.Persistent),
+                m = new NativeArray<float>(m, Allocator.Persistent),
+                start = new NativeArray<float>(h, Allocator.Persistent),
+                bx = new NativeArray<int>(brushX.ToArray(), Allocator.Persistent),
+                bz = new NativeArray<int>(brushZ.ToArray(), Allocator.Persistent),
+                bw = new NativeArray<float>(brushW.ToArray(), Allocator.Persistent),
             };
             try
             {

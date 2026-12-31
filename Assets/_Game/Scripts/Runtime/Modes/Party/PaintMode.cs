@@ -80,7 +80,10 @@ namespace CarParty.Modes
         public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.PaintTeams && !GameManager.Instance.IsFinalRound
             ? Loc.T("mode.paint.rules.teams")
             : Loc.T("mode.paint.rules");
-        public override bool IsRoundOver => TimeRemaining <= 0f;
+        public override bool IsRoundOver => TimeRemaining <= 0f || GoneTeam >= 0;
+
+        // host: 0 the red team has left, 1 the blue, -1 neither
+        int GoneTeam => TeamPlay ? TeamGone(Players, red.Contains) : -1;
 
         int Percent(int texels) => PaintableTexels > 0 ? Mathf.RoundToInt(texels * 100f / PaintableTexels) : 0;
 
@@ -530,10 +533,12 @@ namespace CarParty.Modes
             foreach (var (p, paint) in scored) p.SetModeValue(counts[paint]);
             if (TeamPlay)
             {
+                // a team that left loses, whatever it painted
+                int gone = GoneTeam;
                 red = null;
                 int redCells = counts[RedPaint], blueCells = counts[BluePaint];
-                if (redCells == blueCells) return new List<NetworkPlayer>();
-                int won = redCells > blueCells ? RedPaint : BluePaint;
+                if (gone < 0 && redCells == blueCells) return new List<NetworkPlayer>();
+                int won = gone == 0 ? BluePaint : gone == 1 ? RedPaint : redCells > blueCells ? RedPaint : BluePaint;
                 return scored.Where(pair => pair.Value == won).Select(pair => pair.Key).ToList();
             }
             // floor stays painted through the results; next round starts bare

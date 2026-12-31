@@ -165,7 +165,7 @@ namespace CarParty.Modes
 
         public override bool IsRoundOver =>
             (TimeRemaining <= 0f && !InOvertime) || held.Values.Any(t => t >= targetSeconds)
-            || (TeamPlay && (teamHeld[0] >= targetSeconds || teamHeld[1] >= targetSeconds)) || (Players != null && Players.Count == 0);
+            || (TeamPlay && (teamHeld[0] >= targetSeconds || teamHeld[1] >= targetSeconds || TeamGone(everyone, IsRed) >= 0)) || (Players != null && Players.Count == 0);
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
@@ -305,8 +305,10 @@ namespace CarParty.Modes
             king = null;
             if (TeamPlay)
             {
-                int won = teamHeld[0] > teamHeld[1] ? 0 : teamHeld[1] > teamHeld[0] ? 1 : -1;
-                var teamWinners = won < 0 || teamHeld[won] < 1f ? new List<NetworkPlayer>()
+                // a team that left loses, whatever its time
+                int gone = TeamGone(everyone, IsRed);
+                int won = gone >= 0 ? 1 - gone : teamHeld[0] > teamHeld[1] ? 0 : teamHeld[1] > teamHeld[0] ? 1 : -1;
+                var teamWinners = won < 0 || gone < 0 && teamHeld[won] < 1f ? new List<NetworkPlayer>()
                     : everyone.Where(p => p && TeamOf(p) == won).ToList();
                 foreach (var p in everyone.Where(p => p))
                 {
