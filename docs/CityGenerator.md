@@ -161,7 +161,10 @@ Deneme betiği `ArtSource/CityGen/kiyi_mahallesi_plan.py`, sonuç `citygen/kiyi_
   beton blokların üstünde görünmeyen 6 m'lik duvar vardır. Kaçış noktaları yol çalışması tarafına konur. Karada son evlerin ardında tepeler yükselir
   (`Hinterland`, tek mesh, çarpışmasız).
 - Otopark: kulübe, iki giriş ve bir çıkış kapısı, tel çit, bilet makinesi, kenar boyunca park yerleri. Semtin halı sahası ve şantiyesi de
-  iskeletin `specials` listesindedir.
+  iskeletin `specials` listesindedir. Otopark, halı saha ve şantiye girişinde kaldırım **rampaya iner** (`CityDriveway.dropped`, `CityMeshBuilder.Dip`): bordür yola 4 cm kalana
+  kadar alçalır, döşeme oradan arsaya eğimle çıkar, iki yanda 1,3 m'de kendi yüksekliğine döner. Görünen döşeme ve üstünde sürülen collider aynı
+  fonksiyondan bükülür. Üstü kiremit renkli kilit taşı, kenarı açık renk sıradır (`CityLook.Ways`, `Cities/City_Ways.mat`): yoldan ve
+  kaldırımdan uzaktan ayrılır. Polis merkezi ve sığınağın geniş çıkışı asfalt kalır.
 - Polis merkezi ve sığınak (`CityPlanner.Yards.cs`): arsaları düzlenir (`CityPlan.pads`, çevredeki yokuşa 34 m'de karışır), bina arkaya yaslanır ve
   8 arabalık sıra sığana kadar küçülebilir (en çok %60'a). Arabalar bu park yerlerinde **yan yana, burunları yola dönük** başlar (`CityStall.side`);
   sıranın önü yola kadar boştur, kaldırım sıra boyunca asfaltla geçilir. Merkezin yerleri mavi zeminlidir; çit, nöbetçi kulübesi, POLİS tabelası, bayrak,
@@ -172,7 +175,12 @@ Deneme betiği `ArtSource/CityGen/kiyi_mahallesi_plan.py`, sonuç `citygen/kiyi_
   gövdenin kendi biçiminde iki collider'ı vardır (kum yığınları da böyle). 45 m'den sonra hafif modeli çizilir.
 - Kendi eşyaları `CityGen/Props` altındaki prefab'lardır ve `CityPropKit` üretir (menü: *Build Street Props*). Lamba `TrackFloodlight` ile, trafik ışığı
   `CitySignal` ile çalışır: saat gece ya da gün batımı olduğunda ek bir ayar istemez. Trafik ışığı ortak saate (`PortClock`) bağlıdır, ağdan bir şey gönderilmez.
-- Çit paneli, kapı kolu ve tabelalar `CityKnockable`'dır: hızlı çarpınca kopar, geri sayımda yerine döner.
+  Yalnızca direkler: menü *Build Street Poles Only*.
+- Çit paneli, kapı kolu, tabelalar, **sokak lambaları ve trafik ışıkları** `CityKnockable`'dır: hızlı çarpınca kopar, geri sayımda yerine döner.
+  Direkler yerden tepeye 14 cm'dir, kalın tabanı yoktur, tampon hizasında sarı bilezik taşır. Devrilince ışığı söner (`CityPole`), başı o zaman katılaşır.
+  İki modeli vardır: 28 m'ye kadar yuvarlak, sonra hafif; lambanın camı ve trafik ışığının yanan rengi ikisinde de durur.
+- Arsa (`plot`) kaldırım çizgisinden (`kerb`) dışarı taşamaz: köşesi daha sıkı yuvarlandığı için taşarsa kaldırımla aynı yarıçapta yuvarlanır
+  (`CityPlanner.Spills`). Sahil parkının çimi böyle yola sarkıyordu.
 
 **Neden hazır iskelet, neden tam rastgele değil:** elle kurulmuş omurga karakteri ve oynanışı garanti eder, seed tekrarı azaltır. Yeni bir şehir
 tipi yeni bir asset'tir.
@@ -187,10 +195,10 @@ Modeller şimdilik var olanlardır. Zemin ise baştan doğru kurulur, çünkü s
 | Parça | Geometri ve çarpışma | Görünüm | `DriveSurface` |
 |---|---|---|---|
 | Taşıt yolu, kavşak | Tek parça mesh, `MeshCollider` | `Map Track Palette` asfalt | Asphalt |
-| Kaldırım | **12 cm** yüksek, görünen kenarı pahlı ve çarpışmasız; araba görünmeyen **18°'lik rampaya** çıkar (`CityMeshBuilder.Ramp`) | Palet, açık gri | Concrete |
+| Kaldırım | **12 cm** yüksek, görünen kenarı pahlı ve çarpışmasız; araba görünmeyen **18°'lik rampaya** çıkar (`CityMeshBuilder.Ramp`); otopark girişinde 4 cm'ye iner (`Dip`) | Palet, açık gri | Concrete |
 | Meydan | Kaldırımla aynı kot | Palet, krem taş | Stone |
 | Park | Çim | `Palette_Track_Meadow` | Grass |
-| Sahil parkının yolu | Yol kotunda toprak şerit, kenarında kaldırım taşı yerine toprak eğim | `Cities/City_Earth.mat` (`Combat Dirt`, kenarı köşe saydamlığıyla dağılır) | Dirt |
+| Sahil parkının yolu | Yol kotunda toprak şerit, iki yanında 2,4 m kaldırım; parkın çevresinde kaldırım hiç kesilmez, 10 m'de bir bank vardır (`Seats`) | `Cities/City_Earth.mat` (`Combat Dirt`, kenarı köşe saydamlığıyla dağılır) | Dirt |
 | Patika, ağaç altı, çay bahçesi | Çimin üstünde ince toprak katman | `City_Earth.mat` | Dirt |
 | Çarşı sokağı, ara geçit | Yol kotunda parke taşı, kenarında ve birkaç metrede bir açık renk şerit | `Cities/City_Setts.mat` (`City Setts`) | Stone |
 | Ev bloğu | Taş döşeme; bahçe tarhları ve bloğun ortası yeşil | Palet | Stone |

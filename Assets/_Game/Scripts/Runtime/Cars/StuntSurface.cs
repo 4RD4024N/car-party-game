@@ -11,6 +11,10 @@ namespace CarParty.Cars
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCount() => Count = 0;
 
+        /// <summary>The contact is stunt road under the car's floor (on its wheels, whichever way up): not a rail, nor road under its roof or side.</summary>
+        public static bool IsUnder(Transform car, Collider touched, Vector3 normal) =>
+            Count > 0 && touched && Vector3.Dot(normal, car.up) > 0.7f && touched.GetComponentInParent<StuntSurface>();
+
         void OnEnable() => Count++;
         void OnDisable() => Count--;
     }

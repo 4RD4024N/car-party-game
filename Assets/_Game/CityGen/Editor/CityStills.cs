@@ -14,11 +14,18 @@ namespace CarParty.Cities.EditorTools
     {
         const string Scene = "Assets/_Game/Scenes/Maps/Map_Cops_Gen_Kiyi.unity";
 
-        /// <summary>Takes <paramref name="only"/> (names, by spaces; empty: all) into <paramref name="folder"/>; returns what it took.</summary>
-        public static string Take(string folder, string prefix, MapHour hour = MapHour.Own, string only = "")
+        /// <summary>Takes <paramref name="only"/> (names, by spaces; empty: all) into <paramref name="folder"/>; returns what it took. <paramref name="seed"/>: another city than the map's.</summary>
+        public static string Take(string folder, string prefix, MapHour hour = MapHour.Own, string only = "", int seed = 0)
         {
             EditorSceneManager.OpenScene(Scene);
             var map = Object.FindAnyObjectByType<CityMap>();
+            if (seed != 0)
+            {
+                // another city than the map's own, in a copy: the asset keeps its seed
+                var other = Object.Instantiate(map.Definition);
+                other.seed = seed;
+                map.Definition = other;
+            }
             map.Build();
             Directory.CreateDirectory(folder);
             var wanted = only.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
@@ -90,7 +97,7 @@ namespace CarParty.Cities.EditorTools
             Vector3 World(Vector2 p, float up) => map.transform.TransformPoint(new Vector3(p.x, plan.Height(p) + up, p.y));
             foreach (var (name, at, towards) in CityShots.Spots)
             {
-                var road = plan.roads.Where(r => RoadSizes.Drivable(r.kind) && !r.outside).OrderBy(r => CityGeometry.Distance(at, r.line)).First();
+                var road = plan.roads.Where(r => RoadSizes.Drivable(r.kind) && !r.outside && r.line.Count > 2).OrderBy(r => CityGeometry.Distance(at, r.line)).First();
                 int k = Mathf.Clamp(Enumerable.Range(0, road.line.Count).OrderBy(n => Vector2.Distance(road.line[n], at)).First(), 1, road.line.Count - 2);
                 Vector2 dir = (road.line[k + 1] - road.line[k - 1]).normalized;
                 if (Vector2.Dot(dir, towards - at) < 0f) dir = -dir;
@@ -156,6 +163,42 @@ namespace CarParty.Cities.EditorTools
                     Vector2 p = CityGeometry.At(road.line, road.Length * t + 1f, out var dir);
                     views.Add(($"toprak{n++}", World(p - dir * 6f, 3.4f), World(p + dir * 12f, 1f), 62f));
                 }
+            // where the park's earth road leaves the avenues: the grass and the kerb there, both sides of the mouth
+            n = 0;
+            foreach (var road in plan.roads.Where(r => r.kind == RoadKind.Promenade))
+                foreach (bool start in new[] { true, false })
+                {
+                    Vector2 mouth = CityGeometry.At(road.line, start ? 13f : road.Length - 13f, out var dir), into = start ? dir : -dir, aside = CityGeometry.Left(into);
+                    views.Add(($"parkagzi{n}", World(mouth - into * 11f, 3.4f), World(mouth + into * 6f, 0.4f), 62f));
+                    views.Add(($"parkagzi{n}_kus", World(mouth - into * 6f, 26f), World(mouth + into * 2f, 0f), 62f));
+                    foreach (float side in new[] { -1f, 1f })
+                        views.Add(($"parkagzi{n}_{(side < 0f ? "sag" : "sol")}", World(mouth - into * 5f - aside * side * 2f, 1.3f), World(mouth + into * 1f + aside * side * 6f, 0.1f), 62f));
+                    n++;
+                }
+            // the ways into the car parks, the pitch and the building site from the street, and one from beside it
+            foreach (var (kind, name) in new[] { (BlockKind.CarPark, "giris"), (BlockKind.Pitch, "sahagiris"), (BlockKind.Site, "santiyegiris") })
+            {
+                n = 0;
+                foreach (var way in plan.driveways.Where(w => plan.blocks.Any(b => !b.outside && b.kind == kind && b.plot.Count > 2 && CityGeometry.Inside(b.plot, w.from))))
+                {
+                    Vector2 outward = (way.to - way.from).normalized, side = CityGeometry.Left(outward);
+                    views.Add(($"{name}{n}", World(way.to + outward * 8f + side * 3f, 3f), World(way.from, 0.3f), 62f));
+                    views.Add(($"{name}{n}_yan", World(way.to + outward * 2.2f + side * (way.width * 0.5f + 4f), 1.5f), World(way.to - side * 1f, 0f), 62f));
+                    n++;
+                }
+            }
+            // street lamps and traffic lights: from the pavement, up close, and from down the road
+            n = 0;
+            foreach (var kind in new[] { PropKind.Signal, PropKind.Lamp, PropKind.LampDouble })
+            {
+                var post = plan.props.Where(o => o.kind == kind && !plan.barriers.Any(b => Vector2.Distance(b.at, o.at) < 30f)).OrderBy(o => o.at.sqrMagnitude).First();
+                Vector2 f = post.front, r = CityGeometry.Left(f);
+                views.Add(($"direk{n}", World(post.at + f * 9f + r * 2f, 2.2f), World(post.at + (kind == PropKind.Signal ? -r * 1.5f : f), 3.6f), 62f));
+                views.Add(($"direk{n}_dip", World(post.at + f * 2.2f + r * 1.6f, 1.5f), World(post.at, 0.7f), 55f));
+                views.Add(($"direk{n}_bas", World(post.at + f * 5f - r * 1.2f, 4.2f), World(post.at + (kind == PropKind.Signal ? -r * 2.5f : f * 1.5f), kind == PropKind.Signal ? 5f : 7.2f), 50f));
+                views.Add(($"direk{n}_uzak", World(post.at + f * 60f + r * 1f, 3.4f), World(post.at, 3f), 30f));
+                n++;
+            }
             views.Add(("tepe", map.transform.TransformPoint(new Vector3(20f, 330f, -40f)), map.transform.TransformPoint(new Vector3(20f, 0f, -15f)), 62f));
             views.Add(("kusbakisi", map.transform.TransformPoint(new Vector3(-190f, 190f, -260f)), map.transform.TransformPoint(new Vector3(40f, 0f, 0f)), 62f));
             return views;

@@ -39,6 +39,8 @@ namespace CarParty.Cars
             }
             if (!Physical || roofFriction <= 0f) return;
             if (Vector3.Dot(transform.up, Vector3.up) > OverUpness) return;
+            // upside down in a loop on its wheels it is driving: a brush with the rail is no slide on the roof
+            if (OnStuntSurface && GroundedWheelCount >= 2) return;
             if (collision.rigidbody && collision.rigidbody.GetComponent<CarController>()) return;
 
             Vector3 up = transform.up;
@@ -548,6 +550,7 @@ namespace CarParty.Cars
         }
 
         // into a wall, barrier, building or loose prop: no shove (physics does it) but a hit for sparks, sound, dent (Bumped without another car); roof counts, wheels down does not
+        // (save a landing on the nose, tail or side: LandingDamage)
         // sized by energy: against a loose body of mass m the closing speed is v * sqrt(m / (m + m_car)), a fixed wall in full (docs/IMPACT_TASKS.md CS-02)
         void Crash(Collision collision)
         {
@@ -563,19 +566,33 @@ namespace CarParty.Cars
             point /= count;
             if (normal.sqrMagnitude < 1e-6f) return;
             normal.Normalize();
-            if (Vector3.Dot(normal, Vector3.up) > 0.7f && Vector3.Dot(transform.up, Vector3.up) > 0.5f) return;
+            var body = collision.rigidbody;
+            bool landed = Vector3.Dot(normal, Vector3.up) > 0.7f && Vector3.Dot(transform.up, Vector3.up) > 0.5f;
+            // the ground under a car that drives (a kerb, a ramp's foot, a hump) is no hit: only out of the air, and tipped over
+            if (landed && (landing.AirTime < LandingJudge.MinAirTime || body && !body.isKinematic
+                           || Vector3.Angle(transform.up, Vector3.up) < LandingDamage.FromTilt)) return;
+
+            // nor is the stunt road under its wheels, whichever way up that is
+            if (!landed && StuntSurface.IsUnder(transform, collision.collider, normal)) return;
 
             float speed = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, normal));
             if (!float.IsFinite(speed) || speed < MinWorldTouch) return;
             speed = Mathf.Min(speed, MaxBumpImpact);
             // the same hit again, unless what came first was only a touch before it
             if (Time.time - lastCrashTime < 0.3f && speed < lastCrashSpeed * 1.5f) return;
-            var body = collision.rigidbody;
             float impact = Impact.ImpactEvent.EquivalentSpeed(speed, rb.mass, body);
-            lastCrashTime = Time.time;
-            lastCrashSpeed = speed;
             // the face really hit (a fast hit's contact normal is often the car's own): for direction, slide and side only
             Vector3 face = Impact.ImpactEvent.SurfaceNormal(collision.collider, point, normal);
+            var zone = Impact.ImpactZone.Under;
+            if (landed)
+            {
+                var (center, half, rotation) = BodyBox();
+                var inverse = Quaternion.Inverse(rotation);
+                if (!LandingDamage.Of(inverse * (point - center), half, inverse * face, speed, out impact, out zone)) return;
+            }
+            else zone = Impact.ImpactEvent.ZoneOf(this, point, face);
+            lastCrashTime = Time.time;
+            lastCrashSpeed = speed;
             var e = new Impact.ImpactEvent
             {
                 point = point,
@@ -585,11 +602,11 @@ namespace CarParty.Cars
                 equivalent = impact,
                 surface = Impact.ImpactSurfaces.Of(collision),
                 other = body && !body.isKinematic ? Impact.ImpactOther.Prop : Impact.ImpactOther.World,
-                zone = Impact.ImpactEvent.ZoneOf(this, point, face),
+                zone = zone,
             };
             if (!body) ReboundOffWall(collision, face, speed);
-            // a light prop (a cone hit fast) is only a touch: no Bumped (no crash for the modes), but an impact all the same
-            if (impact >= minCrashSpeed)
+            // a light prop (a cone hit fast) is only a touch: no Bumped (no crash for the modes), but an impact all the same; nor is a landing one
+            if (!landed && impact >= minCrashSpeed)
             {
                 LastHitPoint = point;
                 Bumped?.Invoke(null, impact);

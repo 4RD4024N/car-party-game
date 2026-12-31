@@ -18,7 +18,8 @@ namespace CarParty.Cars
         [Range(0f, 1f)] public float assistedInputShare = 1f;
         public float handbrakeResponseTime = 0.1f;
         [Range(0f, 1f)] public float handbrakeRearGrip = 1f;
-        public float forwardAcceleration = 1f;
+        /// <summary>A push along the nose on the throttle, on top of the engine (m/s²; 1 in the source). None: the car sits heavier in a slide.</summary>
+        public float forwardAcceleration = 0f;
     }
 
     public sealed class DriftHandlingV2

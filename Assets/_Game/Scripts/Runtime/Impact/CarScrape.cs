@@ -119,6 +119,8 @@ namespace CarParty.Impact
             normal.Normalize();
             // the road under an upright car is the ground, not a scrape
             if (Vector3.Dot(normal, Vector3.up) > 0.7f && Vector3.Dot(transform.up, Vector3.up) > 0.3f) return;
+            // so is a stunt road under its floor, upside down in a loop too
+            if (StuntSurface.IsUnder(transform, collision.collider, normal)) return;
             // face really touched (a deep contact reports the car's own face; see ImpactEvent.SurfaceNormal)
             normal = ImpactEvent.SurfaceNormal(collision.collider, point, normal);
             float along = ImpactEvent.SlideOf(collision.relativeVelocity, normal);

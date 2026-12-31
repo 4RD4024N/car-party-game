@@ -61,6 +61,13 @@ namespace CarParty.Cars
         /// <summary>The road under the whole car: the wheels' normals together, a step old. Zero: none, the wheel's own counts.</summary>
         public Vector3 RoadNormal { get; set; }
 
+        /// <summary>How many times its own weight the road presses the car with (a stunt loop), all of it carried at the usual ride height. 1 on every other road.</summary>
+        public float Press { get; set; } = 1f;
+        // the spring stiffens with it only so far (a soft one more times than a hard one), the rest is a steady push: at 50 steps a second
+        // a stiffer one shakes the car from side to side, and a softer one lets it lean onto its bump stops
+        const float StiffestRate = 730f; // (rad/s)²
+        const float LeastStiffening = 3f;
+
         // m/s a slope under this wheel alone (a kerb's edge) may add to its damper's speed; the road's own slope counts in full
         const float KerbDamperSpeed = 0.5f;
 
@@ -137,10 +144,11 @@ namespace CarParty.Cars
             Compression = compression;
             float compressionSpeed = CompressionSpeed(anchor, hullUp, hit.normal);
             GroundNormal = hit.normal;
+            float stiffer = Press <= 1f ? 1f : Mathf.Min(Press, Mathf.Max(LeastStiffening, StiffestRate * suspensionTravel / UnityEngine.Physics.gravity.magnitude));
             // soft compressing, firm rebounding so the body doesn't bob on
-            float damping = damperStrength * (compressionSpeed > 0f ? BumpShare : ReboundShare);
-            float suspensionForce = springStrength * compression + damping * compressionSpeed;
-            suspensionForce = Mathf.Clamp(suspensionForce, 0f, massShare * UnityEngine.Physics.gravity.magnitude * 4.8f);
+            float damping = damperStrength * (compressionSpeed > 0f ? BumpShare : ReboundShare) * Mathf.Sqrt(stiffer);
+            float suspensionForce = springStrength * (stiffer * compression + (Press - stiffer) * suspensionTravel) + damping * compressionSpeed;
+            suspensionForce = Mathf.Clamp(suspensionForce, 0f, massShare * UnityEngine.Physics.gravity.magnitude * 4.8f * Press);
             body.AddForceAtPosition(hullUp * suspensionForce, anchor, ForceMode.Force);
             SuspensionForce = hullUp * suspensionForce;
 
@@ -226,6 +234,7 @@ namespace CarParty.Cars
         {
             surfaceKnown = false;
             RoadNormal = Vector3.zero;
+            Press = 1f;
             SurfaceSpeed = Slip = Slide = CombinedSlip = SlipSpeed = LoadShare = 0f;
             IsGrounded = false;
             lateralSlip = 0f;

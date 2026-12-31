@@ -9,7 +9,7 @@ namespace CarParty.Cities
     public enum CityGround { Asphalt, Pavement, Grass, Stone, Dirt }
 
     /// <summary>What a piece is drawn with: the palette, or a material that reads how far across and along its road a point is.</summary>
-    public enum CityLook { Palette, Setts, Earth, Site }
+    public enum CityLook { Palette, Setts, Earth, Site, Ways }
 
     /// <summary>
     /// The city's ground. The land is one asphalt floor and every block a kerbed slab on it, so crossings of any shape come out
@@ -74,8 +74,33 @@ namespace CarParty.Cities
             public readonly CityLook look;
 
             readonly CityPlan plan;
+            /// <summary>Where the pavement comes down to the street: what is laid here bends with it, drawn and driven on alike.</summary>
+            public List<Dip> dips;
 
             public Builder(CityPlan plan, CityLook look = CityLook.Palette) => (this.plan, this.look) = (plan, look);
+
+            /// <summary>A pavement's face, cut along the edges of its dips so that it bends just there; the ways over it are laid in stone (<paramref name="ways"/>).</summary>
+            public void Pavement(List<Vector2> poly, float lift, Vector2 colour, Builder ways = null)
+            {
+                var pieces = new List<(List<Vector2> poly, Dip way)> { (poly, null) };
+                if (dips != null)
+                    foreach (var dip in dips)
+                    {
+                        var cut = new List<(List<Vector2>, Dip)>();
+                        foreach (var piece in pieces) cut.AddRange(dip.Cut(piece.poly, piece.way));
+                        pieces = cut;
+                    }
+                foreach (var piece in pieces)
+                {
+                    if (piece.way == null || ways == null)
+                    {
+                        Face(piece.poly, lift, colour);
+                        continue;
+                    }
+                    ways.Face(piece.poly, lift, Vector2.zero);
+                    ways.Lay(piece.way.Stones);
+                }
+            }
 
             /// <summary>Every corner added since the last call: how far across and along its road, in from its edge, how solid.</summary>
             public void Lay(Func<Vector2, (float across, float along, float edge, float alpha)> at)
@@ -152,10 +177,22 @@ namespace CarParty.Cities
 
             public bool Empty => triangles.Count == 0;
 
-            Vector3 On(Vector2 p, float lift) => new(p.x, plan.Height(p) + lift, p.y);
+            Vector3 On(Vector2 p, float lift)
+            {
+                // what lies at the street's own height stays there
+                if (dips != null && lift > 0f)
+                    foreach (var dip in dips) lift += dip.Lift(p);
+                return new Vector3(p.x, plan.Height(p) + lift, p.y);
+            }
 
             Vector3 Up(Vector2 p)
             {
+                if (dips != null)
+                {
+                    const float near = 0.12f;
+                    float Y(Vector2 q) => On(q, KerbHeight).y;
+                    return new Vector3(Y(p - Vector2.right * near) - Y(p + Vector2.right * near), 2f * near, Y(p - Vector2.up * near) - Y(p + Vector2.up * near)).normalized;
+                }
                 const float e = 0.5f;
                 return new Vector3(plan.Height(p - Vector2.right * e) - plan.Height(p + Vector2.right * e), 2f * e, plan.Height(p - Vector2.up * e) - plan.Height(p + Vector2.up * e)).normalized;
             }
@@ -334,6 +371,138 @@ namespace CarParty.Cities
 
         }
 
+        /// <summary>A dropped kerb: over a way in the kerbstones go down almost to the street, the pavement slopes up from there to the plot's edge,
+        /// and on both sides it is brought back to its own height. One function for what is seen and what is driven on.</summary>
+        sealed class Dip
+        {
+            /// <summary>The kerb's height over the street there (above its paint, which reaches a little under the kerb), and how far the pavement takes to come down beside the way (m).</summary>
+            const float Low = 0.04f, Flare = 1.3f, Under = 0.25f;
+            /// <summary>The paler course along the stones' edges lies within this (m).</summary>
+            const float Course = 0.5f;
+
+            readonly Vector2 from, outward, side;
+            readonly float half;
+            // across the way, from edge to edge and over both flares: where the kerb or the plot's edge turns, and how far out each is there. Straight in between
+            readonly List<float> across = new(), kerbs = new(), plots = new();
+
+            Dip(CityBlock block, CityDriveway way)
+            {
+                (from, half) = (way.from, way.width * 0.5f);
+                outward = (way.to - way.from).normalized;
+                side = Left(outward);
+                // where the ring's side towards the street is, u beside the way's middle: behind its start too, where the street runs past at a slant
+                float Out(List<Vector2> ring, float u)
+                {
+                    float middle = Vector2.Dot(Leaves(ring, from, outward) - from, outward), best = float.PositiveInfinity;
+                    for (int i = 0; i < ring.Count; i++)
+                    {
+                        Vector2 a = ring[i] - from - side * u, e = ring[(i + 1) % ring.Count] - ring[i];
+                        float den = Cross(outward, e);
+                        if (den < 1e-6f) continue; // in, not out
+                        float t = Cross(a, e) / den, s = Cross(a, outward) / den;
+                        if (s >= -1e-3f && s <= 1.001f && Mathf.Abs(t - middle) < Mathf.Abs(best - middle)) best = t;
+                    }
+                    return float.IsInfinity(best) ? middle : best;
+                }
+                across.AddRange(new[] { -half - Flare, -half, Course - half, half - Course, half, half + Flare });
+                foreach (var ring in new[] { block.kerb, block.plot })
+                    foreach (var p in ring)
+                    {
+                        float u = Vector2.Dot(p - from, side);
+                        // the corners on the street's side; a round corner's points no closer than they matter
+                        if (Mathf.Abs(u) < half + Flare && Mathf.Abs(Out(ring, u) - Vector2.Dot(p - from, outward)) < 0.02f && across.TrueForAll(o => Mathf.Abs(o - u) > 0.15f)) across.Add(u);
+                    }
+                across.Sort();
+                foreach (float u in across)
+                {
+                    kerbs.Add(Out(block.kerb, u));
+                    plots.Add(Out(block.plot, u));
+                }
+            }
+
+            public static List<Dip> Of(CityPlan plan, CityBlock block)
+            {
+                List<Dip> dips = null;
+                foreach (var way in plan.driveways)
+                    if (way.dropped && block.plot.Count > 2 && Inside(block.plot, way.from)) (dips ??= new List<Dip>()).Add(new Dip(block, way));
+                return dips;
+            }
+
+            float Along(List<float> outs, float u)
+            {
+                int i = 1;
+                while (i < across.Count - 1 && u > across[i]) i++;
+                return Mathf.Lerp(outs[i - 1], outs[i], (u - across[i - 1]) / (across[i] - across[i - 1]));
+            }
+
+            /// <summary>How much higher (lower: below 0) the pavement is at this point than the rest of it.</summary>
+            public float Lift(Vector2 p)
+            {
+                float u = Vector2.Dot(p - from, side), share = Mathf.Clamp01((half + Flare - Mathf.Abs(u)) / Flare);
+                if (share <= 0f) return 0f;
+                float v = Vector2.Dot(p - from, outward), kerb = Along(kerbs, u), plot = Along(plots, u) - PlotSkirt;
+                // under the plot it goes back to where it was, out of sight
+                if (v <= plot) return share * (PlotHeight - 0.003f - KerbHeight) * Mathf.Clamp01((v - plot) / (Under - PlotSkirt) + 1f);
+                return share * (Mathf.Lerp(Low, PlotHeight - 0.003f, (kerb - v) / Mathf.Max(0.1f, kerb - plot)) - KerbHeight);
+            }
+
+            Vector2 At(List<float> outs, float u) => from + side * u + outward * Along(outs, u);
+
+            /// <summary>The polygon in parts along the lines where its height bends.</summary>
+            public IEnumerable<(List<Vector2>, Dip)> Cut(List<Vector2> poly, Dip other)
+            {
+                static bool Any(List<Vector2> p) => p.Count > 2 && Area(p) > 1e-4f;
+                float wide = half + Flare;
+                foreach (var beside in new[] { LeftOf(poly, from + side * wide, outward), LeftOf(poly, from - side * wide, -outward) })
+                    if (Any(beside)) yield return (beside, other);
+                for (int i = 1; i < across.Count; i++)
+                {
+                    float a = across[i - 1], b = across[i];
+                    var strip = LeftOf(LeftOf(poly, from + side * b, -outward), from + side * a, outward);
+                    if (!Any(strip)) continue;
+                    // from the plot outwards: the rest of the block, the bit under the plot's edge, the slope
+                    Vector2 plot = At(plots, a), along = (At(plots, b) - plot).normalized;
+                    Vector2 inner = plot - outward * Under, edge = plot - outward * PlotSkirt;
+                    var rest = LeftOf(strip, inner, along);
+                    if (Any(rest)) yield return (rest, other);
+                    bool way = Mathf.Abs(a + b) * 0.5f < half;
+                    var slope = LeftOf(strip, edge, -along);
+                    foreach (var part in way ? new[] { LeftOf(LeftOf(strip, inner, -along), edge, along), LeftOf(slope, plot + outward * Course, along), LeftOf(slope, plot + outward * Course, -along) }
+                                 : new[] { LeftOf(LeftOf(strip, inner, -along), edge, along), slope })
+                        if (Any(part)) yield return (part, way ? this : other);
+                }
+            }
+
+            /// <summary>The kerb line with a corner wherever its height bends.</summary>
+            public List<Vector2> Marked(List<Vector2> kerb)
+            {
+                var ring = new List<Vector2>();
+                for (int i = 0; i < kerb.Count; i++)
+                {
+                    Vector2 a = kerb[i], b = kerb[(i + 1) % kerb.Count];
+                    ring.Add(a);
+                    float ua = Vector2.Dot(a - from, side), ub = Vector2.Dot(b - from, side);
+                    if (Mathf.Abs(ub - ua) < 1e-4f) continue;
+                    var marks = new List<float>();
+                    foreach (float u in across)
+                        if ((u - ua) / (ub - ua) is > 0f and < 1f and var t && Vector2.Distance(a, b) * Mathf.Min(t, 1f - t) > 0.03f
+                            // on the street's side of the block (the side itself may begin far behind the way, at a slant)
+                            && Mathf.Abs(Vector2.Dot(Vector2.Lerp(a, b, t) - from, outward) - Along(kerbs, u)) < 0.3f) marks.Add(t);
+                    marks.Sort();
+                    foreach (float t in marks) ring.Add(Vector2.Lerp(a, b, t));
+                }
+                return ring;
+            }
+
+            /// <summary>How the stones lie at this point: across and along the way, in from its sides and its upper end (the kerb closes the lower one).</summary>
+            public (float across, float along, float edge, float alpha) Stones(Vector2 p)
+            {
+                float u = Vector2.Dot(p - from, side), up = Vector2.Dot(p - from, outward) - Along(plots, u);
+                // (4: between two of the stones' paler bands)
+                return (u, up + 4f, Mathf.Clamp(Mathf.Min(half - Mathf.Abs(u), up), 0f, Course), 1f);
+            }
+        }
+
         /// <summary>Everything the ground is made of. Each part of it needs only the plan, so they are worked out side by side; the order is always the same.</summary>
         public static List<Piece> Build(CityPlan plan)
         {
@@ -464,27 +633,28 @@ namespace CarParty.Cities
         static void Block(CityPlan plan, CityBlock block, int index, Action<Builder, string, CityGround, bool> add)
         {
             if (block.kerb.Count < 3) return;
-            var kerb = Dense(block.kerb);
+            var dips = Dip.Of(plan, block);
+            var line = block.kerb;
+            if (dips != null)
+                foreach (var dip in dips) line = dip.Marked(line);
+            var kerb = Dense(line);
             var top = Shrink(kerb, Bevel);
             var inner = Shrink(kerb, KerbWidth);
-            var slab = new Builder(plan);
-            var track = block.kind == BlockKind.Shore ? plan.roads.FindAll(r => r.kind == RoadKind.Promenade) : null;
-            if (track == null || track.Count == 0)
-            {
-                slab.Band(kerb, 0f, top, KerbHeight, Kerb);
-                slab.Band(top, KerbHeight, inner, KerbHeight, Kerb);
-            }
-            else Verge(plan, kerb, track, slab, add, index);
-            slab.Face(inner, KerbHeight, block.kind switch
+            var slab = new Builder(plan) { dips = dips };
+            var ways = new Builder(plan, CityLook.Ways) { dips = dips };
+            slab.Band(kerb, 0f, top, KerbHeight, Kerb);
+            slab.Band(top, KerbHeight, inner, KerbHeight, Kerb);
+            slab.Pavement(inner, KerbHeight, block.kind switch
             {
                 BlockKind.Market or BlockKind.Bazaar or BlockKind.Square => WarmPavement,
                 BlockKind.Villas => Cell(10, 3),
                 _ => Pavement,
-            });
+            }, ways);
             add(slab, $"Pavement_{index:000}", CityGround.Pavement, false);
-            var solid = new Builder(plan);
+            add(ways, $"WaysIn_{index:000}", CityGround.Pavement, false);
+            var solid = new Builder(plan) { dips = dips };
             solid.Ramp(kerb, 0f);
-            solid.Face(Shrink(kerb, RampWidth - RampOut), KerbHeight, Kerb);
+            solid.Pavement(Shrink(kerb, RampWidth - RampOut), KerbHeight, Kerb);
             add(solid, $"PavementEdge_{index:000}", CityGround.Pavement, true);
             if (block.plot.Count < 3) return;
             if (block.kind == BlockKind.Shore) ShoreWalk(plan, block, index, add);
@@ -516,54 +686,6 @@ namespace CarParty.Cities
                 plot.Lay(p => (Vector2.Dot(p - from, side), Vector2.Dot(p - from, on), 2.4f, 1f));
             }
             add(plot, $"{block.kind}_{index:000}", ground, true);
-        }
-
-        // no kerbstone along the earth road: the ground rises in a low earthen lip and runs out into the grass
-        static void Verge(CityPlan plan, List<Vector2> kerb, List<CityRoad> track, Builder slab, Action<Builder, string, CityGround, bool> add, int index)
-        {
-            int n = kerb.Count;
-            List<Vector2> top = Shrink(kerb, Bevel), inner = Shrink(kerb, KerbWidth), lip = Shrink(kerb, 0.34f), grass = Shrink(kerb, 1.7f);
-            var soft = new bool[n];
-            for (int i = 0; i < n; i++)
-            {
-                foreach (var road in track) soft[i] |= Distance(kerb[i], road.line) < road.Half + 0.7f;
-                // at the mouth the avenue's own kerb comes round the corner
-                foreach (var road in plan.roads)
-                    if (soft[i] && road.kind != RoadKind.Promenade && RoadSizes.Drivable(road.kind) && Distance(kerb[i], road.line) < road.Half + 3.2f) soft[i] = false;
-            }
-            var earth = new Builder(plan, CityLook.Earth);
-            for (int i = 0; i < n; i++)
-            {
-                int j = (i + 1) % n;
-                List<Vector2> Pair(List<Vector2> line) => new() { line[i], line[j] };
-                if (!soft[i] || !soft[j])
-                {
-                    slab.Strip(Pair(kerb), 0f, Pair(top), KerbHeight, Kerb);
-                    slab.Strip(Pair(top), KerbHeight, Pair(inner), KerbHeight, Kerb);
-                    continue;
-                }
-                // in short lengths, that follow the ground as closely as the grass does
-                int cuts = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(kerb[i], kerb[j]) / 0.8f));
-                List<Vector2> Cut(List<Vector2> line)
-                {
-                    var many = new List<Vector2>();
-                    for (int c = 0; c <= cuts; c++) many.Add(Vector2.Lerp(line[i], line[j], c / (float)cuts));
-                    return many;
-                }
-                earth.Strip(Cut(kerb), 0f, Cut(lip), PlotHeight + 0.03f, Vector2.zero);
-                earth.Lay(p => (50f, p.x + p.y, 1.6f, 1f));
-                Vector2 a = lip[i], b = lip[j];
-                // cut like the grass below it, or that shows through on a slope; in a tight bend the inner side runs backwards
-                foreach (var part in new[] { new List<Vector2> { a, b, grass[j] }, new List<Vector2> { a, grass[j], grass[i] } })
-                {
-                    float area = Area(part);
-                    if (Mathf.Abs(area) < 1e-3f) continue;
-                    if (area < 0f) part.Reverse();
-                    earth.Face(part, PlotHeight + 0.03f, Vector2.zero);
-                    earth.Lay(p => (50f, p.x + p.y, 1.2f, 1f - Distance(p, a, b) / 1.25f));
-                }
-            }
-            add(earth, $"Verge_{index:000}", CityGround.Dirt, false);
         }
 
         // the walk along the water: grey paving between two lines of brick, a brick band every few metres
@@ -629,12 +751,12 @@ namespace CarParty.Cities
             foreach (var way in plan.driveways)
             {
                 Vector2 dir = (way.to - way.from).normalized, side = Left(dir) * (way.width * 0.5f);
-                ways.Face(way.corners ?? new[] { way.from - side, way.to - side, way.to + side, way.from + side }, KerbHeight + 0.014f, Asphalt);
+                if (!way.dropped) ways.Face(way.corners ?? new[] { way.from - side, way.to - side, way.to + side, way.from + side }, KerbHeight + 0.014f, Asphalt);
                 Vector2 middle = (way.from + way.to) * 0.5f;
                 if (way.width < 8f || Vector2.Distance(way.from, way.to) < 1.5f) continue;
                 // in on the right, out on the left
                 paint.Arrow(way.from - dir * 6.4f + side * 0.55f + dir * 2.2f, -dir, 0, PlotHeight + 0.016f, White);
-                paint.Line(middle - dir * 0.8f, middle + dir * 0.8f, 0.14f, KerbHeight + 0.03f, White);
+                if (!way.dropped) paint.Line(middle - dir * 0.8f, middle + dir * 0.8f, 0.14f, KerbHeight + 0.03f, White);
             }
             add(ways, "Driveways", CityGround.Asphalt, false);
             foreach (var stall in plan.stalls)
@@ -669,7 +791,12 @@ namespace CarParty.Cities
                 // a paved strip under the wire, and the turf mown in bands
                 Vector2 u1 = along.normalized * 1.9f, v1 = up.normalized * 1.9f;
                 var strip = new Builder(plan);
-                strip.Face(new[] { a - u1 - v1, a + along + u1 - v1, a + along + up + u1 + v1, a + up - u1 + v1 }, PlotHeight + 0.008f, Pavement);
+                // only round the turf: under it, it came through on a slope
+                Vector2 b = a + along, c1 = b + up, d = a + up;
+                strip.Face(new[] { a - u1 - v1, b + u1 - v1, b + u1, a - u1 }, PlotHeight + 0.008f, Pavement);
+                strip.Face(new[] { d - u1, c1 + u1, c1 + u1 + v1, d - u1 + v1 }, PlotHeight + 0.008f, Pavement);
+                strip.Face(new[] { a - u1, a, d, d - u1 }, PlotHeight + 0.008f, Pavement);
+                strip.Face(new[] { b, b + u1, c1 + u1, c1 }, PlotHeight + 0.008f, Pavement);
                 add(strip, "PitchStrip", CityGround.Pavement, false);
                 const int bands = 8;
                 for (int i = 0; i < bands; i++)

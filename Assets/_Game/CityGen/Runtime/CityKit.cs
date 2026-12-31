@@ -64,6 +64,8 @@ namespace CarParty.Cities
         public Material glass;
         [Tooltip("The market's stone streets (CarParty/City Setts), and earth roads and trails (CarParty/Combat Dirt, its edge fading by the vertices).")]
         public Material setts, earth;
+        [Tooltip("The dropped kerbs' paving, where cars cross a pavement (CarParty/City Setts).")]
+        public Material ways;
         [Tooltip("A building site's bare ground and its heaps (CarParty/Combat Dirt, solid), a fountain's stone and its water.")]
         public Material site, sand, marble, fountain;
         public List<Building> buildings = new();

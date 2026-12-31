@@ -2505,7 +2505,7 @@ MonoBehaviour:
     assistedInputShare: 1
     handbrakeResponseTime: 0.1
     handbrakeRearGrip: 1
-    forwardAcceleration: 1
+    forwardAcceleration: 0
   simProfile:
     mass: 1200
     centerOfMassAboveAxles: 0.18

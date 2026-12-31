@@ -381,8 +381,12 @@ namespace CarParty.Cities
             {
                 foreach (var block in plan.blocks)
                 {
-                    block.kerb = Inset(block.middles, block.sides, id => plan.roads[id].Half, block.kind == BlockKind.Shore ? 6f : 4f);
-                    block.plot = Inset(block.middles, block.sides, id => plan.roads[id].Half + RoadSizes.Walk(plan.roads[id].kind), 1.5f);
+                    float round = block.kind == BlockKind.Shore ? 6f : 4f;
+                    List<Vector2> Plot(float corners) => Inset(block.middles, block.sides, id => plan.roads[id].Half + RoadSizes.Walk(plan.roads[id].kind), corners);
+                    block.kerb = Inset(block.middles, block.sides, id => plan.roads[id].Half, round);
+                    block.plot = Plot(1.5f);
+                    // beside a narrow edge the plot's sharper corner would stick out over the kerb's rounder one and hang over the street: turned as wide as the kerb it cannot
+                    if (Spills(block.plot, block.kerb)) block.plot = Plot(round);
                     if (plan.roundaboutRadius > 0f)
                     {
                         if (block.kerb.Count > 0) block.kerb = WithoutDisc(block.kerb, plan.roundabout, plan.roundaboutRadius);
@@ -392,6 +396,15 @@ namespace CarParty.Cities
                     if (block.plot.Count > 0 && !Simple(block.plot)) block.plot = new List<Vector2>();
                     if (block.kerb.Count == 0) Problem(block, "no room between its streets");
                 }
+            }
+
+            /// <summary>Whether a plot reaches onto its kerbstones or past them.</summary>
+            static bool Spills(List<Vector2> plot, List<Vector2> kerb)
+            {
+                if (plot.Count < 3 || kerb.Count < 3) return false;
+                foreach (var p in plot)
+                    if (!Inside(kerb, p) || Distance(p, kerb, true) < 0.2f) return true;
+                return false;
             }
 
             void Problem(CityBlock block, string what)
@@ -883,6 +896,7 @@ namespace CarParty.Cities
                             }
                             var kind = roll < 0.3 ? PropKind.Bench : roll < 0.45 ? PropKind.Planter : roll < 0.55 ? PropKind.Hydrant : roll < 0.64 ? PropKind.Simit : roll < 0.74 ? PropKind.BusStop : PropKind.Lamp;
                             if (kind == PropKind.Lamp) continue;
+                            if (kind != PropKind.Hydrant && seats.Any(q => Vector2.Distance(q, wall) < (kind == PropKind.BusStop ? 4.5f : 2.8f))) continue;
                             if (kind == PropKind.BusStop) wall = p + out1 * (road.Half + walk - 0.9f);
                             Prop(kind, kind == PropKind.Hydrant ? kerb : wall, -out1, Size(kind).y, CityMeshBuilder.KerbHeight);
                         }
