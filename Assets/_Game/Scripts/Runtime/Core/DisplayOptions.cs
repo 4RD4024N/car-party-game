@@ -54,6 +54,7 @@ namespace CarParty.Core
             {
                 PlayerPrefs.SetInt(ModeKey, (int)value);
                 PlayerPrefs.Save();
+                Trial = null;
                 var size = Current(Resolutions());
                 Apply(value, size.Width, size.Height, size.Rate);
             }
@@ -93,14 +94,51 @@ namespace CarParty.Core
 
         static Size Current(List<Size> list) => list[Mathf.Clamp(CurrentIndex(list), 0, list.Count - 1)];
 
-        public static void SetResolution(Size size)
+        /// <summary>A resolution on the screen that the player has not said yes to: not saved, and gone after <see cref="TrialSeconds"/>.</summary>
+        public static Size? Trial { get; private set; }
+        public const float TrialSeconds = 15f;
+        public static int TrialLeft => Mathf.Max(0, Mathf.CeilToInt(trialEnds - Time.realtimeSinceStartup));
+        static float trialEnds;
+        static Size beforeTrial;
+
+        public static bool Same(Size a, Size b) => a.Width == b.Width && a.Height == b.Height && a.Hz == b.Hz;
+
+        public static void TryResolution(Size size)
+        {
+            if (!Trial.HasValue)
+                beforeTrial = PlayerPrefs.HasKey(WidthKey) ? Current(Resolutions()) : new Size(Screen.width, Screen.height, Screen.currentResolution.refreshRateRatio);
+            Trial = size;
+            trialEnds = Time.realtimeSinceStartup + TrialSeconds;
+            Apply(Window, size.Width, size.Height, size.Rate);
+        }
+
+        public static void KeepTrial()
+        {
+            if (!Trial.HasValue) return;
+            Save(Trial.Value);
+            Trial = null;
+        }
+
+        public static void DropTrial()
+        {
+            if (!Trial.HasValue) return;
+            Trial = null;
+            Apply(Window, beforeTrial.Width, beforeTrial.Height, beforeTrial.Rate);
+        }
+
+        /// <summary>Every frame: an unanswered trial goes back, whatever page is open.</summary>
+        public static void Tick()
+        {
+            if (Trial.HasValue && Time.realtimeSinceStartup >= trialEnds) DropTrial();
+        }
+
+        static void Save(Size size)
         {
             PlayerPrefs.SetInt(WidthKey, size.Width);
             PlayerPrefs.SetInt(HeightKey, size.Height);
             PlayerPrefs.SetInt(RateNumKey, (int)size.Rate.numerator);
             PlayerPrefs.SetInt(RateDenKey, (int)size.Rate.denominator);
             PlayerPrefs.Save();
-            Apply(Window, size.Width, size.Height, size.Rate);
         }
 
         static readonly List<DisplayInfo> monitors = new();
@@ -141,6 +179,7 @@ namespace CarParty.Core
         {
             if (moving) return;
             moving = true;
+            Trial = null;
             try
             {
                 // two monitors of one model share a name: the position tells them apart
@@ -248,6 +287,10 @@ namespace CarParty.Core
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Changed = null;
+        static void ResetStatics()
+        {
+            Changed = null;
+            Trial = null;
+        }
     }
 }

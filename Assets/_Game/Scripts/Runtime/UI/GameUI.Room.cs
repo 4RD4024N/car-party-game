@@ -183,7 +183,8 @@ namespace CarParty.UI
 
             // invite, leave and hide sit under the room's name
             inviteButton = Loc.Bind(Btn(string.Empty, () => SessionManager.Instance.InviteFriends(), "btn-small"), "ui.room.invite");
-            leaveButton = Btn(string.Empty, () => SessionManager.Instance.LeaveRoom(), "btn-small", "btn-danger");
+            leaveButton = Btn(string.Empty, null, "btn-small", "btn-danger");
+            roomLeave = new AskTwice(leaveButton, "pause.leave", "ui.sure", () => SessionManager.Instance.LeaveRoom());
             var hide = Loc.Bind(Btn(string.Empty, () => menuOpen = false, "btn-small"), "ui.room.hide");
             // watch and film the matches instead of driving in them (and back)
             spectateButton = Btn(string.Empty, () =>
@@ -604,7 +605,7 @@ namespace CarParty.UI
                 : gm.Players.Count < gm.MinPlayersToStart ? Loc.T("ui.room.info.few", ("a", gm.MinPlayersToStart))
                 : Loc.T("ui.room.info.waitnames", ("a", string.Join(", ", waited))));
             Show(inviteButton, session.Mode == SessionMode.Steam);
-            leaveButton.text = Loc.T(solo ? "ui.room.leave.solo" : session.IsHost ? "ui.room.leave.host" : "pause.leave");
+            roomLeave.Say(solo ? "ui.room.leave.solo" : session.IsHost ? "ui.room.leave.host" : "pause.leave", "ui.sure", ask: !solo);
 
             // the host and bots never wait
             int set = gm.Players.Count(p => p && (p.IsReady || p.IsBot || p.IsHostPlayer));

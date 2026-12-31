@@ -55,8 +55,8 @@ namespace CarParty.UI
             resultsPanel.Add(resultsSummary);
 
             resultsBack = Btn(string.Empty, OnResultsBack, "btn-primary", "results-button");
-            resultsLeave = Btn(string.Empty, () => SessionManager.Instance.LeaveRoom(), "results-button");
-            Loc.Bind(resultsLeave, "results.leave");
+            resultsLeave = Btn(string.Empty, null, "results-button");
+            resultsLeaving = new AskTwice(resultsLeave, "results.leave", "ui.sure.room", () => SessionManager.Instance.LeaveRoom());
             resultsPanel.Add(With(Row(resultsBack, resultsLeave), "results-buttons"));
             resultsFooter = Text("", "muted");
             resultsFooter.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -154,6 +154,9 @@ namespace CarParty.UI
                 SoundBank.PlayUi(SoundBank.UiSwoosh, 0.5f);
             }
             RefreshResultsXp();
+            // the match is over: only the host still takes something from the others by leaving
+            var session = SessionManager.Instance;
+            resultsLeaving.Say("results.leave", "ui.sure.room", ask: session && session.IsHost && !session.IsPractice);
             var champions = gm.MatchChampions;
             SetText(resultsTitle, champions.Count > 0
                 ? Loc.T("results.champion", ("player", string.Join(" & ", champions.Select(c => c.DisplayName)))) : Loc.T("results.over"));

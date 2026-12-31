@@ -147,29 +147,12 @@ namespace CarParty.UI
         VisualElement RestoreRow(Action restore)
         {
             var button = Btn("", null, "btn-small", "settings-restore");
-            bool sure = false;
-            IVisualElementScheduledItem calm = null;
-            void Mark(bool asking)
+            _ = new AskTwice(button, "ui.controls.reset", "ui.settings.restore.sure", () =>
             {
-                sure = asking;
-                Loc.Bind(button, asking ? "ui.settings.restore.sure" : "ui.controls.reset");
-                button.EnableInClassList("btn-danger", asking);
-            }
-            button.clicked += () =>
-            {
-                calm?.Pause();
-                Mark(!sure);
-                if (sure)
-                {
-                    calm = button.schedule.Execute(() => Mark(false));
-                    calm.ExecuteLater(4000);
-                    return;
-                }
                 restore();
                 // the rows read their values again (the keys do it themselves)
                 if (button.GetFirstAncestorOfType<ScrollView>() != null && settingsList != null && settingsList.Contains(button)) FillSettingsDrawer();
-            };
-            Mark(false);
+            });
             return With(Row(button), "settings-restore-row");
         }
 
@@ -356,27 +339,61 @@ namespace CarParty.UI
             modeRow.Add(modeChips);
             into.Add(modeRow);
 
-            int shown = -1;
+            // the arrows only choose: the screen changes on APPLY, and changes back unless the player keeps it
+            int wanted = -1, shown = 0;
             var resolution = PickerRow("ui.display.resolution", out var resolutionValue, out var resolutionLess, out var resolutionMore);
+            var question = Text("", "muted", "setting-hint");
+            var apply = Loc.Bind(Btn("", null, "chip", "chip--active"), "ui.display.apply");
+            var keep = Loc.Bind(Btn("", null, "chip"), "ui.display.keep");
+            // last in the row, where APPLY was: a press too many goes back, it does not keep a picture nobody saw
+            var back = Loc.Bind(Btn("", null, "chip"), "ui.display.revert");
+            var answers = With(new VisualElement(), "graphics-row");
+            answers.Add(question);
+            answers.Add(With(Row(keep, apply, back), "chips"));
             void ShowResolution()
             {
                 var list = DisplayOptions.Resolutions();
-                if (shown < 0 || shown >= list.Count) shown = DisplayOptions.CurrentIndex(list);
+                var trial = DisplayOptions.Trial;
+                int current = trial.HasValue ? Mathf.Max(0, list.FindIndex(s => DisplayOptions.Same(s, trial.Value))) : DisplayOptions.CurrentIndex(list);
+                if (trial.HasValue || wanted == current || wanted >= list.Count) wanted = -1;
+                shown = wanted < 0 ? current : wanted;
                 resolutionValue.text = list[shown].Label;
-                resolutionLess.SetEnabled(shown < list.Count - 1);
-                resolutionMore.SetEnabled(shown > 0);
+                resolutionLess.SetEnabled(!trial.HasValue && shown < list.Count - 1);
+                resolutionMore.SetEnabled(!trial.HasValue && shown > 0);
+                question.text = trial.HasValue ? Loc.T("ui.display.keep.ask", ("a", DisplayOptions.TrialLeft)) : "";
+                Show(answers, trial.HasValue || wanted >= 0);
+                Show(apply, !trial.HasValue);
+                Show(keep, trial.HasValue);
+                Show(back, trial.HasValue);
             }
             void StepResolution(int bigger)
             {
-                var list = DisplayOptions.Resolutions();
-                shown = Mathf.Clamp((shown < 0 ? DisplayOptions.CurrentIndex(list) : shown) - bigger, 0, list.Count - 1);
-                DisplayOptions.SetResolution(list[shown]);
+                wanted = Mathf.Clamp(shown - bigger, 0, DisplayOptions.Resolutions().Count - 1);
+                ShowResolution();
+            }
+            void Answer(Action what)
+            {
+                what();
+                wanted = -1;
                 ShowResolution();
             }
             resolutionLess.clicked += () => StepResolution(-1);
             resolutionMore.clicked += () => StepResolution(1);
+            apply.clicked += () =>
+            {
+                var list = DisplayOptions.Resolutions();
+                DisplayOptions.TryResolution(list[Mathf.Clamp(shown, 0, list.Count - 1)]);
+                ShowResolution();
+            };
+            keep.clicked += () => Answer(DisplayOptions.KeepTrial);
+            back.clicked += () => Answer(DisplayOptions.DropTrial);
+            // timed out, moved or resized elsewhere: the row shows what is on the screen again
+            void Refit() => wanted = -1;
+            DisplayOptions.Changed += Refit;
+            resolution.RegisterCallback<DetachFromPanelEvent>(_ => DisplayOptions.Changed -= Refit);
             ShowResolution();
             into.Add(resolution);
+            into.Add(answers);
 
             if (DisplayOptions.Monitors().Count > 1)
             {
@@ -393,7 +410,7 @@ namespace CarParty.UI
                 {
                     var list = DisplayOptions.Monitors();
                     int at = Mathf.Clamp(DisplayOptions.MonitorIndex(list) + step, 0, list.Count - 1);
-                    shown = -1;
+                    wanted = -1;
                     DisplayOptions.MoveTo(list[at]);
                 }
                 monitorLess.clicked += () => StepMonitor(-1);

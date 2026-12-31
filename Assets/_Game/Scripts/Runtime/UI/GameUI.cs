@@ -69,6 +69,7 @@ namespace CarParty.UI
 
         VisualElement pauseButtons, pauseSettings, roomSettings;
         Button pauseLeaveButton;
+        AskTwice pauseLeave, roomLeave, resultsLeaving;
         Button roomSettingsButton;
 
         VisualElement chatPanel;
@@ -292,6 +293,7 @@ namespace CarParty.UI
             SmoothBar.Tick();
             TickNudge();
             GameSettings.SaveWhenSettled();
+            DisplayOptions.Tick();
             if (root != null && root.layout.width > 0f) root.EnableInClassList("cp-narrow", root.layout.width < NarrowWidth);
             var current = CurrentView();
             if (current != view)

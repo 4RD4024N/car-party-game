@@ -547,13 +547,14 @@ namespace CarParty.UI
             }), "pause.studio"));
             pauseButtons.Add(Loc.Bind(Btn(string.Empty, () => ShowPauseSettings(true)), "pause.settings"));
             pauseButtons.Add(Loc.Bind(Btn(string.Empty, () => ShowPauseSettings(true, controls: true)), "pause.controls"));
-            pauseLeaveButton = Btn(Loc.T("pause.leave"), () =>
+            pauseLeaveButton = Btn(string.Empty, null, "btn-danger");
+            pauseLeave = new AskTwice(pauseLeaveButton, "pause.leave", "ui.sure", () =>
             {
                 var session = SessionManager.Instance;
                 var gm = GameManager.Instance;
                 if (session && session.IsHost && gm && gm.IsSpawned) gm.RequestEndMatch();
                 else if (session) session.LeaveRoom();
-            }, "btn-danger");
+            });
             pauseButtons.Add(pauseLeaveButton);
             pausePanel.Add(pauseButtons);
 
@@ -608,8 +609,11 @@ namespace CarParty.UI
             if (!(view == View.Room && menuOpen)) Show(modeTip, false);
             Show(roomHint, view == View.Room && !menuOpen);
             Show(pausePanel, view == View.Match && menuOpen && gm && gm.State != GameState.MatchEnd);
-            if (pauseLeaveButton != null)
-                pauseLeaveButton.text = Loc.T(session && session.IsHost ? "pause.end" : "pause.leave");
+            // a question nobody answered is not still up the next time the menu opens
+            if (!menuOpen || view != View.Match) pauseLeave.Calm();
+            if (!roomShown) roomLeave.Calm();
+            bool hosting = session && session.IsHost;
+            pauseLeave.Say(hosting ? "pause.end" : "pause.leave", hosting && !session.IsPractice ? "ui.sure.match" : "ui.sure");
             if (pauseLive != null) Show(pauseLive, session && session.Mode != SessionMode.Solo);
             if (!menuOpen && pauseSettingsOpen) ShowPauseSettings(false);
             using (ChatMarker.Auto()) RefreshChat();

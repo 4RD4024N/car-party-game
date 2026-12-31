@@ -5922,6 +5922,13 @@
     color: rgb(255, 255, 255);
 }
 
+/* a button asking "are you sure?" */
+.btn-sure,
+.btn-sure:hover {
+    background-color: var(--red);
+    color: rgb(255, 255, 255);
+}
+
 .btn-primary.btn-waiting,
 .btn-primary.btn-waiting:hover,
 .btn-primary.btn-waiting:disabled {

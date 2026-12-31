@@ -41,6 +41,7 @@ namespace CarParty.Dev
             string Arg(string name, string other) => Array.IndexOf(args, name) is var i && i >= 0 && i + 1 < args.Length ? args[i + 1] : other;
             string file = Arg("-framebench", null);
             if (file == null) return;
+            RoomSetup.Off = true;
             var go = new GameObject("FrameBench");
             DontDestroyOnLoad(go);
             var bench = go.AddComponent<FrameBench>();

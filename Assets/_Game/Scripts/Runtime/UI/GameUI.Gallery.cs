@@ -159,7 +159,7 @@ namespace CarParty.UI
                     break;
                 case "menu.opening": OpeningCard.Preview(stage.Game.gameObject, root); break;
                 case "menu.pause":
-                    pauseLeaveButton.text = Loc.T(stage.Session.IsHost ? "pause.end" : "pause.leave");
+                    pauseLeave.Say(stage.Session.IsHost ? "pause.end" : "pause.leave", "ui.sure");
                     Show(pausePanel, true);
                     if (variant > 0) ShowPauseSettings(true, controls: variant == 2);
                     break;

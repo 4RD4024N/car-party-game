@@ -25,6 +25,7 @@ namespace CarParty.Dev
             var args = Environment.GetCommandLineArgs();
             int index = Array.IndexOf(args, "-smoketest");
             if (index < 0 || index + 1 >= args.Length) return;
+            RoomSetup.Off = true;
             var go = new GameObject("SmokeTest");
             DontDestroyOnLoad(go);
             var test = go.AddComponent<SmokeTest>();

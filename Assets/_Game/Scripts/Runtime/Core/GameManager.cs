@@ -366,7 +366,11 @@ namespace CarParty.Core
             if (!GetComponent<LeaderCrown>()) gameObject.AddComponent<LeaderCrown>();
             freeingAssets = null;
             ShowMapHere(map.Value);
-            if (IsServer && State == GameState.Lobby) BeginLobby();
+            if (IsServer && State == GameState.Lobby)
+            {
+                RecallRoom();
+                BeginLobby();
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -553,11 +557,14 @@ namespace CarParty.Core
         {
             if (!IsServer || State != GameState.Lobby || index < 0 || index >= modes.Length || index >= 31) return;
             modeMask.Value ^= 1 << index;
+            RememberRoom();
         }
 
         public void SetAllModes(bool enabled)
         {
-            if (IsServer && State == GameState.Lobby) modeMask.Value = enabled ? ~0 : 0;
+            if (!IsServer || State != GameState.Lobby) return;
+            modeMask.Value = enabled ? ~0 : 0;
+            RememberRoom();
         }
 
         public void SetRandomModes(int count)
@@ -568,6 +575,28 @@ namespace CarParty.Core
             foreach (int i in Enumerable.Range(0, total).OrderBy(_ => UnityEngine.Random.value).Take(Mathf.Clamp(count, 1, total)))
                 mask |= 1 << i;
             modeMask.Value = mask;
+            RememberRoom();
+        }
+
+        // the daily run sets its own room up, and leaves the player's as it was
+        static bool KeepsRoom => !RoomSetup.Off && !Application.isBatchMode && !DailyChallenge.Active;
+
+        RoomSetup.ModeInfo[] ModeInfos() => modes.Take(31).Select(m => new RoomSetup.ModeInfo(m ? m.GetType().Name : string.Empty,
+            Enumerable.Range(0, MapOptions(m)).Select(i => m.MapOptionKey(i)).ToArray())).ToArray();
+
+        void RememberRoom()
+        {
+            if (KeepsRoom) RoomSetup.Store(IsPractice, RoomSetup.Write(ModeInfos(), modeMask.Value, mapPicks, rules.Value));
+        }
+
+        // server: the modes, maps and rules of the host's last room
+        void RecallRoom()
+        {
+            if (!KeepsRoom || !RoomSetup.Read(RoomSetup.Stored(IsPractice), ModeInfos(), out int mask, out var picks, out var saved)) return;
+            modeMask.Value = mask;
+            rules.Value = saved;
+            MakeMapPicks();
+            Array.Copy(picks, mapPicks, picks.Length);
         }
 
         static bool IsPractice => SessionManager.Instance && SessionManager.Instance.IsPractice;
@@ -592,14 +621,18 @@ namespace CarParty.Core
             if (!IsServer || State != GameState.Lobby || mode < 0 || mode >= modes.Length) return;
             int count = MapOptions(modes[mode]);
             if (option >= count) return;
-            if (mapPicks.Length != modes.Length)
-            {
-                mapPicks = new int[modes.Length];
-                lastMapPick = Enumerable.Repeat(-1, modes.Length).ToArray();
-            }
+            MakeMapPicks();
             int all = (1 << count) - 1;
             int mask = option < 0 ? 0 : (mapPicks[mode] ^ (1 << option)) & all;
             mapPicks[mode] = mask == all ? 0 : mask;
+            RememberRoom();
+        }
+
+        void MakeMapPicks()
+        {
+            if (mapPicks.Length == modes.Length) return;
+            mapPicks = new int[modes.Length];
+            lastMapPick = Enumerable.Repeat(-1, modes.Length).ToArray();
         }
 
         int PickMapChoice(int pick)
@@ -617,7 +650,9 @@ namespace CarParty.Core
 
         public void SetRules(MatchRules value)
         {
-            if (IsServer && State == GameState.Lobby && !value.Equals(rules.Value)) rules.Value = value;
+            if (!IsServer || State != GameState.Lobby || value.Equals(rules.Value)) return;
+            rules.Value = value;
+            RememberRoom();
         }
 
         public void Celebrate(Vector3 position)
