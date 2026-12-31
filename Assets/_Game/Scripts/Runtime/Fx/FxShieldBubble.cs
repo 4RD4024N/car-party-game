@@ -14,6 +14,19 @@ namespace CarParty.Fx
         Vector3 size;
         float age, hit, dropping = -1f;
 
+        // m of air between the body and the bubble at the sides, over it and at its ends; how far a corner may come to the skin
+        static readonly Vector3 Air = new(1.4f, 0.8f, 1f);
+        const float Corner = 0.97f;
+
+        /// <summary>The size of a bubble that a body's whole box stands in, corners and all.</summary>
+        public static Vector3 Around(Vector3 body)
+        {
+            var half = body * 0.5f;
+            var radii = half + Air;
+            float corner = new Vector3(half.x / radii.x, half.y / radii.y, half.z / radii.z).magnitude;
+            return radii * (2f * Mathf.Max(1f, corner / Corner));
+        }
+
         /// <summary>Bubble of the given size round parent, or null without a library.</summary>
         public static FxShieldBubble Create(Transform parent, Vector3 local, Vector3 size, Color color, float fill = 0.06f)
         {

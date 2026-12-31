@@ -99,6 +99,8 @@ namespace CarParty.Modes
                 }
         }
 
+        const string KitName = "Kit_";
+
         /// <summary>The kit for type on car's body (leans with it): at the roof's top centre (the bonnet's, under a hat) or tail top;
         /// shows once the previous kit on that spot is out of the way</summary>
         CombatKit KitOn(NetworkPlayer car, WeaponType type)
@@ -111,7 +113,7 @@ namespace CarParty.Modes
                 : car.Hat >= 0 ? Bonnet(car, bounds)
                 : new Vector3(bounds.center.x, bounds.max.y - 0.02f, bounds.center.z - bounds.extents.z * 0.1f);
 
-            var holder = new GameObject($"Kit_{type}").transform;
+            var holder = new GameObject($"{KitName}{type}").transform;
             holder.SetParent(body, false);
             holder.SetPositionAndRotation(car.transform.TransformPoint(spot), car.transform.rotation);
             int index = (int)type - 1;
@@ -748,7 +750,9 @@ namespace CarParty.Modes
             bool mirror = kind == WeaponType.Mirror;
             var colour = Weapons.Color(kind);
             KitFor(player, kind)?.Use();
-            var bubble = FxShieldBubble.Create(car.transform, Vector3.up * 0.7f, new Vector3(4.6f, 3f, 6f),
+            // the car as it now stands, bumpers and wing with it: a long one's tail stuck out of a bubble of one size
+            if (!CarShell.TryBounds(car.transform, KitName, out var body)) body = BodyBounds(car);
+            var bubble = FxShieldBubble.Create(car.transform, body.center, FxShieldBubble.Around(body.size),
                 mirror ? Color.Lerp(colour, Color.white, 0.5f) : colour, mirror ? 0.14f : 0.06f);
             shields.Add(new ShieldView { go = bubble ? bubble.gameObject : null, player = player, until = Time.time + seconds, seconds = seconds, kind = kind });
             // the bubble is the read; the air it shoves aside kicks the road's dust out round the car

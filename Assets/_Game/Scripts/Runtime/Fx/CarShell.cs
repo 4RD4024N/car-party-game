@@ -39,11 +39,40 @@ namespace CarParty.Fx
             foreach (var filter in car.GetComponentsInChildren<MeshFilter>())
             {
                 var renderer = filter.GetComponent<MeshRenderer>();
-                if (!renderer || !renderer.enabled || !filter.sharedMesh) continue;
-                var own = renderer.sharedMaterial;
-                if (!own || own.renderQueue >= (int)UnityEngine.Rendering.RenderQueue.Transparent) continue;
-                parts.Add((filter, renderer));
+                if (filter.sharedMesh && Solid(renderer)) parts.Add((filter, renderer));
             }
+        }
+
+        /// <summary>Drawn as a body with a surface of its own. What is laid over the picture (the neon's pool of light is a box round the
+        /// car) is drawn after the last solid thing, though still before the see-through ones.</summary>
+        public static bool Solid(MeshRenderer renderer)
+        {
+            if (!renderer || !renderer.enabled || renderer.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) return false;
+            var own = renderer.sharedMaterial;
+            return own && own.renderQueue <= (int)UnityEngine.Rendering.RenderQueue.GeometryLast;
+        }
+
+        /// <summary>The box round all that is solid on the car (bumpers, wing, wheels, hat), in the car's own space; leaving out parts whose name starts with except.</summary>
+        public static bool TryBounds(Transform car, string except, out Bounds bounds)
+        {
+            bounds = default;
+            bool any = false;
+            foreach (var filter in car.GetComponentsInChildren<MeshFilter>())
+            {
+                if (!filter.sharedMesh || !Solid(filter.GetComponent<MeshRenderer>())) continue;
+                bool left = false;
+                for (var t = filter.transform; t && t != car && !left; t = t.parent) left = t.name.StartsWith(except, System.StringComparison.Ordinal);
+                if (left) continue;
+                var b = filter.sharedMesh.bounds;
+                var toCar = car.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = toCar.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, (c & 4) / 2 - 1)));
+                    if (!any) bounds = new Bounds(corner, Vector3.zero); else bounds.Encapsulate(corner);
+                    any = true;
+                }
+            }
+            return any;
         }
 
         /// <summary>Draws the shell this frame. fade: 0 nothing .. 1 full; dissolve: 0 whole .. 1 burnt away from the ground up;
