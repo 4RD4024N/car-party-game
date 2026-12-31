@@ -39,6 +39,8 @@ namespace CarParty.Cars
             }
             if (!Physical || roofFriction <= 0f) return;
             if (Vector3.Dot(transform.up, Vector3.up) > OverUpness) return;
+            // upside down in a loop on its wheels it is driving: a brush with the rail is no slide on the roof
+            if (OnStuntSurface && GroundedWheelCount >= 2) return;
             if (collision.rigidbody && collision.rigidbody.GetComponent<CarController>()) return;
 
             Vector3 up = transform.up;
@@ -569,6 +571,9 @@ namespace CarParty.Cars
             // the ground under a car that drives (a kerb, a ramp's foot, a hump) is no hit: only out of the air, and tipped over
             if (landed && (landing.AirTime < LandingJudge.MinAirTime || body && !body.isKinematic
                            || Vector3.Angle(transform.up, Vector3.up) < LandingDamage.FromTilt)) return;
+
+            // nor is the stunt road under its wheels, whichever way up that is
+            if (!landed && StuntSurface.IsUnder(transform, collision.collider, normal)) return;
 
             float speed = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, normal));
             if (!float.IsFinite(speed) || speed < MinWorldTouch) return;

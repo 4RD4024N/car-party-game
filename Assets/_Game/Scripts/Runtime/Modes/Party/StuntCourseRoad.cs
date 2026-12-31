@@ -173,8 +173,10 @@ namespace CarParty.Modes
                 made.Add(solids[i]);
                 var go = new GameObject("RoadCollider_" + i);
                 go.transform.SetParent(root, false);
-                go.AddComponent<MeshCollider>().sharedMesh = solids[i];
+                var collider = go.AddComponent<MeshCollider>();
+                collider.sharedMesh = solids[i];
                 go.AddComponent<StuntSurface>();
+                StuntContacts.Add(collider);
                 if (asphalt) DriveSurfaceTag.Set(go, asphalt);
             }
         }

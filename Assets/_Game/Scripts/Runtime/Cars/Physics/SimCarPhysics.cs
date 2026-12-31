@@ -111,6 +111,7 @@ namespace CarParty.Cars
             driftV2.Reset();
             GroundedCount = 0;
             driftBlend = 0f;
+            stuntBend = 0f;
             frontHold = 1f;
             CancelLaunch();
             held = true;
@@ -279,6 +280,7 @@ namespace CarParty.Cars
             float massShare = body.mass / Mathf.Max(1, wheels.Length);
             int grounded = 0;
             Vector3 road = Vector3.zero;
+            float press = StuntPress(hullUp, hullForward, forwardSpeed, stuntAcceleration, onStuntSurface, dt);
             foreach (var wheel in wheels)
             {
                 wheel.PeakSlipRatio = profile.peakSlipRatio;
@@ -293,6 +295,7 @@ namespace CarParty.Cars
                 // at high revs the brake-loaded drive axle breaks away sooner; the holding axle keeps full grip
                 if (PreparingLaunch && !IsHoldingAxle(wheel) && IsDriven(wheel.Source))
                     friction *= Mathf.Lerp(1f, .79f, Mathf.InverseLerp(.72f, .92f, engine.Rpm));
+                wheel.Press = press;
                 wheel.UpdateContact(hullForward, hullUp, SteerAngle, friction, massShare);
                 AddedForce(wheel.SuspensionForce, wheel.SuspensionAnchor);
                 if (wheel.SurfaceDragForce != Vector3.zero) AddedForce(wheel.SurfaceDragForce, wheel.SurfaceDragPoint);
@@ -301,7 +304,8 @@ namespace CarParty.Cars
                 road += wheel.GroundNormal;
             }
             GroundedCount = grounded;
-            road = road.normalized;
+            // a loop's road leans another way under each axle: there every wheel goes by its own
+            road = onStuntSurface ? Vector3.zero : road.normalized;
             foreach (var wheel in wheels) wheel.RoadNormal = road;
             UpdateFrontHold(dt);
 
@@ -687,6 +691,34 @@ namespace CarParty.Cars
         /// <summary>Extra fall (m/s²) of a car in the air at <paramref name="speed"/> (m/s, level).</summary>
         public static float JumpPull(float speed) =>
             Mathf.Clamp(speed * speed / (JumpSpeed * JumpSpeed) - 1f, 0f, MaxJumpPull) * UnityEngine.Physics.gravity.magnitude;
+
+        const float StuntBendTime = 0.05f;  // s: the road's bend, read off the wheels' normals, is smoothed over its facets
+        const float MostStuntPress = 16f;
+        float stuntBend;                    // 1/m, hollow road positive
+
+        // a loop presses the car down with many times its weight (its bend at speed, and the pull that holds the car on): more than springs made for a road
+        // carry, and squeezed flat the body rides on the road and its nose digs in. So on a stunt road they get help with that load, and it sits as on the flat
+        float StuntPress(Vector3 hullUp, Vector3 hullForward, float forwardSpeed, Vector3 stuntAcceleration, bool onStuntSurface, float dt)
+        {
+            if (!onStuntSurface)
+            {
+                stuntBend = 0f;
+                return 1f;
+            }
+            Vector3 front = Vector3.zero, rear = Vector3.zero;
+            foreach (var wheel in wheels)
+            {
+                if (!wheel.IsGrounded) continue;
+                if (wheel.LocalCenter.z > body.centerOfMass.z) front += wheel.GroundNormal;
+                else rear += wheel.GroundNormal;
+            }
+            float bend = front == Vector3.zero || rear == Vector3.zero ? 0f
+                : Vector3.Dot(rear.normalized - front.normalized, hullForward) / Mathf.Max(1f, wheelbase);
+            stuntBend = Mathf.Lerp(stuntBend, bend, 1f - Mathf.Exp(-dt / StuntBendTime));
+            float gravity = UnityEngine.Physics.gravity.magnitude;
+            float load = forwardSpeed * forwardSpeed * stuntBend - Vector3.Dot(stuntAcceleration + UnityEngine.Physics.gravity, hullUp);
+            return Mathf.Clamp(load / gravity, 1f, MostStuntPress);
+        }
 
         // aero drag ~ speed squared, rolling resistance constant; downforce adds grip with speed
         void ApplyDriveResistance(Vector3 hullUp, bool onStuntSurface)

@@ -72,7 +72,12 @@ takılır. Dar ya da yatık uçlu parça eklenirse kural bunu kendisi ayırır.
   kalmadığı için sıralar ileri doğru dizilir. `PutBackCars_StandOnTheRoad_ClearOfEverything` her noktayı denetler.
 - **Kontrol noktası** her parçanın sonundadır. Düşen araba son noktanın gerisindeki düz yola döner (moddaki kural aynen).
 - **Botlar** var olan sürüşle orta çizgiyi izler; hız sınırını parça verir.
-- **Araba fiziği değişmez.** `StuntSurface` yolu dik yerde kendine çeker; loop ve tüp için yeterlidir.
+- **Araba fiziği** `StuntSurface` üstünde üç yerde ayrılır, başka yolda değişmez. Bekçisi `StuntLoopTests`:
+  - Yol dik yerde arabayı kendine çeker (`CarController.StuntSurfaceStep`).
+  - Loop arabaya ağırlığının 8-12 katı yük bindirir; yaylar bunu olağan yüksekliğinde taşır (`SimCarPhysics.StuntPress`). Taşımazsa araba
+    takozlarının üstünde sürünür, burnu yola girip durur.
+  - Mesh'te kayarken üçgenlerin arasındaki kenar basamak gibi çarpabilir; `StuntContacts` böyle sahte temasları eler. Sabit duran yeni bir yol
+    collider'ı da `StuntContacts.Add` ile verilir.
 - **Zemin:** collider'lar `DriveSurfaceTag` ile `Asphalt` alır.
 
 ## 6. Ağ
