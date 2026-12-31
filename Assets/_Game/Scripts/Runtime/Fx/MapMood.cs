@@ -21,6 +21,8 @@ namespace CarParty.Fx
         /// <summary>How deep (m) in it the camera may be (below 0: always that far over its thickest): a road down in a valley is not
         /// drowned.</summary>
         public float hazeDeep;
+        /// <summary>Share of the sun's and of a lamp's light the air shows, a metre of it (Fx.AirLight).</summary>
+        public float shafts, beams;
         /// <summary>Rim light on what stands up, and the sun's share of its colour (the rest is the sky's).</summary>
         public float rim, rimSun;
         /// <summary>A wall's dusty foot: tint and strength.</summary>
@@ -43,6 +45,7 @@ namespace CarParty.Fx
             shade = Grey, light = Grey,
             bloomThreshold = PartyAtmosphere.BloomThreshold, bloomIntensity = PartyAtmosphere.BloomIntensity, bloomScatter = PartyAtmosphere.BloomScatter,
             hazeDensity = 0.0006f, hazeSky = 0.22f, hazeSun = 0.45f, hazeFalloff = 0.07f, hazeMost = 0.22f, hazeDeep = 1000f,
+            shafts = 0.003f, beams = 0.0004f,
             rim = 0.3f, rimSun = 0.15f, dust = new Color(0.8f, 0.72f, 0.62f, 0.5f), wind = 1f,
             lamps = 0.12f, flame = 0.7f, horizon = 1f, open = true,
         };
@@ -58,6 +61,7 @@ namespace CarParty.Fx
                     break;
                 case SkyStyle.GoldenHour:
                     m.shade = new Color(0.45f, 0.47f, 0.58f); m.light = new Color(0.6f, 0.51f, 0.42f);
+                    m.shafts = 0.0045f;
                     m.hazeDensity = 0.0008f; m.hazeSky = 0.28f; m.hazeSun = 0.8f;
                     m.rim = 0.45f; m.rimSun = 0.45f;
                     m.lamps = 0.35f; m.glare = 0.25f; m.flame = 0.9f;
@@ -66,6 +70,7 @@ namespace CarParty.Fx
                 case SkyStyle.Dusk:
                     m.shade = new Color(0.44f, 0.45f, 0.6f); m.light = new Color(0.59f, 0.5f, 0.45f);
                     m.bloomThreshold = 0.9f; m.bloomIntensity = 0.85f; m.bloomScatter = 0.68f;
+                    m.shafts = 0.0045f; m.beams = 0.0008f;
                     m.hazeDensity = 0.0009f; m.hazeSky = 0.26f; m.hazeSun = 0.7f;
                     m.rim = 0.45f; m.rimSun = 0.45f;
                     m.lamps = 0.75f; m.glare = 0.6f; m.flame = 1.1f; m.headlightsDue = true;
@@ -75,24 +80,29 @@ namespace CarParty.Fx
                     m.shade = new Color(0.43f, 0.47f, 0.6f); m.light = new Color(0.52f, 0.5f, 0.48f);
                     m.contrast = -14f; m.saturation = 0f; m.vignette = 0.04f; m.exposure = 0.75f; // the film curve must not cost the road
                     m.bloomThreshold = 0.9f; m.bloomIntensity = 0.95f; m.bloomScatter = 0.7f;
+                    m.shafts = 0.003f; m.beams = 0.001f;
                     m.hazeDensity = 0.0007f; m.hazeSky = 0.2f; m.hazeSun = 0.15f;
                     m.rim = 0.55f; m.dust = new Color(0.7f, 0.68f, 0.66f, 0.35f); m.wind = 1.2f;
                     m.lamps = 1f; m.glare = 1f; m.flame = 1.4f; m.lampsLight = m.headlightsDue = true; m.horizon = 0.6f;
                     break;
                 case SkyStyle.Overcast:
                     m.shade = new Color(0.48f, 0.5f, 0.53f); m.light = new Color(0.52f, 0.51f, 0.49f);
+                    m.shafts = 0.0005f;
                     m.hazeDensity = 0.0011f; m.hazeSky = 0.3f; m.hazeSun = 0.2f;
                     m.wind = 1.2f; m.lamps = 0.35f;
                     break;
                 case SkyStyle.Indoor:
                     m.exposure = 0.12f; m.contrast = -4f;
+                    m.shafts = 0f; m.beams = 0.0008f;
                     m.open = false; m.wind = 0f; m.rim = 0.2f; m.lamps = 0.6f; m.glare = 0.5f; m.flame = 0.9f;
                     break;
                 case SkyStyle.Underwater:
+                    m.shafts = m.beams = 0f;
                     m.open = false; m.wind = 0f; m.lamps = 0.6f; m.glare = 0.5f; m.flame = 0.9f;
                     break;
                 case SkyStyle.Space:
                     m.exposure = 0.25f; m.contrast = -6f;
+                    m.shafts = m.beams = 0f; // no air
                     m.open = false; m.wind = 0f; m.lamps = 0.6f;
                     break;
             }

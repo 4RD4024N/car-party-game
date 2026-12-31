@@ -12,7 +12,7 @@ using Debug = UnityEngine.Debug;
 namespace CarParty.TrackGen.Game.EditorTools
 {
     /// <summary>The same player's view of a few unlike maps with a car in it, before and after a change to the picture, and what a frame costs.</summary>
-    /// <c>-batchmode -executeMethod CarParty.TrackGen.Game.EditorTools.RenderShots.Capture -shotTag after+before:contact,shadows,reflections,sky -shotOut folder [-shotMaps Map_Race_Meadow,...]</c>
+    /// <c>-batchmode -executeMethod CarParty.TrackGen.Game.EditorTools.RenderShots.Capture -shotTag after+before:contact,shadows,reflections,sky -shotOut folder [-shotMaps Map_Race_Meadow,...] [-shotHours Sunny,...]</c>
     public static class RenderShots
     {
         static readonly (string map, MapHour hour)[] Views =
@@ -28,7 +28,8 @@ namespace CarParty.TrackGen.Game.EditorTools
             // tag, or tag:what,is,off, several with + between
             var runs = (Argument("-shotTag") ?? "shot").Split('+').Select(r => r.Split(':')).Select(r => (tag: r[0], off: r.Length > 1 ? r[1].Split(',') : new string[0])).ToArray();
             Directory.CreateDirectory(folder);
-            foreach (var (map, hour) in Views)
+            var hours = (Argument("-shotHours") ?? "").Split(',').Where(s => s.Length > 0).Select(s => System.Enum.Parse<MapHour>(s)).ToArray();
+            foreach (var (map, hour) in Views.SelectMany(v => hours.Length == 0 ? new[] { v } : hours.Select(h => (v.map, hour: h))))
             {
                 if (only.Length > 0 && !only.Contains(map)) continue;
                 string path = $"Assets/_Game/Scenes/Maps/{map}.unity";
@@ -44,20 +45,37 @@ namespace CarParty.TrackGen.Game.EditorTools
                 float low = car.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).Min(r => r.bounds.min.y);
                 car.transform.position += Vector3.up * (at.y - low);
                 var side = Vector3.Cross(Vector3.up, on);
+                // the car's own lamps need the game running: a pair like its dipped headlights
+                if (hour == MapHour.Evening)
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        var lamp = new GameObject("headlight").AddComponent<Light>();
+                        var style = CarParty.Cars.CarLights.BeamStyle.Default;
+                        (lamp.type, lamp.intensity, lamp.range, lamp.spotAngle, lamp.innerSpotAngle, lamp.shadows) = (LightType.Spot, style.intensity, style.range, style.spread, style.innerSpread, LightShadows.Soft);
+                        lamp.cookie = CarParty.Cars.HeadlightCookie.Dipped;
+                        lamp.transform.SetPositionAndRotation(at + on * 2.4f + side * (s * 0.65f) + Vector3.up * 0.65f, Quaternion.LookRotation(on) * Quaternion.Euler(style.pitch, 0f, 0f));
+                    }
                 foreach (var (tag, off) in runs)
                 {
                     MapStill.Contact = !off.Contains("contact") && !off.Contains("shadows");
                     MapStill.Sky = !off.Contains("sky");
                     MapStill.Reflections = off.Contains("reflections") ? 0 : 1;
+                    MapStill.Photo = !off.Contains("photo");
+                    MapStill.Air = off.Contains("air") ? 0 : off.Contains("fineair") ? 1 : 2;
                     foreach (var feature in ((UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).rendererDataList[0].rendererFeatures)
                         if (feature.GetType().Name == "ScreenSpaceShadows") feature.SetActive(!off.Contains("shadows")); // not saved
                     MapStill.Set(air, map, hour: hour);
-                    MapStill.Shoot(Path.Combine(folder, $"{tag}_{map}_chase.png"), at - on * 8f + Vector3.up * 3.4f, at + on * 6f + Vector3.up * 0.8f, 60f);
-                    MapStill.Shoot(Path.Combine(folder, $"{tag}_{map}_near.png"), at + on * 4.2f + side * 3.2f + Vector3.up * 1.1f, at + Vector3.up * 0.6f, 45f);
+                    MapStill.Shoot(Path.Combine(folder, $"{tag}_{map}{(hour == MapHour.Own ? "" : "_" + hour)}_chase.png"), at - on * 8f + Vector3.up * 3.4f, at + on * 6f + Vector3.up * 0.8f, 60f);
+                    MapStill.Shoot(Path.Combine(folder, $"{tag}_{map}{(hour == MapHour.Own ? "" : "_" + hour)}_near.png"), at + on * 4.2f + side * 3.2f + Vector3.up * 1.1f, at + Vector3.up * 0.6f, 45f);
+                    // into the sun, from where something stands half in its way: there the air shows its light
+                    var sunwards = Vector3.ProjectOnPlane(-RenderSettings.sun.transform.forward, Vector3.up).normalized;
+                    var shade = Shade(track != null ? track.samples.Select(s => generator.transform.TransformPoint(s.position)) : Enumerable.Range(0, 400).Select(i => at + new Vector3(i % 20 - 10, 0f, i / 20 - 10) * 6f));
+                    MapStill.Shoot(Path.Combine(folder, $"{tag}_{map}{(hour == MapHour.Own ? "" : "_" + hour)}_shade.png"), shade, shade + sunwards * 10f + Vector3.up * 2.5f, 75f);
+                    MapStill.Shoot(Path.Combine(folder, $"{tag}_{map}{(hour == MapHour.Own ? "" : "_" + hour)}_sun.png"), at - sunwards * 8f + Vector3.up * 2.6f, at + sunwards * 6f + Vector3.up * 3f, 70f);
                     float cost = Cost(at - on * 8f + Vector3.up * 3.4f, at + on * 6f + Vector3.up * 0.8f);
                     var light = new Color[2];
                     RenderSettings.ambientProbe.Evaluate(new[] { -RenderSettings.sun.transform.forward, RenderSettings.sun.transform.forward }, light);
-                    Debug.Log($"[RenderShots] {tag} {map}: {cost:0.00} ms a frame at 1920x1080, at {at}, ambient sunwards {light[0]}, away {light[1]}");
+                    Debug.Log($"[RenderShots] {tag} {map} {hour}: {cost:0.00} ms a frame at {CostWidth} wide, at {at}, ambient sunwards {light[0]}, away {light[1]}");
                 }
             }
         }
@@ -119,6 +137,25 @@ namespace CarParty.TrackGen.Game.EditorTools
             EditorApplication.update += Tick;
         }
 
+        static Vector3 Shade(IEnumerable<Vector3> places)
+        {
+            Physics.SyncTransforms();
+            var sun = RenderSettings.sun.transform.rotation;
+            float best = -1f;
+            var found = Vector3.zero;
+            foreach (var place in places)
+            {
+                var eye = place + Vector3.up * 2.2f;
+                if (Physics.CheckSphere(eye, 1.5f)) continue;
+                int hits = 0;
+                for (int i = 0; i < 49; i++)
+                    if (Physics.Raycast(eye, -(sun * Quaternion.Euler((i % 7 - 3) * 5f, (i / 7 - 3) * 6f, 0f) * Vector3.forward), out var hit, 70f, ~0, QueryTriggerInteraction.Ignore) && hit.distance > 7f) hits++;
+                float score = 1f - Mathf.Abs(hits / 49f - 0.5f);
+                if (score > best) (best, found) = (score, eye);
+            }
+            return found;
+        }
+
         // a level, open spot near a spawn point, else near the middle of the map, looking where it is open the furthest
         static (Vector3 at, Vector3 on) Place(string map)
         {
@@ -164,6 +201,8 @@ namespace CarParty.TrackGen.Game.EditorTools
         }
 
         // frames drawn one after another and waited for by reading a pixel back: processor and card together
+        static int CostWidth => int.TryParse(Argument("-shotCost"), out int wide) ? wide : 1920;
+
         static float Cost(Vector3 from, Vector3 at)
         {
             var go = new GameObject("cost camera") { tag = "MainCamera" };
@@ -175,7 +214,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             var data = go.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-            var target = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
+            var target = new RenderTexture(CostWidth, CostWidth * 9 / 16, 24, RenderTextureFormat.ARGB32);
             var pixel = new Texture2D(1, 1, TextureFormat.RGB24, false);
             camera.targetTexture = target;
             void Wait()

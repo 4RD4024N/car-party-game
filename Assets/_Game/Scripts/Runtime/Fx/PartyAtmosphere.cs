@@ -289,6 +289,11 @@ namespace CarParty.Fx
             snapSky = false;
             shownLook = SkyLook.Lerp(shownLook, target, k);
             PushSky(shownLook);
+            if (PhotoSky.Keep(skyboxMaterial, MapLook.Style, shownLook))
+            {
+                skyReflected = false;
+                MapLook.SkyChanged();
+            }
 
             // reflections follow the sky (night map must not mirror a day sky), redone on enough change, max twice a second
             if (RenderSettings.skybox == skyboxMaterial && Time.unscaledTime >= nextReflections
@@ -303,10 +308,11 @@ namespace CarParty.Fx
 
 #if UNITY_EDITOR
         /// <summary>The game's sky over a scene in the editor (<see cref="MapStill"/>).</summary>
-        internal static void PreviewSky(in SkyLook look)
+        internal static void PreviewSky(in SkyLook look, SkyStyle style, bool photo)
         {
             EnsureSkyMaterial();
             PushSky(look);
+            PhotoSky.Preview(skyboxMaterial, style, look, photo);
             RenderSettings.skybox = skyboxMaterial;
         }
 #endif

@@ -27,6 +27,9 @@ namespace CarParty.Fx
         /// <summary>Screen space reflections as the setting's steps (0 none .. 2); the contact shadows; the sky's own ambient light: to compare a picture without them.</summary>
         public static int Reflections = 1;
         public static bool Contact = true, Sky = true;
+        /// <summary>The photographed sky; the light in the air as the setting's steps (0 none .. 2).</summary>
+        public static bool Photo;
+        public static int Air;
 
         /// <summary>Lights the open scene: by the map's rig, or by the table of maps without one.</summary>
         /// <param name="air">The map's own rig (the night one where it has two); null: the table's light for <paramref name="scene"/>.</param>
@@ -69,7 +72,7 @@ namespace CarParty.Fx
             mood = instead ?? MapMood.For(Style).Glowing(glow);
             if (hour == MapHour.Evening) mood = mood.Misty();
             lobby = scene is "Map_Lobby" or "Map_Combat_Gen_Summit";
-            PartyAtmosphere.PreviewSky(look);
+            PartyAtmosphere.PreviewSky(look, Style, Photo);
             var renderers = new List<Renderer>(Object.FindObjectsByType<MeshRenderer>());
             groundY = Ground(renderers, air ? air.transform.position.y : 0f);
             MapLook.Preview(mood, renderers, air ? air.transform.position : Vector3.zero);
@@ -84,6 +87,7 @@ namespace CarParty.Fx
         static void OnAnyCamera(ScriptableRenderContext context, Camera camera)
         {
             if (Contact && camera.cameraType == CameraType.Game) ContactShadows.Draw(camera);
+            if (camera.cameraType == CameraType.Game) AirLight.Draw(camera, mood, groundY, Air);
             if (Blur > 0f && camera.cameraType == CameraType.Game) ScreenFeel.PreviewBlur(camera, Blur);
         }
 

@@ -198,7 +198,11 @@ iri bulutlu. Kendi güneşini çizen haritalar eski yumuşak bulutta kalır.
 ### Çizim hattı (sahibinin isteği, 2026-12-23)
 Bütün haritalarda ortaktır, haritaya ayrıca kurulmaz:
 - **Ortam ışığı gökyüzünden gelir** (`Fx.SkyAmbient`): oyunun kendi HDR gökyüzünden hesaplanır, parlaklığı haritanın üç ortam rengine
-  eşitlenir. Harita yine yalnız `RenderSettings.ambient*` renklerini söyler. Fotoğraf HDRI kullanılmaz.
+  eşitlenir. Harita yine yalnız `RenderSettings.ambient*` renklerini söyler.
+- **Gerçek gökyüzü (deneme, sahibinin isteği, 2026-12-31):** ayarlardaki Gökyüzü "Gerçek fotoğraf" iken açık havada `Fx.PhotoSky` CC0 bir HDRI gösterir
+  (`Resources/Sky`, polyhaven.com). Parlaklığı ve ufuk rengi haritanındır, güneşi haritanın güneşine döner; ortam ışığı yine haritanın üç renginden gelir.
+- **Hacimli ışık (deneme, aynı istek):** `Fx.AirLight` havadaki güneş huzmesini ve lamba ışığını çizer; saate göre miktarı `MapMood.shafts` ve `beams`.
+  Lambaya koni modeli yine konmaz. Düşük ve orta ayarda kapalıdır.
 - **Ton eşleme ACES'tir.** Orta tonların ezilmemesi için telafisi `PartyAtmosphere` (`Base*`) ve `MapMood` içindedir; kendi renk
   profilini kuran harita da ACES kullanır (örnek: `ParkSki_Grade`), yoksa rengi ötekilerden ayrılır.
 - **Normal haritası:** her `MapPaint_<Tür>` detay haritasının `_N` eşi vardır, `make_textures.py` ikisini birlikte üretir,

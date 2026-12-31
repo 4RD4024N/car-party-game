@@ -98,12 +98,11 @@ namespace CarParty.Core
         // ultra keep what the project's pipeline asset says
         static readonly (int cascades, SoftShadowQuality soft)[] CheapShadows =
         {
-            (2, SoftShadowQuality.Low), (2, SoftShadowQuality.Low), (3, SoftShadowQuality.Medium),
+            (1, SoftShadowQuality.Low), (1, SoftShadowQuality.Low), (2, SoftShadowQuality.Medium),
         };
-        // where the slices end, as shares of the shadow distance: close to where the four of high have theirs near the car
-        const float LowSplit = 0.3f;
-        static readonly Vector2 MediumSplit = new(0.16f, 0.45f);
-        static (UniversalRenderPipelineAsset asset, int cascades, float two, Vector2 three, SoftShadowQuality soft) ownShadows;
+        // where medium's near slice ends, as a share of the shadow distance: the car and the road just ahead
+        const float NearSplit = 0.22f;
+        static (UniversalRenderPipelineAsset asset, int cascades, float two, SoftShadowQuality soft) ownShadows;
 
         // URP keeps the filter's setting internal
         static readonly System.Reflection.PropertyInfo SoftQuality = typeof(UniversalRenderPipelineAsset)
@@ -112,12 +111,11 @@ namespace CarParty.Core
         static void SetShadowCost(UniversalRenderPipelineAsset pipeline, int index)
         {
             if (ownShadows.asset != pipeline)
-                ownShadows = (pipeline, pipeline.shadowCascadeCount, pipeline.cascade2Split, pipeline.cascade3Split,
+                ownShadows = (pipeline, pipeline.shadowCascadeCount, pipeline.cascade2Split,
                     SoftQuality != null ? (SoftShadowQuality)SoftQuality.GetValue(pipeline) : SoftShadowQuality.High);
             bool cheap = index < CheapShadows.Length;
             pipeline.shadowCascadeCount = cheap ? Mathf.Min(CheapShadows[index].cascades, ownShadows.cascades) : ownShadows.cascades;
-            pipeline.cascade2Split = cheap ? LowSplit : ownShadows.two;
-            pipeline.cascade3Split = cheap ? MediumSplit : ownShadows.three;
+            pipeline.cascade2Split = cheap ? NearSplit : ownShadows.two;
             SoftQuality?.SetValue(pipeline, cheap ? CheapShadows[index].soft : ownShadows.soft);
         }
 
@@ -135,6 +133,14 @@ namespace CarParty.Core
         public static readonly Setting Reflections = new("gfx.reflections", "reflections", 1,
             new Option("gfx.off", 0), new Option("gfx.medium", 1), new Option("gfx.high", 2));
 
+        /// <summary>Light seen in the air itself: the sun's shafts, the glow before lamps (Fx.AirLight).</summary>
+        public static readonly Setting AirLight = new("gfx.airlight", "airLight", 1,
+            new Option("gfx.off", 0), new Option("gfx.medium", 1), new Option("gfx.high", 2));
+
+        /// <summary>The open sky as the game draws it, or photographed (Fx.PhotoSky).</summary>
+        public static readonly Setting Sky = new("gfx.sky", "sky", 1,
+            new Option("gfx.sky.drawn", 0), new Option("gfx.sky.photo", 1));
+
         /// <summary>The sun's shadow resolved once for the screen, with contact shadows over it (Fx.ContactShadows).</summary>
         public static bool ScreenShadows => Shadows.Index >= 2;
 
@@ -150,22 +156,22 @@ namespace CarParty.Core
         public static readonly Setting Textures = new("gfx.textures", "textures", 0,
             new Option("gfx.full", 0f), new Option("gfx.half", 1f), new Option("gfx.quarter", 2f));
 
-        public static readonly Setting[] All = { FrameCap, VSync, LowLatency, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, MotionBlur, Ambient, Reflections, Grass };
+        public static readonly Setting[] All = { FrameCap, VSync, LowLatency, RenderScale, AntiAliasing, Shadows, Detail, Textures, Effects, MotionBlur, Ambient, Reflections, AirLight, Sky, Grass };
 
         /// <summary>The ones a new player needs; the rest of <see cref="All"/> is behind "advanced".</summary>
         public static readonly Setting[] Basic = { FrameCap, VSync };
 
         public static readonly string[] PresetNames = { "gfx.low", "gfx.medium", "gfx.high", "gfx.ultra" };
 
-        static readonly Setting[] PresetSettings = { RenderScale, AntiAliasing, Shadows, Detail, Effects, Ambient, Grass, Textures, Reflections };
+        static readonly Setting[] PresetSettings = { RenderScale, AntiAliasing, Shadows, Detail, Effects, Ambient, Grass, Textures, Reflections, AirLight };
 
         // option indices, in PresetSettings' order; the defaults are "high"
         static readonly int[][] Presets =
         {
-            new[] { 2, 0, 1, 0, 0, 0, 0, 1, 0 },
-            new[] { 4, 4, 2, 1, 1, 0, 1, 0, 0 },
-            new[] { 4, 5, 3, 2, 1, 1, 2, 0, 1 },
-            new[] { 4, 5, 4, 3, 1, 2, 2, 0, 2 },
+            new[] { 2, 0, 1, 0, 0, 0, 0, 1, 0, 0 },
+            new[] { 4, 4, 2, 1, 1, 0, 1, 0, 0, 0 },
+            new[] { 4, 5, 3, 2, 1, 1, 2, 0, 1, 1 },
+            new[] { 4, 5, 4, 3, 1, 2, 2, 0, 2, 2 },
         };
 
         /// <summary>The preset the settings match now, or -1 when they were set one by one.</summary>
@@ -278,6 +284,8 @@ namespace CarParty.Core
         public static void Apply()
         {
             if (!Application.isEditor) PickFirstPreset();
+            // new with an update: a machine kept at low or medium must not start paying for it
+            if (!PlayerPrefs.HasKey(AirLight.Key) && Shadows.Index < 3) AirLight.Store(0);
             var pipeline = (QualitySettings.renderPipeline ? QualitySettings.renderPipeline : GraphicsSettings.defaultRenderPipeline)
                 as UniversalRenderPipelineAsset;
             Remember(pipeline);

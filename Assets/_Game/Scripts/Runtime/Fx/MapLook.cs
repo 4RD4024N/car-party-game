@@ -146,6 +146,12 @@ namespace CarParty.Fx
             }
         }
 
+        /// <summary>Another sky is up over the same map: its reflections with it.</summary>
+        internal static void SkyChanged()
+        {
+            if (instance && instance.probe) instance.RenderProbe();
+        }
+
         // the sky a rig's light means (night rounds dim the same map, so this is read again every second)
         void ReadStyle()
         {
@@ -641,6 +647,7 @@ namespace CarParty.Fx
         {
             if (camera.cameraType != CameraType.Game || camera != Camera.main || !Ready) return;
             if (GraphicsOptions.Effects.Value < 0.5f || NoHaze) return;
+            AirLight.Draw(camera, MapMood.Now, groundY, (int)GraphicsOptions.AirLight.Value);
             Haze(camera, MapMood.Now, groundY, key == "Map_Lobby" || key == "Map_Combat_Gen_Summit");
         }
 

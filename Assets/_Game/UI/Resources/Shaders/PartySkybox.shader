@@ -18,6 +18,10 @@ Shader "CarParty/PartySkybox"
         _CloudSpeed ("Cloud Speed", Float) = 0.012
         _CloudEdge ("Cloud Edge (0 soft, 1 crisp two-tone)", Range(0.0, 1.0)) = 0
         _Stars ("Stars", Range(0.0, 1.0)) = 0
+        [NoScaleOffset] _Photo ("Photographed Sky, upper half, sun in the middle", 2D) = "black" {}
+        _PhotoMix ("Photographed Sky", Range(0.0, 1.0)) = 0
+        _PhotoShape ("Level, its sun's height, most", Vector) = (0.3, 0.8, 20, 0)
+        _PhotoTint ("Tint", Vector) = (1, 1, 1, 1)
     }
     SubShader
     {
@@ -48,7 +52,13 @@ Shader "CarParty/PartySkybox"
                 float _CloudSpeed;
                 float _CloudEdge;
                 float _Stars;
+                float _PhotoMix;
+                float4 _PhotoShape;
+                float4 _PhotoTint;
             CBUFFER_END
+            TEXTURE2D(_Photo);
+            SAMPLER(sampler_Photo);
+            float4 _Photo_TexelSize;
 
             struct Attributes
             {
@@ -133,9 +143,38 @@ Shader "CarParty/PartySkybox"
                 return tint * star * 1.6;
             }
 
+            // the photograph (see Fx.PhotoSky): turned to the map's sun, and stretched in height by a smooth curve that brings
+            // its sun nearer to the map's; the horizon itself is the map's own colour, which its fog ends in
+            half3 Photo(float3 dir, float3 sunDir)
+            {
+                float up = asin(clamp(dir.y, 0.0, 1.0)) / HALF_PI;
+                float stands = clamp(asin(clamp(sunDir.y, 0.03, 0.99)) / HALF_PI, 0.02, 0.98);
+                float curve = clamp(log(_PhotoShape.y / HALF_PI) / log(stands), 0.8, 1.25);
+                float height = pow(max(up, 1e-5), curve);
+                float turn = (atan2(dir.x, dir.z) - atan2(sunDir.x, sunDir.z)) / TWO_PI + 0.5;
+                // by hand: across the seam behind the sun the turn jumps, and the card would take the smallest mip there
+                float lod = max(0.0, log2(max(length(fwidth(dir)) / TWO_PI * _Photo_TexelSize.z, 1e-4)));
+                float2 uv = float2(turn, min(height, 1.0 - _Photo_TexelSize.y));
+                half3 sky = SAMPLE_TEXTURE2D_LOD(_Photo, sampler_Photo, uv, lod).rgb;
+                // the sky takes the tint, what shines in it (moon, stars) keeps its own light
+                sky *= lerp(_PhotoTint.rgb, 1.0, smoothstep(2.0, 12.0, dot(sky, half3(0.2126, 0.7152, 0.0722)))) * _PhotoShape.x;
+                sky *= min(1.0, _PhotoShape.z / max(max(sky.r, max(sky.g, sky.b)), 1e-4));
+                float low = exp(-max(dir.y, 0.0) * 14.0);
+                sky = lerp(sky, _HorizonColor.rgb, low * 0.85);
+                return dir.y < 0.0 ? lerp(sky, _GroundColor.rgb, smoothstep(0.0, -0.3, dir.y)) : sky;
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
                 float3 dir = normalize(input.viewDirWS);
+                half3 photo = 0;
+                [branch] if (_PhotoMix > 0.0)
+                {
+                    float3 sun = _MainLightPosition.xyz;
+                    if (dot(sun, sun) < 0.001) sun = float3(0.45, 0.65, 0.60);
+                    photo = Photo(dir, normalize(sun));
+                    if (_PhotoMix >= 1.0) return half4(photo, 1.0);
+                }
                 float y = dir.y;
 
                 float upT = saturate(y);
@@ -204,7 +243,7 @@ Shader "CarParty/PartySkybox"
                 // disc dims behind thick cloud
                 sky += _SunColor.rgb * (sunInner * _SunDisc * (1.0 - cloudDensity * 0.85));
 
-                return half4(sky, 1.0);
+                return half4(lerp(sky, photo, _PhotoMix), 1.0);
             }
             ENDHLSL
         }
