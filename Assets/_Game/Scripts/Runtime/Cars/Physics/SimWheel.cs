@@ -56,6 +56,28 @@ namespace CarParty.Cars
             if (springLength < 0f) springLength = suspensionTravel;
         }
 
+        /// <summary>Normal of the ground under this wheel, from its last contact.</summary>
+        public Vector3 GroundNormal { get; private set; } = Vector3.up;
+        /// <summary>The road under the whole car: the wheels' normals together, a step old. Zero: none, the wheel's own counts.</summary>
+        public Vector3 RoadNormal { get; set; }
+
+        // m/s a slope under this wheel alone (a kerb's edge) may add to its damper's speed; the road's own slope counts in full
+        const float KerbDamperSpeed = 0.5f;
+
+        // how fast the spring shortens, from the hull's velocity against the road: no spike on landing, unlike differencing spring lengths.
+        // never along the hull's own up: at speed half a degree of dive or squat then reads as travel, and the dampers suck the car down or throw it up
+        float CompressionSpeed(Vector3 anchor, Vector3 hullUp, Vector3 normal)
+        {
+            Vector3 velocity = body.GetPointVelocity(anchor);
+            float own = Rate(velocity, hullUp, normal);
+            if (RoadNormal == Vector3.zero) return own;
+            float road = Rate(velocity, hullUp, RoadNormal);
+            return road + Mathf.Clamp(own - road, -KerbDamperSpeed, KerbDamperSpeed);
+        }
+
+        static float Rate(Vector3 velocity, Vector3 hullUp, Vector3 normal) =>
+            -Vector3.Dot(velocity, normal) / Mathf.Max(0.3f, Vector3.Dot(hullUp, normal));
+
         Vector3 contactPoint;
         Vector3 contactForward;
         Vector3 contactRight;
@@ -113,8 +135,8 @@ namespace CarParty.Cars
             springLength = Mathf.Clamp(hit.distance - Radius - bump, 0f, maxSpring);
             float compression = maxSpring - springLength;
             Compression = compression;
-            // rate from hull velocity at the anchor: no spike on landing, unlike differencing spring lengths
-            float compressionSpeed = -Vector3.Dot(body.GetPointVelocity(anchor), hullUp);
+            float compressionSpeed = CompressionSpeed(anchor, hullUp, hit.normal);
+            GroundNormal = hit.normal;
             // soft compressing, firm rebounding so the body doesn't bob on
             float damping = damperStrength * (compressionSpeed > 0f ? BumpShare : ReboundShare);
             float suspensionForce = springStrength * compression + damping * compressionSpeed;
@@ -183,7 +205,7 @@ namespace CarParty.Cars
             springLength = Mathf.Clamp(hit.distance - hub, 0f, maxSpring);
             float compression = maxSpring - springLength;
             Compression = compression;
-            float compressionSpeed = -Vector3.Dot(body.GetPointVelocity(anchor), hullUp);
+            float compressionSpeed = CompressionSpeed(anchor, hullUp, hit.normal);
             float damping = damperStrength * (compressionSpeed > 0f ? BumpShare : ReboundShare);
             float support = Mathf.Clamp(springStrength * compression + damping * compressionSpeed, 0f, massShare * UnityEngine.Physics.gravity.magnitude * 4.8f);
             body.AddForceAtPosition(hullUp * support, anchor, ForceMode.Force);
@@ -203,6 +225,7 @@ namespace CarParty.Cars
         public void ResetSpin()
         {
             surfaceKnown = false;
+            RoadNormal = Vector3.zero;
             SurfaceSpeed = Slip = Slide = CombinedSlip = SlipSpeed = LoadShare = 0f;
             IsGrounded = false;
             lateralSlip = 0f;
