@@ -1238,10 +1238,8 @@ namespace CarParty.Players
         {
             paintFinish.Value = (byte)(finish >= 0 && finish < CarVisuals.FinishCount ? finish : 0);
             var library = visuals ? visuals.Library : null;
-            int models = library ? library.Count : 1;
-            model = Mathf.Clamp(model, 0, models - 1);
             // mode-only models (the night hunt's creature) can't be picked
-            if (library) model = library.Selectable(model);
+            model = library ? library.Selectable(library.Clamp(model)) : 0;
             carModel.Value = (byte)model;
             colorIndex.Value = (sbyte)(color >= 0 && color < PaintColors.Length ? color : PlayerProfile.AutoColor);
         }

@@ -843,7 +843,7 @@ namespace CarParty.UI
         void BuildEditorPicks(CarModelLibrary library)
         {
             // the car's own parts differ from car to car
-            string key = $"{editorPart}:{(ModelledPart(editorPart, out _) ? CurrentModel() : -1)}:{Progression.Xp}:{WheelTickets.Spent}:{Loc.Language}";
+            string key = $"{editorPart}:{(ModelledPart(editorPart, out _) ? CurrentModel() : -1)}:{Progression.Xp}:{WheelTickets.Spent}:{Progression.ExtraCar}:{Loc.Language}";
             if (key == editorGridKey) return;
             editorGridKey = key;
             editorItems.Clear();
@@ -855,10 +855,11 @@ namespace CarParty.UI
             var (from, to) = EditorRange(editorPart, library);
             bool colours = ColourPart(editorPart), paints = PaintPart(editorPart);
             int row = -1, column = 0;
-            for (int n = from; n <= to; n++)
+            int last = editorPart == EditorPart.Car && Progression.ExtraCar ? to + 1 : to;
+            for (int n = from; n <= last; n++)
             {
                 // the paints stand by family, each under its name
-                int i = paints && n >= 0 ? PaintCatalog.Order[n] : n;
+                int i = n > to ? CarModelLibrary.Extra : paints && n >= 0 ? PaintCatalog.Order[n] : n;
                 bool heads = paints && i >= 0 && !paintHeads.ContainsKey(PaintCatalog.Paints[i].Family);
                 if (heads)
                 {

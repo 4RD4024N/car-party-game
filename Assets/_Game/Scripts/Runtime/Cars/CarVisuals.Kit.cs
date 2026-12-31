@@ -601,7 +601,7 @@ namespace CarParty.Cars
         public bool WheelsReady(int wantedModel, CarKit wantedKit)
         {
             if (!library || library.Count == 0) return true;
-            var entry = library[Mathf.Clamp(wantedModel, 0, library.Count - 1)];
+            var entry = library[library.Clamp(wantedModel)];
             if (!entry.model) return true;
             var ask = ((Object)entry.model, wantedKit.RimStyle, wantedKit.Tyre);
             if (!Asked.TryGetValue(ask, out var keys))

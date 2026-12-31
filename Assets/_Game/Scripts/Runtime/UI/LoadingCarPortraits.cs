@@ -34,7 +34,7 @@ namespace CarParty.UI
         public static Texture Get(CarModelLibrary library, int model, Color paint)
         {
             if (!library || library.Count == 0) return null;
-            model = Mathf.Clamp(model, 0, library.Count - 1);
+            model = library.Clamp(model);
             var key = (model, (Color32)paint);
             if (kept.TryGetValue(key, out var picture) && picture && picture.IsCreated()) return picture;
             if (madeOnFrame == Time.frameCount) return null;

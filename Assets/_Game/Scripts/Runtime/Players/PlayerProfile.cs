@@ -11,11 +11,16 @@ namespace CarParty.Players
         const string ModelKey = "carparty.carModel";
         const string ColorKey = "carparty.carColor";
 
+        static bool extraCar;
+
         public static int CarModel
         {
-            get => ProfilePrefs.GetInt(ModelKey, 0);
+            get => extraCar && Progression.ExtraCar ? Cars.CarModelLibrary.Extra : ProfilePrefs.GetInt(ModelKey, 0);
             set
             {
+                // never saved: the next start has the car from before it
+                extraCar = value == Cars.CarModelLibrary.Extra;
+                if (extraCar) return;
                 ProfilePrefs.SetInt(ModelKey, value);
                 ProfilePrefs.Save();
             }

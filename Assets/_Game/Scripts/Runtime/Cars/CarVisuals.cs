@@ -114,7 +114,7 @@ namespace CarParty.Cars
 
         /// <summary>Whether <see cref="SetLook"/> would build a new body for it (another model, parts, rims or tyres), not just repaint.</summary>
         public bool Rebuilds(int newModel, CarKit newKit, CarParts newParts) =>
-            library && library.Count > 0 && (!body || Mathf.Clamp(newModel, 0, library.Count - 1) != model || newParts != Parts
+            library && library.Count > 0 && (!body || library.Clamp(newModel) != model || newParts != Parts
                 || Kit.RimStyle != newKit.RimStyle || Kit.Tyre != newKit.Tyre);
 
         /// <summary>All of it at once: the body is built at most one time, where the separate setters build it for the model and
@@ -133,7 +133,7 @@ namespace CarParty.Cars
                 SetPlate(look.plate);
                 return;
             }
-            int newModel = Mathf.Clamp(look.model, 0, library.Count - 1);
+            int newModel = library.Clamp(look.model);
             int newRim = look.rimColor < -1 || look.rimColor >= RimColors.Length ? -1 : look.rimColor;
             int newHat = look.hat < -1 || look.hat >= HatIds.Length ? -1 : look.hat;
             var newPearl = look.pearlTint.a < 0.5f ? Color.clear : look.pearlTint;
@@ -221,7 +221,7 @@ namespace CarParty.Cars
         public void SetModel(int index)
         {
             if (!library || library.Count == 0) return;
-            index = Mathf.Clamp(index, 0, library.Count - 1);
+            index = library.Clamp(index);
             if (index == model && body) return;
             model = index;
             Build();
@@ -610,7 +610,7 @@ namespace CarParty.Cars
             else
             {
                 material = new Material(library.Material) { name = "ShowCar (instance)" };
-                material.SetTexture(BaseMapId, PaintedTexture(library, Mathf.Clamp(modelIndex, 0, library.Count - 1), paint));
+                material.SetTexture(BaseMapId, PaintedTexture(library, library.Clamp(modelIndex), paint));
                 foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
             }
             if (plate != null) CarPlate.Fit(body, entry, null, plate, CarPlate.Material);

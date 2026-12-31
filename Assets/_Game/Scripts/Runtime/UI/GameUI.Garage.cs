@@ -295,6 +295,8 @@ namespace CarParty.UI
                 FocusRoomShot("CarFront");
                 int from = browsed >= 0 ? browsed : CurrentModel();
                 int next = library ? library.Step(from, step) : (from + step + modelCount) % modelCount;
+                // it stands between the last car and the first
+                if (library && Progression.ExtraCar && from != CarModelLibrary.Extra && (step > 0 ? next <= from : next >= from)) next = CarModelLibrary.Extra;
                 if (Progression.IsCarOpen(library, next))
                 {
                     browsed = -1;

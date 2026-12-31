@@ -229,6 +229,7 @@ namespace CarParty.UI
             GameManager.BetWon -= OnBetWon;
             GameManager.BetLost -= OnBetLost;
             UnhookShowroom();
+            ListenTo(null);
             Modes.Hud.HudEvents.Raised -= OnHudEvent;
         }
 
@@ -305,6 +306,7 @@ namespace CarParty.UI
                 if (view == View.Main) ShowPage(Page.Title);
             }
 
+            ListenTo(Keyboard.current);
             bool plateTyping = PlateFocused, searching = ModeSearchFocused, typing = ChatFocused || plateTyping || searching;
             // the studio has the number keys for its shots
             if (!typing && !IntroPlaying && !(view == View.Main && menuOpen) && NetworkPlayer.Local && Keyboard.current != null

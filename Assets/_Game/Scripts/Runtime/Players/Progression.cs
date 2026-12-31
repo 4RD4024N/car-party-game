@@ -96,8 +96,14 @@ namespace CarParty.Players
 
         public static int OpenFinish(int finish) => IsFinishOpen(finish) ? finish : 0;
 
+        /// <summary>Until the game is closed.</summary>
+        public static bool ExtraCar { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ForgetExtraCar() => ExtraCar = false;
+
         public static bool IsCarOpen(CarModelLibrary library, int model) =>
-            !library || model < 0 || model >= library.Count || WheelTickets.Owned(library[model].displayName);
+            model == CarModelLibrary.Extra ? ExtraCar : !library || model < 0 || model >= library.Count || WheelTickets.Owned(library[model].displayName);
 
         public static bool IsPaintOpen(int paint) => paint < 0 || PaintLevel(paint) <= Level;
 

@@ -222,7 +222,7 @@ namespace CarParty.UI
             var root = new GameObject($"PodiumCar_{seat.name}").transform;
             root.SetParent(stage, false);
             root.SetPositionAndRotation(seat.rest, Quaternion.Euler(0f, seat.yaw, 0f));
-            int model = Mathf.Clamp(seat.player.DrivenModel, 0, library.Count - 1);
+            int model = library.Clamp(seat.player.DrivenModel);
             CarVisuals.SpawnShowBody(library, model, seat.player.Color, root, out _, out var paint, seat.player.Finish, seat.player.Plate);
             if (paint) made.Add(paint);
             if (root.Find(CarVisuals.BodyName) is { } shown &&

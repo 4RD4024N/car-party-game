@@ -86,7 +86,7 @@ namespace CarParty.UI
         void ApplyPreset(CarPreset preset)
         {
             var library = Library;
-            int model = library ? Mathf.Clamp(preset.model, 0, library.Count - 1) : preset.model;
+            int model = library ? library.Clamp(preset.model) : preset.model;
             if (library && !Progression.IsCarOpen(library, model))
             {
                 SoundBank.PlayUi(SoundBank.UiTick, 0.5f);
@@ -153,7 +153,7 @@ namespace CarParty.UI
                 slot.EnableInClassList("preset-slot--empty", !has);
                 slot.EnableInClassList("preset-slot--target", i == presetTarget);
                 Show(presetNow[i], same);
-                bool known = has && library && preset.model >= 0 && preset.model < library.Count;
+                bool known = has && library && (preset.model >= 0 && preset.model < library.Count || preset.model == CarModelLibrary.Extra && Progression.ExtraCar);
                 presetNames[i].text = !has ? Loc.T("editor.preset.empty")
                     : known ? CarModelLibrary.ShownName(library[preset.model].displayName) : "—";
                 bool paint = has && preset.color >= 0 && preset.color < NetworkPlayer.PaintColors.Length;
