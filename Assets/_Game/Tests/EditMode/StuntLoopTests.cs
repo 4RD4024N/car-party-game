@@ -61,10 +61,7 @@ namespace CarParty.Tests
                 }
                 var tuning = entry.tuning;
                 var profile = tuning.Apply(Field<SimCarProfile>("simProfile"));
-                // as CarController.ConfigureSim has it on the road
-                if (profile.frontDriveShare < .35f) profile.frontDriveShare = 0f;
-                else if (profile.frontDriveShare > .65f) profile.frontDriveShare = 1f;
-                if (profile.frontDriveShare <= 0f) profile.sidewaysStability += profile.rearDriveStability;
+                profile.SettleForRoad();
                 float radius = entry.ownChassis && entry.wheelRadius > 0f ? entry.wheelRadius : Field<float>("wheelRadius");
                 sim = new SimCarPhysics(car.transform, body, wheels, radius, ~0, profile) { MaxSteerAngle = Field<float>("maxSteerAngle") };
                 if (entry.hullOutline != null && entry.hullOutline.Length >= 4)

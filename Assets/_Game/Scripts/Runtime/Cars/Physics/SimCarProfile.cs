@@ -142,6 +142,8 @@ namespace CarParty.Cars
         public float sidewaysStability = 0.3f;
         [Tooltip("The same correction, added for rear-driven cars only and not in drift handling (1/s).")]
         public float rearDriveStability = 1f;
+        [Tooltip("And for front-driven cars: without it a small one held on full lock goes right round.")]
+        public float frontDriveStability = 1f;
         [Tooltip("A slide (from the handbrake, or a corner taken hard) held under throttle keeps this much of the drift's " +
                  "loose rear, until the throttle comes off or the car straightens (0: the handbrake alone drifts).")]
         [Range(0f, 1f)] public float powerDriftHold;
@@ -158,6 +160,15 @@ namespace CarParty.Cars
         public float espYawGain = 0.8f;
         [Range(0f, 1f)] public float espThrottleShare = 0.5f;
         [Range(0f, 1f)] public float espBrakeShare = 0.08f;
+
+        /// <summary>The drive as the road modes have it (not drifting): a small share at the other axle is none, and two-wheel drives get their slide correction.</summary>
+        public void SettleForRoad()
+        {
+            if (frontDriveShare < .35f) frontDriveShare = 0f;
+            else if (frontDriveShare > .65f) frontDriveShare = 1f;
+            if (frontDriveShare <= 0f) sidewaysStability += rearDriveStability;
+            else if (frontDriveShare >= 1f) sidewaysStability += frontDriveStability;
+        }
 
         public SimCarProfile Clone() => (SimCarProfile)MemberwiseClone();
     }

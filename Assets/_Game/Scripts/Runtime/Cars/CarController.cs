@@ -931,12 +931,7 @@ namespace CarParty.Cars
             // the models' own helps are for the road: every car drifts by the same setup
             var profile = tuning != null ? tuning.Apply(simProfile, character: !driftHandling) : simProfile.Clone();
             // older garage presets give a small cross-axle assist: keep their ratios in drift; in road modes the FWD/RWD label drives the tyres
-            if (!driftHandling && tuning != null)
-            {
-                if (profile.frontDriveShare < .35f) profile.frontDriveShare = 0f;
-                else if (profile.frontDriveShare > .65f) profile.frontDriveShare = 1f;
-                if (profile.frontDriveShare <= 0f) profile.sidewaysStability += profile.rearDriveStability;
-            }
+            if (!driftHandling && tuning != null) profile.SettleForRoad();
             if (driftHandling)
             {
                 profile.rearDriveTraction = 1f;

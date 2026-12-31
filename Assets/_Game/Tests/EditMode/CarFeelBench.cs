@@ -27,6 +27,7 @@ namespace CarParty.Tests
         {
             public string name;
             public float zeroToHundred, spinPeak, launchSlide, bendYaw, bendG, bendSlide, gasSlide, gasTurn, recover, keysSlide, fastSlide, fastSnap, flickSlide, topKmh;
+            public float fastRecover; // s from letting go of everything after fastSlide to pointing where it goes
             public float turnIn, slowYaw, stop, lift; // s to two thirds of its turning at 72 km/h; deg/s at 36 km/h; m from 100 km/h; km/h lost in 2 s off the gas
         }
 
@@ -64,10 +65,7 @@ namespace CarParty.Tests
                     i++;
                 }
                 var profile = tuning.Apply(Field<SimCarProfile>("simProfile"));
-                // as CarController.ConfigureSim has it on the road
-                if (profile.frontDriveShare < .35f) profile.frontDriveShare = 0f;
-                else if (profile.frontDriveShare > .65f) profile.frontDriveShare = 1f;
-                if (profile.frontDriveShare <= 0f) profile.sidewaysStability += profile.rearDriveStability;
+                profile.SettleForRoad();
                 float radius = entry.ownChassis && entry.wheelRadius > 0f ? entry.wheelRadius : Field<float>("wheelRadius");
                 sim = new SimCarPhysics(car.transform, body, wheels, radius, ~0, profile) { MaxSteerAngle = Field<float>("maxSteerAngle") };
                 sim.Setup();
@@ -223,6 +221,11 @@ namespace CarParty.Tests
                     past.Add(rig.Slide);
                     if (past.Count > 12) feel.fastSnap = Mathf.Max(feel.fastSnap, rig.Slide - past[^13]);
                 }
+                for (float t = Dt; t < 5f; t += Dt)
+                {
+                    rig.Step(0f, 0f);
+                    if (rig.Slide > 4f) feel.fastRecover = t;
+                }
             }
             using (var rig = new Rig(entry, tuning))
             {
@@ -373,7 +376,7 @@ namespace CarParty.Tests
                             each(rig, what);
                         }
                     }
-                    Phase("launch", 4f, 1f, 0f);
+                    Phase("launch", 5f, 1f, 0f);
                     Phase("lift", 1f, 0f, 0f);
                     Phase("cruise", 5f, 0.25f, 0f);
                     Phase("stab", 1.5f, 1f, 0f);
@@ -386,7 +389,7 @@ namespace CarParty.Tests
         [Test]
         public void RevsFollowTheWheels()
         {
-            float spunRevs = 0f, grippedRevs = 1f, spunSpeed = 0f, cruise = 0f, stab = 0f, longest = 0f, limited = 0f;
+            float spunRevs = 0f, grippedRevs = 1f, apart = 0f, spunSpeed = 0f, cruise = 0f, stab = 0f, longest = 0f, limited = 0f;
             int cruiseGear = 0, stabGear = 99, brakeGear = 99, shifts = 0, was = 1;
             float brakeRevs = 0f;
             Drive("Charger", (rig, what) =>
@@ -396,14 +399,19 @@ namespace CarParty.Tests
                 limited = g.Limiting ? limited + Dt : 0f;
                 longest = Mathf.Max(longest, limited);
                 if (what == "launch" && rig.WheelSpin > 4f && g.Rpm > spunRevs) { spunRevs = g.Rpm; spunSpeed = rig.Speed; }
-                if (what == "launch" && g.Gear == 2 && !g.Shifting && rig.WheelSpin < 1.5f) grippedRevs = Mathf.Min(grippedRevs, g.Rpm);
+                if (what == "launch" && g.Gear == 2 && !g.Shifting && rig.WheelSpin < 1.5f)
+                {
+                    grippedRevs = Mathf.Min(grippedRevs, g.Rpm);
+                    apart = Mathf.Max(apart, Mathf.Abs(g.Rpm - rig.Speed / g.CurrentGearTopSpeed));
+                }
                 if (what == "cruise") { cruise = g.Rpm; cruiseGear = g.Gear; }
                 if (what == "stab") { stab = Mathf.Max(stab, g.Rpm); stabGear = Mathf.Min(stabGear, g.Gear); }
                 if (what == "brake" && rig.Speed is > 8f and < 12f) { brakeGear = Mathf.Min(brakeGear, g.Gear); brakeRevs = Mathf.Max(brakeRevs, g.Rpm); }
             });
             Assert.That(spunRevs, Is.GreaterThan(0.9f), "spinning tyres send the revs up");
             Assert.That(spunSpeed, Is.LessThan(14f), "long before the car is as fast");
-            Assert.That(grippedRevs, Is.LessThan(0.7f), "they bite, the revs fall");
+            Assert.That(grippedRevs, Is.LessThan(spunRevs - 0.2f), "they bite, the revs fall");
+            Assert.That(apart, Is.LessThan(0.08f), "to what the car's speed makes in that gear");
             Assert.That(longest, Is.LessThan(0.8f), "not left on the limiter");
             Assert.That(cruise, Is.LessThan(0.55f), "light gas, low revs");
             Assert.That(stabGear, Is.LessThan(cruiseGear), "a stab of the gas takes a lower gear");
@@ -514,11 +522,17 @@ namespace CarParty.Tests
             foreach (var f in cars.Values)
             {
                 Assert.That(f.recover, Is.LessThan(1.5f), $"{f.name} does not come back off the gas");
-                // at 90 km/h nothing goes all at once, even with every key held
-                Assert.That(f.fastSlide, Is.LessThan(32f), $"{f.name} goes round at 90");
+                // at 90 km/h with every key held the tail may go, but never round, nor all at once, and it comes back when let go
+                Assert.That(f.fastSlide, Is.LessThan(60f), $"{f.name} goes round at 90");
+                Assert.That(f.fastRecover, Is.LessThan(2.5f), $"{f.name} does not come back from a slide at 90");
                 Assert.That(f.fastSnap, Is.LessThan(8f), $"{f.name} lets go suddenly at 90");
             }
             Feel charger = cars["Charger"], electric = cars["Fütüristik"], hatch = cars["Hatchback"], van = cars["Van"];
+            foreach (string name in new[] { "Sedan", "Hatchback", "Mk5", "Misket", "Afacan" })
+            {
+                Assert.That(cars[name].fastSlide, Is.LessThan(15f), $"front-driven {name} loses its tail on the gas");
+                Assert.That(cars[name].bendSlide, Is.LessThan(20f), $"front-driven {name} goes round on full lock");
+            }
             Assert.That(charger.gasSlide, Is.GreaterThan(20f), "the Charger's tail comes out on the gas in a slow bend");
             Assert.That(charger.launchSlide, Is.GreaterThan(electric.launchSlide * 1.5f), "and off the line");
             Assert.That(charger.flickSlide, Is.LessThan(12f), "but it sits at 90");

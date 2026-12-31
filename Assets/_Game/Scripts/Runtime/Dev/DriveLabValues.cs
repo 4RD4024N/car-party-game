@@ -59,6 +59,7 @@ namespace CarParty.Dev
             P("Yardımlar", Target.Base, "sidewaysStability", "Yan kayma düzeltme", 0f, 8f, "Bütün arabalar"),
             P("Yardımlar", Target.Base, "rearDriveTraction", "Arka teker çekişi", 0.8f, 1.5f, "Arkadan güç alan bütün arabalar; çekiş tutuşuyla çarpılır"),
             P("Yardımlar", Target.Base, "rearDriveStability", "Arkadan itiş desteği", 0f, 4f, "Yalnız arkadan itişliler; yan kayma düzeltmeye eklenir"),
+            P("Yardımlar", Target.Base, "frontDriveStability", "Önden çekiş desteği", 0f, 4f, "Yalnız önden çekişliler; yan kayma düzeltmeye eklenir"),
             P("Yardımlar", Target.Base, "highSpeedRearGrip", "Hızlıyken arka tutuş", 0f, 0.6f, "Bütün arabalar"),
 
             P("Gövde", Target.Car, "massScale", "Ağırlık", 0.5f, 2.5f, ""),

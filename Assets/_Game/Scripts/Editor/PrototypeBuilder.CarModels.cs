@@ -153,7 +153,7 @@ namespace CarParty.EditorTools
                 antiRollScale = 1.1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1f,
                 engineSound = EngineSound.Buzzy, idlePitch = 0.95f, maxPitch = 2.7f, engineVolume = 0.95f,
                 engineRecording = "hatchback-sports",
-                wheelspin = 3f, turnHelp = 0.8f, turnRate = 1.18f, steerQuickness = 1.35f,
+                wheelspin = 3f, turnHelp = 0.95f, turnRate = 1.18f, steerQuickness = 1.35f,
                 suspensionBounce = 1f, brakeScale = 0.98f, liftBrake = 1.1f, tyreSlack = 0.95f,
             },
             "race" => new CarTuning
@@ -179,7 +179,7 @@ namespace CarParty.EditorTools
                 boostScale = 0.47f, downforceScale = 2.5f, gearCount = 1, shiftTime = 0f,
                 antiRollScale = 1.5f, bodyRollPerG = 1f, bodyPitchPerG = 0.6f,
                 engineSound = EngineSound.Electric, idlePitch = 0.6f, maxPitch = 2.4f, engineVolume = 0.9f,
-                turnHelp = 1.25f, throttleSlide = 0.2f, turnRate = 1f, steerQuickness = 1.3f,
+                turnHelp = 1.25f, throttleSlide = 0.2f, rearTyres = 1.09f, turnRate = 1f, steerQuickness = 1.3f,
                 suspensionBounce = 1.2f, brakeScale = 1.05f, liftBrake = 2.8f, tyreSlack = 0.85f,
             },
             "suv" => new CarTuning
@@ -207,7 +207,7 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
                 engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 0.95f,
                 engineRecording = "truck",
-                wheelspin = 1.6f, turnHelp = 0.88f, turnRate = 0.87f, steerQuickness = 0.68f, throttleSlide = 1.2f, throttleSoftness = 0.25f, rearTyres = 1.08f,
+                wheelspin = 1.6f, turnHelp = 0.88f, turnRate = 0.87f, steerQuickness = 0.68f, throttleSlide = 1.2f, throttleSoftness = 0.25f, rearTyres = 1.1f,
                 suspensionBounce = 0.7f, brakeScale = 0.65f, liftBrake = 1.6f, tyreSlack = 1.08f,
             },
             "fiat-126p-mavi" => new CarTuning
@@ -273,7 +273,7 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.V8, idlePitch = 0.5f, maxPitch = 1.8f, engineVolume = 1.25f,
                 engineRecording = "dodge-charger-1969",
                 engineDepth = 0.78f,
-                wheelspin = 3.6f, turnHelp = 0.78f, turnRate = 0.95f, steerQuickness = 0.72f, throttleSlide = 3f, throttleSoftness = 0.2f, rearTyres = 1.09f,
+                wheelspin = 3.6f, turnHelp = 0.78f, turnRate = 0.95f, steerQuickness = 0.72f, throttleSlide = 3f, throttleSoftness = 0.2f, rearTyres = 1.11f,
                 suspensionBounce = 0.65f, brakeScale = 0.68f, liftBrake = 1.5f, tyreSlack = 1f,
             },
             "mercedes-w124" => new CarTuning
@@ -427,7 +427,7 @@ namespace CarParty.EditorTools
                 antiRollScale = 1f, bodyRollPerG = 2.6f, bodyPitchPerG = 1.3f,
                 engineSound = EngineSound.Standard, idlePitch = 0.95f, maxPitch = 2.5f, engineVolume = 0.95f,
                 engineRecording = "hatchback-sports",
-                wheelspin = 1.9f, turnHelp = 0.9f, turnRate = 1.2f, steerQuickness = 1.4f,
+                wheelspin = 1.9f, turnHelp = 1.07f, turnRate = 1.2f, steerQuickness = 1.4f,
                 suspensionBounce = 0.85f, brakeScale = 0.9f, liftBrake = 0.8f, tyreSlack = 1f,
             },
             "coupe-g22" => new CarTuning
@@ -539,7 +539,7 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.65f, bodyRollPerG = 4.4f, bodyPitchPerG = 2.3f,
                 engineSound = EngineSound.V8, idlePitch = 0.52f, maxPitch = 1.85f, engineVolume = 1.15f,
                 engineRecording = "dodge-charger-1969",
-                wheelspin = 2.7f, turnHelp = 0.88f, turnRate = 0.88f, steerQuickness = 0.68f, throttleSlide = 2.3f, throttleSoftness = 0.2f, rearTyres = 1.08f,
+                wheelspin = 2.7f, turnHelp = 0.88f, turnRate = 0.88f, steerQuickness = 0.68f, throttleSlide = 2.3f, throttleSoftness = 0.2f, rearTyres = 1.1f,
                 suspensionBounce = 0.6f, brakeScale = 0.66f, liftBrake = 1.4f, tyreSlack = 1f,
             },
             "pony-60s" => new CarTuning
@@ -553,7 +553,7 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.85f, bodyRollPerG = 3.4f, bodyPitchPerG = 1.9f, freeBodyLean = true,
                 engineSound = EngineSound.V8, idlePitch = 0.55f, maxPitch = 1.95f, engineVolume = 1.2f,
                 engineRecording = "dodge-charger-1969",
-                wheelspin = 3.1f, turnHelp = 0.84f, turnRate = 1f, steerQuickness = 0.8f, throttleSlide = 2.6f, throttleSoftness = 0.19f, rearTyres = 1.08f,
+                wheelspin = 3.1f, turnHelp = 0.84f, turnRate = 1f, steerQuickness = 0.8f, throttleSlide = 2.6f, throttleSoftness = 0.19f, rearTyres = 1.13f,
                 suspensionBounce = 0.68f, brakeScale = 0.72f, liftBrake = 1.4f, tyreSlack = 1f,
             },
             "muscle-s197" => new CarTuning
@@ -595,7 +595,7 @@ namespace CarParty.EditorTools
                 antiRollScale = 1.1f, bodyRollPerG = 2.3f, bodyPitchPerG = 1.2f,
                 engineSound = EngineSound.Sport, idlePitch = 0.9f, maxPitch = 2.5f, engineVolume = 0.95f,
                 engineRecording = "hatchback-sports",
-                wheelspin = 1.6f, turnHelp = 0.97f, turnRate = 1.15f, steerQuickness = 1.4f, throttleSlide = 1.35f, throttleSoftness = 0.14f, rearTyres = 1.03f,
+                wheelspin = 1.6f, turnHelp = 0.97f, turnRate = 1.15f, steerQuickness = 1.4f, throttleSlide = 1.35f, throttleSoftness = 0.14f, rearTyres = 1.05f,
                 suspensionBounce = 0.85f, brakeScale = 0.95f, liftBrake = 1.1f, tyreSlack = 1f,
             },
             "patrol-sedan" => new CarTuning
@@ -651,7 +651,7 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.2f,
                 engineSound = EngineSound.Diesel, idlePitch = 0.65f, maxPitch = 1.7f, engineVolume = 0.95f,
                 engineRecording = "van",
-                turnHelp = 0.85f, turnRate = 0.82f, steerQuickness = 0.66f, rearTyres = 1.05f,
+                turnHelp = 0.85f, turnRate = 0.82f, steerQuickness = 0.66f, rearTyres = 1.09f,
                 suspensionBounce = 0.8f, brakeScale = 0.67f, liftBrake = 1.2f, tyreSlack = 1.1f,
             },
             "coupe-v10" => new CarTuning
@@ -707,7 +707,7 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.85f, bodyRollPerG = 3.4f, bodyPitchPerG = 2.0f, freeBodyLean = true,
                 engineSound = EngineSound.V8, idlePitch = 0.52f, maxPitch = 1.88f, engineVolume = 1.25f,
                 engineRecording = "dodge-charger-1969",
-                wheelspin = 3.4f, turnHelp = 0.78f, turnRate = 1.0f, steerQuickness = 0.88f, throttleSlide = 2.9f, throttleSoftness = 0.20f, rearTyres = 1.09f,
+                wheelspin = 3.4f, turnHelp = 0.78f, turnRate = 1.0f, steerQuickness = 0.88f, throttleSlide = 2.9f, throttleSoftness = 0.20f, rearTyres = 1.15f,
                 suspensionBounce = 0.7f, brakeScale = 0.72f, liftBrake = 1.4f, tyreSlack = 1f,
             },
             "muscle-66" => new CarTuning
@@ -722,7 +722,7 @@ namespace CarParty.EditorTools
                 engineSound = EngineSound.V8, idlePitch = 0.50f, maxPitch = 1.82f, engineVolume = 1.25f,
                 engineRecording = "dodge-charger-1969",
                 engineDepth = 0.85f,
-                wheelspin = 3.1f, turnHelp = 0.74f, turnRate = 1.0f, steerQuickness = 0.86f, throttleSlide = 2.4f, throttleSoftness = 0.20f, rearTyres = 1.10f,
+                wheelspin = 3.1f, turnHelp = 0.74f, turnRate = 1.0f, steerQuickness = 0.86f, throttleSlide = 2.4f, throttleSoftness = 0.20f, rearTyres = 1.15f,
                 suspensionBounce = 0.64f, brakeScale = 0.68f, liftBrake = 1.5f, tyreSlack = 1.03f,
             },
             "hatch-80s" => new CarTuning
