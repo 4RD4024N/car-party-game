@@ -7,6 +7,53 @@ namespace CarParty.Tests
 {
     public class CrashFeelTests
     {
+        static readonly Vector3 Half = new(0.9f, 0.6f, 2.2f);
+
+        // a car tipped by pitch (nose down) and roll (right side down), touching level ground with its lowest corner or edge
+        static bool Lands(float pitch, float roll, float speed, out float equivalent, out ImpactZone zone)
+        {
+            var ground = Quaternion.Inverse(Quaternion.Euler(pitch, 0f, -roll)) * Vector3.up;
+            var touch = new Vector3(Mathf.Abs(roll) < 1f ? 0f : -Mathf.Sign(ground.x) * Half.x, -Half.y, Mathf.Abs(pitch) < 1f ? 0f : -Mathf.Sign(ground.z) * Half.z);
+            return LandingDamage.Of(touch, Half, ground, speed, out equivalent, out zone);
+        }
+
+        [Test]
+        public void ANoseOrSideLandingDentsThatEnd()
+        {
+            foreach (var (pitch, roll, expected) in new[] { (40f, 0f, ImpactZone.Front), (-40f, 0f, ImpactZone.Rear), (0f, 40f, ImpactZone.Right), (0f, -40f, ImpactZone.Left), (45f, 15f, ImpactZone.Front) })
+            {
+                Assert.IsTrue(Lands(pitch, roll, 10f, out float equivalent, out var zone), $"{pitch}/{roll}");
+                Assert.AreEqual(expected, zone, $"{pitch}/{roll}");
+                Assert.That(equivalent, Is.InRange(ImpactEvent.HitFrom, 10f));
+            }
+        }
+
+        [Test]
+        public void ALandingOnTheWheelsDentsNothing()
+        {
+            foreach (float speed in new[] { 5f, 10f, 20f, 40f })
+                foreach (var (pitch, roll) in new[] { (0f, 0f), (15f, 0f), (-20f, 0f), (0f, 20f) })
+                    Assert.IsFalse(Lands(pitch, roll, speed, out _, out _), $"{pitch}/{roll} at {speed}");
+            // a hop, however it comes down; the belly on a crest
+            Assert.IsFalse(Lands(45f, 0f, 4f, out _, out _));
+            Assert.IsFalse(LandingDamage.Of(new Vector3(0f, -Half.y, 0f), Half, Quaternion.Inverse(Quaternion.Euler(35f, 0f, 0f)) * Vector3.up, 12f, out _, out _));
+            Assert.IsFalse(LandingDamage.Of(Vector3.zero, Half, Vector3.zero, 12f, out _, out _));
+        }
+
+        [Test]
+        public void TheSteeperALandingTheHarderTheBlow()
+        {
+            float last = 0f;
+            for (float pitch = 26f; pitch <= 60f; pitch += 2f)
+            {
+                Assert.IsTrue(Lands(pitch, 0f, 12f, out float equivalent, out _));
+                Assert.That(equivalent, Is.GreaterThan(last));
+                last = equivalent;
+            }
+            // where the ground becomes a wall like any other it counts in full: no jump there
+            Assert.That(last, Is.EqualTo(12f).Within(0.01f));
+        }
+
         [Test]
         public void RacingContactKeepsTheSteeringHelp([Values(0f, 2f, 4f)] float closing)
         {

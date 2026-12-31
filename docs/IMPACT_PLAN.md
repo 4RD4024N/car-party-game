@@ -84,6 +84,11 @@ Kök neden tek: **çarpışma olayı yeterince bilgi taşımıyor.** 1, 2, 3, 5,
 | `other` | Araba / sabit çevre / hareketli prop / trafik arabası | Çarpılan gövde |
 | `zone` | Arabanın neresi: ön, arka, sol, sağ, tavan, alt | `point`'in araba uzayındaki yeri |
 
+**Zemine iniş** (`Cars/LandingDamage.cs`): tekerlekleri üstüne inen araba, ne kadar sert olursa olsun, hasar almaz. En az 0,4 s havada kalıp
+yere 25°'den fazla yatık ve en az 5 m/s ile değen araba, alçakta kalan ucundan (ön, arka, sol, sağ) göçer: hızın 25°'de %60'ı, 60°'de tamamı
+sayılır, 60°'den sonrası duvar gibidir. Süren arabanın altındaki kaldırım, tümsek ve rampa dibi sayılmaz. Bu vuruş `Impacted` ile gider,
+`Bumped` ile gitmez: modlar onu çarpışma saymaz.
+
 **Ağırlık:** indirgenmiş kütle μ = m₁·m₂ / (m₁ + m₂) (sabit çevrede μ = m₁). Eşdeğer hız `v_eq = speed · √(μ / m₁)`. Koni (3 kg) için 20 m/s'lik vuruş ≈ 1,2 m/s'lik duvar vuruşuna denk gelir: ezik eşiğinin (4 m/s) altında, yani **ezik yok, sarsıntı yok, ağır ses yok**. Mevcut eşikler (`minImpact`, `fullImpact`, ses katman aralıkları) `v_eq` ile çalışmaya devam eder; hafif malzeme sesinin şiddeti ise gerçek `speed`'e bakar (koni hızlı vurulunca daha yüksek "tok" der, ama "küt" demez).
 
 **Kademeler** (`v_eq`'ye göre; çevre eşiği 8 → ~1,5 m/s'ye iner):
