@@ -21,7 +21,6 @@ namespace CarParty.Fx
         [SerializeField] bool shakeCameraOnHit;
 
         const float SkidMarkLifetime = 6f;
-        const float SlideThreshold = 4f;
 
         CarController car;
         CarDamage damage;
@@ -219,7 +218,6 @@ namespace CarParty.Fx
 
             float slide = Mathf.Abs(Vector3.Dot(transform.right, car.Velocity));
             bool braking = car.Handbrake && Mathf.Abs(car.ForwardSpeed) > 6f;
-            bool sliding = car.IsInWorld && (slide > SlideThreshold || braking);
             float speed = car.Velocity.magnitude;
             var road = DriveSurfaces.Default;
 
@@ -231,24 +229,18 @@ namespace CarParty.Fx
             {
                 wheelCount++;
                 var ground = wheel.surface ? wheel.surface : road;
-                bool physical = car.HasTireFeedback && !car.UsesDriftHandling;
                 bool onGround = car.IsInWorld && wheel.grounded;
-                // on hard ground rubber has to slide to mark and get hot to smoke (TyreHeat); loose ground flies at the least slip
-                bool hard = ground.debrisAmount <= 0f;
-                bool marking = onGround && (!physical ? !wheel.steers && sliding
-                    : hard ? wheel.rub > TyreHeat.MarkFrom : wheel.slide > .12f && wheel.slipSpeed > .5f);
-                bool rubbing = physical && hard ? onGround && wheel.rub > TyreHeat.SmokeRub : marking;
+                var trace = onGround ? TyreTrace.Of(wheel, car.HasTireFeedback, car.UsesDriftHandling, ground.debrisAmount <= 0f, slide, braking) : default;
+                bool marking = trace.marking, rubbing = trace.rubbing;
                 bool tracking = !marking && onGround && ground.rollingMarks > 0f && speed > 3f;
-                float strength = physical ? hard ? TyreHeat.Mark(wheel.rub) : Mathf.InverseLerp(.12f, 1f, wheel.slide) : Mathf.Max(Mathf.InverseLerp(SlideThreshold, 14f, slide), braking ? .5f : 0f);
-                UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, strength);
+                UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, trace.strength);
                 UpdateSpray(wheel, onGround, speed);
                 if (onGround && ground.debrisShapeA == DebrisShape.Clod && ground.debrisAmount > 0f) mudUnder = ground;
                 if (onGround) vibration += ground.vibration * Mathf.InverseLerp(3f, 22f, speed);
                 if (!rubbing) smokeAccumulators[wheel] = 0f;
                 if (rubbing)
                 {
-                    float rub = physical ? wheel.slipSpeed : slide;
-                    float intensity = !physical ? 1f : hard ? TyreHeat.Smoke(wheel.heat, wheel.rub) : Mathf.InverseLerp(.12f, 1f, wheel.slide);
+                    float rub = trace.rub, intensity = trace.intensity;
                     if (intensity > 0.02f) smokingWheels++;
                     if (intensity > 0.02f) EmitSmoke(wheel, WheelContact(wheel), rub, intensity * ground.smokeAmount, ground);
                     else smokeAccumulators[wheel] = 0f;
