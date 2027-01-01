@@ -81,6 +81,7 @@ Shader "CarParty/Race Grass"
             #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
@@ -119,7 +120,7 @@ Shader "CarParty/Race Grass"
             half4 Frag(Varyings input) : SV_Target
             {
                 half3 colour = RaceLit(input.positionWS, input.positionCS, input.colourFog.a, normalize(input.normalWS), input.colourFog.rgb, 0, 0.08, lerp(0.6, 1.0, input.height));
-                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS), input.positionWS, half4(1, 1, 1, 1));
                 half through = saturate(dot(-GetWorldSpaceNormalizeViewDir(input.positionWS), sun.direction)) * sun.shadowAttenuation * input.height;
                 colour += input.colourFog.rgb * sun.color * through * _Backlight;
                 return half4(colour, 1);

@@ -61,6 +61,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                     MapStill.Sky = !off.Contains("sky");
                     MapStill.Reflections = off.Contains("reflections") ? 0 : 1;
                     MapStill.Wet = !off.Contains("wet");
+                    MapStill.Clouds = !off.Contains("clouds");
                     MapStill.Photo = !off.Contains("photo");
                     MapStill.Air = off.Contains("air") ? 0 : off.Contains("fineair") ? 1 : 2;
                     foreach (var feature in ((UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).rendererDataList[0].rendererFeatures)

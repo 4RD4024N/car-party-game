@@ -27,6 +27,7 @@ Shader "Hidden/CarParty/Map Grass"
             #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
             // no _SCREEN_SPACE_OCCLUSION: the tufts draw no depth-normals, so the SSAO under them is the ground's; the root
             // darkening below stands in for it
             #pragma multi_compile_fog
@@ -105,7 +106,7 @@ Shader "Hidden/CarParty/Map Grass"
                 albedo = lerp(albedo, ground, toGround);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light sun = GetMainLight(shadowCoord);
+                Light sun = GetMainLight(shadowCoord, input.positionWS, half4(1, 1, 1, 1));
                 // blades lit as a soft field: mostly from above, the sun wrapped round; far off, as the ground is lit
                 float3 n = float3(0, 1, 0);
                 float facing = dot(n, sun.direction);

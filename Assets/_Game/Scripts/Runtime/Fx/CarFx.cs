@@ -104,6 +104,7 @@ namespace CarParty.Fx
             if (plume) Destroy(plume.gameObject, 1f);
             if (glowMaterial) Destroy(glowMaterial, 1f); // this car's own copy (Brighter), with the sparks still using it
             boostTrails.Dispose();
+            foreach (var tyre in wetTyres.Values) DryTyre(tyre);
             foreach (var mark in skidMarks.Values)
                 if (mark.strip) mark.strip.Finish();
         }
@@ -235,6 +236,7 @@ namespace CarParty.Fx
                 bool tracking = !marking && onGround && ground.rollingMarks > 0f && speed > 3f;
                 UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, trace.strength);
                 UpdateSpray(wheel, onGround, speed);
+                UpdatePuddle(wheel, onGround && ground.debrisAmount <= 0f, speed);
                 if (onGround && ground.debrisShapeA == DebrisShape.Clod && ground.debrisAmount > 0f) mudUnder = ground;
                 if (onGround) vibration += ground.vibration * Mathf.InverseLerp(3f, 22f, speed);
                 if (!rubbing) smokeAccumulators[wheel] = 0f;
@@ -350,6 +352,101 @@ namespace CarParty.Fx
                 emit.velocity = flat * SprayCarried + side * Random.Range(0.6f, 1.6f) * lift + Vector3.up * lift * Random.Range(0.7f, 1.2f)
                                 + Random.insideUnitSphere * 0.5f;
                 emit.startSize = Random.Range(0.2f, 0.5f);
+                spray.Emit(emit, 1);
+            }
+        }
+
+        // a tyre through rain water standing on the road (RoadPuddles): a low sheet out beside it, and its wet tread printed on the dry for a way after
+        sealed class WetTyre
+        {
+            public SkidStrip strip;
+            public Vector3 last;
+            public float left;      // m of wet still on the tread
+            public bool inside;
+        }
+
+        const float WetRoll = 16f, WetPrintLifetime = 3.5f, PuddleSeen = 60f;
+        static readonly Color WetPrint = new(0.015f, 0.018f, 0.025f, 0.5f);
+        readonly Dictionary<CarController.Wheel, WetTyre> wetTyres = new();
+        float puddleSpray, puddleLookAt;
+        bool puddlesSeen;
+
+        void UpdatePuddle(CarController.Wheel wheel, bool onRoad, float speed)
+        {
+            wetTyres.TryGetValue(wheel, out var tyre);
+            if (RoadPuddles.Wet <= 0f && tyre == null) return;
+            if (Time.unscaledTime >= puddleLookAt)
+            {
+                puddleLookAt = Time.unscaledTime + 0.5f;
+                var view = Camera.main;
+                puddlesSeen = view && (view.transform.position - transform.position).sqrMagnitude < PuddleSeen * PuddleSeen;
+            }
+            if (!onRoad || !puddlesSeen || RoadPuddles.Wet <= 0f)
+            {
+                DryTyre(tyre);
+                return;
+            }
+            // standing still, nothing changes
+            if (speed < 1f) return;
+            Vector3 contact = WheelContact(wheel);
+            bool inside = RoadPuddles.At(contact);
+            if (tyre == null)
+            {
+                if (!inside) return;
+                wetTyres[wheel] = tyre = new WetTyre { last = contact };
+            }
+            if (inside)
+            {
+                if (!tyre.inside) DryTyre(tyre);
+                SplashPuddle(wheel, contact, speed, !tyre.inside);
+                tyre.left = WetRoll;
+            }
+            else if (tyre.left > 0f)
+            {
+                tyre.left -= Vector3.Distance(contact, tyre.last);
+                if (tyre.left <= 0f) DryTyre(tyre);
+                else
+                {
+                    if (tyre.strip && tyre.strip.Full) DryStrip(tyre);
+                    if (!tyre.strip) tyre.strip = SkidStrip.Create(MarkMaterial(), WetPrint, WetPrintLifetime);
+                    tyre.strip.Add(contact, transform.up, 0.11f, TreadPerMetre, WetPrint.a * tyre.left / WetRoll);
+                }
+            }
+            tyre.inside = inside;
+            tyre.last = contact;
+        }
+
+        static void DryTyre(WetTyre tyre)
+        {
+            if (tyre == null) return;
+            DryStrip(tyre);
+            tyre.left = 0f;
+            tyre.inside = false;
+        }
+
+        static void DryStrip(WetTyre tyre)
+        {
+            if (tyre.strip) tyre.strip.Finish();
+            tyre.strip = null;
+        }
+
+        void SplashPuddle(CarController.Wheel wheel, Vector3 contact, float speed, bool entering)
+        {
+            if (!spray || speed < 3f) return;
+            float pace = Mathf.InverseLerp(3f, 28f, speed);
+            Vector3 side = transform.right * Mathf.Sign(Vector3.Dot(wheel.anchor.position - transform.position, transform.right));
+            Vector3 flat = Vector3.ProjectOnPlane(car.Velocity, Vector3.up);
+            puddleSpray += Time.deltaTime * Mathf.Lerp(6f, 26f, pace) + (entering ? 5f : 0f);
+            int count = Mathf.FloorToInt(puddleSpray);
+            puddleSpray -= count;
+            var emit = new ParticleSystem.EmitParams { position = contact + flat.normalized * (car.WheelRadius * 0.7f) + Vector3.up * 0.04f, applyShapeToPosition = true };
+            // a film of water, not a ford: it goes out sideways and stays low
+            float lift = Mathf.Lerp(0.7f, 2.4f, pace);
+            for (int i = 0; i < count; i++)
+            {
+                emit.velocity = flat * 0.7f + side * (Random.Range(0.7f, 1.8f) * lift) + Vector3.up * (Random.Range(0.4f, 0.9f) * lift) + Random.insideUnitSphere * 0.4f;
+                emit.startSize = Random.Range(0.12f, 0.32f);
+                emit.startLifetime = Random.Range(0.25f, 0.5f);
                 spray.Emit(emit, 1);
             }
         }

@@ -43,6 +43,7 @@ namespace CarParty.TrackGen
                     s.widthRight + sections[i].right.Beyond + sections[i].right.barrierGap);
             }
             grid = null;
+            distances = null;
         }
 
         /// <summary>Band under a world point, its offset from the centre line (m, + right) and nearest sample; false off the track or past the barriers.</summary>
@@ -80,6 +81,24 @@ namespace CarParty.TrackGen
             band = BandAt(sample, lateral);
             return band != BandType.None;
         }
+
+        /// <summary>Across the road 0..1 and metres along the lap, as the road's mesh carries them in its UVs; false off the asphalt and where it is too steep for water to stand.</summary>
+        public bool TryGetPlace(Vector3 worldPoint, out float side, out float along)
+        {
+            side = along = 0f;
+            if (!TryGetBand(worldPoint, out var band, out float lateral, out int i) || band is not (BandType.Asphalt or BandType.EdgeLine or BandType.Runoff)) return false;
+            if (distances == null || distances.Length != positions.Length)
+            {
+                distances = new float[positions.Length];
+                for (int k = 1; k < positions.Length; k++) distances[k] = distances[k - 1] + Vector3.Distance(positions[k - 1], positions[k]);
+            }
+            side = (lateral + widthLeft[i]) / Mathf.Max(0.01f, widthLeft[i] + widthRight[i]);
+            Vector3 way = positions[Mathf.Min(i + 1, positions.Length - 1)] - positions[Mathf.Max(i - 1, 0)];
+            along = distances[i] + Vector3.Dot(transform.InverseTransformPoint(worldPoint) - positions[i], way.normalized);
+            return Vector3.Cross(way.normalized, rights[i]).y > 0.9905f;
+        }
+
+        float[] distances;
 
         public BandType BandAt(int sample, float lateral)
         {

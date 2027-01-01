@@ -16,6 +16,14 @@ namespace CarParty.TrackGen.Game
         {
             map = null;
             LapCircuit.Beyond = Beyond;
+            Fx.RoadPuddles.Place = Place;
+        }
+
+        static bool Place(Vector3 point, out float side, out float along)
+        {
+            side = along = 0f;
+            if (!map || map.SampleCount == 0) map = Object.FindAnyObjectByType<TrackSurfaceMap>();
+            return map && map.TryGetPlace(point, out side, out along);
         }
 
         static bool Beyond(LapCircuit circuit, Vector3 point)

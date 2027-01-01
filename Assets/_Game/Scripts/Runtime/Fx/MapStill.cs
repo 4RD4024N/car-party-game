@@ -32,6 +32,9 @@ namespace CarParty.Fx
         /// <summary>What the rain left on the road.</summary>
         public static bool Wet = true;
         public static int Air;
+        /// <summary>The passing clouds' shade, and how far they have gone (s).</summary>
+        public static bool Clouds = true;
+        public static float CloudsAt = 20f;
 
         /// <summary>Lights the open scene: by the map's rig, or by the table of maps without one.</summary>
         /// <param name="air">The map's own rig (the night one where it has two); null: the table's light for <paramref name="scene"/>.</param>
@@ -78,6 +81,7 @@ namespace CarParty.Fx
             var renderers = new List<Renderer>(Object.FindObjectsByType<MeshRenderer>());
             groundY = Ground(renderers, air ? air.transform.position.y : 0f);
             MapLook.Preview(mood, renderers, air ? air.transform.position : Vector3.zero, Wet ? MapLook.Wetness(scene, Style) : 0f);
+            CloudShade.Wear(Clouds && CloudShade.Wanted(scene, Style) ? sun : null, CloudsAt);
             Mirror(look);
             SkyAmbient.Enabled = Sky;
             SkyAmbient.Keep(look);

@@ -212,6 +212,9 @@ Bütün haritalarda ortaktır, haritaya ayrıca kurulmaz:
   smoothness 0,5 üstünde çıkar; ıslak, buzlu ya da camsı yeni shader `DepthNormals` alfasına smoothness yazar (örnek: `ParkFerryWet`).
 - **Islak yol (sahibinin isteği, 2027-01-01):** kapalı ve akşam saatinde yarış ve drift asfaltında koyu, yansıtan su durur (`RaceWetness`; miktarı
   `MapLook.Wetness`). Yalnız görüntüdür, tutuşu değiştirmez; çöl, marina ve zirvede yoktur. Ayarı "Islak yollar", düşük ve ortada kapalı.
+  Tekerin suya girdiği yeri `Fx.RoadPuddles` aynı formülle bulur: `RaceWetness` değişirse o da değişir (`RoadPuddlesTests`).
+- **Bulut gölgesi (2027-01-01):** gündüz ve altın saatte büyük açık haritalarda `Fx.CloudShade` güneşe kayan bir desen takar. Güneşi kendi okuyan yeni
+  shader `_LIGHT_COOKIES` ve üç değişkenli `GetMainLight` ister, yoksa gölgenin içinde parlak kalır (örnek: `RaceGrass`). Detay düşükken kapalıdır.
 - **Yağmur izi:** açık havadaki beton, tuğla, saç ve sıva duvarda `_Runs` 0,4 (`RaceRuns`). Kapalı mekânda ve oyuncak yüzeyde 0 kalır.
 - **Blender setlerinin yüzeyi:** `PieceKit.Surface` detayı boyanın adından seçer (ahşap, pas, kumaş, granit, saman, kabuk, aşınmış boya); cam, lamba,
   yaprak ve takım rengi düz kalır. Parça boyunca giden doku UV0'ı okur (`shape_kit.py` `along`). Ad değişince `Car Party/Maps/Build All Kits`.

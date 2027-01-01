@@ -11,6 +11,7 @@ namespace CarParty.Fx
     {
         // on top of whatever the map or its hour set: the light a step stronger, its shadows nearer black
         const float SunBoost = 1.1f, ShadowStrength = 0.9f;
+        const int CloudsFromDetail = 1; // medium
         const float DayFlare = 0.4f, GoldenFlare = 0.55f;
 
         static LensFlareDataSRP flareData;
@@ -32,6 +33,8 @@ namespace CarParty.Fx
                 Release();
                 sun = light;
             }
+            bool clouds = sun && GraphicsOptions.Detail.Index >= CloudsFromDetail && CloudShade.Wanted(PartyAtmosphere.MapKey, style);
+            CloudShade.Wear(clouds ? sun : null, Time.time);
             if (!sun) return;
 
             Harden();
@@ -103,7 +106,11 @@ namespace CarParty.Fx
             touched = false;
         }
 
-        void OnDisable() => Release();
+        void OnDisable()
+        {
+            CloudShade.Wear(null, 0f);
+            Release();
+        }
 
         // drawn, not a texture: a soft warm glow on the sun, a thin halo round it and pale ghosts along the line through the
         // middle of the screen (position 0 is the sun, 1 the screen's middle, 2 the sun's mirror)

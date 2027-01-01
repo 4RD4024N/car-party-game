@@ -163,7 +163,8 @@ namespace CarParty.Fx
             bool changed = style != Style;
             Style = style;
             Shader.SetGlobalFloat(NightId, style == SkyStyle.Night ? 1f : style == SkyStyle.Dusk ? 0.5f : 0f);
-            Shader.SetGlobalFloat(WetId, GraphicsOptions.WetRoads.Value > 0f ? Wetness(key, style) : 0f);
+            RoadPuddles.Wet = GraphicsOptions.WetRoads.Value > 0f ? Wetness(key, style) : 0f;
+            Shader.SetGlobalFloat(WetId, RoadPuddles.Wet);
             PushGlobals();
             // the water mirrors the sky it is under now (a night round dims the same map)
             foreach (var water in waters)
