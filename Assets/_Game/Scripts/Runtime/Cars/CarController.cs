@@ -167,7 +167,7 @@ namespace CarParty.Cars
         CarDrivetrainState proxyDrivetrain;
         bool hasProxyDrivetrain;
         LaunchFeedback launchFeedback;
-        public LaunchFeedback LaunchMotion => IsInWorld && InputEnabled && !UsesDriftHandling ? launchFeedback : default;
+        public LaunchFeedback LaunchMotion => IsInWorld && InputEnabled ? launchFeedback : default;
         float proxyEngineRpm = SimEngine.Idle, proxyEngineLoad;
         float steerInput;
         bool handbrakeInput;

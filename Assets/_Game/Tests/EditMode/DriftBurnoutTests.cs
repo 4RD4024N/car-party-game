@@ -29,6 +29,8 @@ namespace CarParty.Tests
             /// <summary>The hardest working rear tyre: m/s it rubs, and what it leaves on the road.</summary>
             public float Rub { get; private set; }
             public TyreTrace Trace { get; private set; }
+            /// <summary>What rocks the body and the camera over the burnout.</summary>
+            public LaunchFeedback Launch { get; private set; }
 
             public Rig(CarModelLibrary.Entry entry, Vector3 place, DrivingVersion version)
             {
@@ -89,6 +91,7 @@ namespace CarParty.Tests
                 sim.EnginePull = gearbox.Pull;
                 sim.EngineRevs = gearbox.Rpm;
                 sim.Step(throttle, steer, false, top, 10f, Dt, gearbox.DriveFactor, serviceBrake: brake, gearTopSpeed: gearbox.CurrentGearTopSpeed);
+                Launch = LaunchFeedback.Step(Launch, sim, Dt);
                 Physics.Simulate(Dt);
                 Rub = -1f;
                 float sideways = Mathf.Abs(Vector3.Dot(car.transform.right, body.linearVelocity));
@@ -148,6 +151,7 @@ namespace CarParty.Tests
             for (int s = 0; s < 100; s++) rig.Step(1f, 0f, true);
             Assert.IsTrue(rig.Trace.marking && rig.Trace.intensity > 0.5f, $"rubs {rig.Rub:0.0} m/s, smokes {rig.Trace.intensity:0.00}");
             Assert.Less(Vector3.Distance(from, rig.At.position), 1.5f, "stands on its brakes");
+            Assert.Greater(rig.Launch.preload, 0.5f, "shakes as on the road");
             for (int s = 0; s < 75; s++) rig.Step(1f, 0f, false);
             Assert.Greater(rig.Speed, 5f, "pulls away with the brake let go");
         });
