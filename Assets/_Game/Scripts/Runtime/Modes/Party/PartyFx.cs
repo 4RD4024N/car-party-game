@@ -153,7 +153,7 @@ namespace CarParty.Modes
         /// <summary>A PartyModeNet.Splash here: zap or paint burst (color is the slot colour)</summary>
         public static void Splash(byte kind, Vector3 point, float size, int color)
         {
-            if (kind == PartyModeNet.SplashPing) return; // a map's own rig answers it (PartyModeNet.Splashed)
+            if (kind is PartyModeNet.SplashPing or PartyModeNet.SplashStone) return; // a map's own rig answers it (PartyModeNet.Splashed)
             bool zap = kind == PartyModeNet.SplashZap;
             var paint = NetworkPlayer.SlotColors[Mathf.Abs(color) % NetworkPlayer.SlotColors.Length];
             if (!(zap ? CarParty.Fx.FxBursts.Zap(point, size, new Color(0.7f, 0.85f, 1f)) : CarParty.Fx.FxBursts.Paint(point, size, paint)))

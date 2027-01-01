@@ -74,7 +74,7 @@ namespace CarParty.EditorTools
                 importer.alphaTestReferenceValue = 0.5f;
                 importer.wrapMode = TextureWrapMode.Clamp;
                 importer.filterMode = FilterMode.Bilinear;
-                importer.maxTextureSize = 512;
+                importer.maxTextureSize = 1024;
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
                 importer.SaveAndReimport();
             }
@@ -92,6 +92,7 @@ namespace CarParty.EditorTools
             else material.shader = shader;
             material.SetTexture("_BaseMap", texture);
             material.SetColor("_BaseColor", Color.white);
+            material.SetVector("_Tiles", new Vector4(4f, 8f));
             material.SetFloat("_Surface", 0f);
             material.SetFloat("_AlphaClip", 1f);
             material.SetFloat("_Cutoff", 0.5f);

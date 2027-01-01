@@ -1,0 +1,2451 @@
+{
+"points": [
+{
+"name": "start",
+"x": -12.9,
+"y": 0.6,
+"z": -145.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -8.6,
+"y": 0.6,
+"z": -145.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -4.3,
+"y": 0.6,
+"z": -145.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 0.0,
+"y": 0.6,
+"z": -145.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 4.3,
+"y": 0.6,
+"z": -145.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 8.6,
+"y": 0.6,
+"z": -145.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 12.9,
+"y": 0.6,
+"z": -145.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -12.9,
+"y": 0.6,
+"z": -152.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -8.6,
+"y": 0.6,
+"z": -152.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -4.3,
+"y": 0.6,
+"z": -152.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 0.0,
+"y": 0.6,
+"z": -152.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 4.3,
+"y": 0.6,
+"z": -152.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 8.6,
+"y": 0.6,
+"z": -152.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 12.9,
+"y": 0.6,
+"z": -152.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -12.9,
+"y": 0.6,
+"z": -159.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -8.6,
+"y": 0.6,
+"z": -159.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -4.3,
+"y": 0.6,
+"z": -159.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 0.0,
+"y": 0.6,
+"z": -159.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 4.3,
+"y": 0.6,
+"z": -159.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 8.6,
+"y": 0.6,
+"z": -159.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 12.9,
+"y": 0.6,
+"z": -159.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -12.9,
+"y": 0.6,
+"z": -166.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -8.6,
+"y": 0.6,
+"z": -166.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -4.3,
+"y": 0.6,
+"z": -166.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 0.0,
+"y": 0.6,
+"z": -166.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 4.3,
+"y": 0.6,
+"z": -166.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 8.6,
+"y": 0.6,
+"z": -166.0,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 12.9,
+"y": 0.6,
+"z": -166.0,
+"yaw": 0
+},
+{
+"name": "route",
+"x": 0,
+"y": 0.0,
+"z": -140,
+"yaw": 0.0
+},
+{
+"name": "route",
+"x": 0,
+"y": 0.0,
+"z": -66,
+"yaw": 0.0
+},
+{
+"name": "route",
+"x": 0,
+"y": 2.6,
+"z": -52,
+"yaw": 0.0
+},
+{
+"name": "route",
+"x": 0,
+"y": 2.6,
+"z": 36,
+"yaw": 0.0
+},
+{
+"name": "route",
+"x": 0,
+"y": 5.2,
+"z": 50,
+"yaw": 0.0
+},
+{
+"name": "route",
+"x": 0,
+"y": 5.2,
+"z": 112,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -26.25,
+"y": 5.7,
+"z": 112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -30.0,
+"y": 5.7,
+"z": 120.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -26.25,
+"y": 5.7,
+"z": 127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -30.0,
+"y": 5.7,
+"z": 135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -18.75,
+"y": 5.7,
+"z": 112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -18.75,
+"y": 5.7,
+"z": 127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -22.5,
+"y": 5.7,
+"z": 135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 0.5,
+"z": -172.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 0.5,
+"z": -157.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 0.5,
+"z": -142.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 0.5,
+"z": -127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 0.5,
+"z": -97.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 0.5,
+"z": -82.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 0.5,
+"z": -67.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 3.007,
+"z": -52.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 3.1,
+"z": -22.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 3.1,
+"z": -7.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 3.1,
+"z": 22.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 3.379,
+"z": 37.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 5.7,
+"z": 52.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 5.7,
+"z": 67.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 5.7,
+"z": 82.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 5.7,
+"z": 97.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -15.0,
+"y": 5.7,
+"z": 105.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 5.7,
+"z": 112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -15.0,
+"y": 5.7,
+"z": 120.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -11.25,
+"y": 5.7,
+"z": 127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -15.0,
+"y": 5.7,
+"z": 135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 0.5,
+"z": -172.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 0.5,
+"z": -165.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 0.5,
+"z": -157.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 0.5,
+"z": -150.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 0.5,
+"z": -142.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 0.5,
+"z": -135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 0.5,
+"z": -127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 0.5,
+"z": -120.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 0.5,
+"z": -112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 0.5,
+"z": -97.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 0.5,
+"z": -90.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 0.5,
+"z": -75.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 0.5,
+"z": -67.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 1.614,
+"z": -60.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 3.007,
+"z": -52.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 3.1,
+"z": -45.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 3.1,
+"z": -37.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 3.1,
+"z": -30.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 3.1,
+"z": -15.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 3.1,
+"z": -7.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 3.1,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 3.1,
+"z": 7.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 3.1,
+"z": 15.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 3.1,
+"z": 22.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 3.379,
+"z": 37.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 4.771,
+"z": 45.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 5.7,
+"z": 52.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 5.7,
+"z": 60.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 5.7,
+"z": 67.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 5.7,
+"z": 75.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 5.7,
+"z": 82.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 5.7,
+"z": 90.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 5.7,
+"z": 97.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 5.7,
+"z": 105.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 5.7,
+"z": 112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 5.7,
+"z": 120.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.75,
+"y": 5.7,
+"z": 127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.5,
+"y": 5.7,
+"z": 135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 0.5,
+"z": -172.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -165.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 0.5,
+"z": -157.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -150.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 0.5,
+"z": -142.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 0.5,
+"z": -127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -120.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 0.5,
+"z": -112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -105.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 0.5,
+"z": -97.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -90.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 0.5,
+"z": -82.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -75.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 0.5,
+"z": -67.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 1.614,
+"z": -60.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 3.007,
+"z": -52.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 3.1,
+"z": -45.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 3.1,
+"z": -30.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 3.1,
+"z": -22.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 3.1,
+"z": -15.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 3.1,
+"z": -7.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 3.1,
+"z": 15.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 3.1,
+"z": 22.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 3.1,
+"z": 30.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 3.379,
+"z": 37.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 4.771,
+"z": 45.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 5.7,
+"z": 52.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 5.7,
+"z": 60.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 5.7,
+"z": 67.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 5.7,
+"z": 75.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 5.7,
+"z": 82.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 5.7,
+"z": 90.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 5.7,
+"z": 97.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 5.7,
+"z": 105.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 5.7,
+"z": 112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 5.7,
+"z": 120.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.75,
+"y": 5.7,
+"z": 127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 5.7,
+"z": 135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 0.5,
+"z": -172.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 0.5,
+"z": -165.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 0.5,
+"z": -157.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 0.5,
+"z": -150.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 0.5,
+"z": -142.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 0.5,
+"z": -135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 0.5,
+"z": -127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 0.5,
+"z": -112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 0.5,
+"z": -105.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 0.5,
+"z": -97.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 0.5,
+"z": -90.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 0.5,
+"z": -75.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 0.5,
+"z": -67.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 1.614,
+"z": -60.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 3.007,
+"z": -52.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 3.1,
+"z": -45.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 3.1,
+"z": -37.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 3.1,
+"z": -30.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 3.1,
+"z": -7.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 3.1,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 3.1,
+"z": 7.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 3.1,
+"z": 22.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 3.1,
+"z": 30.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 3.379,
+"z": 37.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 4.771,
+"z": 45.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 5.7,
+"z": 52.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 5.7,
+"z": 67.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 5.7,
+"z": 75.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 5.7,
+"z": 82.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 5.7,
+"z": 90.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 5.7,
+"z": 97.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 5.7,
+"z": 105.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 5.7,
+"z": 112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 5.7,
+"z": 120.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 11.25,
+"y": 5.7,
+"z": 127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.5,
+"y": 5.7,
+"z": 135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 15.0,
+"y": 5.7,
+"z": 105.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 18.75,
+"y": 5.7,
+"z": 112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 15.0,
+"y": 5.7,
+"z": 120.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 18.75,
+"y": 5.7,
+"z": 127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 15.0,
+"y": 5.7,
+"z": 135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 26.25,
+"y": 5.7,
+"z": 112.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 26.25,
+"y": 5.7,
+"z": 127.5,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 22.5,
+"y": 5.7,
+"z": 135.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 30.0,
+"y": 5.7,
+"z": 120.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 30.0,
+"y": 5.7,
+"z": 135.0,
+"yaw": 0.0
+}
+],
+"hubs": [
+{
+"name": "head",
+"x": 0,
+"y": 14.299999999999999,
+"z": 172,
+"yaw": 180,
+"axis": [],
+"speed": 0.0,
+"body": false
+}
+],
+"materials": [
+{
+"kind": "MedusaMarble_c9c0ac",
+"path": "Art/Arenas/Medusa/MedusaMarble"
+},
+{
+"kind": "MedusaEye",
+"path": "Art/Arenas/Medusa/MedusaEye"
+},
+{
+"kind": "MedusaGlare",
+"path": "Art/Arenas/Medusa/MedusaGlare"
+}
+],
+"air": {
+"style": "GoldenHour",
+"sun": [
+21,
+38,
+0
+],
+"sunColour": "FFD3A0",
+"sunPower": 1.75,
+"fog": "C9BBA8",
+"haze": 0.0011,
+"sky": "4F86BC",
+"above": "93A6C2",
+"side": "C9B69C",
+"under": "6A6152",
+"reach": 520
+},
+"water": {
+"shallow": "2E8A93",
+"deep": "0E3F55",
+"clarity": 1.3,
+"ripple": 0.4,
+"foam": 0.5,
+"wave": 0.4
+},
+"props": [
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -118.01,
+"y": 24.22,
+"z": 24.75,
+"yaw": 305.6,
+"scale": 1.46,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -124.26,
+"y": 16.15,
+"z": -115.98,
+"yaw": 271.2,
+"scale": 2.19,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -205.86,
+"y": 44.02,
+"z": 77.31,
+"yaw": 22.9,
+"scale": 1.5,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -136.48,
+"y": 33.63,
+"z": 122.26,
+"yaw": 168.3,
+"scale": 1.96,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -93.99,
+"y": 12.62,
+"z": 6.49,
+"yaw": 118.4,
+"scale": 2.25,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -244.41,
+"y": 34.19,
+"z": -80.99,
+"yaw": 349.3,
+"scale": 1.82,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -66.05,
+"y": 8.02,
+"z": 180.44,
+"yaw": 331.9,
+"scale": 2.2,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -190.82,
+"y": 40.92,
+"z": 45.05,
+"yaw": 36.0,
+"scale": 1.41,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -124.42,
+"y": 19.36,
+"z": -163.47,
+"yaw": 64.7,
+"scale": 1.4,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -80.97,
+"y": 9.21,
+"z": -4.72,
+"yaw": 281.4,
+"scale": 1.65,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -152.57,
+"y": 25.73,
+"z": -81.9,
+"yaw": 273.3,
+"scale": 1.58,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -64.98,
+"y": 4.28,
+"z": -123.69,
+"yaw": 172.8,
+"scale": 2.07,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -169.87,
+"y": 31.59,
+"z": -152.5,
+"yaw": 357.9,
+"scale": 1.6,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -186.03,
+"y": 41.47,
+"z": 130.62,
+"yaw": 266.0,
+"scale": 2.06,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -285.51,
+"y": 41.74,
+"z": 31.52,
+"yaw": 201.6,
+"scale": 1.66,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -164.71,
+"y": 40.15,
+"z": 205.85,
+"yaw": 104.4,
+"scale": 1.36,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -172.67,
+"y": 37.36,
+"z": 93.61,
+"yaw": 110.5,
+"scale": 1.55,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -175.85,
+"y": 29.49,
+"z": -95.83,
+"yaw": 136.9,
+"scale": 1.9,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -114.14,
+"y": 20.38,
+"z": -25.7,
+"yaw": 230.0,
+"scale": 2.16,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -87.74,
+"y": 9.78,
+"z": 18.74,
+"yaw": 36.8,
+"scale": 1.91,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -249.26,
+"y": 42.65,
+"z": 101.16,
+"yaw": 107.8,
+"scale": 2.17,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -225.48,
+"y": 30.73,
+"z": -154.17,
+"yaw": 93.2,
+"scale": 1.51,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -30.26,
+"y": -1.26,
+"z": -198.37,
+"yaw": 37.5,
+"scale": 2.24,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -241.2,
+"y": 46.33,
+"z": 91.0,
+"yaw": 123.5,
+"scale": 1.78,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -164.85,
+"y": 35.5,
+"z": 236.47,
+"yaw": 304.1,
+"scale": 2.15,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -215.02,
+"y": 28.82,
+"z": -125.26,
+"yaw": 145.3,
+"scale": 1.98,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -293.62,
+"y": 50.49,
+"z": -33.38,
+"yaw": 272.9,
+"scale": 1.36,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -90.67,
+"y": 7.94,
+"z": -165.19,
+"yaw": 5.0,
+"scale": 2.01,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -268.98,
+"y": 52.93,
+"z": -6.59,
+"yaw": 195.3,
+"scale": 1.7,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -239.53,
+"y": 50.29,
+"z": -50.95,
+"yaw": 33.4,
+"scale": 1.86,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -82.74,
+"y": 12.45,
+"z": 235.5,
+"yaw": 326.2,
+"scale": 1.68,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -219.48,
+"y": 33.69,
+"z": 38.53,
+"yaw": 69.4,
+"scale": 1.37,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -150.18,
+"y": 35.64,
+"z": -27.15,
+"yaw": 78.7,
+"scale": 1.53,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -103.44,
+"y": 13.49,
+"z": -144.14,
+"yaw": 137.0,
+"scale": 1.65,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -66.16,
+"y": 4.9,
+"z": 4.42,
+"yaw": 162.0,
+"scale": 2.23,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -245.16,
+"y": 29.68,
+"z": -105.76,
+"yaw": 249.9,
+"scale": 1.34,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -107.03,
+"y": 17.78,
+"z": 121.34,
+"yaw": 22.4,
+"scale": 1.7,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -29.59,
+"y": 1.68,
+"z": -4.16,
+"yaw": 127.6,
+"scale": 2.11,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -200.03,
+"y": 31.03,
+"z": -183.11,
+"yaw": 11.6,
+"scale": 1.51,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -106.92,
+"y": 19.52,
+"z": 15.71,
+"yaw": 204.8,
+"scale": 1.7,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -42.73,
+"y": -1.53,
+"z": -99.29,
+"yaw": 246.7,
+"scale": 2.2,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -140.52,
+"y": 31.08,
+"z": 238.96,
+"yaw": 72.7,
+"scale": 1.7,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -115.98,
+"y": 21.82,
+"z": 63.82,
+"yaw": 292.9,
+"scale": 2.09,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Umbrella",
+"x": -184.0,
+"y": 35.85,
+"z": 199.15,
+"yaw": 293.0,
+"scale": 2.22,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -105.49,
+"y": 15.34,
+"z": -32.39,
+"yaw": 333.6,
+"scale": 1.67,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -131.28,
+"y": 27.33,
+"z": 68.7,
+"yaw": 213.4,
+"scale": 1.85,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": 36.28,
+"y": 4.46,
+"z": 78.5,
+"yaw": 12.4,
+"scale": 1.49,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -166.72,
+"y": 37.24,
+"z": 36.02,
+"yaw": 84.4,
+"scale": 1.8,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -76.18,
+"y": 5.6,
+"z": -150.45,
+"yaw": 32.7,
+"scale": 1.61,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -28.26,
+"y": -0.57,
+"z": -62.96,
+"yaw": 84.1,
+"scale": 1.9,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": 28.14,
+"y": -0.94,
+"z": -176.57,
+"yaw": 161.7,
+"scale": 1.67,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": -165.79,
+"y": 34.53,
+"z": 76.16,
+"yaw": 178.6,
+"scale": 1.71,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": -182.01,
+"y": 37.96,
+"z": -27.12,
+"yaw": 89.0,
+"scale": 1.43,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": 38.73,
+"y": -0.79,
+"z": -124.0,
+"yaw": 143.1,
+"scale": 1.25,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -57.9,
+"y": 6.21,
+"z": 158.83,
+"yaw": 121.9,
+"scale": 1.12,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -117.84,
+"y": 24.4,
+"z": 17.79,
+"yaw": 17.6,
+"scale": 1.32,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -49.45,
+"y": 0.25,
+"z": -122.24,
+"yaw": 276.9,
+"scale": 1.7,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -41.19,
+"y": 2.04,
+"z": -19.0,
+"yaw": 68.7,
+"scale": 1.18,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -111.22,
+"y": 22.23,
+"z": 11.55,
+"yaw": 19.1,
+"scale": 1.1,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -64.72,
+"y": 3.49,
+"z": -159.38,
+"yaw": 64.5,
+"scale": 1.38,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -152.12,
+"y": 35.46,
+"z": -29.24,
+"yaw": 177.8,
+"scale": 1.48,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": -128.71,
+"y": 23.65,
+"z": -39.09,
+"yaw": 232.0,
+"scale": 1.7,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -163.22,
+"y": 38.22,
+"z": 41.65,
+"yaw": 313.9,
+"scale": 1.65,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -101.55,
+"y": 18.15,
+"z": 43.9,
+"yaw": 127.4,
+"scale": 1.31,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -150.46,
+"y": 34.42,
+"z": 46.04,
+"yaw": 319.2,
+"scale": 1.59,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": -112.73,
+"y": 12.68,
+"z": -107.77,
+"yaw": 151.3,
+"scale": 1.45,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -98.91,
+"y": 15.97,
+"z": 124.18,
+"yaw": 244.9,
+"scale": 1.86,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -155.43,
+"y": 26.52,
+"z": -90.55,
+"yaw": 245.2,
+"scale": 1.58,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -113.03,
+"y": 19.46,
+"z": 92.69,
+"yaw": 206.5,
+"scale": 1.53,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -95.85,
+"y": 16.94,
+"z": 71.65,
+"yaw": 108.2,
+"scale": 1.24,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": -117.58,
+"y": 19.99,
+"z": -140.04,
+"yaw": 180.8,
+"scale": 1.71,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -137.51,
+"y": 21.87,
+"z": -110.53,
+"yaw": 52.2,
+"scale": 1.37,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -87.53,
+"y": 9.68,
+"z": 26.24,
+"yaw": 176.2,
+"scale": 1.13,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -81.46,
+"y": 6.94,
+"z": -121.81,
+"yaw": 196.7,
+"scale": 1.06,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -92.58,
+"y": 11.34,
+"z": 9.07,
+"yaw": 127.8,
+"scale": 1.12,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -96.36,
+"y": 12.75,
+"z": 18.63,
+"yaw": 185.3,
+"scale": 1.8,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": -32.17,
+"y": 1.61,
+"z": -29.88,
+"yaw": 167.0,
+"scale": 1.35,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": -32.77,
+"y": -0.92,
+"z": -126.87,
+"yaw": 191.4,
+"scale": 1.22,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": -60.73,
+"y": 7.38,
+"z": 97.55,
+"yaw": 34.7,
+"scale": 1.87,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": -115.07,
+"y": 14.21,
+"z": -113.24,
+"yaw": 155.5,
+"scale": 1.47,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": -38.0,
+"y": -0.76,
+"z": -70.4,
+"yaw": 81.7,
+"scale": 1.12,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -67.38,
+"y": 1.13,
+"z": -82.78,
+"yaw": 160.2,
+"scale": 1.19,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -52.89,
+"y": 5.5,
+"z": 147.94,
+"yaw": 307.0,
+"scale": 1.44,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -144.47,
+"y": 33.97,
+"z": -14.97,
+"yaw": 180.0,
+"scale": 1.36,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": 36.12,
+"y": -1.01,
+"z": -184.98,
+"yaw": 314.4,
+"scale": 1.34,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -119.46,
+"y": 27.07,
+"z": 41.54,
+"yaw": 301.8,
+"scale": 1.52,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Round",
+"x": 34.71,
+"y": 1.84,
+"z": 36.7,
+"yaw": 235.7,
+"scale": 1.47,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -68.57,
+"y": 8.64,
+"z": 140.04,
+"yaw": 25.7,
+"scale": 1.73,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DryBush",
+"x": -129.79,
+"y": 20.65,
+"z": -71.28,
+"yaw": 349.7,
+"scale": 1.09,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Wide",
+"x": -73.08,
+"y": 8.85,
+"z": 154.31,
+"yaw": 137.7,
+"scale": 1.65,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": -0.7,
+"z": -168.0,
+"yaw": 287.2,
+"scale": 1.63,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": 24.2,
+"y": -0.7,
+"z": -155.7,
+"yaw": 273.3,
+"scale": 1.33,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": -0.7,
+"z": -143.4,
+"yaw": 173.0,
+"scale": 1.68,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": 24.2,
+"y": -0.7,
+"z": -131.1,
+"yaw": 280.2,
+"scale": 1.61,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": -0.7,
+"z": -118.8,
+"yaw": 127.9,
+"scale": 1.75,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": 24.2,
+"y": -0.7,
+"z": -106.5,
+"yaw": 346.2,
+"scale": 1.8,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": -0.7,
+"z": -94.2,
+"yaw": 32.1,
+"scale": 1.48,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": 24.2,
+"y": -0.7,
+"z": -81.9,
+"yaw": 276.0,
+"scale": 1.68,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": -0.7,
+"z": -69.6,
+"yaw": 273.5,
+"scale": 1.35,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": 24.2,
+"y": 1.06,
+"z": -57.3,
+"yaw": 284.6,
+"scale": 1.48,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": 1.9,
+"z": -45.0,
+"yaw": 239.3,
+"scale": 1.64,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": 24.2,
+"y": 1.9,
+"z": -32.7,
+"yaw": 169.0,
+"scale": 1.35,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": 1.9,
+"z": -20.4,
+"yaw": 193.0,
+"scale": 1.53,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": 24.2,
+"y": 1.9,
+"z": -8.1,
+"yaw": 355.1,
+"scale": 1.62,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": 1.9,
+"z": 4.2,
+"yaw": 11.6,
+"scale": 1.41,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": 24.2,
+"y": 1.9,
+"z": 16.5,
+"yaw": 173.9,
+"scale": 1.84,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": 1.9,
+"z": 28.8,
+"yaw": 268.5,
+"scale": 1.6,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": 24.2,
+"y": 2.68,
+"z": 41.1,
+"yaw": 171.0,
+"scale": 1.44,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": 4.5,
+"z": 53.4,
+"yaw": 96.9,
+"scale": 1.61,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": 24.2,
+"y": 4.5,
+"z": 65.7,
+"yaw": 292.1,
+"scale": 1.63,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Bush_Flowering",
+"x": -24.2,
+"y": 4.5,
+"z": 78.0,
+"yaw": 332.6,
+"scale": 1.72,
+"solid": []
+},
+{
+"prefab": "TrackGen/Biomes/Rocks/Rock1_Base",
+"x": -30,
+"y": -1.17,
+"z": -120,
+"yaw": 130.2,
+"scale": 2.4,
+"solid": []
+},
+{
+"prefab": "TrackGen/Biomes/Rocks/Rock1_Base",
+"x": -27.5,
+"y": -0.21,
+"z": -60,
+"yaw": 47.6,
+"scale": 1.8,
+"solid": []
+},
+{
+"prefab": "TrackGen/Biomes/Rocks/Rock1_Base",
+"x": -31,
+"y": 1.14,
+"z": 12,
+"yaw": 23.1,
+"scale": 2.6,
+"solid": []
+},
+{
+"prefab": "TrackGen/Biomes/Rocks/Rock1_Base",
+"x": -28,
+"y": 3.97,
+"z": 66,
+"yaw": 79.4,
+"scale": 2.0,
+"solid": []
+},
+{
+"prefab": "TrackGen/Biomes/Rocks/Rock1_Base",
+"x": 28,
+"y": -1.21,
+"z": -70,
+"yaw": 246.4,
+"scale": 1.7,
+"solid": []
+},
+{
+"prefab": "TrackGen/Biomes/Rocks/Rock1_Base",
+"x": 29,
+"y": 1.2,
+"z": 20,
+"yaw": 142.4,
+"scale": 2.1,
+"solid": []
+},
+{
+"prefab": "TrackGen/Biomes/Rocks/Rock1_Base",
+"x": -29,
+"y": -1.45,
+"z": -165,
+"yaw": 266.9,
+"scale": 2.2,
+"solid": []
+},
+{
+"prefab": "TrackGen/Biomes/Rocks/Rock1_Base",
+"x": 30,
+"y": -1.24,
+"z": -150,
+"yaw": 162.9,
+"scale": 1.9,
+"solid": []
+}
+],
+"spin": {},
+"run": {},
+"jets": {},
+"traffic": {},
+"lights": [
+15.0,
+6.699999999999999,
+-46,
+90,
+0,
+0,
+1,
+0.62,
+0.3,
+42,
+30,
+24.5,
+9.3,
+104,
+90,
+0,
+0,
+1,
+0.62,
+0.3,
+42,
+30
+]
+}

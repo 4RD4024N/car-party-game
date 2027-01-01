@@ -62,8 +62,6 @@ namespace CarParty.Modes
         // nose has a crumple zone, doors are thin
         static readonly float[] ZoneWeakness = { 0.85f, 1f, 1.2f, 1.2f };
 
-        static readonly Color Dirt = new(0.36f, 0.27f, 0.18f);
-        static readonly Color Concrete = new(0.55f, 0.55f, 0.55f);
         static readonly Color Tyre = new(0.1f, 0.1f, 0.11f);
 
         Transform root;
@@ -154,120 +152,44 @@ namespace CarParty.Modes
         {
             foreach (var m in paint) if (m) Destroy(m);
             paint.Clear();
-            foreach (var m in made) if (m) Destroy(m);
-            made.Clear();
             if (kitGlow) Destroy(kitGlow);
             kitGlow = null;
             kit = null;
             kitShown = -1;
             if (root) Destroy(root.gameObject);
             root = null;
+            map = null;
+            starts = System.Array.Empty<Pose>();
         }
-
-        readonly List<Mesh> made = new();
 
         Vector3 OnOval(float angle, float scale = 1f) =>
             center + new Vector3(Mathf.Cos(angle) * radius.x * scale, 0f, Mathf.Sin(angle) * radius.y * scale);
 
         void BuildBowl()
         {
-            root = ArenaKit.Root("DerbyBowl");
+            LoadMap("derby_fair", "DerbyBowl");
             var random = new System.Random(808);
-            float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
-            ArenaKit.Box(root, "Floor", center + Vector3.down * 0.5f, new Vector3(radius.x * 2f + 30f, 1f, radius.y * 2f + 30f), Dirt).GetComponent<Renderer>().enabled = false;
+            Hulk(new Vector3(-10f, 0f, 5f), Quaternion.Euler(0f, 30f, 0f), random);
+            Hulk(new Vector3(12f, 0f, -6f), Quaternion.Euler(0f, 200f, 0f), random);
+        }
 
-            var look = DerbyLook.Instance;
-            const int segments = 44;
-            for (int i = 0; i < segments; i++)
-            {
-                float a0 = i * Mathf.PI * 2f / segments, a1 = (i + 1) * Mathf.PI * 2f / segments;
-                Vector3 p0 = OnOval(a0, 1.04f), p1 = OnOval(a1, 1.04f);
-                Vector3 mid = (p0 + p1) * 0.5f;
-                float length = Vector3.Distance(p0, p1) + 0.4f;
-                var turn = Quaternion.LookRotation(p1 - p0);
-                ArenaKit.Box(root, "DerbyWall", mid + Vector3.up * 1.1f, new Vector3(1.2f, 2.2f, length), Concrete, turn).GetComponent<Renderer>().enabled = false;
-                look.Lay(i % 2 == 0 ? "BarrierA" : "BarrierB", p0, turn.eulerAngles.y, new Vector3(1f, 1f, (length - 0.4f) / 6f));
-                Invisible("DerbyWallAbove", mid + Vector3.up * (WallTop + (CageHeight - WallTop) * 0.5f),
-                    new Vector3(1.2f, CageHeight - WallTop, length), turn);
-                if (i % 2 == 0) Tyres("TyreWall", "TyresLow", OnOval((a0 + a1) * 0.5f, 0.995f), 1.4f, 1.2f, i * 40f);
-            }
-
-            // thick lid so nothing tunnels through
-            Invisible("DerbyLid", center + Vector3.up * (CageHeight + 1f), new Vector3(radius.x * 2f + 8f, 2f, radius.y * 2f + 8f), Quaternion.identity);
-
-            foreach (var (x, z) in new[] { (-22f, 0f), (22f, 0f), (0f, -14f), (0f, 14f) })
-                Tyres("TyreStack", "TyresHigh", center + new Vector3(x, 0f, z), 2.4f, 1.8f, x * 7f + z * 3f);
+        /// <summary>A burnt-out car of the library's, smoking, to drive round.</summary>
+        void Hulk(Vector3 at, Quaternion turn, System.Random random)
+        {
             var library = Library;
-            if (library)
-                foreach (var (x, z, yaw) in new[] { (-10f, 5f, 30f), (12f, -6f, 200f) })
-                {
-                    var wreck = new GameObject("DerbyWreck").transform;
-                    wreck.SetParent(root, false);
-                    wreck.SetPositionAndRotation(center + new Vector3(x, 0f, z), Quaternion.Euler(0f, yaw, 0f));
-                    var bounds = TrafficCar.Dress(wreck, library, library.Selectable(random.Next(library.Count)), new Color(0.3f, 0.2f, 0.15f), out _, out var material);
-                    if (material) paint.Add(material);
-                    var box = wreck.gameObject.AddComponent<BoxCollider>();
-                    box.center = bounds.center;
-                    box.size = bounds.size;
-                    // fx library smoke if present, else the modelled column
-                    if (!CarParty.Fx.FxEmitters.SmokeColumn(root, wreck.position + Vector3.up * 1.2f))
-                    {
-                        var smoke = ArenaKit.Box(root, "WreckSmoke", wreck.position + Vector3.up * 3.5f, new Vector3(2f, 5f, 2f), Tyre, collider: false);
-                        if (!ArenaKit.Dress(smoke, "DerbySmoke")) Destroy(smoke);
-                    }
-                }
-
-            foreach (float side in new[] { -1f, 1f })
-                for (int k = -1; k <= 1; k++)
-                    look.Lay((k + (int)side) % 2 == 0 ? "StandA" : "StandB", center + new Vector3(k * 30f, 0f, side * (radius.y + 12f)), side > 0f ? 0f : 180f);
-            foreach (float sx in new[] { -1f, 1f })
-                foreach (float sz in new[] { -1f, 1f })
-                    look.Lay("LightTower", center + new Vector3(sx * (radius.x + 6f), 0f, sz * (radius.y + 6f)), Quaternion.LookRotation(new Vector3(sx, 0f, sz)).eulerAngles.y);
-            for (int i = 0; i < 8; i++)
-            {
-                float a = R(0f, Mathf.PI * 2f);
-                look.Lay("Pennant", OnOval(a, 1.12f), a * 57f);
-            }
-            look.Lay("Floor", center);
-            look.Draw(root, made, cell: 100f);
-            Fair(look);
-        }
-
-        void Tyres(string name, string piece, Vector3 foot, float diameter, float height, float yaw)
-        {
-            ArenaKit.Cylinder(root, name, foot + Vector3.up * (height * 0.5f), diameter, height, Tyre, collider: true).GetComponent<Renderer>().enabled = false;
-            DerbyLook.Instance.Lay(piece, foot, yaw);
-        }
-
-        /// <summary>The county fair round the oval: nothing here is in reach of a car.</summary>
-        void Fair(DerbyLook look)
-        {
-            void At(string piece, float x, float z, float yaw = 0f, float scale = 1f) => look.Lay(piece, center + new Vector3(x, -0.06f, z), yaw, scale);
-
-            At("Gate", -63f, 0f, -90f);
-            At("Booth", 63f, 0f, 90f);
-            At("Hulks", 66f, -19f, 70f);
-            At("TowTruck", 69f, 15f, 205f);
-            At("Caravan", 76f, 26f, 30f);
-            At("Caravan", 84f, -30f, 115f);
-            At("TentRed", -70f, 21f, 10f);
-            At("TentBlue", -73f, -17f, 40f);
-            At("TentBlue", -62f, -33f);
-            At("BigTop", -92f, 48f);
-            At("TentRed", 58f, 58f, 25f);
-            At("TentBlue", 72f, 48f, 5f);
-            At("FerrisWheel", 22f, 84f);
-            At("WaterTower", 86f, -62f, 20f);
-            At("TentRed", -54f, -60f);
-            var random = new System.Random(31);
-            float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
-            for (int i = 0; i < 46; i++)
-            {
-                float a = (i + R(0f, 0.8f)) / 46f * Mathf.PI * 2f, far = R(62f, 96f);
-                At(i % 3 == 0 ? "Tree1" : "Tree0", Mathf.Cos(a) * (radius.x + far), Mathf.Sin(a) * (radius.y + far), R(0f, 360f), R(0.85f, 1.35f));
-            }
-            look.Lay("Land", center);
-            look.Draw(root, made, backdrop: true);
+            if (!library) return;
+            var wreck = new GameObject("DerbyWreck").transform;
+            wreck.SetParent(root, false);
+            wreck.SetPositionAndRotation(center + at, turn);
+            var bounds = TrafficCar.Dress(wreck, library, library.Selectable(random.Next(library.Count)), new Color(0.3f, 0.2f, 0.15f), out _, out var material);
+            if (material) paint.Add(material);
+            var box = wreck.gameObject.AddComponent<BoxCollider>();
+            box.center = bounds.center;
+            box.size = bounds.size;
+            // fx library smoke if present, else the modelled column
+            if (CarParty.Fx.FxEmitters.SmokeColumn(root, wreck.position + Vector3.up * 1.2f)) return;
+            var smoke = ArenaKit.Box(root, "WreckSmoke", wreck.position + Vector3.up * 3.5f, new Vector3(2f, 5f, 2f), Tyre, collider: false);
+            if (!ArenaKit.Dress(smoke, "DerbySmoke")) Destroy(smoke);
         }
 
         Vector3 KitPosition(int spot)
@@ -311,9 +233,6 @@ namespace CarParty.Modes
             return box;
         }
 
-        // invisible cage above the 2.2 m wall: hard hits used to throw cars out of the bowl
-        const float WallTop = 2.2f, CageHeight = 16f;
-
         void Invisible(string name, Vector3 middle, Vector3 size, Quaternion turn)
         {
             var go = new GameObject(name);
@@ -334,8 +253,7 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
-            if (Arena == FarmArena) return FarmEightSpawn(slot);
-            if (IsDerbySkate) return DerbySkateSpawn(slot);
+            if (starts.Length > 0) return starts[Mathf.Abs(slot) % starts.Length];
             float angle = (Mathf.Abs(slot) % 12) / 12f * Mathf.PI * 2f + 0.2f;
             Vector3 position = OnOval(angle, 0.78f) + Vector3.up * 0.6f;
             return new Pose(position, ArenaKit.Flat(center - position));

@@ -50,7 +50,7 @@ namespace CarParty.PitchGen.EditorTools
             PitchKit.Build(root, new PitchKit.Look
             {
                 assets = Assets,
-                floor = PitchKit.Painted("M_Stadium_Pitch", Color.white, Or(grass, () => PitchKit.Turf(grass, Hex("4F8F3E"), Hex("3A7434"), Hex("7C7A4C"))), 2f, 0.85f, 0.3f),
+                floor = PitchKit.Soft("M_Stadium_Turf", Or(grass, () => PitchKit.Turf(grass, Hex("4F8F3E"), Hex("3A7434"), Hex("7C7A4C"))), false),
                 rampRed = PitchKit.Painted("M_Stadium_RampRed", Color.white, Or(red, () => PitchKit.Ramp(red, Hex("C2322C"), Hex("ECE8DE"))), 8f, 0.6f, 0.2f),
                 rampBlue = PitchKit.Painted("M_Stadium_RampBlue", Color.white, Or(blue, () => PitchKit.Ramp(blue, Hex("2A62C0"), Hex("ECE8DE"))), 8f, 0.6f, 0.2f),
                 lines = Paint, glass = PitchKit.ClearPane(), net = PitchKit.Net(),

@@ -27,6 +27,8 @@ MonoBehaviour:
   debrisShapeB: 3
   debrisColorB: {r: 0.72, g: 0.6, b: 0.42, a: 1}
   debrisAmount: 1.4
+  chips: 0
+  sink: 0.06
   skidColor: {r: 0.5, g: 0.4, b: 0.27, a: 0.5}
   skidWidth: 1.5
   rollingMarks: 0.45

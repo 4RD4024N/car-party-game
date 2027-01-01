@@ -26,7 +26,7 @@ namespace CarParty.Modes
         const float SliceEvery = 0.25f, MaxSweep = 10f;
 
         PaintGrid grid;
-        string gridScene;
+        string gridArena;
 
         float TexelSize => cellSize / TexelsPerCell;
 
@@ -34,10 +34,10 @@ namespace CarParty.Modes
         {
             get
             {
-                string scene = ArenaScene;
-                if (grid != null && gridScene == scene) return grid;
+                string arena = ArenaName;
+                if (grid != null && gridArena == arena) return grid;
                 grid ??= new PaintGrid(FineSide, TexelSize);
-                gridScene = scene;
+                gridArena = arena;
                 grid.SetMask(Mask, Side, TexelsPerCell, MaskSolid);
                 return grid;
             }

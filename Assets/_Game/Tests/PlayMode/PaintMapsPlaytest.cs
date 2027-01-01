@@ -17,11 +17,11 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>The paint war on each modelled arena (Boya Fabrikası, Buz Gölü, Lale Bahçesi, Grafiti Parkı) with bots (PAINT_BOTS: comma list of counts, default "7,3,1"), ~20 s each. Logs to Recordings/Wave2/paint (or PAINT_OUT). Explicit</summary>
+    /// <summary>The paint war on each arena (Boya Fabrikası, Buz Gölü, Lale Bahçesi, Grafiti Parkı) with bots (PAINT_BOTS: comma list of counts, default "7,3,1"), ~20 s each. Logs to Recordings/Wave2/paint (or PAINT_OUT). Explicit</summary>
     [Explicit, Category("Playtest")]
     public class PaintMapsPlaytest
     {
-        static readonly string[] Arenas = { "Map_Paint_Factory", "Map_Paint_IceLake", "Map_Paint_Tulip", "Map_Paint_Graffiti" };
+        static readonly string[] Arenas = { "Factory", "IceLake", "Tulip", "Graffiti" };
         static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("PAINT_OUT") is { Length: > 0 } o ? o : "Recordings/Wave2/paint");
         readonly List<string> problems = new();
         readonly List<string> report = new();
@@ -81,11 +81,9 @@ namespace CarParty.Tests
             var sideX = type.GetProperty("SideX", F);
             var sideZ = type.GetProperty("SideZ", F);
             var fallDepth = type.GetField("fallDepth", F);
-            var scenes = (string[])typeof(GameMode).GetField("mapScenes", F).GetValue(paint);
-            CollectionAssert.AreEqual(Arenas, scenes, "the paint war's arenas: the modelled scenes, in arena order");
-            foreach (string scene in scenes) Assert.IsTrue(Resources.Load<TextAsset>(PaintMode.MaskResourceFor(scene)), "no mask for " + scene);
+            foreach (string name in Arenas) Assert.IsTrue(Resources.Load<TextAsset>(PaintMode.MaskResourceFor(name)), "no mask for " + name);
             Time.captureFramerate = 30;
-            for (int arena = 0; arena < scenes.Length; arena++)
+            for (int arena = 0; arena < Arenas.Length; arena++)
             {
                 only.SetValue(paint, arena);
                 yield return Wait(() => gm.State == GameState.Lobby && !gm.LobbyLoading, 60f);
@@ -94,7 +92,7 @@ namespace CarParty.Tests
                 gm.RequestStartMatch();
                 yield return Wait(() => gm.State == GameState.Playing, 120f);
                 string name = (string)nameProp.GetValue(paint);
-                string expect = scenes[arena];
+                string expect = "code:PaintMode" + (arena > 0 ? "#" + arena : "");
                 int built = (int)arenaProp.GetValue(paint);
                 var root = rootField.GetValue(paint) as Transform;
                 Vector3 center = paint.Center;

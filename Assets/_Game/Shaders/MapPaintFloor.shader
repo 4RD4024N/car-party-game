@@ -1,5 +1,7 @@
-// paint war floor: the round's paint texture (0.5 m texel, colour times alpha) on the PAINT_ layer; look only, the score is the grid's
-// read through a world-fixed Voronoi wobble; the mask is read straight so paint never lands on solids
+// paint war floor: the round's paint texture (0.5 m texel, colour times alpha) on the PAINT_ layer; look only, the score is the grid's.
+// Wet house paint: each texel's four neighbours vote, so two paints meet in a crisp seam, and how far a spot is from that seam is how
+// thick the paint stands there: a rounded lip at every edge, a groove between two colours, brush ridges and pooled gloss inside.
+// Read through a world-fixed Voronoi wobble; the mask is read straight so paint never lands on solids
 Shader "CarParty/Map Paint Floor"
 {
     Properties
@@ -12,9 +14,12 @@ Shader "CarParty/Map Paint Floor"
         _WobblePeriod ("Wobble cell (m)", Range(0.3, 4)) = 1.25
         _FineWobble ("Fine wobble (m)", Range(0, 0.2)) = 0.07
         _FinePeriod ("Fine cell (m)", Range(0.1, 1)) = 0.3
-        _Edge ("Edge softness", Range(0.01, 0.3)) = 0.07
         _Rim ("Rim: darker", Range(0, 0.5)) = 0.16
         _RimSmoothness ("Rim: smoothness", Range(0, 1)) = 0.9
+        _Thickness ("Thickness (m)", Range(0, 0.12)) = 0.05
+        _Lip ("Lip over the edge", Range(0, 1)) = 0.5
+        _Ridges ("Brush ridges", Range(0, 1)) = 0.35
+        _Runs ("Runs: reach past the edge (m)", Range(0, 1)) = 0.5
         _Specks ("Droplets: how many", Range(0, 1)) = 0.34
         _SpeckReach ("Droplets: throw (m)", Range(0, 1.2)) = 0.6
         _SpeckPeriod ("Droplets: cell (m)", Range(0.1, 1)) = 0.24
@@ -53,7 +58,7 @@ Shader "CarParty/Map Paint Floor"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 float4 _MaskMap_ST;
-                float _FloorSize, _Smoothness, _Wobble, _WobblePeriod, _FineWobble, _FinePeriod, _Edge, _Rim, _RimSmoothness, _Specks, _SpeckReach, _SpeckPeriod;
+                float _FloorSize, _Smoothness, _Wobble, _WobblePeriod, _FineWobble, _FinePeriod, _Rim, _RimSmoothness, _Thickness, _Lip, _Ridges, _Runs, _Specks, _SpeckReach, _SpeckPeriod;
             CBUFFER_END
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -127,18 +132,96 @@ Shader "CarParty/Map Paint Floor"
                 return best;
             }
 
+            // the paint at a spot (texels): the colour most of its four neighbours hold and how far it leads the next, 0 on a seam .. 1
+            float PaintVote(float2 t, out half4 first, out half4 second)
+            {
+                float side;
+                _BaseMap.GetDimensions(side, side);
+                t = clamp(t - 0.5, 0.0, side - 1.001);
+                int2 i = (int2)floor(t);
+                float2 f = t - i;
+                half4 c[4];
+                c[0] = LOAD_TEXTURE2D(_BaseMap, i);
+                c[1] = LOAD_TEXTURE2D(_BaseMap, i + int2(1, 0));
+                c[2] = LOAD_TEXTURE2D(_BaseMap, i + int2(0, 1));
+                c[3] = LOAD_TEXTURE2D(_BaseMap, i + int2(1, 1));
+                float4 w = float4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+                float2 best = float2(-1, 0);
+                first = second = c[0];
+                [unroll] for (int k = 0; k < 4; k++)
+                {
+                    // a texel's shade swings a tenth (the grain); two paints lie further apart than that
+                    float sum = 0;
+                    [unroll] for (int j = 0; j < 4; j++)
+                    {
+                        half3 apart = normalize(c[k].rgb + 1e-3) - normalize(c[j].rgb + 1e-3);
+                        sum += abs(c[k].a - c[j].a) < 0.5 && (c[k].a < 0.5 || dot(apart, apart) < 0.006) ? w[j] : 0.0;
+                    }
+                    if (sum > best.x) { best.x = sum; first = c[k]; }
+                }
+                best.y = 1.0 - best.x;
+                [unroll] for (int m = 0; m < 4; m++)
+                {
+                    half3 apart = first.rgb - c[m].rgb;
+                    if (abs(first.a - c[m].a) > 0.5 || dot(apart, apart) > 0.02) second = c[m];
+                }
+                return saturate(best.x - best.y);
+            }
+
+            // how high the paint stands: up over a lip, then level; nothing where the floor is bare
+            float PaintStand(float lead, half painted)
+            {
+                float up = 1.0 - pow(1.0 - saturate(lead * 2.2), 3.0);
+                float lip = _Lip * exp(-pow((lead - 0.42) * 4.5, 2.0));
+                return painted * (up + lip);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 p = input.positionWS;
                 float2 uv = input.uvFog.xy;
                 float perMetre = 1.0 / max(_FloorSize, 1.0);
+                float side;
+                _BaseMap.GetDimensions(side, side);
 
                 float2 pull = PaintPull(p.xz / _WobblePeriod) * _Wobble + PaintPull(p.xz / _FinePeriod + 37.2) * _FineWobble;
-                half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv + pull * perMetre);
-                float soft = max(_Edge, fwidth(paint.a) * 0.75);
-                float cover = smoothstep(0.5 - soft, 0.5 + soft, paint.a);
-                half3 colour = paint.rgb / max(paint.a, 1e-3);
-                float rim = cover * (1.0 - smoothstep(0.55, 0.95, paint.a));
+                // here and there the edge has run on ahead in a tongue
+                float tongue = MapNoise(p.xz * 2.1 + 5.0);
+                pull *= 1.0 + _Runs * smoothstep(0.62, 0.9, tongue);
+                float2 t = (uv + pull * perMetre) * side;
+                half4 paint, other, skip, skip2;
+                float lead = PaintVote(t, paint, other);
+                float2 pixel = fwidth(uv) * side;
+                float wide = max(pixel.x, pixel.y);
+                // far off a pixel holds many texels: the plain filtered picture there
+                half4 even = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
+                float far = smoothstep(0.35, 1.0, wide);
+                float soft = max(0.05, wide * 1.2);
+                float sure = smoothstep(0.0, soft, lead);
+                half4 mixed = lerp((paint + other) * 0.5, paint, sure);
+                mixed = lerp(mixed, even, far);
+                float cover = mixed.a;
+                half3 colour = mixed.rgb / max(mixed.a, 1e-3);
+
+                // relief: the same reading a little to either side; the wobble turns slowly enough to be taken as one
+                float near = 1.0 - far;
+                float stepTexels = max(0.09, wide);
+                float stand = PaintStand(lead, paint.a);
+                float sx = PaintStand(PaintVote(t + float2(stepTexels, 0), skip, skip2), skip.a);
+                float sz = PaintStand(PaintVote(t + float2(0, stepTexels), skip, skip2), skip.a);
+                float2 slope = float2(sx - stand, sz - stand) * _Thickness / (stepTexels * _FloorSize / side);
+                // inside: slow swells where it was poured, finer ridges where it was spread
+                float2 q = p.xz;
+                float e = 0.05;
+                float swell = MapNoise(q * 1.7) + 0.5 * MapNoise(q * 4.3);
+                float2 swells = float2(MapNoise((q + float2(e, 0)) * 1.7) + 0.5 * MapNoise((q + float2(e, 0)) * 4.3),
+                                       MapNoise((q + float2(0, e)) * 1.7) + 0.5 * MapNoise((q + float2(0, e)) * 4.3)) - swell;
+                float2 lane = float2(q.x * 0.5 + q.y * 7.0, q.x * 0.6 - q.y * 0.3);
+                float ridge = MapNoise(lane * 2.6) - 0.5;
+                slope += swells * (0.035 / e) * _Ridges * cover;
+                slope.y += ridge * 0.09 * _Ridges * cover * smoothstep(0.3, 0.9, lead);
+                slope *= near;
+                float rim = cover * (1.0 - smoothstep(0.1, 0.5, lead)) * near;
 
                 // droplets thrown from a nearby spot, shown where it is painted
                 float2 toPoint;
@@ -157,6 +240,7 @@ Shader "CarParty/Map Paint Floor"
                 clip(alpha - 0.004);
 
                 float3 n = normalize(input.normalWS);
+                n = normalize(n - float3(slope.x, 0, slope.y) * (1.0 - speck));
                 InputData inputData = (InputData)0;
                 inputData.positionWS = p;
                 inputData.normalWS = n;
@@ -168,10 +252,13 @@ Shader "CarParty/Map Paint Floor"
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);
                 SurfaceData surface = (SurfaceData)0;
-                surface.albedo = colour * (1.0 - _Rim * rim);
+                // pooled paint is a little deeper, the thin edge a little darker where the floor shows
+                surface.albedo = colour * (1.0 - _Rim * rim) * (0.93 + 0.1 * swell);
                 surface.metallic = 0;
                 surface.specular = 0;
-                surface.smoothness = lerp(_Smoothness, _RimSmoothness, max(rim, speck));
+                surface.smoothness = lerp(_Smoothness + 0.1 * (swell - 0.75), _RimSmoothness, max(rim, speck));
+                // seen flat on, a mirror would take the colour away: duller there, so whose paint it is can be read across the floor
+                surface.smoothness *= lerp(0.5, 1.0, smoothstep(0.03, 0.4, saturate(dot(input.normalWS, inputData.viewDirectionWS))));
                 surface.normalTS = half3(0, 0, 1);
                 surface.occlusion = 1;
                 surface.alpha = alpha;

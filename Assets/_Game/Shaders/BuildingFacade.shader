@@ -66,6 +66,7 @@ Shader "CarParty/Building Facade"
         float _MapPaintDetailOff;
 
         #define CARPARTY_RACE_DEPTH_PASSES
+        #define RACE_HARD
         #include "RaceShared.hlsl"
         #include "WindowRooms.hlsl"
         #include "MapDetail.hlsl"

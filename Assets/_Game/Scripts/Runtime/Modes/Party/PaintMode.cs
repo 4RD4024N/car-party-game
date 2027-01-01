@@ -15,7 +15,7 @@ namespace CarParty.Modes
     public partial class PaintMode : GameMode
     {
         [Header("Floor")]
-        [Tooltip("The middle of every arena's paint floor; each scene is modelled round it.")]
+        [Tooltip("The middle of every arena's paint floor.")]
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("center")] Vector3 floorCenter = new(-1400f, 300f, -1400f);
         [SerializeField] float cellSize = 3f;
 
@@ -123,8 +123,8 @@ namespace CarParty.Modes
             root = ArenaKit.Root("PaintArena");
             BuildPaintTextures();
             shown = new byte[CellCount];
-            // the arena's floor carries its own paint layer, bound once its scene's links are in
-            BindFactoryLayer();
+            LoadPlace();
+            BindLayer();
         }
 
         protected override void ClearMap()
@@ -139,8 +139,10 @@ namespace CarParty.Modes
             if (texture) Destroy(texture);
             if (maskTexture) Destroy(maskTexture);
             if (floorMaterial) Destroy(floorMaterial);
-            factoryBound = null;
+            if (sheet) Destroy(sheet);
             root = null;
+            layer = null;
+            sheet = null;
             texture = null;
             maskTexture = null;
             floorMaterial = null;
@@ -152,7 +154,6 @@ namespace CarParty.Modes
         void Update()
         {
             if (shown == null) return;
-            if (factoryBound != factoryLayer) BindFactoryLayer();
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool current = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;

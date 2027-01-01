@@ -288,11 +288,11 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -191.18,
-"y": 43.01,
-"z": 24.94,
-"yaw": 239.5,
-"scale": 14.85,
+"x": -251.42,
+"y": 60.23,
+"z": 212.76,
+"yaw": 62.0,
+"scale": 11.68,
 "solid": []
 },
 {
@@ -368,46 +368,28 @@
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": -286.34,
-"y": 58.41,
-"z": 25.48,
-"yaw": 209.3,
-"scale": 11.3,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -213.9,
-"y": 57.79,
-"z": 53.67,
-"yaw": 40.3,
-"scale": 11.36,
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 119.59,
+"y": 37.45,
+"z": -130.58,
+"yaw": 99.7,
+"scale": 15.18,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -236.42,
-"y": 43.71,
-"z": -48.66,
-"yaw": 265.2,
-"scale": 12.07,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -247.73,
-"y": 57.52,
-"z": -187.14,
-"yaw": 76.1,
-"scale": 12.86,
+"x": 183.54,
+"y": 33.79,
+"z": 155.83,
+"yaw": 137.9,
+"scale": 11.53,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 240.08,
-"y": 44.57,
-"z": 107.01,
+"x": -115.71,
+"y": 30.28,
+"z": 266.15,
 "yaw": 235.8,
 "scale": 15.84,
 "solid": []
@@ -954,81 +936,72 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": -322.46,
-"y": 73.49,
-"z": -20.41,
-"yaw": 195.8,
-"scale": 11.44,
+"x": -235.67,
+"y": 43.83,
+"z": -81.0,
+"yaw": 317.8,
+"scale": 14.71,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 256.04,
+"y": 59.26,
+"z": -154.8,
+"yaw": 75.9,
+"scale": 15.86,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -211.53,
+"y": 37.51,
+"z": -208.41,
+"yaw": 110.4,
+"scale": 15.43,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -320.13,
-"y": 73.4,
-"z": -41.14,
-"yaw": 353.1,
-"scale": 9.89,
+"x": 212.38,
+"y": 42.39,
+"z": 160.6,
+"yaw": 130.7,
+"scale": 9.16,
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 126.43,
-"y": 30.59,
-"z": -137.38,
-"yaw": 224.6,
-"scale": 10.69,
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 294.61,
+"y": 58.7,
+"z": 72.02,
+"yaw": 349.8,
+"scale": 13.4,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": 62.21,
-"y": -30.66,
-"z": -157.95,
-"yaw": 37.1,
-"scale": 11.45,
+"x": -251.8,
+"y": 58.06,
+"z": -135.13,
+"yaw": 6.4,
+"scale": 11.59,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 133.18,
-"y": 29.2,
-"z": -197.65,
-"yaw": 116.4,
-"scale": 15.76,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 144.04,
-"y": -0.88,
-"z": 288.92,
-"yaw": 208.2,
-"scale": 15.59,
+"x": 143.33,
+"y": 28.68,
+"z": 43.5,
+"yaw": 174.9,
+"scale": 11.74,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -76.45,
-"y": -30.35,
-"z": 197.08,
-"yaw": 154.2,
-"scale": 10.65,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -162.92,
-"y": 39.91,
-"z": 174.48,
-"yaw": 207.7,
-"scale": 11.48,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 239.43,
-"y": 58.86,
-"z": -119.17,
+"x": 216.92,
+"y": 43.08,
+"z": 214.08,
 "yaw": 60.3,
 "scale": 10.6,
 "solid": []
@@ -1305,63 +1278,45 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -194.71,
-"y": 42.54,
-"z": -22.27,
-"yaw": 306.1,
-"scale": 14.16,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -221.46,
-"y": 43.12,
-"z": -88.23,
-"yaw": 164.5,
-"scale": 15.93,
+"x": -241.92,
+"y": 44.0,
+"z": -73.25,
+"yaw": 311.3,
+"scale": 16.19,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 254.6,
-"y": 59.39,
-"z": -144.41,
-"yaw": 244.9,
-"scale": 13.33,
+"x": 148.88,
+"y": 28.81,
+"z": -166.16,
+"yaw": 270.2,
+"scale": 15.29,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -220.52,
-"y": 44.48,
-"z": 186.88,
-"yaw": 112.2,
-"scale": 14.28,
+"x": -254.99,
+"y": 57.9,
+"z": -90.67,
+"yaw": 165.3,
+"scale": 13.53,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": -185.44,
-"y": 45.86,
-"z": 96.92,
-"yaw": 72.3,
-"scale": 15.8,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -130.53,
-"y": 12.92,
-"z": -215.0,
-"yaw": 52.1,
-"scale": 9.64,
+"x": -261.22,
+"y": 56.61,
+"z": -145.64,
+"yaw": 182.3,
+"scale": 11.59,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -162.27,
-"y": 14.52,
-"z": -196.0,
+"x": 234.95,
+"y": 44.36,
+"z": 72.5,
 "yaw": 31.1,
 "scale": 16.85,
 "solid": []
@@ -1395,20 +1350,20 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": 214.0,
-"y": 43.19,
-"z": 165.85,
-"yaw": 346.2,
-"scale": 15.08,
+"x": -49.22,
+"y": -76.31,
+"z": -18.43,
+"yaw": 42.0,
+"scale": 16.38,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 99.53,
-"y": -0.72,
-"z": -52.94,
-"yaw": 85.9,
-"scale": 11.77,
+"x": -32.57,
+"y": -86.92,
+"z": 188.76,
+"yaw": 209.2,
+"scale": 11.1,
 "solid": []
 },
 {
@@ -1538,33 +1493,6 @@
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 228.61,
-"y": 44.74,
-"z": 22.64,
-"yaw": 330.7,
-"scale": 9.61,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": -204.59,
-"y": 33.75,
-"z": -116.68,
-"yaw": 79.3,
-"scale": 10.48,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -191.59,
-"y": 29.48,
-"z": -260.96,
-"yaw": 0.5,
-"scale": 14.3,
-"solid": []
-},
-{
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
 "x": 137.3,
 "y": 30.25,
@@ -1673,19 +1601,10 @@
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -243.03,
-"y": 57.03,
-"z": 23.95,
-"yaw": 150.7,
-"scale": 15.84,
-"solid": []
-},
-{
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 32.03,
-"y": -74.86,
-"z": -202.26,
+"x": -40.31,
+"y": -61.43,
+"z": 101.17,
 "yaw": 158.7,
 "scale": 12.37,
 "solid": []
@@ -1737,72 +1656,36 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": 250.5,
-"y": 59.24,
-"z": -151.98,
-"yaw": 227.7,
-"scale": 12.37,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 124.74,
-"y": -16.9,
-"z": 300.27,
-"yaw": 320.6,
-"scale": 13.35,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -143.03,
-"y": 30.14,
-"z": 68.92,
-"yaw": 7.3,
-"scale": 16.47,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": 259.69,
-"y": 58.09,
-"z": 15.97,
-"yaw": 322.7,
-"scale": 15.19,
+"x": 239.28,
+"y": 43.87,
+"z": 112.65,
+"yaw": 335.7,
+"scale": 11.18,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": -137.52,
-"y": 30.46,
-"z": 296.92,
-"yaw": 239.3,
-"scale": 14.14,
+"x": -111.07,
+"y": 29.44,
+"z": 253.39,
+"yaw": 11.8,
+"scale": 10.47,
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 264.51,
-"y": 73.24,
-"z": -104.91,
-"yaw": 24.9,
-"scale": 14.02,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 113.81,
-"y": -17.77,
-"z": 160.3,
-"yaw": 245.0,
-"scale": 9.59,
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -271.93,
+"y": 63.82,
+"z": 185.1,
+"yaw": 256.8,
+"scale": 11.91,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 230.85,
-"y": 43.67,
-"z": 66.59,
+"x": 296.27,
+"y": 58.07,
+"z": 95.27,
 "yaw": 67.8,
 "scale": 9.02,
 "solid": []
@@ -2007,11 +1890,11 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -153.78,
-"y": 37.72,
-"z": 218.37,
-"yaw": 150.0,
-"scale": 11.54,
+"x": -190.84,
+"y": 44.55,
+"z": 93.89,
+"yaw": 36.8,
+"scale": 15.9,
 "solid": []
 },
 {
@@ -2052,29 +1935,47 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 191.9,
-"y": 29.72,
-"z": 223.09,
-"yaw": 197.5,
-"scale": 9.73,
+"x": 127.95,
+"y": 30.09,
+"z": -138.73,
+"yaw": 94.5,
+"scale": 13.54,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": -295.85,
-"y": 73.97,
-"z": 144.28,
-"yaw": 97.9,
-"scale": 13.72,
+"x": 205.8,
+"y": 42.62,
+"z": 131.84,
+"yaw": 103.5,
+"scale": 9.25,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 127.52,
+"y": 23.45,
+"z": -42.65,
+"yaw": 212.3,
+"scale": 16.53,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -188.74,
+"y": 44.17,
+"z": 75.96,
+"yaw": 268.4,
+"scale": 9.96,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 207.73,
-"y": 43.49,
-"z": 195.07,
-"yaw": 35.4,
-"scale": 11.71,
+"x": 280.03,
+"y": 71.99,
+"z": 28.18,
+"yaw": 51.0,
+"scale": 16.16,
 "solid": []
 },
 {
@@ -2286,24 +2187,6 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": -103.11,
-"y": -15.92,
-"z": -25.59,
-"yaw": 134.9,
-"scale": 11.71,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -118.95,
-"y": 42.96,
-"z": 115.11,
-"yaw": 19.0,
-"scale": 12.19,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
 "x": -205.37,
 "y": 43.26,
 "z": -167.0,
@@ -2348,21 +2231,21 @@
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 318.31,
-"y": 73.32,
-"z": -18.98,
-"yaw": 204.4,
-"scale": 11.62,
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -216.5,
+"y": 45.01,
+"z": 191.72,
+"yaw": 87.1,
+"scale": 15.18,
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -213.78,
-"y": 43.63,
-"z": -46.76,
-"yaw": 280.5,
-"scale": 11.33,
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -92.98,
+"y": 27.65,
+"z": 83.2,
+"yaw": 24.8,
+"scale": 10.69,
 "solid": []
 },
 {
@@ -2501,37 +2384,55 @@
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": 145.19,
-"y": -16.7,
-"z": 103.97,
-"yaw": 22.1,
-"scale": 9.44,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -91.07,
-"y": -32.47,
-"z": -39.36,
-"yaw": 8.7,
-"scale": 13.38,
-"solid": []
-},
-{
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 113.55,
-"y": 30.21,
-"z": -86.71,
-"yaw": 334.3,
-"scale": 16.24,
+"x": -76.21,
+"y": -30.36,
+"z": 201.0,
+"yaw": 84.8,
+"scale": 9.68,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 278.58,
-"y": 72.91,
-"z": 39.3,
+"x": -185.9,
+"y": 44.95,
+"z": 118.78,
+"yaw": 78.0,
+"scale": 13.3,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 57.47,
+"y": -62.66,
+"z": -318.77,
+"yaw": 112.2,
+"scale": 10.15,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 121.61,
+"y": -17.27,
+"z": 238.28,
+"yaw": 325.6,
+"scale": 14.87,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 151.03,
+"y": 30.04,
+"z": -72.61,
+"yaw": 283.8,
+"scale": 11.14,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -235.8,
+"y": 51.6,
+"z": -181.18,
 "yaw": 195.7,
 "scale": 15.24,
 "solid": []
@@ -2601,81 +2502,63 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -325.0,
-"y": 73.17,
-"z": 14.11,
-"yaw": 259.5,
-"scale": 10.35,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": 254.02,
-"y": 59.66,
-"z": -162.93,
-"yaw": 181.5,
-"scale": 12.46,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -158.56,
-"y": 28.5,
-"z": -257.08,
-"yaw": 328.4,
-"scale": 11.29,
+"x": 94.05,
+"y": 13.22,
+"z": -142.45,
+"yaw": 327.3,
+"scale": 16.03,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 185.06,
-"y": 50.48,
-"z": -224.06,
-"yaw": 306.1,
-"scale": 11.33,
+"x": 124.2,
+"y": 27.92,
+"z": -206.14,
+"yaw": 187.4,
+"scale": 13.03,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 107.79,
-"y": 28.71,
-"z": -97.11,
-"yaw": 118.9,
-"scale": 11.31,
+"x": -255.42,
+"y": 58.25,
+"z": -126.75,
+"yaw": 77.7,
+"scale": 14.04,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -155.98,
-"y": 29.0,
-"z": -98.03,
+"x": 261.32,
+"y": 59.64,
+"z": -160.61,
+"yaw": 73.4,
+"scale": 16.2,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -292.49,
+"y": 58.91,
+"z": 35.37,
 "yaw": 29.5,
 "scale": 15.77,
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -305.5,
-"y": 72.27,
-"z": -18.82,
-"yaw": 325.2,
-"scale": 11.54,
-"solid": []
-},
-{
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -282.98,
-"y": 58.24,
-"z": -127.56,
-"yaw": 142.2,
-"scale": 14.59,
+"x": 29.01,
+"y": -76.23,
+"z": -201.8,
+"yaw": 344.9,
+"scale": 13.95,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 145.33,
-"y": 37.15,
-"z": -112.71,
+"x": -140.59,
+"y": 18.16,
+"z": 27.53,
 "yaw": 193.0,
 "scale": 13.84,
 "solid": []
@@ -2690,12 +2573,12 @@
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": 113.2,
-"y": 12.57,
-"z": -25.41,
-"yaw": 44.4,
-"scale": 15.45,
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 291.88,
+"y": 73.19,
+"z": -129.37,
+"yaw": 133.1,
+"scale": 9.71,
 "solid": []
 },
 {
@@ -2744,12 +2627,12 @@
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": -259.85,
-"y": 57.46,
-"z": -19.36,
-"yaw": 72.7,
-"scale": 13.48,
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 172.06,
+"y": 29.85,
+"z": 207.17,
+"yaw": 238.2,
+"scale": 14.36,
 "solid": []
 },
 {
@@ -2789,12 +2672,12 @@
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": 74.93,
-"y": -3.25,
-"z": -86.72,
-"yaw": 65.6,
-"scale": 11.37,
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -283.2,
+"y": 58.25,
+"z": -127.21,
+"yaw": 329.5,
+"scale": 9.96,
 "solid": []
 },
 {
@@ -2808,11 +2691,11 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -79.06,
-"y": -46.47,
-"z": 12.91,
-"yaw": 329.4,
-"scale": 11.15,
+"x": 152.99,
+"y": 30.36,
+"z": -288.22,
+"yaw": 238.3,
+"scale": 14.51,
 "solid": []
 },
 {
@@ -2826,36 +2709,18 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 79.7,
-"y": -46.29,
-"z": -6.3,
-"yaw": 283.3,
-"scale": 16.98,
+"x": -41.98,
+"y": -59.37,
+"z": 276.25,
+"yaw": 297.9,
+"scale": 9.92,
 "solid": []
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": -197.74,
-"y": 29.54,
-"z": -257.51,
-"yaw": 98.6,
-"scale": 13.39,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": -164.71,
-"y": 44.32,
-"z": 129.05,
-"yaw": 305.8,
-"scale": 11.48,
-"solid": []
-},
-{
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
-"x": 154.32,
-"y": 28.05,
-"z": 161.25,
+"x": -96.16,
+"y": -31.45,
+"z": -39.21,
 "yaw": 299.2,
 "scale": 12.39,
 "solid": []
@@ -2907,11 +2772,11 @@
 },
 {
 "prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": 156.1,
-"y": 13.6,
-"z": 261.41,
-"yaw": 163.6,
-"scale": 16.65,
+"x": -149.11,
+"y": 33.44,
+"z": 214.01,
+"yaw": 18.8,
+"scale": 14.44,
 "solid": []
 },
 {
@@ -2969,21 +2834,30 @@
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
-"x": 175.75,
-"y": 29.0,
-"z": 17.67,
-"yaw": 176.1,
-"scale": 9.04,
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -28.48,
+"y": -74.52,
+"z": 264.96,
+"yaw": 219.3,
+"scale": 13.17,
 "solid": []
 },
 {
-"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
-"x": -255.31,
-"y": 44.77,
-"z": -33.91,
-"yaw": 132.0,
-"scale": 13.0,
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 275.41,
+"y": 68.57,
+"z": -127.21,
+"yaw": 342.5,
+"scale": 15.07,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -110.89,
+"y": 28.99,
+"z": 140.91,
+"yaw": 7.3,
+"scale": 10.83,
 "solid": []
 },
 {
@@ -3003,6 +2877,132 @@
 "yaw": 312.4,
 "scale": 12.76,
 "solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 142.66,
+"y": 41.05,
+"z": -99.87,
+"yaw": 294.6,
+"scale": 9.04,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 186.13,
+"y": 29.1,
+"z": 42.42,
+"yaw": 339.0,
+"scale": 16.89,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -92.64,
+"y": -0.94,
+"z": 188.52,
+"yaw": 50.0,
+"scale": 14.9,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": 218.03,
+"y": 47.59,
+"z": -193.18,
+"yaw": 75.7,
+"scale": 10.01,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -167.78,
+"y": 44.22,
+"z": 248.52,
+"yaw": 87.5,
+"scale": 13.79,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": 144.58,
+"y": 12.19,
+"z": 232.71,
+"yaw": 301.0,
+"scale": 14.3,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -217.08,
+"y": 43.7,
+"z": -33.27,
+"yaw": 64.4,
+"scale": 10.37,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -160.48,
+"y": 43.32,
+"z": 249.26,
+"yaw": 0.9,
+"scale": 13.73,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine2",
+"x": -310.86,
+"y": 69.95,
+"z": -97.46,
+"yaw": 58.9,
+"scale": 9.06,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -147.06,
+"y": 13.33,
+"z": -293.81,
+"yaw": 137.0,
+"scale": 15.72,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": -125.6,
+"y": 32.77,
+"z": 248.77,
+"yaw": 40.5,
+"scale": 12.48,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 247.75,
+"y": 59.23,
+"z": -156.63,
+"yaw": 111.9,
+"scale": 14.04,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine0",
+"x": 121.09,
+"y": 29.34,
+"z": -58.63,
+"yaw": 196.4,
+"scale": 9.76,
+"solid": []
+},
+{
+"prefab": "Art/Drift/PassGenerated/Vegetation/Pine1",
+"x": -250.9,
+"y": 54.95,
+"z": -151.41,
+"yaw": 234.8,
+"scale": 9.84,
+"solid": []
 }
 ],
 "spin": {},
@@ -3013,7 +3013,7 @@
 "yaw": 90,
 "speed": 20,
 "push": 0,
-"lead": 112,
+"lead": 118,
 "lane": 80,
 "length": 73.0,
 "width": 6.4,
@@ -3051,5 +3051,6 @@
 ]
 },
 "jets": {},
+"traffic": {},
 "lights": []
 }

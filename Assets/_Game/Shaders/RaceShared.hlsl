@@ -279,10 +279,18 @@ half3 RaceRim(float3 n, float3 view)
 }
 
 // URP lighting on the surface, fog over all
+// a shader of hard ground or of no ground at all defines RACE_HARD: no ruts on it
+#ifndef RACE_HARD
+#include "Assets/_Game/Shaders/GroundPress.hlsl"
+#endif
+
 half3 RaceLit(float3 positionWS, float4 positionCS, float fog, float3 n, half3 albedo, half metallic, half smoothness, half occlusion)
 {
     RACE_LOD_FADE(positionCS);
     albedo = RaceGroundDust(positionWS, n, albedo);
+    #ifndef RACE_HARD
+        GroundPress(positionWS, n, albedo, smoothness, occlusion);
+    #endif
     InputData inputData = (InputData)0;
     inputData.positionWS = positionWS;
     inputData.positionCS = positionCS;

@@ -12,7 +12,7 @@ namespace CarParty.Modes
     {
         // the colliders' colours, which nobody sees, and what is still drawn plain
         static readonly Color Wood = new(0.86f, 0.62f, 0.36f), Gutter = new(0.36f, 0.4f, 0.48f), Divider = new(0.16f, 0.26f, 0.72f);
-        static readonly Color PitBlack = new(0.1f, 0.1f, 0.13f), Skirt = new(0.13f, 0.17f, 0.28f), Apron = new(0.6f, 0.6f, 0.62f);
+        static readonly Color PitBlack = new(0.1f, 0.1f, 0.13f), Apron = new(0.6f, 0.6f, 0.62f);
         static readonly Color FoulYellow = new(1f, 0.8f, 0.1f), NumberNavy = new(0.1f, 0.16f, 0.32f);
 
         const float PinHeight = 2.63f, PinMass = 25f, DividerHeight = 1.2f, DeckWallHeight = 3.2f;
@@ -70,12 +70,12 @@ namespace CarParty.Modes
             }
             Wall(W(0f, -slab, ApproachStart - 0.5f), new Vector3(AlleyHalf * 2f + 1.1f, slab + DividerHeight, 1f));
 
-            // apron round the alley, so it stands on something
+            // the hall's floor round the alley; the hall itself is a party map (ArtSource/Maps/_build/PartyRinks.py)
             foreach (float side in new[] { -1f, 1f })
-                Ground(ArenaKit.Box(root, "Apron", W(side * (AlleyHalf + 14f), -slab * 0.5f - 0.05f, (ApproachStart + PitEnd) * 0.5f - 4f),
+                Ground(Unseen("Apron", W(side * (AlleyHalf + 14f), -slab * 0.5f - 0.05f, (ApproachStart + PitEnd) * 0.5f - 4f),
                     new Vector3(26f, slab, PitEnd - ApproachStart + 22f), Apron), "Concrete");
-            Ground(ArenaKit.Box(root, "ApronBack", W(0f, -slab * 0.5f - 0.05f, ApproachStart - 8.5f), new Vector3(AlleyHalf * 2f + 2.2f, slab, 15f), Apron), "Concrete");
-            ArenaKit.Box(root, "Skirt", W(0f, -slab - 3f, (ApproachStart + PitEnd) * 0.5f - 4f), new Vector3(AlleyHalf * 2f + 54f, 6f, PitEnd - ApproachStart + 20f), Skirt, collider: false);
+            Ground(Unseen("ApronBack", W(0f, -slab * 0.5f - 0.05f, ApproachStart - 8.5f), new Vector3(AlleyHalf * 2f + 2.2f, slab, 15f), Apron), "Concrete");
+            PartyMap.Load("bowling_hall", root, W(0f, 0f, 0f));
 
             if (look) Dress(look);
 
@@ -88,7 +88,7 @@ namespace CarParty.Modes
                 foreach (float z in new[] { 34f, -30f })
                     Unseen("Plinth", W(side * (AlleyHalf + 14f), 1f, z), new Vector3(12f, 2f, 12f), Divider);
 
-            ArenaMerge.Shapes(root, made, r => r.name is "FoulGlow" || r.name.StartsWith("BowlingLook_") || r is { sharedMaterials: { Length: > 1 } }, "BowlingMerged");
+            ArenaMerge.Shapes(root, made, r => r.name is "FoulGlow" || r.GetComponentInParent<PartyMap>() || r.name.StartsWith("BowlingLook_") || r is { sharedMaterials: { Length: > 1 } }, "BowlingMerged");
             BuildPins();
             rackedKey = -1;
         }

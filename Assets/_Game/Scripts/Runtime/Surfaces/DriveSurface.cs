@@ -37,6 +37,14 @@ namespace CarParty.Surfaces
         Blade,
         Clod,
         Grain,
+        /// <summary>Loose snow: soft lumps that fall apart</summary>
+        Flake,
+        /// <summary>Slivers of wood</summary>
+        Splinter,
+        /// <summary>Clear broken ice</summary>
+        Shard,
+        /// <summary>Grit and chips off a hard road</summary>
+        Chip,
     }
 
     /// <summary>One kind of ground: grip, drag, bumps, debris, marks and sound. New grounds are assets in <see cref="DriveSurfaceRegistry"/>.</summary>
@@ -76,6 +84,11 @@ namespace CarParty.Surfaces
         public Color debrisColorB = new(0.38f, 0.28f, 0.17f);
         [Tooltip("How many (0: none).")]
         [Range(0f, 3f)] public float debrisAmount;
+
+        [Tooltip("Hard ground: the grit, splinters or ice a sliding tyre scrapes off it (0: none). Loose ground uses the amount above.")]
+        [Range(0f, 3f)] public float chips;
+        [Tooltip("Metres a tyre sinks in (0: hard ground): grass 0.03, sand 0.06, snow 0.07. Only seen, never felt (Fx.GroundPress).")]
+        [Range(0f, 0.12f)] public float sink;
 
         [Header("Tyre marks")]
         [Tooltip("A sliding tyre's mark; alpha: how dark.")]

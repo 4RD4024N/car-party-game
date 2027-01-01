@@ -28,6 +28,7 @@ Shader "CarParty/Map Tree Card"
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        #define RACE_HARD
         #include "RaceShared.hlsl"
 
         struct CardAttributes

@@ -53,7 +53,7 @@ namespace CarParty.EditorTools
                     var map = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
                     SceneManager.SetActiveScene(map);
                     var hall = CreateDynoHall(modeData.FindProperty("center").vector3Value,
-                        modeData.FindProperty("bayWidth").floatValue, 8);
+                        DynoHall.BayWidth, 8);
                     PersistDynoMaterials(hall);
                     var prefab = PrefabUtility.SaveAsPrefabAsset(hall.Bays[0].gameObject, DynoBayPrefabPath);
                     for (int i = 0; i < hall.Bays.Length; i++)

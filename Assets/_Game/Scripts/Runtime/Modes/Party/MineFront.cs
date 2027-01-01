@@ -6,44 +6,19 @@ namespace CarParty.Modes
 {
     /// <summary>A built minefield map: its strip and the land under it. Mines gone off are dug into the land itself (heights and paint), and filled in again for the next round. Every machine alike.</summary>
     [DisallowMultipleComponent]
-    public class MineFront : MonoBehaviour
+    public class MineFront : MineField
     {
         /// <summary>The minefield map that is loaded now, or null.</summary>
         public static MineFront Current { get; private set; }
 
         public MineLane Lane { get; private set; }
         public Terrain Land { get; private set; }
-        /// <summary>What the tyres leave and throw up here.</summary>
-        public Color Trail { get; private set; }
-        public Color Dust { get; private set; }
 
-        const float RimHeight = 0.14f, Reach = 7.4f;
+        const float RimHeight = MineCrater.RimHeight, Reach = MineCrater.Reach;
         // paint layers of the land: grass, earth, rock, burnt
         const int Earth = 1, Burnt = 3;
 
-        struct Crater
-        {
-            public Vector2 middle;
-            public float radius, depth, cos, sin, aspect, phase, roughness;
-
-            /// <summary>0 outside .. 1 in the middle: a lopsided bowl with an uneven outline.</summary>
-            public float Bowl(float x, float z, out float rim)
-            {
-                x -= middle.x;
-                z -= middle.y;
-                rim = 0f;
-                if (x * x + z * z > Reach * Reach) return 0f;
-                float u = cos * x - sin * z, v = sin * x + cos * z;
-                float theta = Mathf.Atan2(v, u);
-                float outline = 1f + roughness * (0.65f * Mathf.Sin(theta * 3f + phase) + 0.35f * Mathf.Sin(theta * 5f - phase));
-                float share = Mathf.Sqrt(u * u + v * v / (aspect * aspect)) / (radius * outline);
-                rim = Mathf.Clamp01(1f - Mathf.Abs(share - 1.05f) / 0.3f);
-                float t = Mathf.Clamp01(1f - share);
-                return t * t * (3f - 2f * t);
-            }
-        }
-
-        readonly Dictionary<int, Crater> craters = new();
+        readonly Dictionary<int, MineCrater> craters = new();
         TerrainData data, meadow;
         // the untouched strip: heightmap and paint windows, columns from heightFrom / paintFrom
         float[,] heights;
@@ -90,13 +65,13 @@ namespace CarParty.Modes
         public float Height(Vector3 world) => Land.SampleHeight(world) + Land.transform.position.y;
 
         /// <summary>The land under a point, craters included.</summary>
-        public Vector3 OnGround(Vector3 world)
+        public override Vector3 OnGround(Vector3 world)
         {
             world.y = Height(world);
             return world;
         }
 
-        public Vector3 Normal(Vector3 world)
+        public override Vector3 Normal(Vector3 world)
         {
             var local = world - Land.transform.position;
             return data.GetInterpolatedNormal(local.x / data.size.x, local.z / data.size.z);
@@ -109,18 +84,18 @@ namespace CarParty.Modes
             return beyond != null ? beyond(local.x, local.z) : 0f;
         }
 
-        public Vector3 MinePosition(int index, int seed) => OnGround(transform.position + Lane.MineSpot(index, seed));
+        public override Vector3 MinePosition(int index, int seed) => OnGround(transform.position + Lane.MineSpot(index, seed));
 
         /// <summary>0..1: how deep in one of the craters a point is.</summary>
-        public float Bowl(int index, Vector3 world)
+        public override float Bowl(int index, Vector3 world)
         {
             if (!craters.TryGetValue(index, out var crater)) return 0f;
             var local = Local(world);
-            return crater.Bowl(local.x, local.z, out _);
+            return crater.Bowl(local.x, local.z, out _, out _);
         }
 
         /// <summary>Digs the mines of <paramref name="blown"/> and fills in those of <paramref name="whole"/>.</summary>
-        public void Dig(IReadOnlyList<int> blown, IReadOnlyList<int> whole, int seed)
+        public override void Dig(IReadOnlyList<int> blown, IReadOnlyList<int> whole, int seed)
         {
             var spots = new List<Vector2>();
             foreach (int index in whole)
@@ -128,18 +103,7 @@ namespace CarParty.Modes
             foreach (int index in blown)
             {
                 var at = Lane.MineSpot(index, seed);
-                float turn = MineLane.Chance(index, seed, 2) * Mathf.PI * 2f;
-                craters[index] = new Crater
-                {
-                    middle = new Vector2(at.x, at.z),
-                    radius = Mathf.Lerp(2.6f, 5.2f, MineLane.Chance(index, seed, 1)),
-                    depth = Mathf.Lerp(0.7f, 2.1f, MineLane.Chance(index, seed, 6)),
-                    cos = Mathf.Cos(turn),
-                    sin = Mathf.Sin(turn),
-                    aspect = Mathf.Lerp(0.72f, 1.18f, MineLane.Chance(index, seed, 3)),
-                    phase = MineLane.Chance(index, seed, 4) * Mathf.PI * 2f,
-                    roughness = Mathf.Lerp(0.02f, 0.18f, MineLane.Chance(index, seed, 5)),
-                };
+                craters[index] = MineCrater.Of(at, index, seed);
                 spots.Add(new Vector2(at.x, at.z));
             }
             if (spots.Count == 0) return;
@@ -159,19 +123,54 @@ namespace CarParty.Modes
             if (unpainted.Count > 0 && Time.frameCount > dugAt + 1) Paint(unpainted.Dequeue());
         }
 
-        List<Crater> Near(Vector2 spot)
+        List<MineCrater> Near(Vector2 spot)
         {
-            var near = new List<Crater>();
+            var near = new List<MineCrater>();
             foreach (var crater in craters.Values)
                 if ((crater.middle - spot).sqrMagnitude < 4f * Reach * Reach) near.Add(crater);
             return near;
+        }
+
+        // ---- the strip as the mode asks for it
+
+        public override int Count => Lane.Count;
+        public override float Length => Lane.rows * Lane.cell;
+        public override Vector3 Middle(int index) => OnGround(transform.position + Lane.Middle(index));
+        public override int CellAt(Vector3 world) => Lane.CellAt(Local(world));
+        public override float Along(int index) => (index / Lane.columns + 0.5f) * Lane.cell;
+
+        public override int Beside(int index, int across, int up)
+        {
+            int c = index % Lane.columns + across, r = index / Lane.columns + up;
+            return c < 0 || r < 0 || c >= Lane.columns || r >= Lane.rows ? -1 : r * Lane.columns + c;
+        }
+
+        public override bool[] LayMines(float share, int seed) => Lane.LayMines(share, seed);
+        public override bool Covers(Vector3 world) => Mathf.Abs(Local(world).z) <= Lane.HalfLength;
+
+        Vector3 Spot(int slot, float from, float way)
+        {
+            int i = Mathf.Abs(slot);
+            return OnGround(transform.position + new Vector3((i % Lane.columns + 0.5f) * Lane.cell - Lane.HalfWidth, 0f, from + i / Lane.columns * way));
+        }
+
+        public override Pose Start(int slot) => new(Spot(slot, -Lane.HalfLength - 8f, -7f) + Vector3.up * 0.6f, Quaternion.identity);
+        public override Vector3 Rest(int slot) => Spot(slot, Lane.HalfLength + 28f, 0f);
+        public override bool PastFinish(Vector3 world) => Local(world).z > Lane.HalfLength;
+        public override Quaternion Facing(Vector3 world) => Lane.Facing(Local(world).z);
+        public override Vector3 Onward(Vector3 world) => transform.position + new Vector3(Mathf.Clamp(Local(world).x, -Lane.HalfWidth, Lane.HalfWidth), 0f, Lane.HalfLength + 20f);
+
+        public override bool Lost(Vector3 world)
+        {
+            float ground = Height(world);
+            return world.y < ground - 6f || Outside(world) > 1.5f && world.y < ground + 2f;
         }
 
         // the land's corner in the strip's space
         Vector3 Corner => Land.transform.position - transform.position;
 
         // no blades left hanging over a hole
-        void Mow(Vector2 spot, List<Crater> near, Vector3 corner)
+        void Mow(Vector2 spot, List<MineCrater> near, Vector3 corner)
         {
             if (grass.Length == 0) return;
             int wide = meadow.detailWidth, deep = meadow.detailHeight;
@@ -189,7 +188,7 @@ namespace CarParty.Modes
                     any = true;
                     bool burnt = false;
                     foreach (var crater in near)
-                        burnt |= crater.Bowl(corner.x + (x + 0.5f) * stepX, corner.z + (z + 0.5f) * stepZ, out float rim) > 0f || rim > 0f;
+                        burnt |= crater.Bowl(corner.x + (x + 0.5f) * stepX, corner.z + (z + 0.5f) * stepZ, out float rim, out _) > 0f || rim > 0f;
                     if (!burnt) part[z - z0, x - x0] = grass[l][z, x];
                 }
                 if (any) meadow.SetDetailLayer(x0, z0, l, part);
@@ -214,7 +213,7 @@ namespace CarParty.Modes
                 float down = 0f, up = 0f;
                 foreach (var crater in near)
                 {
-                    float bowl = crater.Bowl(corner.x + x * stepX, corner.z + z * stepZ, out float rim);
+                    float bowl = crater.Bowl(corner.x + x * stepX, corner.z + z * stepZ, out float rim, out _);
                     down += bowl * crater.depth;
                     up = Mathf.Max(up, rim * RimHeight);
                 }
@@ -243,7 +242,7 @@ namespace CarParty.Modes
                 float bare = 0f, burnt = 0f;
                 foreach (var crater in near)
                 {
-                    float bowl = crater.Bowl(corner.x + (u + 0.5f) * texelX, corner.z + (v + 0.5f) * texelZ, out float rim);
+                    float bowl = crater.Bowl(corner.x + (u + 0.5f) * texelX, corner.z + (v + 0.5f) * texelZ, out float rim, out _);
                     bare = Mathf.Max(bare, Mathf.Clamp01(bowl * 6f), rim);
                     burnt = Mathf.Max(burnt, Mathf.Clamp01(bowl * 1.6f), rim * 0.3f);
                 }

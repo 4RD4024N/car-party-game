@@ -39,6 +39,7 @@ Shader "CarParty/Maze Kit"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         float _MazeFloor;
 
+        #define RACE_HARD
         #include "RaceShared.hlsl"
 
         // stalks lean from the foot in slow gusts that cross the maze, leaves tremble on them

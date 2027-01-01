@@ -41,7 +41,7 @@ namespace CarParty.Modes
             public bool WentThroughGate(int index, Vector3 from, Vector3 to) =>
                 GateOpening.Meets(gates[index], from, to, out var at, out _) && InOpening(index, at);
 
-            /// <summary>The loose count (combat race): within 5 m of the gate's line, or over it, so far past the road's sides, at any height a jump reaches.</summary>
+            /// <summary>The loose count (combat race, or as the room set it): within 5 m of the gate's line, or over it, so far past the road's sides, at any height a jump reaches.</summary>
             public bool CameByGate(int index, Vector3 from, Vector3 to, float extraWidth)
             {
                 float half = (index < gateHalfWidths.Length ? gateHalfWidths[index] : 9f) + 0.5f + extraWidth;

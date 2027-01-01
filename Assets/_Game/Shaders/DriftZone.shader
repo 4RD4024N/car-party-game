@@ -46,6 +46,7 @@ Shader "CarParty/Drift Zone"
                 float _Glow, _Light;
             CBUFFER_END
 
+            #define RACE_HARD
             #include "RaceShared.hlsl"
 
             struct Attributes

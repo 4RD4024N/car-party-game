@@ -899,6 +899,10 @@ namespace CarParty.Fx
             Surfaces.DebrisShape.Pebble => (0.15f, 0.28f, 0.9f, 1.5f, 1f),
             Surfaces.DebrisShape.Blade => (0.26f, 0.44f, 1.3f, 2.1f, 0.8f),
             Surfaces.DebrisShape.Clod => (0.14f, 0.26f, 0.8f, 1.3f, 0.9f),
+            Surfaces.DebrisShape.Flake => (0.16f, 0.4f, 0.7f, 1.3f, 1.1f),
+            Surfaces.DebrisShape.Splinter => (0.12f, 0.24f, 0.8f, 1.4f, 0.9f),
+            Surfaces.DebrisShape.Shard => (0.1f, 0.22f, 0.8f, 1.4f, 1.1f),
+            Surfaces.DebrisShape.Chip => (0.07f, 0.15f, 0.6f, 1f, 1f),
             _ => (0.18f, 0.3f, 0.6f, 1f, 1.15f),
         };
 
@@ -1432,8 +1436,9 @@ namespace CarParty.Fx
         public static ParticleSystem[] GroundBits(Transform parent, Material material)
         {
             if (!material) return null;
-            var systems = new ParticleSystem[4];
-            for (int row = 0; row < 4; row++)
+            const int Rows = 8;
+            var systems = new ParticleSystem[Rows];
+            for (int row = 0; row < Rows; row++)
             {
                 var shape = (Surfaces.DebrisShape)row;
                 var go = new GameObject("GroundBits_" + shape);
@@ -1454,9 +1459,9 @@ namespace CarParty.Fx
                 sheet.enabled = true;
                 sheet.mode = ParticleSystemAnimationMode.Grid;
                 sheet.numTilesX = 4;
-                sheet.numTilesY = 4;
+                sheet.numTilesY = Rows;
                 sheet.animation = ParticleSystemAnimationType.WholeSheet;
-                sheet.frameOverTime = new ParticleSystem.MinMaxCurve(row * 4 / 16f, (row * 4 + 3.99f) / 16f);
+                sheet.frameOverTime = new ParticleSystem.MinMaxCurve(row / (float)Rows, (row + 0.9975f) / Rows);
                 sheet.cycleCount = 1;
 
                 var renderer = system.GetComponent<ParticleSystemRenderer>();
@@ -1495,6 +1500,31 @@ namespace CarParty.Fx
                         spin.z = new ParticleSystem.MinMaxCurve(-7f, 7f);
                         Collide(system, 0.08f, 0.85f);
                         { var landed = system.collision; landed.lifetimeLoss = 0.5f; }
+                        break;
+                    case Surfaces.DebrisShape.Flake:
+                        main.gravityModifier = 0.75f;
+                        spin.z = new ParticleSystem.MinMaxCurve(-3f, 3f);
+                        Drag(system, 1.3f);
+                        Collide(system, 0.02f, 0.95f);
+                        { var landed = system.collision; landed.lifetimeLoss = 0.7f; }
+                        break;
+                    case Surfaces.DebrisShape.Splinter:
+                        main.gravityModifier = 1.5f;
+                        spin.z = new ParticleSystem.MinMaxCurve(-14f, 14f);
+                        Collide(system, 0.3f, 0.5f);
+                        { var landed = system.collision; landed.lifetimeLoss = 0.3f; }
+                        break;
+                    case Surfaces.DebrisShape.Shard:
+                        main.gravityModifier = 1.7f;
+                        spin.z = new ParticleSystem.MinMaxCurve(-12f, 12f);
+                        Collide(system, 0.45f, 0.15f);
+                        { var landed = system.collision; landed.lifetimeLoss = 0.2f; }
+                        break;
+                    case Surfaces.DebrisShape.Chip:
+                        main.gravityModifier = 2.2f;
+                        spin.z = new ParticleSystem.MinMaxCurve(-16f, 16f);
+                        Collide(system, 0.4f, 0.35f);
+                        { var landed = system.collision; landed.lifetimeLoss = 0.35f; }
                         break;
                     default:
                         main.gravityModifier = 1.8f;

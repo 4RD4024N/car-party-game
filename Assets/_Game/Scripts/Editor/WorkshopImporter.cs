@@ -357,8 +357,6 @@ namespace CarParty.EditorTools
             EditorSceneManager.SaveScene(map,Map);
             data.FindProperty("mapScene").stringValue="Map_Dyno";
             data.FindProperty("mapScenes").arraySize=0;
-            data.FindProperty("bakedPlayerLayouts").boolValue=false;
-            data.FindProperty("hall").objectReferenceValue=null;
             data.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.SaveScene(playground);
             var builds=EditorBuildSettings.scenes.ToList();

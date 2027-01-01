@@ -59,6 +59,7 @@ Shader "CarParty/Race Grass"
             foot = TransformObjectToWorld(float3(0, 0, 0));
             float stands = 1.0 - smoothstep(_FadeFrom, _FadeTo, distance(foot, _WorldSpaceCameraPos));
             stands *= 1.0 - smoothstep(0.1, 0.35, RaceSnow(foot, float3(0, 1, 0), 0.5));
+            stands *= 1.0 - 0.82 * GroundPressFlat(foot);
             p = lerp(foot, p, stands);
             float h = input.colour.r;
             float t = _Time.y, phase = dot(foot.xz, float2(0.31, 0.23));

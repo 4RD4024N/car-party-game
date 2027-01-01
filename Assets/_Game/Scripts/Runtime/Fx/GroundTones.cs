@@ -40,26 +40,10 @@ namespace CarParty.Fx
 
         static readonly Dictionary<string, Tone[]> Maps = new()
         {
-            ["Map_Paint_IceLake"] = new[] { All("F2F2ED", Dune), All("EDEDEB", Dune), All("EFEFEA", Dune) },
-            ["Map_Paint_Tulip"] = new[] { Level("5F3E22", Earth) },
             ["Map_Dyno"] = new[] { All("403D36", Concrete) },
             ["Map_Hill_03"] = new[] { Keep("9E9C94") },
             ["Map_Hill_04"] = new[] { All("D8D1BE", Cliff) },
-            ["code:DerbyMode"] = new[] { All("B07A45", Earth), Level("8A6A2E", Earth) },
-            ["code:DerbyMode#1"] = new[] { Level("8A6A2E", Earth), Level("5A4332", Earth), Level("6E5640", Earth) },
-            ["code:DerbyMode#2"] = new[] { Level("B8A880", Sand, "9C7F4E"), Level("E6D3A8", Sand, "B08C55"), Keep("9E9C94") },
-            ["code:DerbyMode#3"] = new[] { Level("B8B5AD", Concrete, "8F8B82"), Level("C0C0C0", Concrete, "8A8A88"), Level("B9B8B0", Concrete, "8A8880"), Level("D0CFC8", Concrete, "9A978E"), Level("D9D9D3", Concrete, "A3A198") },
-            ["code:KingCarMode"] = new[] { Level("F4ECD8", Sand), Level("C48D55", Earth), Level("B07A45", Earth) },
-            ["code:KingCarMode#1"] = new[] { Level("8A6A2E", Earth), Level("B5A784", Sand), Level("D9C79E", Sand), Level("B07A45", Earth), Level("E6D3A8", Sand, "C9AC74") },
-            ["code:KingCarMode#2"] = new[] { Keep("8E7F4C") },
-            ["code:KingCarMode#3"] = new[] { Level("478580", Sand), Level("D8D1BE", Sand, "A9A58F"), Level("E6D3A8", Sand, "BCA67C"), All("D8D1BE", Cliff), All("B5AD98", Cliff) },
-            ["code:BombMode#2"] = new[] { All("B5AD98", Cliff) },
-            ["code:MineRaceMode"] = new[] { Level("8E7F4C", Earth) },
-            ["code:MineRaceMode#2"] = new[] { Level("5B5146", Earth), All("8D8770", Cliff) },
-            ["code:MineRaceMode#3"] = new[] { Level("F0ECE0", Dune, "AEBBC6"), Level("EDEDEB", Dune, "AEBBC6"), Level("F4ECD8", Dune, "B4BEC6"), All("8D8770", Cliff) },
-            ["code:RedLightMode#2"] = new[] { Level("998566", Sand), Level("6E5640", Earth) },
             ["code:NightHuntMode#3"] = new[] { Level("4D3B2C", Earth), Level("8D8770", Earth) },
-            ["code:DynoMode#1"] = new[] { Level("241F24", Concrete) },
         };
 
         static readonly int TonesId = Shader.PropertyToID("_MapGroundTones"), TintsId = Shader.PropertyToID("_MapGroundTints"),

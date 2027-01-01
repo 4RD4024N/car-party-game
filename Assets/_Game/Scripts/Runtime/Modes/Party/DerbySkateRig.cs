@@ -3,45 +3,16 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Kaykay ParkÄ± ambience (palms, pier wheel, gulls); also owns the ground collider's mesh.</summary>
+    /// <summary>Kaykay Parký's gulls; looks only, nothing synced.</summary>
     public sealed class DerbySkateRig : MonoBehaviour
     {
-        readonly List<(Transform pivot, Quaternion rest, float degrees, float rate, float phase)> palms = new();
         readonly List<(Transform gull, float radius, float height, float speed, float phase)> gulls = new();
-        Transform wheel;
-        Quaternion wheelRest;
-        float wheelSpeed;
-        Mesh owned;
 
-        public void Own(Mesh mesh) => owned = mesh;
-
-        public void Sway(Transform pivot, float degrees, float rate, float phase) =>
-            palms.Add((pivot, pivot.localRotation, degrees, rate, phase));
-
-        public void Spin(Transform hub, float degreesPerSecond)
-        {
-            wheel = hub;
-            wheelRest = hub.localRotation;
-            wheelSpeed = degreesPerSecond;
-            Fx.SurfaceLibrary.AttachToObject(hub.gameObject);
-        }
-
-        public void Circle(Transform gull, float radius, float height, float speed, float phase)
-        {
-            gulls.Add((gull, radius, height, speed, phase));
-            Fx.SurfaceLibrary.AttachToObject(gull.gameObject);
-        }
+        public void Circle(Transform gull, float radius, float height, float speed, float phase) => gulls.Add((gull, radius, height, speed, phase));
 
         void Update()
         {
             float t = Time.time;
-            foreach (var (pivot, rest, degrees, rate, phase) in palms)
-            {
-                if (!pivot) continue;
-                float a = Mathf.Sin(t * rate + phase) * degrees, b = Mathf.Sin(t * rate * 0.63f + phase * 1.7f) * degrees * 0.6f;
-                pivot.localRotation = rest * Quaternion.Euler(a, 0f, b);
-            }
-            if (wheel) wheel.localRotation = wheelRest * Quaternion.Euler(0f, 0f, t * wheelSpeed);
             foreach (var (gull, radius, height, speed, phase) in gulls)
             {
                 if (!gull) continue;
@@ -50,11 +21,6 @@ namespace CarParty.Modes
                 var along = new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * Mathf.Sign(speed);
                 gull.SetLocalPositionAndRotation(at, Quaternion.LookRotation(along) * Quaternion.Euler(0f, 0f, -18f * Mathf.Sign(speed)));
             }
-        }
-
-        void OnDestroy()
-        {
-            if (owned) Destroy(owned);
         }
     }
 }

@@ -274,6 +274,10 @@ Shader "CarParty/Map Painted"
                     lit = normalize(lerp(lit, n, pool * 0.94));
                 }
 
+                // ruts only where its set is one that gives, or that has none (a pitch with its own picture)
+                [branch] if (named < 7.5 && (named > -0.5 || _Ground < 0.5 || (_Ground > 1.5 && _Ground < 7.5)))
+                    GroundPress(p, lit, albedo, smoothness, occlusion);
+
                 InputData inputData = (InputData)0;
                 inputData.positionWS = p;
                 inputData.positionCS = input.positionCS;

@@ -17,14 +17,13 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>MAYIN TARLASI on each of its four maps with six bots, logged to Recordings/Wave2/mine (or MINE_OUT). Explicit</summary>
+    /// <summary>MAYIN TARLASI on each recipe's map with six bots, logged to Recordings/Wave2/mine (or MINE_OUT). Explicit</summary>
     [Explicit, Category("Playtest")]
     public class MineMapsPlaytest
     {
         const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-        static readonly float[] WatchSeconds = { 70f, 40f, 70f, 125f };
+        static readonly float[] WatchSeconds = { 120f, 120f, 120f, 120f };
         static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("MINE_OUT") is { Length: > 0 } o ? o : "Recordings/Wave2/mine");
-        static readonly string[] Expected = { "MineField", "MineRetro", "MineSavanna", "MineSalt" };
         readonly List<string> problems = new();
         readonly List<string> report = new();
         MineRaceMode mine;
@@ -47,10 +46,6 @@ namespace CarParty.Tests
                 int index = modes.FindIndex(m => m is MineRaceMode);
                 Assert.GreaterOrEqual(index, 0, "No minefield mode");
                 mine = (MineRaceMode)modes[index];
-
-                var keys = Directory.GetFiles("Assets/_Game/Art/Resources/Party", "Mine*.fbx").Select(Path.GetFileNameWithoutExtension).ToArray();
-                var missing = keys.Where(k => !ArenaKit.HasModel(k)).ToArray();
-                Log(missing.Length == 0 ? $"models: all {keys.Length} resolve" : "MODELS MISSING: " + string.Join(", ", missing));
 
                 var only = typeof(MineRaceMode).GetField("onlyArena", F);
                 for (int a = 0; a < 4; a++)
@@ -80,14 +75,14 @@ namespace CarParty.Tests
             yield return Wait(() => gm.State == GameState.Playing, 120f);
             int built = (int)Get("Arena");
             var root = (Transform)Get("root");
-            bool rootOk = root && root.name == Expected[arena];
+            bool rootOk = root && root.name == "MineCourse";
             string top = root ? string.Join(",", root.GetComponentsInChildren<Transform>(true).Select(t => t.name).GroupBy(n => n).OrderByDescending(g => g.Count()).Take(5).Select(g => $"{g.Key}x{g.Count()}")) : "-";
             int renderers = root ? root.GetComponentsInChildren<Renderer>(true).Length : 0;
             int colliders = root ? root.GetComponentsInChildren<Collider>(true).Length : 0;
             int minesLaid = ((bool[])Get("mines"))?.Count(m => m) ?? -1;
             int cells = (int)Get("CellCount");
             var net = PartyModeNet.Instance;
-            Log($"== map {arena}: state {gm.State}, built {built} {(built == arena ? "ok" : "WRONG")} [{Get("ArenaName")}], root {(root ? root.name : "NONE")} {(rootOk ? "ok" : "WRONG")}, grid {Get("columns")}x{Get("rows")} cell {Get("cell")} center {Get("center")}, cells {cells} net {(net ? net.CellCount : -1)}, mines {minesLaid}, renderers {renderers}, colliders {colliders}, top {top}");
+            Log($"== map {arena}: state {gm.State}, built {built} {(built == arena ? "ok" : "WRONG")} [{Get("ArenaName")}], root {(root ? root.name : "NONE")} {(rootOk ? "ok" : "WRONG")}, center {Get("center")}, cells {cells} net {(net ? net.CellCount : -1)}, mines {minesLaid}, renderers {renderers}, colliders {colliders}, top {top}");
             Log($"  instructions: {mine.Instructions}");
             Vector3 c = (Vector3)Get("center");
             foreach (var p in NetworkPlayer.All.Where(p => p && p.IsInWorld))
@@ -109,7 +104,6 @@ namespace CarParty.Tests
             int jumps = 0, frames = 0;
             string lowestWho = "-";
             string cellsNote = "cells never read";
-            int worstOffMask = 0;
             float nextCells = start + 1f;
             var moved = new Dictionary<NetworkPlayer, (Vector3 pos, float time)>();
             var stuckLogged = new Dictionary<NetworkPlayer, float>();
@@ -139,8 +133,7 @@ namespace CarParty.Tests
                 if (Time.time >= nextCells)
                 {
                     nextCells += 1f;
-                    cellsNote = CellSummary(out int offMask);
-                    worstOffMask = Mathf.Max(worstOffMask, offMask);
+                    cellsNote = CellSummary();
                     foreach (var p in NetworkPlayer.All)
                     {
                         if (!p || !p.IsInWorld || finished.Contains(p)) continue;
@@ -167,29 +160,24 @@ namespace CarParty.Tests
             int booms = blown.Values.Sum();
             string progress = string.Join(" ", bestAt.Select(kv => $"{kv.Value.value}%@{kv.Value.time:0}s"));
             string done = string.Join(" ", firstDone.Values.OrderBy(t => t).Select(t => $"{t:0}s"));
-            Log($"SUMMARY map {arena} [{Get("ArenaName")}]: played {played:0.0} s, state {gm.State}, finished {firstDone.Count}/{last.Count} ({done}), booms {booms}, put back {jumps}, best {progress}, minY {minY:0.0} ({lowestWho}), x {minX:0}..{maxX:0} z {minZ:0}..{maxZ:0}, {cellsNote}, worst off mask {worstOffMask}, stuck car-seconds {stuckSeconds:0}, frames {frames} avg {(frames > 0 ? dtSum / frames * 1000f : 0f):0} ms max {dtMax * 1000f:0} ms");
+            Log($"SUMMARY map {arena} [{Get("ArenaName")}]: played {played:0.0} s, state {gm.State}, finished {firstDone.Count}/{last.Count} ({done}), booms {booms}, put back {jumps}, best {progress}, minY {minY:0.0} ({lowestWho}), x {minX:0}..{maxX:0} z {minZ:0}..{maxZ:0}, {cellsNote}, stuck car-seconds {stuckSeconds:0}, frames {frames} avg {(frames > 0 ? dtSum / frames * 1000f : 0f):0} ms max {dtMax * 1000f:0} ms");
         }
 
-        // squares standing when the watch ends, and how many are marked off the map's mask (must be none)
-        string CellSummary(out int offMask)
+        // squares standing when the watch ends
+        string CellSummary()
         {
-            offMask = 0;
             var net = PartyModeNet.Instance;
             int cells = (int)Get("CellCount");
             if (!net || net.CellCount != cells) return $"cells unreadable (net {(net ? net.CellCount : -1)} / {cells})";
-            var inMask = typeof(MineRaceMode).GetMethod("InCellMask", F);
-            int crossed = 0, craters = 0, other = 0, mask = 0;
+            int crossed = 0, craters = 0, other = 0;
             for (int i = 0; i < cells; i++)
             {
                 byte state = net.Cell(i);
-                bool inside = (bool)inMask.Invoke(mine, new object[] { i });
-                if (inside) mask++;
                 if (state == 1) crossed++;
                 else if (state == 2) craters++;
                 else if (state != 0) other++;
-                if (state != 0 && !inside) offMask++;
             }
-            return $"cells: mask {mask}, crossed {crossed}, craters {craters}, other {other}, marked off mask {offMask}";
+            return $"cells: {cells}, crossed {crossed}, craters {craters}, other {other}";
         }
 
         object Get(string name)

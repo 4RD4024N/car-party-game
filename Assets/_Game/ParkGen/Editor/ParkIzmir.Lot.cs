@@ -188,6 +188,7 @@ namespace CarParty.ParkGen.EditorTools
                     for (int i = -3; i <= 3; i++) extras.Box(w * r + Quaternion.LookRotation(w) * new Vector3(i * 1.14f, 0.03f, 0f), new Vector3(1.1f, 0.09f, r == Rail ? 0.9f : 0.7f), Sleeper, Quaternion.LookRotation(w));
 
             Bays(hall.Bays, paint, extras, marks, _ => true);
+            ParkKit.Wear(hall, Assets);
             Stripes(paint, marks);
             var go = Show(hall.transform, "Ground", Keep(floor.Loose("Ground"), Assets), false, ParkKit.Ground);
             go.AddComponent<MeshCollider>().sharedMesh = go.GetComponent<MeshFilter>().sharedMesh;

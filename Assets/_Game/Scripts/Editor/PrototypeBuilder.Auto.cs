@@ -62,12 +62,9 @@ namespace CarParty.EditorTools
                     }
                     else if (path.EndsWith(LobbyModelPath)) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Hill")) playgroundDue = true;
-                    else if (IsSumoMapModel(path)) playgroundDue = true;
+                    else if (IsSumoMapModel(path) || IsPartyMapModel(path)) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Park")) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Combat")) playgroundDue = true;
-                    else if (path.EndsWith(PaintFactoryModelPath)) playgroundDue = true;
-                    else if (path.EndsWith(PaintIceLakeModelPath)) playgroundDue = true;
-                    else if (IsPaintArenaModel(path)) playgroundDue = true;
                 }
             }
         }
@@ -116,10 +113,8 @@ namespace CarParty.EditorTools
                 Try("football maps", UpdateFootballMaps);
                 Try("park maps", UpdateParkMaps);
                 Try("combat maps", BuildCombatMapsIfOutOfDate); // after the playground's
-                Try("paint factory", UpdatePaintFactory); // after the playground's
-                Try("paint ice lake", UpdatePaintIceLake); // after the factory's
-                Try("paint arenas", UpdatePaintArenas); // the later arenas, in arena order
                 Try("bomb maps", RegisterBombFisekhane); // after the playground's
+                Try("party maps", UpdatePartyMaps);
             }
             if (mazeKitDue)
             {
@@ -166,10 +161,8 @@ namespace CarParty.EditorTools
             UpdateFootballMaps();
             UpdateParkMaps();
             BuildCombatMapsIfOutOfDate();
-            UpdatePaintFactory();
-            UpdatePaintIceLake();
-            UpdatePaintArenas();
             RegisterBombFisekhane();
+            UpdatePartyMaps();
             BuildMazeKitsIfOutOfDate();
             Debug.Log("[CarParty] Upkeep run from the command line.");
         }

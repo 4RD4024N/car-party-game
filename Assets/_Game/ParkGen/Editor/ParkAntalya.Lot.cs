@@ -124,6 +124,7 @@ namespace CarParty.ParkGen.EditorTools
                     paint.Rect(Blue, 0.012f, x - 1.5f, x + 1.5f, -35.4f, -29.6f);
                 }
             Bays(hall.Bays, paint, floor, marks, i => Mathf.Abs(hall.Bays[i].position.z) > 30f || Mathf.Abs(hall.Bays[i].position.x) > 80f || Mathf.Approximately(hall.Bays[i].position.z, 7.5f));
+            ParkKit.Wear(hall, Assets);
             Lines(paint);
             Tracks(marks);
             Show(hall.transform, "Ground", Keep(floor.Loose("Ground"), Assets), false, ParkKit.Ground);

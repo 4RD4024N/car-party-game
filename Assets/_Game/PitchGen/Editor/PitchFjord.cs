@@ -36,7 +36,7 @@ namespace CarParty.PitchGen.EditorTools
             PitchKit.Build(root, new PitchKit.Look
             {
                 assets = Assets, ground = "Ice", edge = "Wood",
-                floor = PitchKit.Painted("M_Fjord_Pitch", Color.white, Or(Folder + "/T_Fjord_Pitch.png", p => PitchKit.Rink(p, Hex("DCE8EE"), Hex("8DBDD4"), Hex("4E86A8"))), 0f, 0f, 0f),
+                floor = PitchKit.ClearIce("M_Fjord_Ice", Or(Folder + "/T_Fjord_Pitch.png", p => PitchKit.Rink(p, Hex("DCE8EE"), Hex("8DBDD4"), Hex("4E86A8")))),
                 rampRed = PitchKit.Painted("M_Fjord_RampRed", Color.white, Or(Folder + "/T_Fjord_Red.png", p => PitchKit.RinkBoards(p, Hex("C2322C"), Hex("F0F0EA"), Hex("EDB72E"))), 0f, 0f, 0f),
                 rampBlue = PitchKit.Painted("M_Fjord_RampBlue", Color.white, Or(Folder + "/T_Fjord_Blue.png", p => PitchKit.RinkBoards(p, Hex("1F4FA8"), Hex("F0F0EA"), Hex("EDB72E"))), 0f, 0f, 0f),
                 lines = PitchKit.Painted("M_Fjord_Lines", Hex("1C3357"), null, 0f, 0f, 0f),

@@ -1,0 +1,3135 @@
+{
+"points": [
+{
+"name": "start",
+"x": 14.236,
+"y": 0.6,
+"z": 34.368,
+"yaw": -157.5
+},
+{
+"name": "start",
+"x": 29.513,
+"y": 0.6,
+"z": 22.646,
+"yaw": -127.5
+},
+{
+"name": "start",
+"x": 36.882,
+"y": 0.6,
+"z": 4.856,
+"yaw": -97.5
+},
+{
+"name": "start",
+"x": 34.368,
+"y": 0.6,
+"z": -14.236,
+"yaw": -67.5
+},
+{
+"name": "start",
+"x": 22.646,
+"y": 0.6,
+"z": -29.513,
+"yaw": -37.5
+},
+{
+"name": "start",
+"x": 4.856,
+"y": 0.6,
+"z": -36.882,
+"yaw": -7.5
+},
+{
+"name": "start",
+"x": -14.236,
+"y": 0.6,
+"z": -34.368,
+"yaw": 22.5
+},
+{
+"name": "start",
+"x": -29.513,
+"y": 0.6,
+"z": -22.646,
+"yaw": 52.5
+},
+{
+"name": "start",
+"x": -36.882,
+"y": 0.6,
+"z": -4.856,
+"yaw": 82.5
+},
+{
+"name": "start",
+"x": -34.368,
+"y": 0.6,
+"z": 14.236,
+"yaw": 112.5
+},
+{
+"name": "start",
+"x": -22.646,
+"y": 0.6,
+"z": 29.513,
+"yaw": 142.5
+},
+{
+"name": "start",
+"x": -4.856,
+"y": 0.6,
+"z": 36.882,
+"yaw": 172.5
+}
+],
+"hubs": [],
+"materials": [
+{
+"kind": "Ice",
+"path": "Art/Arenas/Party/M_PaintLakeIce"
+}
+],
+"air": {
+"style": "GoldenHour",
+"sun": [
+21,
+205,
+0
+],
+"sunColour": "FFD8AC",
+"sunPower": 1.35,
+"fog": "AEC0D8",
+"haze": 0.0011,
+"sky": "3E79BC",
+"above": "7E9BC6",
+"side": "9FAEC8",
+"under": "76849E",
+"reach": 800
+},
+"water": {},
+"props": [
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 2.05,
+"y": 1.1,
+"z": 1.62,
+"yaw": 10.7,
+"scale": 8.5,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -0.88,
+"y": 1.1,
+"z": 4.04,
+"yaw": 325.7,
+"scale": 6.5,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -4.0,
+"y": 1.1,
+"z": 1.61,
+"yaw": 139.4,
+"scale": 9.5,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -3.99,
+"y": 1.1,
+"z": -2.43,
+"yaw": 296.0,
+"scale": 6.0,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 0.48,
+"y": 1.1,
+"z": -2.8,
+"yaw": 297.6,
+"scale": 7.5,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 60.48,
+"y": 1.02,
+"z": 43.55,
+"yaw": 146.5,
+"scale": 13.16,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -47.41,
+"y": 1.81,
+"z": -68.62,
+"yaw": 339.2,
+"scale": 9.94,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 33.62,
+"y": 1.13,
+"z": -77.49,
+"yaw": 178.7,
+"scale": 9.53,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -12.02,
+"y": 2.69,
+"z": 105.17,
+"yaw": 112.7,
+"scale": 9.53,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 48.99,
+"y": 1.35,
+"z": -86.58,
+"yaw": 139.6,
+"scale": 11.77,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -2.31,
+"y": 0.9,
+"z": 75.39,
+"yaw": 193.4,
+"scale": 10.46,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 75.27,
+"y": 1.05,
+"z": 8.91,
+"yaw": 329.2,
+"scale": 7.01,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -44.5,
+"y": 1.29,
+"z": 78.38,
+"yaw": 324.3,
+"scale": 8.56,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 19.74,
+"y": 1.94,
+"z": -101.3,
+"yaw": 36.2,
+"scale": 9.23,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 53.36,
+"y": 2.33,
+"z": 92.97,
+"yaw": 119.2,
+"scale": 12.53,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 67.2,
+"y": 1.11,
+"z": 51.79,
+"yaw": 18.3,
+"scale": 13.15,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 83.15,
+"y": 1.15,
+"z": 0.84,
+"yaw": 4.5,
+"scale": 7.72,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -39.24,
+"y": 0.88,
+"z": -56.7,
+"yaw": 275.6,
+"scale": 7.93,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -110.07,
+"y": 2.91,
+"z": -8.74,
+"yaw": 195.5,
+"scale": 8.72,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 80.84,
+"y": 1.45,
+"z": 44.1,
+"yaw": 87.5,
+"scale": 11.98,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 52.62,
+"y": 1.25,
+"z": -83.43,
+"yaw": 188.8,
+"scale": 7.3,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 45.1,
+"y": 2.37,
+"z": -104.37,
+"yaw": 62.8,
+"scale": 12.33,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -79.75,
+"y": 2.09,
+"z": 46.92,
+"yaw": 301.0,
+"scale": 10.77,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 81.75,
+"y": 1.01,
+"z": -7.22,
+"yaw": 358.7,
+"scale": 11.29,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 51.8,
+"y": 1.27,
+"z": 63.36,
+"yaw": 335.2,
+"scale": 7.97,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -78.23,
+"y": 1.27,
+"z": -21.32,
+"yaw": 105.1,
+"scale": 12.81,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -29.54,
+"y": 2.26,
+"z": 101.23,
+"yaw": 31.1,
+"scale": 13.78,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -100.43,
+"y": 2.18,
+"z": 69.77,
+"yaw": 83.6,
+"scale": 13.7,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -34.42,
+"y": 1.4,
+"z": 81.83,
+"yaw": 103.1,
+"scale": 10.71,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 70.28,
+"y": 2.19,
+"z": 70.49,
+"yaw": 321.2,
+"scale": 10.61,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -74.78,
+"y": 1.62,
+"z": 56.11,
+"yaw": 199.9,
+"scale": 7.98,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 16.63,
+"y": 1.19,
+"z": -80.08,
+"yaw": 195.6,
+"scale": 11.26,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -49.46,
+"y": 0.9,
+"z": -47.17,
+"yaw": 250.0,
+"scale": 8.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 20.17,
+"y": 1.52,
+"z": -91.4,
+"yaw": 102.9,
+"scale": 8.32,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 0.67,
+"y": 2.96,
+"z": -113.94,
+"yaw": 35.6,
+"scale": 12.21,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 55.3,
+"y": 1.17,
+"z": 59.1,
+"yaw": 150.4,
+"scale": 8.79,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 29.63,
+"y": 1.97,
+"z": 96.29,
+"yaw": 219.5,
+"scale": 9.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 65.88,
+"y": 1.22,
+"z": -65.27,
+"yaw": 211.5,
+"scale": 8.42,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 15.68,
+"y": 1.18,
+"z": 86.91,
+"yaw": 79.6,
+"scale": 7.03,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -35.92,
+"y": 1.07,
+"z": 69.18,
+"yaw": 224.6,
+"scale": 8.58,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 11.78,
+"y": 1.69,
+"z": 98.66,
+"yaw": 78.0,
+"scale": 13.8,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 56.68,
+"y": 1.1,
+"z": -74.66,
+"yaw": 94.7,
+"scale": 8.74,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 43.16,
+"y": 1.02,
+"z": 45.3,
+"yaw": 203.2,
+"scale": 12.27,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -50.07,
+"y": 1.0,
+"z": 72.84,
+"yaw": 98.0,
+"scale": 9.83,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -63.86,
+"y": 0.95,
+"z": -25.93,
+"yaw": 216.1,
+"scale": 8.31,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 95.46,
+"y": 2.26,
+"z": -27.14,
+"yaw": 322.7,
+"scale": 10.94,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 7.32,
+"y": 1.16,
+"z": 87.89,
+"yaw": 244.6,
+"scale": 13.58,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 61.95,
+"y": 2.08,
+"z": 76.47,
+"yaw": 353.4,
+"scale": 11.94,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 15.31,
+"y": 1.08,
+"z": -88.61,
+"yaw": 180.5,
+"scale": 9.37,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 66.66,
+"y": 1.77,
+"z": -83.78,
+"yaw": 276.2,
+"scale": 11.97,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -73.75,
+"y": 1.55,
+"z": 49.45,
+"yaw": 21.8,
+"scale": 13.76,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -90.14,
+"y": 1.94,
+"z": 69.64,
+"yaw": 262.7,
+"scale": 7.66,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -30.55,
+"y": 1.13,
+"z": 61.93,
+"yaw": 54.4,
+"scale": 13.25,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 10.39,
+"y": 1.15,
+"z": -84.65,
+"yaw": 330.2,
+"scale": 9.77,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -40.14,
+"y": 1.41,
+"z": -68.55,
+"yaw": 91.2,
+"scale": 7.33,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 104.41,
+"y": 3.2,
+"z": -26.72,
+"yaw": 265.9,
+"scale": 12.56,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -109.69,
+"y": 3.38,
+"z": 40.45,
+"yaw": 4.7,
+"scale": 12.47,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 49.0,
+"y": 2.11,
+"z": -98.2,
+"yaw": 170.3,
+"scale": 8.06,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 11.21,
+"y": 1.1,
+"z": 81.82,
+"yaw": 316.3,
+"scale": 12.49,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 103.31,
+"y": 3.0,
+"z": 44.56,
+"yaw": 115.7,
+"scale": 12.66,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -57.87,
+"y": 1.16,
+"z": 76.72,
+"yaw": 335.2,
+"scale": 11.84,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -31.71,
+"y": 1.03,
+"z": -62.28,
+"yaw": 49.8,
+"scale": 11.43,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 12.48,
+"y": 2.27,
+"z": -108.14,
+"yaw": 251.4,
+"scale": 12.52,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -7.46,
+"y": 3.42,
+"z": 112.2,
+"yaw": 347.5,
+"scale": 11.17,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 51.19,
+"y": 0.99,
+"z": -73.63,
+"yaw": 106.2,
+"scale": 9.94,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 27.22,
+"y": 1.29,
+"z": -90.71,
+"yaw": 3.1,
+"scale": 11.33,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 59.92,
+"y": 1.76,
+"z": -88.14,
+"yaw": 47.8,
+"scale": 13.29,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 65.1,
+"y": 1.05,
+"z": -16.44,
+"yaw": 215.7,
+"scale": 7.72,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -18.37,
+"y": 3.02,
+"z": 108.27,
+"yaw": 109.8,
+"scale": 11.79,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -51.94,
+"y": 1.12,
+"z": 61.06,
+"yaw": 341.4,
+"scale": 10.38,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 80.66,
+"y": 1.38,
+"z": -25.47,
+"yaw": 146.5,
+"scale": 12.86,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 28.79,
+"y": 0.92,
+"z": -78.5,
+"yaw": 349.3,
+"scale": 13.88,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 69.11,
+"y": 2.13,
+"z": 76.45,
+"yaw": 233.5,
+"scale": 10.25,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 93.82,
+"y": 2.09,
+"z": 53.6,
+"yaw": 237.1,
+"scale": 11.06,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -87.03,
+"y": 2.07,
+"z": 49.22,
+"yaw": 278.2,
+"scale": 12.43,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -49.45,
+"y": 2.1,
+"z": -75.25,
+"yaw": 11.5,
+"scale": 11.57,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 1.38,
+"y": 1.78,
+"z": 99.25,
+"yaw": 72.0,
+"scale": 12.37,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 6.53,
+"y": 2.82,
+"z": -111.63,
+"yaw": 73.9,
+"scale": 11.7,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 5.95,
+"y": 1.31,
+"z": -87.44,
+"yaw": 266.0,
+"scale": 8.61,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 36.41,
+"y": 1.09,
+"z": -65.76,
+"yaw": 141.3,
+"scale": 12.43,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -97.66,
+"y": 1.76,
+"z": 52.41,
+"yaw": 246.9,
+"scale": 9.23,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 20.84,
+"y": 2.4,
+"z": 107.63,
+"yaw": 198.3,
+"scale": 13.79,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 49.33,
+"y": 1.05,
+"z": -79.78,
+"yaw": 151.6,
+"scale": 8.15,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -41.43,
+"y": 1.4,
+"z": -63.81,
+"yaw": 220.7,
+"scale": 10.98,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 73.21,
+"y": 1.38,
+"z": -54.52,
+"yaw": 353.6,
+"scale": 9.28,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -81.69,
+"y": 1.98,
+"z": 69.94,
+"yaw": 304.8,
+"scale": 7.06,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 74.95,
+"y": 1.21,
+"z": -39.1,
+"yaw": 296.8,
+"scale": 7.21,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 69.01,
+"y": 1.25,
+"z": -44.8,
+"yaw": 355.3,
+"scale": 8.51,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 91.88,
+"y": 2.33,
+"z": 66.06,
+"yaw": 163.0,
+"scale": 10.25,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -53.36,
+"y": 1.04,
+"z": -28.34,
+"yaw": 24.3,
+"scale": 13.09,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 45.71,
+"y": 1.52,
+"z": 77.83,
+"yaw": 67.3,
+"scale": 9.13,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 26.52,
+"y": 1.19,
+"z": 77.34,
+"yaw": 252.5,
+"scale": 11.69,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 81.3,
+"y": 2.19,
+"z": 69.07,
+"yaw": 14.7,
+"scale": 8.39,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -96.91,
+"y": 2.34,
+"z": 43.45,
+"yaw": 158.2,
+"scale": 8.08,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -109.87,
+"y": 3.29,
+"z": 32.65,
+"yaw": 308.0,
+"scale": 7.77,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 74.91,
+"y": 2.15,
+"z": 73.71,
+"yaw": 313.0,
+"scale": 12.07,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 36.92,
+"y": 2.48,
+"z": -108.92,
+"yaw": 317.7,
+"scale": 9.01,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -38.1,
+"y": 0.95,
+"z": -51.95,
+"yaw": 198.3,
+"scale": 7.22,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 62.98,
+"y": 2.01,
+"z": -95.23,
+"yaw": 179.7,
+"scale": 8.45,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 32.21,
+"y": 1.06,
+"z": -63.37,
+"yaw": 26.8,
+"scale": 9.0,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 73.35,
+"y": 1.26,
+"z": -34.61,
+"yaw": 226.5,
+"scale": 10.85,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 78.51,
+"y": 1.99,
+"z": -81.07,
+"yaw": 343.7,
+"scale": 13.85,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 83.61,
+"y": 0.98,
+"z": 7.79,
+"yaw": 258.3,
+"scale": 8.18,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 68.9,
+"y": 1.6,
+"z": -76.55,
+"yaw": 305.4,
+"scale": 13.67,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 69.76,
+"y": 1.46,
+"z": -50.6,
+"yaw": 245.0,
+"scale": 10.38,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 76.08,
+"y": 1.4,
+"z": -29.94,
+"yaw": 264.3,
+"scale": 11.97,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -54.96,
+"y": 1.26,
+"z": -58.95,
+"yaw": 122.9,
+"scale": 13.98,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -64.27,
+"y": 1.32,
+"z": 71.89,
+"yaw": 335.1,
+"scale": 9.23,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 32.05,
+"y": 2.13,
+"z": 101.82,
+"yaw": 202.2,
+"scale": 11.53,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -12.43,
+"y": 2.35,
+"z": -104.98,
+"yaw": 274.9,
+"scale": 10.26,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -61.72,
+"y": 1.07,
+"z": 56.22,
+"yaw": 331.0,
+"scale": 13.84,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -45.66,
+"y": 1.02,
+"z": 56.03,
+"yaw": 5.6,
+"scale": 12.67,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -50.75,
+"y": 3.57,
+"z": -96.23,
+"yaw": 94.7,
+"scale": 8.78,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -77.56,
+"y": 1.58,
+"z": -9.26,
+"yaw": 326.4,
+"scale": 8.27,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -101.72,
+"y": 2.31,
+"z": 46.48,
+"yaw": 53.3,
+"scale": 8.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -63.52,
+"y": 1.23,
+"z": 65.33,
+"yaw": 233.6,
+"scale": 8.61,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 15.75,
+"y": 0.96,
+"z": -70.82,
+"yaw": 154.1,
+"scale": 7.7,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 44.99,
+"y": 0.95,
+"z": 49.59,
+"yaw": 309.7,
+"scale": 13.42,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -78.91,
+"y": 1.53,
+"z": 29.24,
+"yaw": 241.3,
+"scale": 7.88,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -56.52,
+"y": 1.01,
+"z": 65.06,
+"yaw": 294.8,
+"scale": 7.55,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -5.41,
+"y": 1.95,
+"z": 96.92,
+"yaw": 180.2,
+"scale": 7.81,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -90.2,
+"y": 2.48,
+"z": 76.23,
+"yaw": 293.6,
+"scale": 13.58,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -83.1,
+"y": 1.78,
+"z": 74.48,
+"yaw": 119.4,
+"scale": 11.53,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 32.33,
+"y": 1.46,
+"z": -94.04,
+"yaw": 195.3,
+"scale": 13.93,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -47.1,
+"y": 1.39,
+"z": -63.45,
+"yaw": 101.0,
+"scale": 9.54,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -167.75,
+"y": 6.25,
+"z": -53.6,
+"yaw": 305.9,
+"scale": 16.29,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -203.82,
+"y": 12.86,
+"z": 195.79,
+"yaw": 333.4,
+"scale": 17.52,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -30.96,
+"y": 5.56,
+"z": -143.01,
+"yaw": 103.8,
+"scale": 17.11,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 161.12,
+"y": 4.9,
+"z": -144.87,
+"yaw": 29.4,
+"scale": 12.02,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 255.43,
+"y": 15.84,
+"z": 122.58,
+"yaw": 263.3,
+"scale": 18.07,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -265.81,
+"y": 11.52,
+"z": 30.22,
+"yaw": 327.4,
+"scale": 19.67,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -169.95,
+"y": 7.11,
+"z": 206.73,
+"yaw": 318.3,
+"scale": 21.42,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -17.29,
+"y": 6.36,
+"z": -206.88,
+"yaw": 96.0,
+"scale": 12.19,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 232.69,
+"y": 3.71,
+"z": -74.55,
+"yaw": 83.2,
+"scale": 19.27,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 94.79,
+"y": 4.81,
+"z": 124.59,
+"yaw": 169.3,
+"scale": 14.59,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -244.26,
+"y": 7.14,
+"z": -13.82,
+"yaw": 104.0,
+"scale": 19.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -143.26,
+"y": 9.3,
+"z": -167.03,
+"yaw": 280.9,
+"scale": 19.96,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -228.85,
+"y": 7.12,
+"z": -132.84,
+"yaw": 163.9,
+"scale": 21.76,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -17.24,
+"y": 13.85,
+"z": -289.4,
+"yaw": 96.0,
+"scale": 17.68,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -89.03,
+"y": 6.29,
+"z": -113.06,
+"yaw": 315.1,
+"scale": 12.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 288.38,
+"y": 20.0,
+"z": 69.23,
+"yaw": 353.1,
+"scale": 16.84,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 150.03,
+"y": 16.19,
+"z": 247.38,
+"yaw": 309.0,
+"scale": 17.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -60.38,
+"y": 6.48,
+"z": 240.23,
+"yaw": 37.4,
+"scale": 20.53,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -109.89,
+"y": 4.04,
+"z": -44.4,
+"yaw": 136.2,
+"scale": 19.79,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 143.37,
+"y": 8.46,
+"z": -209.78,
+"yaw": 304.3,
+"scale": 14.25,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -115.22,
+"y": 7.47,
+"z": -175.48,
+"yaw": 118.5,
+"scale": 13.35,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 180.68,
+"y": 7.49,
+"z": 175.3,
+"yaw": 303.5,
+"scale": 16.38,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -62.74,
+"y": 6.85,
+"z": -248.79,
+"yaw": 21.5,
+"scale": 12.58,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -139.13,
+"y": 6.36,
+"z": -45.66,
+"yaw": 92.4,
+"scale": 19.67,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -161.88,
+"y": 10.07,
+"z": 252.01,
+"yaw": 307.9,
+"scale": 17.32,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 111.23,
+"y": 4.36,
+"z": 118.99,
+"yaw": 323.1,
+"scale": 18.39,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 180.54,
+"y": 10.97,
+"z": -216.85,
+"yaw": 35.9,
+"scale": 17.47,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -99.27,
+"y": 4.34,
+"z": 90.33,
+"yaw": 170.4,
+"scale": 21.04,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -101.18,
+"y": 6.04,
+"z": 147.81,
+"yaw": 84.3,
+"scale": 21.02,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -72.64,
+"y": 4.85,
+"z": -218.85,
+"yaw": 258.0,
+"scale": 19.01,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 56.12,
+"y": 4.94,
+"z": -196.97,
+"yaw": 135.7,
+"scale": 21.47,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -190.04,
+"y": 8.39,
+"z": -167.2,
+"yaw": 74.6,
+"scale": 17.84,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -78.51,
+"y": 5.32,
+"z": -109.01,
+"yaw": 83.0,
+"scale": 13.01,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -118.26,
+"y": 6.66,
+"z": -132.62,
+"yaw": 161.4,
+"scale": 18.54,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -87.08,
+"y": 4.24,
+"z": -181.02,
+"yaw": 292.3,
+"scale": 12.44,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 188.22,
+"y": 14.84,
+"z": -223.79,
+"yaw": 62.4,
+"scale": 12.2,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -32.79,
+"y": 2.68,
+"z": 107.99,
+"yaw": 43.0,
+"scale": 18.9,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -132.99,
+"y": 4.34,
+"z": -62.18,
+"yaw": 144.5,
+"scale": 16.7,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -204.65,
+"y": 4.67,
+"z": -25.0,
+"yaw": 164.8,
+"scale": 12.93,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 231.72,
+"y": 7.73,
+"z": 38.46,
+"yaw": 86.4,
+"scale": 12.99,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -47.07,
+"y": 4.45,
+"z": 119.57,
+"yaw": 200.7,
+"scale": 15.52,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -57.06,
+"y": 16.46,
+"z": 279.03,
+"yaw": 100.4,
+"scale": 21.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 26.28,
+"y": 8.2,
+"z": -265.3,
+"yaw": 244.0,
+"scale": 13.51,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 177.26,
+"y": 6.0,
+"z": -1.01,
+"yaw": 122.9,
+"scale": 13.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -106.16,
+"y": 12.88,
+"z": 232.2,
+"yaw": 97.8,
+"scale": 13.4,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 228.62,
+"y": 6.0,
+"z": 3.76,
+"yaw": 36.3,
+"scale": 12.59,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 80.94,
+"y": 12.06,
+"z": -271.31,
+"yaw": 83.6,
+"scale": 12.22,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 157.22,
+"y": 4.37,
+"z": 146.95,
+"yaw": 323.6,
+"scale": 20.36,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -44.84,
+"y": 4.72,
+"z": -120.05,
+"yaw": 299.3,
+"scale": 17.55,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -209.07,
+"y": 7.21,
+"z": -90.9,
+"yaw": 63.1,
+"scale": 13.78,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 139.46,
+"y": 4.28,
+"z": 62.65,
+"yaw": 49.2,
+"scale": 12.54,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 167.6,
+"y": 7.44,
+"z": 94.89,
+"yaw": 163.3,
+"scale": 19.91,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 110.5,
+"y": 13.29,
+"z": -273.25,
+"yaw": 155.3,
+"scale": 14.39,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 21.13,
+"y": 5.4,
+"z": 199.19,
+"yaw": 81.2,
+"scale": 19.83,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -188.09,
+"y": 12.59,
+"z": 211.07,
+"yaw": 113.7,
+"scale": 20.76,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -23.8,
+"y": 6.57,
+"z": -150.23,
+"yaw": 316.3,
+"scale": 18.81,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -78.85,
+"y": 4.14,
+"z": -152.78,
+"yaw": 123.8,
+"scale": 18.09,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -202.45,
+"y": 7.17,
+"z": 168.17,
+"yaw": 191.4,
+"scale": 20.92,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 185.39,
+"y": 7.45,
+"z": -14.11,
+"yaw": 273.6,
+"scale": 19.71,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 226.69,
+"y": 9.16,
+"z": 138.76,
+"yaw": 178.0,
+"scale": 21.5,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 72.48,
+"y": 4.24,
+"z": -180.44,
+"yaw": 301.7,
+"scale": 13.15,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -3.82,
+"y": 7.88,
+"z": -286.36,
+"yaw": 147.8,
+"scale": 21.06,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 278.17,
+"y": 7.89,
+"z": -27.21,
+"yaw": 26.6,
+"scale": 19.02,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 91.24,
+"y": 10.21,
+"z": -282.76,
+"yaw": 93.6,
+"scale": 19.45,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -109.48,
+"y": 8.23,
+"z": -187.16,
+"yaw": 107.1,
+"scale": 15.3,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 206.77,
+"y": 7.14,
+"z": 14.62,
+"yaw": 193.2,
+"scale": 20.47,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -16.49,
+"y": 5.92,
+"z": 233.07,
+"yaw": 230.0,
+"scale": 20.38,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -144.59,
+"y": 11.93,
+"z": 261.72,
+"yaw": 358.9,
+"scale": 13.86,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 131.08,
+"y": 5.25,
+"z": 38.99,
+"yaw": 129.2,
+"scale": 15.3,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 141.18,
+"y": 6.57,
+"z": 177.83,
+"yaw": 186.2,
+"scale": 17.5,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -18.24,
+"y": 6.21,
+"z": -234.11,
+"yaw": 316.5,
+"scale": 19.83,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 171.84,
+"y": 3.34,
+"z": -81.46,
+"yaw": 89.1,
+"scale": 21.19,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -142.3,
+"y": 5.06,
+"z": -88.92,
+"yaw": 323.1,
+"scale": 16.46,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 48.92,
+"y": 10.06,
+"z": -260.83,
+"yaw": 356.6,
+"scale": 13.1,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -174.9,
+"y": 12.09,
+"z": -219.98,
+"yaw": 251.7,
+"scale": 13.98,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -216.56,
+"y": 6.07,
+"z": 10.33,
+"yaw": 314.9,
+"scale": 16.08,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -83.73,
+"y": 6.41,
+"z": -261.96,
+"yaw": 307.5,
+"scale": 21.9,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 163.33,
+"y": 4.41,
+"z": 67.52,
+"yaw": 112.4,
+"scale": 16.86,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -133.33,
+"y": 4.45,
+"z": -87.61,
+"yaw": 327.2,
+"scale": 16.47,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -6.53,
+"y": 7.28,
+"z": 243.06,
+"yaw": 216.1,
+"scale": 16.83,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 110.22,
+"y": 14.09,
+"z": -258.66,
+"yaw": 226.1,
+"scale": 21.18,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -190.23,
+"y": 6.54,
+"z": -67.65,
+"yaw": 70.3,
+"scale": 17.43,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -118.36,
+"y": 2.93,
+"z": -4.47,
+"yaw": 166.1,
+"scale": 14.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -79.98,
+"y": 5.51,
+"z": 213.41,
+"yaw": 74.4,
+"scale": 21.17,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -68.47,
+"y": 3.72,
+"z": -198.89,
+"yaw": 297.9,
+"scale": 16.68,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 51.28,
+"y": 5.76,
+"z": -125.64,
+"yaw": 83.5,
+"scale": 19.86,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 151.38,
+"y": 5.82,
+"z": 20.06,
+"yaw": 347.6,
+"scale": 13.98,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -190.48,
+"y": 3.73,
+"z": 42.7,
+"yaw": 223.6,
+"scale": 16.58,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -269.27,
+"y": 8.09,
+"z": 64.61,
+"yaw": 235.3,
+"scale": 17.7,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -161.82,
+"y": 7.8,
+"z": 222.11,
+"yaw": 84.2,
+"scale": 21.88,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -14.2,
+"y": 5.97,
+"z": 225.73,
+"yaw": 244.4,
+"scale": 12.38,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 221.2,
+"y": 8.41,
+"z": 114.82,
+"yaw": 205.4,
+"scale": 17.09,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 272.6,
+"y": 15.92,
+"z": -66.56,
+"yaw": 18.6,
+"scale": 14.13,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -103.3,
+"y": 7.93,
+"z": -165.74,
+"yaw": 12.1,
+"scale": 12.24,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -43.62,
+"y": 5.37,
+"z": 141.85,
+"yaw": 302.6,
+"scale": 14.96,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 146.1,
+"y": 12.01,
+"z": 230.04,
+"yaw": 319.0,
+"scale": 16.28,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 51.41,
+"y": 4.27,
+"z": 194.46,
+"yaw": 147.3,
+"scale": 21.57,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -219.86,
+"y": 6.88,
+"z": 142.64,
+"yaw": 105.4,
+"scale": 20.27,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -289.98,
+"y": 14.56,
+"z": -21.41,
+"yaw": 110.5,
+"scale": 14.76,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -38.62,
+"y": 4.91,
+"z": -139.25,
+"yaw": 189.6,
+"scale": 20.48,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 117.22,
+"y": 19.25,
+"z": 273.18,
+"yaw": 11.1,
+"scale": 12.0,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 150.65,
+"y": 6.27,
+"z": -36.87,
+"yaw": 52.3,
+"scale": 13.8,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -128.56,
+"y": 7.86,
+"z": 209.04,
+"yaw": 72.3,
+"scale": 15.43,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 155.24,
+"y": 7.6,
+"z": -21.64,
+"yaw": 285.4,
+"scale": 12.21,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -20.78,
+"y": 3.59,
+"z": -116.0,
+"yaw": 244.2,
+"scale": 21.35,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -147.41,
+"y": 10.3,
+"z": 240.53,
+"yaw": 108.1,
+"scale": 18.38,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -252.97,
+"y": 10.85,
+"z": 120.07,
+"yaw": 159.4,
+"scale": 13.82,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -154.29,
+"y": 6.39,
+"z": -69.18,
+"yaw": 114.1,
+"scale": 20.76,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -95.21,
+"y": 8.94,
+"z": -275.31,
+"yaw": 83.7,
+"scale": 16.37,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 173.44,
+"y": 4.52,
+"z": -59.42,
+"yaw": 272.6,
+"scale": 12.32,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -121.26,
+"y": 5.29,
+"z": 132.84,
+"yaw": 359.4,
+"scale": 16.46,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -85.89,
+"y": 3.05,
+"z": 103.47,
+"yaw": 45.7,
+"scale": 15.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -211.16,
+"y": 5.88,
+"z": -69.03,
+"yaw": 325.9,
+"scale": 12.01,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -97.49,
+"y": 3.33,
+"z": 116.97,
+"yaw": 137.8,
+"scale": 12.26,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 188.39,
+"y": 3.69,
+"z": -42.41,
+"yaw": 24.2,
+"scale": 20.76,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 249.82,
+"y": 12.44,
+"z": 104.82,
+"yaw": 211.4,
+"scale": 13.68,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 286.19,
+"y": 11.66,
+"z": -50.24,
+"yaw": 35.3,
+"scale": 12.19,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 174.34,
+"y": 5.35,
+"z": -121.63,
+"yaw": 185.3,
+"scale": 14.37,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -128.95,
+"y": 6.58,
+"z": -213.7,
+"yaw": 98.7,
+"scale": 21.04,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 203.35,
+"y": 10.74,
+"z": 158.09,
+"yaw": 49.3,
+"scale": 14.98,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -67.06,
+"y": 7.54,
+"z": 162.36,
+"yaw": 285.1,
+"scale": 19.45,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 62.13,
+"y": 4.59,
+"z": 178.18,
+"yaw": 266.6,
+"scale": 19.76,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -239.48,
+"y": 6.43,
+"z": 65.43,
+"yaw": 30.2,
+"scale": 14.66,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -49.54,
+"y": 7.01,
+"z": 212.58,
+"yaw": 99.3,
+"scale": 14.41,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -130.3,
+"y": 6.52,
+"z": 84.57,
+"yaw": 116.4,
+"scale": 20.11,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 97.48,
+"y": 8.6,
+"z": 201.86,
+"yaw": 138.8,
+"scale": 21.87,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 151.08,
+"y": 5.13,
+"z": 60.12,
+"yaw": 99.3,
+"scale": 19.28,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 138.1,
+"y": 3.67,
+"z": -100.03,
+"yaw": 170.8,
+"scale": 14.58,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -130.5,
+"y": 6.5,
+"z": -229.86,
+"yaw": 257.9,
+"scale": 19.26,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 27.56,
+"y": 5.48,
+"z": -145.15,
+"yaw": 0.1,
+"scale": 15.01,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -66.93,
+"y": 3.6,
+"z": -137.13,
+"yaw": 107.6,
+"scale": 21.03,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 132.05,
+"y": 6.54,
+"z": -80.74,
+"yaw": 311.9,
+"scale": 13.33,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -212.15,
+"y": 4.54,
+"z": 100.08,
+"yaw": 314.0,
+"scale": 16.94,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -25.18,
+"y": 6.53,
+"z": 214.9,
+"yaw": 136.7,
+"scale": 18.61,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -115.83,
+"y": 4.78,
+"z": -240.35,
+"yaw": 9.6,
+"scale": 16.62,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -85.88,
+"y": 8.72,
+"z": -284.45,
+"yaw": 90.1,
+"scale": 15.51,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -94.68,
+"y": 6.78,
+"z": -193.93,
+"yaw": 239.6,
+"scale": 14.14,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 273.18,
+"y": 11.69,
+"z": 48.73,
+"yaw": 309.1,
+"scale": 19.76,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -102.54,
+"y": 8.94,
+"z": -268.02,
+"yaw": 238.5,
+"scale": 21.06,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -50.88,
+"y": 5.06,
+"z": 175.95,
+"yaw": 197.1,
+"scale": 12.67,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 219.96,
+"y": 4.58,
+"z": 63.11,
+"yaw": 272.8,
+"scale": 16.21,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 150.96,
+"y": 7.84,
+"z": 110.9,
+"yaw": 174.9,
+"scale": 16.66,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -66.95,
+"y": 4.39,
+"z": 124.69,
+"yaw": 246.9,
+"scale": 17.37,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -275.24,
+"y": 11.99,
+"z": 40.01,
+"yaw": 301.7,
+"scale": 15.11,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -15.78,
+"y": 5.42,
+"z": 156.44,
+"yaw": 270.7,
+"scale": 19.57,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 151.86,
+"y": 6.81,
+"z": 176.05,
+"yaw": 175.6,
+"scale": 18.23,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 167.82,
+"y": 5.32,
+"z": 62.05,
+"yaw": 2.4,
+"scale": 12.83,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 226.27,
+"y": 8.73,
+"z": -152.96,
+"yaw": 187.2,
+"scale": 13.54,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -22.41,
+"y": 7.42,
+"z": -221.38,
+"yaw": 151.7,
+"scale": 18.01,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -119.44,
+"y": 4.75,
+"z": -95.75,
+"yaw": 196.6,
+"scale": 19.34,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 277.32,
+"y": 12.98,
+"z": -49.06,
+"yaw": 202.4,
+"scale": 14.5,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -137.28,
+"y": 3.77,
+"z": 132.66,
+"yaw": 62.2,
+"scale": 20.95,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -197.01,
+"y": 19.39,
+"z": 213.83,
+"yaw": 310.2,
+"scale": 19.34,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -146.48,
+"y": 7.0,
+"z": 227.02,
+"yaw": 328.5,
+"scale": 15.07,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -230.66,
+"y": 9.01,
+"z": 158.51,
+"yaw": 204.4,
+"scale": 13.13,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -234.94,
+"y": 4.4,
+"z": -120.58,
+"yaw": 79.2,
+"scale": 20.54,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -0.38,
+"y": 3.08,
+"z": -115.28,
+"yaw": 285.0,
+"scale": 20.56,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 14.36,
+"y": 2.87,
+"z": 137.64,
+"yaw": 114.2,
+"scale": 12.61,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -1.08,
+"y": 6.64,
+"z": -220.04,
+"yaw": 278.5,
+"scale": 21.46,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -241.98,
+"y": 15.35,
+"z": 165.76,
+"yaw": 231.2,
+"scale": 16.87,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 98.02,
+"y": 6.67,
+"z": -167.08,
+"yaw": 111.9,
+"scale": 15.6,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 73.61,
+"y": 6.13,
+"z": -146.48,
+"yaw": 23.9,
+"scale": 16.02,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 154.44,
+"y": 3.24,
+"z": -131.84,
+"yaw": 142.9,
+"scale": 21.1,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -6.99,
+"y": 4.17,
+"z": -137.16,
+"yaw": 344.7,
+"scale": 20.64,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -177.51,
+"y": 9.05,
+"z": 79.38,
+"yaw": 149.8,
+"scale": 14.49,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -188.37,
+"y": 16.63,
+"z": 225.0,
+"yaw": 4.6,
+"scale": 15.75,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 80.33,
+"y": 5.72,
+"z": -160.47,
+"yaw": 132.8,
+"scale": 13.69,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 236.18,
+"y": 11.37,
+"z": -172.98,
+"yaw": 280.8,
+"scale": 19.64,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -5.41,
+"y": 6.9,
+"z": -245.66,
+"yaw": 194.1,
+"scale": 14.88,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 120.15,
+"y": 5.31,
+"z": -189.5,
+"yaw": 99.5,
+"scale": 18.08,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -59.32,
+"y": 2.96,
+"z": -110.04,
+"yaw": 123.5,
+"scale": 20.37,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 169.84,
+"y": 8.56,
+"z": -15.49,
+"yaw": 9.5,
+"scale": 19.52,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 135.04,
+"y": 4.06,
+"z": 12.92,
+"yaw": 315.6,
+"scale": 17.23,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 209.59,
+"y": 3.35,
+"z": 96.65,
+"yaw": 121.1,
+"scale": 20.22,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -38.54,
+"y": 7.12,
+"z": 196.76,
+"yaw": 333.4,
+"scale": 12.44,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -242.04,
+"y": 9.22,
+"z": 30.89,
+"yaw": 350.3,
+"scale": 20.58,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -36.31,
+"y": 12.18,
+"z": -287.03,
+"yaw": 188.1,
+"scale": 12.55,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 231.3,
+"y": 11.17,
+"z": 169.61,
+"yaw": 78.9,
+"scale": 18.38,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 36.72,
+"y": 2.97,
+"z": -115.11,
+"yaw": 311.4,
+"scale": 16.59,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -124.24,
+"y": 4.61,
+"z": 65.33,
+"yaw": 65.9,
+"scale": 14.43,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 46.72,
+"y": 6.75,
+"z": 226.81,
+"yaw": 65.5,
+"scale": 16.02,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -233.11,
+"y": 7.47,
+"z": -102.32,
+"yaw": 194.4,
+"scale": 16.86,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 92.88,
+"y": 6.28,
+"z": -203.08,
+"yaw": 256.9,
+"scale": 19.83,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -215.77,
+"y": 9.71,
+"z": -181.43,
+"yaw": 254.7,
+"scale": 19.02,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -273.73,
+"y": 11.46,
+"z": -9.62,
+"yaw": 298.9,
+"scale": 20.71,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -186.58,
+"y": 6.45,
+"z": 182.39,
+"yaw": 13.5,
+"scale": 18.58,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -220.51,
+"y": 6.96,
+"z": 129.51,
+"yaw": 226.4,
+"scale": 21.53,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -208.58,
+"y": 6.87,
+"z": 71.53,
+"yaw": 36.3,
+"scale": 15.28,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -250.92,
+"y": 10.28,
+"z": 107.99,
+"yaw": 124.2,
+"scale": 17.41,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -165.29,
+"y": 12.41,
+"z": -229.98,
+"yaw": 226.1,
+"scale": 21.32,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": 128.11,
+"y": 5.74,
+"z": 97.07,
+"yaw": 17.7,
+"scale": 12.03,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -133.21,
+"y": 7.46,
+"z": -24.2,
+"yaw": 120.1,
+"scale": 20.38,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -193.72,
+"y": 4.78,
+"z": 27.66,
+"yaw": 40.4,
+"scale": 13.94,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 129.35,
+"y": 5.3,
+"z": -31.12,
+"yaw": 234.8,
+"scale": 21.87,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -193.26,
+"y": 7.56,
+"z": 176.29,
+"yaw": 350.0,
+"scale": 12.69,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 229.31,
+"y": 13.53,
+"z": -166.38,
+"yaw": 252.0,
+"scale": 18.35,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -79.57,
+"y": 5.34,
+"z": 204.62,
+"yaw": 174.3,
+"scale": 21.55,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 134.76,
+"y": 8.1,
+"z": -200.21,
+"yaw": 161.4,
+"scale": 20.07,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 189.42,
+"y": 13.78,
+"z": 206.28,
+"yaw": 165.9,
+"scale": 12.38,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 12.77,
+"y": 12.6,
+"z": -296.89,
+"yaw": 270.6,
+"scale": 14.6,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -261.59,
+"y": 9.36,
+"z": -14.3,
+"yaw": 128.3,
+"scale": 12.02,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -168.51,
+"y": 3.39,
+"z": -106.01,
+"yaw": 25.1,
+"scale": 15.58,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 117.95,
+"y": 4.39,
+"z": 125.17,
+"yaw": 76.6,
+"scale": 15.93,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -259.4,
+"y": 10.55,
+"z": -32.46,
+"yaw": 38.0,
+"scale": 19.43,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 70.12,
+"y": 11.7,
+"z": -269.02,
+"yaw": 306.5,
+"scale": 20.78,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 57.0,
+"y": 6.19,
+"z": -130.2,
+"yaw": 312.6,
+"scale": 18.89,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 25.35,
+"y": 7.38,
+"z": -255.41,
+"yaw": 267.6,
+"scale": 21.1,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -72.55,
+"y": 7.28,
+"z": 139.06,
+"yaw": 149.1,
+"scale": 18.51,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 44.09,
+"y": 1.86,
+"z": 102.65,
+"yaw": 210.0,
+"scale": 13.22,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce1",
+"x": -231.27,
+"y": 6.15,
+"z": -16.97,
+"yaw": 190.2,
+"scale": 19.56,
+"solid": []
+}
+],
+"spin": {},
+"run": {},
+"jets": {},
+"traffic": {},
+"lights": []
+}

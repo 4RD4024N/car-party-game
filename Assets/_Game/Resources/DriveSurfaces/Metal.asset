@@ -28,11 +28,13 @@ MonoBehaviour:
   smokeColor: {r: 0.9, g: 0.9, b: 0.9, a: 0.5}
   smokeAmount: 1
   drivingDust: 0
-  debrisShapeA: 2
-  debrisColorA: {r: 0.45, g: 0.34, b: 0.22, a: 1}
-  debrisShapeB: 2
-  debrisColorB: {r: 0.38, g: 0.28, b: 0.17, a: 1}
+  debrisShapeA: 7
+  debrisColorA: {r: 0.52, g: 0.3, b: 0.17, a: 1}
+  debrisShapeB: 7
+  debrisColorB: {r: 0.42, g: 0.44, b: 0.47, a: 1}
   debrisAmount: 0
+  chips: 0.35
+  sink: 0
   skidColor: {r: 0.07, g: 0.07, b: 0.08, a: 0.4}
   skidWidth: 1
   rollingMarks: 0

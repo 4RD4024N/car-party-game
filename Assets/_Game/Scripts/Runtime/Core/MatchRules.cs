@@ -71,8 +71,24 @@ namespace CarParty.Core
         public byte CombatLaps;
         /// <summary>How cars come apart in a hit (see <see cref="WreckLevel"/>; 0: dents, falling panels and wheels).</summary>
         public byte Wreck;
+        /// <summary>How far beside a race gate a car may come by and still have it counted (see <see cref="GateReach"/>; 0: the mode's own), race and combat race.</summary>
+        public byte RaceGate, CombatGate;
 
         public const int MinLaps = 1, MaxLaps = 5;
+
+        /// <summary>The distances the host picks from (m beside the gate's opening); 0: only through the gate itself.</summary>
+        public static readonly int[] GateReaches = { 0, 3, 6, 10, 14, 18, 25, 35, 50 };
+        /// <summary>Metres beside a gate that still count, for a <see cref="RaceGate"/> or <see cref="CombatGate"/>.</summary>
+        public static int GateReach(byte setting, int standard) => setting == 0 ? standard : Mathf.Clamp(setting - 1, 0, GateReaches[^1]);
+        public static byte GateSetting(int metres) => (byte)(Mathf.Clamp(metres, 0, GateReaches[^1]) + 1);
+        /// <summary>The next distance up or down from <paramref name="metres"/>.</summary>
+        public static int NextGateReach(int metres, int step)
+        {
+            int at = 0;
+            for (int i = 0; i < GateReaches.Length; i++)
+                if (Mathf.Abs(GateReaches[i] - metres) < Mathf.Abs(GateReaches[at] - metres)) at = i;
+            return GateReaches[Mathf.Clamp(at + step, 0, GateReaches.Length - 1)];
+        }
 
         /// <summary>The vote between rounds: the next mode and the last place's twist, the mode alone, or none.</summary>
         public enum RoundVoteRule : byte { ModesAndRevenge = 0, ModesOnly = 1, Off = 2 }
@@ -253,6 +269,8 @@ namespace CarParty.Core
             serializer.SerializeValue(ref RaceLaps);
             serializer.SerializeValue(ref CombatLaps);
             serializer.SerializeValue(ref Wreck);
+            serializer.SerializeValue(ref RaceGate);
+            serializer.SerializeValue(ref CombatGate);
         }
 
         public bool Equals(MatchRules other) =>
@@ -266,7 +284,8 @@ namespace CarParty.Core
             && DerbyRed == other.DerbyRed && HillTeams == other.HillTeams && HillRed == other.HillRed
             && Mutators == other.Mutators && CatchUp == other.CatchUp && NoFinal == other.NoFinal
             && NoChaos == other.NoChaos && VoteRule == other.VoteRule
-            && RaceLaps == other.RaceLaps && CombatLaps == other.CombatLaps && Wreck == other.Wreck;
+            && RaceLaps == other.RaceLaps && CombatLaps == other.CombatLaps && Wreck == other.Wreck
+            && RaceGate == other.RaceGate && CombatGate == other.CombatGate;
 
         public override bool Equals(object obj) => obj is MatchRules other && Equals(other);
 
@@ -274,6 +293,6 @@ namespace CarParty.Core
             HashCode.Combine(HashCode.Combine(Cops, FootballRed, FlagRed, SumoTeams, SumoRed, BoostPower, BoostDelay, BoostRefill),
                 HashCode.Combine(Creatures, MuffleSeconds, MuffleRefill, Chasers, Traffic, KingRed, BotLevel, Points),
                 HashCode.Combine(RoundTime, Goals, PaintTeams, PaintRed, DerbyTeams, DerbyRed, HillTeams, HillRed),
-                HashCode.Combine(Mutators, CatchUp, NoFinal, NoChaos, VoteRule, RaceLaps, CombatLaps, Wreck));
+                HashCode.Combine(Mutators, CatchUp, NoFinal, NoChaos, VoteRule, RaceLaps, CombatLaps, HashCode.Combine(Wreck, RaceGate, CombatGate)));
     }
 }

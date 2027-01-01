@@ -102,6 +102,8 @@ namespace CarParty.Modes
         HashSet<NetworkPlayer> red = new();
         readonly Dictionary<NetworkPlayer, int> goals = new();
         BallState played;
+        // goals the stands have seen this round, -1: none watched yet
+        int cheered = -1;
         MaterialPropertyBlock fireBlock;
         int lastTickFrame = -10;
         // the ball's radius from its scale, plus a little
@@ -490,14 +492,34 @@ namespace CarParty.Modes
             bool playing = gm && gm.Mode == this && gm.State == GameState.Playing && field;
             // the host finds fire shots in Tick, with the knock; the others here, for the look
             bool hosting = Time.frameCount - lastTickFrame <= 1;
+            var crowd = PitchCrowd.Of(this);
+            crowd.Breathe(playing);
             if (!playing)
             {
+                cheered = -1;
                 // between rounds the ball does not burn (a client's tint would outlast the round)
                 if (played != null && played.Tinted) Tint(played, false);
                 return;
             }
             if (!hosting) UpdateFire(Played(), host: false);
             DrawFire(Played());
+            if (!ball) return;
+            var s = Played();
+            int goalsNow = TeamGoals(0) + TeamGoals(1);
+            if (cheered >= 0 && goalsNow > cheered) crowd.Goal();
+            cheered = goalsNow;
+            crowd.Watch(field.InverseTransformPoint(s.Body.position), field.InverseTransformVector(s.Velocity), goalLine, goalHalfWidth, goalHeight);
+            PressBall(s);
+        }
+
+        // a heavy ball leaves its track in grass and sand
+        void PressBall(BallState s)
+        {
+            if (!Fx.GroundPress.On) return;
+            var at = s.Body.position;
+            float r = s.Body.transform.lossyScale.x * 0.5f;
+            var under = Physics.Raycast(at, Vector3.down, out var hit, r + 0.12f, ~0, QueryTriggerInteraction.Ignore) ? Surfaces.DriveSurfaces.Of(hit) : null;
+            if (under && under.sink > 0f) Fx.GroundPress.Touch(s.Body.transform, hit.point, Mathf.Min(0.45f, r * 0.3f), under);
         }
 
         // a car gone mid-round leaves its team and the bots' roles; lists it may still sit in are null-checked

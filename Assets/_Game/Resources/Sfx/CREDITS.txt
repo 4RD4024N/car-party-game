@@ -32,6 +32,9 @@ Celebrate_1-3, Stadium
     "Applause in a large hall or church" - expl0it3r, CC0
     https://opengameart.org/content/applause-in-a-large-hall-or-church
     "Crowd Shouting/Speaking Ambience" - StarNinjas, CC0  https://opengameart.org/content/crowd-shoutingspeaking-ambience
+CrowdBed, CrowdRise_1-3, CrowdAah_1-3, CrowdGoal_1-2 (layered, with sung vowels modelled over them: ArtSource/Sfx/_build/make_crowd.py)
+    the two recordings above, and
+    "oooooooooooooo" - AuraVoice (Nocturnal_Vanguard), CC0  https://opengameart.org/content/oooooooooooooo
 FallWhoosh
     "Air Woosh Move" - almitory, CC0  https://opengameart.org/content/air-woosh-move
 Fanfare, LevelUp, RoundWin, KnockOff (jingle part)

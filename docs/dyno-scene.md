@@ -1,108 +1,48 @@
-# Modular warm workshop / Dyno
+# The dyno run's halls
 
-`Assets/_Game/Scenes/Maps/Map_Dyno.unity` is the warm workshop from
-`ArtSource/Workshop/WarmWorkshop_05.blend`, loaded additively by the existing network map flow.
-The previous v4 Blender document is preserved; v5 contains the authored architecture additions. The previous map is preserved at
-`ArtSource/Workshop/Backups/Map_Dyno_before_modular.unity`.
+Four halls, one party map each (docs/PARTY_MAPS.md), from `ArtSource/Maps/_build/PartyDyno.py`:
 
-## Layout
+| Choice | Party map | Place | Light |
+| --- | --- | --- | --- |
+| 0 | `dyno_garage` | Night tuning shop: epoxy floor, honeycomb lamps, roller doors open on a shopping street in the rain | Night |
+| 1 | `dyno_brick` | Old brick workshop: saw-tooth skylights, arched steel windows, lathes, an oily concrete floor | Late sun |
+| 2 | `dyno_tunnel` | Wind tunnel: one 4 m fan to a bay in the front wall, sound foam, a control room | Indoor |
+| 3 | `dyno_desert` | Desert paddock: sails over the bays, a lattice for the screen, track, table mountains | Low sun |
 
-The saved scene previews four players. Select `WarmWorkshop_Modular`, set **Preview Count**
-on `DynoHallView`, then use its component context menu **Preview Player Count** to inspect 1–8.
-Only visibility and positions change. All textured meshes retain unit scale.
+Names: `map.dyno.0` .. `3` in both language files.
 
-- One 4.6m structure slice and one dyno station per player, centered on X.
-- Four static station/structure variants preserve the source wear and prop differences;
-  variants repeat for players 5–8. Meshes and materials are shared between instances.
-- Rear columns follow the module boundaries. Only the two outer front columns remain visible.
-- The 4m office and 4m storage ends move to the edges of the selected layout.
-- Building width is `4.6 * playerCount + 8` metres: 21.8m at three players, 44.8m at eight.
-- Office, storage, walls, floor colliders, conduits and lights move with their modules.
-- The row and player-to-bay assignment freeze for Countdown, Playing and RoundEnd. A departure
-  leaves its existing bay empty. The next round can select a smaller layout.
+## How a hall is put together
 
-`DynoMode` binds the saved `DynoHallView` through `MapLinks`. It does not construct the building.
-The physical telemetry screens display each player's name, live power and peak marker. A local
-HUD cue keeps the QTE readable when the shared camera has to show eight stations.
-Each axle's two drums rotate about their own pivots and follow the vehicle's wheelbase;
-the cooling fan retains its own pivot. Scene reload/unload uses the existing Netcode scene flow.
+A hall is as wide as its players are many (4.6 m a bay, 1 to 8), so the map holds what stands still as ordinary parts and **one of each thing that
+repeats** as a hub (`HUB_<name>_`). `DynoHall.cs` copies them when it knows the count:
 
-## Materials and lighting
+| Hub | What | Where |
+| --- | --- | --- |
+| `baya`, `bayb` | a bay with its roof, back and front wall | taking turns along x |
+| `left`, `right` | the ends, drawn outwards from x = 0 | on the outer edges |
+| `rig` | the dyno: deck, ramps, straps, brake, fan drum, hose, desk, board | one a bay |
+| `cradle`, `drum` | bearings and the four drums | follow the car's axles; drums turn with the tread |
+| `fan` | the blades | turn with the revs |
+| `screen` | the big screen | before the local player's own bay |
 
-`Assets/_Game/Art/Workshop/WorkshopLit.shader` adapts the source to URP, using the original three
-albedo PNGs. Concrete, enamel and clay use the same metre-based planar projection as Blender;
-world projection keeps adjoining pieces continuous after relocation without stretching textures.
-UVs and corner normals also survive export. Bevels and font geometry are evaluated offline.
+The cars face +z. What never moves is joined by material, four bays to a mesh, so the models must stay readable (`DynoHallImport`). Views, lamps, the
+places of screen, board and fan are in the table `Looks` in `DynoHall.cs`. The player's own bay has the one lamp that throws shadows.
+The seat looks from behind and to the left of the car at the screen: nothing may stand in that line (`DynoArenaTests` checks it).
 
-Blender-only shader nodes do not transfer directly: albedo-derived roughness and surface relief
-are approximated in the Unity shader. Feathered wear is retained with vertex opacity and baked
-broad noise variation; this is not a pixel-identical bake of Blender's procedural noise.
-Glazing uses transparent materials. The preview-only sky backing is excluded.
+## Surfaces
 
-The editable modular source uses realtime lights and a realtime reflection probe. Production
-layouts lock the architecture before baking, with per-layout lightmaps, shadowmasks and baked reflections. `WorkshopLighting` temporarily disables the outdoor
-scene's directional lights and applies an indoor ambient/background setup during play; it restores
-those settings on unload. The old fixed-hall lighting bake command rejects modular halls.
-Baked lightmaps for one layout must not be reused after moving these modules; each player count has its own baked scene.
+Shaders `CarParty/Hall Floor`, `Hall Gloss`, `Hall Air` and `Hall Screen` with `HallShared.hlsl`. Their materials are the table `MATS` in the recipe, which
+writes `Art/Arenas/Party/Dyno/*.mat`: change a number there, not in the inspector. Hall Floor puts tyre marks, oil and worn lanes where the bays are
+(`_HallRow`, set by `DynoHall`), joints and patches in metres, and mirrors the room through `HallReflections`, a box reflection probe drawn once after the
+bays are set up.
 
-The full v5 roof and facade use ShadowsOnly renderers for the game camera: their geometry still
-blocks sunlight and participates in bake. The original rear roof band / skylights and side-wall
-architecture remain visible. For the baked reflection capture, the occluding envelope is temporarily
-visible so metals reflect the closed room rather than a missing ceiling.
+## Changing one
 
-## Re-export / rebuild
+1. Blender: `blender -b --factory-startup --python ArtSource/Maps/_build/PartyMaps.py -- dyno_garage`
+2. Unity: **Car Party > Maps > Party > Update** (stills do it by themselves).
+3. Stills: `ArenaStills.Capture -arenas Dyno:0 -tag look [-bays 8]`; tests: `DynoArenaTests` (edit mode), `DynoSceneTests`, `DynoWorkshopIntegrationTests` (play mode).
 
-1. Run Blender in background without saving the source document:
-   `Blender -b ArtSource/Workshop/WarmWorkshop_05.blend --python ArtSource/Workshop/_build/export_unity.py`
-2. In Unity choose **Car Party → Maps → Workshop → Import Blender Modules and Build Dyno Scene**.
-   This explicitly rebuilds the generated map and prefabs. Make authored layout changes in the
-   Blender source/exporter or importer before rebuilding; ordinary scene opening does not rebuild.
-3. Native mesh assets are saved under `Assets/_Game/Art/Workshop/Meshes`, shared materials under
-   `Assets/_Game/Materials/Workshop`, and reusable visual/station prefabs under
-   `Assets/_Game/Prefabs/Party/Workshop`.
+## The workshop before
 
-The JSON interchange in `ArtSource/Workshop/UnityExport` contains evaluated, grouped geometry,
-material references, normals, UVs, vertex alpha and triangles in Unity metre/axis conventions.
-Unity builds native `.asset` meshes from it, avoiding a Blender/FBX dependency in player builds.
-The original individual prop objects remain editable in Blender. Re-import preserves existing
-mesh/material/prefab asset GUIDs.
-
-## Verification
-
-**Car Party → Maps → Workshop → Check (Layouts + PlayMode Tests)** produces eight Unity renders, checks
-module counts and unit mesh scale, then runs the focused integration suite (the import runs the layout
-check by itself too).
-Reports and images are in `output/workshop-unity`.
-
-The focused suite checks:
-
-- Additive load, links, every count 1–8, end positions, materials/textures, colliders, unchanged
-  object identities while reconfiguring, and unload/reload.
-- Three and eight actual vehicles in a local hosted round, camera capture, personal QTE and power reporting.
-- Mid-round removal of a bot without resizing the workshop or moving surviving players.
-- The existing report-power / three-misses scoring behavior.
-
-This is local-host validation with bots; a separate remote-client multiplayer session has not been run.
-
-
-## Per-player baked layouts (v5)
-
-`WorkshopBaker` generates `Scenes/Maps/DynoLayouts/Map_Dyno_01` through `Map_Dyno_08` from the
-editable modular `Map_Dyno` scene. Geometry is placed before baking, then locked with
-`DynoHallView.BakedPlayerCount`. The GPU lightmapper is required by the native Apple Silicon editor.
-
-The custom shader includes a metre-projected Meta pass, lightmap / directional lightmap and
-shadowmask sampling, plus an SSAO depth-normal pass. Each native mesh has generated secondary UVs.
-Static architecture and dyno bodies receive baked GI; fans, drums, telemetry fills and cars remain dynamic.
-Warm front pendants and rear-window daylight are Mixed; rear pendant diffusers and end lights
-are broad Baked area lights. Supporting task fixtures are also Baked. Per-layout
-light probes provide indirect light to vehicles. Reflections are baked with the roof visible.
-Broad baked ceiling panels cover two rows across the full building width, including end rooms,
-to soften the dark gaps between pendants. Raised indoor ambient and lighter contact AO keep
-walls and aisles readable; the runtime ambient palette matches the production bake.
-
-**Car Party → Maps → Workshop → Bake All Layouts and Connect Game** bakes every count (the three-player
-layout first, so it can be looked at while the rest bake) and connects the
-host's player-count selection to the existing replicated map-choice flow. No runtime baking is used.
-The source scene remains the editable 1–8 layout preview; baked scene geometry must not be resized.
-Reports and bake screenshots are saved under `output/workshop-unity/baked`.
+`Map_Dyno`, `DynoLayouts/Map_Dyno_01` .. `08`, `DynoHallView` and the tools under **Car Party > Maps > Workshop** are the hall of 2026 and no longer played;
+the lobby still uses some of its models.

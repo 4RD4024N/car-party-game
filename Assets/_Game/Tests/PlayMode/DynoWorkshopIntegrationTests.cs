@@ -29,7 +29,7 @@ namespace CarParty.Tests
             SessionManager.LastError=null;
         }
 
-        [UnityTest] public IEnumerator Dyno_ThreePlayersFitCompactWorkshop() => Run(3);
+        [UnityTest] public IEnumerator Dyno_ThreePlayersFitTheHall() => Run(3);
         [UnityTest] public IEnumerator Dyno_EightPlayersAndDepartureKeepStationAssignments() => Run(8);
 
         static IEnumerator WaitFor(Func<bool> predicate,float timeout,string what)
@@ -52,28 +52,24 @@ namespace CarParty.Tests
             yield return WaitFor(()=>NetworkPlayer.All.Count==count,8,"bot spawn");
             var gm=GameManager.Instance;
             var mode=gm.Modes.OfType<DynoMode>().Single();
-            // other three maps are built in code, no scene to assert on
-            typeof(DynoMode).GetField("onlyMap",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(mode,0);
+            // the widest and the smallest round on other halls
+            typeof(DynoMode).GetField("onlyMap",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).SetValue(mode,count%4);
             gm.SelectMode(gm.Modes.ToList().IndexOf(mode));
             NetworkPlayer.Local.ToggleReady();
             yield return WaitFor(()=>NetworkPlayer.Local.IsReady,3,"ready");
             gm.RequestStartMatch();
             yield return WaitFor(()=>gm.State==GameState.Playing,25,"dyno playing");
             yield return new WaitForSeconds(.6f);
-            var hall=Object.FindFirstObjectByType<DynoHallView>();
+            var hall=Object.FindFirstObjectByType<DynoHall>();
             Assert.IsNotNull(hall);
-            Assert.AreEqual($"Map_Dyno_{count:00}",hall.gameObject.scene.name,"The host selects lighting baked for the actual player count");
-            Assert.AreEqual(count,hall.BakedPlayerCount);
-            Assert.Greater(LightmapSettings.lightmaps.Length,0);
-            DynoSceneTests.AssertProbesLight(hall.gameObject.scene,hall);
-            Assert.AreEqual(count,hall.ActiveCount);
-            Assert.AreEqual(count,hall.StructureSlices.Count(s=>s.gameObject.activeSelf));
+            Assert.AreEqual(count,hall.Count);
+            Assert.AreEqual(count,hall.Stations.Count);
             Assert.IsTrue(string.IsNullOrEmpty(mode.CenterText(NetworkPlayer.Local).main),"Center HUD text is hidden while using the in-world overhead display");
             for(int i=0;i<count;i++)
             {
                 var p=NetworkPlayer.All[i];
                 Assert.IsFalse(p.InputEnabled);
-                Assert.That(p.transform.position.x,Is.EqualTo(hall.Bays[i].transform.position.x).Within(.15f));
+                Assert.That(p.transform.position.x,Is.EqualTo(hall.transform.position.x+DynoHall.BayX(i,count)).Within(.15f));
                 Assert.That(p.transform.position.y,Is.InRange(hall.transform.position.y+.4f,hall.transform.position.y+2.2f));
             }
             Assert.IsTrue(mode.CameraPose(null,out var position,out var rotation,out var fov));
@@ -88,8 +84,8 @@ namespace CarParty.Tests
             {
                 camera.targetTexture=rt;camera.Render();RenderTexture.active=rt;
                 image.ReadPixels(new Rect(0,0,1440,900),0,0);image.Apply();
-                Directory.CreateDirectory("output/workshop-unity");
-                File.WriteAllBytes($"output/workshop-unity/gameplay-{count}.png",image.EncodeToPNG());
+                Directory.CreateDirectory("output/dyno");
+                File.WriteAllBytes($"output/dyno/gameplay-{count}.png",image.EncodeToPNG());
             }
             finally
             {
@@ -103,7 +99,7 @@ namespace CarParty.Tests
                 NetworkPlayer.All[2].NetworkObject.Despawn(true);
                 yield return new WaitForSeconds(.3f);
                 Assert.AreEqual(7,NetworkPlayer.All.Count);
-                Assert.AreEqual(8,hall.ActiveCount,"A departure must not resize a live round");
+                Assert.AreEqual(8,hall.Count,"A departure must not resize a live round");
                 Assert.That(survivor.transform.position.x,Is.EqualTo(before).Within(.15f),"Survivors keep their bays");
             }
             NetworkPlayer.Local.ReportToMode(120,0);

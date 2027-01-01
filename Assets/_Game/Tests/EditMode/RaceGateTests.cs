@@ -98,6 +98,18 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void TheRoomSetsHowNearAGateMustBePassed()
+        {
+            Assert.AreEqual(0, CarParty.Core.MatchRules.GateReach(0, 0), "untouched: the race's own, only through it");
+            Assert.AreEqual(18, CarParty.Core.MatchRules.GateReach(0, 18), "untouched: the combat race's own");
+            foreach (int m in CarParty.Core.MatchRules.GateReaches)
+                Assert.AreEqual(m, CarParty.Core.MatchRules.GateReach(CarParty.Core.MatchRules.GateSetting(m), 18), "only through it can be asked of the combat race too");
+            Assert.AreEqual(25, CarParty.Core.MatchRules.NextGateReach(18, 1));
+            Assert.AreEqual(0, CarParty.Core.MatchRules.NextGateReach(0, -1));
+            Assert.AreNotEqual(new CarParty.Core.MatchRules(), new CarParty.Core.MatchRules { CombatGate = 1 });
+        }
+
+        [Test]
         public void DrivingPastTheDueGate_IsMissed_AndGoingBackBeforeItClearsIt()
         {
             var track = Track();

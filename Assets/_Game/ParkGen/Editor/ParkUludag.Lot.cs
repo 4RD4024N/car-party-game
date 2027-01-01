@@ -101,6 +101,7 @@ namespace CarParty.ParkGen.EditorTools
                 Solid(solid, "Island", new Vector3((x0 + x1) * 0.5f, (above ? Rise : 0f) - 0.42f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 1.16f, z1 - z0), Surface("Stone"));
             }
             Bays(hall.Bays, paint, floor, marks, _ => true);
+            ParkKit.Wear(hall, Assets);
             // the way round: up the ramp's right side, down its left
             foreach (float z in new[] { 40f, 20f }) { Arrow(paint, new Vector2(3.4f, z), Vector2.down); Arrow(paint, new Vector2(-3.4f, z), Vector2.up); }
             foreach (int s in new[] { -1, 1 })

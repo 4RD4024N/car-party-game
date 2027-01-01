@@ -285,6 +285,14 @@ namespace CarParty.FrontGen.EditorTools
 
         // ---- stills
 
+        /// <summary>Both maps into ArtSource/Renders/maps. -batchmode -executeMethod CarParty.FrontGen.EditorTools.FrontGenMenu.Stills</summary>
+        public static void Stills()
+        {
+            ShaderUtil.allowAsyncCompilation = false;
+            foreach (string key in new[] { "Desert", "Mountain" }) Debug.Log("[MapBench] " + Capture(key, Path.GetFullPath($"ArtSource/Renders/maps/MineGen{key}")));
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+
         /// <summary>Stills of a map as a player sees it, cars standing in them; opens its scene. Returns the load in numbers.</summary>
         public static string Capture(string key, string folder, bool craters = true)
         {

@@ -16,10 +16,9 @@ namespace CarParty.Audio
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() => System.Array.Clear(clips, 0, clips.Length);
 
-        /// <summary>Loops of hits at the ground's seams, so pitched with the car's speed (kerb, planks, plates, flagstones)</summary>
+        /// <summary>Loops of hits at the ground's seams, so pitched with the car's speed (kerb, planks, slabs)</summary>
         public static bool Seamed(SurfaceRollSound sound) =>
-            sound is SurfaceRollSound.Rumble or SurfaceRollSound.Wood or SurfaceRollSound.Metal or SurfaceRollSound.Stone
-                or SurfaceRollSound.Concrete;
+            sound is SurfaceRollSound.Rumble or SurfaceRollSound.Wood or SurfaceRollSound.Concrete;
 
         public static AudioClip Clip(SurfaceRollSound sound)
         {
@@ -52,18 +51,16 @@ namespace CarParty.Audio
                 case SurfaceRollSound.Road: Road(raw, Noise, random); break;
                 case SurfaceRollSound.Chocolate: Chocolate(raw, Noise, random); break;
                 case SurfaceRollSound.Honey: Honey(raw, Noise, random); break;
+                case SurfaceRollSound.Metal: Plates(raw, Noise, random); break;
+                case SurfaceRollSound.Stone: Flagstones(raw, Noise, random); break;
                 case SurfaceRollSound.Rumble:
                 case SurfaceRollSound.Wood:
-                case SurfaceRollSound.Metal:
-                case SurfaceRollSound.Stone:
                 case SurfaceRollSound.Concrete:
                     // whole hits to the loop's end, a crossfade would smear them
                     var drum = new float[length];
                     if (sound == SurfaceRollSound.Rumble) Rumble(drum, Noise, random);
                     else if (sound == SurfaceRollSound.Wood) Planks(drum, Noise, random);
-                    else if (sound == SurfaceRollSound.Metal) Plates(drum, Noise, random);
-                    else if (sound == SurfaceRollSound.Concrete) Slabs(drum, Noise, random);
-                    else Flagstones(drum, Noise, random);
+                    else Slabs(drum, Noise, random);
                     Normalize(drum, 0.8f);
                     return drum;
             }
@@ -179,49 +176,58 @@ namespace CarParty.Audio
             }
         }
 
-        // steel plates: a ringing hollow drone, a clank at each plate's edge (about 7 a second at pitch 1)
+        // a deck of steel: the hollow hum of the plate under the tread and, a few times a second, the soft boom of the next one taking the load.
+        // No clicks: at speed they ran together into a crackle
         static void Plates(float[] s, System.Func<float> noise, System.Random random)
         {
             float Range(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
             var load = Wander(s.Length, random, 0.2f, 0.12f);
-            Resonant(s, noise, 330f, 0.04f, 0.1f, load);
-            Resonant(s, noise, 780f, 0.03f, 0.04f, load);
-            int at = 0;
-            while (at < s.Length)
-            {
-                int period = Mathf.RoundToInt(Rate / 7f * Range(0.85f, 1.15f));
-                float level = Range(0.5f, 0.9f), body = Range(95f, 130f);
-                float a = Range(420f, 520f), b = Range(1150f, 1400f), c = Range(2100f, 2500f);
-                Hit(s, at, period * 2, level * load[at % s.Length], t =>
-                    Mathf.Sin(t * Mathf.PI * 2f * body) * Mathf.Exp(-t * 45f)
-                    + 0.35f * Mathf.Sin(t * Mathf.PI * 2f * a) * Mathf.Exp(-t * 14f)
-                    + 0.2f * Mathf.Sin(t * Mathf.PI * 2f * b) * Mathf.Exp(-t * 22f)
-                    + 0.1f * Mathf.Sin(t * Mathf.PI * 2f * c) * Mathf.Exp(-t * 30f)
-                    + noise() * 0.25f * Mathf.Exp(-t * 500f));
-                at += period;
-            }
+            Roar(s, noise, 0.10f, 0.3f, load);
+            Resonant(s, noise, 165f, 0.10f, 0.11f, load);
+            Resonant(s, noise, 330f, 0.06f, 0.06f, load);
+            Resonant(s, noise, 610f, 0.05f, 0.018f, load);
+            Thuds(s, random, 3f, 0.9f, 0.16f, () => Range(72f, 98f), load);
         }
 
-        // flagstones and cobbles: an uneven low thud at each joint (about 11 a second at pitch 1) and grit between
+        // flagstones and basalt: the road's roar a little deeper and rougher, and a dull thud at a joint here and there.
+        // No grit and no clicks, for the same reason
         static void Flagstones(float[] s, System.Func<float> noise, System.Random random)
         {
             float Range(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
             var load = Wander(s.Length, random, 0.25f, 0.12f);
-            float lp = 0f;
+            Roar(s, noise, 0.11f, 0.5f, load);
+            Resonant(s, noise, 210f, 0.14f, 0.07f, load);
+            Thuds(s, random, 5f, 0.6f, 0.13f, () => Range(58f, 82f), load);
+        }
+
+        // noise with nothing sharp in it, added at an rms level
+        static void Roar(float[] s, System.Func<float> noise, float cut, float level, float[] load)
+        {
+            float a = 0f, b = 0f, c = 0f;
+            var roar = new float[s.Length];
+            double power = 0.0;
             for (int i = 0; i < s.Length; i++)
             {
-                lp += (noise() - lp) * 0.2f;
-                s[i] += lp * 0.06f * load[i];
+                a += (noise() - a) * cut;
+                b += (a - b) * cut;
+                c += (b - c) * 0.02f;
+                roar[i] = b - c;
+                power += roar[i] * roar[i];
             }
-            Grains(s, noise, random, 90, 0.002f, 0.006f, 0.05f, 0.25f, 0.6f);
-            int at = 0;
-            while (at < s.Length)
+            float k = level * 0.25f / Mathf.Max(1e-6f, (float)System.Math.Sqrt(power / s.Length));
+            for (int i = 0; i < s.Length; i++) s[i] += roar[i] * k * load[i];
+        }
+
+        // low hits that swell in over some milliseconds instead of starting with an edge
+        static void Thuds(float[] s, System.Random random, float perSecond, float uneven, float level, System.Func<float> note, float[] load)
+        {
+            for (float t = 0f; t < (float)s.Length / Rate;)
             {
-                int period = Mathf.RoundToInt(Rate / 11f * Range(0.6f, 1.4f));
-                float level = Range(0.4f, 1f), note = Range(60f, 95f), decay = Range(35f, 60f), grit = Range(0.3f, 0.6f);
-                Hit(s, at, period * 2, level * load[at % s.Length], t =>
-                    Mathf.Sin(t * Mathf.PI * 2f * note) * Mathf.Exp(-t * decay) + noise() * grit * Mathf.Exp(-t * 260f));
-                at += period;
+                int at = (int)(t * Rate);
+                float hz = note(), loud = level * Mathf.Lerp(0.5f, 1f, (float)random.NextDouble());
+                Hit(s, at, Rate / 5, loud * load[at % s.Length], u =>
+                    Mathf.Sin(u * Mathf.PI * 2f * hz) * Mathf.Exp(-u * 32f) * Mathf.SmoothStep(0f, 1f, u / 0.012f));
+                t += (1f + uneven * ((float)random.NextDouble() - 0.5f)) / perSecond;
             }
         }
 

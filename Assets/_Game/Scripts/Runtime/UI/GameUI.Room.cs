@@ -811,9 +811,15 @@ namespace CarParty.UI
             if (race)
                 roomRules.Add(LapsRow(Loc.T("ui.rules.racelaps"), gm.Modes.OfType<Modes.RaceMode>().FirstOrDefault(m => m.GetType() == typeof(Modes.RaceMode)),
                     rules.RaceLaps, host, v => EditRules((ref MatchRules r) => r.RaceLaps = v)));
+            if (race)
+                roomRules.Add(GateRow(Loc.T("ui.rules.racegate"), gm.Modes.OfType<Modes.RaceMode>().FirstOrDefault(m => m.GetType() == typeof(Modes.RaceMode)),
+                    rules.RaceGate, host, v => EditRules((ref MatchRules r) => r.RaceGate = v)));
             if (combat)
                 roomRules.Add(LapsRow(Loc.T("ui.rules.combatlaps"), gm.Modes.OfType<Modes.CombatRaceMode>().FirstOrDefault(),
                     rules.CombatLaps, host, v => EditRules((ref MatchRules r) => r.CombatLaps = v)));
+            if (combat)
+                roomRules.Add(GateRow(Loc.T("ui.rules.combatgate"), gm.Modes.OfType<Modes.CombatRaceMode>().FirstOrDefault(),
+                    rules.CombatGate, host, v => EditRules((ref MatchRules r) => r.CombatGate = v)));
 
             var advanced = Loc.Bind(Btn("", () =>
             {
@@ -1068,6 +1074,16 @@ namespace CarParty.UI
             for (int i = 0; i < gm.Modes.Count; i++)
                 if (gm.Modes[i] && gm.Modes[i].GetType() == typeof(T)) return gm.IsModeEnabled(i);
             return false;
+        }
+
+        // how near a checkpoint has to be passed
+        static VisualElement GateRow(string title, Modes.RaceMode mode, byte setting, bool host, Action<byte> set)
+        {
+            int reach = MatchRules.GateReach(setting, mode ? mode.OwnGateReach : 0);
+            return StepRow(title, reach == 0 ? Loc.T("ui.rules.gate.through") : Loc.T("ui.rules.gate.by", ("a", reach)), host,
+                reach > 0, reach < MatchRules.GateReaches[^1],
+                step => set(MatchRules.GateSetting(MatchRules.NextGateReach(reach, step))),
+                setting == 0, () => set(0));
         }
 
         static VisualElement LapsRow(string title, Modes.RaceMode mode, byte setting, bool host, Action<byte> set)

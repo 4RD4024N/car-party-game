@@ -102,7 +102,7 @@ Güzelleştirme yükü artırmamalı. Önce ve sonra aynı noktalardan ölçül�
 - **LOD, tanıtan şeyi yok etmez.** Viraj okunun turuncusu, bacanın kırmızısı, kulenin ışığı uzakta da kalır. Düz yüzlü basit model (konteyner) fazla
   sadeleştirilince eğrilir; onda yalnızca materyaller birleştirilir.
 - Mesh LOD'lu nesne static batching'e girmez, kademelerini kaybeder.
-- **Kare `Fx.MapStill` ile alınır** (`Set` + `Shoot`; `DriftTracks.Capture` ve `ShaderShots` bunu kullanır): oyunun ışığı, post'u ve pusuyla çizer. Düz
+- **Kare `Fx.MapStill` ile alınır** (`Set` + `Shoot`; `DriftTracks.Capture` ve `ArenaStills` bunu kullanır): oyunun ışığı, post'u ve pusuyla çizer. Düz
   editör kamerası oyunda görüneni göstermez.
 - **Projektör elle kurulmaz:** `TrackGen/Prefabs/Floodlights` içindeki `FloodlightMast` (pist direği) ya da `FloodlightStand` (7 m) konur. Işığı kendinde;
   güneş zayıflayınca yanar, uzakta söner. Biome'da `floodlights.intensity` 26 m'den yola ulaşacak kadar olmalı (akşam 1500, koyu gecede 2800-3600).

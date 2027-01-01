@@ -572,12 +572,7 @@ def viaduct(b, plan):
         for k in range(10):
             x = q * (44 + k * 11)
             beam(b, 'DECO_line__' + red, (x, -1.8, -1.3), (x + q * 5.5, -1.8, 1.3), 0.2)
-        # out of the mountain
-        b.box('DECO_portal__Stone_8d8a80', q * 154, -8, -7.5, 9, 22, 7, bottom=True)
-        b.box('DECO_portal__Stone_8d8a80', q * 154, -8, 7.5, 9, 22, 7, bottom=True)
-        b.box('DECO_portal__Stone_8d8a80', q * 154, 7.4, 0, 9, 6.6, 9, bottom=True)
-        b.box('DECO_portal__Stone_a19d91', q * 154, 14, 0, 10.5, 1.1, 24, bottom=True)
-        b.box('DECO_portal__' + BLACK, q * 157, -1, 0, 1, 9, 9, bottom=True)
+        tunnel(b, q)
     # the arch under it
     N, crown, spring = 16, -4.5, -74.0
     X = lambda k: -104 + 208 * k / N
@@ -611,7 +606,9 @@ def viaduct(b, plan):
             mast(b, 'DECO_under__' + red, x, z, ground_v(x, z) - 3, -3.0, 6.5, 9.0, 0.7)
             b.box('DECO_under__Concrete_9c9a92_runs', x, ground_v(x, z) - 6, z, 10, 8, 10)
     # the gorge
-    b.land(ground_v, 'Strata_9a948a_cap66794a', 430, 6.5, paint=lambda x, z, y, up: 'Gravel_a29d90' if y < RIVER + 3.5 else None)
+    b.land(ground_v, 'Strata_9a948a_cap66794a', 430, 6.5, paint=lambda x, z, y, up: 'Gravel_a29d90' if y < RIVER + 3.5 else None,
+           # the hillside is open where the line goes into it
+           hole=lambda x, z: abs(z) < 15.6 and MOUTH - 0.7 < abs(x) < MOUTH + 2, lines=[q * (MOUTH + d) for q in (-1, 1) for d in (-0.6, 1.8)])
     b.water(RIVER, 420)
     rows, uvs = [], []
     for k in range(24):
@@ -625,12 +622,70 @@ def viaduct(b, plan):
 
     def soft(x, z):
         y = ground_v(x, z)
-        if y < RIVER + 5 or y > 80 or abs(z) < 13 and abs(x) > 100:
+        if y < RIVER + 5 or y > 80 or abs(z) < 26 and abs(x) > 74:
             return False
         return abs(ground_v(x + 2, z) - y) + abs(ground_v(x, z + 2) - y) < 2.3
     b.scatter(trees, 330, soft, ground_v, 6.5, (9.0, 17.0), 330)
     train(b)
-    b.run = dict(x=-40, y=0, z=0, yaw=90, speed=20, push=0, lead=112, lane=80, length=TRAIN, width=6.4, boxes=BOXES)
+    b.run = dict(x=-40, y=0, z=0, yaw=90, speed=20, push=0, lead=118, lane=80, length=TRAIN, width=6.4, boxes=BOXES)
+
+
+MOUTH, BORE, SPRINGING = 139.0, 4.3, 4.4
+
+
+def tunnel(b, q):
+    """Where the line goes into the mountain: a cut stone front, and a lined bore behind it long enough for the whole train."""
+    stone, trim, ring = 'Stone_8d8a80', 'Stone_a8a497', 'Stone_b9b4a4'
+    X = lambda d: q * (MOUTH + d)
+    N = 14
+    arch = [(-BORE, -1.0)] + [(-BORE * math.cos(math.pi * i / N), SPRINGING + BORE * math.sin(math.pi * i / N)) for i in range(N + 1)] + [(BORE, -1.0)]
+    half, top, deep = 15.5, 17.0, 25.0
+    # the front round the opening
+    rim = [(-half, -1.0), (-half, SPRINGING)] + [(max(-half, min(half, -half * 1.35 * math.cos(math.pi * i / N))), min(top, SPRINGING + 17 * math.sin(math.pi * i / N))) for i in range(1, N)] + [(half, SPRINGING), (half, -1.0)]
+    for (a, c), (d, e) in zip(zip(arch, rim), zip(arch[1:], rim[1:])):
+        b.solid('DECO_portal__' + stone, [[(X(0), a[1], a[0]), (X(0), d[1], d[0]), (X(0), e[1], e[0]), (X(0), c[1], c[0])]], (X(9), 4, 0))
+    for z in (-1, 1):
+        b.solid('DECO_portal__' + stone, [[(X(0), top, z * half * 0.35), (X(0), top, z * half), (X(0), SPRINGING + 6, z * half)]], (X(9), 4, 0))
+        b.solid('DECO_portal__' + stone, [[(X(0), -14, z * half), (X(deep), -14, z * half), (X(deep), top, z * half), (X(0), top, z * half)]], (X(9), 4, 0))
+        # buttresses, and a wing wall falling away with the slope
+        for c, w in ((6.6, 1.9), (half - 0.9, 2.2)):
+            b.box('DECO_portal__' + trim, X(-0.5), -14, z * c, 1.7, top + 13.2, w, taper=0.12)
+            b.box('DECO_portal__' + ring, X(-0.5), top - 1.1, z * c, 2.1, 0.6, w + 0.5)
+        for k in range(5):
+            b.box('DECO_portal__' + stone, X(1.6 + k * 2.3), -14, z * (half + 1.6 + k * 2.6), 3.2, 33.5 - k * 3.6, 2.9)
+            b.box('DECO_portal__' + trim, X(1.6 + k * 2.3), 19.5 - k * 3.6, z * (half + 1.6 + k * 2.6), 3.6, 0.5, 3.1, bottom=True)
+        b.box('DECO_portal__Metal_3a4146', X(-0.5), 5.6, z * 5.35, 0.5, 0.7, 0.5, bottom=True)
+        b.box('DECO_portal__Glow_ffd9a0', X(-0.8), 5.1, z * 5.35, 0.45, 0.55, 0.45, bottom=True)
+    b.solid('DECO_portal__' + stone, [[(X(0), -14, -half), (X(0), -14, half), (X(0), -1, half), (X(0), -1, -half)]], (X(9), 4, 0))
+    b.solid('DECO_portal__' + trim, [[(X(0), top, -half), (X(0), top, half), (X(deep), top, half), (X(deep), top, -half)]], (X(9), 4, 0))
+    for up, high, out in ((top - 2.6, 0.7, 0.9), (top, 1.3, 0.6)):
+        b.box('DECO_portal__' + trim, X(0.5 - out / 2), up, 0, 1.4 + out, high, 2 * half + 1.2, bottom=True)
+    for k in range(9):
+        b.box('DECO_portal__' + ring, X(0.3), top + 1.3, (k - 4) * 3.6, 1.5, 0.75, 2.5, bottom=True)
+    b.box('DECO_portal__' + ring, X(-0.2), 10.6, 0, 0.5, 2.0, 5.4, bottom=True)
+    # the arch's own stones, every other one longer, and its key
+    for i in range(N):
+        a0, a1, reach = math.pi * (i + 0.04) / N, math.pi * (i + 0.96) / N, 1.5 if i % 2 else 1.15
+        P = lambda a, r: (-r * math.cos(a), SPRINGING + r * math.sin(a))
+        four = [P(a0, BORE - 0.08), P(a1, BORE - 0.08), P(a1, BORE + reach), P(a0, BORE + reach)]
+        front, back = [(X(-0.35), y, z) for z, y in four], [(X(1.2), y, z) for z, y in four]
+        b.solid('DECO_portal__' + ring, [front] + [[front[k], front[(k + 1) % 4], back[(k + 1) % 4], back[k]] for k in range(4)], (X(0.4), sum(p[1] for p in four) / 4, sum(p[0] for p in four) / 4))
+    b.box('DECO_portal__' + ring, X(0.3), SPRINGING + BORE - 0.1, 0, 1.6, 2.3, 1.1, taper=-0.12)
+    for z in (-1, 1):
+        for k in range(4):
+            b.box('DECO_portal__' + ring, X(0.35), -1 + k * 1.35, z * (BORE + 0.55 + 0.1 * (k % 2)), 1.4, 1.27, 1.3 + 0.2 * (k % 2), bottom=True)
+    # the lining, darker the further in; the end is out of sight
+    marks = [(0, 'Stone_77736a'), (3.5, 'Stone_3a3834'), (8, 'Void_15171a'), (14, 'Void_0c0e11'), (108, None)]
+    for (d0, mat), (d1, _) in zip(marks, marks[1:]):
+        for (z0, y0), (z1, y1) in zip(arch, arch[1:]):
+            m = (X(d0), SPRINGING + ((y0 + y1) / 2 - SPRINGING) * 3, (z0 + z1) * 1.5)
+            b.solid('DECO_bore__' + mat, [[(X(d0), y0, z0), (X(d0), y1, z1), (X(d1), y1, z1), (X(d1), y0, z0)]], m)
+        b.solid('DECO_bore__' + mat, [[(X(d0), -0.3, -BORE), (X(d0), -0.3, BORE), (X(d1), -0.3, BORE), (X(d1), -0.3, -BORE)]], (X(d0), -9, 0))
+    b.solid('DECO_bore__Void_0c0e11', [[(X(108), y, z) for z, y in arch]], (X(140), 4, 0))
+    b.box('DECO_bore__Metal_3a4146', X(56), SPRINGING + BORE + 0.6, 0, 104, 0.5, 2 * BORE + 2, bottom=True)
+    for d in (4, 11, 18, 25):
+        b.box('DECO_bore__Metal_3a4146', X(d), 3.5, -BORE + 0.1, 0.9, 0.5, 0.2, bottom=True)
+        b.box('DECO_bore__Glow_ffd08a', X(d), 3.6, -BORE + 0.24, 0.6, 0.28, 0.14, bottom=True)
 
 
 def ground_v(x, z):
@@ -645,10 +700,16 @@ def ground_v(x, z):
     step = (math.floor(q) + smooth(0.45, 0.95, q % 1)) * s + RIVER
     y = y + (step - y) * 0.75 * smooth(30, 70, d)
     # the line comes out at its own height
-    if abs(x) > 118 and abs(z) < 40:
-        over = 24 + n * 0.3
-        y = max(y, over) if abs(x) > 158 else y + (min(y, -3.5) - y) * smooth(24, 9, abs(z))
+    if abs(x) > 78 and abs(z) < 40:
+        # a cutting up to the tunnel's front, and the mountain rising behind it
+        over = lerp_(15.5 + max(0, abs(x) - MOUTH) * 0.5, 24, smooth(18, 38, abs(z))) + n * 0.3
+        behind = 16.3 + (abs(x) - MOUTH) * 0.8 + max(0, abs(z) - 15) * 1.3
+        y = min(max(y, over), behind) if abs(x) > MOUTH else y + (min(y, -3.5) - y) * (1 - smooth(9, 24, abs(z)))
     return y
+
+
+def lerp_(a, c, t):
+    return a + (c - a) * t
 
 
 def crate_box(b, x, z, yaw, col, y=0.0, solid=True):
@@ -798,15 +859,17 @@ def dam(b, plan):
         b.box('COL_gate__none', x, -0.2, GATE_Z - 1.4, 17, 8, 0.9)
         # what comes: over the floor, over the lip and down the face
         lip = -20.0
-        path = [(z, 0.09) for z in (GATE_Z - 1.6, 14, 9, 4, -1, -6, -11, -16, lip)] + [(lip - 0.8, -0.8)] + [(face_z(y) - 0.5, y) for y in range(-6, int(FOOT), -8)]
+        # Flow_..._flood swells by itself up from this line (SumoFlow's _Deep): fine enough here to take waves
+        path = [(GATE_Z - 1.6 - k * (GATE_Z - 1.6 - lip) / 32, 0.06) for k in range(33)] + [(lip - 0.5, -0.35), (lip - 0.9, -1.3)] + [(face_z(y) - 0.5, y) for y in range(-3, int(FOOT), -4)]
+        across = [k / 8 - 1 for k in range(17)]
         rows, uvs, run = [], [], 0.0
         for k, (z, y) in enumerate(path):
             if k:
                 run += math.dist(path[k], path[k - 1])
             spread = 8.0 - smooth(20, 11, z) + 0.035 * max(0, run - 40)
-            rows.append([(x + (lane_x(x) - x) * smooth(20, 8, z) + spread * e, y + (0.5 * (1 - abs(e)) if k < 9 else 0), z) for e in (-1, -0.6, -0.2, 0.2, 0.6, 1)])
-            uvs.append([(8 * e, run) for e in (-1, -0.6, -0.2, 0.2, 0.6, 1)])
-        b.sheet(f'JET_{i}_water__Flow_3b6d74_white', rows, uvs)
+            rows.append([(x + (lane_x(x) - x) * smooth(20, 8, z) + spread * e, y, z) for e in across])
+            uvs.append([(8 * e, run) for e in across])
+        b.sheet(f'JET_{i}_water__Flow_3b6d74_flood', rows, uvs, far=(x, -300, 300))
     b.jets = dict(water=True, run=round(run, 1), lasts=3.4, lift=3.4, few=1, zones=[v for x in map(lane_x, BAYS) for v in (x, 0, 0, 180, 14.6, 3.2, 40, 0, 1.5, 15.5)])
     dam_body(b, con)
     # the lake behind and the canyon round it

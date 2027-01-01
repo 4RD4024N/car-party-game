@@ -1,0 +1,3444 @@
+{
+"points": [
+{
+"name": "king",
+"x": 0.0,
+"y": 3.6,
+"z": -74.0,
+"yaw": 0
+},
+{
+"name": "king",
+"x": 0.0,
+"y": 3.6,
+"z": 74.0,
+"yaw": 180.0
+},
+{
+"name": "red",
+"x": 10.5,
+"y": 0.6,
+"z": -47.6,
+"yaw": 0
+},
+{
+"name": "red",
+"x": -10.5,
+"y": 0.6,
+"z": -46.6,
+"yaw": 0
+},
+{
+"name": "red",
+"x": 3.4,
+"y": 0.6,
+"z": -36.0,
+"yaw": 0
+},
+{
+"name": "red",
+"x": -3.4,
+"y": 0.6,
+"z": -36.0,
+"yaw": 0
+},
+{
+"name": "red",
+"x": 16.0,
+"y": 3.6,
+"z": -65.0,
+"yaw": 0
+},
+{
+"name": "red",
+"x": -16.0,
+"y": 3.6,
+"z": -65.0,
+"yaw": 0
+},
+{
+"name": "red",
+"x": 20.0,
+"y": 0.6,
+"z": -32.0,
+"yaw": 0
+},
+{
+"name": "red",
+"x": -38.6,
+"y": 0.6,
+"z": -44.0,
+"yaw": 0
+},
+{
+"name": "blue",
+"x": -10.5,
+"y": 0.6,
+"z": 47.6,
+"yaw": 180.0
+},
+{
+"name": "blue",
+"x": 10.5,
+"y": 0.6,
+"z": 46.6,
+"yaw": 180.0
+},
+{
+"name": "blue",
+"x": -3.4,
+"y": 0.6,
+"z": 36.0,
+"yaw": 180.0
+},
+{
+"name": "blue",
+"x": 3.4,
+"y": 0.6,
+"z": 36.0,
+"yaw": 180.0
+},
+{
+"name": "blue",
+"x": -16.0,
+"y": 3.6,
+"z": 65.0,
+"yaw": 180.0
+},
+{
+"name": "blue",
+"x": 16.0,
+"y": 3.6,
+"z": 65.0,
+"yaw": 180.0
+},
+{
+"name": "blue",
+"x": -20.0,
+"y": 0.6,
+"z": 32.0,
+"yaw": 180.0
+},
+{
+"name": "blue",
+"x": 38.6,
+"y": 0.6,
+"z": 44.0,
+"yaw": 180.0
+},
+{
+"name": "nav",
+"x": -59.5,
+"y": 0.5,
+"z": -63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -59.5,
+"y": 3.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -59.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -59.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -59.5,
+"y": -2.3,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -59.5,
+"y": 0.5,
+"z": 63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": 0.5,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -56.0,
+"y": 0.5,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": 1.062,
+"z": -63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -56.0,
+"y": 0.5,
+"z": -56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": 3.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -56.0,
+"y": 3.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": 3.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": 2.938,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -56.0,
+"y": 0.5,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -56.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": -2.3,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": -2.3,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": -2.3,
+"z": 49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -56.0,
+"y": -2.3,
+"z": 56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": -1.367,
+"z": 63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -56.0,
+"y": 0.5,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": 0.5,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": 0.5,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -49.0,
+"y": 0.5,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": 0.5,
+"z": -63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -49.0,
+"y": 2.375,
+"z": -56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -49.0,
+"y": 3.5,
+"z": -42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": 3.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": 3.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -49.0,
+"y": 3.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -49.0,
+"y": 1.625,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -49.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -49.0,
+"y": -2.3,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": -2.3,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -49.0,
+"y": -2.3,
+"z": 56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": 0.5,
+"z": 63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -49.0,
+"y": -0.06,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": 0.5,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -38.5,
+"y": 0.6,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -42.0,
+"y": 0.5,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -38.5,
+"y": 0.5,
+"z": -63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -42.0,
+"y": 0.5,
+"z": -56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -38.5,
+"y": 0.5,
+"z": -49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -38.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -38.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -42.0,
+"y": 0.5,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -38.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -42.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -38.5,
+"y": 0.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -42.0,
+"y": -2.3,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -38.5,
+"y": 0.6,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -31.5,
+"y": 2.0,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -35.0,
+"y": 1.3,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -31.5,
+"y": 0.5,
+"z": -49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -31.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -35.0,
+"y": 0.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -31.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -35.0,
+"y": 0.5,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -31.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -31.5,
+"y": 0.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -35.0,
+"y": -0.993,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -31.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -31.5,
+"y": 2.0,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -24.5,
+"y": 3.4,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -28.0,
+"y": 2.7,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -24.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -24.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -28.0,
+"y": 0.5,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -24.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -24.5,
+"y": 0.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -28.0,
+"y": 0.313,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -24.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -24.5,
+"y": 0.5,
+"z": 49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -28.0,
+"y": 2.7,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -24.5,
+"y": 3.4,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -17.5,
+"y": 3.5,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -21.0,
+"y": 0.5,
+"z": -56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -17.5,
+"y": 0.5,
+"z": -49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -21.0,
+"y": 0.5,
+"z": -42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -21.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -21.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -17.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -21.0,
+"y": 0.5,
+"z": 42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -17.5,
+"y": 0.5,
+"z": 49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -21.0,
+"y": 0.5,
+"z": 56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -17.5,
+"y": 3.5,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -10.5,
+"y": 3.5,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -14.0,
+"y": 3.5,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -14.0,
+"y": 0.5,
+"z": -56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -10.5,
+"y": 0.5,
+"z": -49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -14.0,
+"y": 0.5,
+"z": -42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -10.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -14.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -14.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -10.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -10.5,
+"y": 0.5,
+"z": 49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -14.0,
+"y": 0.5,
+"z": 56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -14.0,
+"y": 3.5,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -10.5,
+"y": 3.5,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 3.5,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.0,
+"y": 3.5,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 3.5,
+"z": -63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 1.438,
+"z": -49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.0,
+"y": 0.5,
+"z": -42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.0,
+"y": 0.5,
+"z": 42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 1.438,
+"z": 49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 3.5,
+"z": 63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.0,
+"y": 3.5,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 3.5,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 3.5,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 3.5,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 3.5,
+"z": -63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 2.75,
+"z": -56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 1.438,
+"z": -49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": 42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 1.438,
+"z": 49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 2.75,
+"z": 56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 3.5,
+"z": 63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 3.5,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 3.5,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 10.5,
+"y": 3.5,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.0,
+"y": 3.5,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 10.5,
+"y": 0.5,
+"z": -49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.0,
+"y": 0.5,
+"z": -42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 10.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 10.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.0,
+"y": 0.5,
+"z": 42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 10.5,
+"y": 0.5,
+"z": 49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.0,
+"y": 3.5,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 10.5,
+"y": 3.5,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 17.5,
+"y": 3.5,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 14.0,
+"y": 3.5,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 14.0,
+"y": 0.5,
+"z": -56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 17.5,
+"y": 0.5,
+"z": -49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 17.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 14.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 14.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 14.0,
+"y": 0.5,
+"z": 42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 17.5,
+"y": 0.5,
+"z": 49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 14.0,
+"y": 0.5,
+"z": 56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 14.0,
+"y": 3.5,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 17.5,
+"y": 3.5,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 3.4,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 21.0,
+"y": 0.5,
+"z": -56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 0.5,
+"z": -49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 21.0,
+"y": 0.5,
+"z": -42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 21.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 21.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 21.0,
+"y": 0.5,
+"z": 42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 21.0,
+"y": 0.5,
+"z": 56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 3.4,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 31.5,
+"y": 2.0,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 28.0,
+"y": 2.7,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 31.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 28.0,
+"y": 0.313,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 31.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 31.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 28.0,
+"y": 0.5,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 31.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 31.5,
+"y": 0.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 31.5,
+"y": 0.5,
+"z": 49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 28.0,
+"y": 2.7,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 31.5,
+"y": 2.0,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 38.5,
+"y": 0.6,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 35.0,
+"y": -0.993,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 38.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 38.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 35.0,
+"y": 0.5,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 35.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 38.5,
+"y": 0.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 38.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 38.5,
+"y": 0.5,
+"z": 49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 38.5,
+"y": 0.5,
+"z": 63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 35.0,
+"y": 1.3,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 38.5,
+"y": 0.6,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 0.5,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 0.5,
+"z": -63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": -2.3,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 42.0,
+"y": -2.3,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 42.0,
+"y": 0.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 42.0,
+"y": 0.5,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 2.938,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 3.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 42.0,
+"y": 3.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 3.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 42.0,
+"y": 0.5,
+"z": 56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 1.062,
+"z": 63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 42.0,
+"y": 0.5,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 0.5,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 0.5,
+"z": -77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 49.0,
+"y": -0.06,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": -1.367,
+"z": -63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 49.0,
+"y": -2.3,
+"z": -56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": -2.3,
+"z": -49.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": -2.3,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 49.0,
+"y": -2.3,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 49.0,
+"y": 0.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 49.0,
+"y": 1.625,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 2.938,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 49.0,
+"y": 3.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 3.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 3.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 49.0,
+"y": 3.5,
+"z": 42.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 49.0,
+"y": 2.375,
+"z": 56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 1.062,
+"z": 63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 49.0,
+"y": 0.5,
+"z": 70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 0.5,
+"z": 77.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 56.0,
+"y": 0.5,
+"z": -70.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 59.5,
+"y": 0.5,
+"z": -63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 56.0,
+"y": -2.3,
+"z": -56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 56.0,
+"y": 0.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 59.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 56.0,
+"y": 0.5,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 59.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 59.5,
+"y": 3.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 56.0,
+"y": 3.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 56.0,
+"y": 0.5,
+"z": 56.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 59.5,
+"y": 0.5,
+"z": 63.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 56.0,
+"y": 0.5,
+"z": 70.0,
+"yaw": 0.0
+}
+],
+"hubs": [
+{
+"name": "millblue",
+"x": 17.5,
+"y": 0,
+"z": 34.5,
+"yaw": 0,
+"axis": [
+0,
+1,
+0
+],
+"speed": 24,
+"body": true
+},
+{
+"name": "millred",
+"x": -17.499999999999996,
+"y": 0,
+"z": -34.5,
+"yaw": 180,
+"axis": [
+0,
+1,
+0
+],
+"speed": 24,
+"body": true
+}
+],
+"materials": [
+{
+"kind": "Banner_a03026",
+"path": "Art/Arenas/Party/Materials/M_KingBannerRed"
+},
+{
+"kind": "Banner_2c4c86",
+"path": "Art/Arenas/Party/Materials/M_KingBannerBlue"
+},
+{
+"kind": "Ashlar_8c8a86_runs",
+"path": "Art/Arenas/Party/Materials/M_King_Ashlar_8c8a86_runs"
+}
+],
+"air": {
+"style": "Day",
+"sun": [
+21,
+118,
+0
+],
+"sunColour": "FFD9AE",
+"sunPower": 1.35,
+"fog": "B9C6D4",
+"haze": 0.0017,
+"sky": "3F73B0",
+"above": "7E9CC4",
+"side": "A9B7C8",
+"under": "6C7887",
+"reach": 460,
+"runs": 0.45
+},
+"water": {},
+"props": [
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -56.6,
+"y": -2.9,
+"z": 33.5,
+"yaw": 210.6,
+"scale": 7.0,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -57.4,
+"y": -2.9,
+"z": 43.0,
+"yaw": 203.4,
+"scale": 8.75,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -36.5,
+"y": -0.1,
+"z": 16.5,
+"yaw": 31.5,
+"scale": 7.7,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 56.0,
+"y": -0.1,
+"z": 75.0,
+"yaw": 144.0,
+"scale": 8.4,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -44.6,
+"y": -0.1,
+"z": 80.0,
+"yaw": 318.6,
+"scale": 9.1,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 43.6,
+"y": -0.1,
+"z": 81.0,
+"yaw": 32.4,
+"scale": 7.7,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 37.0,
+"y": -0.1,
+"z": 8.6,
+"yaw": 333.0,
+"scale": 6.3,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 56.6,
+"y": -2.9,
+"z": -33.5,
+"yaw": 390.6,
+"scale": 7.0,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 57.4,
+"y": -2.9,
+"z": -43.0,
+"yaw": 383.4,
+"scale": 8.75,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 36.5,
+"y": -0.1,
+"z": -16.5,
+"yaw": 211.5,
+"scale": 7.7,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": -56.0,
+"y": -0.1,
+"z": -75.0,
+"yaw": 324,
+"scale": 8.4,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine2",
+"x": 44.6,
+"y": -0.1,
+"z": -80.0,
+"yaw": 498.6,
+"scale": 9.1,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -43.6,
+"y": -0.1,
+"z": -81.0,
+"yaw": 212.4,
+"scale": 7.7,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -37.0,
+"y": -0.1,
+"z": -8.6,
+"yaw": 513,
+"scale": 6.3,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -176.55,
+"y": -66.34,
+"z": -148.97,
+"yaw": 244.1,
+"scale": 10.21,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -182.87,
+"y": -68.11,
+"z": 51.69,
+"yaw": 44.4,
+"scale": 10.47,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -131.99,
+"y": -34.64,
+"z": 21.33,
+"yaw": 230.9,
+"scale": 10.0,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -188.64,
+"y": -86.11,
+"z": -135.45,
+"yaw": 96.5,
+"scale": 8.22,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -185.42,
+"y": -80.36,
+"z": 108.03,
+"yaw": 127.1,
+"scale": 7.59,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -203.55,
+"y": -80.32,
+"z": 31.43,
+"yaw": 128.2,
+"scale": 12.19,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 143.44,
+"y": 89.28,
+"z": -201.06,
+"yaw": 223.8,
+"scale": 8.93,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 96.55,
+"y": 119.87,
+"z": 218.03,
+"yaw": 55.0,
+"scale": 12.3,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -102.84,
+"y": -16.72,
+"z": -61.82,
+"yaw": 342.9,
+"scale": 7.45,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -95.12,
+"y": -14.75,
+"z": 29.97,
+"yaw": 185.3,
+"scale": 9.4,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -17.36,
+"y": -3.47,
+"z": 160.99,
+"yaw": 332.1,
+"scale": 7.21,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -63.72,
+"y": -52.76,
+"z": -190.25,
+"yaw": 194.6,
+"scale": 6.83,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 93.38,
+"y": 17.4,
+"z": 102.72,
+"yaw": 173.9,
+"scale": 8.57,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -132.24,
+"y": -32.44,
+"z": 15.23,
+"yaw": 103.6,
+"scale": 11.26,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -73.73,
+"y": -7.8,
+"z": -108.86,
+"yaw": 107.4,
+"scale": 11.58,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 35.81,
+"y": 32.2,
+"z": 170.74,
+"yaw": 164.8,
+"scale": 11.29,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 9.33,
+"y": 24.43,
+"z": -171.74,
+"yaw": 237.5,
+"scale": 8.66,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 87.61,
+"y": 47.54,
+"z": 144.69,
+"yaw": 307.4,
+"scale": 11.39,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 76.89,
+"y": 5.43,
+"z": 88.51,
+"yaw": 337.1,
+"scale": 7.44,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 66.35,
+"y": 2.99,
+"z": -95.57,
+"yaw": 253.0,
+"scale": 10.13,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 165.24,
+"y": 98.36,
+"z": -93.89,
+"yaw": 205.2,
+"scale": 12.6,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -15.77,
+"y": -0.76,
+"z": 151.31,
+"yaw": 203.0,
+"scale": 8.88,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -137.73,
+"y": -39.15,
+"z": 24.81,
+"yaw": 38.5,
+"scale": 6.92,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 130.98,
+"y": 62.99,
+"z": 169.79,
+"yaw": 42.2,
+"scale": 7.24,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -10.01,
+"y": -0.29,
+"z": -168.91,
+"yaw": 99.8,
+"scale": 10.09,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -162.42,
+"y": -54.54,
+"z": -4.47,
+"yaw": 161.5,
+"scale": 11.3,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -162.33,
+"y": -69.83,
+"z": 127.5,
+"yaw": 195.0,
+"scale": 8.32,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 8.69,
+"y": 0.05,
+"z": 97.6,
+"yaw": 301.0,
+"scale": 8.25,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 142.54,
+"y": 58.98,
+"z": -142.14,
+"yaw": 193.1,
+"scale": 9.33,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 69.71,
+"y": 89.53,
+"z": -170.87,
+"yaw": 301.3,
+"scale": 8.81,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 41.14,
+"y": 23.11,
+"z": 129.14,
+"yaw": 6.0,
+"scale": 9.79,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -121.96,
+"y": -33.52,
+"z": 40.42,
+"yaw": 227.2,
+"scale": 9.75,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -95.66,
+"y": -12.27,
+"z": -83.1,
+"yaw": 195.5,
+"scale": 7.83,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 93.66,
+"y": 15.65,
+"z": -3.51,
+"yaw": 287.2,
+"scale": 11.36,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -211.84,
+"y": -86.59,
+"z": -89.76,
+"yaw": 249.9,
+"scale": 11.27,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -16.15,
+"y": 0.84,
+"z": -134.44,
+"yaw": 111.2,
+"scale": 12.65,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 215.93,
+"y": 143.59,
+"z": 46.17,
+"yaw": 317.5,
+"scale": 11.26,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -0.83,
+"y": 14.3,
+"z": 153.38,
+"yaw": 292.9,
+"scale": 9.03,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -107.47,
+"y": -23.5,
+"z": 15.13,
+"yaw": 82.9,
+"scale": 7.06,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -108.38,
+"y": -27.23,
+"z": -139.4,
+"yaw": 261.2,
+"scale": 7.27,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -135.62,
+"y": -43.8,
+"z": 122.3,
+"yaw": 218.6,
+"scale": 10.42,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 84.13,
+"y": 9.85,
+"z": 87.32,
+"yaw": 317.8,
+"scale": 7.08,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -151.41,
+"y": -40.66,
+"z": 22.78,
+"yaw": 39.8,
+"scale": 12.23,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 240.41,
+"y": 153.22,
+"z": 55.84,
+"yaw": 117.1,
+"scale": 7.08,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -64.6,
+"y": -67.61,
+"z": 239.29,
+"yaw": 61.7,
+"scale": 9.22,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 28.07,
+"y": 46.79,
+"z": -211.34,
+"yaw": 224.2,
+"scale": 11.17,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 98.96,
+"y": 26.26,
+"z": -100.57,
+"yaw": 126.1,
+"scale": 10.3,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 154.76,
+"y": 77.06,
+"z": 71.57,
+"yaw": 185.0,
+"scale": 9.61,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 60.27,
+"y": 67.34,
+"z": -190.5,
+"yaw": 205.5,
+"scale": 8.05,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -189.0,
+"y": -81.49,
+"z": 120.01,
+"yaw": 69.6,
+"scale": 8.92,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 34.37,
+"y": 52.12,
+"z": -210.73,
+"yaw": 0.2,
+"scale": 9.12,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 107.51,
+"y": 31.39,
+"z": -109.91,
+"yaw": 23.9,
+"scale": 8.86,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -152.72,
+"y": -58.89,
+"z": -39.42,
+"yaw": 227.8,
+"scale": 6.86,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -189.18,
+"y": -70.85,
+"z": 39.7,
+"yaw": 0.1,
+"scale": 10.1,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -2.78,
+"y": -0.83,
+"z": 97.02,
+"yaw": 186.4,
+"scale": 8.01,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -85.31,
+"y": -7.45,
+"z": -70.64,
+"yaw": 47.9,
+"scale": 6.6,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -38.51,
+"y": -18.56,
+"z": -148.83,
+"yaw": 235.2,
+"scale": 9.84,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -228.2,
+"y": -83.64,
+"z": -97.04,
+"yaw": 247.9,
+"scale": 9.16,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 18.52,
+"y": 20.41,
+"z": 187.48,
+"yaw": 203.7,
+"scale": 10.55,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 101.33,
+"y": 30.89,
+"z": -109.85,
+"yaw": 125.5,
+"scale": 12.65,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 138.4,
+"y": 49.22,
+"z": 93.69,
+"yaw": 352.4,
+"scale": 8.95,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -128.73,
+"y": -35.78,
+"z": -68.52,
+"yaw": 41.5,
+"scale": 10.19,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -80.21,
+"y": -21.54,
+"z": -137.73,
+"yaw": 302.8,
+"scale": 10.8,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -169.35,
+"y": -61.59,
+"z": 142.09,
+"yaw": 6.9,
+"scale": 8.02,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -142.11,
+"y": -35.32,
+"z": -97.79,
+"yaw": 130.0,
+"scale": 12.43,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -121.25,
+"y": -30.46,
+"z": -64.77,
+"yaw": 6.7,
+"scale": 12.91,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -91.29,
+"y": -24.95,
+"z": 140.79,
+"yaw": 34.1,
+"scale": 6.57,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -71.06,
+"y": -56.18,
+"z": 181.72,
+"yaw": 154.6,
+"scale": 12.15,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -147.38,
+"y": -40.31,
+"z": -1.87,
+"yaw": 135.6,
+"scale": 11.8,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -38.44,
+"y": -3.96,
+"z": 110.05,
+"yaw": 84.0,
+"scale": 8.64,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -76.07,
+"y": -5.18,
+"z": 40.07,
+"yaw": 124.5,
+"scale": 8.83,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -84.08,
+"y": -59.21,
+"z": -188.85,
+"yaw": 10.8,
+"scale": 9.36,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -226.96,
+"y": -89.31,
+"z": -86.38,
+"yaw": 50.4,
+"scale": 7.52,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -45.01,
+"y": -58.59,
+"z": 229.3,
+"yaw": 182.0,
+"scale": 7.05,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -129.75,
+"y": -39.97,
+"z": -47.68,
+"yaw": 286.4,
+"scale": 8.42,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -61.46,
+"y": -43.86,
+"z": 168.13,
+"yaw": 197.2,
+"scale": 11.25,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -0.52,
+"y": 19.13,
+"z": -220.91,
+"yaw": 232.6,
+"scale": 8.98,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -38.38,
+"y": -27.62,
+"z": -163.06,
+"yaw": 343.4,
+"scale": 11.3,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -152.61,
+"y": -54.77,
+"z": 112.84,
+"yaw": 128.9,
+"scale": 7.73,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -75.64,
+"y": -63.31,
+"z": -204.13,
+"yaw": 277.5,
+"scale": 11.24,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -164.01,
+"y": -61.49,
+"z": -134.6,
+"yaw": 11.7,
+"scale": 11.96,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -23.56,
+"y": -9.18,
+"z": 153.42,
+"yaw": 192.5,
+"scale": 12.85,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -165.68,
+"y": -62.63,
+"z": -142.68,
+"yaw": 71.0,
+"scale": 12.83,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -46.82,
+"y": -4.29,
+"z": -104.9,
+"yaw": 270.3,
+"scale": 8.56,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -60.11,
+"y": -4.41,
+"z": -99.12,
+"yaw": 141.1,
+"scale": 9.94,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 84.64,
+"y": 12.71,
+"z": -69.93,
+"yaw": 51.6,
+"scale": 7.49,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -161.51,
+"y": -62.95,
+"z": 134.74,
+"yaw": 120.1,
+"scale": 10.47,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -159.92,
+"y": -59.94,
+"z": 184.95,
+"yaw": 170.9,
+"scale": 11.35,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 66.7,
+"y": 15.99,
+"z": -109.32,
+"yaw": 238.9,
+"scale": 10.05,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -224.26,
+"y": -92.9,
+"z": 52.72,
+"yaw": 293.7,
+"scale": 8.78,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 117.11,
+"y": 37.78,
+"z": 66.27,
+"yaw": 248.1,
+"scale": 7.39,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -33.08,
+"y": -24.51,
+"z": 172.25,
+"yaw": 173.4,
+"scale": 8.76,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -130.5,
+"y": -37.69,
+"z": 27.77,
+"yaw": 102.9,
+"scale": 12.41,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 145.62,
+"y": 63.55,
+"z": -46.87,
+"yaw": 263.8,
+"scale": 8.85,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -152.89,
+"y": -57.44,
+"z": -174.07,
+"yaw": 119.1,
+"scale": 11.55,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -120.73,
+"y": -64.01,
+"z": 188.59,
+"yaw": 258.8,
+"scale": 6.63,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -81.0,
+"y": -42.54,
+"z": 166.06,
+"yaw": 148.2,
+"scale": 8.26,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 134.25,
+"y": 51.84,
+"z": 109.11,
+"yaw": 128.1,
+"scale": 9.23,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 10.17,
+"y": 21.59,
+"z": 166.79,
+"yaw": 202.3,
+"scale": 12.57,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -170.81,
+"y": -62.32,
+"z": -2.49,
+"yaw": 295.5,
+"scale": 12.31,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -70.69,
+"y": -36.82,
+"z": 158.09,
+"yaw": 298.0,
+"scale": 7.65,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -115.4,
+"y": -25.1,
+"z": -123.88,
+"yaw": 223.6,
+"scale": 10.9,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -152.61,
+"y": -44.96,
+"z": -99.92,
+"yaw": 147.6,
+"scale": 8.04,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -45.15,
+"y": -3.83,
+"z": 100.22,
+"yaw": 252.2,
+"scale": 10.89,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -69.98,
+"y": -57.27,
+"z": -191.31,
+"yaw": 288.5,
+"scale": 11.18,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -93.44,
+"y": -10.28,
+"z": 82.31,
+"yaw": 85.3,
+"scale": 8.26,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 161.07,
+"y": 57.09,
+"z": 97.85,
+"yaw": 258.4,
+"scale": 10.2,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -154.54,
+"y": -67.72,
+"z": -192.84,
+"yaw": 171.9,
+"scale": 9.82,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -6.22,
+"y": 6.24,
+"z": 144.01,
+"yaw": 345.2,
+"scale": 11.21,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -83.71,
+"y": -16.88,
+"z": -124.91,
+"yaw": 246.1,
+"scale": 11.81,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -185.51,
+"y": -80.6,
+"z": 114.91,
+"yaw": 322.8,
+"scale": 11.13,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 54.61,
+"y": 21.29,
+"z": 120.7,
+"yaw": 97.5,
+"scale": 9.34,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -223.86,
+"y": -104.22,
+"z": -40.58,
+"yaw": 51.8,
+"scale": 9.76,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -191.47,
+"y": -82.51,
+"z": 2.05,
+"yaw": 131.2,
+"scale": 7.13,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -7.98,
+"y": 13.61,
+"z": -248.3,
+"yaw": 207.0,
+"scale": 11.36,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -197.99,
+"y": -82.77,
+"z": 121.66,
+"yaw": 229.1,
+"scale": 10.73,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 38.6,
+"y": 23.43,
+"z": -129.45,
+"yaw": 261.1,
+"scale": 9.67,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -167.47,
+"y": -59.69,
+"z": -57.52,
+"yaw": 144.3,
+"scale": 11.91,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -236.83,
+"y": -92.37,
+"z": -25.74,
+"yaw": 13.1,
+"scale": 7.04,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -100.29,
+"y": -14.01,
+"z": -101.68,
+"yaw": 156.9,
+"scale": 10.64,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 193.35,
+"y": 91.73,
+"z": -78.12,
+"yaw": 310.3,
+"scale": 8.42,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -21.68,
+"y": -12.39,
+"z": 170.1,
+"yaw": 272.2,
+"scale": 11.21,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -145.24,
+"y": -45.17,
+"z": -117.47,
+"yaw": 314.0,
+"scale": 10.4,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -107.2,
+"y": -71.54,
+"z": -220.0,
+"yaw": 140.8,
+"scale": 8.62,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -63.1,
+"y": -21.24,
+"z": -139.5,
+"yaw": 280.7,
+"scale": 12.53,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -115.31,
+"y": -28.58,
+"z": 7.78,
+"yaw": 238.2,
+"scale": 10.71,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 80.22,
+"y": 57.62,
+"z": -145.3,
+"yaw": 125.6,
+"scale": 12.09,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -188.04,
+"y": -57.8,
+"z": 152.98,
+"yaw": 170.0,
+"scale": 10.41,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -84.13,
+"y": -7.61,
+"z": 72.53,
+"yaw": 340.2,
+"scale": 11.61,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 86.69,
+"y": 33.23,
+"z": -130.55,
+"yaw": 30.9,
+"scale": 12.64,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 149.38,
+"y": 73.25,
+"z": -22.24,
+"yaw": 73.2,
+"scale": 11.13,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -85.12,
+"y": -7.34,
+"z": -107.46,
+"yaw": 243.1,
+"scale": 11.98,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 143.63,
+"y": 52.34,
+"z": 85.39,
+"yaw": 315.2,
+"scale": 12.4,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 221.3,
+"y": 154.0,
+"z": 19.19,
+"yaw": 121.6,
+"scale": 12.59,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -99.74,
+"y": -14.42,
+"z": -120.99,
+"yaw": 229.7,
+"scale": 11.33,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 186.71,
+"y": 92.86,
+"z": 83.3,
+"yaw": 70.5,
+"scale": 10.85,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 172.16,
+"y": 115.23,
+"z": 47.43,
+"yaw": 185.6,
+"scale": 9.06,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -0.41,
+"y": 0.47,
+"z": 102.81,
+"yaw": 357.8,
+"scale": 8.78,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 167.99,
+"y": 97.33,
+"z": -99.93,
+"yaw": 114.0,
+"scale": 12.21,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -80.74,
+"y": -34.96,
+"z": 153.75,
+"yaw": 242.3,
+"scale": 8.38,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -177.62,
+"y": -77.97,
+"z": 118.39,
+"yaw": 43.1,
+"scale": 9.79,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 127.76,
+"y": 48.33,
+"z": -56.46,
+"yaw": 315.8,
+"scale": 7.55,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": -222.15,
+"y": -96.93,
+"z": 95.69,
+"yaw": 174.7,
+"scale": 11.6,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -75.38,
+"y": -5.13,
+"z": 27.42,
+"yaw": 264.5,
+"scale": 10.35,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -49.24,
+"y": -18.37,
+"z": -142.86,
+"yaw": 326.6,
+"scale": 12.22,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": 150.2,
+"y": 68.64,
+"z": 111.86,
+"yaw": 314.0,
+"scale": 10.26,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": 79.8,
+"y": 8.18,
+"z": 94.57,
+"yaw": 230.7,
+"scale": 11.89,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Spruce0",
+"x": -71.05,
+"y": -4.11,
+"z": -95.75,
+"yaw": 105.8,
+"scale": 7.92,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine1",
+"x": -140.0,
+"y": -47.44,
+"z": 139.6,
+"yaw": 242.8,
+"scale": 7.3,
+"solid": []
+},
+{
+"prefab": "ParkGen/Kit/Plants/Snowed_Pine0",
+"x": 82.13,
+"y": 8.09,
+"z": 70.86,
+"yaw": 55.7,
+"scale": 9.68,
+"solid": []
+}
+],
+"spin": {},
+"run": {},
+"jets": {},
+"traffic": {},
+"lights": [
+-7.6,
+3.4,
+58.6,
+90,
+0,
+0,
+1,
+0.62,
+0.28,
+30,
+20,
+-43.6,
+0.6000000000000001,
+21.8,
+90,
+0,
+0,
+1,
+0.62,
+0.28,
+30,
+20,
+7.600000000000007,
+3.4,
+-58.6,
+90,
+0,
+0,
+1,
+0.62,
+0.28,
+30,
+20,
+43.6,
+0.6000000000000001,
+-21.799999999999994,
+90,
+0,
+0,
+1,
+0.62,
+0.28,
+30,
+20,
+0,
+4.6,
+-10.5,
+90,
+0,
+0,
+1,
+0.66,
+0.34,
+26,
+17,
+0,
+4.6,
+10.5,
+90,
+0,
+0,
+1,
+0.66,
+0.34,
+26,
+17
+]
+}

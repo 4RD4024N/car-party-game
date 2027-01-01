@@ -25,6 +25,7 @@ Shader "CarParty/Race Seat"
             float _Mix, _Smoothness;
         CBUFFER_END
 
+        #define RACE_HARD
         #include "RaceShared.hlsl"
 
         #define SEAT_PITCH 0.58

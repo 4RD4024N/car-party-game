@@ -37,7 +37,7 @@ namespace CarParty.PitchGen.EditorTools
             PitchKit.Build(root, new PitchKit.Look
             {
                 assets = Assets, ground = "Sand", edge = "Wood",
-                floor = PitchKit.Painted("M_Beach_Pitch", Color.white, Or(Folder + "/T_Beach_Pitch.png", p => PitchKit.Sand(p, Hex("E2C795"), Hex("D3B27C"), Hex("B08A58"))), 4f, 0.5f, 0.2f),
+                floor = PitchKit.Soft("M_Beach_Floor", Or(Folder + "/T_Beach_Pitch.png", p => PitchKit.Sand(p, Hex("E2C795"), Hex("D3B27C"), Hex("B08A58"))), true),
                 rampRed = PitchKit.Painted("M_Beach_RampRed", Color.white, Or(Folder + "/T_Beach_Red.png", p => PitchKit.Planks(p, Hex("CC3A30"), Hex("F2E8D2"))), 0f, 0f, 0f),
                 rampBlue = PitchKit.Painted("M_Beach_RampBlue", Color.white, Or(Folder + "/T_Beach_Blue.png", p => PitchKit.Planks(p, Hex("2468C4"), Hex("F2E8D2"))), 0f, 0f, 0f),
                 lines = PitchKit.Painted("M_Beach_Lines", Hex("1E3A6E"), null, 0f, 0f, 0f),

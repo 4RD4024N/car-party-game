@@ -1,0 +1,1439 @@
+{
+"points": [
+{
+"name": "drop",
+"x": -34,
+"y": 0,
+"z": 32,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": -10,
+"y": 0,
+"z": 33.5,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": 30,
+"y": 0,
+"z": 32.8,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": 55,
+"y": 0,
+"z": 4,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": 55.5,
+"y": 0,
+"z": -24,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": 40,
+"y": 0,
+"z": -24,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": 10,
+"y": 0,
+"z": 12,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": -3,
+"y": 0,
+"z": -20,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": -20,
+"y": 0,
+"z": -20.5,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": -56,
+"y": 0,
+"z": -14,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": -56,
+"y": 0,
+"z": 22,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": -56,
+"y": 0,
+"z": -34,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": -34,
+"y": 0,
+"z": -34,
+"yaw": 0.0
+},
+{
+"name": "drop",
+"x": 20,
+"y": 0,
+"z": -24,
+"yaw": 0.0
+},
+{
+"name": "start",
+"x": -54.2,
+"y": 0.6,
+"z": -20,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -54.2,
+"y": 0.6,
+"z": -10,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -55.0,
+"y": 0.6,
+"z": 18,
+"yaw": 0
+},
+{
+"name": "start",
+"x": -44,
+"y": 0.6,
+"z": 32.5,
+"yaw": 90
+},
+{
+"name": "start",
+"x": -30,
+"y": 0.6,
+"z": 32.5,
+"yaw": 90
+},
+{
+"name": "start",
+"x": -4,
+"y": 0.6,
+"z": 33.2,
+"yaw": 90
+},
+{
+"name": "start",
+"x": 10,
+"y": 0.6,
+"z": 33.2,
+"yaw": 90
+},
+{
+"name": "start",
+"x": 24,
+"y": 0.6,
+"z": 33.2,
+"yaw": 90
+},
+{
+"name": "start",
+"x": 42,
+"y": 0.6,
+"z": 32,
+"yaw": 120
+},
+{
+"name": "start",
+"x": 55,
+"y": 0.6,
+"z": 22,
+"yaw": 180
+},
+{
+"name": "start",
+"x": 54.6,
+"y": 0.6,
+"z": 2,
+"yaw": 180
+},
+{
+"name": "start",
+"x": 54.6,
+"y": 0.6,
+"z": -8,
+"yaw": 180
+},
+{
+"name": "start",
+"x": 55.6,
+"y": 0.6,
+"z": -25,
+"yaw": 200
+},
+{
+"name": "start",
+"x": 44,
+"y": 0.6,
+"z": -23.5,
+"yaw": 270
+},
+{
+"name": "start",
+"x": 32,
+"y": 0.6,
+"z": -23.5,
+"yaw": 270
+},
+{
+"name": "start",
+"x": 20,
+"y": 0.6,
+"z": -23.5,
+"yaw": 270
+},
+{
+"name": "start",
+"x": 8,
+"y": 0.6,
+"z": -16,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 8,
+"y": 0.6,
+"z": -5,
+"yaw": 0
+},
+{
+"name": "start",
+"x": 9.5,
+"y": 0.6,
+"z": 9,
+"yaw": 20
+},
+{
+"name": "start",
+"x": -4.0,
+"y": 0.6,
+"z": -19,
+"yaw": 270
+},
+{
+"name": "start",
+"x": -16,
+"y": 0.6,
+"z": -19,
+"yaw": 270
+},
+{
+"name": "start",
+"x": 54.6,
+"y": 0.6,
+"z": 12.5,
+"yaw": 180
+},
+{
+"name": "start",
+"x": -42,
+"y": 0.6,
+"z": -25,
+"yaw": 270
+},
+{
+"name": "start",
+"x": -17.5,
+"y": 0.6,
+"z": 0,
+"yaw": 180
+},
+{
+"name": "start",
+"x": -46,
+"y": 0.6,
+"z": -33,
+"yaw": 90
+},
+{
+"name": "start",
+"x": -30,
+"y": 0.6,
+"z": -36,
+"yaw": 90
+},
+{
+"name": "nav",
+"x": -59.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -59.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -56.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -52.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -56.0,
+"y": 0.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -49.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -45.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -38.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -42.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -31.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -35.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -28.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -24.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -24.5,
+"y": 0.76,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -17.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -17.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -17.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -21.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -17.5,
+"y": 1.973,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -21.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -10.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -14.0,
+"y": 0.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -10.5,
+"y": 3.1,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -14.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 3.1,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -7.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": -3.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 0.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 3.5,
+"y": 3.1,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 10.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 10.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.0,
+"y": 0.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.0,
+"y": 0.5,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 10.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 7.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 10.5,
+"y": 3.1,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 17.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 14.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 14.0,
+"y": 0.5,
+"z": 0.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 17.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 14.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 17.5,
+"y": 2.667,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 21.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 21.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 24.5,
+"y": 1.453,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 21.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 31.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 28.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 31.5,
+"y": 0.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 28.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 38.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 35.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 35.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 38.5,
+"y": 0.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 35.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 42.0,
+"y": 0.5,
+"z": 14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 0.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 42.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 45.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 0.5,
+"z": -21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 0.5,
+"z": -7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 0.5,
+"z": 7.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 0.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 49.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 52.5,
+"y": 0.5,
+"z": 35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 59.5,
+"y": 0.5,
+"z": -35.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 56.0,
+"y": 0.5,
+"z": -28.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 56.0,
+"y": 0.5,
+"z": -14.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 59.5,
+"y": 0.5,
+"z": 21.0,
+"yaw": 0.0
+},
+{
+"name": "nav",
+"x": 56.0,
+"y": 0.5,
+"z": 28.0,
+"yaw": 0.0
+}
+],
+"hubs": [],
+"materials": [],
+"air": {
+"style": "GoldenHour",
+"sun": [
+24,
+214,
+0
+],
+"sunColour": "FFD9AC",
+"sunPower": 1.65,
+"fog": "B9BFC6",
+"haze": 0.0014,
+"sky": "4B82BA",
+"above": "8FA8C4",
+"side": "BDB7AE",
+"under": "555963",
+"reach": 420
+},
+"water": {
+"shallow": "2C6E7C",
+"deep": "0D3444",
+"clarity": 1.1,
+"ripple": 0.42,
+"foam": 0.45,
+"wave": 0.35
+},
+"props": [
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 194.06,
+"y": 36.13,
+"z": 347.84,
+"yaw": 140.6,
+"scale": 1.91,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 123.56,
+"y": 17.9,
+"z": 320.98,
+"yaw": 24.2,
+"scale": 2.1,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 29.67,
+"y": 18.4,
+"z": 313.64,
+"yaw": 134.8,
+"scale": 1.93,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -194.73,
+"y": 35.97,
+"z": 356.35,
+"yaw": 78.0,
+"scale": 2.2,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 145.47,
+"y": 32.45,
+"z": 370.39,
+"yaw": 201.7,
+"scale": 1.7,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 73.8,
+"y": 17.53,
+"z": 301.73,
+"yaw": 135.6,
+"scale": 2.53,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 16.52,
+"y": 35.09,
+"z": 387.12,
+"yaw": 217.4,
+"scale": 2.35,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 176.18,
+"y": 18.31,
+"z": 306.34,
+"yaw": 351.4,
+"scale": 1.72,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -190.38,
+"y": 20.15,
+"z": 320.21,
+"yaw": 282.1,
+"scale": 1.93,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 47.17,
+"y": 29.77,
+"z": 334.61,
+"yaw": 252.3,
+"scale": 2.24,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -109.88,
+"y": 6.18,
+"z": 301.42,
+"yaw": 46.3,
+"scale": 2.42,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -46.33,
+"y": 38.43,
+"z": 388.25,
+"yaw": 26.8,
+"scale": 1.87,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 67.65,
+"y": 47.34,
+"z": 376.29,
+"yaw": 103.2,
+"scale": 2.26,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -148.28,
+"y": 47.69,
+"z": 379.62,
+"yaw": 259.4,
+"scale": 1.9,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 223.46,
+"y": 33.66,
+"z": 337.89,
+"yaw": 319.3,
+"scale": 1.81,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -171.78,
+"y": 50.34,
+"z": 379.63,
+"yaw": 162.4,
+"scale": 1.92,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 6.02,
+"y": 8.2,
+"z": 296.34,
+"yaw": 164.8,
+"scale": 2.36,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -48.05,
+"y": 11.97,
+"z": 300.88,
+"yaw": 90.9,
+"scale": 2.2,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -34.67,
+"y": 31.96,
+"z": 373.47,
+"yaw": 18.8,
+"scale": 2.11,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 150.24,
+"y": 14.51,
+"z": 297.16,
+"yaw": 116.0,
+"scale": 2.5,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 7.47,
+"y": 18.87,
+"z": 326.33,
+"yaw": 287.9,
+"scale": 1.77,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 198.04,
+"y": 16.5,
+"z": 302.71,
+"yaw": 129.2,
+"scale": 1.76,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -240.13,
+"y": 26.04,
+"z": 329.36,
+"yaw": 271.2,
+"scale": 2.27,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -113.56,
+"y": 37.75,
+"z": 369.05,
+"yaw": 212.0,
+"scale": 2.1,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -5.89,
+"y": 13.04,
+"z": 305.85,
+"yaw": 292.7,
+"scale": 2.24,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 20.17,
+"y": 9.99,
+"z": 301.12,
+"yaw": 69.5,
+"scale": 2.06,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 168.58,
+"y": 33.51,
+"z": 361.09,
+"yaw": 353.4,
+"scale": 1.86,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -129.85,
+"y": 48.01,
+"z": 383.77,
+"yaw": 177.7,
+"scale": 2.19,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 289.18,
+"y": 8.53,
+"z": 264.57,
+"yaw": 69.3,
+"scale": 1.76,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -219.95,
+"y": 26.44,
+"z": 334.52,
+"yaw": 179.1,
+"scale": 2.48,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -248.47,
+"y": 8.73,
+"z": 274.7,
+"yaw": 105.2,
+"scale": 1.65,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -240.11,
+"y": 13.9,
+"z": 290.1,
+"yaw": 312.8,
+"scale": 2.23,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 185.64,
+"y": 10.83,
+"z": 293.13,
+"yaw": 268.3,
+"scale": 1.98,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -116.03,
+"y": 23.15,
+"z": 340.1,
+"yaw": 96.4,
+"scale": 1.99,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 84.78,
+"y": 30.0,
+"z": 341.44,
+"yaw": 207.0,
+"scale": 1.62,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -102.71,
+"y": 27.18,
+"z": 351.13,
+"yaw": 65.1,
+"scale": 2.19,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -88.18,
+"y": 13.17,
+"z": 321.13,
+"yaw": 5.1,
+"scale": 2.4,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 268.92,
+"y": 7.06,
+"z": 264.09,
+"yaw": 182.9,
+"scale": 1.89,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 63.37,
+"y": 49.93,
+"z": 395.79,
+"yaw": 6.8,
+"scale": 2.01,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 159.13,
+"y": 20.03,
+"z": 317.72,
+"yaw": 318.7,
+"scale": 1.67,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 87.27,
+"y": 23.37,
+"z": 326.75,
+"yaw": 45.7,
+"scale": 2.23,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -275.4,
+"y": 22.3,
+"z": 300.21,
+"yaw": 218.5,
+"scale": 2.3,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 206.74,
+"y": 36.84,
+"z": 345.64,
+"yaw": 332.9,
+"scale": 2.18,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 168.2,
+"y": 9.18,
+"z": 287.75,
+"yaw": 335.6,
+"scale": 2.19,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -207.24,
+"y": 23.67,
+"z": 329.16,
+"yaw": 136.6,
+"scale": 2.01,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 134.49,
+"y": 17.83,
+"z": 316.02,
+"yaw": 201.3,
+"scale": 2.4,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 8.11,
+"y": 29.38,
+"z": 371.62,
+"yaw": 305.4,
+"scale": 1.89,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 290.13,
+"y": 20.31,
+"z": 295.7,
+"yaw": 76.3,
+"scale": 1.7,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -179.35,
+"y": 14.47,
+"z": 306.51,
+"yaw": 289.5,
+"scale": 2.08,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -75.05,
+"y": 46.76,
+"z": 410.04,
+"yaw": 255.3,
+"scale": 2.46,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -75.42,
+"y": 30.59,
+"z": 362.1,
+"yaw": 190.7,
+"scale": 2.42,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 35.96,
+"y": 38.83,
+"z": 359.45,
+"yaw": 136.0,
+"scale": 1.7,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 43.82,
+"y": 18.43,
+"z": 304.06,
+"yaw": 352.2,
+"scale": 2.49,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -75.61,
+"y": 12.1,
+"z": 309.7,
+"yaw": 351.3,
+"scale": 2.2,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 28.65,
+"y": 31.81,
+"z": 345.52,
+"yaw": 204.4,
+"scale": 1.71,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": 30.46,
+"y": 7.4,
+"z": 291.03,
+"yaw": 304.5,
+"scale": 1.81,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 86.65,
+"y": 13.1,
+"z": 293.3,
+"yaw": 215.9,
+"scale": 1.95,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Round",
+"x": -165.26,
+"y": 11.0,
+"z": 296.14,
+"yaw": 171.1,
+"scale": 2.5,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": 101.48,
+"y": 30.61,
+"z": 352.99,
+"yaw": 129.5,
+"scale": 2.49,
+"solid": []
+},
+{
+"prefab": "Art/Flora/StreetTree_Tall",
+"x": -89.09,
+"y": 43.24,
+"z": 389.67,
+"yaw": 99.4,
+"scale": 2.24,
+"solid": []
+}
+],
+"spin": {},
+"run": {},
+"jets": {},
+"traffic": {},
+"lights": []
+}

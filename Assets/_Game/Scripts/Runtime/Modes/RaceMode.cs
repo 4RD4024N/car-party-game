@@ -161,8 +161,18 @@ namespace CarParty.Modes
 
         /// <summary>The room's laps for this mode (0: the mode's own).</summary>
         protected virtual int RulesLaps(MatchRules rules) => rules.RaceLaps;
-        /// <summary>Whether a car's way between two looks counts for a gate: only through its arch.</summary>
-        protected virtual bool Counts(RaceTrackSet.Track on, int gate, Vector3 from, Vector3 to) => on.WentThroughGate(gate, from, to);
+        /// <summary>The mode's own distance beside a gate that still counts (m); 0: only through its arch.</summary>
+        public virtual int OwnGateReach => 0;
+        /// <summary>The room's setting for it (0: the mode's own).</summary>
+        protected virtual byte RulesGate(MatchRules rules) => rules.RaceGate;
+        /// <summary>Metres beside a gate that count this round, the same on every machine (replicated rules).</summary>
+        public int GateReach => GameManager.Instance ? MatchRules.GateReach(RulesGate(GameManager.Instance.Rules), OwnGateReach) : OwnGateReach;
+        /// <summary>Whether a car's way between two looks counts for a gate: through its arch, or by it as near as the room asks.</summary>
+        bool Counts(RaceTrackSet.Track on, int gate, Vector3 from, Vector3 to)
+        {
+            int reach = GateReach;
+            return reach > 0 ? on.CameByGate(gate, from, to, reach) : on.WentThroughGate(gate, from, to);
+        }
 
         /// <summary>Gates to pass in total: every gate each lap, then the start gate once more to finish.</summary>
         public int TotalGates => TotalGatesOf(track);

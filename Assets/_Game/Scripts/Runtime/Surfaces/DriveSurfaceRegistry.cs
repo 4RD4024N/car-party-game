@@ -97,6 +97,11 @@ namespace CarParty.Surfaces
                 s.rollVolume = 0.85f;
                 s.landingSound = ImpactSound.Concrete;
                 s.vibration = 0.55f;
+                s.debrisShapeA = DebrisShape.Chip;
+                s.debrisColorA = new Color(0.85f, 0.83f, 0.8f);
+                s.debrisShapeB = DebrisShape.Chip;
+                s.debrisColorB = new Color(0.72f, 0.14f, 0.12f);
+                s.chips = 0.8f;
             });
             var gravel = Make("Gravel", s =>
             {
@@ -110,9 +115,9 @@ namespace CarParty.Surfaces
                 s.smokeAmount = 1.4f;
                 s.drivingDust = 1f;
                 s.debrisShapeA = DebrisShape.Pebble;
-                s.debrisShapeB = DebrisShape.Pebble;
+                s.debrisShapeB = DebrisShape.Grain;
                 s.debrisColorA = new Color(0.56f, 0.54f, 0.5f);
-                s.debrisColorB = new Color(0.4f, 0.37f, 0.33f);
+                s.debrisColorB = new Color(0.5f, 0.47f, 0.42f);
                 s.debrisAmount = 1.2f;
                 s.skidColor = new Color(0.27f, 0.23f, 0.18f, 0.55f);
                 s.skidWidth = 1.35f;
@@ -123,6 +128,7 @@ namespace CarParty.Surfaces
                 s.slideVolume = 1.2f;
                 s.landingSound = ImpactSound.Gravel;
                 s.vibration = 0.15f;
+                s.sink = 0.03f;
             });
             var sand = Make("Sand", s =>
             {
@@ -149,6 +155,7 @@ namespace CarParty.Surfaces
                 s.slideVolume = 1.1f;
                 s.landingSound = ImpactSound.Soft;
                 s.vibration = 0.05f;
+                s.sink = 0.06f;
             });
             var dirt = Make("Dirt", s =>
             {
@@ -175,6 +182,7 @@ namespace CarParty.Surfaces
                 s.slideVolume = 1f;
                 s.landingSound = ImpactSound.Soft;
                 s.vibration = 0.1f;
+                s.sink = 0.04f;
             });
             // looks and sounds like grass but drives like the arena (mode balance)
             var pitch = Make("Pitch", s =>
@@ -183,16 +191,17 @@ namespace CarParty.Surfaces
                 s.smokeColor = new Color(0.66f, 0.7f, 0.52f, 0.35f);
                 s.smokeAmount = 0.7f;
                 s.debrisShapeA = DebrisShape.Blade;
-                s.debrisShapeB = DebrisShape.Blade;
+                s.debrisShapeB = DebrisShape.Clod;
                 s.debrisColorA = new Color(0.3f, 0.55f, 0.18f);
-                s.debrisColorB = new Color(0.26f, 0.46f, 0.15f);
-                s.debrisAmount = 0.4f;
+                s.debrisColorB = new Color(0.3f, 0.22f, 0.13f);
+                s.debrisAmount = 0.6f;
                 s.skidColor = new Color(0.14f, 0.22f, 0.08f, 0.4f);
                 s.tireSqueal = 0.6f;
                 s.rollSound = SurfaceRollSound.Grass;
                 s.rollVolume = 0.25f;
                 s.slideVolume = 0.6f;
                 s.landingSound = ImpactSound.Soft;
+                s.sink = 0.022f;
             });
             var grass = Make("Grass", s =>
             {
@@ -219,6 +228,7 @@ namespace CarParty.Surfaces
                 s.slideVolume = 0.9f;
                 s.landingSound = ImpactSound.Soft;
                 s.vibration = 0.08f;
+                s.sink = 0.03f;
             });
             var concrete = Make("Concrete", s =>
             {
@@ -227,12 +237,22 @@ namespace CarParty.Surfaces
                 s.skidColor = new Color(0.08f, 0.08f, 0.08f, 0.5f);
                 s.rollSound = SurfaceRollSound.Concrete;
                 s.rollVolume = 0.3f;
+                s.debrisShapeA = DebrisShape.Chip;
+                s.debrisColorA = new Color(0.74f, 0.73f, 0.7f);
+                s.debrisShapeB = DebrisShape.Chip;
+                s.debrisColorB = new Color(0.55f, 0.54f, 0.52f);
+                s.chips = 0.7f;
             });
             var asphalt = Make("Asphalt", s =>
             {
                 s.keywords = new[] { "asphalt", "tarmac" };
                 s.rollSound = SurfaceRollSound.Road;
                 s.rollVolume = 0.35f;
+                s.debrisShapeA = DebrisShape.Chip;
+                s.debrisColorA = new Color(0.2f, 0.2f, 0.22f);
+                s.debrisShapeB = DebrisShape.Pebble;
+                s.debrisColorB = new Color(0.33f, 0.33f, 0.35f);
+                s.chips = 0.55f;
             });
 
             // the hard grounds below drive as asphalt (grip 1, no drag, no bumps): they change only sound, marks and dust
@@ -247,6 +267,11 @@ namespace CarParty.Surfaces
                 s.slideVolume = 0.35f;
                 s.landingSound = ImpactSound.Wood;
                 s.vibration = 0.12f;
+                s.debrisShapeA = DebrisShape.Splinter;
+                s.debrisColorA = new Color(0.72f, 0.53f, 0.33f);
+                s.debrisShapeB = DebrisShape.Splinter;
+                s.debrisColorB = new Color(0.5f, 0.35f, 0.2f);
+                s.chips = 0.9f;
             });
             var metal = Make("Metal", s =>
             {
@@ -258,6 +283,11 @@ namespace CarParty.Surfaces
                 s.slideVolume = 0.3f;
                 s.landingSound = ImpactSound.Metal;
                 s.vibration = 0.1f;
+                s.debrisShapeA = DebrisShape.Chip;
+                s.debrisColorA = new Color(0.52f, 0.3f, 0.17f);
+                s.debrisShapeB = DebrisShape.Chip;
+                s.debrisColorB = new Color(0.42f, 0.44f, 0.47f);
+                s.chips = 0.35f;
             });
             var stone = Make("Stone", s =>
             {
@@ -270,18 +300,23 @@ namespace CarParty.Surfaces
                 s.slideVolume = 0.4f;
                 s.landingSound = ImpactSound.Concrete;
                 s.vibration = 0.15f;
+                s.debrisShapeA = DebrisShape.Pebble;
+                s.debrisColorA = new Color(0.58f, 0.55f, 0.5f);
+                s.debrisShapeB = DebrisShape.Chip;
+                s.debrisColorB = new Color(0.44f, 0.41f, 0.38f);
+                s.chips = 0.9f;
             });
             var snow = Make("Snow", s =>
             {
                 s.keywords = new[] { "snow" };
                 s.smokeColor = new Color(0.95f, 0.97f, 1f, 0.6f);
                 s.smokeAmount = 1.3f;
-                s.drivingDust = 0.5f;
-                s.debrisShapeA = DebrisShape.Grain;
+                s.drivingDust = 0.7f;
+                s.debrisShapeA = DebrisShape.Flake;
                 s.debrisShapeB = DebrisShape.Grain;
                 s.debrisColorA = new Color(0.95f, 0.96f, 1f);
                 s.debrisColorB = new Color(0.84f, 0.88f, 0.95f);
-                s.debrisAmount = 0.8f;
+                s.debrisAmount = 1.3f;
                 s.skidColor = new Color(0.55f, 0.58f, 0.65f, 0.35f);
                 s.skidWidth = 1.2f;
                 s.rollingMarks = 0.3f;
@@ -291,6 +326,7 @@ namespace CarParty.Surfaces
                 s.slideVolume = 0.9f;
                 s.landingSound = ImpactSound.Soft;
                 s.vibration = 0.05f;
+                s.sink = 0.07f;
             });
             var ice = Make("Ice", s =>
             {
@@ -303,6 +339,11 @@ namespace CarParty.Surfaces
                 s.rollVolume = 0.35f;
                 s.slideVolume = 0.45f;
                 s.landingSound = ImpactSound.Concrete;
+                s.debrisShapeA = DebrisShape.Shard;
+                s.debrisColorA = new Color(0.84f, 0.94f, 1f);
+                s.debrisShapeB = DebrisShape.Flake;
+                s.debrisColorB = new Color(0.94f, 0.97f, 1f);
+                s.chips = 1.3f;
             });
 
             // clear lake ice under a party floor: the back steps out, but it can still be driven to a number in time
@@ -319,6 +360,11 @@ namespace CarParty.Surfaces
                 s.rollVolume = 0.45f;
                 s.slideVolume = 0.65f;
                 s.landingSound = ImpactSound.Concrete;
+                s.debrisShapeA = DebrisShape.Shard;
+                s.debrisColorA = new Color(0.84f, 0.94f, 1f);
+                s.debrisShapeB = DebrisShape.Flake;
+                s.debrisColorB = new Color(0.94f, 0.97f, 1f);
+                s.chips = 1.3f;
             });
 
             // sweet floors (party arenas): hard enough to race on, soft enough to feel
@@ -346,6 +392,7 @@ namespace CarParty.Surfaces
                 s.slideVolume = 0.8f;
                 s.landingSound = ImpactSound.Soft;
                 s.vibration = 0.06f;
+                s.sink = 0.03f;
             });
             var honey = Make("Honey", s =>
             {

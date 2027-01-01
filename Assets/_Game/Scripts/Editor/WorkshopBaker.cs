@@ -282,7 +282,7 @@ namespace CarParty.EditorTools
             var mode=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<DynoMode>(true)).Single();
             var data=new SerializedObject(mode);var maps=data.FindProperty("mapScenes");maps.arraySize=8;
             for(int i=0;i<8;i++)maps.GetArrayElementAtIndex(i).stringValue=$"Map_Dyno_{i+1:00}";
-            data.FindProperty("bakedPlayerLayouts").boolValue=true;data.ApplyModifiedPropertiesWithoutUndo();
+            data.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.SaveScene(scene);
             var builds=EditorBuildSettings.scenes.ToList();
             for(int count=1;count<=8;count++)if(!builds.Any(s=>s.path==MapPath(count)))builds.Add(new EditorBuildSettingsScene(MapPath(count),true));

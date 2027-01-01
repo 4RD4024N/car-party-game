@@ -26,6 +26,7 @@ namespace CarParty.EditorTools
             string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "ArtSource", "Renders", "arenas"));
             Directory.CreateDirectory(folder);
             ShaderUtil.allowAsyncCompilation = false;
+            PrototypeBuilder.UpdatePartyMaps();
             foreach (string item in (Argument("-arenas") ?? "").Split(',').Where(s => s.Length > 0))
             {
                 var part = item.Split(':');
@@ -58,13 +59,7 @@ namespace CarParty.EditorTools
             if (mode is LabyrinthMode) mode.GetType().GetMethod("Grow", Any).Invoke(mode, new object[] { int.Parse(Argument("-seed") ?? "7") });
             mode.ShowMap();
             // the hall as for four players
-            if (mode is DynoMode) 
-            {
-                // its hall is built as it wakes, which the editor doesn't do by itself
-                foreach (var hall in UnityEngine.Object.FindObjectsByType<DynoUnderHall>())
-                    if (hall.transform.childCount == 0) typeof(DynoUnderHall).GetMethod("Awake", Any).Invoke(hall, null);
-                mode.GetType().GetMethod("EnsureHallCount", Any).Invoke(mode, new object[] { 4 });
-            }
+            if (mode is DynoMode) mode.GetType().GetMethod("EnsureHallCount", Any).Invoke(mode, new object[] { int.Parse(Argument("-bays") ?? "4") });
             var renderers = UnityEngine.Object.FindObjectsByType<Renderer>().Where(r => !before.Contains(r) && r.enabled).ToList();
             long triangles = 0;
             foreach (var r in renderers)
@@ -82,17 +77,30 @@ namespace CarParty.EditorTools
                 built.GetType().GetMethod("Wake", Any)?.Invoke(built, new object[] { 14.0 });
 
             if (tag.Contains("splash")) Crowns(mode);
+            // a minefield late in a round: every third mine gone off
+            if (tag.Contains("blown") && UnityEngine.Object.FindAnyObjectByType<MineCourse>() is { } mined)
+                mined.Dig(mined.LayMines(0.45f, 7).Select((m, i) => m ? i : -1).Where((i, k) => i >= 0 && i % 3 == 0).ToList(), new List<int>(), 7);
+            if (tag.Contains("trail") && mode is TronMode) PrototypeBuilder.LayTronTrails(mode);
+            if (tag.Contains("wet") && mode is PaintMode) PaintPreview.Show(mode);
 
             var middle = mode.GetType().GetField("center", Any)?.GetValue(mode) is Vector3 c ? c
                 : mode.GetType().GetProperty("center", Any)?.GetValue(mode) is Vector3 own ? own : Vector3.zero;
             bool night = mode is NightHuntMode;
             var air = UnityEngine.Object.FindObjectsByType<DriftAtmosphere>().FirstOrDefault(a => !night);
             MapStill.Set(air, name);
+            if (mode is DynoMode)
+            {
+                var hall = UnityEngine.Object.FindObjectsByType<DynoHall>().First();
+                hall.FaceBay(Mathf.Min(1, hall.Count - 1));
+                hall.PreviewMirror(MapStill.Style == SkyStyle.Night ? 0.5f : 1f);
+            }
             if (night) Night(mode, map);
             foreach (var ps in UnityEngine.Object.FindObjectsByType<ParticleSystem>())
                 if (!ps.transform.parent || !ps.transform.parent.GetComponentInParent<ParticleSystem>()) ps.Simulate(6f, true, true, true);
 
             var views = Argument("-views");
+            // @file#: the views of each map in a file of its own, # is the map
+            if (views != null && views.StartsWith("@")) views = File.ReadAllText(views.Substring(1).Replace("#", map.ToString()));
             var shots = new List<(string, Vector3, Vector3, float)>();
             if (mode is LabyrinthMode && views == null)
             {
@@ -114,6 +122,9 @@ namespace CarParty.EditorTools
                 if (marker.GetType().GetField("pad").GetValue(marker) is Material pad) pad.SetFloat("_Progress", 0.45f);
                 shots.Add(("task", spots[1] + new Vector3(4f, 5f, -13f), spots[1] + Vector3.up * 0.6f, 60f));
             }
+            // asking for a start there would set the hall up for the players in the room: none
+            if (mode is DynoMode && views == null) { }
+            else
             if (views == null)
             {
                 shots.Add(("far", middle + new Vector3(70f, 75f, -110f), middle, 55f));
@@ -197,15 +208,41 @@ namespace CarParty.EditorTools
         static List<(string, Vector3, Vector3, float)> DynoViews(GameMode mode)
         {
             var shots = new List<(string, Vector3, Vector3, float)>();
-            // the pose at the end of the sweep and at its start
+            var hall = UnityEngine.Object.FindObjectsByType<DynoHall>().First();
+            var o = hall.transform.position;
+            var at = new GameObject("at").transform;
+            // the pose at the end of the sweep and at its start; then what the sweep and the podium pass
             foreach (var (name, time) in new[] { ("seat", 99f), ("wide", 0f) })
             {
                 mode.GetType().GetField("cameraIntroTime", Any).SetValue(mode, time);
-                var at = new GameObject("at").transform;
-                at.position = mode.GetSpawnPose(1).position;
+                at.position = hall.ScreenCenter;
                 if (mode.CameraPose(at, out var p, out var r, out float fov)) shots.Add((name, p, p + r * Vector3.forward * 10f, fov));
             }
+            if (Argument("-cars") != null) DynoCars(hall);
+            float end = hall.Count * DynoHall.BayWidth * 0.5f;
+            shots.Add(("left", o + new Vector3(1f, 2.4f, -8f), o + new Vector3(-end - 1.5f, 1.8f, 3f), 62f));
+            shots.Add(("rig", o + new Vector3(DynoHall.BayX(1, hall.Count) + 3.1f, 1.9f, -4.6f), o + new Vector3(DynoHall.BayX(1, hall.Count), 0.8f, 1f), 50f));
             return shots;
+        }
+
+        // a car on every dyno, its tyres on the drums
+        static void DynoCars(DynoHall hall)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Cars/Car.prefab");
+            Color[] paints = { new(0.1f, 0.3f, 0.9f), Color.red, Color.white, new(0.95f, 0.75f, 0.05f) };
+            for (int i = 0; i < hall.Count; i++)
+            {
+                var go = UnityEngine.Object.Instantiate(prefab);
+                var car = go.GetComponent<CarParty.Cars.CarVisuals>();
+                car.DressInEditor = true;
+                int model = i * 7 % car.Library.Count;
+                for (int k = 0; k < 20000 && !car.WheelsReady(model, car.Kit); k++) System.Threading.Thread.Sleep(1);
+                car.SetLook(new CarParty.Cars.CarVisuals.Look { model = model, color = paints[i % 4], rimColor = -1, hat = -1, kit = car.Kit, plate = "DYNO" });
+                var at = hall.transform.position + Vector3.right * DynoHall.BayX(i, hall.Count);
+                go.transform.position = at;
+                float low = go.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).Min(r => r.bounds.min.y);
+                go.transform.position += Vector3.up * (at.y + 0.6f - low);
+            }
         }
 
         // a generated lava map from behind a car, at one of each thing on its road

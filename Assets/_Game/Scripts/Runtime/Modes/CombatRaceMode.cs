@@ -51,7 +51,8 @@ namespace CarParty.Modes
 
         public override string DisplayName => Loc.T("mode.combat.name");
         // jumps and hits throw cars wide and high here: coming by a gate is enough
-        protected override bool Counts(RaceTrackSet.Track on, int gate, Vector3 from, Vector3 to) => on.CameByGate(gate, from, to, 18f);
+        public override int OwnGateReach => 18;
+        protected override byte RulesGate(Core.MatchRules rules) => rules.CombatGate;
         protected override int RulesLaps(Core.MatchRules rules) => rules.CombatLaps;
         public override string Instructions => Loc.Plural("mode.combat.rules", Laps);
 

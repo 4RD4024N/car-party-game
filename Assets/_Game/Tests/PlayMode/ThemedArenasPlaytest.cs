@@ -48,7 +48,7 @@ namespace CarParty.Tests
                              (typeof(CaptureTheFlagMode), new[] { "ctf_golf", "ctf_forest", "ctf_mars", "ctf_pirate" }, new[] { 0, 1, 2, 3 }),
                              (typeof(NumberFloorMode), new[] { "number_disco", "number_bayou", "number_ice" }, new[] { 0, 1, 2 }),
                              (typeof(DerbyMode), new[] { "derby_dirt", "derby_farm", "derby_colosseum", "derby_skate" }, new[] { 1, 2, 3 }),
-                             (typeof(RedLightMode), new[] { "redlight_park", "redlight_tulip", "redlight_site", "redlight_museum" }, new[] { 1, 2, 3 }),
+                             (typeof(RedLightMode), new[] { "medusa_temple", "medusa_grotto", "medusa_garden", "medusa_canyon" }, new[] { 1, 2, 3 }),
                          })
                 {
                     var modes = gm.Modes.ToList();

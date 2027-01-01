@@ -9,14 +9,11 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The minefield race: a strip of squares with hidden mines, built in code or generated in a scene of its own (<see cref="MineFront"/>), first car over the finish scores</summary>
+    /// <summary>The minefield race: squares with hidden mines along a course (<see cref="MineField"/>), first car over the finish scores</summary>
     public partial class MineRaceMode : GameMode
     {
         [Header("Track")]
         [SerializeField] Vector3 center = new(-2800f, 300f, 0f);
-        [SerializeField] int columns = 8;
-        [SerializeField] int rows = 100;
-        [SerializeField] float cell = 5f;
 
         [Header("Rules")]
         [Tooltip("Share of the squares off the safe ways that hide a mine.")]
@@ -28,20 +25,8 @@ namespace CarParty.Modes
 
         const byte Untouched = 0, Crossed = 1, Blown = 2;
 
-        static readonly Color Dirt = new(0.4f, 0.33f, 0.24f);
-        static readonly Color Concrete = new(0.5f, 0.5f, 0.5f);
-        static readonly Color Warning = new(0.9f, 0.75f, 0.1f);
-
         Transform root;
-        GameObject[] marks;
         byte[] shown;
-        Mesh[] sandMeshes;
-        MeshCollider[] sandColliders;
-        MineSandChunk[] sandChunks;
-        // the holes there are now, as dug: a new round's seed must not move the old ones before they are filled in
-        readonly Dictionary<int, SandCrater> sandCraters = new();
-        int sandSeed;
-        Material sandMaterial;
         struct TyreSample { public Vector3 left, right, center, hub; public float distance; }
         readonly Dictionary<CarController.Wheel, TyreSample> tyreLast = new();
         readonly HashSet<CarController.Wheel> activeTyres = new();
@@ -52,10 +37,6 @@ namespace CarParty.Modes
         readonly Dictionary<CarController.Wheel, float> sandEmission = new();
         bool wasTrailRound;
         CellWatch cellWatch;
-        const int SandChunkRows = 10;
-        const int SandStep = 1;
-        const int RiskRows = 8; // 40 m at the default cell size
-        int RiskSections => (rows + RiskRows - 1) / RiskRows;
 
         bool[] mines;
         Vector3[] minePositions;
@@ -67,10 +48,11 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, int> blownUp = new();
         bool playing;
 
-        float HalfWidth => columns * cell * 0.5f;
-        float HalfLength => rows * cell * 0.5f;
-        int CellCount => columns * rows;
+        int CellCount => field ? field.Count : 0;
         static int Seed => PartyModeNet.Instance ? PartyModeNet.Instance.MazeSeed : 1;
+
+        // over the ground, so that neither shows through the other (m)
+        const float TrailLift = 0.035f;
 
         public override string DisplayName => Loc.T("mode.mine.name");
         public override string Instructions => ArenaInstructions;
@@ -100,18 +82,10 @@ namespace CarParty.Modes
         {
             if (root) Destroy(root.gameObject);
             root = null;
-            salt = null;
-            front = null;
+            field = null;
+            route = null;
             nearMines.Clear();
-            marks = null;
             shown = null;
-            if (sandMeshes != null) foreach (var mesh in sandMeshes) if (mesh) Destroy(mesh);
-            sandMeshes = null;
-            sandColliders = null;
-            sandChunks = null;
-            sandCraters.Clear();
-            if (sandMaterial) Destroy(sandMaterial);
-            sandMaterial = null;
             tyreLast.Clear();
             activeTyres.Clear();
             sandEmission.Clear();
@@ -123,117 +97,10 @@ namespace CarParty.Modes
             wasTrailRound = false;
         }
 
-        Vector3 CellMiddle(int index)
-        {
-            if (front) return center + front.Lane.Middle(index);
-            int c = index % columns, r = index / columns;
-            return center + new Vector3((c + 0.5f) * cell - HalfWidth, 0f, (r + 0.5f) * cell - HalfLength);
-        }
-
-        // continuous offsets from the host's seed
-        Vector3 MinePosition(int index)
-        {
-            if (MineRetroOn) return CellMiddle(index);
-            if (front) return front.MinePosition(index, Seed);
-            uint seed = (uint)(PartyModeNet.Instance ? PartyModeNet.Instance.MazeSeed : 1);
-            uint h = unchecked((uint)index * 747796405u + seed * 2891336453u + 277803737u);
-            h ^= h >> 16; h *= 2246822519u; h ^= h >> 13;
-            float x = ((h & 65535u) / 65535f - 0.5f) * cell * 0.7f;
-            h ^= h >> 15; h *= 3266489917u; h ^= h >> 16;
-            float z = ((h & 65535u) / 65535f - 0.5f) * cell * 0.7f;
-            Vector3 position = CellMiddle(index) + new Vector3(x, 0f, z);
-            position.y += SandBaseHeight(position.x, position.z);
-            return position;
-        }
-
-        // seeded by round seed and mine index so every client builds the same crater
-        float CraterRandom(int index, uint salt)
-        {
-            uint seed = (uint)(PartyModeNet.Instance ? PartyModeNet.Instance.MazeSeed : 1);
-            uint h = unchecked((uint)index * 747796405u + seed * 2891336453u + salt * 277803737u);
-            h ^= h >> 16; h = unchecked(h * 2246822519u); h ^= h >> 13;
-            h = unchecked(h * 3266489917u); h ^= h >> 16;
-            return (h & 0x00ffffffu) / 16777215f;
-        }
-
-        float CraterRadius(int index) => Mathf.Lerp(2.6f, 5.2f, CraterRandom(index, 1));
-
-        SandCrater CraterOf(int index)
-        {
-            float angle = CraterRandom(index, 2) * Mathf.PI * 2f;
-            return new SandCrater
-            {
-                middle = MinePosition(index),
-                radius = CraterRadius(index),
-                depth = Mathf.Lerp(0.7f, 2.1f, CraterRandom(index, 6)),
-                cos = Mathf.Cos(angle),
-                sin = Mathf.Sin(angle),
-                aspect = Mathf.Lerp(0.72f, 1.18f, CraterRandom(index, 3)),
-                phase = CraterRandom(index, 4) * Mathf.PI * 2f,
-                roughness = Mathf.Lerp(0.02f, 0.18f, CraterRandom(index, 5)),
-            };
-        }
-
-        int CellAt(Vector3 position)
-        {
-            Vector3 local = position - center;
-            if (front) return front.Lane.CellAt(local);
-            int c = Mathf.FloorToInt((local.x + HalfWidth) / cell), r = Mathf.FloorToInt((local.z + HalfLength) / cell);
-            if (c < 0 || r < 0 || c >= columns || r >= rows) return -1;
-            return r * columns + c;
-        }
-
-        void BuildTrack()
-        {
-            root = ArenaKit.Root("MineField");
-            float length = HalfLength * 2f + 70f;
-            ArenaKit.Box(root, "StartFloor", center + new Vector3(0f, -0.5f, -HalfLength - 15f), new Vector3(HalfWidth * 2f + 12f, 1f, 30f), Dirt);
-            ArenaKit.Box(root, "FinishFloor", center + new Vector3(0f, -0.5f, HalfLength + 20f), new Vector3(HalfWidth * 2f + 12f, 1f, 40f), Dirt);
-            BuildSand();
-            BuildTyreTrails();
-            var flat = new FlatMarks();
-            flat.Add(Concrete, center + new Vector3(0f, 0.015f, -HalfLength - 15f), HalfWidth * 2f, 30f);
-            flat.Add(Concrete, center + new Vector3(0f, 0.015f, HalfLength + 20f), HalfWidth * 2f, 40f);
-            for (int k = 0; k < columns * 2; k++)
-                for (int row = 0; row < 2; row++)
-                    flat.Add((k + row) % 2 == 0 ? Color.white : new Color(0.086f, 0.118f, 0.18f),
-                        center + new Vector3((k + 0.5f) * cell * 0.5f - HalfWidth, 0.03f, HalfLength + (row + 0.5f) * 1.25f), cell * 0.5f, 1.25f);
-            flat.Build(root);
-            foreach (float z in new[] { -HalfLength, HalfLength })
-            {
-                // the race tracks' chequered arch; the posts' colliders stay where they were
-                bool kit = PartyGate.Chequered(root, z > 0f ? "FinishGate" : "StartGate", center + new Vector3(0f, 0f, z), Quaternion.identity, HalfWidth + 1.5f);
-                foreach (float s in new[] { -1f, 1f })
-                {
-                    var post = ArenaKit.Box(root, "ArchPost", center + new Vector3(s * (HalfWidth + 1.5f), 4f, z), new Vector3(1.5f, 8f, 1.5f), Concrete,
-                        art: kit ? null : "MineArchPost");
-                    if (kit) post.GetComponent<Renderer>().enabled = false;
-                }
-                if (!kit)
-                    ArenaKit.Box(root, "Arch", center + new Vector3(0f, 8.5f, z), new Vector3(HalfWidth * 2f + 5f, 1.5f, 1.5f), Warning, collider: false,
-                        art: z > 0f ? "MineFinishArch" : "MineStartArch");
-            }
-
-            foreach (float s in new[] { -1f, 1f })
-            {
-                ArenaKit.Box(root, "MineWall", center + new Vector3(s * (HalfWidth + 0.6f), 1f, 5f), new Vector3(1.2f, 2f, length), Concrete, art: "MineWall");
-                for (float z = -HalfLength; z <= HalfLength; z += 40f)
-                    ArenaKit.Box(root, "MineSign", center + new Vector3(s * (HalfWidth + 3f), 1.5f, z + 20f), new Vector3(1.4f, 3f, 0.2f), Warning,
-                        Quaternion.LookRotation(new Vector3(-s, 0f, 0f)), collider: false, art: "MineSign");
-                for (float z = -HalfLength; z <= HalfLength; z += 20f)
-                    ArenaKit.Box(root, "Wire", center + new Vector3(s * (HalfWidth + 5f), 0.75f, z), new Vector3(0.6f, 1.5f, 20f), Concrete, collider: false, art: "MineWire");
-            }
-            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1f, -HalfLength - 30.6f), new Vector3(HalfWidth * 2f + 2.4f, 2f, 1.2f), Concrete, "MineWall");
-            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1f, HalfLength + 40.6f), new Vector3(HalfWidth * 2f + 2.4f, 2f, 1.2f), Concrete, "MineWall");
-
-            marks = new GameObject[CellCount];
-            shown = new byte[CellCount];
-        }
-
         void Update()
         {
-            if (Generated && !front) AttachFront();
-            if (marks == null) return;
+            if (Generated && !field) AttachFront();
+            if (!field) return;
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd
@@ -265,170 +132,10 @@ namespace CarParty.Modes
                     else (filled ??= new List<int>()).Add(i);
                 }
                 shown[i] = state;
-                if (marks[i]) Destroy(marks[i]);
-                marks[i] = state switch
-                {
-                    Crossed => null,
-                    Blown => null,
-                    _ => null,
-                };
             }
             if (newCraters == null && filled == null) return;
-            if (sandMeshes != null)
-            {
-                var spots = DigSand(newCraters, filled);
-                ReprojectTyreTrails(spots, newCraters);
-                salt?.OnCells(shown, Blown, MinePosition, CraterRadius);
-            }
-            else if (front)
-            {
-                front.Dig(newCraters ?? new List<int>(), filled ?? new List<int>(), Seed);
-                ReprojectTyreTrails(newCraters?.ConvertAll(MinePosition), newCraters);
-            }
-        }
-
-        int RiskLevel(int section)
-        {
-            if (section == 0) return 1;
-            int group = (section - 1) / 3, slot = (section - 1) % 3;
-            int offset = Mathf.Min(2, Mathf.FloorToInt(CraterRandom(group, 90) * 3f));
-            return 1 + (slot + offset) % 3;
-        }
-
-        // world-space noise keeps chunks and clients in agreement; flattened near start and finish
-        float SandBaseHeight(float x, float z)
-        {
-            if (salt != null) return 0f;
-            float lx = x - center.x, lz = z - center.z;
-            float fade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((HalfLength - Mathf.Abs(lz)) / 12f));
-            float dunes = Mathf.PerlinNoise(lx * 0.035f + 17.2f, lz * 0.035f + 41.7f) - 0.5f;
-            float detail = Mathf.PerlinNoise(lx * 0.095f + 63f, lz * 0.095f + 12f) - 0.5f;
-            return (dunes * 1.1f + detail * 0.18f) * fade;
-        }
-
-        // all peers rebuild from the replicated blown cells, late joins included
-        void BuildSand()
-        {
-            int chunks = (rows + SandChunkRows - 1) / SandChunkRows;
-            sandMeshes = new Mesh[chunks];
-            sandColliders = new MeshCollider[chunks];
-            sandChunks = new MineSandChunk[chunks];
-            sandCraters.Clear();
-            var shader = Resources.Load<Shader>("Shaders/MineSand");
-            if (shader)
-            {
-                sandMaterial = new Material(shader) { name = "MineSand_Runtime" };
-                if (Savanna) MineSavannaArena.TintSand(sandMaterial);
-                if (salt != null)
-                {
-                    sandMaterial.SetColor("_SandColor", MineSaltArena.Mud);
-                    sandMaterial.SetColor("_DeepColor", MineSaltArena.MudDeep);
-                }
-                var library = CarParty.Fx.SurfaceLibrary.Instance;
-                if (library)
-                {
-                    for (int i = 0; i < library.SurfaceNames.Count; i++)
-                    {
-                        if (library.SurfaceNames[i] != "Sand") continue;
-                        library.Bind(sandMaterial);
-                        sandMaterial.SetFloat("_SurfaceIndex", i);
-                        sandMaterial.SetFloat("_HasSand", 1f);
-                        break;
-                    }
-                }
-            }
-            for (int k = 0; k < chunks; k++)
-            {
-                var go = new GameObject("Sand_" + k);
-                go.transform.SetParent(root, false);
-                go.transform.position = center + new Vector3(-HalfWidth, 0f, -HalfLength + k * SandChunkRows * cell);
-                var mesh = new Mesh { name = "MineSand_" + k };
-                mesh.MarkDynamic();
-                sandMeshes[k] = mesh;
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial = sandMaterial ? sandMaterial : ArenaKit.Lit(Dirt);
-                sandColliders[k] = go.AddComponent<MeshCollider>();
-                // a plain grid has nothing to clean or weld, and a blast cooks it anew in the middle of the race
-                sandColliders[k].cookingOptions &= ~(MeshColliderCookingOptions.EnableMeshCleaning | MeshColliderCookingOptions.WeldColocatedVertices);
-                LaySand(k);
-            }
-        }
-
-        void LaySand(int k)
-        {
-            int nx = Mathf.CeilToInt(columns * cell / SandStep), deep = Mathf.Min(SandChunkRows, rows - k * SandChunkRows);
-            int nz = Mathf.CeilToInt(deep * cell / SandStep);
-            float width = columns * cell, length = deep * cell, from = k * SandChunkRows * cell;
-            var chunk = sandChunks[k] = new MineSandChunk(center + new Vector3(-HalfWidth, 0f, -HalfLength + from), width, length, nx, nz, SandBaseHeight);
-            var uv = new Vector2[chunk.vertices.Length];
-            var triangles = new List<int>(nx * nz * 6);
-            for (int z = 0; z <= nz; z++) for (int x = 0; x <= nx; x++)
-            {
-                float px = x * width / nx, pz = z * length / nz;
-                int v = z * (nx + 1) + x;
-                uv[v] = new Vector2(px / 5f, (pz + from) / 5f);
-                if (x == nx || z == nz) continue;
-                if (salt != null && !salt.Field.HasFloorAt(chunk.corner + new Vector3(px + 0.5f, 0f, pz + 0.5f))) continue;
-                if (Savanna && !MineSavannaLayout.SandAt(px + 0.5f - HalfWidth, -HalfLength + from + pz + 0.5f)) continue;
-                int next = v + nx + 1;
-                triangles.Add(v); triangles.Add(next); triangles.Add(v + 1);
-                triangles.Add(v + 1); triangles.Add(next); triangles.Add(next + 1);
-            }
-            var mesh = sandMeshes[k];
-            mesh.vertices = chunk.vertices;
-            mesh.uv = uv;
-            mesh.SetTriangles(triangles, 0);
-            ShowSand(k);
-        }
-
-        void ShowSand(int k)
-        {
-            var mesh = sandMeshes[k];
-            mesh.vertices = sandChunks[k].vertices;
-            mesh.colors = sandChunks[k].colors;
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            sandColliders[k].sharedMesh = null;
-            sandColliders[k].sharedMesh = mesh;
-        }
-
-        /// <summary>Digs and fills in; only the stretches a hole reaches are touched. Returns where the ground moved.</summary>
-        List<Vector3> DigSand(List<int> blown, List<int> whole)
-        {
-            var spots = new List<Vector3>();
-            if (whole != null)
-                foreach (int index in whole)
-                    if (sandCraters.Remove(index, out var gone)) spots.Add(gone.middle);
-            // cells may come in ahead of the round's seed: the holes dug with the old one are moved
-            if (sandSeed != Seed && sandCraters.Count > 0)
-                foreach (int index in new List<int>(sandCraters.Keys))
-                {
-                    spots.Add(sandCraters[index].middle);
-                    sandCraters[index] = CraterOf(index);
-                    spots.Add(sandCraters[index].middle);
-                }
-            sandSeed = Seed;
-            if (blown != null)
-                foreach (int index in blown)
-                {
-                    sandCraters[index] = CraterOf(index);
-                    spots.Add(sandCraters[index].middle);
-                }
-            var touched = new bool[sandChunks.Length];
-            var near = new List<SandCrater>();
-            foreach (var spot in spots)
-            {
-                near.Clear();
-                foreach (var crater in sandCraters.Values)
-                {
-                    float dx = crater.middle.x - spot.x, dz = crater.middle.z - spot.z;
-                    // the ground is redrawn in a square round the spot, its corners further off than its sides
-                    if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) < 2f * SandCrater.Reach) near.Add(crater);
-                }
-                for (int k = 0; k < sandChunks.Length; k++) touched[k] |= sandChunks[k].Redraw(spot, near);
-            }
-            for (int k = 0; k < touched.Length; k++) if (touched[k]) ShowSand(k);
-            return spots;
+            field.Dig(newCraters ?? new List<int>(), filled ?? new List<int>(), Seed);
+            ReprojectTyreTrails(newCraters?.ConvertAll(i => field.MinePosition(i, Seed)), newCraters);
         }
 
         void BuildTyreTrails()
@@ -436,8 +143,7 @@ namespace CarParty.Modes
             var shader = Resources.Load<Shader>("Shaders/MineTyreTrace");
             if (!shader) return;
             tyreMaterial = new Material(shader) { name = "MineTyreTrace_Runtime" };
-            if (salt != null) tyreMaterial.SetColor("_TraceColor", MineSaltArena.TrailColour);
-            if (front) tyreMaterial.SetColor("_TraceColor", front.Trail);
+            tyreMaterial.SetColor("_TraceColor", field.Trail);
             var go = new GameObject("SandTyreTrails");
             go.transform.SetParent(root, false);
             tyres = new MineTyreMesh();
@@ -450,7 +156,7 @@ namespace CarParty.Modes
 
         void UpdateTrails()
         {
-            if (tyres == null || sandColliders == null && !front) return;
+            if (tyres == null) return;
             activeTyres.Clear();
             foreach (var p in NetworkPlayer.All)
             {
@@ -500,23 +206,14 @@ namespace CarParty.Modes
             tyres.Upload();
         }
 
-        // the strip's ground where a wheel stands on it
+        // the course's ground where a wheel stands on it
         bool UnderWheel(CarController car, CarController.Wheel wheel, out Vector3 point, out Vector3 normal)
         {
-            Vector3 origin = wheel.anchor.position;
+            Vector3 foot = wheel.anchor.position - car.transform.up * (wheel.suspensionLength + car.WheelRadius);
             normal = Vector3.up;
-            if (front)
-            {
-                if (!SandPoint(origin - car.transform.up * (wheel.suspensionLength + car.WheelRadius), out point)) return false;
-                normal = front.Normal(point);
-                return true;
-            }
-            point = origin;
-            int chunk = Mathf.FloorToInt((origin.z - center.z + HalfLength) / (SandChunkRows * cell));
-            if (chunk < 0 || chunk >= sandColliders.Length) return false;
-            float reach = Mathf.Max(0.5f, wheel.suspensionLength + car.WheelRadius + 0.3f);
-            if (!sandColliders[chunk].Raycast(new Ray(origin, -car.transform.up), out var hit, reach)) return false;
-            (point, normal) = (hit.point, hit.normal);
+            // on planks over a ditch there is nothing to mark
+            if (!SandPoint(foot, out point) || foot.y > point.y + 0.35f) return false;
+            normal = field.Normal(point);
             return true;
         }
 
@@ -576,7 +273,7 @@ namespace CarParty.Modes
             }
             float strength = SandThrow(car, wheel, normal, out var velocity, out float speed, out _);
             Vector3 backward = speed > 0.3f ? -velocity.normalized : -car.transform.forward;
-            Color dust = front ? front.Dust : salt != null ? MineSaltArena.DustColour : new Color(0.76f, 0.60f, 0.40f);
+            Color dust = field.Dust;
             for (int i = 0; i < count; i++)
             {
                 var puff = new ParticleSystem.EmitParams
@@ -595,20 +292,8 @@ namespace CarParty.Modes
 
         bool SandPoint(Vector3 point, out Vector3 ground)
         {
-            ground = point;
-            if (MineRetroOn) { ground.y = center.y; return true; }
-            if (front)
-            {
-                ground = front.OnGround(point);
-                return Mathf.Abs(point.z - center.z) <= HalfLength;
-            }
-            if (sandColliders == null) return false;
-            int chunk = Mathf.FloorToInt((point.z - center.z + HalfLength) / (SandChunkRows * cell));
-            if (chunk < 0 || chunk >= sandColliders.Length) return false;
-            var ray = new Ray(new Vector3(point.x, center.y + 5f, point.z), Vector3.down);
-            if (!sandColliders[chunk].Raycast(ray, out var hit, 10f)) return false;
-            ground = hit.point;
-            return true;
+            ground = field.OnGround(point);
+            return field.Covers(point);
         }
 
         // keep surviving tracks on the new collider, crater slopes included
@@ -616,7 +301,6 @@ namespace CarParty.Modes
         {
             tyreLast.Clear();
             if (tyres == null || tyres.Count == 0 || changed == null || changed.Count == 0) return;
-            var holes = newCraters?.ConvertAll(CraterOf);
             bool any = false;
             var updated = new List<TyreSegment>(tyres.Count);
             for (int i = 0; i < tyres.Count; i++)
@@ -639,8 +323,8 @@ namespace CarParty.Modes
                     Vector3 c = Vector3.Lerp(segment.a, segment.c, t1), d = Vector3.Lerp(segment.b, segment.d, t1);
                     Vector3 middle = (a + b + c + d) * 0.25f;
                     bool erased = false;
-                    if (holes != null) foreach (var hole in holes)
-                        if (hole.Depression(middle.x - hole.middle.x, middle.z - hole.middle.z) > 0.55f) { erased = true; break; }
+                    if (newCraters != null) foreach (int hole in newCraters)
+                        if (field.Bowl(hole, middle) > 0.55f) { erased = true; break; }
                     if (erased || !SandPoint(a, out a) || !SandPoint(b, out b) || !SandPoint(c, out c) || !SandPoint(d, out d)) continue;
                     Vector3 lift = Vector3.up * TrailLift;
                     updated.Add(new TyreSegment { a = a + lift, b = b + lift, c = c + lift, d = d + lift,
@@ -653,15 +337,8 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
-            if (MineRetroOn) return MineRetroSpawn(slot);
-            if (Generated && !front) AttachFront();
-            if (Savanna) return MineSavannaArena.SpawnPose(center, slot);
-            if (salt != null) return MineSaltField.SpawnPose(slot);
-            int i = Mathf.Abs(slot);
-            float x = ((i % columns) + 0.5f) * cell - HalfWidth;
-            float z = -HalfLength - 8f - (i / columns) * 7f;
-            Vector3 at = center + new Vector3(x, 0f, z);
-            return new Pose((front ? front.OnGround(at) : at) + Vector3.up * 0.6f, Quaternion.identity);
+            if (Generated && !field) AttachFront();
+            return field ? field.Start(slot) : new Pose(center + Vector3.up * 2f, Quaternion.identity);
         }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
@@ -674,75 +351,19 @@ namespace CarParty.Modes
             blownUp.Clear();
             playing = false;
             ResetRadar();
-            if (Generated && !front && !AttachFront())
+            if (Generated && !field) AttachFront();
+            if (!field)
             {
                 mines = null;
-                Debug.LogError("[CarParty] The minefield has no map: its scene has no FrontGenerator.");
+                Debug.LogError("[CarParty] The minefield has no map: " + ArenaName);
                 return;
             }
             var net = PartyModeNet.Instance;
             if (net) { net.SetMazeSeed(Random.Range(1, int.MaxValue)); net.ResetCells(CellCount); }
-            LayMines();
+            // drawn on the host alone: what the clients know of the round's seed must not give the mines away
+            mines = field.LayMines(mineShare, Random.Range(1, int.MaxValue));
             minePositions = new Vector3[mines.Length];
-            for (int i = 0; i < mines.Length; i++) minePositions[i] = MinePosition(i);
-        }
-
-        // two winding safe ways, mines under a share of the rest (none in first and last rows)
-        void LayMines()
-        {
-            if (MineRetroOn) { LayMineRetro(); return; }
-            if (front)
-            {
-                // drawn on the host alone: what the clients know of the round's seed must not give the mines away
-                mines = front.Lane.LayMines(mineShare, Random.Range(1, int.MaxValue));
-                return;
-            }
-            if (salt != null)
-            {
-                mines = salt.Field.LayMines(mineShare, RiskLevel, new System.Random(Random.Range(1, int.MaxValue)));
-                return;
-            }
-            mines = new bool[CellCount];
-            if (Savanna)
-            {
-                MineSavannaLayout.LayMines(mines, new System.Random(Random.Range(int.MinValue, int.MaxValue)), mineShare / 0.3f);
-                return;
-            }
-            var safe = new bool[CellCount];
-            for (int way = 0; way < 2; way++)
-            {
-                int c = Random.Range(0, columns);
-                for (int r = 0; r < rows; r++)
-                {
-                    safe[r * columns + c] = true;
-                    float roll = Random.value;
-                    int next = Mathf.Clamp(c + (roll < 0.25f ? -1 : roll > 0.75f ? 1 : 0), 0, columns - 1);
-                    if (next != c) safe[r * columns + next] = true;
-                    c = next;
-                }
-            }
-            // exact quota per section, not a roll per square
-            for (int section = 0; section < RiskSections; section++)
-            {
-                int start = section * RiskRows, end = Mathf.Min(rows, start + RiskRows);
-                var candidates = new List<int>();
-                int usableRows = 0;
-                for (int r = start; r < end; r++)
-                {
-                    if (r < 2 || r >= rows - 1) continue;
-                    usableRows++;
-                    for (int c = 0; c < columns; c++)
-                        if (!safe[r * columns + c]) candidates.Add(r * columns + c);
-                }
-                for (int i = candidates.Count - 1; i > 0; i--)
-                {
-                    int j = Random.Range(0, i + 1);
-                    (candidates[i], candidates[j]) = (candidates[j], candidates[i]);
-                }
-                float density = mineShare * RiskLevel(section) / 3f;
-                int quota = Mathf.Min(candidates.Count, Mathf.RoundToInt(usableRows * columns * density));
-                for (int i = 0; i < quota; i++) mines[candidates[i]] = true;
-            }
+            for (int i = 0; i < mines.Length; i++) minePositions[i] = field.MinePosition(i, Seed);
         }
 
         public override void OnPlayingStarted() => playing = true;
@@ -764,18 +385,12 @@ namespace CarParty.Modes
                     continue;
                 }
                 Vector3 position = p.transform.position;
-                if (front ? OffTheFront(position) : position.y < center.y - 10f)
+                if (field.Lost(position))
                 {
                     Respawn(p);
                     continue;
                 }
-                // thrown out over a salt wall: no way back in on its own
-                if (salt != null && MineSaltField.OffCourse(position))
-                {
-                    Respawn(p);
-                    continue;
-                }
-                if (!finished.Contains(p) && PastFinish(position))
+                if (!finished.Contains(p) && field.PastFinish(position))
                 {
                     finished.Add(p);
                     p.SetModeValue(100);
@@ -784,9 +399,9 @@ namespace CarParty.Modes
                 }
                 // home: nothing on the field can send it back
                 if (finished.Contains(p)) continue;
-                int index = CellAt(position);
+                int index = field.CellAt(position);
                 if (index < 0) { previousPosition.Remove(p); continue; }
-                p.SetModeValue(Mathf.Max(p.ModeValue, ProgressAt(index, position)));
+                p.SetModeValue(Mathf.Max(p.ModeValue, field.Percent(index)));
                 var current = new Pose(position, Quaternion.Euler(0f, p.transform.eulerAngles.y, 0f));
                 Pose previous = previousPosition.TryGetValue(p, out var old) ? old : current;
                 previousPosition[p] = current;
@@ -842,10 +457,8 @@ namespace CarParty.Modes
                         break;
                     }
                 }
-                if (MineRetroOn && hit < 0 && mines[index]) hit = index;
                 if (hit >= 0) { Blow(hit, p); continue; }
-                if (MineRetroOn) MineRetroGrid.Open(net, mineRetroCounts, index);
-                else if (InCellMask(index) && net.Cell(index) == Untouched) net.SetCell(index, Crossed);
+                if (net.Cell(index) == Untouched) net.SetCell(index, Crossed);
                 if (SandPoint(position, out var ground) && position.y + bottomOffset <= ground.y + 0.4f)
                     lastSafe[p] = position;
             }
@@ -864,8 +477,7 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             mines[index] = false;
             net.SetCell(index, Blown);
-            Vector3 point = minePositions[index];
-            if (front) point = front.OnGround(point);
+            Vector3 point = field.OnGround(minePositions[index]);
             net.MineBoom(point + Vector3.up * 0.2f, 5f);
             foreach (var p in Players)
             {
@@ -908,7 +520,7 @@ namespace CarParty.Modes
 
         void Respawn(NetworkPlayer p)
         {
-            if (lastSafe.TryGetValue(p, out var safe)) p.Teleport(safe, RespawnFacing(safe));
+            if (lastSafe.TryGetValue(p, out var safe)) p.Teleport(safe, field.Facing(safe));
             else PlaceAtSpawn(p);
         }
 
@@ -941,103 +553,17 @@ namespace CarParty.Modes
             return player ? player.ModeValue : 0f;
         }
 
-        const int PlanRows = 10;
-        const float MinedCost = 40f, BlownCost = 0.3f, SideStepCost = 1.2f;
-        float untouchedCost = 5f;
-        float[] planCost = System.Array.Empty<float>();
-        int[] planFrom = System.Array.Empty<int>();
-        int[] planPath = System.Array.Empty<int>();
-
         public override bool BotsUseGrid => false;
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
-            untouchedCost = Mathf.Lerp(6f, 2.5f, Aggression(bot));
-            if (Savanna) planPrefersRisk = MineSavannaLayout.BotPrefersRisk(Aggression(bot), bot.Slot);
             var net = PartyModeNet.Instance;
-            if (!playing || !net || net.CellCount != CellCount) return BotGoal.None;
-            if (MineRetroOn) return MineRetroBotGoal(bot, net);
-            if (salt != null)
-            {
-                if (finished.Contains(bot)) return BotGoal.DriveTo(MineSaltField.RestSpot(bot.Slot), 0f).AvoidingCars();
-                var seen = BotRadar(bot);
-                salt.Field.Plan(bot.transform.position, untouchedCost, seen, out var saltAim, out bool sure, out bool straight);
-                return Threading(bot, saltAim, seen, sure, straight);
-            }
+            if (!playing || !field || !net || net.CellCount != CellCount) return BotGoal.None;
+            if (finished.Contains(bot)) return BotGoal.DriveTo(field.Rest(bot.Slot), 0f).AvoidingCars();
+            route ??= new MineRoute(field);
             var known = BotRadar(bot);
-            Vector3 position = bot.transform.position;
-            if (finished.Contains(bot))
-            {
-                if (Savanna) return BotGoal.DriveTo(MineSavannaArena.ParkingSpot(center, bot.Slot), 0f).AvoidingCars();
-                float lane = ((Mathf.Abs(bot.Slot) % columns) + 0.5f) * cell - HalfWidth;
-                return BotGoal.DriveTo(center + new Vector3(lane, 0f, HalfLength + 28f), 0f).AvoidingCars();
-            }
-            Vector3 local = position - center;
-            int column = Mathf.Clamp(Mathf.FloorToInt((local.x - (front ? front.Lane.Shift(local.z) : 0f) + HalfWidth) / cell), 0, columns - 1);
-            int here = CellAt(position);
-            int row = here >= 0 ? here / columns : local.z < -HalfLength ? -1 : rows - 1;
-            if (row >= rows - 1) return BotGoal.DriveTo(center + new Vector3(local.x, 0f, HalfLength + 20f), 14f).AvoidingCars();
-
-            int depth = Mathf.Min(PlanRows, rows - 1 - row);
-            if (planCost.Length < depth * columns)
-            {
-                planCost = new float[PlanRows * columns];
-                planFrom = new int[PlanRows * columns];
-            }
-            for (int k = 0; k < depth; k++)
-            {
-                int r = row + 1 + k;
-                for (int c = 0; c < columns; c++)
-                {
-                    float best = float.MaxValue;
-                    int from = c;
-                    for (int pc = Mathf.Max(0, c - 1); pc <= Mathf.Min(columns - 1, c + 1); pc++)
-                    {
-                        float before = k == 0 ? (pc == column ? 0f : float.MaxValue) : planCost[(k - 1) * columns + pc];
-                        if (before == float.MaxValue) continue;
-                        // sidestep passes a corner over the safer of the two squares beside it
-                        float step = pc == c ? 0f : SideStepCost + Mathf.Min(SquareCost(net, known, r - 1, c), SquareCost(net, known, r, pc));
-                        float total = before + step + (pc == column ? -0.01f : 0f); // ties: the way it already goes
-                        if (total < best)
-                        {
-                            best = total;
-                            from = pc;
-                        }
-                    }
-                    planCost[k * columns + c] = best == float.MaxValue ? best : best + SquareCost(net, known, r, c);
-                    planFrom[k * columns + c] = from;
-                }
-            }
-            int end = column;
-            for (int c = 0; c < columns; c++)
-                if (planCost[(depth - 1) * columns + c] < planCost[(depth - 1) * columns + end] - 0.01f) end = c;
-            if (planPath.Length < PlanRows) planPath = new int[PlanRows];
-            for (int k = depth - 1; k >= 0; k--)
-            {
-                planPath[k] = end;
-                end = planFrom[k * columns + end];
-            }
-            // straight on: two rows ahead; a first sideways square goes there first
-            int ahead = depth > 1 && planPath[0] == column && planPath[1] == column ? 1 : 0;
-            int target = row + 1 + ahead, aimColumn = planPath[ahead];
-            bool safe = true;
-            for (int k = 0; k <= ahead; k++) safe &= net.Cell((row + 1 + k) * columns + planPath[k]) != Untouched;
-            Vector3 aim = CellMiddle(target * columns + aimColumn);
-            if (target >= rows - 1) aim += Vector3.forward * 20f;
-            // a sidestep soon: down to a speed it can be steered at
-            bool onward = ahead == 1;
-            for (int k = 2; k < Mathf.Min(4, depth); k++) onward &= planPath[k] == column;
-            return Threading(bot, aim, known, safe, onward);
-        }
-
-        float SquareCost(PartyModeNet net, HashSet<int> known, int r, int c)
-        {
-            if (r < 0 || r >= rows || c < 0 || c >= columns) return 0f;
-            int index = r * columns + c;
-            byte state = net.Cell(index);
-            if (state != Blown && known.Contains(index)) return MinedCost;
-            float extra = Savanna ? MineSavannaLayout.BotExtraCost(c, r, planPrefersRisk) : 0f;
-            return extra + (state == Crossed ? 0f : state == Blown ? BlownCost : untouchedCost);
+            Vector3 aim = route.Plan(bot.transform.position, Mathf.Lerp(6f, 2.5f, Aggression(bot)), net.Cell, known, out bool sure, out bool straight);
+            return Threading(bot, aim, known, sure, straight);
         }
 
         // HUD from replicated state only: ModeValue is the share up the strip, 100 over the line
@@ -1050,7 +576,7 @@ namespace CarParty.Modes
 
         public override HudArchetype HudLayout => HudArchetype.Race;
 
-        float StripMetres => rows * cell;
+        float StripMetres => field ? field.Length : 0f;
 
         static bool Over(NetworkPlayer p) => p && p.ModeValue >= 100;
 
@@ -1164,7 +690,6 @@ namespace CarParty.Modes
             into.Sub = new HudText("hud.race.metresleft", Mathf.Ceil((100 - local.ModeValue) / 100f * StripMetres));
             into.Trend = hud.Trend(rank);
             if (hud.StillFor > 3f) into.Hint = new HudText("hud.hint.safe");
-            else if (MineRetroOn) into.Hint = new HudText("hud.mine.retro");
             else if (HasRadar && local.ModeValue < 6) into.Hint = new HudText("hud.mine.radar.hint");
         }
 

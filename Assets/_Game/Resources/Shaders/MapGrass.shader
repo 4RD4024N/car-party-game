@@ -34,6 +34,7 @@ Shader "Hidden/CarParty/Map Grass"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/_Game/Shaders/MapShared.hlsl"
+            #include "Assets/_Game/Shaders/GroundPress.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _GrassLush, _GrassDry, _GrassDark;
@@ -75,6 +76,7 @@ Shader "Hidden/CarParty/Map Grass"
                 float up = input.color.r;
                 float dist = distance(root, _WorldSpaceCameraPos);
                 float near = 1.0 - smoothstep(_GrassFar * 0.7, _GrassFar, dist);
+                near *= 1.0 - 0.82 * GroundPressFlat(root);
                 float3 p = TransformObjectToWorld(input.positionOS.xyz * float3(1, near, 1));
                 // wind: slow gusts rolling over the field, the tips bending most
                 float gust = MapNoise(root.xz * 0.08 + _Time.y * 0.35);

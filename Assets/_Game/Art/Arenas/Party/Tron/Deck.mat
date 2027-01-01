@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Deck
+  m_Shader: {fileID: 4800000, guid: e5a2333a8663310419a91f63e8af472c, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _KIND_DECK
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Mirror:
+        m_Texture: {fileID: 8900000, guid: b41823e913e6b7e47b1058660a2c14f1, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CarLight: 0.5
+    - _Cell: 7.5
+    - _Deep: 150
+    - _Facing: 0.1
+    - _Kind: 3
+    - _LineEvery: 30
+    - _MirrorStrength: 1
+    - _Rain: 0
+    - _Smoothness: 0.74
+    - _Wet: 0
+    m_Colors:
+    - _BaseColor: {r: 0.36078432, g: 0.3882353, b: 0.42352942, a: 1}
+    - _Box: {r: 900, g: 900, b: 900, a: 0}
+    - _LineColor: {r: 0.31834608, g: 0.68461657, b: 1.5, a: 1}
+    - _SecondColor: {r: 0.5921569, g: 0.60784316, b: 0.627451, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -1,4 +1,4 @@
-// TRON's deadly edge (the square one, on maps without their own): a wall of light, bright where it meets the floor and fading
+// TRON's deadly edge (four or six straight walls; a map may bring its own): a wall of light, bright where it meets the floor and fading
 // up, a grid of thin lines, light running along it and pulses rising; while it closes it turns red, runs faster and flickers.
 // Drawn in world metres, so it keeps its look while the walls are scaled in. Added light, two-sided, no depth write.
 Shader "CarParty/Tron Edge"
@@ -77,7 +77,7 @@ Shader "CarParty/Tron Edge"
                 if (abs(n.y) > 0.5) return half4(MixFogColor(tint * _Glow * 1.5, half3(0, 0, 0), input.fog), 1);
 
                 // metres along the wall and up it
-                float along = abs(n.x) > abs(n.z) ? p.z : p.x;
+                float along = dot(p.xz, normalize(float2(-n.z, n.x)));
                 float h = saturate((p.y - _BaseY) / max(_Height, 0.01));
 
                 // body: strongest low down, gone at the top

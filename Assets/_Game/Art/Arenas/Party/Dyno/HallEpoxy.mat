@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HallEpoxy
+  m_Shader: {fileID: 4800000, guid: 4ce7f39491c14d28999356e6336cf5d5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Joint: 4.6
+    - _JointWide: 0.012
+    - _Marks: 0.55
+    - _Seal: 0.42
+    - _Set: 10
+    - _SetAmount: 0.35
+    - _Smoothness: 0.92
+    - _Stains: 0.25
+    - _Wall: 9
+    - _Wave: 0.5
+    - _Worn: 0.25
+    m_Colors:
+    - _BaseColor: {r: 0.51373, g: 0.54118, b: 0.56471, a: 1}
+    - _Dust: {r: 0.6, g: 0.45098, b: 0.31373, a: 0}
+    - _Oil: {r: 0.047059, g: 0.043137, b: 0.039216, a: 1}
+    - _Second: {r: 0.45882, g: 0.48627, b: 0.5098, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

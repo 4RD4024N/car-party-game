@@ -85,7 +85,7 @@ namespace CarParty.Tests
         // a straight run of open mask cells with open rows either side, on the first arena: its start cell and the cells it runs for (along +x)
         static (int cell, int cells) OpenLane(int needed)
         {
-            var rows = Resources.Load<TextAsset>(PaintMode.MaskResourceFor("Map_Paint_Factory")).text.Replace("\r", "").Split('\n');
+            var rows = Resources.Load<TextAsset>(PaintMode.MaskResourceFor("Factory")).text.Replace("\r", "").Split('\n');
             const int side = PaintMode.ModelledCells;
             bool Open(int x, int z) => rows[z - 1][x] == '.' && rows[z][x] == '.' && rows[z + 1][x] == '.';
             for (int z = 2; z < side - 2; z++)
@@ -232,7 +232,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator RedLight_MovingOnRedSendsYouBack_TheFinishWins()
         {
-            // first arena (straight strip): the teleport below is along z, off the road on the others
+            // the temple's avenue runs straight up z: the teleport below stays on the road
             typeof(RedLightMode).GetField("onlyArena", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .SetValue(gm.Modes.First(m => m is RedLightMode), 0);
             yield return StartMode<RedLightMode>();

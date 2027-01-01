@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Beach_Floor
+  m_Shader: {fileID: 4800000, guid: 46aa719eb57aee147a8166b79e01906f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 32029d5a33fa94d1fa1749c7a634de6a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SetColour:
+        m_Texture: {fileID: 2800000, guid: 69d9c225952a0554aa36bbd94dee80b3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SetNormal:
+        m_Texture: {fileID: 2800000, guid: 9a07b40accc7cb74d85349583767a81d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Band: 5.125
+    - _Deep: 0.05
+    - _DetailFar: 26
+    - _Lean: 0.35
+    - _Sand: 1
+    - _SetTile: 3
+    m_Colors:
+    - _SetMean: {r: 0.8235294, g: 0.7372549, b: 0.5647059, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -94,14 +94,6 @@ namespace CarParty.EditorTools
             return m;
         }
 
-        static Material MapPaintMaterial(string file)
-        {
-            var m = MapShaderMaterial(file, "CarParty/Map Wet Paint");
-            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath));
-            m.SetColor("_BaseColor", Color.white);
-            return m;
-        }
-
         static Material MapIceMaterial(string file, Color tint)
         {
             var m = MapShaderMaterial(file, "CarParty/Map Ice");

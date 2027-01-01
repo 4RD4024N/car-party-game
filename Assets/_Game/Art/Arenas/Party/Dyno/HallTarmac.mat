@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HallTarmac
+  m_Shader: {fileID: 4800000, guid: 4ce7f39491c14d28999356e6336cf5d5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Joint: 0
+    - _Marks: 0.85
+    - _Patches: 0.35
+    - _Set: 8
+    - _SetAmount: 1
+    - _Smoothness: 0.34
+    - _Stains: 0.5
+    - _Wall: 60
+    - _Wave: 0
+    - _Worn: 0.1
+    m_Colors:
+    - _BaseColor: {r: 0.36471, g: 0.33725, b: 0.31765, a: 1}
+    - _Dust: {r: 0.72549, g: 0.54118, b: 0.36863, a: 0.8}
+    - _Oil: {r: 0.047059, g: 0.043137, b: 0.039216, a: 1}
+    - _Second: {r: 0.2902, g: 0.27451, b: 0.26275, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

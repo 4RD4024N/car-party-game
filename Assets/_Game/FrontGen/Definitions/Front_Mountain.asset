@@ -18,8 +18,8 @@ MonoBehaviour:
     columns: 6
     rows: 100
     cell: 5
-    bend: 14
-    bendLength: 260
+    bend: 28
+    bendLength: 230
     bendPhase: 0.6
   land: {x: 640, y: 896}
   resolution: 1025

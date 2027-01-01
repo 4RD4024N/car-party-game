@@ -27,7 +27,7 @@ def make(name):
     starts = []
     for x, z, yaw in plan['spawns']:
         starts += [x, (b.ground.at((x, z)) or (0,))[0], z, yaw]
-    json.dump(dict(starts=starts, props=b.props, spin=getattr(b, 'spin', None) or {}, run=getattr(b, 'run', None) or {}, jets=getattr(b, 'jets', None) or {}, lights=b.lights), open(os.path.join(PLANS, name + '.built.json'), 'w'), indent=0)
+    json.dump(dict(starts=starts, props=b.props, spin=getattr(b, 'spin', None) or {}, run=getattr(b, 'run', None) or {}, jets=getattr(b, 'jets', None) or {}, traffic=getattr(b, 'traffic', None) or {}, lights=b.lights), open(os.path.join(PLANS, name + '.built.json'), 'w'), indent=0)
     tris = sum(len(p.vertices) - 2 for o in made for p in o.data.polygons)
     print(f'[Sumo] {name}: {len(made)} parts, {tris} triangles, {len(b.props)} prefabs')
 

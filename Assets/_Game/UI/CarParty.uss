@@ -4148,46 +4148,19 @@
     background-color: var(--red);
 }
 
-.race-lamp {
+.gaze {
     align-items: center;
     margin-top: 8px;
 }
 
-.race-lamp-housing {
-    flex-direction: row;
-    padding: 8px 12px;
+.gaze-eye {
+    width: 104px;
+    height: 56px;
     border-radius: var(--radius);
     background-color: var(--hud-plate);
 }
 
-.race-lamp-bulb {
-    width: 30px;
-    height: 30px;
-    margin: 0 4px;
-    border-radius: 15px;
-    opacity: 0.22;
-    transition-property: opacity, scale;
-    transition-duration: 110ms;
-}
-
-.race-lamp-bulb--green {
-    background-color: var(--green-lit);
-}
-
-.race-lamp-bulb--amber {
-    background-color: var(--accent);
-}
-
-.race-lamp-bulb--red {
-    background-color: var(--red-lit);
-}
-
-.race-lamp-bulb--on {
-    opacity: 1;
-    scale: 1.15 1.15;
-}
-
-.race-lamp-word {
+.gaze-word {
     font-size: var(--fs-body);
     letter-spacing: 2px;
     margin-top: 4px;
@@ -4195,36 +4168,52 @@
     -unity-font-style: normal;
 }
 
-.race-lamp--green .race-lamp-word {
-    color: var(--green-lit);
+.gaze--away .gaze-word {
+    color: rgb(168, 214, 200);
 }
 
-.race-lamp--amber .race-lamp-word {
-    color: var(--accent);
+.gaze--turning .gaze-word {
+    color: rgb(214, 184, 255);
 }
 
-.race-lamp--red .race-lamp-word {
-    color: var(--red-lit);
+.gaze--looking .gaze-word {
+    color: rgb(198, 120, 255);
 }
 
-/* thin frame round the screen in the light's colour */
-.race-edge {
+.gaze-left {
+    width: 120px;
+    height: 6px;
+    margin-top: 6px;
+    border-radius: 3px;
+    background-color: var(--hud-plate);
+}
+
+.gaze-left-fill {
+    height: 100%;
+    border-radius: 3px;
+    background-color: rgb(198, 120, 255);
+}
+
+/* frame round the screen while she turns and looks */
+.gaze-edge {
     border-width: 6px;
     border-color: rgba(0, 0, 0, 0);
-    transition-property: border-color;
+    transition-property: border-color, border-width;
     transition-duration: 150ms;
 }
 
-.race-edge--green {
-    border-color: var(--green-edge);
+.gaze-edge--turning {
+    border-color: rgba(214, 184, 255, 0.5);
 }
 
-.race-edge--amber {
-    border-color: var(--accent-edge);
+.gaze-edge--looking {
+    border-width: 14px;
+    border-color: rgba(178, 84, 255, 0.85);
 }
 
-.race-edge--red {
-    border-color: var(--red-edge);
+/* turned to stone: grey over everything for a moment */
+.gaze-stone {
+    background-color: rgb(150, 145, 134);
 }
 
 .dyno-console {
@@ -9073,20 +9062,6 @@
     flex-grow: 1;
     margin: 2px;
     -unity-background-scale-mode: scale-to-fit;
-}
-
-.race-lamp-left {
-    width: 120px;
-    height: 6px;
-    margin-top: 6px;
-    border-radius: 3px;
-    background-color: var(--hud-plate);
-}
-
-.race-lamp-left-fill {
-    height: 100%;
-    border-radius: 3px;
-    background-color: var(--red-lit);
 }
 
 /* everybody else in the race: small cards in their place, over and under the three that matter */

@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Stadium_Turf
+  m_Shader: {fileID: 4800000, guid: 46aa719eb57aee147a8166b79e01906f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 1ab042b83cfeb49dea2e5717e064fbda, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SetColour:
+        m_Texture: {fileID: 2800000, guid: e8221d9e0a42e3e40af0d763972e7d6c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SetNormal:
+        m_Texture: {fileID: 2800000, guid: 4188c8243e181b144967ef0eb3c00f6e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Band: 5.125
+    - _Deep: 0.035
+    - _DetailFar: 26
+    - _Lean: 0.35
+    - _Sand: 0
+    - _SetTile: 4
+    m_Colors:
+    - _SetMean: {r: 0.3254902, g: 0.5529412, b: 0.2509804, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

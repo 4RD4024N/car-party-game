@@ -31,6 +31,7 @@ Shader "CarParty/Race Crowd"
         CBUFFER_END
         TEXTURE2D(_People); SAMPLER(sampler_People);
 
+        #define RACE_HARD
         #include "RaceShared.hlsl"
 
         struct Fan
@@ -44,6 +45,8 @@ Shader "CarParty/Race Crowd"
             nointerpolation half3 second : TEXCOORD5;
         };
 
+        float _CrowdRoused;     // set by Modes.PitchCrowd: 1 as a goal goes in, 0 wherever nobody is playing football
+
         Fan CrowdVert(RaceAttributes input)
         {
             Fan o;
@@ -56,8 +59,8 @@ Shader "CarParty/Race Crowd"
             // each has a beat; a wave of cheering wanders along the stand, some never stop
             float beat = _Time.y * lerp(1.6, 2.6, frac(key * 7.1)) + key * 40.0;
             float mood = MapNoise(float2(dot(middle.xz, float2(0.043, 0.057)) + _Time.y * 0.22, key * 3.0));
-            float cheer = step(1.0 - _Cheer, mood * 0.7 + frac(key * 13.7) * 0.45);
-            middle.y += cheer * (0.04 + 0.05 * stands) * abs(sin(beat * 3.0));
+            float cheer = step(1.0 - lerp(_Cheer, 1.0, _CrowdRoused * 0.75), mood * 0.7 + frac(key * 13.7) * 0.45);
+            middle.y += cheer * (0.04 + 0.05 * stands) * (1.0 + 2.6 * _CrowdRoused) * abs(sin(beat * 3.0));
 
             // who keeps still needs less of the card: arms, flags and foam hands only come with the cheering
             float2 at = input.uv.xy;

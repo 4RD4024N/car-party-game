@@ -191,7 +191,7 @@ namespace CarParty.UI
             "TronMode" => Hex(0x00E5FF),
             "PaintMode" => Hex(0x00A896),
             "FootballMode" => Hex(0x3DBE5A),
-            "RedLightMode" => Hex(0xA4DE3A),
+            "RedLightMode" => Hex(0x3F7F6E),
             "MineRaceMode" => Hex(0xB9A44C),
             "LabyrinthMode" => Hex(0xC9A27E),
             "NumberFloorMode" => Hex(0xFFB4A2),

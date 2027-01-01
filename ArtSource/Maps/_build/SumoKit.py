@@ -342,6 +342,12 @@ class Builder:
 
     def sides(self, loop, level, material, below, bulge, rows):
         """The walls under an outline: straight and sharp, or (bulge) rock that leans out and breaks up towards its foot."""
+        thin = next((f['thin'] for o, _, f in self.ground.floors if f.get('thin') and abs(f.get('y', 0) - level) < 0.001 and any(math.dist(o[0], p) < 0.01 for p in loop)), None)
+        if thin:    # a bridge's deck (a floor with 'thin'): no deeper than that, open under it
+            for a, b in zip(loop, loop[1:] + loop[:1]):
+                if self.kind(a, b, level):
+                    self.side(material, [(a[0], level, a[1]), (b[0], level, b[1]), (b[0], level - thin, b[1]), (a[0], level - thin, a[1])])
+            return
         if bulge <= 0:
             for a, b in zip(loop, loop[1:] + loop[:1]):
                 k = self.kind(a, b, level)
@@ -462,17 +468,17 @@ class Builder:
 
     # round about
 
-    def land(self, height, material, reach=260, near=3.5, name='DECO_land', steep=None, hole=None, steep_at=0.75, paint=None):
-        """The country round the platform: height(x, z) or None where there is none. Finer near the middle."""
+    def land(self, height, material, reach=260, near=3.5, name='DECO_land', steep=None, hole=None, steep_at=0.75, paint=None, lines=()):
+        """The country round the platform: height(x, z) or None where there is none. Finer near the middle; lines: x's that must be an edge."""
         def steps():
             x, out = 0.0, [0.0]
             while x < reach:
                 x += near if x < 70 else near * (1 + (x - 70) / 45)
                 out.append(x)
             return [-q for q in out[:0:-1]] + out
-        xs = steps()
-        n = len(xs)
-        ys = [[height(x, z) for x in xs] for z in xs]
+        xs, zs = sorted({*steps(), *lines}), steps()
+        n, rows = len(xs), len(zs)
+        ys = [[height(x, z) for x in xs] for z in zs]
         memo = {}
 
         def kind(x, z):
@@ -511,10 +517,10 @@ class Builder:
                     verts.append(p)
                 f.append(index[key])
             faces.append(tuple(f))
-        for i in range(n - 1):
+        for i in range(rows - 1):
             for j in range(n - 1):
-                c = [(xs[j], ys[i][j], xs[i]), (xs[j], ys[i + 1][j], xs[i + 1]), (xs[j + 1], ys[i + 1][j + 1], xs[i + 1]), (xs[j + 1], ys[i][j + 1], xs[i])]
-                if any(p[1] is None for p in c) or hole and hole((xs[j] + xs[j + 1]) / 2, (xs[i] + xs[i + 1]) / 2):
+                c = [(xs[j], ys[i][j], zs[i]), (xs[j], ys[i + 1][j], zs[i + 1]), (xs[j + 1], ys[i + 1][j + 1], zs[i + 1]), (xs[j + 1], ys[i][j + 1], zs[i])]
+                if any(p[1] is None for p in c) or hole and hole((xs[j] + xs[j + 1]) / 2, (zs[i] + zs[i + 1]) / 2):
                     continue
                 k = [kind(p[0], p[2]) for p in c]
                 if len(set(k)) == 1:
@@ -590,6 +596,12 @@ class Builder:
                 for f, t in zip(mesh.polygons, self.uvs[name]):
                     for l, q in zip(f.loop_indices, t[::-1]):
                         layer.data[l].uv = q
+                if name in getattr(self, 'extras', {}):
+                    # a second pair of numbers, one per face (the crowd cards' shirt and number)
+                    second = mesh.uv_layers.new(name='Extra')
+                    for f, q in zip(mesh.polygons, self.extras[name]):
+                        for l in f.loop_indices:
+                            second.data[l].uv = q
             else:
                 mesh.validate()
             smooth = name.startswith('DECO_land') or '_smooth_' in name

@@ -27,7 +27,10 @@ namespace CarParty.EditorTools
         const string SumoPlanStampPrefix = "SumoPlan #";
         const float SumoLandReach = 290f; // m round the middle: the map's own light
 
-        [Serializable] class SumoBuilt { public float[] starts; public SumoBuiltProp[] props; public SumoBuiltSpin spin; public SumoBuiltRun run; public SumoBuiltJets jets; public float[] lights; }
+        [Serializable] class SumoBuilt { public float[] starts; public SumoBuiltProp[] props; public SumoBuiltSpin spin; public SumoBuiltRun run; public SumoBuiltJets jets; public SumoBuiltTraffic traffic; public float[] lights; }
+
+        /// <summary>lanes: axis (0 x, 1 z), the street's middle across it, from, to: four numbers each. CARS_ parts are the cars, nose to +z.</summary>
+        [Serializable] class SumoBuiltTraffic { public float ground, block, lane; public float[] lanes; }
         [Serializable] class SumoBuiltSpin { public float x, y, z, speed; public float[] axis; }
 
         /// <summary>What goes across (RUN_ parts, drawn from their nose at the origin): where the nose is at the strike, its way, and its boxes as six numbers each.</summary>
@@ -93,6 +96,7 @@ namespace CarParty.EditorTools
             SetUpSumoRunner(root.transform, list.run);
             SetUpSumoPlates(root.transform);
             SetUpSumoJets(root.transform, list.jets);
+            SetUpSumoTraffic(root.transform, list.traffic);
             LightSumoPlan(root.transform, list.lights);
 
             var middle = new GameObject("MK_ARENA_CENTER").transform;
@@ -138,7 +142,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] {plan.scene} built from {plan.id}: {starts.Length} starts, {list.props.Length} props.");
         }
 
-        static void DressSumoPart(SumoPlan plan, MeshRenderer r)
+        static void DressSumoPart(SumoPlan plan, MeshRenderer r, Material own = null)
         {
             var go = r.gameObject;
             string[] name = go.name.Split(new[] { "__" }, StringSplitOptions.None);
@@ -170,11 +174,11 @@ namespace CarParty.EditorTools
                 AddMeshCollider(go);
                 DriveSurfaceTag.Set(go, AssetDatabase.LoadAssetAtPath<DriveSurface>($"{Root}/Resources/DriveSurfaces/Stone.asset"));
             }
-            r.sharedMaterial = SumoPlanMaterial(kind, plan);
+            r.sharedMaterial = own ? own : SumoPlanMaterial(kind, plan);
             if (kind.StartsWith("Flow") || kind.StartsWith("Plume") || kind.StartsWith("Fire") || kind.StartsWith("Lava")) r.shadowCastingMode = ShadowCastingMode.Off;
             if (part.StartsWith("DECO_land") || part.StartsWith("FLOOR_")) r.shadowCastingMode = ShadowCastingMode.Off;
-            if (part.StartsWith("DECO_city") || part.StartsWith("DECO_paint") || part.StartsWith("DECO_lines")) r.shadowCastingMode = ShadowCastingMode.Off;
-            if (!new[] { "SPIN_", "JIB_", "HOOK_", "CABLE_", "RUN_", "PLATE_", "JET_", "GATE_" }.Any(part.StartsWith)) MakeStatic(go);
+            if (part.StartsWith("DECO_city") || part.StartsWith("DECO_ceiling") || part.StartsWith("DECO_fans") || part.StartsWith("DECO_paint") || part.StartsWith("DECO_lines")) r.shadowCastingMode = ShadowCastingMode.Off;
+            if (!new[] { "SPIN_", "JIB_", "HOOK_", "CABLE_", "RUN_", "PLATE_", "JET_", "GATE_", "CARS_", "HUB_" }.Any(part.StartsWith)) MakeStatic(go);
         }
 
         /// <summary>Parts named SPIN_ are drawn round their own hub and turn on it.</summary>
@@ -267,6 +271,26 @@ namespace CarParty.EditorTools
             root.gameObject.AddComponent<SumoJets>().Configure(zones, jets.water, jets.run, jets.lasts, jets.lift, jets.few);
         }
 
+        static void SetUpSumoTraffic(Transform root, SumoBuiltTraffic traffic)
+        {
+            if (traffic?.lanes is not { Length: > 0 }) return;
+            var parts = root.GetComponentsInChildren<MeshRenderer>().Where(r => r.name.StartsWith("CARS_")).ToArray();
+            if (parts.Length == 0) return;
+            foreach (var r in parts)
+                if (!r.sharedMaterial.enableInstancing)
+                {
+                    r.sharedMaterial.enableInstancing = true;
+                    EditorUtility.SetDirty(r.sharedMaterial);
+                }
+            var bodies = parts.Where(r => r.name.StartsWith("CARS_body")).ToArray();
+            var rest = parts.Except(bodies).ToArray();
+            Mesh[] Meshes(MeshRenderer[] of) => of.Select(r => r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+            Material[] Looks(MeshRenderer[] of) => of.Select(r => r.sharedMaterial).ToArray();
+            root.gameObject.AddComponent<SumoTraffic>().Configure(Meshes(bodies), Looks(bodies), Meshes(rest), Looks(rest),
+                root.worldToLocalMatrix * parts[0].transform.localToWorldMatrix, traffic.lanes, traffic.ground, traffic.block, traffic.lane);
+            foreach (var r in parts) Object.DestroyImmediate(r.gameObject);
+        }
+
         /// <summary>Lamps: x y z, pitch, yaw, spot angle (0: all round), r g b, intensity, range: eleven numbers each.</summary>
         static void LightSumoPlan(Transform root, float[] lights)
         {
@@ -317,6 +341,8 @@ namespace CarParty.EditorTools
                 case "Lava": return SumoLava(kind, "Lake", m => { m.SetFloat("_Tile", 44f); m.SetFloat("_Glow", 3.4f); m.SetFloat("_Heat", 0.44f); });
                 case "LavaFall": return SumoLava(kind, "Fall", m => m.SetFloat("_Glow", 3.6f));
                 case "Plume": return SumoShaderMaterial(kind, "CarParty/Fx Jet", m => m.SetColor("_Color", Hue(kind.Split('_')[1]) * 1.7f));
+                // the dark inside something: the haze doesn't lighten it
+                case "Void": return SumoShaderMaterial(kind, "Unlit/Color", m => m.SetColor("_Color", Hue(kind.Split('_')[1])));
                 case "Fire": return SumoShaderMaterial(kind, "CarParty/Sumo Fire", _ => { });
                 case "Flow":
                     return SumoShaderMaterial(kind, "CarParty/Sumo Flow", m =>
@@ -326,6 +352,9 @@ namespace CarParty.EditorTools
                         m.SetFloat("_White", kind.EndsWith("white") ? 0.8f : 0.6f);
                         m.SetFloat("_Width", kind.EndsWith("side") ? 7f : kind.EndsWith("wake") ? 42f : 0f);
                         m.SetFloat("_Fade", kind.EndsWith("wake") ? 300f : 0f);
+                        // a flood stands this deep behind its head
+                        m.SetFloat("_Deep", kind.EndsWith("flood") ? 1.7f : 0f);
+                        if (kind.EndsWith("flood")) m.SetFloat("_White", 0.62f);
                     });
             }
             // the city's walls: the shared ones, windows drawn by their shader

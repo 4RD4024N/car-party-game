@@ -59,8 +59,7 @@ namespace CarParty.Modes
 
         public override ScreenGrade Grade => MapShown && Arena == MetroArena ? MetroGrade : MapShown && Modelled ? FisekhaneGrade : new()
         {
-            Temperature = 24f, Tint = 4f, Saturation = 8f, Contrast = 12f, Exposure = 0.05f, Vignette = 0.06f,
-            Filter = new Color(1.05f, 0.97f, 0.9f),
+            Temperature = 6f, Saturation = 6f, Contrast = 10f, Exposure = 0.05f, Vignette = 0.06f, Filter = new Color(1.02f, 0.99f, 0.96f),
         };
         public override string Instructions => Loc.T("mode.bomb.rules");
 
@@ -611,7 +610,6 @@ namespace CarParty.Modes
         // bomb over the badge holder, fuse burning down (tenths as ModeValue), flashing red at the end
         void Update()
         {
-            AnimateStatue();
             var gm = GameManager.Instance;
             bool round = gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
             foreach (var p in NetworkPlayer.All)

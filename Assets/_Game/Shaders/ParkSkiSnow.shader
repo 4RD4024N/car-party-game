@@ -38,6 +38,7 @@ Shader "CarParty/ParkSki Snow"
         #define CARPARTY_MAP_DEPTH_PASSES
         #include "MapShared.hlsl"
         #include "MapSets.hlsl"
+        #include "Assets/_Game/Shaders/GroundPress.hlsl"
         ENDHLSL
 
         Pass
@@ -129,6 +130,9 @@ Shader "CarParty/ParkSki Snow"
                 float lit = saturate(dot(n, sun.direction)) * sun.shadowAttenuation;
                 half3 albedo = base * lerp(lerp(half3(1, 1, 1), _ShadeColor.rgb, _ShadeAmount), half3(1, 1, 1), smoothstep(0.0, 0.45, lit));
 
+                half smooth = _Smoothness * (1 - gritty), shade = 1;
+                GroundPress(p, n, albedo, smooth, shade);
+
                 float3 halfway = normalize(sun.direction + v);
                 float glints = Glint(p, n, halfway, _SparkleSize) * saturate(1 - away / max(_SparkleFar, 1))
                              + Glint(p, n, halfway, _SparkleSize * 4) * saturate(1 - away / max(_SparkleFar * 4, 1)) * 0.6;
@@ -147,9 +151,9 @@ Shader "CarParty/ParkSki Snow"
                 surface.albedo = albedo;
                 surface.metallic = 0;
                 surface.specular = 0;
-                surface.smoothness = _Smoothness * (1 - gritty);
+                surface.smoothness = smooth;
                 surface.normalTS = half3(0, 0, 1);
-                surface.occlusion = 1;
+                surface.occlusion = shade;
                 surface.alpha = 1;
                 surface.emission = sun.color * (glints * _Sparkle * lit) + albedo * (pow(1 - nv, 4) * _Rim * 0.35);
 

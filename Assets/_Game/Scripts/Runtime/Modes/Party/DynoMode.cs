@@ -21,20 +21,8 @@ namespace CarParty.Modes
     {
         [Header("Dyno hall")]
         [SerializeField] Vector3 center = new(0f, 300f, 400f);
-        [SerializeField] float bayWidth = 4.6f;
-        [SerializeField] DynoHallView hall;
-        [SerializeField] bool bakedPlayerLayouts;
 
         [Header("Dyno Camera")]
-        [Tooltip("Camera offset relative to the player's bay center in gameplay focus.")]
-        [SerializeField] Vector3 focusOffset = new(-1.8f, 1.95f, -4.8f);
-        [Tooltip("LookAt offset relative to the player's bay center in gameplay focus.")]
-        [SerializeField] Vector3 focusLookAtOffset = new(0.1f, 2.0f, 3.5f);
-        [Tooltip("Bias towards framing the top middle screen (0 = bay forward, 1 = direct screen).")]
-        [Range(0f, 1f)]
-        [SerializeField] float screenLookAtWeight = 0.55f;
-        [Tooltip("Field of view when focused on the player's bay.")]
-        [SerializeField] float focusFov = 54f;
         [Tooltip("Field of view at the wide start of the intro sweep.")]
         [SerializeField] float sweepFov = 62f;
         [Tooltip("Duration in seconds of the opening cinematic sweep across cars.")]
@@ -42,46 +30,26 @@ namespace CarParty.Modes
 
         float cameraIntroTime;
 
-        // map choice = theme + ThemeCount * workshop layout (by player count)
-        // workshop is baked per room size, the other three are built in code
-        const int ThemeCount = 4, ThemeWorkshop = 0, ThemeSanayi = 1, ThemeLab = 2, ThemeUnder = 3;
-        static readonly string[] ThemeNames = { "Motorsport Atölyesi", "Mahalle Sanayisi", "Ar-Ge Laboratuvarı", "Yeraltı Tuning Garajı" };
-        [Tooltip("Play on this map only (0 Motorsport Atölyesi, 1 Mahalle Sanayisi, 2 Ar-Ge Laboratuvarı, 3 Yeraltı Tuning Garajı); -1: every map, another than last round.")]
+        // the halls' names are map.dyno.0 .. 3: tuning shop, brick workshop, wind tunnel, desert paddock (DynoHall)
+        const int ThemeCount = 4;
+        [Tooltip("Play on this map only (0 tuning shop, 1 brick workshop, 2 wind tunnel, 3 desert paddock); -1: every map, another than last round.")]
         [SerializeField] int onlyMap = -1;
         int lastTheme = -1;
-        // code-built hall for this round's map (the workshop's comes with its scene)
-        DynoSanayiHall sanayi;
-        DynoLabHall lab;
-        DynoUnderHall under;
+        DynoHall hall;
 
         static int ThemeOf(int choice) => Mathf.Abs(choice) % ThemeCount;
         protected override int CodeMapCount => ThemeCount;
-        protected override int SceneIndexFor(int choice) => Mathf.Abs(choice) / ThemeCount;
-        protected override bool BuildsOverSceneFor(int choice) => ThemeOf(choice) == ThemeWorkshop;
-
-        DynoHallView BuiltHall => sanayi ? sanayi : lab ? lab.View : under;
-        string MapName => Loc.T("map.dyno." + ThemeOf(MapChoice));
 
         public override int PickMapChoice()
         {
-            int theme = onlyMap >= 0 ? onlyMap % ThemeCount : -1;
-            if (theme < 0)
-            {
-                bool skipLast = lastTheme >= 0;
-                theme = Random.Range(0, ThemeCount - (skipLast ? 1 : 0));
-                if (skipLast && theme >= lastTheme) theme++;
-                lastTheme = theme;
-            }
-            return MapChoiceForOption(theme);
+            if (onlyMap >= 0) return onlyMap % ThemeCount;
+            bool skipLast = lastTheme >= 0;
+            int theme = Random.Range(0, ThemeCount - (skipLast ? 1 : 0));
+            if (skipLast && theme >= lastTheme) theme++;
+            return lastTheme = theme;
         }
 
         public override string MapOptionKey(int option) => "map.dyno." + option;
-
-        public override int MapChoiceForOption(int option)
-        {
-            int layout = bakedPlayerLayouts ? Mathf.Clamp(NetworkPlayer.All.Count, 1, 8) - 1 : base.PickMapChoice();
-            return ThemeOf(option) + ThemeCount * layout;
-        }
 
         [Header("Rules")]
         [Tooltip("Misses in a round that blow the engine: out.")]
@@ -156,17 +124,10 @@ namespace CarParty.Modes
 
         Transform root;
         int builtBayCount;
-        readonly List<Transform> rollers = new();
-        readonly List<Transform> fanRotors = new();
         readonly List<ulong> bayOwners = new();
-        TextMesh qteKeysLabel, qteLeftLabel, qteRightLabel;
-        Transform qteTimerFill;
-        Renderer qteTimerRenderer;
-        float currentTimerMaxWidth = 7.6f;
         const float RollerDiameter = 0.46f;
         const float RollerHeight = 0.38f;
         const float RollerAxleOffset = 1.25f;
-        const float ColumnBarMaxHeight = 2.15f;
 
         class Bay
         {
@@ -182,14 +143,7 @@ namespace CarParty.Modes
             public CarController wreck;
             public ParticleSystem smoke;
             public ParticleSystem glow;
-            public TextMesh nameLabel;
-            public TextMesh hpLabel;
-            public Transform barFill;
-            public Renderer barRenderer;
-            public Transform peakMarker;
-            public Renderer peakRenderer;
-            public Renderer stripLeft;
-            public Renderer stripRight;
+            public DynoHall.Station station;
         }
         readonly List<Bay> bays = new();
         readonly HashSet<CarController> onRollers = new();
@@ -220,46 +174,26 @@ namespace CarParty.Modes
         public override bool BotsUseGrid => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (playing && decidedAt >= 0f && Time.time - decidedAt >= LastBlastTime);
 
-        // ShowMap may precede the additive scene load; binding retries until MapLinks supplies it
         protected override bool BuildsMap => true;
-        // stations go into the baked workshop scene, which still loads
-        protected override bool BuildsOverScene => true;
+
         protected override void BuildMap()
         {
-            if (!BuiltHall)
-                switch (ThemeOf(MapChoice))
-                {
-                    case ThemeSanayi: sanayi = DynoSanayiHall.Build(center); break;
-                    case ThemeLab: lab = DynoLabHall.Build(); break;
-                    case ThemeUnder: under = DynoUnderHall.Build(center); break;
-                }
-            if (BuiltHall) hall = BuiltHall;
+            hall = DynoHall.Build(ThemeOf(MapChoice), transform, center);
             EnsureHallCount(ActiveBayCount());
-            Loc.Changed -= WriteQteLabels;
-            Loc.Changed += WriteQteLabels;
+            Loc.Changed -= WriteReady;
+            Loc.Changed += WriteReady;
         }
 
         protected override void ClearMap()
         {
-            Loc.Changed -= WriteQteLabels;
+            Loc.Changed -= WriteReady;
             ClearHall();
-            var built = BuiltHall;
-            if (built && hall == built) hall = null;
-            if (sanayi) sanayi.Teardown();
+            if (!hall) return;
             // off now, not at frame end: its atmosphere returns the light before the next map's takes over
-            if (lab)
-            {
-                lab.gameObject.SetActive(false);
-                Destroy(lab.gameObject);
-            }
-            if (under)
-            {
-                under.gameObject.SetActive(false);
-                Destroy(under.gameObject);
-            }
-            sanayi = null;
-            lab = null;
-            under = null;
+            hall.gameObject.SetActive(false);
+            if (Application.isPlaying) Destroy(hall.gameObject);
+            else DestroyImmediate(hall.gameObject);
+            hall = null;
         }
 
         void ClearHall()
@@ -273,13 +207,8 @@ namespace CarParty.Modes
             }
             root = null;
             builtBayCount = 0;
-            rollers.Clear();
-            fanRotors.Clear();
             bays.Clear();
             bayOwners.Clear();
-            qteKeysLabel = qteLeftLabel = qteRightLabel = null;
-            qteTimerFill = null;
-            qteTimerRenderer = null;
             if (screen) Destroy(screen.gameObject);
             screen = null;
         }
@@ -294,7 +223,7 @@ namespace CarParty.Modes
             }
         }
 
-        int ActiveBayCount() => RoundLayoutLocked ? builtBayCount : Mathf.Clamp(NetworkPlayer.All.Count, 1, 8);
+        int ActiveBayCount() => RoundLayoutLocked ? builtBayCount : Mathf.Clamp(NetworkPlayer.All.Count, 1, DynoHall.MaxBays);
 
         NetworkPlayer PlayerInBay(int index)
         {
@@ -306,10 +235,8 @@ namespace CarParty.Modes
 
         void EnsureHallCount(int count)
         {
-            // workshop scene unloading after a built hall went up clears hall (MapLinks); keep the built one
-            if (BuiltHall) hall = BuiltHall;
             if (!MapShown || !hall) return;
-            count = Mathf.Clamp(count, 1, hall.Capacity);
+            count = Mathf.Clamp(count, 1, DynoHall.MaxBays);
             bool sameOwners = bayOwners.Count == NetworkPlayer.All.Count;
             if (sameOwners)
                 for (int i = 0; i < bayOwners.Count; i++)
@@ -317,59 +244,24 @@ namespace CarParty.Modes
             if (root == hall.transform && builtBayCount == count && (RoundLayoutLocked || sameOwners)) return;
             ClearHall();
             root = hall.transform;
-            center = root.position;
-            bayWidth = hall.BayWidth;
             builtBayCount = count;
-            hall.Configure(count);
-            if (sanayi) sanayi.ApplyLayout(count);
-            else if (lab) lab.Arrange(count);
-            qteKeysLabel = hall.QteKeys;
-            qteLeftLabel = hall.QteLeft;
-            qteRightLabel = hall.QteRight;
-            WriteQteLabels();
-            qteTimerFill = hall.TimerFill;
-            qteTimerRenderer = hall.TimerRenderer;
-            currentTimerMaxWidth = hall.TimerWidth;
+            hall.Arrange(count);
+            hall.Ready.gameObject.SetActive(true);
             for (int i = 0; i < count; i++)
             {
-                var v = hall.Bays[i];
                 bayOwners.Add(i < NetworkPlayer.All.Count ? NetworkPlayer.All[i].NetworkObjectId : ulong.MaxValue);
-                rollers.Add(v.RearRoller);
-                rollers.Add(v.FrontRoller);
-                fanRotors.Add(v.FanRotor);
-                bays.Add(new Bay
-                {
-                    hpLabel = v.HpLabel, nameLabel = v.NameLabel,
-                    barFill = v.BarFill, barRenderer = v.BarRenderer,
-                    peakMarker = v.PeakMarker, peakRenderer = v.PeakRenderer,
-                    stripLeft = v.StripLeft, stripRight = v.StripRight,
-                });
+                bays.Add(new Bay { station = hall.Stations[i] });
             }
         }
 
         // world text in the local language; the console covers it once up
-        void WriteQteLabels()
+        void WriteReady()
         {
-            if (qteKeysLabel) qteKeysLabel.text = Loc.T("hud.dyno.ready");
-            if (qteLeftLabel) qteLeftLabel.text = "♥ ♥ ♥   ·   " + Loc.T("hud.dyno.gear", ("a", 1)) + "   ·   " + Loc.T("hud.dyno.streak", ("a", 0));
-            if (qteRightLabel) qteRightLabel.text = Loc.T("hud.dyno.now", ("a", 0)) + "   ·   " + Loc.T("hud.dyno.peak", ("a", 0));
+            if (hall && hall.Ready) hall.Ready.text = Loc.T("hud.dyno.ready");
         }
 
-        Vector3 ScreenCenter => lab ? lab.KeysPosition : under ? under.ScreenCenter(Mathf.Max(1, builtBayCount)) : center + (hall && hall.IsModular ? hall.QteKeyPosition : new Vector3(0f, 6.2f, 7.1f));
-        Vector3 QtePosition => lab ? lab.KeysPosition : under ? under.QtePosition(Mathf.Max(1, builtBayCount)) : center + (hall && hall.IsModular ? hall.QteKeyPosition : new Vector3(0f, 9.18f, 10.72f));
-        Vector3 TimerPosition => lab ? lab.TimerPosition : under ? under.TimerPosition(Mathf.Max(1, builtBayCount)) : center + (hall && hall.IsModular ? hall.TimerPosition : new Vector3(0f, 8.24f, 10.72f));
-
-        Vector3 BayCenter(int bay, int count) => sanayi ? sanayi.BayPose(bay, count).position
-            : lab ? lab.BayCenter(bay, count)
-            : under ? under.BayCenter(bay, count)
-            : center + Vector3.right * ((bay - (count - 1) * 0.5f) * bayWidth);
+        Vector3 BayCenter(int bay, int count) => center + Vector3.right * DynoHall.BayX(bay, count);
         Vector3 BayCenter(int bay) => BayCenter(bay, Mathf.Max(1, builtBayCount));
-
-        Quaternion BayTurn(int bay, int count) => sanayi ? sanayi.BayPose(bay, count).rotation
-            : lab ? lab.BayRotation(bay, count)
-            : under ? under.BayFacing(bay, count)
-            : Quaternion.identity;
-        Quaternion BayTurn(int bay) => BayTurn(bay, Mathf.Max(1, builtBayCount));
 
         void Update()
         {
@@ -404,10 +296,10 @@ namespace CarParty.Modes
                 return;
             }
             int desiredCount = ActiveBayCount();
-            if (builtBayCount != desiredCount || rollers.Count < desiredCount * 2)
+            if (builtBayCount != desiredCount || bays.Count < desiredCount)
             {
                 EnsureHallCount(desiredCount);
-                if (rollers.Count < desiredCount * 2) return;
+                if (bays.Count < desiredCount) return;
             }
 
             float dt = Time.deltaTime;
@@ -495,17 +387,12 @@ namespace CarParty.Modes
                 }
                 else PlaceRollers(bay, null);
 
-                for (int axle = 0; axle < 2; axle++)
-                    foreach (Transform drum in rollers[bay * 2 + axle])
-                        drum.Rotate(Vector3.right, tread / (RollerDiameter * 0.5f) * Mathf.Rad2Deg * dt, Space.Self);
+                foreach (var drum in b.station.Drums)
+                    drum.Rotate(Vector3.right, tread / (RollerDiameter * 0.5f) * Mathf.Rad2Deg * dt, Space.Self);
+                float fanDegPerSec = b.blown ? 1480f : (player ? 180f : 45f) + revs * 960f;
+                b.station.Fan.Rotate(Vector3.forward, fanDegPerSec * dt, Space.Self);
 
-                if (bay < fanRotors.Count && fanRotors[bay])
-                {
-                    float fanDegPerSec = b.blown ? 1480f : (player ? 180f : 45f) + revs * 960f;
-                    fanRotors[bay].Rotate(Vector3.forward, fanDegPerSec * dt, Space.Self);
-                }
-
-                UpdateBayTelemetry(bay, b, player, power, revs, topPeakPower > 0 && b.peakPower == topPeakPower);
+                UpdateBayBoard(bay, b, player, power, revs, topPeakPower > 0 && b.peakPower == topPeakPower);
             }
             ReleaseCars(clearAll: false);
         }
@@ -516,33 +403,32 @@ namespace CarParty.Modes
             return raw.Length <= maxChars ? raw : raw.Substring(0, maxChars - 1) + "…";
         }
 
-        void UpdateBayTelemetry(int bay, Bay b, NetworkPlayer player, int power, float revs, bool isLeader)
+        void UpdateBayBoard(int bay, Bay b, NetworkPlayer player, int power, float revs, bool isLeader)
         {
-            if (b == null) return;
-            Vector3 c = BayCenter(bay);
+            var (nameLabel, hpLabel) = (b.station.Name, b.station.Hp);
             bool isLocal = player && player == NetworkPlayer.Local;
-            if (b.nameLabel)
+            if (nameLabel)
             {
                 if (player)
                 {
                     string shortName = ClipName(player.DisplayName, 9);
-                    b.nameLabel.text = isLocal ? Loc.T("mode.dyno.bay.you", ("player", shortName)) : shortName;
-                    b.nameLabel.color = b.blown ? new Color(1f, 0.36f, 0.3f)
+                    nameLabel.text = isLocal ? Loc.T("mode.dyno.bay.you", ("player", shortName)) : shortName;
+                    nameLabel.color = b.blown ? new Color(1f, 0.36f, 0.3f)
                         : isLeader ? new Color(1f, 0.88f, 0.35f)
                         : isLocal ? new Color(0.45f, 0.95f, 1f)
                         : new Color(0.85f, 0.89f, 0.95f);
                 }
                 else
                 {
-                    b.nameLabel.text = Loc.T("mode.dyno.bay", ("a", bay + 1));
-                    b.nameLabel.color = new Color(0.42f, 0.46f, 0.54f);
+                    nameLabel.text = Loc.T("mode.dyno.bay", ("a", bay + 1));
+                    nameLabel.color = new Color(0.42f, 0.46f, 0.54f);
                 }
             }
             int shownPeak = Mathf.Max(b.peakPower, power);
-            if (b.hpLabel)
+            if (hpLabel)
             {
-                b.hpLabel.text = !player ? "—" : b.blown ? Loc.T("mode.dyno.bay.blown") : Loc.T("mode.dyno.bay.hp", ("a", shownPeak));
-                b.hpLabel.color = b.blown ? new Color(1f, 0.36f, 0.3f)
+                hpLabel.text = !player ? "—" : b.blown ? Loc.T("mode.dyno.bay.blown") : Loc.T("mode.dyno.bay.hp", ("a", shownPeak));
+                hpLabel.color = b.blown ? new Color(1f, 0.36f, 0.3f)
                     : isLeader ? new Color(1f, 0.92f, 0.45f)
                     : revs > 0.72f ? new Color(1f, 0.42f, 0.28f)
                     : player ? Color.white : new Color(0.42f, 0.46f, 0.54f);
@@ -554,52 +440,28 @@ namespace CarParty.Modes
                 : fillShare < 0.4f ? Color.Lerp(new Color(0.16f, 0.72f, 1f), new Color(0.3f, 0.95f, 0.42f), fillShare / 0.4f)
                 : Color.Lerp(new Color(0.95f, 0.76f, 0.18f), new Color(1f, 0.28f, 0.22f), (fillShare - 0.4f) / 0.6f);
 
-            float barHeight = sanayi ? sanayi.ColumnBarHeight : lab ? DynoLabHall.BarHeight : under ? under.BarHeight : hall && hall.IsModular ? .16f : ColumnBarMaxHeight;
-            float bottomY = lab ? DynoLabHall.BarBottom : under ? under.BarBottomY : hall && hall.IsModular ? 3.22f : 5.38f - barHeight * .5f;
-            if (b.barFill)
-            {
-                float height = Mathf.Max(0.08f, fillShare * barHeight);
-                b.barFill.position = sanayi ? sanayi.ColumnBase(bay, builtBayCount) + Vector3.up * (height * 0.5f)
-                    : lab ? lab.BayPoint(bay, builtBayCount, new Vector3(0f, bottomY + height * 0.5f, DynoLabHall.BarZ))
-                    : under ? under.ScreenColumn(bay, builtBayCount) + Vector3.up * (bottomY + height * 0.5f)
-                    : c + new Vector3(0f, bottomY + height * 0.5f, hall && hall.IsModular ? 7.09f : 10.72f);
-                b.barFill.localScale = new Vector3(1.20f, height, 0.04f);
-                if (b.barRenderer) b.barRenderer.sharedMaterial = ArenaKit.Lit(barColor);
-            }
-            if (b.peakMarker)
-            {
-                float peakHeight = Mathf.Max(0.08f, peakShare * barHeight);
-                b.peakMarker.position = sanayi ? sanayi.ColumnBase(bay, builtBayCount) + new Vector3(0f, peakHeight, -0.02f)
-                    : lab ? lab.BayPoint(bay, builtBayCount, new Vector3(0f, bottomY + peakHeight, DynoLabHall.PeakZ))
-                    : under ? under.ScreenColumn(bay, builtBayCount) + new Vector3(0f, bottomY + peakHeight, -0.02f)
-                    : c + new Vector3(0f, bottomY + peakHeight, hall && hall.IsModular ? 7.08f : 10.70f);
-                Color peakColor = shownPeak > 0
-                    ? (isLeader ? new Color(1f, 0.92f, 0.32f) : new Color(0.95f, 0.78f, 0.25f))
-                    : new Color(0.14f, 0.18f, 0.26f);
-                if (b.peakRenderer) b.peakRenderer.sharedMaterial = ArenaKit.Lit(peakColor);
-            }
+            Color peakColor = shownPeak <= 0 ? new Color(0.14f, 0.18f, 0.26f) : isLeader ? new Color(1f, 0.92f, 0.32f) : new Color(0.95f, 0.78f, 0.25f);
+            hall.ShowPower(b.station, fillShare, peakShare);
+            DynoHall.Shine(b.station.PeakGlow, peakColor, 2.4f);
 
             bool lastTry = !b.blown && b.hurt >= lives - 1;
             bool misfiring = Time.time - b.misfireFlash < 0.35f;
             Color stripColor = b.blown ? new Color(0.32f, 0.03f, 0.03f)
                 : lastTry ? Color.Lerp(new Color(1f, 0.14f, 0.10f), new Color(1f, 0.58f, 0.12f), 0.5f + 0.5f * Mathf.Sin(Time.time * 18f))
                 : misfiring ? new Color(1f, 0.18f, 0.14f) : barColor;
-            var stripMat = ArenaKit.Lit(stripColor);
-            if (b.stripLeft) b.stripLeft.sharedMaterial = stripMat;
-            if (b.stripRight) b.stripRight.sharedMaterial = stripMat;
+            DynoHall.Shine(b.station.Glow, stripColor, 2f);
         }
 
         bool InBay(CarController car, int bay)
         {
-            Vector3 d = Quaternion.Inverse(BayTurn(bay)) * (car.transform.position - BayCenter(bay));
-            return Mathf.Abs(d.x) < bayWidth * 0.5f && Mathf.Abs(d.z) < 6f && Mathf.Abs(d.y) < 4f;
+            Vector3 d = car.transform.position - BayCenter(bay);
+            return Mathf.Abs(d.x) < DynoHall.BayWidth * 0.5f && Mathf.Abs(d.z) < 6f && Mathf.Abs(d.y) < 4f;
         }
 
         void PlaceRollers(int bay, CarController car)
         {
             Vector3 c = BayCenter(bay);
-            Quaternion turn = BayTurn(bay);
-            Vector3 rear = c + turn * Vector3.back * RollerAxleOffset, front = c + turn * Vector3.forward * RollerAxleOffset;
+            Vector3 rear = c + Vector3.back * RollerAxleOffset, front = c + Vector3.forward * RollerAxleOffset;
             if (car)
             {
                 Vector3 f = Vector3.zero, r = Vector3.zero;
@@ -617,8 +479,9 @@ namespace CarParty.Modes
                 }
             }
             float y = c.y + RollerHeight;
-            rollers[bay * 2].position = new Vector3(rear.x, y, rear.z);
-            rollers[bay * 2 + 1].position = new Vector3(front.x, y, front.z);
+            var at = bays[bay].station;
+            at.Rear.position = at.RearCradle.position = new Vector3(c.x, y, rear.z);
+            at.Front.position = at.FrontCradle.position = new Vector3(c.x, y, front.z);
         }
 
         void Smoke(Bay b, CarController car, float revs, bool burst)
@@ -1066,48 +929,17 @@ namespace CarParty.Modes
 
         void UpdateScreenQte(GameState state)
         {
-            if (!qteKeysLabel) return;
-            if (lab) lab.FacePlayerBay(LocalBayIndex());
-            if (!screen && ScreenPose(out var parent, out var position, out var rotation, out var size))
+            if (!hall) return;
+            hall.FaceBay(LocalBayIndex());
+            if (!screen && hall.Screen)
             {
-                screen = DynoScreen.Create(parent, position, rotation, size);
-                if (screen)
-                {
-                    foreach (var label in new[] { qteKeysLabel, qteLeftLabel, qteRightLabel })
-                        if (label) label.gameObject.SetActive(false);
-                    if (qteTimerFill) qteTimerFill.gameObject.SetActive(false);
-                }
+                screen = DynoScreen.Create(hall.Screen, new Vector3(0f, 0f, -0.02f), Quaternion.identity, hall.ScreenSize);
+                if (screen) hall.Ready.gameObject.SetActive(false);
             }
             if (!screen) return;
             RecordTrace(state);
             HudConsole(out var view, state);
             screen.Refresh(view);
-        }
-
-        // console sits across the screen's text band, facing the text
-        bool ScreenPose(out Transform parent, out Vector3 localPosition, out Quaternion localRotation, out Vector2 size)
-        {
-            var keys = qteKeysLabel.transform;
-            parent = keys.parent ? keys.parent : root;
-            localPosition = Vector3.zero;
-            localRotation = Quaternion.identity;
-            size = Vector2.zero;
-            if (!parent) return false;
-            Quaternion facing = keys.rotation;
-            Quaternion back = Quaternion.Inverse(facing);
-            Vector3 origin = QtePosition;
-            float top = 0.4f;
-            foreach (var label in new[] { qteLeftLabel, qteRightLabel })
-                if (label) top = Mathf.Max(top, (back * (label.transform.position - origin)).y);
-            float bottom = Mathf.Min(-0.4f, (back * (TimerPosition - origin)).y);
-            float up = top + 0.45f, down = bottom - 0.3f;
-            float scale = qteTimerFill && qteTimerFill.parent ? qteTimerFill.parent.lossyScale.x : 1f;
-            size = new Vector2(currentTimerMaxWidth * scale + 0.8f, up - down);
-            if (size.x < 1f || size.y < 0.5f) return false;
-            Vector3 middle = origin + facing * new Vector3(0f, (up + down) * 0.5f, -0.03f);
-            localPosition = parent.InverseTransformPoint(middle);
-            localRotation = Quaternion.Inverse(parent.rotation) * facing;
-            return true;
         }
 
         // power samples for the curve (x: share of the round gone)
@@ -1248,13 +1080,12 @@ namespace CarParty.Modes
             int count = Mathf.Max(1, builtBayCount);
 
             int targetBay = LocalBayIndex();
-            bool spectator = targetBay < 0;
             if (targetBay < 0 && target != null)
             {
                 float bestDist = float.MaxValue;
                 for (int i = 0; i < count; i++)
                 {
-                    float d = BuiltHall ? Vector3.Distance(target.position, BayCenter(i, count)) : Mathf.Abs(target.position.x - BayCenter(i, count).x);
+                    float d = Mathf.Abs(target.position.x - BayCenter(i, count).x);
                     if (d < bestDist)
                     {
                         bestDist = d;
@@ -1264,34 +1095,12 @@ namespace CarParty.Modes
             }
             if (targetBay < 0 || targetBay >= count) targetBay = count / 2;
 
-            Vector3 targetBayCenter = BayCenter(targetBay, count);
-
-            Vector3 focusPos = targetBayCenter + focusOffset;
-            Vector3 directLookAt = targetBayCenter + focusLookAtOffset;
-            Vector3 focusLookAt = Vector3.Lerp(directLookAt, ScreenCenter, screenLookAtWeight);
-
-            int sweepBay = (targetBay < count / 2) ? (count - 1) : 0;
-            Vector3 sweepBayCenter = BayCenter(sweepBay, count);
-            float sideDir = sweepBay == 0 ? -1f : 1f;
-            Vector3 sweepPos = sweepBayCenter + (count > 1
-                ? new Vector3(sideDir * 3.0f, 2.2f, -6.8f)
-                : new Vector3(-4.5f, 2.6f, -9.0f));
-            Vector3 sweepLookAt = center + new Vector3(0f, 1.8f, 1.5f);
-
-            float focusFovHere = focusFov;
-            if (sanayi) sanayi.CameraPoses(targetBay, count, out focusPos, out focusLookAt, out sweepPos, out sweepLookAt);
-            else if (under) under.CameraPoses(targetBay, count, out focusPos, out focusLookAt, out sweepPos, out sweepLookAt, out focusFovHere);
-            else if (lab)
+            if (!hall)
             {
-                // lab bays ring the screen, each viewing it from its own side; the wide view has all
-                lab.FocusPose(targetBay, count, out focusPos, out focusLookAt);
-                lab.WidePose(out sweepPos, out sweepLookAt);
-                if (spectator)
-                {
-                    focusPos = sweepPos;
-                    focusLookAt = sweepLookAt;
-                }
+                (position, rotation, fieldOfView) = (center + new Vector3(0f, 3f, -7f), Quaternion.identity, sweepFov);
+                return true;
             }
+            hall.CameraPoses(targetBay, count, out var focusPos, out var focusLookAt, out var sweepPos, out var sweepLookAt, out float focusFovHere);
 
             Vector3 midPos = Vector3.Lerp(sweepPos, focusPos, 0.45f) + new Vector3(0f, 0.8f, -1.5f);
             Vector3 midLookAt = Vector3.Lerp(sweepLookAt, focusLookAt, 0.45f);
@@ -1346,7 +1155,7 @@ namespace CarParty.Modes
             // roller tops are 0.43 m up; wheels sit on them, centered for the player count
             int bay = Mathf.Clamp(index, 0, count - 1);
             Vector3 position = BayCenter(bay, count) + Vector3.up * 1.1f;
-            return new Pose(position, BayTurn(bay, count));
+            return new Pose(position, Quaternion.identity);
         }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)

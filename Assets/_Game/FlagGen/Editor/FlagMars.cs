@@ -38,6 +38,7 @@ namespace CarParty.FlagGen.EditorTools
             foreach (int k in new[] { 1, -1 }) Station(root, k);
             Knocked(root);
             Around(root);
+            Visitors(root);
             // ahead, the outer ones turned a little toward their ramp
             (float x, float z, float turn)[] starts = { (51.5f, -10f, 0f), (51.5f, 10f, 0f), (51.5f, -19f, -25f), (51.5f, 19f, 25f), (60.5f, -15.5f, -45f), (60.5f, 15.5f, 45f) };
             FlagKit.Marks(root, new Vector3(-BaseX, Table, 0f), new Vector3(BaseX, Table, 0f), starts.Select(p => (new Vector3(-p.x, Table, p.z), 90f - p.turn)), starts.Select(p => (new Vector3(p.x, Table, p.z), 270f + p.turn)));

@@ -2,59 +2,64 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The paint war's arenas: modelled scenes (mapScenes) with a paint floor built on each; the round's pick is the same on every machine</summary>
+    /// <summary>The paint war's arenas: each comes from its recipe (ArtSource/Maps/_build/PartyPaint.py), built to the mask of its floor</summary>
     public partial class PaintMode
     {
-        static readonly System.Collections.Generic.Dictionary<string, string> SceneArenaNames = new()
-        {
-            ["Map_Paint_Factory"] = "Boya Fabrikası",
-            ["Map_Paint_IceLake"] = "Buz Gölü",
-            ["Map_Paint_Tulip"] = "Lale Bahçesi",
-            ["Map_Paint_Graffiti"] = "Grafiti Parkı",
-        };
-        int Arenas => Mathf.Max(1, MapSceneCount);
+        static readonly (string mask, string map)[] Places = { ("Factory", "paint_works"), ("IceLake", "paint_lake"), ("Tulip", "paint_garden"), ("Graffiti", "paint_yard") };
+        int Arenas => Places.Length;
         protected override int CodeMapCount => Arenas;
         public override string MapOptionKey(int option) => "map.paint." + option;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
-        string ArenaScene => MapSceneAt(Arena);
-        protected override bool BuildsOverSceneFor(int choice) => true;
-        protected override int SceneIndexFor(int choice) => Mathf.Abs(choice) % Arenas;
-        /// <summary>An arena's floor is always this many cells a side: its scene is modelled to fit (3 m cells, 120 m)</summary>
+        string ArenaName => Places[Arena].mask;
+        /// <summary>An arena's floor is always this many cells a side (3 m cells, 120 m)</summary>
         public const int ModelledCells = 40;
-        public const int FactoryCells = ModelledCells;
         /// <summary>
-        /// An arena's cells under something solid, written by its Blender script to Resources/PaintMaps/Paint&lt;Name&gt;Mask.txt for scene Map_Paint_&lt;Name&gt;:
+        /// An arena's cells under something solid, Resources/PaintMaps/Paint&lt;Name&gt;Mask.txt; what stands on the floor is built to it:
         /// one line per row (z), '.' paint, '#' solid, 'b' paint but no bomb or bot target.
         /// </summary>
-        public static string MaskResourceFor(string scene) => "PaintMaps/Paint" + scene.Replace("Map_Paint_", "") + "Mask";
+        public static string MaskResourceFor(string arena) => "PaintMaps/Paint" + arena + "Mask";
 
-        [Tooltip("The arena's paint layer (PAINT_ mesh, UVs across the 120 m floor), set by the loaded scene's map links.")]
-        [SerializeField] Renderer factoryLayer;
-        Renderer factoryBound;
+        // the sheet the paint is drawn on, just over the floor
+        Renderer layer;
+        Mesh sheet;
+        const float LayerHeight = 0.035f;
+
+        void LoadPlace()
+        {
+            PartyMap.Load(Places[Arena].map, root, center);
+            var go = new GameObject("PaintLayer");
+            go.transform.SetParent(root, false);
+            go.transform.position = center + Vector3.up * LayerHeight;
+            sheet = new Mesh
+            {
+                name = "PaintLayer",
+                vertices = new[] { new Vector3(-Half, 0f, -Half), new Vector3(-Half, 0f, Half), new Vector3(Half, 0f, Half), new Vector3(Half, 0f, -Half) },
+                normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
+                uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right },
+                triangles = new[] { 0, 1, 2, 0, 2, 3 },
+            };
+            go.AddComponent<MeshFilter>().sharedMesh = sheet;
+            layer = go.AddComponent<MeshRenderer>();
+            layer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
 
         /// <summary>The paint layer's look, one for every arena (Resources/PaintMaps/PaintLayer.mat, shader CarParty/Map Paint Floor: splattered edges)</summary>
         const string LayerMaterialResource = "PaintMaps/PaintLayer";
         static readonly int FloorSizeId = Shader.PropertyToID("_FloorSize"), MaskMapId = Shader.PropertyToID("_MaskMap");
 
-        // the layer gets this round's paint texture on the shared paint look; without that asset, on the scene's own see-through lit material as before
-        void BindFactoryLayer()
+        void BindLayer()
         {
-            if (!factoryLayer || !texture) return;
-            if (floorMaterial) Destroy(floorMaterial);
-            var look = Resources.Load<Material>(LayerMaterialResource);
-            floorMaterial = new Material(look && look.shader && look.shader.isSupported ? look : factoryLayer.sharedMaterial) { name = "PaintFloor" };
+            floorMaterial = new Material(Resources.Load<Material>(LayerMaterialResource)) { name = "PaintFloor" };
             floorMaterial.SetTexture("_BaseMap", texture);
-            floorMaterial.SetTexture("_MainTex", texture);
             floorMaterial.SetTexture(MaskMapId, maskTexture);
             floorMaterial.SetFloat(FloorSizeId, Side * cellSize);
-            factoryLayer.sharedMaterial = floorMaterial;
-            factoryBound = factoryLayer;
+            layer.sharedMaterial = floorMaterial;
         }
 
-        static byte[] ModelledMask(string scene, int side)
+        static byte[] ModelledMask(string arena, int side)
         {
             var mask = new byte[side * side];
-            var asset = Resources.Load<TextAsset>(MaskResourceFor(scene));
+            var asset = Resources.Load<TextAsset>(MaskResourceFor(arena));
             if (!asset) return mask;
             var rows = asset.text.Replace("\r", "").Split('\n');
             for (int z = 0; z < side && z < rows.Length; z++)
@@ -67,10 +72,9 @@ namespace CarParty.Modes
                     };
             return mask;
         }
-        string ArenaName => SceneArenaNames.TryGetValue(ArenaScene, out var name) ? name : ArenaScene;
         int lastArena = -1;
         int botGridArena = -1;
-        [Tooltip("Always this arena (0 Boya Fabrikası, 1 Buz Gölü, 2 Lale Bahçesi, 3 Grafiti Parkı: the scenes in mapScenes order), to try one out; -1: another each time.")]
+        [Tooltip("Always this arena (0 Boya Fabrikası, 1 Buz Gölü, 2 Lale Bahçesi, 3 Grafiti Parkı), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         /// <summary>Host, before a round: another arena than last time</summary>
@@ -87,17 +91,17 @@ namespace CarParty.Modes
         const byte MaskSolid = 1, MaskNoBomb = 2, MaskNoTarget = 4;
 
         byte[] cellMask;
-        string maskScene;
+        string maskArena;
         int paintableCells;
 
         byte[] Mask
         {
             get
             {
-                string scene = ArenaScene;
-                if (cellMask != null && maskScene == scene) return cellMask;
-                maskScene = scene;
-                cellMask = ModelledMask(scene, Side);
+                string arena = ArenaName;
+                if (cellMask != null && maskArena == arena) return cellMask;
+                maskArena = arena;
+                cellMask = ModelledMask(arena, Side);
                 paintableCells = 0;
                 for (int i = 0; i < CellCount; i++)
                     if ((cellMask[i] & MaskSolid) == 0) paintableCells++;
@@ -120,7 +124,7 @@ namespace CarParty.Modes
             }
         }
 
-        /// <summary>The starts: a ring at 0.62 of the half side (each scene is modelled with it clear), turned on past any solid cell</summary>
+        /// <summary>The starts: a ring at 0.62 of the half side (each map is built with it clear), turned on past any solid cell</summary>
         Pose SpawnPose(int rank, int count)
         {
             float radius = Half * 0.62f;

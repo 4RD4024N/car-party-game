@@ -45,6 +45,7 @@ Shader "CarParty/Map Track Palette"
         _Smoothness ("Paint smoothness", Range(0, 1)) = 0.28
         _DetailFar ("Fine detail gone by (m)", Float) = 26
         _Runs ("Rain runs on concrete, brick and sheet walls", Range(0, 1)) = 0
+        _PaintWear ("Road paint worn through", Range(0, 1)) = 0
         _CellDetail ("Detail maps on painted cells (Art/MapPaint)", Range(0, 1)) = 0
         [NoScaleOffset] _ConcreteMap ("Concrete detail", 2D) = "grey" {}
         [NoScaleOffset] _BrickMap ("Brick detail", 2D) = "grey" {}
@@ -71,7 +72,7 @@ Shader "CarParty/Map Track Palette"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor, _Asphalt, _AsphaltAged, _GrassLush, _GrassDry, _GrassDark, _FlowerColor, _DirtColor, _RockColor, _RockDark;
-            float _Drift, _Patches, _Grain, _Grass, _DryAmount, _Flowers, _Mottle, _Smoothness, _DetailFar, _CellDetail, _Runs;
+            float _Drift, _Patches, _Grain, _Grass, _DryAmount, _Flowers, _Mottle, _Smoothness, _DetailFar, _CellDetail, _Runs, _PaintWear;
             float _AsphaltMix, _AsphaltTile, _AsphaltFar, _AsphaltKeep, _AsphaltMean, _AsphaltSmooth, _WearAmount, _WearSize, _WearDepth;
             float4 _GrassSet;
             float _GroundMix;
@@ -233,6 +234,14 @@ Shader "CarParty/Map Track Palette"
                 flat *= tint;
                 asphalt *= step(named, -0.5);
                 grass *= step(named, -0.5);
+
+                // road paint: chipped off the stones' tops, more where the traffic takes it
+                [branch] if (_PaintWear > 0.0)
+                {
+                    float took = MapFbm(w * 0.31 + 5.0), chip = MapFbm(w * 9.0) * 0.6 + MapNoise(w * 31.0) * 0.4;
+                    clip(chip + 0.62 - _PaintWear * (0.35 + 0.75 * took) * lerp(0.55, 1.0, fine));
+                    flat *= 1.0 - _PaintWear * 0.3 * took * (0.5 + chip);
+                }
 
                 float slow = MapFbm(w * 0.045 + p.y * 0.07 + 2.3);
                 float3 albedo = flat * (1.0 + (slow - 0.5) * 2.0 * _Mottle);

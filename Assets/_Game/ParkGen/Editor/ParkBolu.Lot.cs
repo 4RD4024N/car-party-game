@@ -111,6 +111,7 @@ namespace CarParty.ParkGen.EditorTools
                 floor.Rect(Slabs, 0.008f, -60f + i * 4f + 0.02f, -56f + i * 4f - 0.02f, 7f + k * 4.4f + 0.02f, 11.4f + k * 4.4f - 0.02f);
 
             Bays(hall.Bays, paint, floor, marks, i => i < 41 || i >= 77 && i < 114);
+            ParkKit.Wear(hall, Assets);
             Lines(paint);
             Tracks(marks);
             Show(hall.transform, "Ground", Keep(floor.Loose("Ground"), Assets), false, ParkKit.Ground);

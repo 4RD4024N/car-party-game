@@ -47,10 +47,6 @@ namespace CarParty.Modes
         internal const string CutBadge = "KESİK";
         const float BotCutRoom = 12f;      // m: a bot cuts when its whole fan is walled in closer than this
 
-        static readonly Color Floor = new(0.03f, 0.035f, 0.06f);
-        static readonly Color GridLine = new(0.05f, 0.2f, 0.27f);
-        static readonly Color Edge = new(0.3f, 0.9f, 1f);
-
         sealed class Runner
         {
             public NetworkPlayer player;
@@ -97,6 +93,8 @@ namespace CarParty.Modes
             public Vector3 lastSide = Vector3.right;
             public MeshRenderer tipRenderer;
             public Material material;
+            // the same mesh once more: its mirror image in the floor and the light it throws on it
+            public Material floor;
             // dirty: a new piece to show; fading: only its old end wears away
             public bool dirty, fading;
             public float fadeAt;
@@ -125,11 +123,7 @@ namespace CarParty.Modes
         }
 
         // calm on purpose: long neon-on-black rounds tire the eyes when pushed harder
-        public override ScreenGrade Grade => Current.Grade ?? new ScreenGrade
-        {
-            Temperature = -18f, Tint = 3f, Saturation = 4f, Contrast = 8f, Exposure = -0.15f, Vignette = 0.12f,
-            Filter = new Color(0.94f, 0.98f, 1.04f),
-        };
+        public override ScreenGrade Grade => Current.Grade;
         public override string Instructions =>
             Loc.T("mode.tron.rules") + (Current.TipKey is { } tip ? " " + Loc.T(tip) : string.Empty);
 
@@ -184,74 +178,72 @@ namespace CarParty.Modes
         {
             root = ArenaKit.Root("TronArena");
             Current.Build();
-            if (Current.OwnEdge) return;
-            Color tint = Current.EdgeColor;
-            // a wall of light (Resources/Shaders/TronEdge.shader); the plain see-through glow without it
-            var edgeShader = Shader.Find("CarParty/Tron Edge");
-            edgeLit = edgeShader && edgeShader.isSupported;
-            if (edgeLit)
+            System.Array.Clear(edgeWalls, 0, edgeWalls.Length);
+            if (Current.Sides == 0) return;
+            // straight walls of light; what stops a car behind them belongs to the map
+            edgeGlow = new Material(Shader.Find("CarParty/Tron Edge")) { name = "TronEdge" };
+            edgeGlow.SetColor(EdgeColorId, Current.EdgeColor);
+            edgeGlow.SetFloat(EdgeBaseId, center.y);
+            edgeGlow.SetFloat(EdgeHeightId, wallHeight);
+            for (int s = 0; s < Current.Sides; s++)
             {
-                edgeGlow = new Material(edgeShader) { name = "TronEdge" };
-                edgeGlow.SetColor(EdgeColorId, tint);
-                edgeGlow.SetFloat(EdgeBaseId, center.y);
-                edgeGlow.SetFloat(EdgeHeightId, wallHeight);
-            }
-            else edgeGlow = ArenaKit.Fade(new Color(tint.r, tint.g, tint.b, 0.75f));
-            for (int s = 0; s < 4; s++)
-            {
-                bool alongX = s % 2 == 0;
-                float sign = s < 2 ? 1f : -1f;
-                Vector3 offset = alongX ? new Vector3(0f, 0f, sign * half) : new Vector3(sign * half, 0f, 0f);
-                Vector3 size = alongX ? new Vector3(half * 2f, wallHeight, 0.25f) : new Vector3(0.25f, wallHeight, half * 2f);
-                var wall = ArenaKit.Box(root, "EdgeLight", center + offset + Vector3.up * wallHeight * 0.5f, size, tint, collider: false);
-                wall.GetComponent<Renderer>().sharedMaterial = edgeGlow;
+                var wall = ArenaKit.Box(root, "EdgeLight", center, Vector3.one, Current.EdgeColor, Quaternion.Euler(0f, 90f - s * 360f / Current.Sides, 0f), collider: false);
+                var look = wall.GetComponent<Renderer>();
+                look.sharedMaterial = edgeGlow;
+                look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 edgeWalls[s] = wall.transform;
-                Vector3 solid = alongX ? new Vector3(half * 2f + 6f, 3f, 1f) : new Vector3(1f, 3f, half * 2f + 6f);
-                ArenaKit.LongBox(root, "EdgeWall", center + offset * ((half + 2.5f) / half) + Vector3.up * 1.5f, solid, Floor, "TronEdgeWall");
-                Vector3 shellSize = alongX ? new Vector3(half * 2f + 8f, 12f, 1f) : new Vector3(1f, 12f, half * 2f + 8f);
-                var shell = ArenaKit.Box(root, "Shell", center + offset * ((half + 3.5f) / half) + Vector3.up * 6f, shellSize, Floor);
-                shell.GetComponent<Renderer>().enabled = false;
             }
+            ShowEdge();
         }
 
-        readonly Transform[] edgeWalls = new Transform[4];
+        readonly Transform[] edgeWalls = new Transform[6];
         Material edgeGlow;
-        bool edgeLit;
         float shownEdge = -1f;
         static readonly int EdgeColorId = Shader.PropertyToID("_Color"), EdgeWarnId = Shader.PropertyToID("_Warn"),
-            EdgeBaseId = Shader.PropertyToID("_BaseY"), EdgeHeightId = Shader.PropertyToID("_Height");
+            EdgeBaseId = Shader.PropertyToID("_BaseY"), EdgeHeightId = Shader.PropertyToID("_Height"),
+            MiddleId = Shader.PropertyToID("_TronMiddle"), FloorEdgeId = Shader.PropertyToID("_TronEdge"), FloorEdgeColorId = Shader.PropertyToID("_TronEdgeColor"),
+            CarsId = Shader.PropertyToID("_TronCars"), TintsId = Shader.PropertyToID("_TronTints"), CarCountId = Shader.PropertyToID("_TronCarCount");
 
         void ShowEdge()
         {
-            float edge = EdgeHalf;
-            if (Current.OwnEdge)
+            float edge = EdgeHalf, warn = Closing ? 0.5f + 0.5f * Mathf.Sin(Time.time * 3f) : 0f;
+            // the floors mirror it (TronGround.shader)
+            Shader.SetGlobalVector(FloorEdgeId, new Vector4(edge, Current.Sides, wallHeight, warn));
+            Shader.SetGlobalVector(FloorEdgeColorId, (Vector4)Color.Lerp(Current.EdgeColor, new Color(1f, 0.22f, 0.16f), warn).linear);
+            if (Current.Sides == 0)
             {
-                Current.ShowEdge(edge, Closing);
+                Current.ShowEdge(edge, warn);
                 return;
             }
-            if (!Mathf.Approximately(edge, shownEdge))
+            if (edgeGlow) edgeGlow.SetFloat(EdgeWarnId, warn);
+            if (Mathf.Approximately(edge, shownEdge)) return;
+            shownEdge = edge;
+            float length = 2f * edge * Mathf.Tan(Mathf.PI / Current.Sides) + 0.25f;
+            for (int s = 0; s < Current.Sides; s++)
             {
-                shownEdge = edge;
-                for (int s = 0; s < 4; s++)
+                if (!edgeWalls[s]) continue;
+                edgeWalls[s].position = center + edgeWalls[s].forward * edge + Vector3.up * wallHeight * 0.5f;
+                edgeWalls[s].localScale = new Vector3(length, wallHeight, 0.25f);
+            }
+        }
+
+        readonly Vector4[] floorCars = new Vector4[12], floorTints = new Vector4[12];
+
+        // the floor takes each car's colour round it
+        void ShowCars(bool mine)
+        {
+            int count = 0;
+            if (mine)
+                foreach (var p in NetworkPlayer.All)
                 {
-                    if (!edgeWalls[s]) continue;
-                    bool alongX = s % 2 == 0;
-                    float sign = s < 2 ? 1f : -1f;
-                    Vector3 offset = alongX ? new Vector3(0f, 0f, sign * edge) : new Vector3(sign * edge, 0f, 0f);
-                    edgeWalls[s].position = center + offset + Vector3.up * wallHeight * 0.5f;
-                    edgeWalls[s].localScale = alongX ? new Vector3(edge * 2f, wallHeight, 0.25f) : new Vector3(0.25f, wallHeight, edge * 2f);
+                    if (!p || !p.IsInWorld || count == floorCars.Length) continue;
+                    Vector3 at = p.transform.position - center;
+                    floorCars[count] = new Vector4(at.x, at.z, p == NetworkPlayer.Local ? OwnLight() : 1f, 0f);
+                    floorTints[count++] = p.Color.linear;
                 }
-            }
-            if (!edgeGlow) return;
-            float warn = Closing ? 0.5f + 0.5f * Mathf.Sin(Time.time * 3f) : 0f;
-            if (edgeLit)
-            {
-                edgeGlow.SetColor(EdgeColorId, Current.EdgeColor);
-                edgeGlow.SetFloat(EdgeWarnId, warn);
-                return;
-            }
-            var color = Color.Lerp(Current.EdgeColor, new Color(1f, 0.25f, 0.2f), warn);
-            ArenaKit.SetGlow(edgeGlow, new Color(color.r, color.g, color.b, 0.75f), 1.2f);
+            Shader.SetGlobalVectorArray(CarsId, floorCars);
+            Shader.SetGlobalVectorArray(TintsId, floorTints);
+            Shader.SetGlobalFloat(CarCountId, count);
         }
 
         void Update()
@@ -262,6 +254,7 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
+            ShowCars(mine);
             if (!mine)
             {
                 if (ribbons.Count > 0) ClearRibbons();
@@ -296,8 +289,8 @@ namespace CarParty.Modes
                     ribbon.color = player.Color;
                     ribbon.lit = lit;
                     var shine = new Color(ribbon.color.r * lit, ribbon.color.g * lit, ribbon.color.b * lit, ribbon.color.a);
-                    if (ribbon.material.HasProperty(TrailColorId)) ribbon.material.SetColor(TrailColorId, shine);
-                    else ArenaKit.SetGlow(ribbon.material, new Color(shine.r, shine.g, shine.b, 0.78f), 1.35f);
+                    ribbon.material.SetColor(TrailColorId, shine);
+                    if (ribbon.floor) ribbon.floor.SetColor(TrailColorId, shine);
                 }
                 // a new piece shows at once, the old end's slow fade 30 times a second; a hidden trail waits until it shows
                 if (shown && (ribbon.dirty || ribbon.fading && Time.time >= ribbon.fadeAt)) Rebuild(ribbon, now);
@@ -323,13 +316,18 @@ namespace CarParty.Modes
         Ribbon NewRibbon()
         {
             if (!trailShader) trailShader = Shader.Find("CarParty/Tron Trail");
-            var material = trailShader ? new Material(trailShader) { name = "TronTrail" } : ArenaKit.Fade(new Color(1f, 1f, 1f, 0.78f));
-            var ribbon = new Ribbon { mesh = new Mesh { name = "TronTrail" }, material = material };
+            if (!floorShader) floorShader = Shader.Find("CarParty/Tron Trail Floor");
+            var ribbon = new Ribbon
+            {
+                mesh = new Mesh { name = "TronTrail" }, material = new Material(trailShader) { name = "TronTrail" },
+                floor = new Material(floorShader) { name = "TronTrailFloor" },
+            };
+            var looks = new[] { ribbon.material, ribbon.floor };
             ribbon.go = new GameObject("TronTrail");
             ribbon.go.transform.SetParent(root, false);
             ribbon.go.AddComponent<MeshFilter>().sharedMesh = ribbon.mesh;
             var renderer = ribbon.go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = ribbon.material;
+            renderer.sharedMaterials = looks;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             var tip = new GameObject("TronTrailTip");
@@ -338,14 +336,14 @@ namespace CarParty.Modes
             ribbon.tipMesh.MarkDynamic();
             tip.AddComponent<MeshFilter>().sharedMesh = ribbon.tipMesh;
             ribbon.tipRenderer = tip.AddComponent<MeshRenderer>();
-            ribbon.tipRenderer.sharedMaterial = ribbon.material;
+            ribbon.tipRenderer.sharedMaterials = looks;
             ribbon.tipRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             ribbon.tipRenderer.enabled = false;
             return ribbon;
         }
 
         static readonly int TrailColorId = Shader.PropertyToID("_Color"), HeadPosId = Shader.PropertyToID("_HeadPos");
-        static Shader trailShader;
+        static Shader trailShader, floorShader;
 
         // live tip from the newest point to the car's tail; not while cutting, before the round, or after a teleport
         void UpdateTip(Ribbon ribbon, NetworkPlayer player, bool playing)
@@ -435,7 +433,7 @@ namespace CarParty.Modes
             public readonly List<Vector3> vertices = new();
             public readonly List<Color> colors = new();
             public readonly List<Vector2> uvs = new();   // x: metres along, y: up the side or across the top
-            public readonly List<Vector2> faces = new(); // x: 0 side or end, 1 top
+            public readonly List<Vector3> faces = new(); // x: 0 side or end, 1 top; yz: the way out of a side
             public readonly List<int> triangles = new();
 
             public void Clear()
@@ -443,12 +441,18 @@ namespace CarParty.Modes
                 vertices.Clear(); colors.Clear(); uvs.Clear(); faces.Clear(); triangles.Clear();
             }
 
-            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, float face, Color color)
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, float face, Color color,
+                Vector3 outA = default, Vector3 outB = default)
             {
                 int v = vertices.Count;
                 vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
                 uvs.Add(ua); uvs.Add(ub); uvs.Add(uc); uvs.Add(ud);
-                for (int k = 0; k < 4; k++) { colors.Add(color); faces.Add(new Vector2(face, 0f)); }
+                for (int k = 0; k < 4; k++)
+                {
+                    Vector3 way = k < 2 ? outA : outB;
+                    colors.Add(color);
+                    faces.Add(new Vector3(face, way.x, way.z));
+                }
                 triangles.Add(v); triangles.Add(v + 1); triangles.Add(v + 2);
                 triangles.Add(v); triangles.Add(v + 2); triangles.Add(v + 3);
             }
@@ -464,7 +468,7 @@ namespace CarParty.Modes
                 mesh.SetTriangles(triangles, 0);
                 mesh.RecalculateBounds();
                 var bounds = mesh.bounds;
-                bounds.Expand(new Vector3(0f, 0.6f, 0f)); // the shader waves the top
+                bounds.Expand(new Vector3(7f, 4f, 7f)); // the top waves, its light and mirror image reach out round it
                 mesh.bounds = bounds;
             }
         }
@@ -498,8 +502,8 @@ namespace CarParty.Modes
                 s1 = s1.sqrMagnitude > 1e-6f ? s1.normalized : sb;
                 float u1 = Mathf.Lerp(ua, ub, f);
                 Vector3 al = p0 - s0 * w, ar = p0 + s0 * w, bl = p1 - s1 * w, br = p1 + s1 * w;
-                m.Quad(al, al + up, bl + up, bl, new(u0, 0f), new(u0, 1f), new(u1, 1f), new(u1, 0f), 0f, color);
-                m.Quad(ar, ar + up, br + up, br, new(u0, 0f), new(u0, 1f), new(u1, 1f), new(u1, 0f), 0f, color);
+                m.Quad(al, al + up, bl + up, bl, new(u0, 0f), new(u0, 1f), new(u1, 1f), new(u1, 0f), 0f, color, -s0, -s1);
+                m.Quad(ar, ar + up, br + up, br, new(u0, 0f), new(u0, 1f), new(u1, 1f), new(u1, 0f), 0f, color, s0, s1);
                 m.Quad(al + up, ar + up, br + up, bl + up, new(u0, 0f), new(u0, 1f), new(u1, 1f), new(u1, 0f), 1f, color);
                 p0 = p1; s0 = s1; u0 = u1;
             }
@@ -516,6 +520,7 @@ namespace CarParty.Modes
                 if (ribbon.mesh) Destroy(ribbon.mesh);
                 if (ribbon.tipMesh) Destroy(ribbon.tipMesh);
                 if (ribbon.material) Destroy(ribbon.material);
+                if (ribbon.floor) Destroy(ribbon.floor);
             }
             ribbons.Clear();
             processed = 0;
@@ -526,13 +531,7 @@ namespace CarParty.Modes
             var players = NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot).ToList();
             int count = Mathf.Max(1, players.Count);
             int rank = Mathf.Max(0, players.FindIndex(p => p.Slot == slot));
-            // obstacle arenas turn the starts clear of them
-            if (Current.SpawnPose(rank, count) is { } own) return own;
-            float angle = rank / (float)count * Mathf.PI * 2f;
-            Vector3 out_ = new(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-            Vector3 position = center + out_ * (count == 1 ? 0f : half * 0.62f) + Vector3.up * 0.6f;
-            // facing in, turned aside a bit: nobody drives head-on at the car opposite
-            return new Pose(position, ArenaKit.Flat(Quaternion.Euler(0f, 35f, 0f) * -out_));
+            return Current.SpawnPose(rank, count);
         }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)

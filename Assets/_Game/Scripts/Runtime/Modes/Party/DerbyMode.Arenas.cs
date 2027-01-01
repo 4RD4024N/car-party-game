@@ -1,5 +1,4 @@
-using System.Collections.Generic;
-using CarParty.Fx;
+using System.Linq;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -38,21 +37,18 @@ namespace CarParty.Modes
             }
         }
 
-        GameObject Prop(string name, Vector3 at, Vector3 size, Color colour, float yaw, string art)
-        {
-            var go = ArenaKit.Box(root, name, at + Vector3.up * size.y * 0.5f, size, colour, Quaternion.Euler(0f, yaw, 0f), collider: false, art: art);
-            if (!ArenaKit.HasModel(art)) go.SetActive(false);
-            return go;
-        }
+        PartyMap map;
+        Pose[] starts = System.Array.Empty<Pose>();
 
-        void Air(Vector3 sunAngles, Color sun, float strength, Color fog, float density, Color sky, Color ambientSky, Color ambientEquator,
-            Color ambientGround, float ambient)
+        /// <summary>One of the recipe maps (ArtSource/Maps/_build/PartyDerby.py). Its high walls and lid stop cars, not the camera.</summary>
+        void LoadMap(string id, string name)
         {
-            var at = new GameObject("Atmosphere");
-            at.transform.SetParent(root, false);
-            at.transform.position = center;
-            at.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky()
-                .Configure(sunAngles, sun, strength, fog, density, sky, ambientSky, ambientEquator, ambientGround, ambient);
+            root = ArenaKit.Root(name);
+            map = PartyMap.Load(id, root, center);
+            if (!map) return;
+            starts = map.Points("start").ToArray();
+            foreach (var wall in map.GetComponentsInChildren<Collider>())
+                if (wall.name.StartsWith("COL_shut")) wall.gameObject.AddComponent<Cameras.CameraPassThrough>();
         }
     }
 }

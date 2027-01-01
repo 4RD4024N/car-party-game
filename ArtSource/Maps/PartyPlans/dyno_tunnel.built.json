@@ -1,0 +1,289 @@
+{
+"points": [],
+"hubs": [
+{
+"name": "baya",
+"x": 0,
+"y": 0,
+"z": 0,
+"yaw": 0.0,
+"axis": [],
+"speed": 0.0,
+"body": false
+},
+{
+"name": "bayb",
+"x": 0,
+"y": 0,
+"z": 0,
+"yaw": 0.0,
+"axis": [],
+"speed": 0.0,
+"body": false
+},
+{
+"name": "left",
+"x": 0,
+"y": 0,
+"z": 0,
+"yaw": 0.0,
+"axis": [],
+"speed": 0.0,
+"body": false
+},
+{
+"name": "right",
+"x": 0,
+"y": 0,
+"z": 0,
+"yaw": 0.0,
+"axis": [],
+"speed": 0.0,
+"body": false
+},
+{
+"name": "rig",
+"x": 0,
+"y": 0,
+"z": 0,
+"yaw": 0.0,
+"axis": [],
+"speed": 0.0,
+"body": false
+},
+{
+"name": "cradle",
+"x": 0,
+"y": 0,
+"z": 0,
+"yaw": 0.0,
+"axis": [],
+"speed": 0.0,
+"body": false
+},
+{
+"name": "drum",
+"x": 0,
+"y": 0,
+"z": 0,
+"yaw": 0.0,
+"axis": [],
+"speed": 0.0,
+"body": false
+},
+{
+"name": "fan",
+"x": 0,
+"y": 0,
+"z": 0,
+"yaw": 0.0,
+"axis": [],
+"speed": 0.0,
+"body": false
+},
+{
+"name": "screen",
+"x": 0,
+"y": 0,
+"z": 0,
+"yaw": 0.0,
+"axis": [],
+"speed": 0.0,
+"body": false
+}
+],
+"materials": [
+{
+"kind": "HallEpoxy",
+"path": "Art/Arenas/Party/Dyno/HallEpoxy"
+},
+{
+"kind": "HallOld",
+"path": "Art/Arenas/Party/Dyno/HallOld"
+},
+{
+"kind": "HallResin",
+"path": "Art/Arenas/Party/Dyno/HallResin"
+},
+{
+"kind": "HallTarmac",
+"path": "Art/Arenas/Party/Dyno/HallTarmac"
+},
+{
+"kind": "HallStreet",
+"path": "Art/Arenas/Party/Dyno/HallStreet"
+},
+{
+"kind": "HallSteel",
+"path": "Art/Arenas/Party/Dyno/HallSteel"
+},
+{
+"kind": "HallDrum",
+"path": "Art/Arenas/Party/Dyno/HallDrum"
+},
+{
+"kind": "HallPlate",
+"path": "Art/Arenas/Party/Dyno/HallPlate"
+},
+{
+"kind": "HallChrome",
+"path": "Art/Arenas/Party/Dyno/HallChrome"
+},
+{
+"kind": "HallIron",
+"path": "Art/Arenas/Party/Dyno/HallIron"
+},
+{
+"kind": "HallBlank",
+"path": "Art/Arenas/Party/Dyno/HallBlank"
+},
+{
+"kind": "HallDark",
+"path": "Art/Arenas/Party/Dyno/HallDark"
+},
+{
+"kind": "HallRubber",
+"path": "Art/Arenas/Party/Dyno/HallRubber"
+},
+{
+"kind": "HallBlack",
+"path": "Art/Arenas/Party/Dyno/HallBlack"
+},
+{
+"kind": "HallGrey",
+"path": "Art/Arenas/Party/Dyno/HallGrey"
+},
+{
+"kind": "HallWhite",
+"path": "Art/Arenas/Party/Dyno/HallWhite"
+},
+{
+"kind": "HallRed",
+"path": "Art/Arenas/Party/Dyno/HallRed"
+},
+{
+"kind": "HallBlue",
+"path": "Art/Arenas/Party/Dyno/HallBlue"
+},
+{
+"kind": "HallGreen",
+"path": "Art/Arenas/Party/Dyno/HallGreen"
+},
+{
+"kind": "HallOrange",
+"path": "Art/Arenas/Party/Dyno/HallOrange"
+},
+{
+"kind": "HallYellow",
+"path": "Art/Arenas/Party/Dyno/HallYellow"
+},
+{
+"kind": "HallCopper",
+"path": "Art/Arenas/Party/Dyno/HallCopper"
+},
+{
+"kind": "HallTiles",
+"path": "Art/Arenas/Party/Dyno/HallTiles"
+},
+{
+"kind": "HallTilesDark",
+"path": "Art/Arenas/Party/Dyno/HallTilesDark"
+},
+{
+"kind": "HallPegs",
+"path": "Art/Arenas/Party/Dyno/HallPegs"
+},
+{
+"kind": "HallSound",
+"path": "Art/Arenas/Party/Dyno/HallSound"
+},
+{
+"kind": "HallPaneNight",
+"path": "Art/Arenas/Party/Dyno/HallPaneNight"
+},
+{
+"kind": "HallTube",
+"path": "Art/Arenas/Party/Dyno/HallTube"
+},
+{
+"kind": "HallTubeBack",
+"path": "Art/Arenas/Party/Dyno/HallTubeBack"
+},
+{
+"kind": "HallTubeWarm",
+"path": "Art/Arenas/Party/Dyno/HallTubeWarm"
+},
+{
+"kind": "HallWindowWarm",
+"path": "Art/Arenas/Party/Dyno/HallWindowWarm"
+},
+{
+"kind": "HallWindowCool",
+"path": "Art/Arenas/Party/Dyno/HallWindowCool"
+},
+{
+"kind": "HallPaneWarm",
+"path": "Art/Arenas/Party/Dyno/HallPaneWarm"
+},
+{
+"kind": "HallPaneDay",
+"path": "Art/Arenas/Party/Dyno/HallPaneDay"
+},
+{
+"kind": "HallNeonPink",
+"path": "Art/Arenas/Party/Dyno/HallNeonPink"
+},
+{
+"kind": "HallNeonCyan",
+"path": "Art/Arenas/Party/Dyno/HallNeonCyan"
+},
+{
+"kind": "HallNeonOrange",
+"path": "Art/Arenas/Party/Dyno/HallNeonOrange"
+},
+{
+"kind": "HallReady",
+"path": "Art/Arenas/Party/Dyno/HallReady"
+},
+{
+"kind": "HallMonitor",
+"path": "Art/Arenas/Party/Dyno/HallMonitor"
+},
+{
+"kind": "HallRain",
+"path": "Art/Arenas/Party/Dyno/HallRain"
+},
+{
+"kind": "HallBeam",
+"path": "Art/Arenas/Party/Dyno/HallBeam"
+},
+{
+"kind": "Fabric_2d5f8c",
+"path": "Art/Arenas/Party/Dyno/Inside_Fabric_2d5f8c"
+}
+],
+"air": {
+"style": "Indoor",
+"sun": [
+62,
+20,
+0
+],
+"sunColour": "EAF2FF",
+"sunPower": 0.25,
+"fog": "C4CED6",
+"haze": 0.002,
+"sky": "AEBBC6",
+"above": "8E979E",
+"side": "8A9299",
+"under": "6B7176",
+"reach": 420
+},
+"water": {},
+"props": [],
+"spin": {},
+"run": {},
+"jets": {},
+"traffic": {},
+"lights": []
+}

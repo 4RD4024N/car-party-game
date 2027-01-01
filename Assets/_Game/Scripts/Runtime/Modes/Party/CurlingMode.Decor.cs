@@ -5,15 +5,15 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Modes
 {
-    /// <summary>What is seen of car curling, laid from CurlingLook: the sheet, its boards, the snowy rock it stands on, the stands, the arch,
+    /// <summary>What is seen of car curling, laid from CurlingLook: the sheet, its boards, the valley round them, the stands, the arch,
     /// and past the house the coach's board, where every car in the house has a small stone. Looks only, no colliders</summary>
     public partial class CurlingMode
     {
         static readonly float[] Sides = { -1f, 1f };
 
-        // the middles of the boards along the sheet, the lane and the bench; the giant stones; the snow under it all
+        // the middles of the boards along the sheet, the lane and the bench; the giant stones; the snow round it
         const float SheetWall = SheetHalf + 0.5f, LaneWall = LaneHalf + 0.5f, BenchWall = 19.5f, BenchEnd = LaneStart - 20f;
-        const float StoneX = SheetHalf + 15f, StoneZ = 63f, DeckY = -0.9f, DeckHalfX = 46f, DeckMidZ = -1.5f, DeckHalfZ = 78.5f;
+        const float StoneX = SheetHalf + 15f, StoneZ = 63f, DeckY = -0.9f;
         const float BoardLength = 4f;
         // the coach's board: its button (low enough for the camera over the house to see all of it), and how big a metre of ice is drawn on it
         static readonly Vector3 CoachAt = new(0f, 4f, 108.4f);
@@ -36,8 +36,8 @@ namespace CarParty.Modes
             look.Lay("Bench", W(0f, 0f, 0f));
             Boards(look);
 
-            // the rock's back edge stops short of the sheet's end, so a car slid off the back still falls clear
-            look.Lay("Island", W(0f, DeckY, DeckMidZ));
+            // the valley round it; the gorge behind the sheet swallows a car slid off the back
+            PartyMap.Load("curling_valley", root, W(0f, 0f, 0f));
             look.Lay("Arch", W(0f, 0f, 0f));
             foreach (float s in Sides)
             {
@@ -51,13 +51,11 @@ namespace CarParty.Modes
             }
 
             // past the house, on its own rock
-            look.Lay("Islet", W(0f, IsletY, 113f));
             look.Lay("CoachBoard", center + CoachAt, 0f, CoachSize);
             look.Lay("BroomRed", W(-11.5f, IsletY, 110f), 180f, 1.2f);
             look.Lay("BroomBlue", W(11.5f, IsletY, 110f), 0f, 1.2f);
             look.Draw(root, made);
             Magnets(look);
-            Groves(rng);
 
             // a ring of peaks far round the sheet, their feet lost in the haze far below
             const int count = 16;
@@ -109,43 +107,6 @@ namespace CarParty.Modes
             if (!look.stand) return;
             var stand = Instantiate(look.stand, at, Quaternion.Euler(0f, yaw, 0f), root);
             foreach (var c in stand.GetComponentsInChildren<Collider>()) ArenaKit.RemoveCollider(c);
-        }
-
-        /// <summary>The point on the snow, drawn in towards the middle until something <paramref name="margin"/> wide fits inside its edge</summary>
-        Vector3 OnDeck(float x, float z, float margin)
-        {
-            for (int i = 0; i < 60; i++)
-            {
-                float u = Mathf.Abs(x) / (DeckHalfX * 0.95f - margin), v = Mathf.Abs(z - DeckMidZ) / (DeckHalfZ * 0.95f - margin);
-                if (Mathf.Pow(u, 6f) + Mathf.Pow(v, 6f) <= 1f) break;
-                x *= 0.96f;
-                z = DeckMidZ + (z - DeckMidZ) * 0.96f;
-            }
-            return W(x, DeckY, z);
-        }
-
-        // pines (each drawn by itself: their meshes cannot be joined in a build) kept off the run-up camera's line and the bench
-        void Groves(System.Random rng)
-        {
-            void Pine(Vector3 at, float size)
-            {
-                var pine = ArenaKit.Place(root, rng.Next(3) == 0 ? "NumberIcePineB" : "NumberIcePineA", at + Vector3.down * 0.15f, Quaternion.Euler(0f, Rand(rng, 0f, 360f), 0f));
-                if (pine) pine.transform.localScale = Vector3.one * size;
-            }
-            foreach (float s in Sides)
-            {
-                for (float z = -47f; z < -6f; z += 7f)
-                {
-                    Pine(OnDeck(s * Rand(rng, 12.5f, 16f), z + Rand(rng, -1.5f, 1.5f), 2.5f), Rand(rng, 0.6f, 0.85f));
-                    Pine(OnDeck(s * Rand(rng, 20f, 27f), z + 3.5f + Rand(rng, -1.5f, 1.5f), 3.5f), Rand(rng, 0.85f, 1.25f));
-                }
-                for (int i = 0; i < 3; i++) Pine(OnDeck(s * Rand(rng, 26f, 40f), Rand(rng, -76f, -56f), 4f), Rand(rng, 0.8f, 1.3f));
-                for (int i = 0; i < 4; i++) Pine(OnDeck(s * Rand(rng, 37f, 42f), 4f + i * 11f + Rand(rng, -2f, 2f), 4f), Rand(rng, 0.9f, 1.3f));
-                for (int i = 0; i < 3; i++) Pine(OnDeck(s * Rand(rng, 38f, 42f), 54f + i * 7f + Rand(rng, -1.5f, 1.5f), 2f), Rand(rng, 0.7f, 1.1f));
-                Pine(OnDeck(s * 17.5f, 72f, 2f), 0.7f);
-                Pine(W(s * Rand(rng, 14f, 15f), IsletY, 113f + Rand(rng, 0f, 3f)), 0.8f);
-                Pine(W(s * Rand(rng, 17f, 18f), IsletY, 113f + Rand(rng, -3f, 0f)), 0.55f);
-            }
         }
 
         void Magnets(CurlingLook look)

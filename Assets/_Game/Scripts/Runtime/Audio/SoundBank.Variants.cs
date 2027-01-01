@@ -105,6 +105,15 @@ namespace CarParty.Audio
 
         public static AudioClip Stadium => Take("Stadium", 1f, 1f, 1, i => Synth("Stadium", 4.5f, CheerSample(500)));
 
+        /// <summary>A football crowd: its murmur (a loop), the shout at a hard shot, the sinking "aah" off the woodwork, the roar at a goal</summary>
+        public static AudioClip CrowdBed => Take("CrowdBed", 1f, 1f, 1, _ => null);
+
+        public static AudioClip CrowdRise => Take("CrowdRise", 0.95f, 1.06f, 2, i => Synth("CrowdRise", 2f, CheerSample(610 + i)));
+
+        public static AudioClip CrowdAah => Take("CrowdAah", 0.95f, 1.05f, 2, i => Synth("CrowdAah", 2f, CheerSample(640 + i)));
+
+        public static AudioClip CrowdGoal => Take("CrowdGoal", 0.98f, 1.03f, 1, i => Synth("CrowdGoal", 4f, CheerSample(670 + i)));
+
         // Kenney, CC0
         public static AudioClip RoundWin => Take("RoundWin", 1f, 1f, 1, i => Synth("RoundWin", 1f, ChimeRunSample(new[] { 0, 4, 7, 12 }, 0.09f)));
 

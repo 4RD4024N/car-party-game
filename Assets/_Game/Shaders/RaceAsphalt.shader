@@ -60,6 +60,7 @@ Shader "CarParty/Race Asphalt"
         #define CARPARTY_RACE_DEPTH_PASSES
         #define CARPARTY_RACE_SEAM
         #define CARPARTY_RACE_WET
+        #define RACE_HARD
         #include "RaceShared.hlsl"
         #include "RoadTexture.hlsl"
         ENDHLSL

@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The king's car: Kırmızı vs Mavi, one king per team; touching the other team's king wins the round (courtyards in KingCarMode.Arenas.cs)</summary>
+    /// <summary>The king's car: Kırmızı vs Mavi, one king per team; touching the other team's king wins the round (its places in KingCarMode.Arenas.cs)</summary>
     public partial class KingCarMode : GameMode
     {
         public const string RedBadge = "KIRMIZI", BlueBadge = "MAVİ", KingSuffix = " KRAL";
@@ -20,7 +20,6 @@ namespace CarParty.Modes
         [Tooltip("How close (m) a car's hull must come to the enemy king's to catch it: a touch.")]
         [SerializeField] float catchReach = 0.4f;
 
-        const float HalfX = 60f, HalfZ = 85f;
         static readonly Color32 Red = new(215, 40, 30, 255), Blue = new(35, 80, 230, 255);
         static readonly Color Gold = new(1f, 0.8f, 0.2f);
 
@@ -53,34 +52,20 @@ namespace CarParty.Modes
             crowns.Clear();
             if (root) Destroy(root.gameObject);
             root = null;
+            map = null;
+            thrones = guards[0] = guards[1] = System.Array.Empty<Pose>();
             navigation = null;
         }
 
         BotNavGraph navigation;
 
-        // castle points through the gate and round the outside
         public override BotNavGraph Navigation
         {
             get
             {
                 if (navigation != null || !root) return navigation;
                 Physics.SyncTransforms();
-                if (Arena == DesertArena) return navigation = KingDesertWadiNavigation();
-                if (Arena == AtlantisArena) return navigation = AtlantisNavigation();
-                var points = new List<Vector3>();
-                foreach (var (x, z) in ArenaRoadPoints()) points.Add(At(x, z, 0.5f));
-                foreach (float s in new[] { -1f, 1f })
-                {
-                    foreach (var (x, z) in new[]
-                             {
-                                 (0f, 74f), (-12f, 70f), (12f, 70f), (-12f, 79f), (12f, 79f),
-                                 (0f, 66f), (0f, 56f),
-                                 (-30f, 56f), (30f, 56f), (-40f, 74f), (40f, 74f), (-50f, 45f), (50f, 45f),
-                             })
-                        points.Add(At(x, s * z, 0.5f));
-                    foreach (var (x, z) in ArenaHalfPoints()) points.Add(At(x, s * z, 0.5f));
-                }
-                return navigation = new BotNavGraph(points);
+                return navigation = new BotNavGraph(map ? map.Points("nav").Select(p => p.position) : new[] { At(0f, 0f, 0.5f) }, 15f);
             }
         }
 
@@ -159,15 +144,9 @@ namespace CarParty.Modes
         {
             var player = NetworkPlayer.All.FirstOrDefault(p => p.Slot == slot);
             bool isRed = player ? red.Contains(player) : slot % 2 == 0;
-            float s = isRed ? -1f : 1f;
-            var facing = Quaternion.LookRotation(new Vector3(0f, 0f, -s));
-            if (player && (player == redKing || player == blueKing))
-                return new Pose(At(0f, s * (HalfZ - 12f), 0.6f), facing);
+            if (player && (player == redKing || player == blueKing)) return Throne(isRed);
             var team = NetworkPlayer.All.Where(p => p && red.Contains(p) == isRed && p != redKing && p != blueKing);
-            int index = player ? Teams.IndexInTeam(team, player) : Mathf.Abs(slot);
-            float x = (index % 6 - 2.5f) * 6f;
-            float z = s * (HalfZ - 30f - (index / 6) * 7f);
-            return new Pose(At(x, z, 0.6f), facing);
+            return GuardPost(isRed, player ? Teams.IndexInTeam(team, player) : Mathf.Abs(slot) / 2);
         }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
@@ -252,13 +231,7 @@ namespace CarParty.Modes
         public override void OnRespawnRequested(NetworkPlayer player)
         {
             if (!playing || !player.IsInWorld) return;
-            if (Arena == DesertArena)
-            {
-                KingDesertWadiRespawn(player);
-                return;
-            }
-            var position = player.transform.position;
-            player.Teleport(new Vector3(position.x, center.y + 0.8f, position.z), ArenaKit.Flat(player.transform.forward));
+            SetUpright(player);
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
@@ -273,7 +246,7 @@ namespace CarParty.Modes
         NetworkPlayer NewKing(bool isRed, NetworkPlayer gone)
         {
             if (Players == null || winner != 0) return null;
-            Vector3 castle = At(0f, (isRed ? -1f : 1f) * (HalfZ - 12f));
+            Vector3 castle = Throne(isRed).position;
             var heir = Players.Where(p => p && p != gone && p.IsInWorld && red.Contains(p) == isRed)
                 .OrderBy(p => (p.transform.position - castle).sqrMagnitude).FirstOrDefault();
             if (!heir) return null;

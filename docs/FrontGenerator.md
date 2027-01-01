@@ -22,6 +22,9 @@
 - **Ceza**: tek mayın yeter. Araba parçalanır ve yanar (`CarDamage.BlowApart`), `Wreck Seconds` sonra sağlam halde başlangıç çizgisine döner, ilerlemesi sıfırlanır.
   Botlar bu yüzden mayın yanında yavaşlar (`MineRaceMode.Radar`, `Threading`); hızlarını artırmak bitiren bot sayısını sert düşürür.
 - **Kenar payı** (`verge`, `bulge`) mayınsızdır; toplamı araba geçecek kadar geniş olmamalı.
-- **Koddan kurulan dört eski harita** (`map.mine.0-3`) durur; `mapScenes` listesindekiler onların ardına eklenir (`MineRaceMode.Arenas`).
-  Radar Piksel Tarla dışında hepsinde çalışır: orada sayılar zaten mayınları söyler.
+- **Öteki dört harita** (`map.mine.0-3`: siperler, çöl kalesi, çıkarma kumsalı, karlı geçit) tariften gelir: `ArtSource/Maps/_build/PartyMine.py` (yerler) ve
+  `MineCourse.py` (parkur üreteci: orta çizgi, genişlikler, yan yollar, mayın yoğunluğu, yükseklikler). `PartyMaps.py -- mine_front` modeli, zemin malzemesini
+  (`CarParty/Mine Ground`) ve oyunun okuduğu `Resources/PartyMaps/<ad>_course.bytes` dosyasını birlikte yazar; oyun tarafı `MineCourse.cs`.
+  Yeni harita: tarife bir fonksiyon, `MineRaceMode.Arenas` içindeki `Recipes`'e adı, iki dile adı. `mapScenes` listesindekiler onların ardına eklenir.
+  Radar hepsinde çalışır.
 - Boya katmanları: 0 çim, 1 toprak, 2 kaya, 3 yanık (`Race Terrain`'de `_Scorch`; `_Trodden` sürülen toprağın dokusu).

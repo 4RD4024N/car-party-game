@@ -1,184 +1,32 @@
+using System.Linq;
 using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Kaykay Parkı: seaside skate park with a 3 m bowl in the middle; ground is one mesh collider from <see cref="DerbySkateLayout"/>.</summary>
+    /// <summary>Kaykay Parkı: seaside skate park with a 3 m bowl in the middle; the place itself is PartyDerby.py's.</summary>
     public partial class DerbyMode
     {
         const int DerbySkateIndex = 3;
-        const float SkateCage = 18f;
         bool IsDerbySkate => Arena == DerbySkateIndex;
-        MeshCollider skateGround;
-
-        static readonly Color SkateConcrete = new(0.784f, 0.78f, 0.753f);  // #C8C7C0
-        static readonly Color SkateSea = new(0.475f, 0.765f, 0.91f);       // #79C3E8
+        Collider[] skateGround = System.Array.Empty<Collider>();
 
         float DerbySkateKitFloor => IsDerbySkate ? -DerbySkateLayout.BigBowlDepth : 0f;
 
         void BuildDerbySkate()
         {
-            root = ArenaKit.Root("DerbySkatePark");
+            LoadMap("derby_skate", "DerbySkatePark");
+            if (!map) return;
+            skateGround = map.GetComponentsInChildren<Collider>().Where(c => c.name.StartsWith("FLOOR_")).ToArray();
+            if (!ArenaKit.HasModel("DerbySkateGull")) return;
             var rig = root.gameObject.AddComponent<DerbySkateRig>();
-
-            SkateGround(rig);
-            foreach (var (key, at, size, yaw) in DerbySkateLayout.Terrain)
-            {
-                var part = ArenaKit.Box(root, key, center + at, size, SkateConcrete, Quaternion.Euler(0f, yaw, 0f), collider: false, art: key);
-                if (!ArenaKit.HasModel(key)) part.SetActive(false);
-            }
-            SkateWalls();
-            SkateFurniture(rig);
-            SkateShore(rig);
-            Air(new Vector3(44f, -55f, 0f), new Color(1f, 0.93f, 0.8f), 1.65f, new Color(0.78f, 0.87f, 0.93f), 0.0013f,
-                new Color(0.42f, 0.7f, 0.96f), new Color(0.6f, 0.76f, 0.96f), new Color(0.92f, 0.86f, 0.74f), new Color(0.62f, 0.58f, 0.5f), 1.1f);
-        }
-
-        void SkateGround(DerbySkateRig rig)
-        {
-            var source = DerbySkateLayout.GroundVertices;
-            var vertices = new Vector3[source.Length / 3];
-            for (int i = 0; i < vertices.Length; i++)
-                vertices[i] = new Vector3(source[i * 3], source[i * 3 + 1], source[i * 3 + 2]);
-            var mesh = new Mesh { name = "DerbySkateGround", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(DerbySkateLayout.GroundTriangles, 0);
-            mesh.RecalculateBounds();
-            rig.Own(mesh);
-            var go = new GameObject("DerbySkateGround");
-            go.transform.SetParent(root, false);
-            go.transform.position = center;
-            skateGround = go.AddComponent<MeshCollider>();
-            skateGround.sharedMesh = mesh;
-        }
-
-        void SkateWalls()
-        {
-            float x = DerbySkateLayout.HalfX, z = DerbySkateLayout.HalfZ, c = DerbySkateLayout.Chamfer;
-            var corners = new[]
-            {
-                new Vector2(x - c, z), new Vector2(x, z - c), new Vector2(x, c - z), new Vector2(x - c, -z),
-                new Vector2(c - x, -z), new Vector2(-x, c - z), new Vector2(-x, z - c), new Vector2(c - x, z),
-            };
-            Vector3 size = DerbySkateLayout.WallSize;
-            float outward = size.x * 0.5f;
-            for (int i = 0; i < corners.Length; i++)
-            {
-                Vector2 a = corners[i], b = corners[(i + 1) % corners.Length];
-                Vector2 line = b - a;
-                float length = line.magnitude;
-                Vector2 dir = line / length;
-                Vector2 normal = new(dir.y, -dir.x);
-                if (Vector2.Dot(normal, a + b) < 0f) normal = -normal;
-                var turn = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.y));
-                int pieces = Mathf.Max(1, Mathf.RoundToInt(length / size.z));
-                float each = length / pieces;
-                for (int k = 0; k < pieces; k++)
-                {
-                    Vector2 mid = a + dir * ((k + 0.5f) * each) + normal * outward;
-                    // exact lengths: the model has no end caps
-                    ArenaKit.Box(root, "DerbySkateWall", center + new Vector3(mid.x, size.y * 0.5f - 0.01f, mid.y), new Vector3(size.x, size.y, each), SkateConcrete, turn, art: "DerbySkateWall");
-                    Invisible("DerbySkateWallAbove", center + new Vector3(mid.x, size.y + (SkateCage - size.y) * 0.5f, mid.y),
-                        new Vector3(size.x, SkateCage - size.y, each + 0.4f), turn);
-                }
-                // post turned between the two walls so no face shares their planes
-                Vector2 before = (corners[i] - corners[(i + corners.Length - 1) % corners.Length]).normalized;
-                Vector2 beforeOut = new(before.y, -before.x);
-                if (Vector2.Dot(beforeOut, corners[i]) < 0f) beforeOut = -beforeOut;
-                Vector2 bisect = (beforeOut + normal).normalized;
-                Vector2 at = corners[i] + bisect * 0.95f;
-                PartyProps.Place(root, "SkatePier", center + new Vector3(at.x, 1.8f, at.y), Quaternion.LookRotation(new Vector3(bisect.x, 0f, bisect.y)));
-            }
-            Invisible("DerbySkateLid", center + Vector3.up * (SkateCage + 1f), new Vector3(x * 2f + 8f, 2f, z * 2f + 8f), Quaternion.identity);
-        }
-
-        void SkateFurniture(DerbySkateRig rig)
-        {
-            Vector3 rail = DerbySkateLayout.RailSize, planter = DerbySkateLayout.PlanterSize;
-            foreach (var r in DerbySkateLayout.Rails)
-                ArenaKit.Box(root, "DerbySkateRail", center + new Vector3(r.x, rail.y * 0.5f - 0.01f, r.y), rail, SkateConcrete,
-                    Quaternion.Euler(0f, r.z, 0f), art: "DerbySkateRail");
-            int n = 0;
-            foreach (var p in DerbySkateLayout.Planters)
-            {
-                ArenaKit.Box(root, "DerbySkatePlanter", center + new Vector3(p.x, planter.y * 0.5f - 0.01f, p.y), planter, SkateConcrete, art: "DerbySkatePlanter");
-                SkatePalm(rig, center + new Vector3(p.x, 0.84f, p.y), 0.8f, n++ * 47f);
-            }
-        }
-
-        void SkatePalm(DerbySkateRig rig, Vector3 foot, float scale, float yaw)
-        {
-            var pivot = new GameObject("PalmPivot").transform;
-            pivot.SetParent(root, false);
-            pivot.SetPositionAndRotation(foot, Quaternion.Euler(0f, yaw, 0f));
-            Vector3 size = DerbySkateLayout.PalmSize * scale;
-            var palm = ArenaKit.Box(pivot, "DerbySkatePalm", foot + Vector3.up * size.y * 0.5f, size, new Color(0.31f, 0.56f, 0.27f),
-                pivot.rotation, collider: false, art: "DerbySkatePalm");
-            if (!ArenaKit.HasModel("DerbySkatePalm")) palm.SetActive(false);
-            Fx.SurfaceLibrary.AttachToObject(palm);
-            rig.Sway(pivot, 1.6f, 0.9f + yaw % 0.5f, yaw);
-        }
-
-        void SkateShore(DerbySkateRig rig)
-        {
-            const float walkTop = -0.06f, sandTop = -1.1f, seaTop = -6f;
-            DerbyLook.Instance.Lay("Shore", center);
-            DerbyLook.Instance.Draw(root, made);
-            ArenaKit.Box(root, "Sea", center + Vector3.up * (seaTop - 0.5f), new Vector3(3000f, 1f, 3000f), SkateSea, collider: false);
-
-            GameObject Scenery(string key, Vector3 foot, Vector3 size, float yaw)
-            {
-                var go = ArenaKit.Box(root, key, center + foot + Vector3.up * (size.y * 0.5f - 0.01f), size, SkateConcrete, Quaternion.Euler(0f, yaw, 0f), collider: false, art: key);
-                if (!ArenaKit.HasModel(key)) go.SetActive(false);
-                return go;
-            }
-
-            foreach (float x in new[] { -75f, -53f, -31f, 31f, 53f, 75f })
-                Scenery("DerbySkateShop", new Vector3(x, walkTop, -68f), DerbySkateLayout.ShopSize, 0f);
-
             var random = new System.Random(5150);
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
-            for (float x = -70f; x <= 70f; x += 14f)
-                SkatePalm(rig, center + new Vector3(x + R(-2f, 2f), walkTop - 0.01f, 64f + R(-2f, 4f)), R(0.95f, 1.25f), R(0f, 360f));
-            foreach (float side in new[] { -1f, 1f })
-                for (float z = -42f; z <= 42f; z += 14f)
-                    SkatePalm(rig, center + new Vector3(side * (88f + R(-2f, 4f)), walkTop - 0.01f, z + R(-2f, 2f)), R(0.95f, 1.25f), R(0f, 360f));
-
-            Scenery("DerbySkateLifeguard", new Vector3(-42f, sandTop, 102f), DerbySkateLayout.LifeguardSize, 0f);
-            Scenery("DerbySkateLifeguard", new Vector3(78f, sandTop, 106f), DerbySkateLayout.LifeguardSize, 12f);
-            for (int i = 0; i < 34; i++)
-                Scenery("DerbySkateParasol", new Vector3(R(-240f, 240f), sandTop, R(84f, 124f)), DerbySkateLayout.ParasolSize, R(0f, 360f));
-
-            Scenery("DerbySkatePier", new Vector3(30f, seaTop - 0.5f, 165f), DerbySkateLayout.PierSize, 0f);
-            float deckTop = seaTop - 0.5f + 5.5f;
-            Scenery("DerbySkateWheelStand", new Vector3(30f, deckTop, 180f), DerbySkateLayout.WheelStandSize, 0f);
-            var hub = new GameObject("WheelHub").transform;
-            hub.SetParent(root, false);
-            hub.position = center + new Vector3(30f, deckTop + 15f, 180f);
-            var wheel = ArenaKit.Box(hub, "DerbySkateWheel", hub.position + DerbySkateLayout.WheelBoxFromHub, DerbySkateLayout.WheelSize, SkateConcrete, collider: false, art: "DerbySkateWheel");
-            if (!ArenaKit.HasModel("DerbySkateWheel")) wheel.SetActive(false);
-            rig.Spin(hub, 7f);
-
             var flock = new GameObject("Gulls").transform;
             flock.SetParent(root, false);
             flock.position = center;
             for (int i = 0; i < 9; i++)
-            {
-                var gull = ArenaKit.Box(flock, "DerbySkateGull", center, DerbySkateLayout.GullSize, Color.white, collider: false, art: "DerbySkateGull");
-                if (!ArenaKit.HasModel("DerbySkateGull"))
-                {
-                    gull.SetActive(false);
-                    continue;
-                }
-                rig.Circle(gull.transform, R(45f, 120f), R(14f, 30f), R(0.12f, 0.22f) * (i % 3 == 0 ? -1f : 1f), R(0f, 6.28f));
-            }
-        }
-
-        Pose DerbySkateSpawn(int slot)
-        {
-            var spawns = DerbySkateLayout.Spawns;
-            Vector2 s = spawns[Mathf.Abs(slot) % spawns.Length];
-            Vector3 position = center + new Vector3(s.x, 0.6f, s.y);
-            return new Pose(position, ArenaKit.Flat(center - position));
+                rig.Circle(ArenaKit.Box(flock, "DerbySkateGull", center, new Vector3(1.8f, 0.3f, 0.655f), Color.white, collider: false, art: "DerbySkateGull").transform,
+                    R(45f, 120f), R(14f, 30f), R(0.12f, 0.22f) * (i % 3 == 0 ? -1f : 1f), R(0f, 6.28f));
         }
 
         Vector3 DerbySkateRespawnPoint(Vector3 position)
@@ -200,7 +48,8 @@ namespace CarParty.Modes
             local = SkateInside(local);
             float y = center.y;
             var ray = new Ray(center + new Vector3(local.x, 30f, local.y), Vector3.down);
-            if (skateGround && skateGround.Raycast(ray, out RaycastHit hit, 60f)) y = hit.point.y;
+            foreach (var ground in skateGround)
+                if (ground && ground.Raycast(ray, out RaycastHit hit, 60f)) y = hit.point.y;
             return new Vector3(center.x + local.x, y + 0.8f, center.z + local.y);
         }
 

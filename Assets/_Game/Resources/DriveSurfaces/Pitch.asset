@@ -25,9 +25,11 @@ MonoBehaviour:
   drivingDust: 0
   debrisShapeA: 1
   debrisColorA: {r: 0.3, g: 0.55, b: 0.18, a: 1}
-  debrisShapeB: 1
-  debrisColorB: {r: 0.26, g: 0.46, b: 0.15, a: 1}
-  debrisAmount: 0.4
+  debrisShapeB: 2
+  debrisColorB: {r: 0.3, g: 0.22, b: 0.13, a: 1}
+  debrisAmount: 0.6
+  chips: 0
+  sink: 0.022
   skidColor: {r: 0.14, g: 0.22, b: 0.08, a: 0.4}
   skidWidth: 1
   rollingMarks: 0

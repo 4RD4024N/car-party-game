@@ -22,7 +22,7 @@ ACCENTS = {
     'SumoMode': 'D94F70', 'KingCarMode': 'B5179E', 'DriftMode': 'FF7BC5', 'BombMode': '8E5BD9',
     'KingOfTheHillMode': '4B56D2', 'NightHuntMode': '9AA6C8', 'CopsAndRobbersMode': '2F7BEA',
     'TrafficHuntMode': '4F6D8A', 'SpleefMode': '9ADCFF', 'TronMode': '00E5FF', 'PaintMode': '00A896',
-    'FootballMode': '3DBE5A', 'RedLightMode': 'A4DE3A', 'MineRaceMode': 'B9A44C', 'LabyrinthMode': 'C9A27E',
+    'FootballMode': '3DBE5A', 'RedLightMode': '3F7F6E', 'MineRaceMode': 'B9A44C', 'LabyrinthMode': 'C9A27E',
     'NumberFloorMode': 'FFB4A2', 'DynoMode': 'C3CBD3', 'CaptureTheFlagMode': 'F6F1E3', 'ParkingMode': '1E9BD7',
     'ValetMode': '2B3A67', 'CurlingMode': 'C8102E', 'BowlingMode': 'E0218A', 'LavaMode': 'FF5A00',
 }
@@ -334,14 +334,33 @@ def paint():
 
 
 def red_light():
+    """Medusa: a pale face, snakes for hair, eyes alight."""
     img, d = tile()
-    d.rounded_rectangle(P(32, 8, 68, 92), radius=u(10), fill=CHARCOAL)
-    for k, (c, lit) in enumerate(((RED, True), (YELLOW, False), (GREEN, False))):
-        y = 22 + k * 28
-        col = c if lit else tuple(int(v * 0.3) for v in c[:3]) + (255,)
-        if lit:
-            soft(img, lambda o, y=y: o.ellipse(P(26, y - 18, 74, y + 18), fill=(255, 60, 50, 90)))
-        d.ellipse(P(39, y - 11, 61, y + 11), fill=col)
+    stone, shade, snake = (226, 219, 200, 255), (186, 178, 158, 255), (24, 52, 46, 255)
+    def worm(points, r):
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            for k in range(9):
+                x, y = x0 + (x1 - x0) * k / 8, y0 + (y1 - y0) * k / 8
+                d.ellipse(P(x - r, y - r, x + r, y + r), fill=snake)
+        x, y = points[-1]
+        d.ellipse(P(x - r * 1.5, y - r * 1.5, x + r * 1.5, y + r * 1.5), fill=snake)
+        d.ellipse(P(x - 1.1, y - 1.1, x + 1.1, y + 1.1), fill=(200, 130, 255, 255))
+    for a, long, bend in ((-172, 30, 9), (-150, 33, -8), (-127, 33, 8), (-103, 34, -7), (-77, 34, 7), (-53, 33, -8), (-30, 33, 8), (-8, 30, -9)):
+        t = math.radians(a)
+        long *= 0.84
+        ux, uy = math.cos(t), math.sin(t)
+        worm([(50 + ux * (14 + long * k / 10) - uy * bend * 0.55 * math.sin(k * 0.63), 50 + uy * (14 + long * k / 10) + ux * bend * 0.55 * math.sin(k * 0.63)) for k in range(11)], 3.4)
+    d.polygon([v for k in range(48) for v in P(50 + 21 * math.cos(k * math.pi / 24) * (1 if k > 24 else 1 - 0.3 * math.sin(k * math.pi / 24) ** 2),
+                                               56 + (31 if k <= 24 else 27) * math.sin(k * math.pi / 24))], fill=stone)
+    d.polygon(P(50, 50, 54, 67, 46, 67), fill=shade)
+    d.polygon(P(41, 76, 46, 73.5, 50, 75, 54, 73.5, 59, 76, 50, 79.5), fill=(120, 74, 92, 255))
+    violet = (168, 84, 255, 255)
+    for q in (-1, 1):
+        x = 50 + q * 10
+        soft(img, lambda o, x=x: o.ellipse(P(x - 9.5, 43, x + 9.5, 61), fill=(178, 84, 255, 90)))
+        d.polygon(P(x - 7.5, 52 - q * 2.6, x - q * 1, 47.5, x + 7.5, 52 + q * -2.6, x, 57), fill=violet)
+        d.line(P(x - q * 8.5, 48.5, x + q * 8, 41), fill=snake, width=int(u(2.6)))
+        d.ellipse(P(x - 1.6, 47.5, x + 1.6, 54.5), fill=CHARCOAL)
     save(img, 'RedLightMode')
 
 

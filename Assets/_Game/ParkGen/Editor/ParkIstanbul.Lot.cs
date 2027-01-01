@@ -114,6 +114,7 @@ namespace CarParty.ParkGen.EditorTools
                 paint.Rect(Zones[Zone(bay.position.x, bay.position.z)].cell, 0.013f, bay.position.x - 1.6f, bay.position.x + 1.6f, z - 0.17f, z + 0.17f);
             }
             Bays(hall.Bays, paint, floor, marks, _ => true);
+            ParkKit.Wear(hall, Assets);
             // the aisles' arrows, both ways; the street's
             foreach (float z in new[] { 11f, -11f, -35f, -57f })
                 foreach (float x in new[] { -8f, 8f, 37f, 53f })

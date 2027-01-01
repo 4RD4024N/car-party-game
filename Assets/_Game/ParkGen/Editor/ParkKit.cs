@@ -32,7 +32,19 @@ namespace CarParty.ParkGen.EditorTools
         public const float BayWidth = 3.2f, BayDepth = 6f, PaintHeight = 0.022f, Rise = 0.14f;
 
         public static Material Ground => AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/CityGen/Cities/City_Palette.mat");
-        public static Material Paint => AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/CityGen/Cities/City_Paint.mat");
+        /// <summary>The city's road paint, worn.</summary>
+        public static Material Paint => Own("Assets/_Game/ParkGen/Kit/M_Park_Paint.mat", () => new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/CityGen/Cities/City_Paint.mat")), m => m.SetFloat("_PaintWear", 0.62f));
+        static Material WearLook => Own("Assets/_Game/ParkGen/Kit/M_Park_Wear.mat", () => new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Shaders/ParkWear.shader")), null);
+
+        static Material Own(string path, Func<Material> make, Action<Material> set)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m) AssetDatabase.CreateAsset(m = make(), path);
+            set?.Invoke(m);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
         public static Material Windows => AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/CityGen/Cities/City_Windows.mat");
         static Material Marks => AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/TrackGen/Materials/M_TrackGen_Marks.mat");
 
@@ -167,6 +179,22 @@ namespace CarParty.ParkGen.EditorTools
                     }
                     if (i > 0) triangles.AddRange(new[] { from + i * 2 - 2, from + i * 2, from + i * 2 - 1, from + i * 2 - 1, from + i * 2, from + i * 2 + 1 });
                 }
+            }
+
+            /// <summary>A mark for CarParty/Park Wear, <paramref name="half"/> metres each way along and across <paramref name="along"/>.</summary>
+            public void Mark(Vector3 at, Vector3 along, Vector2 half, int kind, float seed, float strength)
+            {
+                Vector3 side = Right(along);
+                int from = vertices.Count;
+                foreach (var (x, y) in new[] { (-1f, -1f), (-1f, 1f), (1f, 1f), (1f, -1f) })
+                {
+                    vertices.Add(at + along * (x * half.x) + side * (y * half.y));
+                    normals.Add(Vector3.up);
+                    uvs.Add(new Vector2(x, y));
+                    colours.Add(new Color(seed, kind * 0.25f, 0f, strength));
+                }
+                bool up = Vector3.Cross(vertices[from + 1] - vertices[from], vertices[from + 2] - vertices[from]).y > 0f;
+                triangles.AddRange(up ? new[] { from, from + 1, from + 2, from, from + 2, from + 3 } : new[] { from, from + 2, from + 1, from, from + 3, from + 2 });
             }
 
             public Mesh Loose(string name)
@@ -389,6 +417,31 @@ namespace CarParty.ParkGen.EditorTools
                     marks.Skid(path, 0.21f, strength);
                 }
             }
+        }
+
+        /// <summary>What the years left on the ground: oil under the engines, drains and covers in the lanes, cracks run over with tar. One draw for the lot.</summary>
+        public static void Wear(ParkingHallView hall, string assets)
+        {
+            var marks = new Cells();
+            var random = new System.Random(29);
+            float R(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+            var bays = hall.Bays;
+            for (int i = 0; i < bays.Length; i++)
+            {
+                Vector3 into = bays[i].into, side = Right(into), at = bays[i].position;
+                at.y += PaintHeight + 0.008f;
+                // most park nose first, some back in
+                if (random.NextDouble() < 0.72)
+                {
+                    float size = R(0.35f, 0.85f);
+                    marks.Mark(at + into * (random.NextDouble() < 0.75 ? R(0.9f, 1.7f) : R(-1.7f, -0.9f)) + side * R(-0.35f, 0.35f), into, new Vector2(size * R(1f, 1.5f), size), 0, R(0f, 1f), R(0.45f, 0.95f));
+                }
+                Vector3 lane = at - into * (BayDepth * 0.5f);
+                if (i % 11 == 5) marks.Mark(lane - into * 0.55f + side * (BayWidth * 0.5f), side, new Vector2(0.55f, 0.32f), 1, 0f, 1f);
+                if (i % 23 == 9) marks.Mark(lane - into * R(2f, 3.2f), side, Vector2.one * 0.42f, 3, 0f, 1f);
+                if (i % 7 == 2) marks.Mark(lane - into * R(0.6f, 3.4f), Quaternion.Euler(0f, R(-28f, 28f), 0f) * side, new Vector2(R(2.4f, 4.6f), 0.42f), 2, R(0f, 1f), R(0.6f, 0.9f));
+            }
+            Show(hall.transform, "Wear", Keep(marks.Loose("Wear"), assets), false, WearLook);
         }
 
         /// <summary>A stout post at each bay's head with a lamp a car's roof does not hide, seen from the aisle and from behind. The lamps are one mesh, bay after bay.

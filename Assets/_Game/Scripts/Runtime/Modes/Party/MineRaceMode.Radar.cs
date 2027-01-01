@@ -28,8 +28,7 @@ namespace CarParty.Modes
         // the local driver's, as last told
         readonly List<int> nearMines = new();
 
-        // the retro map's numbers already say where the mines are
-        bool HasRadar => marks != null && !MineRetroOn;
+        bool HasRadar => field;
 
         public float RadarRange => radarRange;
         public float RadarSweep => radarSweep;
@@ -140,7 +139,7 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             if (!HasRadar || !net || net.CellCount != CellCount || !local || !local.IsInWorld || Over(local)) return false;
             foreach (int index in nearMines)
-                if (net.Cell(index) != Blown) into.Add((index, MinePosition(index)));
+                if (net.Cell(index) != Blown) into.Add((index, field.MinePosition(index, Seed)));
             return true;
         }
 

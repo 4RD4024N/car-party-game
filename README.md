@@ -131,7 +131,7 @@ sürücü oraya gider. Şehirde sokak işaretçilerinden kurulan yol grafiğiyle
 Sürücünün her modda yaptıkları:
 - **Kenar ve delik:** Gökyüzü arenalarında önündeki zemini yoklar; uçurum kenarı ya da çökmüş hücre görürse frenler ve
   zemin olan tarafa döner (önünde itilen bir araba varsa durmaz; atlama pistlerinde ve yarışlarda kapalı).
-- **Araba sollama:** Yarış, akrobasi, mayın tarlası, park ve kırmızı ışıkta öndeki arabaların boş bıraktığı tarafa kayar.
+- **Araba sollama:** Yarış, akrobasi, mayın tarlası, park ve Medusa'da öndeki arabaların boş bıraktığı tarafa kayar.
 - **Kurtulma:** Sıkışınca geri vites; 7 sn hiçbir yere varamazsa Backspace'e basar (mod nereye koyuyorsa).
 - **Karakter:** Her botun kendi becerisi ve cesareti (`Aggression`) var: kimi temkinli, kimi gözü kara.
 - **Kovalama:** Kovalayan botlar hedefin şimdiki yerine değil, gideceği yere sürer (`GameMode.Intercept`).
@@ -143,7 +143,7 @@ kapmada biri taşıyıcıyı kovalar, biri onun üssünü keser, biri bayrağı 
 burundan değil yandan vurmaya çalışır; kral arabasında muhafızlar krala yaklaşanı keser; gece avı ve trafikte
 saklambaçta avcılar son ipucuna gider; park ustasında rakibin çok daha yakın olduğu yerden vazgeçer; sayı kapmacada
 dolu kareyi seçmez; çöken zeminde sağlam karelerden rota çizer (uyarı veren ve çökmüş kareye girmez). Yeni modlarda:
-boya savaşında en çok boyanacak yere ve yakın boya bombasına gider; kırmızı ışıkta yeşilde gazlar, sarıda (gözü
+boya savaşında en çok boyanacak yere ve yakın boya bombasına gider; Medusa'da o başka yere bakarken gazlar, dönerken (gözü
 karalar daha geç) durur; drift kralında pistte el freniyle kayıp gazla driftte kalır; Tron'da önündeki yelpazeyi
 yoklayıp en açık yöne döner, cesur olanlar rakibin önünü keser.
 
@@ -265,7 +265,7 @@ Assets/_Game/
                                 (kurallar host'ta)
     Modes/Party/                Bayrak kapma, Dyno, Labirent, Akrobasi yarışı, Çöken zemin, Sayı kapmaca, Derby,
                                 Kral arabası, Mayın tarlası, Gece avı, Park ustası, Trafikte saklambaç, Boya savaşı,
-                                Kırmızı ışık, Drift kralı (DriftRun: drift puanı), Tron; arenaları kodla (ArenaKit,
+                                Medusa (RedLightMode), Drift kralı (DriftRun: drift puanı), Tron; arenaları kodla (ArenaKit,
                                 StuntTrack, TrafficCity), ortak ağ durumu PartyModeNet (hücreler, faz, Tron izi, efektler),
                                 modeller PartyArt
     Cars/

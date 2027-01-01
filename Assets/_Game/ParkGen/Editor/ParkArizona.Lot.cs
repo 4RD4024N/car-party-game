@@ -145,6 +145,7 @@ namespace CarParty.ParkGen.EditorTools
             floor.Flat(Worn, 0f, Vector2.zero, Front, new Vector2(Front.x, -1.6f), new Vector2(-Front.x, -1.6f), new Vector2(-Front.x, Front.y));
 
             Bays(hall.Bays, paint, extras, marks, _ => true);
+            ParkKit.Wear(hall, Assets);
             Stripes(paint, marks);
             var go = ParkKit.Show(hall.transform, "Ground", Keep(floor.Loose("Ground"), Assets), false, ParkKit.Ground);
             go.AddComponent<MeshCollider>().sharedMesh = go.GetComponent<MeshFilter>().sharedMesh;

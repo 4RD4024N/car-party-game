@@ -1,0 +1,396 @@
+{
+"points": [
+{
+"name": "way_train_24",
+"x": -420,
+"y": 9.55,
+"z": 104.5,
+"yaw": 0.0
+},
+{
+"name": "way_train_24",
+"x": 420,
+"y": 9.55,
+"z": 104.5,
+"yaw": 0.0
+},
+{
+"name": "hit_r_1.5",
+"x": 15,
+"y": 0,
+"z": 15,
+"yaw": 0.0
+},
+{
+"name": "hit_r_1.5",
+"x": -15,
+"y": 0,
+"z": 15,
+"yaw": 0.0
+},
+{
+"name": "hit_r_1.5",
+"x": -15,
+"y": 0,
+"z": -15,
+"yaw": 0.0
+},
+{
+"name": "hit_r_1.5",
+"x": 15,
+"y": 0,
+"z": -15,
+"yaw": 0.0
+},
+{
+"name": "hit_b_2.5_4.5",
+"x": 38.5,
+"y": 0,
+"z": 0,
+"yaw": 0
+},
+{
+"name": "hit_b_2.5_4.5",
+"x": -38.5,
+"y": 0,
+"z": 0,
+"yaw": 180
+},
+{
+"name": "hit_b_2.5_4.5",
+"x": 0,
+"y": 0,
+"z": -38.5,
+"yaw": 90
+},
+{
+"name": "hit_b_2.5_4.5",
+"x": 0,
+"y": 0,
+"z": 38.5,
+"yaw": 270
+},
+{
+"name": "hit_b_5_5",
+"x": 53,
+"y": 0,
+"z": 53,
+"yaw": 45
+},
+{
+"name": "hit_b_5_5",
+"x": -53,
+"y": 0,
+"z": 53,
+"yaw": 45
+},
+{
+"name": "hit_b_5_5",
+"x": -53,
+"y": 0,
+"z": -53,
+"yaw": 45
+},
+{
+"name": "hit_b_5_5",
+"x": 53,
+"y": 0,
+"z": -53,
+"yaw": 45
+},
+{
+"name": "hit_b_1.5_6",
+"x": 74,
+"y": 0,
+"z": 22,
+"yaw": 0
+},
+{
+"name": "hit_b_1.5_6",
+"x": -22,
+"y": 0,
+"z": 74,
+"yaw": 90
+},
+{
+"name": "hit_b_1.5_6",
+"x": -74,
+"y": 0,
+"z": -22,
+"yaw": 180
+},
+{
+"name": "hit_b_1.5_6",
+"x": 22,
+"y": 0,
+"z": -74,
+"yaw": 270
+},
+{
+"name": "start",
+"x": 14.494,
+"y": 0.6,
+"z": 54.092,
+"yaw": 230.0
+},
+{
+"name": "start",
+"x": 39.598,
+"y": 0.6,
+"z": 39.598,
+"yaw": 260.0
+},
+{
+"name": "start",
+"x": 54.092,
+"y": 0.6,
+"z": 14.494,
+"yaw": 290.0
+},
+{
+"name": "start",
+"x": 54.092,
+"y": 0.6,
+"z": -14.494,
+"yaw": 320.0
+},
+{
+"name": "start",
+"x": 39.598,
+"y": 0.6,
+"z": -39.598,
+"yaw": 350.0
+},
+{
+"name": "start",
+"x": 14.494,
+"y": 0.6,
+"z": -54.092,
+"yaw": 380.0
+},
+{
+"name": "start",
+"x": -14.494,
+"y": 0.6,
+"z": -54.092,
+"yaw": 410.0
+},
+{
+"name": "start",
+"x": -39.598,
+"y": 0.6,
+"z": -39.598,
+"yaw": 440.0
+},
+{
+"name": "start",
+"x": -54.092,
+"y": 0.6,
+"z": -14.494,
+"yaw": 470.0
+},
+{
+"name": "start",
+"x": -54.092,
+"y": 0.6,
+"z": 14.494,
+"yaw": 500.0
+},
+{
+"name": "start",
+"x": -39.598,
+"y": 0.6,
+"z": 39.598,
+"yaw": 530.0
+},
+{
+"name": "start",
+"x": -14.494,
+"y": 0.6,
+"z": 54.092,
+"yaw": 560.0
+}
+],
+"hubs": [
+{
+"name": "train",
+"x": 0,
+"y": 9.55,
+"z": 104.5,
+"yaw": 0.0,
+"axis": [],
+"speed": 0.0,
+"body": false
+}
+],
+"materials": [
+{
+"kind": "Street",
+"path": "Art/Arenas/Party/Tron/Street"
+},
+{
+"kind": "StreetPaint",
+"path": "Art/Arenas/Party/Tron/StreetPaint"
+},
+{
+"kind": "StreetPaver",
+"path": "Art/Arenas/Party/Tron/StreetPaver"
+},
+{
+"kind": "Glass",
+"path": "Art/Arenas/Party/Tron/Glass"
+},
+{
+"kind": "Obsidian",
+"path": "Art/Arenas/Party/Tron/Obsidian"
+},
+{
+"kind": "Deck",
+"path": "Art/Arenas/Party/Tron/Deck"
+},
+{
+"kind": "DeckPaint",
+"path": "Art/Arenas/Party/Tron/DeckPaint"
+},
+{
+"kind": "DeckWhite",
+"path": "Art/Arenas/Party/Tron/DeckWhite"
+},
+{
+"kind": "TowerConcrete",
+"path": "Art/Arenas/Party/Tron/TowerConcrete"
+},
+{
+"kind": "TowerBrick",
+"path": "Art/Arenas/Party/Tron/TowerBrick"
+},
+{
+"kind": "TowerGlass",
+"path": "Art/Arenas/Party/Tron/TowerGlass"
+},
+{
+"kind": "TowerFar",
+"path": "Art/Arenas/Party/Tron/TowerFar"
+},
+{
+"kind": "TowerDeep",
+"path": "Art/Arenas/Party/Tron/TowerDeep"
+},
+{
+"kind": "Train",
+"path": "Art/Arenas/Party/Tron/Train"
+},
+{
+"kind": "Sign",
+"path": "Art/Arenas/Party/Tron/Sign"
+},
+{
+"kind": "Board",
+"path": "Art/Arenas/Party/Tron/Board"
+},
+{
+"kind": "Shop",
+"path": "Art/Arenas/Party/Tron/Shop"
+},
+{
+"kind": "Crowd",
+"path": "Art/Arenas/Party/Tron/Crowd"
+},
+{
+"kind": "Solar",
+"path": "Art/Arenas/Party/Tron/Solar"
+},
+{
+"kind": "Earth",
+"path": "Art/Arenas/Party/Tron/Earth"
+},
+{
+"kind": "EarthAir",
+"path": "Art/Arenas/Party/Tron/EarthAir"
+},
+{
+"kind": "Stars",
+"path": "Art/Arenas/Party/Tron/Stars"
+}
+],
+"air": {
+"style": "Night",
+"sun": [
+48,
+205,
+0
+],
+"sunColour": "8FA4E0",
+"sunPower": 0.45,
+"fog": "3A2C55",
+"haze": 0.0042,
+"sky": "100F2A",
+"above": "474C78",
+"side": "4A3E66",
+"under": "2C2836",
+"reach": 700
+},
+"water": {},
+"props": [],
+"spin": {},
+"run": {},
+"jets": {},
+"traffic": {},
+"lights": [
+74,
+17,
+74,
+90,
+0,
+0,
+1,
+0.35,
+0.72,
+330,
+95,
+-74,
+17,
+74,
+90,
+0,
+0,
+0.3,
+0.78,
+1,
+330,
+95,
+-74,
+17,
+-74,
+90,
+0,
+0,
+1,
+0.66,
+0.34,
+330,
+95,
+74,
+17,
+-74,
+90,
+0,
+0,
+0.55,
+0.45,
+1,
+330,
+95,
+0,
+24,
+0,
+90,
+0,
+0,
+0.85,
+0.88,
+1,
+420,
+100
+]
+}

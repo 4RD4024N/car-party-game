@@ -515,6 +515,99 @@ namespace CarParty.FlagGen.EditorTools
             }
         }
 
+        // ---------- the neighbours ----------
+
+        static readonly Color32 Skin = new(104, 204, 62, 255), SkinDark = new(66, 152, 48, 255), Eye = new(12, 14, 18, 255), Glint = new(236, 250, 240, 255);
+
+        /// <summary>Three green ones up on the rim, watching the match: one waves, one sits with its legs over the edge, one looks out from behind a rock.</summary>
+        static void Visitors(Transform root)
+        {
+            // where the ground is as it was drawn: near the lip it lies lower than its formula
+            var drawn = root.GetComponentsInChildren<MeshFilter>().Where(f => f.GetComponent<MeshRenderer>() && !f.GetComponent<Collider>()).Select(f => f.gameObject.AddComponent<MeshCollider>()).ToList();
+            Physics.SyncTransforms();
+            Vector3 Lip(float x, float z, float beyond)
+            {
+                var d = new Vector2(x, z).normalized;
+                var p = d * (Edge(d.x, d.y) + beyond);
+                float y = PlainAt(p.x, p.y);
+                if (Physics.Raycast(root.TransformPoint(new Vector3(p.x, y + 4f, p.y)), Vector3.down, out var hit, 12f)) y = root.InverseTransformPoint(hit.point).y;
+                return new Vector3(p.x, y, p.y);
+            }
+            var stand = Lip(17f, 38f, 1.9f);
+            Visitor(root, "Waver", stand, Vector3.zero, 1.35f, false, 9f, 0f);
+            Visitor(root, "Sitter", Lip(23.5f, 38f, 0.7f), Vector3.zero, 1.15f, true, 0f, 3f);
+            var hide = Lip(-24f, -38f, 8.2f);
+            Visitor(root, "Peeker", hide, new Vector3(0f, 0f, -10f), 1.3f, false, 23f, 7f);
+            var rock = new FlagRock();
+            rock.Add(Lip(-23f, -38f, 7f) + Vector3.down * 0.9f, new Vector3(1.5f, 2.3f, 0.9f), 8f, 61, 0.9f, 0.06f, 14, 9, 0.5f);
+            Show(root, "Peeker's rock", Keep(rock.Loose("PeekerRock"), Assets), true, Rock);
+            foreach (var c in drawn) UnityEngine.Object.DestroyImmediate(c);
+        }
+
+        static void Visitor(Transform root, string name, Vector3 at, Vector3 lean, float size, bool sits, float waveEvery, float phase)
+        {
+            GameObject Part(Transform under, string part, Shape s, Vector3 place)
+            {
+                var go = Show(under, part, Keep(s.Loose(name + part), Assets), true, CoatBaker.Coat());
+                GameObjectUtility.SetStaticEditorFlags(go, 0);
+                go.transform.localPosition = place;
+                return go;
+            }
+            (float, float, Color32)[] Egg(float r, float tall, Color32 c, float point) => Enumerable.Range(0, 11).Select(i =>
+            {
+                float a = Mathf.PI * i / 10f, y = -Mathf.Cos(a);
+                return (r * Mathf.Sin(a) * (1f + point * y), tall * y, c);
+            }).ToArray();
+
+            var body = new Shape();
+            float hip = sits ? 0.16f : 0.78f;
+            // a pear of a body, long thin arms, big feet
+            body.Turned(new Vector3(0f, hip, 0f), Quaternion.identity, 14, 0.4f, (0f, -0.14f, Skin), (0.22f, -0.1f, Skin), (0.33f, 0.08f, Skin), (0.34f, 0.24f, Skin), (0.27f, 0.5f, Skin), (0.17f, 0.74f, Skin), (0.11f, 0.84f, Skin), (0.1f, 1f, Skin));
+            foreach (int e in new[] { 1, -1 })
+            {
+                Vector3 top = new(e * 0.17f, hip, 0.02f);
+                Vector3 knee = sits ? new(e * 0.2f, hip + 0.05f, 0.62f) : new(e * 0.21f, hip * 0.52f, 0.07f), heel = sits ? new(e * 0.19f, hip - 0.6f, 0.72f) : new(e * 0.22f, 0.08f, 0f);
+                body.Tube(new[] { top, Vector3.Lerp(top, knee, 0.6f), knee, Vector3.Lerp(knee, heel, 0.4f), heel }, 0.12f, 0.085f, Skin, 10);
+                body.Turned(heel + new Vector3(0f, -0.01f, 0.12f), Quaternion.Euler(sits ? 30f : 0f, 0f, 0f), 12, 0.35f, (0.2f, -0.07f, SkinDark), (0.2f, 0.01f, SkinDark), (0.13f, 0.1f, SkinDark), (0f, 0.13f, SkinDark));
+            }
+            // the left arm rests; the right one is its own and waves
+            Vector3 shoulder = new(0.17f, hip + 0.68f, 0f);
+            void Arm(Shape s, Vector3 o, int e)
+            {
+                Vector3 elbow = o + new Vector3(e * 0.28f, -0.32f, 0.04f), hand = o + new Vector3(e * 0.33f, -0.74f, 0.12f);
+                s.Tube(new[] { o, Vector3.Lerp(o, elbow, 0.55f), elbow, Vector3.Lerp(elbow, hand, 0.5f), hand }, 0.085f, 0.06f, Skin, 9);
+                for (int f = -1; f <= 1; f++) s.Bar(hand, hand + new Vector3(f * 0.1f, -0.2f, 0.03f), 0.05f, 0.035f, SkinDark, 7);
+            }
+            Arm(body, new Vector3(-shoulder.x, shoulder.y, 0f), -1);
+
+            var turn = Quaternion.LookRotation(new Vector3(-at.x * 0.25f, 0f, -at.z));
+            var whole = Part(root, "", body, at + Vector3.down * 0.05f);
+            whole.name = "Visitor " + name;
+            whole.transform.localRotation = turn * Quaternion.Euler(lean);
+            whole.transform.localScale = Vector3.one * size;
+
+            var arm = new Shape();
+            Arm(arm, Vector3.zero, 1);
+            var armPart = Part(whole.transform, "Arm", arm, shoulder);
+
+            // a big head, two black eyes aslant, two feelers
+            var head = new Shape();
+            head.Turned(new Vector3(0f, 0.42f, 0f), Quaternion.identity, 18, 0.45f, Egg(0.47f, 0.47f, Skin, 0.2f));
+            foreach (int e in new[] { 1, -1 })
+            {
+                var q = Quaternion.Euler(0f, e * 27f, e * 24f);
+                Vector3 eye = new Vector3(0f, 0.43f, 0f) + Quaternion.Euler(4f, e * 27f, 0f) * new Vector3(0f, 0f, 0.37f);
+                head.Turned(eye, q, 14, 0.9f, Egg(0.14f, 0.2f, Eye, 0f));
+                head.Turned(eye + new Vector3(e * 0.01f + 0.03f, 0.09f, 0.125f), Quaternion.identity, 8, 0.5f, 1.2f, Egg(0.03f, 0.03f, Glint, 0f));
+                Vector3 root0 = new(e * 0.16f, 0.82f, 0f), tip = new(e * 0.32f, 1.2f, 0.06f);
+                head.Tube(new[] { root0, Vector3.Lerp(root0, tip, 0.5f) + new Vector3(-e * 0.03f, 0.03f, 0f), tip }, 0.04f, 0.03f, SkinDark, 7);
+                head.Turned(tip, Quaternion.identity, 10, 0.5f, 0.6f, Egg(0.08f, 0.08f, new Color32(190, 250, 96, 255), 0f));
+            }
+            head.Bar(new Vector3(-0.1f, 0.15f, 0.34f), new Vector3(0.1f, 0.15f, 0.34f), 0.022f, 0.022f, SkinDark, 6);
+            var headPart = Part(whole.transform, "Head", head, new Vector3(0f, hip + 0.94f, 0f));
+            whole.AddComponent<RimVisitor>().Configure(headPart.transform, armPart.transform, waveEvery, phase);
+        }
+
         static void Lattice(Shape s, Vector3 o, float high, float low, float top, int parts, Color32 a, Color32 b)
         {
             for (int i = 0; i < parts; i++)

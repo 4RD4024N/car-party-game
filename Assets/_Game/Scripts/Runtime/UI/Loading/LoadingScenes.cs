@@ -497,13 +497,12 @@ namespace CarParty.UI.Loading
                 }
             if (kind == Kind.RedLight)
             {
-                // the light over the line, green and red by turns
-                var pole = At(box, To + 0.03f, 0.08f);
-                bool green = Mathf.Repeat(now, 3f) < 1.8f;
-                Rect(p, new Rect(pole.x - 18f, pole.y - 30f, 36f, 64f), Ink, 6f);
-                Disc(p, pole + new Vector2(0f, -14f), 11f, green ? new Color(0.3f, 0.1f, 0.1f) : new Color(1f, 0.2f, 0.15f));
-                Disc(p, pole + new Vector2(0f, 16f), 11f, green ? new Color(0.3f, 1f, 0.4f) : new Color(0.1f, 0.25f, 0.12f));
-                Glow(p, pole + new Vector2(0f, green ? 16f : -14f), 30f, green ? new Color(0.3f, 1f, 0.4f, 0.5f) : new Color(1f, 0.2f, 0.15f, 0.5f), 3);
+                // her eye over the line: shut, then open on the cars
+                var eye = At(box, To + 0.03f, 0.08f);
+                float beat = Mathf.Repeat(now, 3f), open = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(beat < 2.7f ? (beat - 1.5f) / 0.3f : (3f - beat) / 0.3f));
+                var violet = new Color(0.72f, 0.36f, 1f);
+                Glow(p, eye, 20f + 26f * open, new Color(violet.r, violet.g, violet.b, 0.5f * open), 3);
+                UI.Hud.GorgonEye.Paint(p, eye, 34f, 0.06f + 0.94f * open, Color.Lerp(new Color(0.62f, 0.74f, 0.68f), violet, open));
             }
         }
     }

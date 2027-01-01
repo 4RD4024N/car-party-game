@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: EarthAir
+  m_Shader: {fileID: 4800000, guid: 3f86b98d4b18c6e41b761a6fefc5ec91, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _HALO_ON
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2700
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Brightness: 0.9
+    - _Cull: 1
+    - _Dst: 1
+    - _Halo: 1
+    - _HaloShare: 0.9784736
+    - _Lands: 3.4
+    m_Colors:
+    - _Air: {r: 0.21999997, g: 0.5, b: 1, a: 1}
+    - _City: {r: 1, g: 0.62, b: 0.24999997, a: 1}
+    - _Cloud: {r: 0.85, g: 0.88, b: 0.95, a: 1}
+    - _Dry: {r: 0.29999998, g: 0.19999996, b: 0.10999996, a: 1}
+    - _Dusk: {r: 1, g: 0.37999994, b: 0.11999995, a: 1}
+    - _Green: {r: 0.059999965, g: 0.11999995, b: 0.044999972, a: 1}
+    - _Sea: {r: 0.012, g: 0.049999982, b: 0.12999997, a: 1}
+    - _Shelf: {r: 0.03, g: 0.16999996, b: 0.25999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

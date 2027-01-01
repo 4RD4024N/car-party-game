@@ -233,7 +233,8 @@ namespace CarParty.Fx
                 bool onGround = car.IsInWorld && wheel.grounded;
                 var trace = onGround ? TyreTrace.Of(wheel, car.HasTireFeedback, car.UsesDriftHandling, ground.debrisAmount <= 0f, slide, braking) : default;
                 bool marking = trace.marking, rubbing = trace.rubbing;
-                bool tracking = !marking && onGround && ground.rollingMarks > 0f && speed > 3f;
+                // where the ground itself gives, the rut is the track
+                bool tracking = !marking && onGround && ground.rollingMarks > 0f && speed > 3f && !(GroundPress.On && ground.sink > 0f);
                 UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, trace.strength);
                 UpdateSpray(wheel, onGround, speed);
                 UpdatePuddle(wheel, onGround && ground.debrisAmount <= 0f, speed);
@@ -246,14 +247,18 @@ namespace CarParty.Fx
                     if (intensity > 0.02f) smokingWheels++;
                     if (intensity > 0.02f) EmitSmoke(wheel, WheelContact(wheel), rub, intensity * ground.smokeAmount, ground);
                     else smokeAccumulators[wheel] = 0f;
-                    if (smokeIsRich && ground.debrisAmount > 0f)
-                        Kick(wheel, WheelContact(wheel), (25f + rub * 2.5f) * intensity * ground.debrisAmount, rub, ground);
+                    float bits = Mathf.Max(ground.debrisAmount, ground.chips);
+                    if (smokeIsRich && bits > 0f)
+                        Kick(wheel, WheelContact(wheel), (25f + rub * 2.5f) * intensity * bits, rub, ground);
                 }
                 else if (smokeIsRich && onGround && speed > 4f)
                 {
                     if (ground.drivingDust > 0f) EmitDust(WheelContact(wheel), speed, ground);
                     if (ground.debrisAmount > 0f)
                         Kick(wheel, WheelContact(wheel), Mathf.Lerp(6f, 22f, Mathf.InverseLerp(4f, 25f, speed)) * ground.debrisAmount, 0f, ground);
+                    // a hard ground only gives up a bit of itself now and then, at speed
+                    else if (ground.chips > 0f && speed > 9f)
+                        Kick(wheel, WheelContact(wheel), Mathf.Lerp(0.6f, 4f, Mathf.InverseLerp(9f, 32f, speed)) * ground.chips, 0f, ground);
                 }
             }
             // tyres take a moment to get hot: a twitch only wisps, a held slide pours
@@ -865,7 +870,7 @@ namespace CarParty.Fx
             // rubber on hard ground comes in from nearly nothing; loose ground is torn open at once
             float faint = ground.debrisAmount > 0f ? 0.55f : car.HasTireFeedback && !car.UsesDriftHandling ? 0.08f : 0.3f;
             float alpha = slide > 0f
-                ? Mathf.Clamp01(ground.skidColor.a * Mathf.Lerp(faint, 1f, strength) * Mathf.Lerp(1f, 1.25f, smear))
+                ? Mathf.Clamp01(ground.skidColor.a * Mathf.Lerp(faint, 1f, strength) * Mathf.Lerp(1f, 1.25f, smear)) * (GroundPress.On && ground.sink > 0f ? 0.45f : 1f)
                 : ground.rollingMarks;
             mark.strip.Add(contact, up, half, tread, alpha, smear);
         }

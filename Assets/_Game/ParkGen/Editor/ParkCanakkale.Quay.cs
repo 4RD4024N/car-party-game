@@ -108,6 +108,7 @@ namespace CarParty.ParkGen.EditorTools
             foreach (float x in BoothX) floor.Island(Round(x - 1f, x + 1f, -15.5f, -10.5f, 0.9f), 0.15f, Paving);
 
             Bays(hall.Bays, paint, floor, marks, i => Mathf.Abs(hall.Bays[i].into.x) > 0.9f || hall.Bays[i].position.z < -10f);
+            ParkKit.Wear(hall, Assets);
             Lines(paint);
             Tracks(marks, aboard);
             Show(hall.transform, "Ground", Keep(floor.Loose("Ground"), Assets), false, ParkKit.Ground);

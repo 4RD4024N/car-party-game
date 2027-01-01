@@ -1,0 +1,351 @@
+{
+"points": [
+{
+"name": "hit_r_1.6",
+"x": 12.25,
+"y": 0,
+"z": 21.218,
+"yaw": 0.0
+},
+{
+"name": "hit_r_1.6",
+"x": 12.25,
+"y": 0,
+"z": -21.218,
+"yaw": 0.0
+},
+{
+"name": "hit_r_1.6",
+"x": -24.5,
+"y": 0,
+"z": -0.0,
+"yaw": 0.0
+},
+{
+"name": "hit_r_3",
+"x": 37.855,
+"y": 0,
+"z": 3.312,
+"yaw": 0.0
+},
+{
+"name": "hit_r_3.4",
+"x": -16.482,
+"y": 0,
+"z": -35.346,
+"yaw": 0.0
+},
+{
+"name": "hit_r_2.8",
+"x": -21.222,
+"y": 0,
+"z": 30.309,
+"yaw": 0.0
+},
+{
+"name": "hit_r_3.6",
+"x": 24.625,
+"y": 0,
+"z": 67.658,
+"yaw": 0.0
+},
+{
+"name": "hit_r_3",
+"x": 74.954,
+"y": 0,
+"z": -2.617,
+"yaw": 0.0
+},
+{
+"name": "hit_r_4",
+"x": 19.57,
+"y": 0,
+"z": -68.25,
+"yaw": 0.0
+},
+{
+"name": "hit_r_3.2",
+"x": -61.349,
+"y": 0,
+"z": -41.38,
+"yaw": 0.0
+},
+{
+"name": "hit_r_3.8",
+"x": -56.737,
+"y": 0,
+"z": 44.328,
+"yaw": 0.0
+},
+{
+"name": "start",
+"x": 14.494,
+"y": 0.6,
+"z": 54.092,
+"yaw": 230.0
+},
+{
+"name": "start",
+"x": 39.598,
+"y": 0.6,
+"z": 39.598,
+"yaw": 260.0
+},
+{
+"name": "start",
+"x": 54.092,
+"y": 0.6,
+"z": 14.494,
+"yaw": 290.0
+},
+{
+"name": "start",
+"x": 54.092,
+"y": 0.6,
+"z": -14.494,
+"yaw": 320.0
+},
+{
+"name": "start",
+"x": 39.598,
+"y": 0.6,
+"z": -39.598,
+"yaw": 350.0
+},
+{
+"name": "start",
+"x": 14.494,
+"y": 0.6,
+"z": -54.092,
+"yaw": 380.0
+},
+{
+"name": "start",
+"x": -14.494,
+"y": 0.6,
+"z": -54.092,
+"yaw": 410.0
+},
+{
+"name": "start",
+"x": -39.598,
+"y": 0.6,
+"z": -39.598,
+"yaw": 440.0
+},
+{
+"name": "start",
+"x": -54.092,
+"y": 0.6,
+"z": -14.494,
+"yaw": 470.0
+},
+{
+"name": "start",
+"x": -54.092,
+"y": 0.6,
+"z": 14.494,
+"yaw": 500.0
+},
+{
+"name": "start",
+"x": -39.598,
+"y": 0.6,
+"z": 39.598,
+"yaw": 530.0
+},
+{
+"name": "start",
+"x": -14.494,
+"y": 0.6,
+"z": 54.092,
+"yaw": 560.0
+}
+],
+"hubs": [],
+"materials": [
+{
+"kind": "Street",
+"path": "Art/Arenas/Party/Tron/Street"
+},
+{
+"kind": "StreetPaint",
+"path": "Art/Arenas/Party/Tron/StreetPaint"
+},
+{
+"kind": "StreetPaver",
+"path": "Art/Arenas/Party/Tron/StreetPaver"
+},
+{
+"kind": "Glass",
+"path": "Art/Arenas/Party/Tron/Glass"
+},
+{
+"kind": "Obsidian",
+"path": "Art/Arenas/Party/Tron/Obsidian"
+},
+{
+"kind": "Deck",
+"path": "Art/Arenas/Party/Tron/Deck"
+},
+{
+"kind": "DeckPaint",
+"path": "Art/Arenas/Party/Tron/DeckPaint"
+},
+{
+"kind": "DeckWhite",
+"path": "Art/Arenas/Party/Tron/DeckWhite"
+},
+{
+"kind": "TowerConcrete",
+"path": "Art/Arenas/Party/Tron/TowerConcrete"
+},
+{
+"kind": "TowerBrick",
+"path": "Art/Arenas/Party/Tron/TowerBrick"
+},
+{
+"kind": "TowerGlass",
+"path": "Art/Arenas/Party/Tron/TowerGlass"
+},
+{
+"kind": "TowerFar",
+"path": "Art/Arenas/Party/Tron/TowerFar"
+},
+{
+"kind": "TowerDeep",
+"path": "Art/Arenas/Party/Tron/TowerDeep"
+},
+{
+"kind": "Train",
+"path": "Art/Arenas/Party/Tron/Train"
+},
+{
+"kind": "Sign",
+"path": "Art/Arenas/Party/Tron/Sign"
+},
+{
+"kind": "Board",
+"path": "Art/Arenas/Party/Tron/Board"
+},
+{
+"kind": "Shop",
+"path": "Art/Arenas/Party/Tron/Shop"
+},
+{
+"kind": "Crowd",
+"path": "Art/Arenas/Party/Tron/Crowd"
+},
+{
+"kind": "Solar",
+"path": "Art/Arenas/Party/Tron/Solar"
+},
+{
+"kind": "Earth",
+"path": "Art/Arenas/Party/Tron/Earth"
+},
+{
+"kind": "EarthAir",
+"path": "Art/Arenas/Party/Tron/EarthAir"
+},
+{
+"kind": "Stars",
+"path": "Art/Arenas/Party/Tron/Stars"
+},
+{
+"kind": "LavaStream",
+"path": "Art/Arenas/Party/Tron/LavaStream"
+}
+],
+"air": {
+"style": "Dusk",
+"sun": [
+38,
+140,
+0
+],
+"sunColour": "C9B4C0",
+"sunPower": 0.9,
+"fog": "8A4838",
+"haze": 0.002,
+"sky": "3A2A46",
+"above": "66608A",
+"side": "9A6250",
+"under": "A04A24",
+"reach": 700
+},
+"water": {},
+"props": [],
+"spin": {},
+"run": {},
+"jets": {},
+"traffic": {},
+"lights": [
+93.53074360871936,
+7,
+54.000000000000014,
+90,
+0,
+0,
+1,
+0.42,
+0.14,
+420,
+85,
+85.10516138952597,
+7,
+-66.4914393351711,
+90,
+0,
+0,
+1,
+0.42,
+0.14,
+420,
+85,
+1.3226185430791415e-14,
+7,
+-108.0,
+90,
+0,
+0,
+1,
+0.42,
+0.14,
+420,
+85,
+-77.68869843657433,
+7,
+-75.02310400957171,
+90,
+0,
+0,
+1,
+0.42,
+0.14,
+420,
+85,
+-107.58902739390852,
+7,
+9.412820216747052,
+90,
+0,
+0,
+1,
+0.42,
+0.14,
+420,
+85,
+59.35095759411895,
+9,
+94.9813867695197,
+90,
+0,
+0,
+1,
+0.45,
+0.16,
+480,
+95
+]
+}

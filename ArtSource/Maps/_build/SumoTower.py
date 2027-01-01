@@ -178,6 +178,7 @@ def city(b):
         for q in (-1, 1):
             b.box('DECO_banks__Concrete_b9b3a5', bx + pitch / 2 + q * 8, GROUND + 5, river(bx + pitch / 2), 0.8, 3, 104)
     cars = ['Paint_c9c6bd', 'Paint_2b2f36', 'Paint_b23b2c', 'Paint_e0a92b', 'Paint_3f6f9c']
+    dry = set()
     for i in range(-reach, reach + 1):
         for j in range(-reach, reach + 1):
             x, z = i * pitch, j * pitch
@@ -189,14 +190,8 @@ def city(b):
                 continue
             side = pitch - street
             b.box('DECO_blocks__Paver_8d8a82', x, GROUND, z, side, 0.6, side)
-            # traffic, too small to be more than a colour
+            dry.add((i, j))
             if far < 460:
-                for _ in range(5):
-                    lane, along = rnd.choice((-3.2, 3.2)), rnd.uniform(-34, 34)
-                    if rnd.random() < 0.5:
-                        b.box(f'DECO_traffic__{rnd.choice(cars)}', x + pitch / 2 + lane, GROUND + 0.3, z + along, 2.0, 1.5, 4.6)
-                    else:
-                        b.box(f'DECO_traffic__{rnd.choice(cars)}', x + along, GROUND + 0.3, z + pitch / 2 + lane, 4.6, 1.5, 2.0)
                 strip(b, 'Paint_c9c6bd', (x + pitch / 2, z - 28), (x + pitch / 2, z + 28), 0.7, GROUND + 0.15)
                 strip(b, 'Paint_c9c6bd', (x - 28, z + pitch / 2), (x + 28, z + pitch / 2), 0.7, GROUND + 0.15)
             if i == 0 and j == 0:
@@ -223,6 +218,36 @@ def city(b):
                 for q in (-1, 1):
                     for e in (-1, 1):
                         house(b, x + q * 14, z + e * 14, 23, 23, rnd.uniform(18, 60), rnd.choice(['FacadeBrick', 'FacadeHotel', 'Facade', 'FacadeGlass', 'FacadeHotel']))
+    traffic(b, dry, pitch, cars)
+
+
+def traffic(b, dry, pitch, cars, reach=6):
+    """Streets for SumoTraffic to drive: axis (0 x, 1 z), the street's middle across it, from and to along it, junction to junction. And the cars, one each colour."""
+    lanes = []
+    for axis in (0, 1):
+        for s in range(-reach, reach):
+            run = None
+            # a stretch of street has a block on either side of it; one in the river ends it
+            for k in range(-reach, reach + 2):
+                sides = [(k, s), (k, s + 1)] if axis == 0 else [(s, k), (s + 1, k)]
+                there = k <= reach and all(c in dry for c in sides)
+                if there and run is None:
+                    run = k
+                elif not there and run is not None:
+                    if k - run >= 2:
+                        lanes += [axis, (s + 0.5) * pitch, (run - 0.5) * pitch, (k - 0.5) * pitch]
+                    run = None
+    b.traffic = dict(ground=GROUND + 0.05, block=pitch, lane=3.2, lanes=lanes)
+    for col in cars:
+        part = 'CARS_body__' + col
+        b.box(part, 0, 0.35, 0, 1.9, 0.62, 4.5, bottom=True, taper=0.04)
+        b.box(part, 0, 1.36, -0.3, 1.5, 0.12, 2.0)
+    b.box('CARS_dark__Glass_23323c', 0, 0.95, -0.3, 1.74, 0.45, 2.7, taper=0.14)
+    for q in (-1, 1):
+        for e in (-1.4, 1.4):
+            b.box('CARS_dark__Glass_23323c', q * 0.86, 0, e, 0.3, 0.64, 0.68)
+        b.box('CARS_lamps__Glow_fff0c8', q * 0.62, 0.62, 2.24, 0.42, 0.18, 0.08, bottom=True)
+        b.box('CARS_tails__Glow_ff2a18', q * 0.66, 0.68, -2.24, 0.42, 0.16, 0.08, bottom=True)
 
 
 def under(b, outline):

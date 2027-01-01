@@ -31,6 +31,7 @@ Shader "CarParty/Race Tyre"
 
         #define CARPARTY_RACE_DEPTH_PASSES
         #define CARPARTY_RACE_SOFT_RIM
+        #define RACE_HARD
         #include "RaceShared.hlsl"
         ENDHLSL
 

@@ -25,6 +25,7 @@ Shader "CarParty/Race Gate"
         CBUFFER_END
 
         #define CARPARTY_RACE_DEPTH_PASSES
+        #define RACE_HARD
         #include "RaceShared.hlsl"
         ENDHLSL
 

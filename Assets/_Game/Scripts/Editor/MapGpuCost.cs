@@ -13,7 +13,7 @@ namespace CarParty.EditorTools
     /// <summary>What a map's picture costs the graphics card, part by part: the same views drawn with one thing left out at a time, at a
     /// large size (pixels) and a small one (corners and draws). Milliseconds a picture, the best of a few tries (the card's clock wanders);
     /// output/perf/gpu-LABEL.txt and one picture a view in output/perf/gpu-LABEL. -only takes the first few cases. -ultra yes: at 1440p with the
-    /// ultra preset's shadows, occlusion, reflections and temporal smoothing, and each of them taken down to high in turn. -presets yes: the
+    /// ultra preset's shadows, occlusion, reflections and temporal smoothing, and each of them taken down to high in turn. -press: tyre ruts (Fx.GroundPress) all over one view, then without. -presets yes: the
     /// four graphics presets instead, 1440p and small, and what Core.CardSpeed makes of this card.</summary>
     /// <c>-batchmode -executeMethod CarParty.EditorTools.MapGpuCost.Batch -scenes Map_Mine_Gen_Mountain -label before</c>
     static class MapGpuCost
@@ -35,6 +35,7 @@ namespace CarParty.EditorTools
             }
             System.IO.Directory.CreateDirectory("output/perf");
             System.IO.File.WriteAllText($"output/perf/gpu-{Arg("-label", "now")}.txt", text.ToString());
+            if (Application.isBatchMode) EditorApplication.Exit(0);
         }
 
         static void Presets(string name, StringBuilder text)
@@ -128,6 +129,22 @@ namespace CarParty.EditorTools
             data.renderPostProcessing = true;
             var views = MapLoadCount.SpawnViews();
             views = Enumerable.Range(0, Mathf.Min(4, views.Count)).Select(i => views[i * (views.Count - 1) / Mathf.Max(1, Mathf.Min(4, views.Count) - 1)]).ToList();
+            bool press = Environment.GetCommandLineArgs().Contains("-press");
+            if (press)
+            {
+                // one view, its ground driven over in every direction
+                views = views.Take(1).ToList();
+                var (from, to) = views[0];
+                Vector3 ahead = Vector3.ProjectOnPlane(to - from, Vector3.up).normalized, side = Vector3.Cross(Vector3.up, ahead), middle = from + ahead * 16f;
+                var line = new List<Vector3>();
+                for (int i = 0; i < 700; i++)
+                {
+                    float a = i * 0.05f;
+                    var at = middle + (ahead * Mathf.Sin(a * 1.07f) + side * Mathf.Cos(a * 0.83f)) * 15f;
+                    line.Add(Physics.Raycast(at + Vector3.up * 8f, Vector3.down, out var hit, 30f) ? hit.point : at);
+                }
+                Fx.GroundPress.Preview(line, 0.06f);
+            }
             var probe = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             var watch = new System.Diagnostics.Stopwatch();
 
@@ -196,6 +213,11 @@ namespace CarParty.EditorTools
                 ("no shadows", () => { foreach (var l in lights) l.shadows = LightShadows.None; }, () => { for (int i = 0; i < lights.Length; i++) lights[i].shadows = kinds[i]; }),
                 ("no post", () => data.renderPostProcessing = false, () => data.renderPostProcessing = true),
             };
+            if (press)
+            {
+                var look = Shader.GetGlobalVector("_GroundPressLook");
+                cases = new() { cases[0], ("no ruts", () => Shader.SetGlobalVector("_GroundPressLook", Vector4.zero), () => Shader.SetGlobalVector("_GroundPressLook", look)), ("all again", () => { }, () => { }) };
+            }
             Volume volume = null;
             var pipeline = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
             int shadowSize = pipeline.mainLightShadowmapResolution;

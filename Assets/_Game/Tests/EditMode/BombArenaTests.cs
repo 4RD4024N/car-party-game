@@ -67,14 +67,12 @@ namespace CarParty.Tests
                         else farthest = Mathf.Max(farthest, Vector3.ProjectOnPlane(wall.point - center, Vector3.up).magnitude);
                     }
             }
-            if (arena < 2)
-                foreach (var spot in Get<Vector2[]>(mode, arena == 0 ? "DropSpots" : "ScrapDropSpots"))
-                {
-                    var at = center + new Vector3(spot.x, 0f, spot.y);
-                    if (!Floor(at, out var under) || Mathf.Abs(under.point.y - center.y) > 0.1f) wrong.Add($"drop spot {spot} isn't on the floor");
-                    foreach (var c in Physics.OverlapBox(at + Vector3.up * 2f, new Vector3(1.3f, 1.8f, 1.3f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
-                        wrong.Add($"drop spot {spot} is on {c.name}");
-                }
+            foreach (var at in Get<Vector3[]>(mode, "dropSpots"))
+            {
+                if (!Floor(at, out var under) || Mathf.Abs(under.point.y - center.y) > 0.1f) wrong.Add($"drop spot {at - center} isn't on the floor");
+                foreach (var c in Physics.OverlapBox(at + Vector3.up * 2f, new Vector3(1.3f, 1.8f, 1.3f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                    wrong.Add($"drop spot {at - center} is on {c.name}");
+            }
             Debug.Log($"[BombArenaTests] arena {arena}: farthest wall {farthest:F0} m from the middle");
             Assert.IsEmpty(wrong.Distinct(), string.Join("\n", wrong.Distinct().Take(40)));
         }

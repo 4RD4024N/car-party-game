@@ -47,7 +47,7 @@ namespace CarParty.UI.Hud
         // bottom middle: a key that helps now stays, what to do is learnt
         static readonly Dictionary<string, When> hints = new()
         {
-            ["hud.bomb.hint"] = New, ["hud.mine.retro"] = New, ["hud.mine.radar.hint"] = New, ["hud.valet.hint.guide"] = New,
+            ["hud.bomb.hint"] = New, ["hud.mine.radar.hint"] = New, ["hud.valet.hint.guide"] = New,
             ["hud.curling.hint"] = New, ["hud.bowling.hint"] = New,
         };
 

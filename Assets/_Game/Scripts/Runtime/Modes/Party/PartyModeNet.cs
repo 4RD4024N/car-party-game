@@ -72,8 +72,8 @@ namespace CarParty.Modes
         // the other gauge of a slot (the bag a robber is loading)
         NetworkList<byte> slotSecondGauges;
 
-        /// <summary>Kinds of Splash: zap, paint burst, ping (a map rig's own effect, colour says which)</summary>
-        public const byte SplashZap = 0, SplashPaint = 1, SplashPing = 3;
+        /// <summary>Kinds of Splash: zap, paint burst, ping (a map rig's own effect, colour says which), stone (Medusa's catch: slot and heading)</summary>
+        public const byte SplashZap = 0, SplashPaint = 1, SplashPing = 3, SplashStone = 4;
 
         public static event Action<byte, Vector3, float, int> Splashed;
 

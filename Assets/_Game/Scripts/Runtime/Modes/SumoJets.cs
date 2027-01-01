@@ -147,14 +147,25 @@ namespace CarParty.Modes
                 }
             }
             if ((spray -= Time.deltaTime) > 0f) return;
-            spray = 0.07f;
+            spray = water ? 0.045f : 0.07f;
             for (int i = 0; i < zones.Length; i++)
             {
                 if (!Has(i)) continue;
                 var zone = zones[i];
                 float z = water ? Mathf.Min(Front(t), zone.size.z) - UnityEngine.Random.Range(0f, 5f) : UnityEngine.Random.Range(0f, zone.size.z);
                 Vector3 at = zone.middle + Quaternion.Euler(0f, zone.yaw, 0f) * new Vector3(UnityEngine.Random.Range(-0.5f, 0.5f) * zone.size.x, 0.4f, z - zone.size.z * 0.5f);
-                if (water) FxBursts.Splash(transform.TransformPoint(at), 2.6f, new Color(0.86f, 0.94f, 0.97f, 0.35f));
+                if (water)
+                {
+                    var white = new Color(0.88f, 0.95f, 0.98f, 0.34f);
+                    float front = Front(t);
+                    // thrown up along its head, boiling out under the gate, smoking where it goes over the edge
+                    if (front < zone.size.z + 4f) FxBursts.Splash(transform.TransformPoint(at + Vector3.up * 1.1f), 3.4f, white);
+                    var turn = Quaternion.Euler(0f, zone.yaw, 0f);
+                    float across = UnityEngine.Random.Range(-0.5f, 0.5f) * zone.size.x;
+                    FxBursts.Splash(transform.TransformPoint(zone.middle + turn * new Vector3(across, 1f, -zone.size.z * 0.5f)), 2.4f, white);
+                    if (front > zone.size.z && UnityEngine.Random.value < 0.5f)
+                        FxBursts.Splash(transform.TransformPoint(zone.middle + turn * new Vector3(-across, 0.6f, zone.size.z * 0.5f)), 3.8f, white);
+                }
                 else FxBursts.Burst(transform.TransformPoint(at), 1.6f, new Color(1f, 0.6f, 0.2f), 6);
             }
         }

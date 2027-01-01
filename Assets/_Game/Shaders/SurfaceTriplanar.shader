@@ -41,6 +41,7 @@ Shader "CarParty/Surface Triplanar"
             float _Finish, _Weathering;
         CBUFFER_END
         #include "SurfaceTriplanar.hlsl"
+        #include "Assets/_Game/Shaders/GroundPress.hlsl"
         ENDHLSL
         Pass
         {
@@ -94,6 +95,9 @@ Shader "CarParty/Surface Triplanar"
                 UNITY_SETUP_INSTANCE_ID(v);
                 SurfaceResult s = SampleSurface(v.uv, v.positionWS, normalize(v.normalWS));
                 float3 n = s.normalWS;
+                half3 ground = s.albedo;
+                half gloss = s.smoothness, shade = 1;
+                GroundPress(v.positionWS, n, ground, gloss, shade);
                 InputData inputData = (InputData)0;
                 inputData.positionWS = v.positionWS;
                 inputData.normalWS = n;
@@ -104,11 +108,11 @@ Shader "CarParty/Surface Triplanar"
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(v.positionCS);
                 inputData.shadowMask = SAMPLE_SHADOWMASK(v.lightmapUV);
                 SurfaceData surface = (SurfaceData)0;
-                surface.albedo = s.albedo;
+                surface.albedo = ground;
                 surface.metallic = s.metallic;
-                surface.smoothness = s.smoothness;
+                surface.smoothness = gloss;
                 surface.normalTS = half3(0,0,1);
-                surface.occlusion = 1;
+                surface.occlusion = shade;
                 surface.emission = _EmissionColor.rgb;
                 surface.alpha = 1;
                 #if defined(_DBUFFER)

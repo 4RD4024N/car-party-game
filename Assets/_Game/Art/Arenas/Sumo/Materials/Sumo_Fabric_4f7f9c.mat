@@ -43,12 +43,14 @@ Material:
     - _DetailFar: 70
     - _DetailStrength: 0.6
     - _DetailTile: 1
+    - _DetailUV: 0
     - _FloorStrength: 0.6
     - _Ground: 0
     - _GroundAmount: 1
     - _GroundDrift: 0.7
     - _Metallic: 0
     - _Mottle: 0.05
+    - _Rim: 1
     - _Runs: 0
     - _Smoothness: 0.22
     - _Wet: 0

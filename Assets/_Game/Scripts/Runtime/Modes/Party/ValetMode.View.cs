@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    // every machine: the driver's blindness (nothing but their own car), the target's glow for the watchers,
+    // every machine: the driver's blindness (their own car on a patch of night ground, mist all round), the target's glow for the watchers,
     // the watchers' high camera behind the driver, beeps, hits and the HUD, all from replicated state
     public partial class ValetMode
     {
@@ -42,6 +42,17 @@ namespace CarParty.Modes
         int savedMask;
         readonly List<(Light light, float intensity)> savedSuns = new();
         Light keyLight, fillLight;
+
+        // the blindfolded driver's surroundings (CarParty/Valet Blind): a patch of ground that goes with the car, and the mist round it
+        GameObject blindWorld;
+        Transform blindGround, blindMist;
+        readonly Material[] blindLooks = new Material[2];
+        Mesh blindDisc, blindDome;
+        Vector4 beep, knock = new(0f, 0f, 99f, 0f);
+        float floorUnder;
+        static readonly int ValetCarId = Shader.PropertyToID("_ValetCar"), ValetAheadId = Shader.PropertyToID("_ValetAhead"),
+            ValetBeepId = Shader.PropertyToID("_ValetBeep"), ValetKnockId = Shader.PropertyToID("_ValetKnock");
+        const float BlindReach = 16f;
 
         // the driver's camera draws this layer only; their own car's meshes are put on it for the turn (30: unused, no name)
         const int OwnCarLayer = 30;
@@ -189,7 +200,91 @@ namespace CarParty.Modes
                 if (on) DarkenWorld();
                 else RestoreWorld();
             }
-            if (on) BlindCamera(Camera.main);
+            if (on)
+            {
+                BlindCamera(Camera.main);
+                MoveBlindWorld(local);
+            }
+        }
+
+        void MakeBlindWorld()
+        {
+            var shader = Resources.Load<Shader>("Shaders/ValetBlind");
+            if (!shader) return;
+            blindWorld = new GameObject("ValetBlindWorld");
+            Transform Part(string name, Mesh mesh, int i)
+            {
+                var go = new GameObject(name) { layer = OwnCarLayer };
+                go.transform.SetParent(blindWorld.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var look = go.AddComponent<MeshRenderer>();
+                blindLooks[i] = new Material(shader) { name = name };
+                blindLooks[i].SetFloat("_Wall", i);
+                blindLooks[i].SetFloat("_Reach", BlindReach);
+                look.sharedMaterial = blindLooks[i];
+                look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                look.receiveShadows = false;
+                return go.transform;
+            }
+            // the ground ends where the mist is all there is; the dome stands far outside the camera
+            blindGround = Part("Ground", blindDisc = Bowl(BlindReach, 0), 0);
+            blindMist = Part("Mist", blindDome = Bowl(60f, 8), 1);
+        }
+
+        /// <summary>A disc (no rows) or a dome over one, its middle at the origin.</summary>
+        static Mesh Bowl(float radius, int rows)
+        {
+            const int around = 48;
+            var points = new List<Vector3>();
+            var faces = new List<int>();
+            int first = rows == 0 ? 0 : -2;
+            int last = rows == 0 ? 1 : rows;
+            for (int k = first; k <= last; k++)
+                for (int i = 0; i < around; i++)
+                {
+                    float up = rows == 0 ? 0f : Mathf.PI * 0.5f * k / rows, flat = rows == 0 ? k : Mathf.Cos(up), a = i * Mathf.PI * 2f / around;
+                    points.Add(new Vector3(Mathf.Sin(a) * flat, rows == 0 ? 0f : Mathf.Sin(up), Mathf.Cos(a) * flat) * radius);
+                }
+            for (int k = 0; k < last - first; k++)
+                for (int i = 0; i < around; i++)
+                {
+                    int a = k * around + i, b = k * around + (i + 1) % around;
+                    faces.AddRange(new[] { a, a + around, b, b, a + around, b + around });
+                }
+            var mesh = new Mesh { name = "ValetBlind" };
+            mesh.SetVertices(points);
+            mesh.SetTriangles(faces, 0);
+            return mesh;
+        }
+
+        void MoveBlindWorld(NetworkPlayer local)
+        {
+            if (!blindWorld) return;
+            var car = local.transform;
+            // flat under the car whatever it stands on; a kerb would show as a step
+            float floor = Physics.Raycast(car.position + Vector3.up * 0.6f, Vector3.down, out var hit, 4f, 1, QueryTriggerInteraction.Ignore) && !hit.collider.attachedRigidbody ? hit.point.y : car.position.y - 0.05f;
+            floorUnder = blindGround.position == Vector3.zero || Mathf.Abs(floor - floorUnder) > 1.5f ? floor : Mathf.Lerp(floorUnder, floor, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            var at = new Vector3(car.position.x, floorUnder, car.position.z);
+            blindGround.position = at + Vector3.up * 0.01f;
+            blindMist.position = at;
+            Vector3 ahead = Flat(car.forward).normalized;
+            Shader.SetGlobalVector(ValetCarId, new Vector4(at.x, at.y, at.z, 1f));
+            Shader.SetGlobalVector(ValetAheadId, new Vector4(ahead.x, ahead.z, 0.95f, 2.2f));
+            beep.z *= Mathf.Exp(-2.6f * Time.deltaTime);
+            knock.z += Time.deltaTime;
+            Shader.SetGlobalVector(ValetBeepId, beep);
+            Shader.SetGlobalVector(ValetKnockId, knock);
+        }
+
+        void DropBlindWorld()
+        {
+            if (blindWorld) Destroy(blindWorld);
+            foreach (var look in blindLooks) if (look) Destroy(look);
+            if (blindDisc) Destroy(blindDisc);
+            if (blindDome) Destroy(blindDome);
+            blindWorld = null;
+            beep = Vector4.zero;
+            knock = new Vector4(0f, 0f, 99f, 0f);
         }
 
         void DarkenWorld()
@@ -211,6 +306,7 @@ namespace CarParty.Modes
             RenderSettings.ambientLight = blindAmbient;
             RenderSettings.reflectionIntensity = 0.15f;
             RenderSettings.skybox = null;
+            MakeBlindWorld();
         }
 
         void RestoreWorld()
@@ -223,6 +319,7 @@ namespace CarParty.Modes
             foreach (var (light, intensity) in savedSuns) if (light) light.intensity = intensity;
             savedSuns.Clear();
             BlindCamera(null);
+            DropBlindWorld();
             foreach (var (go, layer) in ownMeshes)
                 if (go && go.layer == OwnCarLayer) go.layer = layer;
             ownMeshes.Clear();
@@ -249,7 +346,7 @@ namespace CarParty.Modes
             }
             if (!camera) return;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Color.black;
+            camera.backgroundColor = new Color(0.012f, 0.016f, 0.026f);
             camera.cullingMask = 1 << OwnCarLayer;
         }
 
@@ -303,6 +400,7 @@ namespace CarParty.Modes
             var local = NetworkPlayer.Local;
             if (!local) return;
             lastHitReport = Time.time;
+            knock = new Vector4(e.point.x, e.point.z, 0f, Mathf.Clamp01(e.speed / 8f) + 0.4f);
             local.ReportToMode(ReportHit, 0);
         }
 
@@ -310,6 +408,11 @@ namespace CarParty.Modes
         {
             if (kind != PartyModeNet.SplashPing || color < BeepCode || color >= BeepCode + 64 || !RoundShown(out _)) return;
             SoundBank.PlayBig(SoundBank.GuideBeep, point, 1f, 12f, 150f);
+            if (blindWorld && NetworkPlayer.Local)
+            {
+                Vector3 way = Flat(point - NetworkPlayer.Local.transform.position).normalized;
+                beep = new Vector4(way.x, way.z, 1f, 0f);
+            }
             int slot = color - BeepCode;
             var guide = NetworkPlayer.All.FirstOrDefault(p => p && p.Slot == slot);
             if (guide) HudEvents.Raise(HudEvent.Feed(HudIcon.Noise, guide));

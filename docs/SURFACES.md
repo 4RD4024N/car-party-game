@@ -56,10 +56,24 @@ oluşturulur, en yakına benzetilmez (çamur toprak değildir). Yalnızca rengi 
 1. Zemini `DriveSurfaceRegistry.CreateDefault` içinde `Make("Mud", s => { ... })` ile tanımla. Ad İngilizce ve tek kelime olur.
 2. Değerleri doldur: `grip` (asfalt 1, gevşek zemin yaklaşık 0,6), `rollingDrag`, toz ve iz rengi, `rollSound`, `landingSound`.
    Yalnızca ses ve görüntü değişecekse `grip` 1 ve `rollingDrag` 0 kalır.
+   Yumuşak zeminse `sink` (m; çim 0,03, kum 0,06, kar 0,07) verilir, yoksa orada iz ezilmez. Sert zeminde kayarken çıkan kırıntı `chips`,
+   parçanın biçimi `debris` (çim parçası, kar topağı, tahta kıymığı, buz kırığı, asfalt kırıntısı..).
 3. `registry.surfaces.AddRange` listesine ekle. Sıra önemlidir: anahtar kelimesi daha özel olan önce gelir.
 4. Unity'de **Car Party → Surfaces → Create Drive Surface Assets** çalıştır. Eksik asset'i oluşturur ve kayda ekler, var olan
    asset'lerin ayarına dokunmaz. Asset'i elle oluşturma; sonraki ince ayar inspector'dan yapılır.
 5. Adını `DriveSurfaceRegistryTests` listesine ekle. Kod ile yeni asset'i aynı commit'te gönder.
+
+## Ezilen zemin (GroundPress)
+
+Lastik; çim, kum, toprak ve karda iz bırakır: `Fx/GroundPress.cs` kameranın çevresinde dolaşan bir iz dokusuna yazar, zeminin gölgelendiricisi
+bunu okur. Mesh değişmez, fizik etkilenmez. İki şey gerekir:
+
+- Zeminin `DriveSurface.sink` değeri 0'dan büyük.
+- Malzemenin gölgelendiricisi `GroundPress.hlsl`'yi içerir ve ışıktan önce `GroundPress(p, n, albedo, smoothness, occlusion)` çağırır. Hazır
+  olanlar: RaceGround/RaceLit, MapPainted, MapGround, SurfaceTriplanar, ParkSkiSnow, PitchGround, RaceGrass, MapGrass.
+
+Ayarlar > Görüntü'den kapatılır ya da azaltılır (`GraphicsOptions.GroundRuts`). Editörde bakmak: `MapBench.Run ... -ruts`. Yükü ölçmek:
+`MapGpuCost.Batch -scenes <harita> -press`. Gölgelendirici değişince `MapBench.Run -do CarParty.EditorTools.MapBench.Shaders` hepsini derletir.
 
 ## Asset sınıflarında önbellek
 

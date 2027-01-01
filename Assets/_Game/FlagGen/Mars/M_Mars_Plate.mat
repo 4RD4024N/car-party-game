@@ -43,6 +43,7 @@ Material:
     - _DetailFar: 70
     - _DetailStrength: 0
     - _DetailTile: 2.5
+    - _DetailUV: 0
     - _FloorStrength: 0.4
     - _Ground: 11
     - _GroundAmount: 0.8

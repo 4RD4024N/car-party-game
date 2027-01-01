@@ -288,6 +288,40 @@ namespace CarParty.PitchGen.EditorTools
             return m;
         }
 
+        static Material Floor(string name, string shader, string set, Texture2D picture)
+        {
+            string path = $"Assets/_Game/PitchGen/Kit/{name}.mat", from = $"Assets/_Game/Art/Surfaces/{set}/{set}";
+            var found = Shader.Find(shader);
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m) AssetDatabase.CreateAsset(m = new Material(found), path);
+            m.shader = found;
+            m.SetTexture("_BaseMap", picture);
+            m.SetTexture("_SetColour", AssetDatabase.LoadAssetAtPath<Texture2D>(from + "_BaseColor.png"));
+            m.SetTexture("_SetNormal", AssetDatabase.LoadAssetAtPath<Texture2D>(from + "_Normal.png"));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>A soft floor (CarParty/Pitch Ground): mown turf, or sand with the wind's ripples on it; both take ruts.</summary>
+        public static Material Soft(string name, Texture2D picture, bool sand)
+        {
+            var m = Floor(name, "CarParty/Pitch Ground", sand ? "Sand" : "GrassPitch", picture);
+            m.SetFloat("_Sand", sand ? 1f : 0f);
+            m.SetFloat("_SetTile", sand ? 3f : 4f);
+            m.SetFloat("_Deep", sand ? 0.05f : 0.035f);
+            // the set's own average (ArtSource of it is flat in tone), so it only shades the picture
+            m.SetColor("_SetMean", sand ? new Color32(210, 188, 144, 255) : new Color32(83, 141, 64, 255));
+            return m;
+        }
+
+        /// <summary>Clear ice over deep water, fish going by under it (CarParty/Pitch Ice).</summary>
+        public static Material ClearIce(string name, Texture2D frost)
+        {
+            var m = Floor(name, "CarParty/Pitch Ice", "Ice", frost);
+            m.SetVector("_Middle", CarParty.EditorTools.PrototypeBuilder.PitchCentre);
+            return m;
+        }
+
         // ---------- goals ----------
 
         static void Goals(Transform root, Look look, DriveSurface floor, DriveSurface edge)
