@@ -30,7 +30,7 @@ namespace CarParty.Tests
     public class CarBalanceMeasure
     {
         const string CarPrefabPath = "Assets/_Game/Prefabs/Cars/Car.prefab";
-        const string ReferenceCar = "Sedan";
+        const string ReferenceCar = "Mk5";
         static readonly Vector3 Origin = new(0f, 500f, 0f);
         const float FloorSize = 4200f;
         const float LaneGap = 24f;

@@ -1113,22 +1113,9 @@ namespace CarParty.Fx
         // positions in each fitted model's bounds (left/right, bottom/top, rear/front); several for twin pipes
         static readonly Dictionary<string, Vector3[]> ExhaustLocations = new()
         {
-            ["sedan"] = new[] { new Vector3(.28f,.17f,0f) },
-            ["sedan-sports"] = new[] { new Vector3(.32f,.185f,0f), new Vector3(.265f,.185f,0f) }, // twin pipes, both on the left
-            ["hatchback-sports"] = new[] { new Vector3(.30f,.17f,0f), new Vector3(.70f,.17f,0f) },
             ["race"] = new[] { new Vector3(.50f,.47f,0f) }, // the tail pipe over the gearbox, under the rear wing
-            ["race-future"] = new[] { new Vector3(.32f,.35f,0f), new Vector3(.68f,.35f,0f) }, // the two thruster nozzles in the diffuser
-            ["suv"] = new[] { new Vector3(.28f,.15f,0f) },
-            ["truck"] = new[] { new Vector3(.25f,.16f,0f) },
-            ["van"] = new[] { new Vector3(.28f,.14f,0f) },
-            ["fiat-126p-mavi"] = new[] { new Vector3(.715f,.17f,0f) },
-            ["dodge-charger-1969"] = new[] { new Vector3(.23f,.25f,0f), new Vector3(.77f,.25f,0f) }, // high in the rear valance
-            ["mercedes-w124"] = new[] { new Vector3(.235f,.18f,0f) }, // between the twin pipes
-            ["lada-niva"] = new[] { new Vector3(.75f,.22f,0f) },
             ["lamborghini-countach"] = new[] { new Vector3(.32f,.20f,0f), new Vector3(.68f,.20f,0f) },
-            ["lancia-delta-integrale"] = new[] { new Vector3(.83f,.17f,0f) },
             ["mitsubishi-l300"] = new[] { new Vector3(.765f,.16f,0f) },
-            ["porsche-911"] = new[] { new Vector3(.75f,.21f,0f) },
         };
 
         void BuildExhausts(Transform body)

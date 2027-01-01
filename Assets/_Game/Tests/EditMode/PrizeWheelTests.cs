@@ -1,4 +1,5 @@
 using System.Linq;
+using CarParty.Cars;
 using CarParty.Modes;
 using CarParty.Players;
 using NUnit.Framework;
@@ -71,6 +72,45 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void Saved_cars_keep_to_their_cars_in_the_new_list()
+        {
+            var cars = PrizeWheelLook.Instance.cars;
+            string At(int old) => cars[PlayerProfile.PlaceNow(old)].model.name;
+            Assert.AreEqual("golf-mk5", At(0), "the sedan is gone: the first car");
+            Assert.AreEqual("race", At(3));
+            Assert.AreEqual("creature", At(9));
+            Assert.AreEqual("mitsubishi-l300", At(15));
+            Assert.AreEqual("golf-mk5", At(19));
+            Assert.AreEqual("coupe-g22", At(24));
+            Assert.AreEqual("hatch-80s", At(44));
+            Assert.AreEqual(CarModelLibrary.Extra, PlayerProfile.PlaceNow(CarModelLibrary.Extra));
+
+            ProfilePrefs.Trying = true;
+            try
+            {
+                // none of this machine's own
+                for (int i = 0; i < 45; i++) ProfilePrefs.DeleteKey("carparty.parts." + i);
+                ProfilePrefs.SetInt("carparty.carList", 0);
+                ProfilePrefs.SetInt("carparty.carModel", 24);
+                ProfilePrefs.SetString("carparty.parts.24", "bonnet-vented");
+                ProfilePrefs.SetString("carparty.parts.11", "engine-turbo");
+                CarPresets.Save(0, new CarPreset { model = 11, color = 5, parts = new CarParts("engine-turbo") });
+                CarPresets.Save(1, new CarPreset { model = 17, color = 6, parts = new CarParts("engine-turbo") });
+                PlayerProfile.BringOver();
+                PlayerProfile.BringOver();
+                Assert.AreEqual("coupe-g22", cars[ProfilePrefs.GetInt("carparty.carModel", 0)].model.name);
+                Assert.AreEqual("bonnet-vented", PlayerProfile.PartsOf(11).Text, "the parts moved with their car");
+                Assert.IsTrue(PlayerProfile.PartsOf(24).IsEmpty);
+                Assert.IsTrue(CarPresets.TryGet(0, out var gone) && gone.model == 0 && gone.color == 5 && gone.parts.IsEmpty);
+                Assert.IsTrue(CarPresets.TryGet(1, out var kept) && cars[kept.model].model.name == "s13-coupe" && !kept.parts.IsEmpty);
+            }
+            finally
+            {
+                ProfilePrefs.Trying = false;
+            }
+        }
+
+        [Test]
         public void Every_prize_is_another_car()
         {
             Assert.That(WheelTickets.Cars.Length, Is.GreaterThan(2));
@@ -81,7 +121,7 @@ namespace CarParty.Tests
         public void Cars_the_levels_had_opened_are_kept_and_cost_no_more_than_the_turns_there_were()
         {
             Assert.AreEqual(0, WheelTickets.HadAt(1));
-            Assert.AreEqual(4, WheelTickets.HadAt(7));
+            Assert.AreEqual(1, WheelTickets.HadAt(7));
             Assert.AreEqual(WheelTickets.Cars.Length, WheelTickets.HadAt(Progression.MaxLevel));
             for (int level = 1; level <= Progression.MaxLevel; level++) Assert.That(WheelTickets.HadAt(level), Is.LessThanOrEqualTo(level - 1));
         }

@@ -173,12 +173,12 @@ namespace CarParty.Modes
 
         public override void StagePlayers(IReadOnlyList<NetworkPlayer> players)
         {
-            int van = VanModel();
+            int creature = CreatureModel();
             foreach (var p in players)
             {
                 if (!hunters.Contains(p)) continue;
                 p.SetTeamColor(HunterPaint);
-                if (van >= 0) p.SetModelOverride(van);
+                if (creature >= 0) p.SetModelOverride(creature);
             }
         }
 
@@ -213,24 +213,19 @@ namespace CarParty.Modes
         {
             get
             {
-                int van = VanModel();
-                if (van >= 0) yield return van;
+                int creature = CreatureModel();
+                if (creature >= 0) yield return creature;
             }
         }
 
-        static int VanModel()
+        static int CreatureModel()
         {
             var visuals = FindAnyObjectByType<CarVisuals>();
             var library = visuals ? visuals.Library : null;
             if (!library) return -1;
-            int van = -1;
             for (int i = 0; i < library.Count; i++)
-            {
-                if (!library[i].model) continue;
-                if (library[i].model.name == "creature") return i;
-                if (library[i].model.name == "van") van = i;
-            }
-            return van;
+                if (library[i].model && library[i].model.name == "creature") return i;
+            return -1;
         }
 
         public override void OnPlayingStarted()

@@ -203,7 +203,7 @@ namespace CarParty.Tests
             {
                 Assert.Greater(library[i].hoodCamera.y, 0.4f, library[i].displayName + " has valid hoodCamera height");
                 Assert.Greater(library[i].hoodCamera.z, 0.5f, library[i].displayName + " has valid hoodCamera forward offset");
-                if (library[i].displayName == "Sedan") sedanIndex = i;
+                if (library[i].displayName == "Mk5") sedanIndex = i;
                 if (library[i].displayName == "Tır") truckIndex = i;
             }
             Assert.GreaterOrEqual(sedanIndex, 0);

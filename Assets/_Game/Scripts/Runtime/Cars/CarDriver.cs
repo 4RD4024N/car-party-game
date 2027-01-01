@@ -365,12 +365,7 @@ namespace CarParty.Cars
                 var body = Instantiate(entry.model, root).transform;
                 body.SetLocalPositionAndRotation(entry.localPosition, entry.localRotation);
                 body.localScale = Vector3.one * entry.scale;
-                if (!SteeringWheelVisual.Measure(body, root, out var wheel, out var axis, out float radius))
-                {
-                    // its yoke is part of the interior, not a node of its own (gen_race_future.py)
-                    if (entry.model.name != "race-future") return default;
-                    (wheel, axis, radius) = (new Vector3(-0.36f, 0.48f, 0.2f), new Vector3(0f, 0.342f, -0.94f).normalized, 0.15f);
-                }
+                if (!SteeringWheelVisual.Measure(body, root, out var wheel, out var axis, out float radius)) return default;
 
                 List<Vector3> triangles = new(), panes = new();
                 foreach (var filter in body.GetComponentsInChildren<MeshFilter>())

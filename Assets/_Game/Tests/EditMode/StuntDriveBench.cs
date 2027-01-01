@@ -276,7 +276,7 @@ namespace CarParty.Tests
                 try
                 {
                     CarModelLibrary.Entry entry = null;
-                    for (int i = 0; i < library.Count; i++) if (library[i].displayName == "Hatchback") entry = library[i];
+                    for (int i = 0; i < library.Count; i++) if (library[i].displayName == "Mk5") entry = library[i];
                     foreach (var run in track.Runs)
                         foreach (float x in new[] { -3.4f, -1.5f, 1.5f, 3.4f })
                         foreach (float ahead in new[] { 0f, 1.6f, -2.3f })
@@ -326,7 +326,7 @@ namespace CarParty.Tests
                     try
                     {
                         Physics.SyncTransforms();
-                        foreach (string name in new[] { "Hatchback", "Van", "992" })
+                        foreach (string name in new[] { "Mk5", "Kervan", "992" })
                             foreach (float flatOut in new[] { 34f, 60f })
                                 for (int i = 0; i < library.Count; i++)
                                 {

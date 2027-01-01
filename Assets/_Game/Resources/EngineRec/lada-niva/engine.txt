@@ -1,2 +1,0 @@
-redline 5600
-cylinders 4

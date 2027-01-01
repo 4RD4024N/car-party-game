@@ -8,7 +8,6 @@ Hattın ikinci arabası: motoru arkada, ızgarasız, yuvarlak farlı, tavanı te
   splitter ekler: sinyal çubuğu (`BARL`) yerinde kalmalı, yanan kabuğu stok arabadadır. Pist arka tamponu ortadan çift borusunu getirir. Kalçadaki hava girişi
   kesik değil, gövdenin üstüne konmuş çerçevedir (gövde parçayla değişmez)
 - Sonuç: 49.120 üçgen, 10 malzeme, tek 1024 doku, 90 ayrı çizim
-- Eski yöntemle yapılmış `porsche-911` (1990 kasası) ayrı bir arabadır, ona dokunulmadı
 
 ## S13'ten farklı kurulan yerler
 - **Orta hat tek eğri** (`SIL`): kaput, ön cam, tavan, arka cam ve motor kapağının orta yüksekliği yan görünüşün siluetinden okunur. Yan

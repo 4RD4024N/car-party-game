@@ -13,7 +13,7 @@ Hat her araba için aynıdır: ortak kod ortak modüllerde durur, arabanın dosy
 | İş | Yol |
 |---|---|
 | **Yeni araba** | Aşağıdaki akış, 1'den 9'a |
-| **Var olan arabayı düzeltme, hafifletme** | Kendi `gen_<araba>.py`'si. Eski arabalar `carskin.py` ile kurulu (ARABA_MODELI_TEKNIK.md §13); yöntemini değiştirme, yalnız istenen yeri düzelt. Sonra 6, 8, 9 |
+| **Var olan arabayı düzeltme, hafifletme** | Kendi `gen_<araba>.py`'si; yalnız istenen yeri düzelt. Sonra 6, 8, 9 |
 | **Modifiye parçası** (her arabaya) | [references/modifiye.md](references/modifiye.md), sonra 8, 9 |
 | **Bir şey bozuk görünüyor** | [references/hatalar.md](references/hatalar.md): belirti → neden → çözüm |
 
@@ -196,7 +196,7 @@ Açık sahneye dokunmadan, oyunun boya / trim / lamba gölgelendiricileriyle, g�
 `--dent` darbeden sonraki normal hesabını taklit eder, `--close` ayrıntıları çeker (ızgara, far, stop, teker),
 `--flat` perspektifsiz önden, yandan, arkadan ve üstten çeker (ölçülü çizimin üstüne koymak için), `--cam 35,1.5,6,50` fotoğrafın çekildiği
 yerden bakar (açı, yükseklik, uzaklık, mercek), `--mouths` egzoz ağızlarını gösterir, `--batch <Unity>` proje
-kapalıyken kendi açar. Yanına var olan bir arabayı da koy (ör. `porsche-911`), kıyasla.
+kapalıyken kendi açar. Yanına var olan bir arabayı da koy (ör. `porsche-992`), kıyasla.
 MCP yoksa: Unity'de `Car Party → Cars → Check Models` ve belgedeki `RenderCarLibrarySheet` komutu.
 
 **Önce: aslına benziyor mu?** (atlanmaz; yeni arabada, tamponda, büyük düzeltmede). Teknik liste temizken de araba kaba ya da yabancı durabilir.

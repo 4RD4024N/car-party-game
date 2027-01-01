@@ -392,7 +392,7 @@ namespace CarParty.Tests
             float spunRevs = 0f, grippedRevs = 1f, apart = 0f, spunSpeed = 0f, cruise = 0f, stab = 0f, longest = 0f, limited = 0f;
             int cruiseGear = 0, stabGear = 99, brakeGear = 99, shifts = 0, was = 1;
             float brakeRevs = 0f;
-            Drive("Charger", (rig, what) =>
+            Drive("Countach", (rig, what) =>
             {
                 var g = rig.gearbox;
                 if (g.Gear != was) { shifts++; was = g.Gear; }
@@ -465,8 +465,7 @@ namespace CarParty.Tests
                 Assert.That(flick[name].smoke, Is.LessThan(0.15f), $"{name} smokes at a flick left and right");
                 Assert.That(handbrake[name].smoke, Is.GreaterThan(0.5f), $"{name} does not smoke with the rear locked");
             }
-            Assert.That(launch["Charger"].smoke, Is.GreaterThan(0.6f), "the Charger smokes off the line");
-            Assert.That(launch["Fütüristik"].smoke, Is.LessThan(0.05f), "the electric does not");
+            Assert.That(launch["Korsan"].smoke, Is.GreaterThan(0.6f), "the Korsan smokes off the line");
         }
 
         [Test]
@@ -498,7 +497,7 @@ namespace CarParty.Tests
         }
 
         [Test]
-        public void Trace([Values("Charger", "Hatchback", "Fütüristik")] string name)
+        public void Trace([Values("Korsan", "Mk5", "Poyraz")] string name)
         {
             var text = new StringBuilder("phase    time  km/h  tread  gear  revs  pull drive  spin\n");
             int n = 0;
@@ -527,20 +526,20 @@ namespace CarParty.Tests
                 Assert.That(f.fastRecover, Is.LessThan(2.5f), $"{f.name} does not come back from a slide at 90");
                 Assert.That(f.fastSnap, Is.LessThan(8f), $"{f.name} lets go suddenly at 90");
             }
-            Feel charger = cars["Charger"], electric = cars["Fütüristik"], hatch = cars["Hatchback"], van = cars["Van"];
-            foreach (string name in new[] { "Sedan", "Hatchback", "Mk5", "Misket", "Afacan" })
+            Feel muscle = cars["Korsan"], rally = cars["Poyraz"], hatch = cars["Mk5"], van = cars["L300"];
+            foreach (string name in new[] { "Mk5", "Misket", "Afacan" })
             {
                 Assert.That(cars[name].fastSlide, Is.LessThan(15f), $"front-driven {name} loses its tail on the gas");
                 Assert.That(cars[name].bendSlide, Is.LessThan(20f), $"front-driven {name} goes round on full lock");
             }
-            Assert.That(charger.gasSlide, Is.GreaterThan(20f), "the Charger's tail comes out on the gas in a slow bend");
-            Assert.That(charger.launchSlide, Is.GreaterThan(electric.launchSlide * 1.5f), "and off the line");
-            Assert.That(charger.flickSlide, Is.LessThan(12f), "but it sits at 90");
-            Assert.That(electric.keysSlide, Is.LessThan(10f), "the electric holds the road");
+            Assert.That(muscle.gasSlide, Is.GreaterThan(20f), "the Korsan's tail comes out on the gas in a slow bend");
+            Assert.That(muscle.launchSlide, Is.GreaterThan(rally.launchSlide * 1.5f), "and off the line");
+            Assert.That(muscle.flickSlide, Is.LessThan(12f), "but it sits at 90");
+            Assert.That(cars["Şimşek"].keysSlide, Is.LessThan(10f), "the four-wheel drive holds the road");
             Assert.That(hatch.gasTurn, Is.LessThan(0f), "a front-driven car runs wide on the gas");
-            Assert.That(charger.gasTurn, Is.GreaterThan(20f), "a rear-driven one tucks in");
+            Assert.That(muscle.gasTurn, Is.GreaterThan(20f), "a rear-driven one tucks in");
             Assert.That(van.bendYaw, Is.LessThan(hatch.bendYaw * 0.9f), "the van turns slower");
-            Assert.That(charger.topKmh, Is.GreaterThan(electric.topKmh + 3f), "what is hard to drive is quicker on the straight");
+            Assert.That(muscle.topKmh, Is.GreaterThan(rally.topKmh + 3f), "what is hard to drive is quicker on the straight");
         }
     }
 }

@@ -345,7 +345,7 @@ namespace CarParty.FrontGen.EditorTools
         }
 
         // whole cars only: the folders hold bumpers and wings too
-        static List<string> CarModels() => new[] { "golf-mk5", "lada-niva", "mercedes-w124", "rally-sedan", "s1-quattro", "saloon-80s", "fiat-126p-mavi" }
+        static List<string> CarModels() => new[] { "golf-mk5", "pickup-c10", "hatch-80s", "rally-sedan", "s1-quattro", "saloon-80s", "yaris" }
             .Select(folder => AssetDatabase.FindAssets("t:GameObject", new[] { "Assets/_Game/Art/RealCars/" + folder }).Select(AssetDatabase.GUIDToAssetPath)
                 .OrderByDescending(p => new FileInfo(p).Length).FirstOrDefault(p => p.EndsWith(".prefab") || p.EndsWith(".fbx") || p.EndsWith(".glb"))).Where(p => p != null).ToList();
 

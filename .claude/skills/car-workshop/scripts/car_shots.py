@@ -4,7 +4,7 @@
   python3 car_shots.py <out folder> <model> [<model> ...] [--dent] [--port <n>] [--dark] [--close] [--flat] [--mouths]
                          [--cam <angle>,<height>,<distance>[,<lens>]] [--sun-behind] [--batch <Unity executable>]
 
-<model> is the FBX's name (s13-coupe, porsche-911), with parts as the garage fits them: s13-coupe+bonnet-vented+exhaust-twin. Every lamp is lit, the sky rim is on. Works in a preview scene: the open
+<model> is the FBX's name (s13-coupe, porsche-992), with parts as the garage fits them: s13-coupe+bonnet-vented+exhaust-twin. Every lamp is lit, the sky rim is on. Works in a preview scene: the open
 scene is not touched. --dent recomputes the normals the way a hit does. --dark leaves the lamps off.
 --flat: front, side, rear and top without any perspective, 1 m = 159 pixels, to lay over a measured drawing.
 --cam: one picture from where a photo was taken, to hold beside it: angle round the car in degrees (0 its nose, 90 its left side, 180 its tail,

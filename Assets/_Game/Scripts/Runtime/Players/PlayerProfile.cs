@@ -138,6 +138,46 @@ namespace CarParty.Players
 
         const string PartsKey = "carparty.parts.";
 
+        const string ListKey = "carparty.carList";
+        const int ListVersion = 1;
+
+        // where each car of the list before version 1 stands now, in its old order; -1: the car is gone from the game
+        static readonly int[] NewPlaces =
+        {
+            -1, -1, -1, 1, -1, -1, -1, -1, -1, 2, -1, -1, -1, 3, -1, 4, -1, 5, 6, 0, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+            20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+        };
+
+        /// <summary>A place in the old car list as one in today's; the first car for one that is gone.</summary>
+        public static int PlaceNow(int old) => old >= 0 && old < NewPlaces.Length ? Mathf.Max(0, NewPlaces[old]) : old;
+
+        /// <summary>Once per save: the chosen car, each car's parts and the presets follow their cars to today's places in the list.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        public static void BringOver()
+        {
+            if (ProfilePrefs.GetInt(ListKey, 0) >= ListVersion) return;
+            ProfilePrefs.SetInt(ListKey, ListVersion);
+            ProfilePrefs.SetInt(ModelKey, PlaceNow(ProfilePrefs.GetInt(ModelKey, 0)));
+            // all read before any is written: old and new places overlap
+            var parts = new string[NewPlaces.Length];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                parts[i] = ProfilePrefs.GetString(PartsKey + i, "");
+                ProfilePrefs.DeleteKey(PartsKey + i);
+            }
+            for (int i = 0; i < parts.Length; i++)
+                if (NewPlaces[i] >= 0 && parts[i].Length > 0) ProfilePrefs.SetString(PartsKey + NewPlaces[i], parts[i]);
+            for (int slot = 0; slot < CarPresets.Count; slot++)
+            {
+                if (!CarPresets.TryGet(slot, out var preset)) continue;
+                bool gone = preset.model >= 0 && preset.model < NewPlaces.Length && NewPlaces[preset.model] < 0;
+                preset.model = PlaceNow(preset.model);
+                if (gone) preset.parts = default; // another car's
+                CarPresets.Save(slot, preset);
+            }
+            ProfilePrefs.Save();
+        }
+
         /// <summary>The modelled parts chosen for a car (an index into the car library): each car keeps its own.</summary>
         public static Cars.CarParts PartsOf(int model) => new(ProfilePrefs.GetString(PartsKey + model, ""));
 

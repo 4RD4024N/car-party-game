@@ -7,23 +7,10 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 BLENDER="${BLENDER:-/d/Steam/steamapps/common/Blender/blender.exe}"
 declare -A GEN=(
-  [dodge-charger-1969]=gen_dodge_charger_1969.py
-  [mercedes-w124]=gen_mercedes_w124.py
-  [lada-niva]=gen_lada_niva.py
   [lamborghini-countach]=gen_lamborghini_countach.py
-  [lancia-delta-integrale]=gen_lancia_delta_integrale.py
   [mitsubishi-l300]=gen_mitsubishi_l300.py
-  [fiat-126p-mavi]=gen_fiat_126p.py
-  [sedan-sports]=gen_sedan_sports.py
-  [hatchback-sports]=gen_hatchback_sports.py
-  [sedan]=gen_sedan.py
-  [suv]=gen_suv.py
-  [truck]=gen_truck.py
-  [van]=gen_van.py
-  [race-future]=gen_race_future.py
   [race]=gen_race.py
   [creature]=gen_creature.py
-  [porsche-911]=gen_porsche_911.py
   [s13-coupe]=gen_s13_coupe.py
   [porsche-992]=gen_porsche_992.py
   [golf-mk5]=gen_golf_mk5.py
@@ -54,7 +41,7 @@ declare -A GEN=(
   [gt-v8]=gen_gt_v8.py
 )
 NAMES=("$@")
-[ ${#NAMES[@]} -eq 0 ] && NAMES=(dodge-charger-1969 mercedes-w124 lada-niva lamborghini-countach lancia-delta-integrale mitsubishi-l300 fiat-126p-mavi sedan-sports hatchback-sports sedan suv truck van race-future race creature porsche-911 s13-coupe porsche-992 golf-mk5 rally-sedan saloon-80s s1-quattro yaris coupe-g22 muscle-s197 rally-hatch rally-wedge roadster-90s patrol-sedan interceptor pony-60s coupe-fd coupe-r34 coupe-a80 pickup-p703 pickup-an120 pickup-w470 pickup-c10 coupe-v10 hyper-v12 gt-v8 muscle-70 muscle-66 hatch-80s)
+[ ${#NAMES[@]} -eq 0 ] && NAMES=(lamborghini-countach mitsubishi-l300 race creature s13-coupe porsche-992 golf-mk5 rally-sedan saloon-80s s1-quattro yaris coupe-g22 muscle-s197 rally-hatch rally-wedge roadster-90s patrol-sedan interceptor pony-60s coupe-fd coupe-r34 coupe-a80 pickup-p703 pickup-an120 pickup-w470 pickup-c10 coupe-v10 hyper-v12 gt-v8 muscle-70 muscle-66 hatch-80s)
 status=0
 cd "$HERE"
 for name in "${NAMES[@]}"; do

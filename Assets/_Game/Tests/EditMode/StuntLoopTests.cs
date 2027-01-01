@@ -161,7 +161,7 @@ namespace CarParty.Tests
         }
 
 
-        [TestCase("Hatchback"), TestCase("992"), TestCase("Van"), TestCase("Formula")]
+        [TestCase("Mk5"), TestCase("992"), TestCase("L300"), TestCase("Formula")]
         public void ALoop_IsDrivenOnTheSprings_AndKeepsTheSpeed(string name)
         {
             var problems = new List<string>();

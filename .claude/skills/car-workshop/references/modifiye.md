@@ -214,7 +214,7 @@ olacak: bir jant bir kez modellenir, her arabaya takılır. Arabaya ayrı ayrı 
    **adla** kaydedilir; eski kayıtlar doğru janta çevrilir.
 2. Dosya klasöre atılınca her arabanın garajında görünür (yer önerisi: `Art/CarKit/rims/<ad>.fbx`). Boya ve kir için malzeme adları `Rim`, `RimShade`.
 3. Kaliper payı bugünkü ölçümden gelir (`CarVisuals.Kit.cs`, `MeasureCaliper`): kollar kaliperin önünde kalır.
-4. İlk jantı en uç üç arabada dene: Serçe (teker yarıçapı 25,5 cm), SUV (40,5 cm), 992 (geniş arka). Üçünde iyiyse gerisi yalnız çizimdir.
+4. İlk jantı en uç üç arabada dene: Afacan (küçük teker), Tufan (büyük teker), 992 (geniş arka). Üçünde iyiyse gerisi yalnız çizimdir.
 
 Hiçbir jant bir arabaya yasaklanmaz. Jant boyu, ofset, kamber ve arabaya özel jant sonradan, yalnız görsel olarak eklenebilir.
 

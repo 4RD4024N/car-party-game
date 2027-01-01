@@ -497,7 +497,7 @@ namespace CarParty.Tests
         public IEnumerator Formula_OutacceleratesVan()
         {
             var formula = SpawnModel(ModelIndex("Formula"), Origin + new Vector3(-20f, 0.6f, -120f));
-            var van = SpawnModel(ModelIndex("Van"), Origin + new Vector3(20f, 0.6f, -120f));
+            var van = SpawnModel(ModelIndex("L300"), Origin + new Vector3(20f, 0.6f, -120f));
             Assert.Greater(van.Body.mass, formula.Body.mass * 1.8f, "the van is much heavier");
             yield return Drive(formula, 0f, 0f, 0.5f);
             for (float t = 0f; t < 2.5f; t += Time.fixedDeltaTime)
@@ -514,7 +514,7 @@ namespace CarParty.Tests
         public IEnumerator HeavyRammer_ShovesHarder()
         {
             float Shove(CarController victim, Vector3 start) => victim.Body.position.x - start.x;
-            int formulaIndex = ModelIndex("Formula"), vanIndex = ModelIndex("Van");
+            int formulaIndex = ModelIndex("Formula"), vanIndex = ModelIndex("L300");
             var lightVictim = SpawnModel(formulaIndex, Origin + new Vector3(-60f, 0.6f, 60f), 0f);
             var heavyRammer = SpawnModel(vanIndex, Origin + new Vector3(-110f, 0.6f, 60f), 90f);
             var otherVictim = SpawnModel(formulaIndex, Origin + new Vector3(-60f, 0.6f, 100f), 0f);
@@ -539,7 +539,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Damage_DentsWhereHit_AndRepairs()
         {
-            var car = SpawnModel(ModelIndex("Sedan"), Origin + new Vector3(0f, 0.6f, 160f));
+            var car = SpawnModel(ModelIndex("Mk5"), Origin + new Vector3(0f, 0.6f, 160f));
             yield return Drive(car, 0f, 0f, 0.5f);
             var damage = car.GetComponent<CarDamage>();
             Assert.IsNotNull(damage, "every car gets a damage model");
@@ -580,12 +580,12 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator EngineSound_FollowsTheModel()
         {
-            var car = SpawnModel(ModelIndex("Fütüristik"), Origin + new Vector3(0f, 0.6f, 120f));
+            var car = SpawnModel(ModelIndex("L300"), Origin + new Vector3(0f, 0.6f, 120f));
             yield return null;
             var engine = car.GetComponent<CarAudio>().Engine;
-            Assert.AreEqual(EngineSound.Electric, engine.Sound);
+            Assert.AreEqual(EngineSound.Diesel, engine.Sound);
 
-            car.GetComponent<CarVisuals>().SetModel(ModelIndex("SUV"));
+            car.GetComponent<CarVisuals>().SetModel(ModelIndex("Korsan"));
             yield return null;
             Assert.AreEqual(EngineSound.V8, engine.Sound);
         }
@@ -594,7 +594,7 @@ namespace CarParty.Tests
         public IEnumerator Gearbox_ShiftsUpAndDown_FasterInTheFormula()
         {
             var formula = SpawnModel(ModelIndex("Formula"), Origin + new Vector3(-20f, 0.6f, -130f));
-            var van = SpawnModel(ModelIndex("Van"), Origin + new Vector3(20f, 0.6f, -130f));
+            var van = SpawnModel(ModelIndex("L300"), Origin + new Vector3(20f, 0.6f, -130f));
             yield return Drive(formula, 0f, 0f, 0.5f);
 
             int formulaTop = 1, vanTop = 1;
@@ -636,24 +636,10 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
-        public IEnumerator Gearbox_ElectricHasNoShifts()
-        {
-            var car = SpawnModel(ModelIndex("Fütüristik"), Origin + new Vector3(60f, 0.6f, -130f));
-            yield return Drive(car, 0f, 0f, 0.5f);
-            for (float t = 0f; t < 4f; t += Time.fixedDeltaTime)
-            {
-                car.SetInput(1f, 0f, false, false);
-                yield return new WaitForFixedUpdate();
-                Assert.IsFalse(car.Gearbox.Shifting, "a single-speed motor never shifts");
-            }
-            Assert.Greater(car.Gearbox.Rpm, 0.4f, "revs rise with speed");
-        }
-
-        [UnityTest]
         public IEnumerator BodyLean_VanLeansMoreThanFormula()
         {
             var formula = SpawnModel(ModelIndex("Formula"), Origin + new Vector3(-30f, 0.6f, 40f));
-            var van = SpawnModel(ModelIndex("Van"), Origin + new Vector3(30f, 0.6f, 40f));
+            var van = SpawnModel(ModelIndex("L300"), Origin + new Vector3(30f, 0.6f, 40f));
             yield return Drive(formula, 0f, 0f, 0.5f);
 
             float formulaLean = 0f, vanLean = 0f;
@@ -794,47 +780,6 @@ namespace CarParty.Tests
             camera.targetTexture = null;
             Object.Destroy(target);
             Object.Destroy(cameraObject);
-        }
-    
-        [UnityTest]
-        public IEnumerator SportSedan_Pictures()
-        {
-            // Not a check: the sports sedan (its realistic model) painted, lights on, to Library/CarPreviews/game_*.png.
-            var car = SpawnCar(Origin + new Vector3(-60f, 0.6f, 60f), 30f);
-            var visuals = car.GetComponent<CarVisuals>();
-            int model = Enumerable.Range(0, visuals.Library.Count).First(i => visuals.Library[i].displayName == "Spor Sedan");
-            visuals.SetModel(model);
-            visuals.SetColor(new Color(0.55f, 0.65f, 0.78f));
-            var lights = car.GetComponent<CarLights>();
-            if (lights) lights.ApplyState(new CarInputState(0f, 0f, true, false, false, true, CarTurnSignal.Hazards));
-            yield return Drive(car, 0f, 0f, 1.2f, handbrake: true);
-
-            string folder = System.IO.Path.GetFullPath("Library/CarPreviews");
-            System.IO.Directory.CreateDirectory(folder);
-            var cameraObject = new GameObject("TestCamera");
-            var camera = cameraObject.AddComponent<Camera>();
-            var target = new RenderTexture(1280, 720, 24);
-            camera.targetTexture = target;
-            void Shot(string name, Vector3 offset)
-            {
-                var t = car.transform;
-                cameraObject.transform.position = t.position + t.rotation * offset;
-                cameraObject.transform.LookAt(t.position + Vector3.up * 0.6f);
-                camera.Render();
-                RenderTexture.active = target;
-                var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
-                image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
-                RenderTexture.active = null;
-                System.IO.File.WriteAllBytes($"{folder}/game_{name}.png", image.EncodeToPNG());
-                Object.Destroy(image);
-            }
-            Shot("sedan-sports_front34", new Vector3(-3.6f, 1.6f, 4.6f));
-            Shot("sedan-sports_side", new Vector3(-6.5f, 1.1f, 0f));
-            Shot("sedan-sports_rear34", new Vector3(3.6f, 1.6f, -4.6f));
-            camera.targetTexture = null;
-            Object.Destroy(target);
-            Object.Destroy(cameraObject);
-            Assert.AreEqual(4, car.GroundedWheelCount, "stands on its wheels");
         }
 }
 }

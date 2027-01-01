@@ -18,11 +18,11 @@ namespace CarParty.Players
         /// <summary>The cars only the wheel gives, in this order on every machine. The wheel itself has a slice for every car of the game.</summary>
         public static readonly string[] Cars =
         {
-            "Spor Sedan", "Mercedes W124", "L300", "Charger", "Delta Integrale", "Formula", "Fütüristik", "Countach", "S13", "911",
+            "L300", "Formula", "Countach", "S13",
         };
 
         // the level that opened each before the wheel gave them
-        static readonly int[] OldLevels = { 2, 3, 5, 6, 8, 10, 12, 15, 16, 18 };
+        static readonly int[] OldLevels = { 5, 10, 15, 16 };
 
         public static int Spent
         {

@@ -17,7 +17,7 @@ yazı, rozet yoktur.
 - **Derz arkası**: kaput ve bagaj kapağına `flange` verildi. İç kısım parça kopana kadar çizilmediği için derzin arkasını o kapatamaz, gökyüzü görünür.
   Kaputun derinliği (`depth=.0165`) gövdeninkinden (14 mm) farklıdır, yoksa iki dudak üst üste biner (`CHECK ERROR ... lying on each other`).
 - Tampon uçları `both_blade`'de karekökle incelir ve uçta sıralar sıklaşır; eşit aralıkta basamak görünür.
-- Arka sinyal ayrı değildir, stop yanıp söner (`TurnRear` günlükte `missing` çıkar; Charger, Doru ve Yağız'da da öyle).
+- Arka sinyal ayrı değildir, stop yanıp söner (`TurnRear` günlükte `missing` çıkar; Doru ve Yağız'da da öyle).
 
 ## Parçalar
 Kaput: `plain`, `bulge`, `scoop`, `blower`. Tamponlar: `bare` (kromsuz), `painted`. `lip-street`, `spoiler-ducktail`, `spoiler-wing`, `roof-louvres`,

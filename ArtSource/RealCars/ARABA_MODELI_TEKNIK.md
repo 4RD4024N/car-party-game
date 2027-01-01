@@ -30,13 +30,11 @@ Assets/_Game/Art/RealCars/<ad>/<ad>.fbx
 Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
 ```
 
-- `<ad>`: küçük harf, kelimeler arasında tire (`sedan-sports`, `fiat-126p-mavi`). Klasör adı, FBX adı ve modelin kök
+- `<ad>`: küçük harf, kelimeler arasında tire (`golf-mk5`, `mitsubishi-l300`). Klasör adı, FBX adı ve modelin kök
   node'u **aynı** olmalıdır.
 - Dokular FBX ile aynı klasörde durur. İçe aktarıcı dokuları yalnızca model klasöründe arar
   (`ModelImporterMaterialSearch.Local`), dışa aktarma da dosya yollarını siler (`path_mode='STRIP'`).
-- Bir Kenney modeliyle aynı ada sahip bir gerçekçi model, o modelin yerini alır (aynı sıra, aynı sürüş ayarı):
-  `sedan`, `sedan-sports`, `hatchback-sports`, `race`, `race-future`, `suv`, `truck`, `van`.
-  Başka bir ad yeni bir model olur (bkz. §10).
+- Yeni bir ad yeni bir model olur (bkz. §10).
 
 ## 2. Eksenler, birim, ölçek
 
@@ -283,9 +281,7 @@ Arabaların oyundaki malzemeleriyle tek bir resmi (her araba bir satır, ön ve 
 Unity -batchmode -quit -projectPath . -executeMethod CarParty.EditorTools.PrototypeBuilder.RenderCarLibrarySheet -logFile <log>
 ```
 
-**a) Kenney modelinin yerine:** FBX'i §1'deki adla koyun, `Rebuild Cars` çalıştırın. Sıra ve sürüş ayarı değişmez.
-
-**b) Yeni bir model:** `PrototypeBuilder.CarModels.cs` içinde:
+**a) Yeni bir model:** `PrototypeBuilder.CarModels.cs` içinde:
 
 1. `CarModels` listesinin **sonuna** `("<ad>", "<oyunda görünen ad>")` ekleyin. Sona ekleyin: araya eklenen model,
    oyuncuların kaydedilmiş araba seçimini kaydırır.
@@ -295,7 +291,7 @@ Unity -batchmode -quit -projectPath . -executeMethod CarParty.EditorTools.Protot
 **Modifiye parçaları:** `Art/RealCars/<ad>/parts/<yuva>-<varyant>.fbx` dosyaları arabanın listesine kendiliğinden girer ve
 garajda seçilir. Düzen `.claude/skills/car-workshop/references/modifiye.md` içindedir.
 
-**c) Bu belgedeki adlara uymayan bir model:** (b)'ye ek olarak `ForeignCars` içine bir kayıt ekleyin. Modeli yeniden
+**b) Bu belgedeki adlara uymayan bir model:** (a)'ye ek olarak `ForeignCars` içine bir kayıt ekleyin. Modeli yeniden
 hazırlamaya gerek kalmaz.
 
 - `wheels`: dört teker node'unun adı. Sıra önemsizdir; oyun ön/arka ve sol/sağı konumdan bulur.
@@ -345,7 +341,7 @@ ayrı node veya ayrı malzeme olarak ayırt edilebilen lensleri bulabilir.
 
 ## 13. Üretici betikler (bu klasördeki arabalar)
 
-Buradaki on araba ve Gece Avı'nın Yaratığı (`creature`) elle değil, Blender içinde çalışan Python betikleriyle üretilir. Bir arabayı değiştirmek için
+Buradaki arabalar ve Gece Avı'nın Yaratığı (`creature`) elle değil, Blender içinde çalışan Python betikleriyle üretilir. Bir arabayı değiştirmek için
 betiğindeki sayıları değiştirip yeniden üretin; `.blend` ve `.fbx` çıktıdır, kaynak betiktir.
 
 ```
@@ -360,11 +356,11 @@ dışa aktarılmaz.
 | Dosya | İçinde ne var |
 |---|---|
 | `carparts.py` | Ortak parçalar: kabuk (kesitlerden loft + yumuşatma), teker yuvası ve dudakları, panel aralıkları (gerçek oluk), cam çerçeveleri ve ayrı cam nesneleri, kabinin iç yüzü, far/stop üniteleri ve LampRig kabukları, tampon, ızgara, ayna, kapı kolu, silecek, yazı, koltuk, direksiyon, gösterge paneli; rapor ve şartname denetimi |
-| `carskin.py` | Gövde kurucu (on araba ve Yaratık kullanır): gövde, tasarım eğrilerinden **hesaplanan** yüzeylerdir (üstten görünüş hattı boyunca süpürülen kesit = yanlar, burun ve kuyruk; yükseklik alanı = kaput, camlar, tavan, bagaj; ikisinin arasında yuvarlatılmış kenar). Çamurluk kabartması, far camı, cam, ızgara ağzı, panel aralığı gibi her parça yüzeyin **içine çizilen bir bölgedir** (kendi malzemesi, seviyesi ve pahı); boolean kesim ve üste yapıştırılmış kutu yoktur. `Shell` bu adımları tek yerde toplar (yan ve üst yama, kenar, aynalama, camların ayrılması, iç yüz, teker yuvaları ve taban) |
-| `carheadlamps.py` | Derinliği olan far üniteleri (`hatchback-sports`, `sedan`, `suv`, `truck`, `van`): kabukta gerçek bir açıklık, onun kenarına oturan saydam dış cam, arkasında kapalı bir yuva ve içinde ışık kaynakları (mercekli far, reflektör çanağı, ışık kılavuzu, sinyal bloğu); LampRig'in `Headlight` / `TurnFront` kabukları (aşağıda "Far üniteleri") |
+| `carskin.py` | Eski gövde kurucu; bununla yapılmış araba kalmadı, Yaratık kullanır ve yeni arabaların betikleri ile `carfit.py` yardımcılarını alır: gövde, tasarım eğrilerinden **hesaplanan** yüzeylerdir (üstten görünüş hattı boyunca süpürülen kesit = yanlar, burun ve kuyruk; yükseklik alanı = kaput, camlar, tavan, bagaj; ikisinin arasında yuvarlatılmış kenar). Çamurluk kabartması, far camı, cam, ızgara ağzı, panel aralığı gibi her parça yüzeyin **içine çizilen bir bölgedir** (kendi malzemesi, seviyesi ve pahı); boolean kesim ve üste yapıştırılmış kutu yoktur. `Shell` bu adımları tek yerde toplar (yan ve üst yama, kenar, aynalama, camların ayrılması, iç yüz, teker yuvaları ve taban) |
+| `carheadlamps.py` | Derinliği olan far üniteleri: kabukta gerçek bir açıklık, onun kenarına oturan saydam dış cam, arkasında kapalı bir yuva ve içinde ışık kaynakları (mercekli far, reflektör çanağı, ışık kılavuzu, sinyal bloğu); LampRig'in `Headlight` / `TurnFront` kabukları (aşağıda "Far üniteleri") |
 | `carwheels.py` | Teker: kesitli ve oluklu lastik, jant (flanş, fıçı, arka plaka), delikli disk / kollu jant yüzü, bijon, kapak, fren diski, kaliper |
 | `gen_<araba>.py` | O arabanın ölçü tabloları ve kendine özgü parçaları |
-| `cargrid.py`, `carfit.py`, `caratlas.py` | Yeni arabalar için önerilen kurucu: parça çizgileri üzerinden geçen tek dörtgen ızgara, yuvasına oturan cam ve lamba birimleri, tek doku. Anlatımı `.claude/skills/car-workshop/` içinde |
+| `cargrid.py`, `carfit.py`, `caratlas.py` | Bütün arabaların kurucusu: parça çizgileri üzerinden geçen tek dörtgen ızgara, yuvasına oturan cam ve lamba birimleri, tek doku. Anlatımı `.claude/skills/car-workshop/` içinde |
 | `new_car.py` | O kurucuyla yeni bir arabayı çalışan iskeletle başlatır |
 | `cartuning.py`, `gen_parts_template.py` | Modifiye parçaları: ortak takım ve her arabada çalışan şablon |
 | `s13_shell.py`, `gen_s13_parts.py` | S13 kupenin ölçüleri ve modifiye parçaları |
@@ -377,7 +373,7 @@ dışa aktarılmaz.
 **Lamba türü:** yeni araba eklerken farı LED ise dosya adını `PrototypeBuilder.LedModels`'e yaz (`CarModelLibrary.ledLamps`). LED anında yanar ve
 söner; listede olmayan araba halojendir, filamanı ısınır ve soğur (far, stop, sinyal, geri vites). Işığın rengi ikisinde aynıdır (`CarLights.White`).
 
-On arabanın gövdesi `carskin.py` ile kurulur; kuruluş sırası her betikte aynıdır:
+`carskin.py` ile kurulan gövdede (bugün yalnız Yaratık) kuruluş sırası:
 
 1. **Tasarım eğrileri**: üstten görünüş hattı (`Guide`), bu hat boyunca süpürülen kesit tabloları (`Side`: marşpiyel,
    yan yüz, omuz, cam; burun ve kuyruk aynı satırlarla), alt güverte (kaput, bagaj / motor kapağı) ve kabin (ön cam,
@@ -401,7 +397,7 @@ köşede kendi üstüne katlanır. Üst yüzeyler için de bir kural vardır: te
 kadar, teker ağzının tepesi yüksekliğinde uzanır; üst yüzey (kaput, omuz) bu bölgenin üstünde en az 2 cm kalmalıdır,
 yoksa yuvanın tavanı kaputtan dışarı çıkar (çukur bir kaputun çukuru tekerlerin arasında kalmalıdır).
 
-**Far üniteleri (`carheadlamps.py`).** Beş arabanın (`hatchback-sports`, `sedan`, `suv`, `truck`, `van`) farları kabuğa
+**Far üniteleri (`carheadlamps.py`).** Bu ünitelerle kurulan farlar kabuğa
 çizilmiş bölgeler değil, derinliği olan ünitelerdir. Ünite yan yamanın kendi `(u, z)` düzleminde, arabanın sol yarısı
 için tasarlanır (`hl.Unit(side, dış hat, depth=...)`); sağdaki onun aynadaki görüntüsüdür:
 
@@ -439,23 +435,6 @@ Ona özgü olanlar:
 - **Et dolmuş aralıklar:** kapı, kaput ve bagaj kapağı çizgileri oluk değil, kabarık bir et dikişidir (`groove`,
   eksi derinlikle).
 
-Charger'ın farları ızgaranın arkasında gizlidir: gövdede far camı yoktur, LampRig'deki `Headlight_L/R` kabukları
-ızgaranın önünde duran ikişer yuvarlak disktir ve yalnız farlar yanınca görünür.
-
-Fütüristik (`race-future`, `gen_race_future.py`) Kenney modelinin yerini alan özgün bir tasarımdır; gerçek bir
-arabanın kopyası değildir. Ona özgü olanlar:
-
-- **Koyu kanopi:** ön camdan kuyruğa uzanan cam, direkleri ve tavan kenarıyla tek parça koyu görünür. Bunun için yan
-  camın çerçevesi ve tavandaki koyu bant, yamanın sınırına **istasyon istasyon** oturan bölgelerdir: yalnız malzeme
-  değiştirirler (`level=None`) ve `step` büyük verilir ki sınır kenarına yeni nokta eklenmesin (eklenirse kenar
-  şeridiyle arada çatlak açılır). Aradaki yuvarlatılmış kenar şeridi aynı malzemeyi `sh.seam.mat` ile alır.
-- **Kabinin arkası:** kanopi kapıların arkasında iki düz omuz arasında bir sırta daralır. Sırtın yanağı yan camdan
-  daha yatık tutulur; böylece yan yama ile üst yama arasındaki kenar tavan hizasından omuza sıçramadan, yavaşça iner.
-- **Kendiliğinden ışıyan malzemeler:** `Accent` (marşpiyel çizgisi, jant halkası, nozulların içi) ve `Screen`
-  (gösterge ekranı). Camı diğer arabalardan koyudur (alfa 0,80).
-- **Boost alevleri** difüzördeki iki nozuldan çıkar; yerleri `CarFx.ExhaustLocations` içindeki `race-future`
-  satırıyla eşleşir (nozullar taşınırsa o satır da değişir).
-
 Formula (`race`, `gen_race.py`) da Kenney modelinin yerini alan özgün bir tasarımdır: günümüz tipi, açık tekerli,
 tek kişilik bir yarış arabası. Ona özgü olanlar:
 
@@ -478,31 +457,6 @@ tek kişilik bir yarış arabası. Ona özgü olanlar:
 - **Boost alevi** kuyruktaki egzoz borusundan çıkar (`CarFx.ExhaustLocations` içindeki `race` satırı).
 - **Tekerler:** dördü aynı yarıçaptadır, arkalar yalnız daha geniştir (§4). Lastikler oluksuzdur; yanaklarındaki
   sarı çizgi yazı değil, düz bir halkadır.
-
-Hatchback (`hatchback-sports`, `gen_hatchback_sports.py`) da Kenney modelinin yerini alan özgün bir tasarımdır:
-günümüz tipi, beş kapılı, iki hacimli sportif bir kompakt (4,06 m; aks açıklığı 2,60 m): kısa ve alçak kaput, ön
-tekerlerin üstünden başlayan ön cam, erken biten tavan, yatık bagaj kapağı, kısa kuyruk. Ona özgü olanlar:
-
-- **Bagaj kapağı** üst yamadadır: arka cam kanopinin eğik arka yüzüdür, kuyruğun kesiti camın altındaki panelde ondan
-  daha dik durur ve ikisi bir kenarda buluşur (`TAN`: kapağın eğimi; `QTAN`: yan camın öne yatık arka kenarı).
-- **Işık çizgileri:** burundaki koyu bandın üst kenarındaki beyaz çizgi iki far ünitesinin arasında gider ve ünitelerin
-  ışık kılavuzlarında sürer (bant üstündeki parça, `HL.build(rig, extra=...)` ile iki `Headlight` kabuğuna girer);
-  stopların arasındaki kırmızı bant da `Brake` kabuklarına girer.
-- **Egzoz:** difüzörün iki yanında birer boru vardır (`X_PIPE`, `Z_PIPE`); yerleri `CarFx.ExhaustLocations` içindeki
-  `hatchback-sports` satırıyla eşleşir (borular taşınırsa o satır da değişir).
-
-Delta (`lancia-delta-integrale`, `gen_lancia_delta_integrale.py`) geniş gövdeli son seridir (3,92 m; aks açıklığı
-2,48 m; burun uzun, kuyruk kısa). Ona özgü olanlar:
-
-- **Kabartmalar kesittedir:** üstten görünüş hattı (`Guide`) çıplak gövdedir (kapılar, far bandı, kuyruk paneli).
-  Çamurluk kabartmaları ve iki tampon, kesit satırlarında **dışa doğru** (eksi) ötelemedir; kabartma bu ötelemenin
-  rampasıyla başlar ve biter (`section(y, cabin, f, e)`: `f` kabartmanın payı). Üst kenarı (`Z_FL`) düzdür, önde
-  kaput kenarının altından iner.
-- **Kuyruk kesiti dik kalır:** bagaj kapağı üst yamadadır ve diktir (`TAN`). Kuyruğun kesiti, kenarının üstünde de
-  kapaktan çok daha dik sürmelidir; kapak kadar yatarsa köşelerde kapakla kesişmez ve kenar tavana sıçrar.
-- **Egzoz:** tek boru arabanın sağındadır (`X_PIPE`, `Z_PIPE`); yeri `CarFx.ExhaustLocations` içindeki
-  `lancia-delta-integrale` satırıyla eşleşir. O satır yüksekliği modelin tepesine (tavan kanadının ucu) göre verir:
-  kanat ya da boru taşınırsa satır da değişir.
 
 Bir arabayı yeniden üretirken **oyunun ölçtüğü değerler değişmesin** (§8): aks yerleri, iz genişliği, teker
 yarıçapı ve gövdenin sınır kutusu (genişlik ve uzunluk; aynalar ve tampon uçları dahil). Bunlar değişirse arabanın

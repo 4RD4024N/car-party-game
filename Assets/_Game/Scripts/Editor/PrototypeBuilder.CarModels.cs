@@ -24,22 +24,16 @@ namespace CarParty.EditorTools
 
         static readonly (string file, string name)[] CarModels =
         {
-            ("sedan", "Sedan"), ("sedan-sports", "Spor Sedan"), ("hatchback-sports", "Hatchback"), ("race", "Formula"),
-            ("race-future", "Fütüristik"), ("suv", "SUV"), ("truck", "Kamyonet"), ("van", "Van"),
-            // own realistic models take new slots after the others, so saved choices stay
-            ("fiat-126p-mavi", "Serçe Mavi"),
+            // the first one is what a new player drives: keep it a car open from the start
+            ("golf-mk5", "Mk5"),
+            // new cars go last: the players' saved choices are places in this list (PlayerProfile.BringOver)
+            ("race", "Formula"),
             // only the night hunt hands it out
             ("creature", "Yaratık"),
-            ("dodge-charger-1969", "Charger"),
-            ("mercedes-w124", "Mercedes W124"),
-            ("lada-niva", "Niva"),
             ("lamborghini-countach", "Countach"),
-            ("lancia-delta-integrale", "Delta Integrale"),
             ("mitsubishi-l300", "L300"),
-            ("porsche-911", "911"),
             ("s13-coupe", "S13"),
             ("porsche-992", "992"),
-            ("golf-mk5", "Mk5"),
             ("rally-sedan", "Poyraz"),
             ("saloon-80s", "Beyzade"),
             ("s1-quattro", "Karayel"),
@@ -67,8 +61,10 @@ namespace CarParty.EditorTools
             ("hatch-80s", "Afacan"),
         };
 
+        static int CarAt(string file) => System.Array.FindIndex(CarModels, m => m.file == file);
+
         // modern lamps (light guides and projectors in the model); every other car has halogen bulbs
-        static readonly HashSet<string> LedModels = new() { "sedan", "sedan-sports", "hatchback-sports", "race", "race-future", "suv", "truck", "van", "porsche-992", "coupe-g22", "muscle-s197", "interceptor", "pickup-p703", "pickup-an120", "hyper-v12", "gt-v8" };
+        static readonly HashSet<string> LedModels = new() { "race", "porsche-992", "coupe-g22", "muscle-s197", "interceptor", "pickup-p703", "pickup-an120", "hyper-v12", "gt-v8" };
 
         static List<(string file, string name)> AllCarModels()
         {
@@ -113,49 +109,6 @@ namespace CarParty.EditorTools
 
         static CarTuning TuningFor(string file) => file switch
         {
-            "sedan" => new CarTuning
-            {
-                summary = "Dengeli, önden çekişli; her işi görür.",
-                launchPull = 0.67f, driveGrip = 1.48f, topSpeedScale = 1.05f, dragScale = 1.38f,
-                boostScale = 0.84f, zeroToHundred = 5.05f, topSpeedKmh = 164f, skidpadKmh = 91.3f,
-                powerScale = 1.32f, gripScale = 1.07f,
-                frontDriveShare = 1f,
-                gearCount = 5, shiftTime = 0.39f,
-                antiRollScale = 1f, bodyRollPerG = 2.5f, bodyPitchPerG = 1.2f,
-                engineSound = EngineSound.Standard,
-                engineRecording = "buzzy",
-                wheelspin = 2.5f, turnHelp = 0.7f, turnRate = 0.94f, steerQuickness = 0.9f, suspensionScale = 0.95f,
-                suspensionBounce = 0.9f, brakeScale = 0.86f, liftBrake = 0.9f, tyreSlack = 1.1f,
-            },
-            "sedan-sports" => new CarTuning
-            {
-                summary = "Güçlü, arkadan itişli; gaza basınca kuyruk kayar.",
-                launchPull = 0.74f, driveGrip = 1.31f, dragScale = 1.37f, boostScale = 0.73f,
-                zeroToHundred = 4.69f, topSpeedKmh = 167f, skidpadKmh = 91.8f,
-                powerScale = 1.34f, gripScale = 0.92f, steerScale = 1.05f, suspensionScale = 1.2f,
-                centerOfMassOffset = -0.03f, frontDriveShare = 0f, topSpeedScale = 1.07f, handbrakeScale = 1.1f,
-                downforceScale = 1.5f, gearCount = 6, shiftTime = 0.32f,
-                antiRollScale = 1.3f, bodyRollPerG = 1.5f, bodyPitchPerG = 0.8f,
-                engineSound = EngineSound.Sport, idlePitch = 0.85f, maxPitch = 2.6f, engineVolume = 1.05f,
-                engineRecording = "sport",
-                wheelspin = 2f, turnHelp = 0.88f, throttleSlide = 1.7f, throttleSoftness = 0.18f, rearTyres = 1.08f, turnRate = 1f, steerQuickness = 1.05f,
-                suspensionBounce = 1.05f, brakeScale = 1f, liftBrake = 1.2f, tyreSlack = 0.95f,
-            },
-            "hatchback-sports" => new CarTuning
-            {
-                summary = "Hafif ve çevik, önden çekişli; keskin döner.",
-                launchPull = 0.78f, driveGrip = 1.52f, dragScale = 1.25f, zeroToHundred = 4.96f,
-                topSpeedKmh = 166f, skidpadKmh = 92.1f,
-                gripScale = 0.98f,
-                massScale = 0.88f, powerScale = 1.22f, steerScale = 1.15f, suspensionScale = 1.2f,
-                frontDriveShare = 1f, topSpeedScale = 1.06f, boostScale = 0.98f, handbrakeScale = 1.2f,
-                gearCount = 5, shiftTime = 0.35f,
-                antiRollScale = 1.1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1f,
-                engineSound = EngineSound.Buzzy, idlePitch = 0.95f, maxPitch = 2.7f, engineVolume = 0.95f,
-                engineRecording = "hatchback-sports",
-                wheelspin = 3f, turnHelp = 0.95f, turnRate = 1.18f, steerQuickness = 1.35f,
-                suspensionBounce = 1f, brakeScale = 0.98f, liftBrake = 1.1f, tyreSlack = 0.95f,
-            },
             "race" => new CarTuning
             {
                 summary = "Yere yapışık ve en hızlısı; ama hafif, çarpınca uçar.",
@@ -169,60 +122,6 @@ namespace CarParty.EditorTools
                 engineRecording = "race", engineDepth = 0.65f,
                 wheelspin = 2.6f, turnHelp = 1.05f, steerQuickness = 1.6f, throttleSlide = 3f, throttleSoftness = 0.14f, rearTyres = 1.05f, turnRate = 1f,
                 suspensionBounce = 1.3f, brakeScale = 1.1f, liftBrake = 1.8f, tyreSlack = 0.95f,
-            },
-            "race-future" => new CarTuning
-            {
-                summary = "Elektrikli: anında tork ve en güçlü boost.",
-                driveGrip = 1.15f, launchPull = 0.57f, dragScale = 1.34f, zeroToHundred = 4.35f, topSpeedKmh = 163f, skidpadKmh = 96.6f,
-                massScale = 0.92f, powerScale = 1.27f, gripScale = 0.91f, steerScale = 1.05f,
-                suspensionScale = 1.25f, centerOfMassOffset = -0.05f, frontDriveShare = 0.5f, topSpeedScale = 1.05f,
-                boostScale = 0.47f, downforceScale = 2.5f, gearCount = 1, shiftTime = 0f,
-                antiRollScale = 1.5f, bodyRollPerG = 1f, bodyPitchPerG = 0.6f,
-                engineSound = EngineSound.Electric, idlePitch = 0.6f, maxPitch = 2.4f, engineVolume = 0.9f,
-                turnHelp = 1.25f, throttleSlide = 0.2f, rearTyres = 1.09f, turnRate = 1f, steerQuickness = 1.3f,
-                suspensionBounce = 1.2f, brakeScale = 1.05f, liftBrake = 2.8f, tyreSlack = 0.85f,
-            },
-            "suv" => new CarTuning
-            {
-                summary = "Ağır ve güçlü V8; iter, zor itilir. Yumuşak, yatar.",
-                launchPull = 0.62f, driveGrip = 1.07f, dragScale = 1.83f, zeroToHundred = 5.25f,
-                topSpeedKmh = 159f, skidpadKmh = 85.8f,
-                massScale = 1.34f, powerScale = 1.72f, gripScale = 0.94f, steerScale = 0.92f,
-                suspensionScale = 0.72f, centerOfMassOffset = 0.08f, frontDriveShare = 0.45f, topSpeedScale = 1.03f,
-                boostScale = 1.57f, handbrakeScale = 0.9f, downforceScale = 0.5f, gearCount = 5, shiftTime = 0.42f,
-                antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
-                engineSound = EngineSound.V8, idlePitch = 0.65f, maxPitch = 1.9f, engineVolume = 1.15f,
-                engineRecording = "suv",
-                turnHelp = 0.8f, turnRate = 0.87f, steerQuickness = 0.7f,
-                suspensionBounce = 0.7f, brakeScale = 0.7f, liftBrake = 1.2f, tyreSlack = 1.12f,
-            },
-            "truck" => new CarTuning
-            {
-                summary = "Arkadan itişli dizel kamyonet; ağır, drift sever.",
-                launchPull = 0.59f, driveGrip = 1.18f, dragScale = 1.99f, zeroToHundred = 5.29f,
-                topSpeedKmh = 155f, skidpadKmh = 85.6f,
-                massScale = 1.45f, powerScale = 1.86f, gripScale = 0.93f, steerScale = 0.9f,
-                suspensionScale = 0.7f, centerOfMassOffset = 0.08f, frontDriveShare = 0f, topSpeedScale = 1.01f,
-                boostScale = 0.87f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 4, shiftTime = 0.43f,
-                antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
-                engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 0.95f,
-                engineRecording = "truck",
-                wheelspin = 1.6f, turnHelp = 0.88f, turnRate = 0.87f, steerQuickness = 0.68f, throttleSlide = 1.2f, throttleSoftness = 0.25f, rearTyres = 1.1f,
-                suspensionBounce = 0.7f, brakeScale = 0.65f, liftBrake = 1.6f, tyreSlack = 1.08f,
-            },
-            "fiat-126p-mavi" => new CarTuning
-            {
-                summary = "Mavi Serçe: minicik, arkadan motorlu; hafif ve çevik. İtilince uçar.",
-                launchPull = 0.9f, driveGrip = 1.4f, dragScale = 1.19f, zeroToHundred = 4.57f,
-                topSpeedKmh = 162f, skidpadKmh = 97.4f,
-                massScale = 0.79f, powerScale = 1.12f, gripScale = 0.97f, steerScale = 1.15f,
-                suspensionScale = 0.8f, centerOfMassOffset = 0.03f, frontDriveShare = 0f, topSpeedScale = 1.04f,
-                boostScale = 0.88f, handbrakeScale = 1.25f, downforceScale = 0.4f, gearCount = 4, shiftTime = 0.41f,
-                antiRollScale = 0.7f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
-                engineSound = EngineSound.Buzzy, idlePitch = 1.1f, maxPitch = 2.4f, engineVolume = 0.9f,
-                engineRecording = "fiat-126p-mavi",
-                wheelspin = 1.6f, turnHelp = 1.12f, turnRate = 1.08f, steerQuickness = 1.25f, throttleSoftness = 0.14f, rearTyres = 1.16f, throttleSlide = 0.6f,
-                suspensionBounce = 0.65f, brakeScale = 0.76f, liftBrake = 1.2f, tyreSlack = 1f,
             },
             "creature" => new CarTuning
             {
@@ -248,61 +147,6 @@ namespace CarParty.EditorTools
                 wheelspin = 2.8f, turnHelp = 0.82f, throttleSlide = 2.4f, throttleSoftness = 0.22f, rearTyres = 1.07f, turnRate = 0.95f, steerQuickness = 1f,
                 suspensionBounce = 1.2f, brakeScale = 1f, liftBrake = 1.7f, tyreSlack = 0.8f,
             },
-            "lancia-delta-integrale" => new CarTuning
-            {
-                summary = "Dört çeker ralli hatchback; hafif, yapışkan ve çevik. Virajda burnunu hemen kıvırır.",
-                launchPull = 0.68f, dragScale = 1.37f, zeroToHundred = 4.83f, topSpeedKmh = 163f, skidpadKmh = 96.4f,
-                massScale = 0.92f, powerScale = 1.29f, gripScale = 1.02f, steerScale = 1.05f,
-                suspensionScale = 1f, centerOfMassOffset = 0f, frontDriveShare = 0.45f, topSpeedScale = 1.05f,
-                boostScale = 1.14f, handbrakeScale = 1.15f, downforceScale = 0.8f, gearCount = 5, shiftTime = 0.35f,
-                antiRollScale = 1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1.1f,
-                engineSound = EngineSound.Standard, turbo = true, turboVoice = TurboVoice.BigSingle, idlePitch = 0.75f, maxPitch = 2.3f, engineVolume = 1f,
-                engineRecording = "standard",
-                turnHelp = 1.1f, turnRate = 1.12f, steerQuickness = 1.3f, throttleSlide = 0.6f,
-                suspensionBounce = 0.9f, brakeScale = 0.98f, liftBrake = 1.1f, tyreSlack = 1.05f,
-            },
-            "dodge-charger-1969" => new CarTuning
-            {
-                summary = "Muscle car: büyük V8, arkadan itişli. Düzlükte canavar, virajda yüzer; gaza basınca lastik yakar.",
-                launchPull = 0.95f, driveGrip = 1.24f, dragScale = 1.66f, zeroToHundred = 4.47f,
-                topSpeedKmh = 170f, skidpadKmh = 82.7f,
-                massScale = 1.25f, powerScale = 1.68f, gripScale = 0.88f, steerScale = 0.88f,
-                suspensionScale = 0.75f, centerOfMassOffset = 0.04f, frontDriveShare = 0f, topSpeedScale = 1.09f,
-                boostScale = 0.54f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 3, shiftTime = 0.42f,
-                antiRollScale = 0.75f, bodyRollPerG = 4f, bodyPitchPerG = 2.2f, freeBodyLean = true,
-                engineSound = EngineSound.V8, idlePitch = 0.5f, maxPitch = 1.8f, engineVolume = 1.25f,
-                engineRecording = "dodge-charger-1969",
-                engineDepth = 0.78f,
-                wheelspin = 3.6f, turnHelp = 0.78f, turnRate = 0.95f, steerQuickness = 0.72f, throttleSlide = 3f, throttleSoftness = 0.2f, rearTyres = 1.11f,
-                suspensionBounce = 0.65f, brakeScale = 0.68f, liftBrake = 1.5f, tyreSlack = 1f,
-            },
-            "mercedes-w124" => new CarTuning
-            {
-                summary = "Sağlam Alman sedanı: arkadan itişli, ağır ve oturaklı. İtilince kıpırdamaz.",
-                launchPull = 0.71f, driveGrip = 1.17f, dragScale = 1.61f, zeroToHundred = 4.77f,
-                topSpeedKmh = 162f, skidpadKmh = 91.2f,
-                massScale = 1.15f, powerScale = 1.51f, gripScale = 1f, steerScale = 0.95f,
-                suspensionScale = 0.85f, centerOfMassOffset = 0f, frontDriveShare = 0f, topSpeedScale = 1.04f,
-                boostScale = 0.75f, handbrakeScale = 1.05f, downforceScale = 1f, gearCount = 4, shiftTime = 0.4f,
-                antiRollScale = 1f, bodyRollPerG = 2.8f, bodyPitchPerG = 1.4f,
-                engineSound = EngineSound.Sport, idlePitch = 0.7f, maxPitch = 2.1f, engineVolume = 1f,
-                engineRecording = "mercedes-w124",
-                wheelspin = 1.7f, turnHelp = 0.98f, steerQuickness = 0.74f, throttleSlide = 1.4f, throttleSoftness = 0.22f, rearTyres = 1.07f, turnRate = 0.94f,
-                suspensionBounce = 0.85f, brakeScale = 0.85f, liftBrake = 0.8f, tyreSlack = 1.1f,
-            },
-            "lada-niva" => new CarTuning
-            {
-                summary = "Küçük dört çeker arazi aracı: güçsüz ama inatçı; yumuşak, yüksek ve kolay yatar.",
-                launchPull = 0.62f, dragScale = 1.53f, zeroToHundred = 5f, topSpeedKmh = 158f, skidpadKmh = 87.7f,
-                massScale = 1.1f, powerScale = 1.45f, gripScale = 1.01f, steerScale = 1f,
-                suspensionScale = 0.75f, centerOfMassOffset = 0.02f, frontDriveShare = 0.5f, topSpeedScale = 1.02f,
-                boostScale = 1.33f, handbrakeScale = 1f, downforceScale = 0.4f, gearCount = 4, shiftTime = 0.42f,
-                antiRollScale = 1.05f, bodyRollPerG = 2.8f, bodyPitchPerG = 1.6f,
-                engineSound = EngineSound.Standard, idlePitch = 0.7f, maxPitch = 2f, engineVolume = 1f,
-                engineRecording = "lada-niva",
-                turnHelp = 0.82f, turnRate = 0.92f, steerQuickness = 0.7f,
-                suspensionBounce = 0.55f, brakeScale = 0.7f, liftBrake = 1.4f, tyreSlack = 1.2f,
-            },
             "mitsubishi-l300" => new CarTuning
             {
                 summary = "Yüksek tavanlı minibüs: ağır, dizel, arkadan itişli. Yavaş döner, virajda yatar, itilmez.",
@@ -316,20 +160,6 @@ namespace CarParty.EditorTools
                 engineRecording = "diesel",
                 turnHelp = 0.85f, turnRate = 0.84f, steerQuickness = 0.64f, rearTyres = 1.07f,
                 suspensionBounce = 0.75f, brakeScale = 0.64f, liftBrake = 1.5f, tyreSlack = 1.1f,
-            },
-            "porsche-911" => new CarTuning
-            {
-                summary = "Arkadan motorlu boksör altılı, arkadan itişli; hafif ve çevik, kalkışta yapışır. Virajda gaz kesilince kuyruk döner.",
-                launchPull = 0.75f, driveGrip = 1.42f, dragScale = 1.25f, zeroToHundred = 4.83f,
-                topSpeedKmh = 166f, skidpadKmh = 93.5f,
-                massScale = 0.95f, powerScale = 1.22f, gripScale = 1.03f, steerScale = 1.12f,
-                suspensionScale = 1.15f, centerOfMassOffset = -0.03f, frontDriveShare = 0f, topSpeedScale = 1.06f,
-                boostScale = 0.85f, handbrakeScale = 1.15f, downforceScale = 0.9f, gearCount = 5, shiftTime = 0.34f,
-                antiRollScale = 1.2f, bodyRollPerG = 1.8f, bodyPitchPerG = 1.3f,
-                engineSound = EngineSound.Sport, idlePitch = 0.8f, maxPitch = 2.2f, engineVolume = 1.05f,
-                engineRecording = "porsche-911",
-                wheelspin = 1.3f, turnHelp = 0.78f, turnRate = 1.1f, steerQuickness = 1.35f, throttleSlide = 0.5f, throttleSoftness = 0.12f,
-                suspensionBounce = 0.95f, brakeScale = 1.05f, liftBrake = 1.6f, tyreSlack = 0.95f,
             },
             "s13-coupe" => new CarTuning
             {
@@ -639,20 +469,6 @@ namespace CarParty.EditorTools
                 engineRecording = "hatchback-sports",
                 turnHelp = 1f, turnRate = 1.17f, steerQuickness = 1.45f, throttleSlide = 0.65f, throttleSoftness = 0.1f,
                 suspensionBounce = 0.95f, brakeScale = 1f, liftBrake = 1.2f, tyreSlack = 1f,
-            },
-            "van" => new CarTuning
-            {
-                summary = "En ağırı: sumo tankı. Yavaş döner, yerinden oynamaz.",
-                launchPull = 0.6f, driveGrip = 1.06f, dragScale = 2.08f, zeroToHundred = 5.27f,
-                topSpeedKmh = 151f, skidpadKmh = 86.4f,
-                massScale = 1.51f, powerScale = 1.91f, gripScale = 1f, steerScale = 0.85f,
-                suspensionScale = 0.72f, centerOfMassOffset = 0.1f, frontDriveShare = 0f, topSpeedScale = 0.98f,
-                boostScale = 1.08f, handbrakeScale = 0.9f, downforceScale = 0.3f, gearCount = 4, shiftTime = 0.44f,
-                antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.2f,
-                engineSound = EngineSound.Diesel, idlePitch = 0.65f, maxPitch = 1.7f, engineVolume = 0.95f,
-                engineRecording = "van",
-                turnHelp = 0.85f, turnRate = 0.82f, steerQuickness = 0.66f, rearTyres = 1.09f,
-                suspensionBounce = 0.8f, brakeScale = 0.67f, liftBrake = 1.2f, tyreSlack = 1.1f,
             },
             "coupe-v10" => new CarTuning
             {

@@ -88,8 +88,8 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator LaunchMotion_RecoilsOnceAndShowsTheDirectionOfRearSlip()
         {
-            var right = Spawn(-30f, Model("Charger"));
-            var left = Spawn(30f, Model("Charger"));
+            var right = Spawn(-30f, Model("Korsan"));
+            var left = Spawn(30f, Model("Korsan"));
             var ordinary = Spawn(60f);
             yield return Wait(.8f);
             Input(left, 1f, true);
@@ -129,7 +129,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator LoadedBodyAndFollowCamera_RespondAtReleaseAndRespectShakeSetting()
         {
-            var car = Spawn(0f, Model("Delta Integrale"));
+            var car = Spawn(0f, Model("Lodos"));
             yield return Wait(.8f);
             var bodyMesh = car.transform.Find("Body");
             Quaternion rest = bodyMesh.localRotation;
@@ -175,7 +175,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator LongHold_LeavesDriveAxleFreeAndReleaseLetsRearSlipSettle()
         {
-            string[] names = { "Hatchback", "Charger", "Delta Integrale", "L300" };
+            string[] names = { "Mk5", "Korsan", "Lodos", "L300" };
             var cars = names.Select((name, i) => Spawn(-90f + 60f * i, Model(name))).ToArray();
             yield return Wait(.8f);
             foreach (var car in cars) Input(car, 1f, true);
@@ -194,7 +194,7 @@ namespace CarParty.Tests
                 if (t >= .3f && t < 1f) rearRub += cars[1].Sim.Wheels.Where(w => !w.IsSteerable)
                     .Average(w => Mathf.Abs(w.LateralSlipSpeed)) * Time.fixedDeltaTime;
             }
-            Debug.Log($"[LongHold] Charger rear lateral travel (0.3–1s)={rearRub:F3} m");
+            Debug.Log($"[LongHold] Korsan rear lateral travel (0.3–1s)={rearRub:F3} m");
             Assert.Greater(spin[0], 1f, "high-rev FWD must not accumulate brake pressure until it locks");
             Assert.Greater(spin[1], 1f, "powerful RWD breaks traction");
             Assert.Greater(rearRub, .13f, "spinning rear tyres keep some sideslip through the first turn");
@@ -207,8 +207,8 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator ModerateRevs_CanBeatFullWheelspin()
         {
-            var full = Spawn(-30f, Model("Charger"));
-            var timed = Spawn(30f, Model("Charger"));
+            var full = Spawn(-30f, Model("Korsan"));
+            var timed = Spawn(30f, Model("Korsan"));
             yield return Wait(.8f);
             Input(full, 1f, true);
             yield return Wait(1.1f);
@@ -248,7 +248,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator PreparedLaunch_ComparedAcrossModels()
         {
-            string[] names = { "Hatchback", "Charger", "Delta Integrale", "L300" };
+            string[] names = { "Mk5", "Korsan", "Lodos", "L300" };
             var normal = names.Select((name, i) => Spawn(-150 + i * 70, Model(name))).ToArray();
             var prepared = names.Select((name, i) => Spawn(-130 + i * 70, Model(name))).ToArray();
             yield return Wait(.8f);
@@ -271,7 +271,7 @@ namespace CarParty.Tests
                 Debug.Log($"[Launch] {names[i]} at 0.6s: normal={normal[i].ForwardSpeed:F3}, prepared={prepared[i].ForwardSpeed:F3}");
                 Assert.Greater(normal[i].ForwardSpeed, 1f);
                 Assert.Greater(prepared[i].ForwardSpeed, 1f);
-                if (names[i] == "Delta Integrale")
+                if (names[i] == "Lodos")
                     Assert.Greater(prepared[i].ForwardSpeed, normal[i].ForwardSpeed + .25f, "AWD uses the prepared revs on dry road");
             }
         }

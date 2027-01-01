@@ -1,2 +1,0 @@
-redline 4500
-cylinders 5

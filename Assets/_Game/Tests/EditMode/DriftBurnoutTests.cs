@@ -136,7 +136,7 @@ namespace CarParty.Tests
         }
 
         [Test]
-        public void GasAndBrakeTogether_BurnTheTyresOnTheSpot([Values("Hatchback", "992", "S13", "Van", "Fütüristik")] string name,
+        public void GasAndBrakeTogether_BurnTheTyresOnTheSpot([Values("Mk5", "992", "S13", "L300", "Poyraz")] string name,
             [Values(DrivingVersion.V1, DrivingVersion.V2)] DrivingVersion version) => OnAsphalt((library, place) =>
         {
             CarModelLibrary.Entry entry = null;

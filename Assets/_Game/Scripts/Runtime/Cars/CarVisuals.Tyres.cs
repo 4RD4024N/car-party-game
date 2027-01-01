@@ -11,14 +11,13 @@ namespace CarParty.Cars
         // by the library model's name; any other car is on road tyres
         static readonly Dictionary<string, TyreKind> ModelTyres = new()
         {
-            ["sedan"] = TyreKind.Touring, ["mercedes-w124"] = TyreKind.Touring, ["saloon-80s"] = TyreKind.Touring, ["patrol-sedan"] = TyreKind.Touring, ["interceptor"] = TyreKind.Sport,
-            ["van"] = TyreKind.Touring, ["mitsubishi-l300"] = TyreKind.Touring, ["pickup-w470"] = TyreKind.Touring,
-            ["sedan-sports"] = TyreKind.Sport, ["hatchback-sports"] = TyreKind.Sport, ["race-future"] = TyreKind.Sport,
-            ["lamborghini-countach"] = TyreKind.Sport, ["porsche-911"] = TyreKind.Sport, ["porsche-992"] = TyreKind.Sport,
+            ["saloon-80s"] = TyreKind.Touring, ["patrol-sedan"] = TyreKind.Touring, ["interceptor"] = TyreKind.Sport,
+            ["mitsubishi-l300"] = TyreKind.Touring, ["pickup-w470"] = TyreKind.Touring,
+            ["lamborghini-countach"] = TyreKind.Sport, ["porsche-992"] = TyreKind.Sport,
             ["s13-coupe"] = TyreKind.Sport, ["s1-quattro"] = TyreKind.Sport, ["rally-sedan"] = TyreKind.Sport, ["rally-hatch"] = TyreKind.Sport, ["rally-wedge"] = TyreKind.Sport, ["roadster-90s"] = TyreKind.Sport, ["coupe-g22"] = TyreKind.Sport, ["muscle-s197"] = TyreKind.Sport,
             ["coupe-fd"] = TyreKind.Sport, ["coupe-r34"] = TyreKind.Sport, ["coupe-a80"] = TyreKind.Sport, ["coupe-v10"] = TyreKind.Sport, ["hyper-v12"] = TyreKind.Sport, ["gt-v8"] = TyreKind.Sport, ["hatch-80s"] = TyreKind.Sport,
-            ["dodge-charger-1969"] = TyreKind.Classic, ["pony-60s"] = TyreKind.Classic, ["muscle-70"] = TyreKind.Classic, ["muscle-66"] = TyreKind.Classic, ["pickup-c10"] = TyreKind.Classic, ["fiat-126p-mavi"] = TyreKind.Classic,
-            ["suv"] = TyreKind.Terrain, ["truck"] = TyreKind.Terrain, ["lada-niva"] = TyreKind.Terrain, ["creature"] = TyreKind.Terrain, ["pickup-p703"] = TyreKind.Terrain, ["pickup-an120"] = TyreKind.Terrain,
+            ["pony-60s"] = TyreKind.Classic, ["muscle-70"] = TyreKind.Classic, ["muscle-66"] = TyreKind.Classic, ["pickup-c10"] = TyreKind.Classic,
+            ["creature"] = TyreKind.Terrain, ["pickup-p703"] = TyreKind.Terrain, ["pickup-an120"] = TyreKind.Terrain,
             ["race"] = TyreKind.Slick,
         };
 

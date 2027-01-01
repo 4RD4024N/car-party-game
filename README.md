@@ -191,20 +191,8 @@ kontrollü devir–aşırı patinaj farkını ve NGO üzerinden serileştirilmi�
 
 | Model | Karakter | Motor sesi |
 |---|---|---|
-| Sedan | Dengeli dört çeker | Dört silindir |
-| Spor Sedan | Güçlü, arkadan itişli, kuyruk kayar | Sıra altı |
-| Hatchback | Hafif, önden çekişli, keskin döner | Tiz, cızırtılı dört |
 | Formula | En hızlı, yere basar; hafif, çarpınca uçar | Yüksek devirli yarış motoru |
-| Fütüristik | Elektrikli, anında tork, en güçlü boost | Elektrik motoru vınlaması |
-| SUV | Ağır, güçlü, yumuşak süspansiyon | Kalın V8 |
-| Kamyonet | Arkadan itişli, ağır, drift sever | Dizel |
-| Van | En ağırı: sumo tankı, yavaş döner | Dizel |
-| Serçe Mavi | Minicik, arkadan motorlu; hafif ve çevik, itilince uçar | Tiz, cızırtılı |
-| Charger | Muscle car: düzlükte canavar, virajda yüzer, gazda lastik yakar (3 vites) | Derin V8 |
-| Mercedes W124 | Arkadan itişli, ağır ve oturaklı sedan; itilince kıpırdamaz | Sıra altı |
-| Niva | Küçük dört çeker arazi aracı: güçsüz ama inatçı, yüksek, kolay yatar | Dört silindir |
 | Countach | Ortadan motorlu, arkadan itişli; çok hızlı, yere yapışık, gazda kuyruk kayar | Yüksek devirli yarış motoru |
-| Delta Integrale | Dört çeker ralli hatchback; hafif, yapışkan, burnunu hemen kıvırır | Dört silindir |
 | L300 | Yüksek tavanlı minibüs: ağır, arkadan itişli, yavaş döner, virajda yatar | Dizel |
 
 Gece Avı'nın **Yaratık**'ı da kütüphanededir ama garajda seçilemez; o mod avcılara verir.
@@ -217,12 +205,10 @@ sayısıyla değişir, tutuş birden kopunca kısa bir "cık" çalar. Arabayı s
 diğer makinelerde görünen hareketten tahmin kullanılır. Sesler açılışta arka planda üretilir.
 
 Basit otomatik şanzıman (`Cars/Gearbox.cs`): vites ve devir hızdan çıkar, motor sesi her viteste yükselip vites
-atınca düşer. Geçiş süresi modele göre değişir: Formula 0,25 s · Spor Sedan 0,45 · Countach 0,5 · Hatchback ve Delta 0,55 ·
-Sedan 0,7 · W124 0,75 · Serçe 0,8 · Charger 0,85 · SUV ve Niva 0,9 · Kamyonet 1,05 · L300 1,1 · Van 1,2;
-Fütüristik tek vitesli elektriklidir.
+atınca düşer. Geçiş süresi modele göre değişir: en kısası Formula'da, en uzunu L300'dedir (`shiftTime`).
 
 Gövde yatışı: süspansiyonun yatışına ek olarak gövde virajda dışa yatar, frende burnunu kırar. Yük araçları
-(SUV, Kamyonet, Van) en çok, Formula neredeyse hiç yatmaz (`bodyRollPerG`, `bodyPitchPerG`, `antiRollScale`).
+(L300, kamyonetler) en çok, Formula neredeyse hiç yatmaz (`bodyRollPerG`, `bodyPitchPerG`, `antiRollScale`).
 
 ## Oynanış
 | | Klavye | Gamepad |

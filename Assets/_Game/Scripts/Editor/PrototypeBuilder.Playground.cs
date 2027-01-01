@@ -136,9 +136,9 @@ namespace CarParty.EditorTools
                 DressTree(tree.gameObject, i);
             }
 
-            var parkedBlue = CreateCarObject("ParkedCar_Blue", m, model: 7, new Color(0.13f, 0.59f, 0.95f));
+            var parkedBlue = CreateCarObject("ParkedCar_Blue", m, model: CarAt("mitsubishi-l300"), new Color(0.13f, 0.59f, 0.95f));
             parkedBlue.transform.SetPositionAndRotation(new Vector3(12f, 0.6f, -6f), Quaternion.Euler(0f, 30f, 0f));
-            var parkedYellow = CreateCarObject("ParkedCar_Yellow", m, model: 6, new Color(1f, 0.8f, 0.1f));
+            var parkedYellow = CreateCarObject("ParkedCar_Yellow", m, model: CarAt("pickup-w470"), new Color(1f, 0.8f, 0.1f));
             parkedYellow.transform.SetPositionAndRotation(new Vector3(16f, 0.6f, -11f), Quaternion.Euler(0f, 65f, 0f));
             MakeNetworked(parkedBlue);
             MakeNetworked(parkedYellow);
