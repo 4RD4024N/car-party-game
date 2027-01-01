@@ -35,7 +35,7 @@ namespace CarParty.Cars
             if (!kerb && !slope) return;
 
             Vector3 velocity = rb.linearVelocity;
-            float liftCap = slope && !kerb ? Mathf.Max(kerbMaxLift, 5.5f) : kerbMaxLift;
+            float liftCap = slope && !kerb ? Mathf.Max(kerbMaxLift, SteadyInAir ? 2.5f : 5.5f) : kerbMaxLift;
             // one kerb, one lift: its later contacts do not each add theirs
             if (kerb && Time.time - kerbLiftedAt > KerbLiftTime) (kerbLiftedAt, kerbLiftFrom) = (Time.time, Mathf.Max(lastVelocity.y, 0f));
             float allowed = (kerb ? kerbLiftFrom : Mathf.Max(lastVelocity.y, 0f)) + liftCap;

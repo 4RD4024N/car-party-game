@@ -95,6 +95,10 @@ namespace CarParty.Cars
         [NonSerialized] public float burnoutGear = float.MaxValue;
         [NonSerialized] public float turnInHelp = 1f; // share of the yaw help that turns the nose in; what stops a spin stays whole
         [NonSerialized] public float throttleSoftness; // s for the gas to come in fully, when longer than throttleRampTime
+        /// <summary>How much of its grip a braking tyre loses (1: a tenth at a walk, a quarter at speed; 0: none).</summary>
+        [NonSerialized] public float brakeFade = 1f;
+        /// <summary>Slip over the tyre's peak at which the ABS lets go: nearer 1 leaves more grip to steer with on the brake.</summary>
+        [NonSerialized] public float antiLockSlip = 1.85f;
 
         [Header("Steering")]
         [Tooltip("Lock left at the car's top speed, as a share of the full lock.")]
@@ -162,12 +166,43 @@ namespace CarParty.Cars
         [Range(0f, 1f)] public float espBrakeShare = 0.08f;
 
         /// <summary>The drive as the road modes have it (not drifting): a small share at the other axle is none, and two-wheel drives get their slide correction.</summary>
-        public void SettleForRoad()
+        public void SettleForRoad(bool planted = true)
         {
             if (frontDriveShare < .35f) frontDriveShare = 0f;
             else if (frontDriveShare > .65f) frontDriveShare = 1f;
             if (frontDriveShare <= 0f) sidewaysStability += rearDriveStability;
             else if (frontDriveShare >= 1f) sidewaysStability += frontDriveStability;
+            if (planted) Plant();
+        }
+
+        /// <summary>
+        /// The road setup's last step, for every mode but drift and football: the grip sits in the tyres, not in a push that lasts only while the
+        /// steering is held, so a bend holds off the key and opposite lock catches a slide; brakes to match, and tyres that give way
+        /// later. Over the car's own profile, which keeps its character. About the same speed through a bend as without it.
+        /// </summary>
+        public void Plant()
+        {
+            tireFriction *= 1.5f;
+            // off the line as before: the strong rear-driven cars spin their tyres still, and gain nothing on the others
+            // (front tyres steer too: cut as far they would only spin in a bend)
+            driveGrip *= frontDriveShare >= 1f ? 0.86f : 0.69f;
+            corneringAssist *= 0.1f;
+            steerLateralAccel *= 0.92f;
+            peakSlipAngleDeg *= 1.33f;
+            // weak brakes come half of the way up to the usual ones
+            brakePerKg = Mathf.Lerp(Mathf.Max(brakePerKg, 15f), brakePerKg, 0.5f) * 1.45f;
+            brakeFade = 0.25f;
+            antiLockSlip = 1.2f;
+            // a heavy car answers later, not late
+            steerRateRise = Mathf.Max(steerRateRise, 38f);
+            steerResponse = Mathf.Max(steerResponse, 6.8f);
+            // that much grip at the ground would roll the car over and bury its nose
+            rollTransfer *= 0.55f;
+            pitchTransfer *= 0.7f;
+            highSpeedRearGrip += 0.08f;
+            sidewaysStability += 0.7f;
+            // fronts that bite harder would throw the rear right round on the handbrake
+            driftRearGrip = Mathf.Lerp(driftRearGrip, 1f, 0.35f);
         }
 
         public SimCarProfile Clone() => (SimCarProfile)MemberwiseClone();

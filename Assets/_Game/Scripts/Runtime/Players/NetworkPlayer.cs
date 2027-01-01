@@ -487,9 +487,13 @@ namespace CarParty.Players
             if (!IsOwner) car.SetProxyDrivetrain(net.Drivetrain.Value);
         }
 
-        void ApplyTwist(RoundMutator twist) =>
+        void ApplyTwist(RoundMutator twist)
+        {
+            var gm = GameManager.Instance;
+            car.SteadyInAir = gm && gm.State is GameState.Countdown or GameState.Playing && gm.Mode is Modes.RaceMode;
             car.SetRoundTwist(twist == RoundMutator.LowGravity ? 0.4f : 1f, twist == RoundMutator.Ice ? 0.45f : 1f,
                 twist == RoundMutator.Turbo ? 1.5f : 1f);
+        }
 
         void LateUpdate()
         {

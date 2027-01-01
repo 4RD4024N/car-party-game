@@ -96,6 +96,8 @@ namespace CarParty.Cars
         public float PeakSlipAngleDeg { get; set; } = 7f;
         public float LoadSensitivity { get; set; } = 0.13f;
         public float RelaxationLength { get; set; } = 0.35f;
+        public float BrakeFade { get; set; } = 1f;
+        public float AntiLockSlip { get; set; } = 1.85f;
         public float DriveGrip { get; set; } = 1f;
         // slip over the peak at which traction control cuts the drive
         public float TractionSlip { get; set; } = 1.5f;
@@ -354,11 +356,11 @@ namespace CarParty.Cars
                 stepCut = true;
             }
             float brake = stepBrake;
-            if (stepAntiLock && ratio * ground < 0f && Mathf.Abs(ratio) > peakRatio * 1.85f && rolling > 2f)
+            if (stepAntiLock && ratio * ground < 0f && Mathf.Abs(ratio) > peakRatio * AntiLockSlip && rolling > 2f)
                 brake *= 0.30f;
             bool brakingAtSpeed = stepBrake > 0.01f && rolling > 2.5f && (ratio * ground < 0f || Mathf.Abs(tread) < rolling * 0.85f);
             float activePeakX = brakingAtSpeed
-                ? stepPeakX * Mathf.Lerp(0.9f, 0.75f, Mathf.InverseLerp(10f, 38f, rolling))
+                ? stepPeakX * (1f - BrakeFade * Mathf.Lerp(0.1f, 0.25f, Mathf.InverseLerp(10f, 38f, rolling)))
                 : stepPeakX;
             float roadPull = LongitudinalForce(ratio / peakRatio, slipY, activePeakX);
             float combined = Mathf.Sqrt((ratio / peakRatio) * (ratio / peakRatio) + slipY * slipY);
