@@ -790,7 +790,7 @@ namespace CarParty.Modes
                               $"after {shot.age:F2} s, {Vector3.Distance(point, shot.start):F0} m");
                 Blast(point, struck, shot.velocity, shot.kind == WeaponType.Homing ? 0.85f : 1f);
                 if (struck && !Untouchable(struck)) Hit(shot.owner, struck);
-                if (leaderMissile && struck && !Untouchable(struck)) KnockHit(struck, Vector3.up * 5f, RandomSign() * 2f, 0.25f);
+                if (leaderMissile && struck && !Untouchable(struck)) KnockHit(struck, Vector3.up * 3.5f, RandomSign() * 2f, 0.25f);
                 if (net) net.Explode(shot.id, point, struck ? 6f : 4.5f);
                 projectiles.RemoveAt(i);
             }
@@ -866,7 +866,7 @@ namespace CarParty.Modes
                 if (Untouchable(p)) continue;
                 // from where the rocket came in, so it meets the side of the hull it flew at
                 Vector3 from = p == struck && travel.sqrMagnitude > 0.01f ? point - travel.normalized * 2.5f : point;
-                Strike(p, from, 6f * share, 7f * share, Mathf.Lerp(1f, 0.5f, share), p == struck ? travel : null);
+                Strike(p, from, 7f * share, 4.8f * share, Mathf.Lerp(1f, 0.5f, share), p == struck ? travel : null);
                 p.PlayHitEverywhere(CombatRaceNet.AimPoint(p), 8f + 14f * share);
             }
         }
@@ -916,7 +916,7 @@ namespace CarParty.Modes
                     {
                         if (!Shielded(p))
                         {
-                            Strike(p, drop.position, 3f, 9f, 0.45f);
+                            Strike(p, drop.position, 3.5f, 5.8f, 0.45f);
                             p.PlayHitEverywhere(CombatRaceNet.AimPoint(p), 18f);
                             Hit(drop.owner, p);
                         }
@@ -986,7 +986,7 @@ namespace CarParty.Modes
                 float d = Blasts.BodyDistance(p, centre);
                 if (d > Weapons.ShockReach) continue;
                 float share = 1f - d / Weapons.ShockReach;
-                Strike(p, centre, 14f * share, 4f * share, Mathf.Lerp(1f, 0.85f, share));
+                Strike(p, centre, 14f * share, 2.8f * share, Mathf.Lerp(1f, 0.85f, share));
                 p.PlayHitEverywhere(CombatRaceNet.AimPoint(p), 8f + 8f * share);
                 Hit(source, p);
             }

@@ -288,6 +288,8 @@ namespace CarParty.Cars
                 wheel.PeakSlipAngleDeg = profile.peakSlipAngleDeg;
                 wheel.LoadSensitivity = profile.loadSensitivity;
                 wheel.RelaxationLength = profile.relaxationLength;
+                wheel.BrakeFade = profile.brakeFade;
+                wheel.AntiLockSlip = profile.antiLockSlip;
                 wheel.TractionSlip = SimCarProfile.TightTractionSlip * profile.wheelspin;
                 // held on the brake the driven tyres are plain rubber: the burnout breaks away as it always did
                 wheel.DriveGrip = IsDriven(wheel.Source) && !PreparingLaunch ? profile.driveGrip * (wheel.IsSteerable ? 1f : profile.rearDriveTraction) : 1f;

@@ -931,7 +931,8 @@ namespace CarParty.Cars
             // the models' own helps are for the road: every car drifts by the same setup
             var profile = tuning != null ? tuning.Apply(simProfile, character: !driftHandling) : simProfile.Clone();
             // older garage presets give a small cross-axle assist: keep their ratios in drift; in road modes the FWD/RWD label drives the tyres
-            if (!driftHandling && tuning != null) profile.SettleForRoad();
+            if (!driftHandling && tuning != null) profile.SettleForRoad(Planted);
+            else if (Planted) profile.Plant();
             if (driftHandling)
             {
                 profile.rearDriveTraction = 1f;
@@ -1242,6 +1243,7 @@ namespace CarParty.Cars
             boostShare = 0f;
             Draft = 0f;
             sim?.Reset();
+            airSteady.Reset();
             gearbox.Reset();
             ResetDrivetrainFeedback();
             smoothedAcceleration = Vector3.zero;
@@ -1251,12 +1253,18 @@ namespace CarParty.Cars
             gapTrails.Clear();
         }
 
+        /// <summary>The races: thrown off the ground the car flies lower, lands on its wheels more often and rolls back onto them by itself
+        /// (<see cref="AirSteady"/>); a blast moves a heavy car less.</summary>
+        public bool SteadyInAir { get; set; }
+        readonly AirSteady airSteady = new();
+
         /// <summary>Where simulated: a knock from outside (rocket, mine, shove): keeps keepSpeed of the speed, then a velocity change and yaw spin (rad/s).</summary>
         public void ApplyKnock(Vector3 velocityChange, float yawChange, float keepSpeed = 1f)
         {
             if (!simulate || rb.isKinematic) return;
             rb.linearVelocity *= Mathf.Clamp01(keepSpeed);
             rb.AddForce(velocityChange, ForceMode.VelocityChange);
+            if (velocityChange.y > 6f) airSteady.Float();
             if (Mathf.Abs(yawChange) > 0f) rb.AddTorque(transform.up * yawChange, ForceMode.VelocityChange);
         }
 
@@ -1264,6 +1272,7 @@ namespace CarParty.Cars
         public void ApplyBlast(Vector3 localPoint, Vector3 velocityChange, float keepSpeed = 1f)
         {
             if (!simulate || rb.isKinematic) return;
+            if (SteadyInAir) velocityChange *= AirSteady.MassShare(rb.mass);
             rb.linearVelocity *= Mathf.Clamp01(keepSpeed);
             rb.AddForce(velocityChange, ForceMode.VelocityChange);
             Vector3 arm = transform.TransformPoint(localPoint) - rb.worldCenterOfMass;
@@ -1418,12 +1427,19 @@ namespace CarParty.Cars
             boostEmptyUntil = float.NegativeInfinity;
         }
 
+        // grip from the tyres and strong brakes (SimCarProfile.Plant): every car but in the drift setups and football, which have their own
+        bool Planted => Handling is CarHandling.Normal or CarHandling.Agile;
+
+        // the brake pedal while rolling forward: planted, it beats the boost, which pulls harder than any brake holds
+        bool Braking => throttleInput < -0.05f && ForwardSpeed > 0.5f;
+
         // per step: every use restarts the boostEmptyDelay wait; short taps used to let it fill (endless boost)
         // what is left can be used while waiting; run dry, the button must be let go
         void StepBoostTank(float dt)
         {
             if (!boostInput) boostNeedsRelease = false;
-            IsBoosting = InputEnabled && boostInput && !boostNeedsRelease && boostAmount > 0f && !IsMuffled && !BurnoutBraking;
+            IsBoosting = InputEnabled && boostInput && !boostNeedsRelease && boostAmount > 0f && !IsMuffled && !BurnoutBraking
+                         && !(Planted && Braking);
             if (IsBoosting)
             {
                 boostAmount = Mathf.Max(0f, boostAmount - dt);
@@ -1701,9 +1717,12 @@ namespace CarParty.Cars
             launchFeedback = LaunchFeedback.Step(launchFeedback, sim, dt);
 
             HoldOnGrid();
-            // no levelling in the air: a car a blast throws onto its side lands as thrown unless its driver steers it
+            // no levelling in the air but in the races (SteadyInAir): a car a blast throws onto its side lands as thrown unless its driver steers it
             UpdateAirControl(dt, grounded);
-            UpdateGroundRecovery(dt, grounded);
+            if (SteadyInAir && !OnStuntSurface && !rb.isKinematic && !settling)
+                airSteady.Step(rb, grounded, Mathf.Max(Mathf.Abs(airKeys.x), Mathf.Abs(airKeys.y)), twistGravity, groundMask, dt);
+            else airSteady.Reset();
+            if (!airSteady.Righting) UpdateGroundRecovery(dt, grounded);
             UpdateAutoFlip(dt);
             StepLanding(dt, transform.InverseTransformDirection(rb.angularVelocity));
         }
