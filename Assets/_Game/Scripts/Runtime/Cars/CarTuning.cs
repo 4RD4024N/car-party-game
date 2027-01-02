@@ -91,6 +91,9 @@ namespace CarParty.Cars
         [Tooltip("Slip angle the tyres need for their full grip: above 1 soft, vague, slow to let go; below 1 direct, and gone sooner.")]
         public float tyreSlack = 1f;
 
+        [Header("Road character: on top of the planted setup (not in the drift setups, nor football)")]
+        public RoadCharacter road = new();
+
         [Header("Body lean (visual, on top of the springs)")]
         [Tooltip("Degrees the body leans out of a bend per g of cornering.")]
         public float bodyRollPerG = 2.5f;
@@ -165,6 +168,7 @@ namespace CarParty.Cars
                 p.throttleOversteer = Mathf.Min(0.65f, p.throttleOversteer * throttleSlide);
                 p.throttleSoftness = throttleSoftness;
                 p.rearGrip = rearTyres;
+                p.road = road ?? new RoadCharacter();
             }
             return p;
         }

@@ -197,6 +197,12 @@ kontrollü devir–aşırı patinaj farkını ve NGO üzerinden serileştirilmi�
 
 Gece Avı'nın **Yaratık**'ı da kütüphanededir ama garajda seçilemez; o mod avcılara verir.
 
+**Yol karakteri** (`CarTuning.road`, `RoadCharacter`): bütün arabalar aynı sağlam yol ayarını (`SimCarProfile.Plant`) kullanır, farkları
+bunun üstüne gelir: tutuş, ön-arka dengesi, hızla artan tutuş (`aero`), gazda burnun kaçması (`gasPush`), gaz kesince arkanın dönmesi
+(`liftSlide`), direksiyonun çabukluğu, ağırlığın yer değiştirmesi. Drift ayarlarında ve futbolda kullanılmaz. Değerler
+`PrototypeBuilder.CarModels.cs`'tedir; `CarCharacterBench` her arabayı ölçer ve aynı parkurda en iyi turlarını karşılaştırır
+(`Recordings/CarBalance/character.txt`).
+
 Ağır araba çarptığında daha sert iter, kendisi daha az savrulur.
 
 Lastik sesi Muavin Sim'den (`Audio/TireSoundMixer`, `TireAudioSynth`): üç dikişsiz döngü (scrub → squeal → skid),

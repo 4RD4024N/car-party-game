@@ -122,6 +122,7 @@ namespace CarParty.EditorTools
                 engineRecording = "race", engineDepth = 0.65f,
                 wheelspin = 2.6f, turnHelp = 1.05f, steerQuickness = 1.6f, throttleSlide = 3f, throttleSoftness = 0.14f, rearTyres = 1.05f, turnRate = 1f,
                 suspensionBounce = 1.3f, brakeScale = 1.1f, liftBrake = 1.8f, tyreSlack = 0.95f,
+                road = new RoadCharacter { grip = 0.92f, aero = 6.5f, edge = 0.65f, quick = 1.1f },
             },
             "creature" => new CarTuning
             {
@@ -146,6 +147,7 @@ namespace CarParty.EditorTools
                 engineRecording = "v10",
                 wheelspin = 2.8f, turnHelp = 0.82f, throttleSlide = 2.4f, throttleSoftness = 0.22f, rearTyres = 1.07f, turnRate = 0.95f, steerQuickness = 1f,
                 suspensionBounce = 1.2f, brakeScale = 1f, liftBrake = 1.7f, tyreSlack = 0.8f,
+                road = new RoadCharacter { grip = 0.98f, aero = 4f, rear = 1f, liftSlide = 0.32f, edge = 0.75f },
             },
             "mitsubishi-l300" => new CarTuning
             {
@@ -160,6 +162,7 @@ namespace CarParty.EditorTools
                 engineRecording = "diesel",
                 turnHelp = 0.85f, turnRate = 0.84f, steerQuickness = 0.64f, rearTyres = 1.07f,
                 suspensionBounce = 0.75f, brakeScale = 0.64f, liftBrake = 1.5f, tyreSlack = 1.1f,
+                road = new RoadCharacter { weight = 1f, quick = 0.78f, edge = 0.88f, hold = 1.3f, grip = 1.07f, turn = 0.92f, help = 0.85f },
             },
             "s13-coupe" => new CarTuning
             {
@@ -175,6 +178,7 @@ namespace CarParty.EditorTools
                 wheelspin = 2f, turnHelp = 0.9f, turnRate = 1.07f, steerQuickness = 1.25f,
                 throttleSlide = 1.5f, throttleSoftness = 0.15f, rearTyres = 1.05f,
                 suspensionBounce = 1f, brakeScale = 0.95f, liftBrake = 1.1f, tyreSlack = 1f,
+                road = new RoadCharacter { front = 1.03f, rear = 1f, grip = 1.04f, liftSlide = 0.1f, edge = 1.1f },
             },
             "porsche-992" => new CarTuning
             {
@@ -189,6 +193,7 @@ namespace CarParty.EditorTools
                 engineRecording = "porsche-911",
                 wheelspin = 1.2f, turnHelp = 0.92f, turnRate = 1.04f, steerQuickness = 1.2f, throttleSlide = 0.45f, throttleSoftness = 0.14f,
                 suspensionBounce = 1.1f, brakeScale = 1.1f, liftBrake = 1f, tyreSlack = 0.92f,
+                road = new RoadCharacter { front = 0.96f, rear = 1.08f, gasPush = 0.08f, liftSlide = 0.38f },
             },
             "golf-mk5" => new CarTuning
             {
@@ -203,6 +208,7 @@ namespace CarParty.EditorTools
                 engineRecording = "hatchback-sports",
                 wheelspin = 2.4f, turnHelp = 0.85f, turnRate = 1.08f, steerQuickness = 1.15f,
                 suspensionBounce = 1.1f, brakeScale = 1f, liftBrake = 0.9f, tyreSlack = 0.95f,
+                road = new RoadCharacter { front = 1.06f, gasPush = 0.16f, liftSlide = 0.17f, grip = 1.01f },
             },
             "rally-sedan" => new CarTuning
             {
@@ -217,6 +223,7 @@ namespace CarParty.EditorTools
                 engineRecording = "standard",
                 turnHelp = 1f, turnRate = 1.06f, steerQuickness = 1.2f, throttleSlide = 0.65f, throttleSoftness = 0.1f,
                 suspensionBounce = 0.95f, brakeScale = 1f, liftBrake = 1.2f, tyreSlack = 1.1f,
+                road = new RoadCharacter { front = 1.03f, gasPush = 0.1f, liftSlide = 0.12f, edge = 1.15f, hold = 1.2f },
             },
             "saloon-80s" => new CarTuning
             {
@@ -231,6 +238,7 @@ namespace CarParty.EditorTools
                 engineRecording = "mercedes-w124",
                 wheelspin = 1.9f, turnHelp = 0.97f, turnRate = 1.02f, steerQuickness = 0.95f, throttleSlide = 1.6f, throttleSoftness = 0.2f, rearTyres = 1.05f,
                 suspensionBounce = 0.8f, brakeScale = 0.84f, liftBrake = 1f, tyreSlack = 1.08f,
+                road = new RoadCharacter { rear = 1.01f, liftSlide = 0.1f, weight = 1.4f, edge = 1.2f, grip = 1.04f, quick = 0.95f },
             },
             "s1-quattro" => new CarTuning
             {
@@ -245,6 +253,7 @@ namespace CarParty.EditorTools
                 engineRecording = "sport",
                 turnHelp = 0.95f, turnRate = 1.14f, steerQuickness = 1.3f, throttleSlide = 0.7f, throttleSoftness = 0.1f,
                 suspensionBounce = 0.8f, brakeScale = 0.98f, liftBrake = 1.5f, tyreSlack = 1.15f,
+                road = new RoadCharacter { front = 1f, gasPush = 0.16f, liftSlide = 0.25f, edge = 1.2f, aero = 1f, weight = 1.3f },
             },
             "yaris" => new CarTuning
             {
@@ -259,6 +268,7 @@ namespace CarParty.EditorTools
                 engineRecording = "hatchback-sports",
                 wheelspin = 1.9f, turnHelp = 1.07f, turnRate = 1.2f, steerQuickness = 1.4f,
                 suspensionBounce = 0.85f, brakeScale = 0.9f, liftBrake = 0.8f, tyreSlack = 1f,
+                road = new RoadCharacter { front = 1.09f, grip = 1.04f, gasPush = 0.18f, liftSlide = 0.1f, quick = 1.12f, weight = 1.1f, turn = 1f },
             },
             "coupe-g22" => new CarTuning
             {
@@ -273,6 +283,7 @@ namespace CarParty.EditorTools
                 engineRecording = "sport",
                 wheelspin = 1.9f, turnHelp = 0.98f, turnRate = 1f, steerQuickness = 1.05f, throttleSlide = 1.4f, throttleSoftness = 0.15f, rearTyres = 1.07f,
                 suspensionBounce = 1.15f, brakeScale = 1.05f, liftBrake = 0.9f, tyreSlack = 0.88f,
+                road = new RoadCharacter { front = 1.02f, rear = 1.03f, aero = 0.5f, edge = 0.85f, quick = 1.05f },
             },
             "coupe-fd" => new CarTuning
             {
@@ -287,6 +298,7 @@ namespace CarParty.EditorTools
                 engineRecording = "hatchback-sports",
                 wheelspin = 1.7f, turnHelp = 0.88f, turnRate = 1.08f, steerQuickness = 1.35f, throttleSlide = 1.2f, throttleSoftness = 0.15f, rearTyres = 1.05f,
                 suspensionBounce = 1.05f, brakeScale = 1f, liftBrake = 0.7f, tyreSlack = 0.9f,
+                road = new RoadCharacter { front = 1.05f, rear = 1.01f, liftSlide = 0.1f, edge = 0.9f },
             },
             "coupe-r34" => new CarTuning
             {
@@ -301,6 +313,7 @@ namespace CarParty.EditorTools
                 engineRecording = "sport",
                 wheelspin = 1.2f, turnHelp = 1.02f, turnRate = 0.98f, steerQuickness = 1f, throttleSlide = 0.8f, throttleSoftness = 0.12f, rearTyres = 1.03f,
                 suspensionBounce = 1.15f, brakeScale = 1.02f, liftBrake = 1.1f, tyreSlack = 0.95f,
+                road = new RoadCharacter { gasPush = 0.05f, aero = 1.5f, edge = 0.9f, brake = 0.92f, weight = 1.5f, quick = 0.88f },
             },
             "coupe-a80" => new CarTuning
             {
@@ -315,6 +328,7 @@ namespace CarParty.EditorTools
                 engineRecording = "sport",
                 wheelspin = 2.1f, turnHelp = 0.88f, turnRate = 0.96f, steerQuickness = 0.9f, throttleSlide = 1.6f, throttleSoftness = 0.15f, rearTyres = 1.07f,
                 suspensionBounce = 1f, brakeScale = 0.98f, liftBrake = 1.1f, tyreSlack = 1f,
+                road = new RoadCharacter { front = 0.98f, rear = 0.99f, grip = 1.02f, weight = 1.25f, liftSlide = 0.14f, quick = 0.88f, aero = 0.5f },
             },
             "pickup-p703" => new CarTuning
             {
@@ -329,6 +343,7 @@ namespace CarParty.EditorTools
                 engineRecording = "suv",
                 turnHelp = 0.85f, turnRate = 0.88f, steerQuickness = 0.7f, throttleSlide = 0.4f,
                 suspensionBounce = 0.68f, brakeScale = 0.71f, liftBrake = 1.1f, tyreSlack = 1.12f,
+                road = new RoadCharacter { weight = 1.05f, quick = 0.75f, gasPush = 0.08f, edge = 1.25f, grip = 1.04f, help = 0.7f },
             },
             "pickup-an120" => new CarTuning
             {
@@ -343,6 +358,7 @@ namespace CarParty.EditorTools
                 engineRecording = "diesel",
                 wheelspin = 1.4f, turnHelp = 0.83f, turnRate = 0.86f, steerQuickness = 0.66f, throttleSlide = 1.2f, throttleSoftness = 0.25f, rearTyres = 1.06f,
                 suspensionBounce = 0.7f, brakeScale = 0.66f, liftBrake = 1.5f, tyreSlack = 1.12f,
+                road = new RoadCharacter { rear = 0.95f, weight = 1f, quick = 0.76f, edge = 1.3f, grip = 1.04f, help = 0.7f, liftSlide = 0.16f },
             },
             "pickup-w470" => new CarTuning
             {
@@ -357,6 +373,7 @@ namespace CarParty.EditorTools
                 engineRecording = "truck",
                 turnHelp = 0.83f, turnRate = 0.86f, steerQuickness = 0.68f,
                 suspensionBounce = 0.85f, brakeScale = 0.68f, liftBrake = 1.3f, tyreSlack = 1.1f,
+                road = new RoadCharacter { front = 0.96f, rear = 1.05f, weight = 1.05f, quick = 0.74f, gasPush = 0.1f, grip = 1.07f, help = 0.7f },
             },
             "pickup-c10" => new CarTuning
             {
@@ -371,6 +388,7 @@ namespace CarParty.EditorTools
                 engineRecording = "dodge-charger-1969",
                 wheelspin = 2.7f, turnHelp = 0.88f, turnRate = 0.88f, steerQuickness = 0.68f, throttleSlide = 2.3f, throttleSoftness = 0.2f, rearTyres = 1.1f,
                 suspensionBounce = 0.6f, brakeScale = 0.66f, liftBrake = 1.4f, tyreSlack = 1f,
+                road = new RoadCharacter { rear = 1f, grip = 1.03f, weight = 1.15f, quick = 0.8f, edge = 1.15f, help = 0.7f },
             },
             "pony-60s" => new CarTuning
             {
@@ -385,6 +403,7 @@ namespace CarParty.EditorTools
                 engineRecording = "dodge-charger-1969",
                 wheelspin = 3.1f, turnHelp = 0.84f, turnRate = 1f, steerQuickness = 0.8f, throttleSlide = 2.6f, throttleSoftness = 0.19f, rearTyres = 1.13f,
                 suspensionBounce = 0.68f, brakeScale = 0.72f, liftBrake = 1.4f, tyreSlack = 1f,
+                road = new RoadCharacter { front = 1.04f, rear = 0.99f, grip = 1.02f, weight = 1.4f, quick = 0.95f },
             },
             "muscle-s197" => new CarTuning
             {
@@ -399,6 +418,7 @@ namespace CarParty.EditorTools
                 engineRecording = "dodge-charger-1969",
                 wheelspin = 2.7f, turnHelp = 0.87f, turnRate = 0.97f, steerQuickness = 0.85f, throttleSlide = 2.1f, throttleSoftness = 0.18f, rearTyres = 1.08f,
                 suspensionBounce = 0.9f, brakeScale = 0.95f, liftBrake = 1.3f, tyreSlack = 1f,
+                road = new RoadCharacter { front = 0.93f, weight = 1.4f, quick = 0.8f, grip = 1.03f },
             },
             "rally-wedge" => new CarTuning
             {
@@ -413,6 +433,7 @@ namespace CarParty.EditorTools
                 engineRecording = "sport",
                 wheelspin = 1.9f, turnHelp = 0.8f, turnRate = 1.2f, steerQuickness = 1.55f, throttleSlide = 1.5f, throttleSoftness = 0.16f, rearTyres = 1.05f,
                 suspensionBounce = 1f, brakeScale = 1f, liftBrake = 1.6f, tyreSlack = 0.95f,
+                road = new RoadCharacter { front = 1.08f, rear = 1.01f, liftSlide = 0.28f, edge = 0.75f, quick = 1.05f },
             },
             "roadster-90s" => new CarTuning
             {
@@ -427,6 +448,7 @@ namespace CarParty.EditorTools
                 engineRecording = "hatchback-sports",
                 wheelspin = 1.6f, turnHelp = 0.97f, turnRate = 1.15f, steerQuickness = 1.4f, throttleSlide = 1.35f, throttleSoftness = 0.14f, rearTyres = 1.05f,
                 suspensionBounce = 0.85f, brakeScale = 0.95f, liftBrake = 1.1f, tyreSlack = 1f,
+                road = new RoadCharacter { front = 1.06f, rear = 1.02f, grip = 1.06f, edge = 1.15f, liftSlide = 0.14f, weight = 1.2f },
             },
             "patrol-sedan" => new CarTuning
             {
@@ -441,6 +463,7 @@ namespace CarParty.EditorTools
                 engineRecording = "dodge-charger-1969",
                 wheelspin = 2.0f, turnHelp = 0.95f, turnRate = 0.92f, steerQuickness = 0.74f, throttleSlide = 1.6f, throttleSoftness = 0.2f, rearTyres = 1.08f,
                 suspensionBounce = 0.7f, brakeScale = 0.78f, liftBrake = 1.1f, tyreSlack = 1.12f,
+                road = new RoadCharacter { front = 0.95f, rear = 1.05f, weight = 1.4f, quick = 0.78f, hold = 1.3f, grip = 1.02f, help = 0.8f },
             },
             "interceptor" => new CarTuning
             {
@@ -455,6 +478,7 @@ namespace CarParty.EditorTools
                 engineRecording = "dodge-charger-1969",
                 turnHelp = 0.96f, turnRate = 0.95f, steerQuickness = 0.95f, throttleSlide = 0.9f, throttleSoftness = 0.14f, rearTyres = 1.05f,
                 suspensionBounce = 1.1f, brakeScale = 1.02f, liftBrake = 1.1f, tyreSlack = 1f,
+                road = new RoadCharacter { front = 0.97f, gasPush = 0.12f, weight = 1.3f, quick = 0.84f, aero = 1.5f },
             },
             "rally-hatch" => new CarTuning
             {
@@ -469,6 +493,7 @@ namespace CarParty.EditorTools
                 engineRecording = "hatchback-sports",
                 turnHelp = 1f, turnRate = 1.17f, steerQuickness = 1.45f, throttleSlide = 0.65f, throttleSoftness = 0.1f,
                 suspensionBounce = 0.95f, brakeScale = 1f, liftBrake = 1.2f, tyreSlack = 1f,
+                road = new RoadCharacter { front = 1.06f, gasPush = 0.08f, liftSlide = 0.2f, quick = 1.12f },
             },
             "coupe-v10" => new CarTuning
             {
@@ -483,6 +508,7 @@ namespace CarParty.EditorTools
                 engineRecording = "dodge-charger-1969",
                 wheelspin = 2.8f, turnHelp = 0.82f, turnRate = 0.95f, steerQuickness = 0.9f, throttleSlide = 2.3f, throttleSoftness = 0.2f, rearTyres = 1.09f,
                 suspensionBounce = 1.1f, brakeScale = 1f, liftBrake = 1.7f, tyreSlack = 0.9f,
+                road = new RoadCharacter { front = 0.96f, aero = 1.8f, rear = 0.98f, edge = 0.75f, liftSlide = 0.16f, quick = 0.95f, weight = 1.5f },
             },
             "hyper-v12" => new CarTuning
             {
@@ -497,6 +523,7 @@ namespace CarParty.EditorTools
                 engineRecording = "v10",
                 wheelspin = 2.2f, turnHelp = 0.96f, turnRate = 1.05f, steerQuickness = 1.4f, throttleSlide = 1.8f, throttleSoftness = 0.18f, rearTyres = 1.08f,
                 suspensionBounce = 1.25f, brakeScale = 1.1f, liftBrake = 1.5f, tyreSlack = 0.72f,
+                road = new RoadCharacter { grip = 0.87f, aero = 5f, edge = 0.7f, liftSlide = 0.12f },
             },
             "gt-v8" => new CarTuning
             {
@@ -511,6 +538,7 @@ namespace CarParty.EditorTools
                 engineRecording = "dodge-charger-1969",
                 wheelspin = 2.1f, turnHelp = 0.94f, turnRate = 0.97f, steerQuickness = 0.95f, throttleSlide = 1.6f, throttleSoftness = 0.16f, rearTyres = 1.09f,
                 suspensionBounce = 1.1f, brakeScale = 1.05f, liftBrake = 1.2f, tyreSlack = 0.95f,
+                road = new RoadCharacter { front = 0.97f, weight = 1.3f, aero = 0.8f, quick = 0.9f, edge = 1.1f },
             },
             "muscle-70" => new CarTuning
             {
@@ -525,6 +553,7 @@ namespace CarParty.EditorTools
                 engineRecording = "dodge-charger-1969",
                 wheelspin = 3.4f, turnHelp = 0.78f, turnRate = 1.0f, steerQuickness = 0.88f, throttleSlide = 2.9f, throttleSoftness = 0.20f, rearTyres = 1.15f,
                 suspensionBounce = 0.7f, brakeScale = 0.72f, liftBrake = 1.4f, tyreSlack = 1f,
+                road = new RoadCharacter { front = 0.97f, grip = 1f, weight = 1.25f, quick = 0.84f, edge = 1.2f, help = 0.8f },
             },
             "muscle-66" => new CarTuning
             {
@@ -540,6 +569,7 @@ namespace CarParty.EditorTools
                 engineDepth = 0.85f,
                 wheelspin = 3.1f, turnHelp = 0.74f, turnRate = 1.0f, steerQuickness = 0.86f, throttleSlide = 2.4f, throttleSoftness = 0.20f, rearTyres = 1.15f,
                 suspensionBounce = 0.64f, brakeScale = 0.68f, liftBrake = 1.5f, tyreSlack = 1.03f,
+                road = new RoadCharacter { front = 0.93f, grip = 1.05f, weight = 1.4f, quick = 0.76f, edge = 1.1f, help = 0.8f },
             },
             "hatch-80s" => new CarTuning
             {
@@ -554,6 +584,7 @@ namespace CarParty.EditorTools
                 engineRecording = "hatchback-sports",
                 wheelspin = 2.6f, turnHelp = 0.92f, turnRate = 1.2f, steerQuickness = 1.35f,
                 suspensionBounce = 0.85f, brakeScale = 0.88f, liftBrake = 1.2f, tyreSlack = 1.02f,
+                road = new RoadCharacter { front = 1.06f, rear = 0.99f, grip = 1.05f, gasPush = 0.12f, liftSlide = 0.24f, weight = 1.25f, edge = 1f },
             },
             _ => new CarTuning(),
         };

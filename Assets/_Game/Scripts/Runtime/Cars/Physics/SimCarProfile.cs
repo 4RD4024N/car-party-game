@@ -93,6 +93,11 @@ namespace CarParty.Cars
         public const float DriftBurnoutGear = 16f;
         /// <summary>A burnout is done in no longer a gear than this (its top speed, m/s).</summary>
         [NonSerialized] public float burnoutGear = float.MaxValue;
+        [NonSerialized] public RoadCharacter road = new();
+        /// <summary>Shares of axle grip lost in a bend: the front's on the gas, the rear's off it (<see cref="RoadCharacter"/>).</summary>
+        [NonSerialized] public float gasPush, liftSlide;
+        /// <summary>Downforce area (m²) felt by the tyres alone (<see cref="RoadCharacter.aero"/>).</summary>
+        [NonSerialized] public float speedGrip;
         [NonSerialized] public float turnInHelp = 1f; // share of the yaw help that turns the nose in; what stops a spin stays whole
         [NonSerialized] public float throttleSoftness; // s for the gas to come in fully, when longer than throttleRampTime
         /// <summary>How much of its grip a braking tyre loses (1: a tenth at a walk, a quarter at speed; 0: none).</summary>
@@ -203,6 +208,29 @@ namespace CarParty.Cars
             sidewaysStability += 0.7f;
             // fronts that bite harder would throw the rear right round on the handbrake
             driftRearGrip = Mathf.Lerp(driftRearGrip, 1f, 0.35f);
+            Characterize(road);
+        }
+
+        // what tells the cars apart, over what they share
+        void Characterize(RoadCharacter c)
+        {
+            tireFriction *= c.grip;
+            steeredWheelGrip *= c.front;
+            rearGrip *= c.rear;
+            steerLateralAccel *= c.turn;
+            yawRateLowSpeed *= c.turn;
+            yawRateHighSpeed *= c.turn;
+            turnInHelp *= c.help;
+            sidewaysStability *= c.hold;
+            steerRateRise *= c.quick;
+            steerResponse *= c.quick;
+            peakSlipAngleDeg *= c.edge;
+            rollTransfer = Mathf.Min(1f, rollTransfer * c.weight);
+            pitchTransfer = Mathf.Min(1f, pitchTransfer * c.weight);
+            brakePerKg *= c.brake;
+            speedGrip = c.aero;
+            gasPush = c.gasPush;
+            liftSlide = c.liftSlide;
         }
 
         public SimCarProfile Clone() => (SimCarProfile)MemberwiseClone();

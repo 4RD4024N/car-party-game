@@ -281,6 +281,7 @@ namespace CarParty.Cars
             float massShare = body.mass / Mathf.Max(1, wheels.Length);
             int grounded = 0;
             Vector3 road = Vector3.zero;
+            float speedGrip = 1f + Mathf.Min(0.4f, profile.speedGrip * 0.6f * forwardSpeed * forwardSpeed / (body.mass * 9.81f));
             float press = StuntPress(hullUp, hullForward, forwardSpeed, stuntAcceleration, onStuntSurface, dt);
             foreach (var wheel in wheels)
             {
@@ -293,11 +294,12 @@ namespace CarParty.Cars
                 wheel.TractionSlip = SimCarProfile.TightTractionSlip * profile.wheelspin;
                 // held on the brake the driven tyres are plain rubber: the burnout breaks away as it always did
                 wheel.DriveGrip = IsDriven(wheel.Source) && !PreparingLaunch ? profile.driveGrip * (wheel.IsSteerable ? 1f : profile.rearDriveTraction) : 1f;
-                float friction = wheel.IsSteerable ? profile.tireFriction * profile.steeredWheelGrip
+                float friction = wheel.IsSteerable ? profile.tireFriction * profile.steeredWheelGrip * (1f - profile.gasPush * Mathf.Max(0f, easedThrottle) * InBend(forwardSpeed))
                     : profile.tireFriction * RearGripRatio(forwardSpeed, handbrake);
                 // at high revs the brake-loaded drive axle breaks away sooner; the holding axle keeps full grip
                 if (PreparingLaunch && !IsHoldingAxle(wheel) && IsDriven(wheel.Source))
                     friction *= Mathf.Lerp(1f, .79f, Mathf.InverseLerp(.72f, .92f, engine.Rpm));
+                friction *= speedGrip;
                 wheel.Press = press;
                 wheel.UpdateContact(hullForward, hullUp, SteerAngle, friction, massShare);
                 AddedForce(wheel.SuspensionForce, wheel.SuspensionAnchor);
@@ -386,6 +388,9 @@ namespace CarParty.Cars
 
         bool IsHoldingAxle(SimWheel wheel) => profile.frontDriveShare >= .65f ? !wheel.IsSteerable : wheel.IsSteerable;
 
+        // 0..1: how much of a bend it is in, by the steering; none at a walk, nor on a stunt road, where every car has to hold its line
+        float InBend(float forwardSpeed) => stuntRoad ? 0f : Mathf.Abs(steerSmoothed) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 14f, forwardSpeed));
+
         float RearGripRatio(float forwardSpeed, bool handbrake)
         {
             if (UseV2) return Mathf.Lerp(1f, profile.driftV2.handbrakeRearGrip, driftV2.Handbrake);
@@ -396,7 +401,8 @@ namespace CarParty.Cars
                 * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5f, 15f, speed)));
             float powerSlide = profile.throttleOversteer * Mathf.Max(0f, easedThrottle)
                 * Mathf.Abs(steerSmoothed) * launchSlide;
-            return Mathf.Max(0.5f, 1f + roadHold - powerSlide) * profile.rearGrip * Mathf.Lerp(1f, profile.driftRearGrip, driftBlend);
+            float liftSlide = profile.liftSlide * (1f - Mathf.Clamp01(easedThrottle * 2f)) * InBend(forwardSpeed);
+            return Mathf.Max(0.5f, 1f + roadHold - powerSlide - liftSlide) * profile.rearGrip * Mathf.Lerp(1f, profile.driftRearGrip, driftBlend);
         }
 
         void ApplyArcadeHandling(Vector3 up, Vector3 forward, float forwardSpeed, bool handbrake, int grounded, bool onStuntSurface)
