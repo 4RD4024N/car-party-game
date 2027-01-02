@@ -71,7 +71,6 @@ namespace CarParty.Cities.EditorTools
             Debug.Log(parts);
             foreach (var p in points.police.Concat(points.robbers).Concat(points.roads)) { Add(p.at); Add(p.front); }
             foreach (var p in points.loot) Add(p);
-            foreach (var p in points.escapes) Add(p.at);
             return h;
         }
     }

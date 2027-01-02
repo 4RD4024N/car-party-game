@@ -20,7 +20,7 @@ namespace CarParty.Modes
         public const float RoundSeconds = 480f;
         /// <summary>The ring round a bag (m, to the car's middle): driven through at any speed, the bag is taken.</summary>
         public const float BagReach = 4f;
-        /// <summary>Bags put out for one robber, and for each further one: each is a trip of its own, there and to a delivery point (some 30 s in the city).</summary>
+        /// <summary>Bags put out for one robber, and for each further one: each is a trip of its own, there and back to the robbers' start (some 30 s in the city).</summary>
         public const int BagsForOne = 10, BagsPerExtraRobber = 3;
 
         /// <summary>Everyone's part in the round, kept in the robber's replicated value.</summary>
@@ -74,7 +74,7 @@ namespace CarParty.Modes
             return picked;
         }
 
-        /// <summary>Every bag of the round has been brought to a delivery point: the robbers have won.</summary>
+        /// <summary>Every bag of the round has been brought to the robbers' start: the robbers have won.</summary>
         public static bool AllDelivered(int delivered, int bags) => bags > 0 && delivered >= bags;
 
         /// <summary>Nobody is left to chase, or the time is up.</summary>

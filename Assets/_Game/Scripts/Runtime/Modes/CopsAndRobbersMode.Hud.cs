@@ -230,7 +230,7 @@ namespace CarParty.Modes
             }
             localSight.Look(side, rivals, now, cop && TrackerShowing);
 
-            // the delivery points: full for a robber with a bag on board, the nearest kept at the rim
+            // the delivery point: full, and kept at the rim, for a robber with a bag on board
             bool carrying = !cop && IsFree(local) && Carrying(local);
             var goal = carrying ? NearestZone(local.transform.position) : null;
             foreach (var zone in dropZones)

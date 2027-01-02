@@ -93,8 +93,9 @@ namespace CarParty.Tests
             Assert.AreEqual(0f, money.Value, "nothing delivered");
             int bags = Mathf.RoundToInt(money.Max);
             Assert.AreEqual(CopsRules.BagsForOne, bags, "one robber's bags are out and counted");
-            var zone = GameObject.Find("City").transform.Find("CopsAndRobbers").Cast<Transform>().First(z => z.name.StartsWith("DropZone_"));
-            Assert.IsTrue(zone.gameObject.activeSelf, "the delivery points are open from the start");
+            var zone = GameObject.Find("City").transform.Find("CopsAndRobbers").Cast<Transform>().Single(z => z.name.StartsWith("DropZone_"));
+            Assert.IsTrue(zone.gameObject.activeSelf, "the delivery point is open from the start");
+            Assert.Less(Vector3.Distance(zone.position, host.transform.position), 13f, "and is where the robber started");
 
             for (int i = 0; i < bags; i++)
             {

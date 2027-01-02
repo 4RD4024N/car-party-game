@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Cops and robbers in a city (docs/CopsAndRobbers.md): the robbers take the money bags one at a time, each to a delivery point before the next, and win with the last; the cops, always more of them, box a robber
+    /// <summary>Cops and robbers in a city (docs/CopsAndRobbers.md): the robbers take the money bags one at a time, each back to where they started before the next, and win with the last; the cops, always more of them, box a robber
     /// in until its arrest gauge is full (<see cref="CopsRules"/>). Nobody has items: it is all driving.</summary>
     public partial class CopsAndRobbersMode : GameMode
     {
@@ -24,7 +24,7 @@ namespace CarParty.Modes
         [SerializeField] Transform[] copSpawns = System.Array.Empty<Transform>();
         [SerializeField] Transform[] robberSpawns = System.Array.Empty<Transform>();
         [SerializeField] Transform[] lootPoints = System.Array.Empty<Transform>();
-        [Tooltip("The delivery points (the hideout and the ways out), all open all round; a zone's radius is half its marker's larger horizontal scale (or the default).")]
+        [Tooltip("Where the bags are delivered: the place the robbers start at, open all round; a zone's radius is half its marker's larger horizontal scale (or the default).")]
         [SerializeField] Transform[] dropZones = System.Array.Empty<Transform>();
         [SerializeField] Transform[] respawnPoints = System.Array.Empty<Transform>();
         [SerializeField] LootState lootState;
@@ -274,19 +274,23 @@ namespace CarParty.Modes
 
         bool Catchable(Robber r, float now) => r.Free && now >= r.protectedUntil && r.player && r.player.IsInWorld;
 
-        // no robber known of: past the bags they must come for; every third cop past the delivery points while a bag is under way
+        // no robber known of: past the bags they must come for; while a bag is under way some pass its delivery point, never for long: it is the only one
         BotGoal Patrol(NetworkPlayer bot)
         {
             int index = Mathf.Max(0, cops.IndexOf(bot));
             var zones = dropZones.Where(z => z).ToArray();
-            if (zones.Length > 0 && (index % 3 == 2 && robbers.Any(r => r.Free && r.Carrying) || lootMask == 0))
-                return BotGoal.DriveTo(zones[(index + Mathf.FloorToInt(Time.time / 12f)) % zones.Length].position, 16f);
+            int turn = Mathf.FloorToInt(Time.time / 12f);
+            bool guard = lootMask == 0 ? index % 2 == 0 : index % 3 == 2;
+            if (zones.Length > 0 && guard && turn % 2 == 0 && robbers.Any(r => r.Free && r.Carrying))
+                return BotGoal.DriveTo(zones[index % zones.Length].position, 16f);
             for (int i = 0; i < lootPoints.Length; i++)
             {
                 int point = (i + index * 3) % lootPoints.Length;
                 if ((lootMask & (1 << point)) != 0) return BotGoal.DriveTo(lootPoints[point].position, 16f);
             }
-            return BotGoal.None;
+            // the last bag is on board: round the town for it
+            var places = lootPoints.Where(p => p).ToArray();
+            return places.Length > 0 ? BotGoal.DriveTo(places[(index * 3 + turn) % places.Length].position, 16f) : BotGoal.None;
         }
 
         static float SegmentDistance(Vector3 point, Vector3 a, Vector3 b)

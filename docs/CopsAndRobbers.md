@@ -7,7 +7,7 @@ mini harita `UI/Hud/Modes/MiniMap.cs`, gösterge `UI/Hud/Modes/BustGauge.cs`.
 1. Şehirde çanta için 24 yer vardır; her tur hırsız sayısına göre bir kısmı dolar: **1 hırsız 10, 2 hırsız 13, 3 hırsız 16** (`BagsOut`). Yerler her tur
    değişir ama hep şehre yayılır (`SpreadBags`). Hepsi baştan açıktır, hırsız istediğinden başlar.
 2. Hırsız çantanın halkasından (4 m) **geçerken** alır, beklemez. **Aynı anda tek çanta taşır**: teslim etmeden ikincisini alamaz.
-3. Teslim noktaları (sığınak ve iki şehir çıkışı) tur boyunca **hepsi açıktır**; hırsız polisin tutmadığını seçer. Hangi hızla girerse girsin çanta teslim olur.
+3. **Tek teslim noktası hırsızların başladığı yerdir** (sığınağın avlusu) ve tur boyunca açıktır. Hangi hızla girerse girsin çanta teslim olur.
 4. **Son çanta da teslim edilince tur biter, hırsızlar kazanır.** Çantaları hangi hırsızın teslim ettiği fark etmez.
 5. Serbest hırsız kalmazsa ya da 480 sn dolarsa polisler kazanır.
 
@@ -26,8 +26,8 @@ Oda kurucusu sayıyı değiştirebilir ama polis her zaman çoğunlukta kalır. 
 
 ## Çanta sayısı
 - Eskiden çanta halkada 2,5 sn durarak yükleniyordu ve 12-24 çanta vardı; çok zor olduğu için kaldırıldı.
-- Kıyı'da bir çanta en yakın teslim noktasına ortalama 155 m. 10 çantanın alıp teslim turu kuş uçuşu 3,3 km, yollardan yaklaşık 4,5 km: kovalayan yokken
-  280 sn kadar (tahmin). Tur bu yüzden 300 sn'den 480 sn'ye uzatıldı; çanta sayısı değişirse süre de onunla değişmeli.
+- Kıyı'da bir çanta yeri başlangıca ortalama 170 m. 10 çantanın alıp teslim turu kuş uçuşu 3,4 km, yollardan yaklaşık 4,7 km: kovalayan yokken
+  290 sn kadar (tahmin). Tur bu yüzden 300 sn'den 480 sn'ye uzatıldı; çanta sayısı değişirse süre de onunla değişmeli.
 
 ## Yakalama
 - Hırsız 18 km/sa altındayken 8 m içinde, arada duvar olmadan bir polis varsa gösterge dolar: 1 polisle 3,5 sn, 2 polisle 2,3 sn, 3 ve fazlasıyla 1,75 sn.
@@ -38,7 +38,7 @@ Oda kurucusu sayıyı değiştirebilir ama polis her zaman çoğunlukta kalır. 
 - Sığınak artık dokunulmaz değildir. Polis 25 m içindeyken sıfırlama tuşu çalışmaz.
 
 ## Harita
-- Sol altta, araba yukarı bakar, yarıçapı 120 m. Yollar, takım arkadaşları, çantalar, teslim noktaları (çanta taşıyan hırsızda dolu yeşil, diğerlerinde çember).
+- Sol altta, araba yukarı bakar, yarıçapı 120 m. Yollar, takım arkadaşları, çantalar, teslim noktası (çanta taşıyan hırsızda dolu yeşil, diğerlerinde çember).
 - **Rakip yalnızca takımdan biri onu gözüyle görürken çıkar** (130 m, arada bina yok). Gözden kaybolunca son görüldüğü yerde 8 sn'de sönen bir halka kalır.
 - Polis radarı (10 sn'de bir 3 sn) duruyor; o sırada hırsızlar haritada da görünür.
 - Polis botları da hırsızı ancak takımları gördüyse kovalar.

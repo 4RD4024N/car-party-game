@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Cities.Game
 {
-    /// <summary>Makes a <see cref="CityMap"/> a Hırsız Polis map: its starts, hideout, ways out and loot, handed to the Playground's mode through <see cref="MapLinks"/>.</summary>
+    /// <summary>Makes a <see cref="CityMap"/> a Hırsız Polis map: its starts, hideout and loot, handed to the Playground's mode through <see cref="MapLinks"/>.</summary>
     [RequireComponent(typeof(CityMap))]
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-490)]
@@ -67,9 +67,8 @@ namespace CarParty.Cities.Game
             var bags = loot.Select((at, i) => Bag(i, at.position, beam)).ToList();
             var zones = new List<Object>();
             var looks = new List<Object>();
-            // the mode knows the hideout by its nearness to the robbers' starts
+            // the one delivery point: where the robbers start
             Zone("MK_HIDEOUT", Points.hideout, Points.hideoutRadius, glow, zones, looks);
-            for (int i = 0; i < Points.escapes.Count; i++) Zone($"MK_ESCAPE_{i + 1:00}", Points.escapes[i].at, Points.escapes[i].radius, glow, zones, looks);
 
             var mixed = new List<Object>();
             for (int i = 0; i < CityCopsPlan.Starts; i++)

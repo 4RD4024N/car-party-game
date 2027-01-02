@@ -145,7 +145,7 @@ Her adım öncekinin verisini okur, kendi `System.Random` akışını kullanır 
 8. **Geçit ve avlular.** Uzun bloklar (90 m üstü) ara geçitle delinir.
 9. **Binalar.** Kendi sokağına paralel döner, cephe çizgisine oturur. Yükseklik merkeze doğru artar.
 10. **Sokak eşyası.** Lamba, ağaç, durak ve park etmiş araba. Kavşak görüş üçgeni boş kalır.
-11. **Mod noktaları.** Karakol, sığınak, ganimet, kaçış, geri koyma, kaçak başlangıcı ve bot noktaları.
+11. **Mod noktaları.** Karakol, sığınak, ganimet, geri koyma, kaçak başlangıcı ve bot noktaları.
 12. **Denetim.** Bölüm 9. Başarısız plan sahneye dönüşmez; hata editörde yerini gösterir.
 
 **Yöntem (2D denemede seçildi, 2026-12-15):** yalnızca arterler elle çizilir. Arterlerin arasındaki her bölge, hedef blok alanına inene kadar uzun
@@ -158,7 +158,7 @@ Deneme betiği `ArtSource/CityGen/kiyi_mahallesi_plan.py`, sonuç `citygen/kiyi_
 - Yaya geçidi, iki kaldırımı da düz giden ilk yere konur. Üç arterin birleştiği yerde trafik ışığı ve sarı taralı kavşak, cadde ağzında dur tabelası
   vardır. Dur çizgisinden önce şerit çizgisi kesintisizdir, geniş yolda dönüş okları bulunur. Kaldırım kenarındaki arabalar çizili ceplerde durur.
 - Oynanan yola dışarıdan sokak bağlanmaz: karşı kenarı evler kapatır. Kalan yol ağızları sırayla **polis kordonu** ve **yol çalışması** ile kapanır;
-  beton blokların üstünde görünmeyen 6 m'lik duvar vardır. Kaçış noktaları yol çalışması tarafına konur. Karada son evlerin ardında tepeler yükselir
+  beton blokların üstünde görünmeyen 6 m'lik duvar vardır. Karada son evlerin ardında tepeler yükselir
   (`Hinterland`, tek mesh, çarpışmasız).
 - Otopark: kulübe, iki giriş ve bir çıkış kapısı, tel çit, bilet makinesi, kenar boyunca park yerleri. Semtin halı sahası ve şantiyesi de
   iskeletin `specials` listesindedir. Otopark, halı saha ve şantiye girişinde kaldırım **rampaya iner** (`CityDriveway.dropped`, `CityMeshBuilder.Dip`): bordür yola 4 cm kalana
@@ -304,7 +304,7 @@ Trafik yola göre yüksekliği zaten takip ediyor ve 4,5 m'den uzak katları ay�
 - **Simge yapı:** en az iki tane, farklı uçlarda ve çatıların üstünden görünür. Kıyı mahallesinde iskele ve saat kulesi.
 - **Karakol ve sığınak:** zıt semtlerde, ikisinin de en az iki çıkışı var. Küçük kesitte ikisi de merkezin içinde kalır.
 - **Ganimet:** %40 açık alan, %40 cadde, %20 ara geçit. Her noktaya en az iki yönden varılır.
-- **Kaçış:** tam kesitte 2, küçük kesitte 1. Karakolun tam yanında olmaz.
+- **Teslim:** tek nokta, hırsızların başladığı sığınak avlusu.
 - **Saklambaç:** park etmiş araba ve otopark saklanmayı besler. Ara geçide trafik girmez, orada görünmek kaçağı ele verir.
 
 ## 9. Otomatik denetim

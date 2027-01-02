@@ -26,10 +26,10 @@ namespace CarParty.Modes
             if (IsServer && lootMask.Value != mask) lootMask.Value = mask;
         }
 
-        /// <summary>Bags brought to a delivery point this round.</summary>
+        /// <summary>Bags delivered this round.</summary>
         public int Delivered => IsSpawned ? delivered.Value : 0;
 
-        /// <summary>The round's bags in all; 0 while none is played. The delivery points are lit as long as there are some.</summary>
+        /// <summary>The round's bags in all; 0 while none is played. The delivery point is lit as long as there are some.</summary>
         public int Bags => IsSpawned ? bags.Value : 0;
 
         /// <summary>Host: how far the round is.</summary>
