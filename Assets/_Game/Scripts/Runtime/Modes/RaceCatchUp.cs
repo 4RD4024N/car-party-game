@@ -8,7 +8,7 @@ namespace CarParty.Modes
     public static class RaceCatchUp
     {
         /// <summary>Metres the leader is ahead of the second car where the hold begins and where it is full.</summary>
-        public const float LeadStart = 40f, LeadFull = 200f;
+        public const float LeadStart = 40f, LeadFull = 100f;
         /// <summary>Share of the top speed taken at full hold.</summary>
         public const float Most = 0.17f;
 
