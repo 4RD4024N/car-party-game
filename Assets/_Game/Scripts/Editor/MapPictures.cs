@@ -45,7 +45,7 @@ namespace CarParty.EditorTools
         // view: camera x,y,z / looked at x,y,z / field of view, stops brighter
         static readonly Picture[] All =
         {
-            new("map.Map_Race_Valley", null, 0, "path:0.35", "-3.2,1.2,8.5/3.6,1.5,-6/52", "2,0,-4,18,0;0.4,-8,-4,14,1;4,-15,-2,16,2;1.5,-23,0,19,5"),
+            new("map.Map_Race_Summit", null, 0, "path:0.35", "-3.2,1.2,8.5/3.6,1.5,-6/52", "2,0,-4,18,0;0.4,-8,-4,14,1;4,-15,-2,16,2;1.5,-23,0,19,5"),
             new("map.Map_Sumo_Tower", null, 0, "middle", "14,2.6,-17/3,3.4,0/58", "7,-10,75,13,5;11.3,-9.4,-84,14,1;1,-7.5,50,18,0"),
             new("map.night.1", "NightHuntMode", 1, "patrol:4", "3,1.2,-7/-0.6,1.7,4/54,1", "1.9,0.5,190,18,0;-2.2,3.2,165,9,5"),
         };

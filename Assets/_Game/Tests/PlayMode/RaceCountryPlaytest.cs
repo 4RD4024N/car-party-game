@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 namespace CarParty.Tests
 {
     /// <summary>
-    /// The countryside race tracks (Meadow, Valley, Summit), each built as it loads: every renderer checked for a missing or
+    /// The countryside race tracks (Summit, Plains, Forest), each built as it loads: every renderer checked for a missing or
     /// broken shader, the road, kerbs, verges, walls and land counted on the Race* shaders, and one still of each from above a
     /// corner. Explicit; output in Recordings/RaceCountry (or RACECOUNTRY_OUT).
     /// </summary>
@@ -23,7 +23,7 @@ namespace CarParty.Tests
         const int Width = 1600, Height = 900;
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator Stills([Values("Meadow", "Valley", "Summit")] string key)
+        public IEnumerator Stills([Values("Summit", "Plains", "Forest")] string key)
         {
             Directory.CreateDirectory(Folder);
             LogAssert.ignoreFailingMessages = true;

@@ -23,7 +23,7 @@ namespace CarParty.TrackGen.EditorTools
         static readonly (string biome, StandStyle style)[] Styles =
         {
             ("Biome_GulfNight", StandStyle.Stadium), ("Biome_CircuitKit", StandStyle.Timber), ("Biome_LobbyKit", StandStyle.Timber),
-            ("Biome_DriftStands", StandStyle.Timber), ("Biome_DesertStands", StandStyle.Desert), ("Biome_Port", StandStyle.Scaffold),
+            ("Biome_DriftStands", StandStyle.Timber), ("Biome_DesertStands", StandStyle.Desert), ("Biome_DesertCircuit", StandStyle.Desert), ("Biome_Port", StandStyle.Scaffold),
             ("Biome_Airport", StandStyle.Scaffold),
         };
 
@@ -67,6 +67,22 @@ namespace CarParty.TrackGen.EditorTools
             {
                 AssetDatabase.CopyAsset(Biomes + "Biome_DriftStands.asset", path);
                 DressVenue(AssetDatabase.LoadAssetAtPath<TrackBiome>(path).venue, StandStyle.Desert);
+            }
+            return AssetDatabase.LoadAssetAtPath<TrackBiome>(path);
+        }
+
+        /// <summary>The desert stands with the race's catch fences (the drift tracks go without them).</summary>
+        public static TrackBiome DesertCircuit()
+        {
+            const string path = Biomes + "Biome_DesertCircuit.asset";
+            if (!AssetDatabase.LoadAssetAtPath<TrackBiome>(path))
+            {
+                DesertStands();
+                AssetDatabase.CopyAsset(Biomes + "Biome_DesertStands.asset", path);
+                var venue = AssetDatabase.LoadAssetAtPath<TrackBiome>(path).venue;
+                DressVenue(venue, StandStyle.Desert);
+                venue.fences.enabled = true;
+                EditorUtility.SetDirty(AssetDatabase.LoadAssetAtPath<TrackBiome>(path));
             }
             return AssetDatabase.LoadAssetAtPath<TrackBiome>(path);
         }

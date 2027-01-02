@@ -37,7 +37,7 @@ namespace CarParty.Modes.Hud
     {
         public readonly List<HudCounter> Counters = new();
         public readonly List<HudChip> Chips = new();
-        /// <summary>The map's name, shown the first seconds of the round (a key: "map.Map_Race_Valley"); null: none.</summary>
+        /// <summary>The map's name, shown the first seconds of the round (a key: "map.Map_Race_Summit"); null: none.</summary>
         public string MapKey;
         /// <summary>A bar under the header, 0..1 (the bomb's fuse); -1: none.</summary>
         public float Fuse = -1f;

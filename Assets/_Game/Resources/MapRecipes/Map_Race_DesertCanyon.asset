@@ -10,6 +10,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e53628e5630a32f44bb91ae9156da1f2, type: 3}
-  m_Name: Map_Race_Meadow
+  m_Name: Map_Race_DesertCanyon
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Core.MapRecipe
-  definition: {fileID: 11400000, guid: 3ec403ac09e0142468e130e3bec3c844, type: 2}
+  definition: {fileID: 11400000, guid: 3e6ba4161eb554321ad23990f9f88286, type: 2}

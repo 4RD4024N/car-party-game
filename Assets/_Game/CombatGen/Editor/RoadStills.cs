@@ -12,7 +12,7 @@ using UnityEngine;
 namespace CarParty.CombatGen.EditorTools
 {
     /// <summary>Stills along a generated track (race or combat race) from the player's camera, always at the same places, for before and after; its load from there too.
-    /// <c>-executeMethod CarParty.CombatGen.EditorTools.RoadStills.Capture -scenes Map_Race_Meadow -tag before [-shots 8 | -places 0.12,0.4] [-hour Sunset] [-out folder]</c></summary>
+    /// <c>-executeMethod CarParty.CombatGen.EditorTools.RoadStills.Capture -scenes Map_Race_Plains -tag before [-shots 8 | -places 0.12,0.4] [-hour Sunset] [-out folder]</c></summary>
     public static class RoadStills
     {
         public static void Capture()

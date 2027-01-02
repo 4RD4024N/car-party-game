@@ -2745,10 +2745,15 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes:
-  - Map_Race_Meadow
-  - Map_Race_Valley
   - Map_Race_Summit
+  - Map_Race_Plains
+  - Map_Race_Forest
   - Map_Race_Marina
+  - Map_Race_MarinaCoast
+  - Map_Race_DesertCanyon
+  - Map_Race_DesertDunes
+  - Map_Race_AirportTerminal
+  - Map_Race_AirportHangar
   checkpoints: []
   tracks: {fileID: 0}
   onlyTrack: 

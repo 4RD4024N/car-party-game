@@ -66,6 +66,7 @@ namespace CarParty.TrackGen
         public void Shape(ITerrainShaper shaper)
         {
             using (BuildClock.Step("Land shaper")) shaper?.Shape(field, heights, Hills);
+            if (shaper is { KeepsPads: true }) ApplyFlatZones();
 
             minHeight = float.MaxValue;
             maxHeight = float.MinValue;

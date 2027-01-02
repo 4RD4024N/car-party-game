@@ -158,6 +158,40 @@ namespace CarParty.TrackGen.EditorTools
                     Rule("Logs", any, 300f, 2f, 8f, 0, Tea("Logs")),
                     Rough(Rule("Chalets", any, 330f, 8f, 50f, 8, Kit("TK_Chalet")), 2f, 40f),
                 },
+                "Race_DesertCanyon" => new()
+                {
+                    Rule("Screen", start, 2000f, 3f, 8f, 1, Kit("TK_BigScreen")),
+                    Rule("Paddock", start, 700f, 4f, 14f, 2, Kit("TK_Transporters"), Kit("TK_Tents")),
+                    Rough(Rule("Arches", any, 560f, 8f, 34f, 5, Kit("TK_Arch")), 2f, 60f),
+                    Rule("Crowd", corner, 300f, 0.8f, 1.6f, 7, Kit("TK_Crowd")),
+                    Rule("Service", any, 900f, 2f, 4f, 2, Kit("TK_Service")),
+                    Rule("Marshals", any, 420f, 1.6f, 2.4f, 0, Kit("TK_MarshalTower"), Kit("TK_CameraTower")),
+                    Rule("Camp", any, 420f, 5f, 18f, 0, Kit("TK_Campsite")),
+                    Rule("Flags", any, 300f, 1f, 1.6f, 0, Kit("TK_Feathers")),
+                    Rough(Rule("Rocks", any, 130f, 4f, 18f, 0, Kit("TK_SandRocks")), 1.4f, 180f),
+                },
+                "Race_DesertDunes" => new()
+                {
+                    Rule("Screen", start, 2000f, 3f, 8f, 1, Kit("TK_BigScreen")),
+                    Rule("Paddock", start, 700f, 4f, 14f, 2, Kit("TK_Tents"), Kit("TK_Transporters")),
+                    Rule("Tents", corner, 600f, 3f, 8f, 3, Kit("TK_Tents"), Kit("TK_Stalls")),
+                    Rule("Crowd", corner, 240f, 0.8f, 1.6f, 8, Kit("TK_Crowd")),
+                    Rule("Service", any, 900f, 2f, 4f, 2, Kit("TK_Service")),
+                    Rule("Marshals", any, 420f, 1.6f, 2.4f, 0, Kit("TK_CameraTower"), Kit("TK_MarshalTower")),
+                    Rule("Camp", any, 300f, 4f, 16f, 0, Kit("TK_Campsite")),
+                    Rule("Flags", any, 240f, 1f, 1.6f, 0, Kit("TK_Feathers")),
+                    Rough(Rule("Balloons", any, 480f, 25f, 80f, 5, Kit("TK_BalloonA"), Kit("TK_BalloonB")), 3f, 60f),
+                    Rough(Rule("Turbines", any, 500f, 90f, 190f, 5, Kit("TK_WindTurbine")), 6f, 20f),
+                },
+                "Race_Airport" => new()
+                {
+                    Rule("Screen", any, 1300f, 3f, 10f, 2, Kit("TK_BigScreen")),
+                    Rule("Paddock", any, 700f, 4f, 16f, 3, Kit("TK_Transporters"), Kit("TK_Tents"), Kit("TK_Stalls")),
+                    Rule("Crowd", corner, 260f, 0.8f, 1.6f, 7, Kit("TK_Crowd")),
+                    Rule("Service", any, 900f, 2f, 4f, 2, Kit("TK_Service")),
+                    Rule("Marshals", any, 420f, 1.6f, 2.4f, 0, Kit("TK_MarshalTower"), Kit("TK_CameraTower")),
+                    Rule("Flags", any, 240f, 1f, 1.6f, 0, Kit("TK_Feathers")),
+                },
                 "Race_Marina" => new()
                 {
                     Rule("Screen", start, 2000f, 3f, 10f, 1, Kit("TK_BigScreen")),

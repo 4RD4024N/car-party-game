@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &2007218279
+--- !u!1 &756330133
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,37 +127,56 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2007218283}
-  - component: {fileID: 2007218282}
-  - component: {fileID: 2007218281}
-  - component: {fileID: 2007218280}
+  - component: {fileID: 756330138}
+  - component: {fileID: 756330137}
+  - component: {fileID: 756330136}
+  - component: {fileID: 756330135}
+  - component: {fileID: 756330134}
   m_Layer: 0
-  m_Name: "Track Generator (\xC7ay\u0131r Halkas\u0131)"
+  m_Name: Track Generator (Kumul Pisti)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2007218280
+--- !u!114 &756330134
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2007218279}
+  m_GameObject: {fileID: 756330133}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f619ed49881440f2b30fb54912b9f4b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CarParty.TrackGen.Game::CarParty.TrackGen.Game.DuneShaper
+  seed: 5
+  clear: 10
+  rise: 70
+  height: 22
+  length: 105
+  wind: 62
+--- !u!114 &756330135
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 756330133}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ea8eb9dbd9a734353a2c4a2257978bc4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CarParty.TrackGen.Game::CarParty.TrackGen.Game.TrackRaceSetup
-  trackName: "\xC7ay\u0131r Halkas\u0131"
---- !u!114 &2007218281
+  trackName: Kumul Pisti
+--- !u!114 &756330136
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2007218279}
+  m_GameObject: {fileID: 756330133}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e8d11959a750344bba827796bba684ae, type: 3}
@@ -166,55 +185,55 @@ MonoBehaviour:
   asphalt: {fileID: 0}
   edgeLine: {fileID: 0}
   kerb: {fileID: 0}
-  grass: {fileID: 0}
+  grass: {fileID: 11400000, guid: 0a8bb081b44bb4c2faa5ffc213c07068, type: 2}
   gravel: {fileID: 0}
   runoff: {fileID: 0}
---- !u!114 &2007218282
+--- !u!114 &756330137
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2007218279}
+  m_GameObject: {fileID: 756330133}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b87da796b81604f5eaa6fa61642ecca1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackGenerator
-  definition: {fileID: 11400000, guid: 3ec403ac09e0142468e130e3bec3c844, type: 2}
-  roadMaterial: {fileID: 2100000, guid: 5ec19cee101f9714cb872596276fe477, type: 2}
-  edgeLineMaterial: {fileID: 2100000, guid: 0c4fead0266dd5d45a030551b4de622f, type: 2}
-  kerbMaterial: {fileID: 2100000, guid: d80762fb68975b4429cd7010268e69b5, type: 2}
-  grassMaterial: {fileID: 2100000, guid: 286a0d5162cab7c40bc40642d49f28a7, type: 2}
-  gravelMaterial: {fileID: 2100000, guid: 1a46f4a8e930fd0438aa3b64aff11b95, type: 2}
-  runoffMaterial: {fileID: 2100000, guid: c57c2a098af6ee2429eaedbd80896e19, type: 2}
+  definition: {fileID: 11400000, guid: abd4c19229ad54e61937886f705c90c4, type: 2}
+  roadMaterial: {fileID: 2100000, guid: 53cd9670026c24ae29768cff6dffa0f0, type: 2}
+  edgeLineMaterial: {fileID: 2100000, guid: 3feb8f5c95a8f4abba95e7c0ed89f4b2, type: 2}
+  kerbMaterial: {fileID: 2100000, guid: f93463653e897440e8a7f39c0d2e417d, type: 2}
+  grassMaterial: {fileID: 2100000, guid: 2f3783736f0664711914c149edef6fc2, type: 2}
+  gravelMaterial: {fileID: 2100000, guid: dd5d4f126d156473ba0212907aea7e69, type: 2}
+  runoffMaterial: {fileID: 2100000, guid: f34c3fcc3a06c4366a07b870a0489bf4, type: 2}
   tyreWallMaterial: {fileID: 2100000, guid: 8fecbd3c9ed2b44edad45a8625c066c7, type: 2}
   armcoMaterial: {fileID: 2100000, guid: 4a7f2329a54f3ab47b05712089204da1, type: 2}
-  concreteMaterial: {fileID: 2100000, guid: 27b781e7d37034a4c993657807c83ccf, type: 2}
+  concreteMaterial: {fileID: 2100000, guid: a1d7cf0f7180d4ccf82984b0fe1944d2, type: 2}
   seatMaterial: {fileID: 2100000, guid: 55c7cd5e954e84f73ad93444a1c59de9, type: 2}
   boardMaterial: {fileID: 2100000, guid: 309b1d5198b1d4d608a9b8addeb9ba7e, type: 2}
   stripeMaterial: {fileID: 2100000, guid: 158da8d4611084e53905af8bc8b8265a, type: 2}
   marshalMaterial: {fileID: 2100000, guid: 605e2a0ee2b51419796c94bbc329c9fa, type: 2}
   decalMaterial: {fileID: 2100000, guid: edfa12b584be84f82a537a7bb7793318, type: 2}
   coneMaterial: {fileID: 2100000, guid: 7fcc0852616cf43a28aa0afb2eb7ccec, type: 2}
-  terrainMaterial: {fileID: 2100000, guid: 87340143bef91564e90b78c7a43a62c7, type: 2}
+  terrainMaterial: {fileID: 2100000, guid: 2f3783736f0664711914c149edef6fc2, type: 2}
   grassTufts:
-  - {fileID: 4441697195491121815, guid: 9d345b96f5dab88428a2324f2544af14, type: 3}
-  - {fileID: 5194750294941380418, guid: d17928d83c1427f42800e79dff8af9c2, type: 3}
-  - {fileID: 8430491498180793702, guid: 7d151201a33621447ad9b22ac311fc5a, type: 3}
-  dressing: {fileID: 11400000, guid: 57651af8b76c2ff43a619c1f8fc049b0, type: 2}
+  - {fileID: 1342471499283344604, guid: 296dd36d3e1ff447ca4e92875a9d48d5, type: 3}
+  - {fileID: 2497111440519228604, guid: 203bdc31903f44d1a86fe28b2ffd2de2, type: 3}
+  - {fileID: 2568628396952636447, guid: 461dbd2973ec444099512389c85ec362, type: 3}
+  dressing: {fileID: 11400000, guid: e0cdaf36d674e41ce95a4bdfdf766377, type: 2}
   validation:
     maxGrade: 0.12
     maxBank: 12
     foldMargin: 1.2
   buildOnLoad: 1
---- !u!4 &2007218283
+--- !u!4 &756330138
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2007218279}
+  m_GameObject: {fileID: 756330133}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -5000, y: 0, z: -5000}
@@ -227,4 +246,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 2007218283}
+  - {fileID: 756330138}

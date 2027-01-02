@@ -437,7 +437,7 @@ namespace CarParty.UI
         }
 
         // the maps the pictures were tried on; the last has none and shows the mode's drawn scene
-        static readonly string[] GalleryMaps = { "map.Map_Race_Valley", "map.Map_Sumo_Tower", "map.night.1", "map.stunt" };
+        static readonly string[] GalleryMaps = { "map.Map_Race_Summit", "map.Map_Sumo_Tower", "map.night.1", "map.stunt" };
 
         void GalleryLoading(GameManager gm, int variant, NetworkPlayer local)
         {

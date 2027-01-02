@@ -1,0 +1,560 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f2bde36406484971ad9a8a8bf403931, type: 3}
+  m_Name: Race_DesertDunes
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackDefinition
+  closed: 1
+  controlPoints:
+  - position: {x: 0, y: 0, z: 0}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0, y: 0, z: 22.5}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0, y: 0, z: 45}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0, y: 0, z: 67.5}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0, y: 0, z: 90}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0, y: 0, z: 112.5}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0, y: 0, z: 135}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0, y: 0, z: 157.5}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0, y: 0, z: 180}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -7.621967, y: 0.54713064, z: 216.24721}
+    bank: -3.0094922
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -29.196882, y: 2.1477554, z: 246.35497}
+    bank: -3.2500002
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -61.07045, y: 3.6298718, z: 265.22372}
+    bank: -3.2500002
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -97.844025, y: 2.2308843, z: 269.65753}
+    bank: -3.2500002
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -122.25079, y: -0.09661538, z: 267.52222}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -146.65756, y: -1.4619353, z: 265.3869}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -171.06433, y: -0.43887532, z: 263.2516}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -195.4711, y: 1.5892681, z: 261.11627}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -255.55573, y: 3.7539144, z: 269.02658}
+    bank: 3
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -306.66785, y: 3.5647314, z: 301.5886}
+    bank: 3
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -324.1098, y: 2.3755023, z: 319.03055}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -341.55176, y: 0.8308873, z: 336.4725}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -358.9937, y: 1.3089336, z: 353.91446}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -376.43567, y: 3.6522655, z: 371.3564}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -393.87762, y: 5.9955974, z: 388.79837}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -411.31958, y: 8.284464, z: 406.24033}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -443.16675, y: 9.3180895, z: 425.75632}
+    bank: -3.5000002
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -480.40286, y: 10.088503, z: 428.68686}
+    bank: -3.5000002
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -514.91095, y: 8.222242, z: 414.39316}
+    bank: -3.5000002
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -539.16864, y: 4.730405, z: 385.99103}
+    bank: -3.5000002
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -547.8881, y: 5.447771, z: 349.67178}
+    bank: -3.5000002
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -547.8881, y: 6.6391773, z: 326.33844}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -547.8881, y: 7.306858, z: 303.0051}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -547.8881, y: 7.2266045, z: 279.67175}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -547.8881, y: 7.18438, z: 256.3384}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -547.8881, y: 7.389375, z: 233.00508}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -547.8881, y: 6.831784, z: 209.67175}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -560.31696, y: 2.265435, z: 158.87941}
+    bank: 3
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -594.79474, y: 1.9316491, z: 119.56503}
+    bank: 3
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -643.5303, y: 4.8462353, z: 100.61282}
+    bank: 3
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -695.5104, y: 7.3962393, z: 106.30557}
+    bank: 3
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -717.59314, y: 8.543182, z: 114.34305}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -739.6759, y: 8.530402, z: 122.38052}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -748.69977, y: 8.21554, z: 123.23618}
+    bank: -5
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -756.99646, y: 7.728136, z: 119.58554}
+    bank: -5
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -762.46204, y: 7.06819, z: 112.35436}
+    bank: -5
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -763.7105, y: 6.2357016, z: 103.37639}
+    bank: -5
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -760.42523, y: 5.571745, z: 94.92833}
+    bank: -5
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -753.43933, y: 5.1661973, z: 89.15252}
+    bank: -5
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -732.59424, y: 4.2133565, z: 79.43229}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -711.74915, y: 4.41379, z: 69.71206}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -690.90405, y: 4.558621, z: 59.99183}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -670.05896, y: 4.382126, z: 50.2716}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -647.0135, y: 5.509694, z: 32.984245}
+    bank: 3.75
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -632.8821, y: 6.9829035, z: 7.8794346}
+    bank: 3.75
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -630.05835, y: 6.713222, z: -20.790651}
+    bank: 3.75
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -639.0205, y: 4.700652, z: -48.169964}
+    bank: 3.75
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -651.9465, y: 3.0481987, z: -70.558334}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -664.87244, y: 3.1540136, z: -92.9467}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -677.7984, y: 4.710829, z: -115.33507}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -690.72437, y: 6.275335, z: -137.72343}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -703.6503, y: 7.787661, z: -160.1118}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -710.2806, y: 9.350399, z: -182.495}
+    bank: -4.25
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -706.02637, y: 11.320981, z: -205.44862}
+    bank: -4.25
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -691.8151, y: 12.147132, z: -223.9691}
+    bank: -4.25
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -670.7447, y: 11.828851, z: -234.0192}
+    bank: -4.25
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -647.40814, y: 10.366137, z: -233.40813}
+    bank: -4.25
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -624.9525, y: 8.1575985, z: -227.39117}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -602.4969, y: 6.590143, z: -221.37422}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -580.04126, y: 6.170124, z: -215.35727}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -557.58563, y: 5.7215304, z: -209.34032}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -535.13, y: 5.2681737, z: -203.32336}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -512.6744, y: 5.8981185, z: -197.30641}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -485.01218, y: 8.52714, z: -196.50154}
+    bank: 4
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -459.93112, y: 10.287604, z: -208.19705}
+    bank: 4
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -442.76678, y: 10.4397955, z: -229.9049}
+    bank: 4
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -431.77872, y: 9.117482, z: -253.46892}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -420.79065, y: 8.392483, z: -277.03293}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -402.34424, y: 7.5439067, z: -301.07278}
+    bank: -3.75
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -375.46643, y: 6.729546, z: -315.0645}
+    bank: -3.75
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -345.19373, y: 6.331348, z: -316.38626}
+    bank: -3.75
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -320.57352, y: 7.443351, z: -312.04507}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -295.9533, y: 9.211074, z: -307.7039}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -271.3331, y: 9.666295, z: -303.3627}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -246.7129, y: 8.809015, z: -299.0215}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -222.09271, y: 6.6392355, z: -294.68033}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -197.47252, y: 4.6094394, z: -290.33914}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -172.85233, y: 3.401591, z: -285.99796}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -148.23213, y: 2.0480905, z: -281.65677}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -123.61194, y: 0.5799329, z: -277.31558}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -98.991745, y: 0.3925955, z: -272.9744}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -74.37155, y: 2.1242387, z: -268.6332}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -36.25562, y: 3.2039518, z: -252.1916}
+    bank: -3.2500002
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -9.57295, y: 0.6650486, z: -220.39246}
+    bank: -3.2500002
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0.000096321106, y: -0.000001847744, z: -180.00053}
+    bank: -0.8865891
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0.00008165825, y: -0.000001847744, z: -157.50053}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0.00006699539, y: -0.000001847744, z: -135.00053}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0.000052332525, y: -0.000001847744, z: -112.500534}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0.000037669663, y: -0.000001847744, z: -90.000534}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0.0000230068, y: -0.000001847744, z: -67.500534}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: 0.000008343938, y: -0.000001847744, z: -45.000534}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  - position: {x: -0.0000063189236, y: -0.000001847744, z: -22.500534}
+    bank: 0
+    widthLeft: 7.5
+    widthRight: 7.5
+  sampling:
+    spacing: 4
+    maxAngleStep: 3
+    minSpacing: 0.5
+    frameMode: 0
+    alpha: 0.5
+  analysis:
+    curvatureSmoothing: 12
+    cornerMaxRadius: 300
+    cornerMinTurn: 12
+    cornerMergeGap: 15
+    chicaneMaxGap: 40
+    hairpinTurn: 150
+    grip: 1
+    topSpeed: 60
+    acceleration: 5
+    braking: 9
+    minBrakeDrop: 3
+    racingLineEdgeMargin: 1.2
+    racingLineSpacing: 3
+    racingLineIterations: 250
+    bridgeClearance: 6
+  bands:
+    edgeLineWidth: 0.25
+    kerbWidth: 1.2
+    kerbCrown: 0.06
+    kerbMinTurn: 20
+    insideKerbSpan: 0.35
+    exitKerbExtra: 15
+    grassWidth: 2.5
+    runoffPerSpeedSquared: 0.018
+    runoffMin: 8
+    runoffMax: 35
+    runoffLead: 10
+    runoffTrail: 20
+    asphaltRunoffAboveSpeed: 33
+    pavedApron: 0
+    blendLength: 20
+    barrierGap: 1
+    insideRadiusShare: 0.85
+    gravelDepth: 0.06
+  barriers:
+    enabled: 1
+    gaps: []
+    concreteAroundStart: 120
+    tyreWallMinRunoff: 6
+    minRunLength: 20
+    colliderHeight: 3
+    tyreRadius: 0.32
+    tyreStack: 3
+    tyreRows: 2
+    tyresAtCorners: 0
+    tyreMinTurn: 25
+    tyreLead: 14
+    tyreTrail: 24
+    apexTyres: 10
+    paintBlock: 0
+    armcoHeight: 0.8
+    armcoPostSpacing: 4
+    concreteHeight: 1
+  race:
+    maxGateSpacing: 220
+    minGateSpacing: 60
+    crossingClearance: 100
+    gridSlots: 8
+    gridFirstSlot: 8
+    gridSpacing: 8
+    gridColumnOffset: 3
+    pathSpacing: 4
+    fallBelow: 10
+  terrain:
+    enabled: 1
+    flatZones: []
+    margin: 280
+    resolution: 1025
+    platform: 5
+    blend: 55
+    maxSlope: 0.5
+    sinkUnderTrack: 0.3
+    terrainVerges: 1
+    seed: 97
+    amplitude: 6
+    scale: 300
+    octaves: 4
+    persistence: 0.48
+    lacunarity: 2.1
+    heightOffset: 1.5
+    coastDrop: 0
+    coastHeading: 200
+    coastStart: 0.15
+    coastWidth: 0.35
+    erosion: 0
+    layers:
+    - {fileID: 8574412962073106934, guid: e2e46ed24df9a42d6bf7456625c2da99, type: 2}
+    - {fileID: 8574412962073106934, guid: 89a9b9dd1bca24866999ba5a80b2d46d, type: 2}
+    - {fileID: 8574412962073106934, guid: 8c8fb2d42dfbe4419aed43476281eb67, type: 2}
+    rockSlope: 60
+    dirtAroundBarrier: 2.4
+    bridgeAbove: 2.5
+    pierSpacing: 14
+  biome: {fileID: 11400000, guid: 38183229da41d4fe68b58e4cbf5f841b, type: 2}
+  circuit: {fileID: 11400000, guid: 2abe5134864e24c4290ccd7d8692a145, type: 2}
+  trackside:
+    enabled: 1
+    grandstandBelowSpeed: 28
+    startGrandstandLength: 70
+    cornerGrandstandLength: 40
+    grandstandRows: 8
+    grandstandGap: 4
+    brakeBoardMinDrop: 8
+    marshalSpacing: 300
+  pit:
+    enabled: 1
+    at: 0
+    side: 0
+    length: 340
+    nose: 50
+    merge: 60
+    wallApron: 3.5
+    laneWidth: 13
+    mouthWidth: 6
+    minRadius: 150
+    lineWidth: 0.3
+    laneMaterial: {fileID: 0}
+  debris:
+    enabled: 1
+    skidMarks: 1
+    marbles: 1
+    gravelSpill: 1
+    dirtTracks: 1
+    driftArcs: 0
+    intensity: 0.5
+    lift: 0.02
+    chicaneCones: 1
+    hairpinTyres: 1
+    maxLoose: 40
+  road:
+    lateralSegments: 4
+    chunkLength: 100
+    generateColliders: 1

@@ -9,9 +9,9 @@ using UnityEngine.SceneManagement;
 namespace CarParty.TrackGen.Game.EditorTools
 {
     /// <summary>
-    /// The race mode's four generated tracks (sketched as straights and arcs, closed exactly, one scene each under
-    /// Maps/Map_Race_&lt;Key&gt;): Meadow ~1.3 km easy and flowing, Valley ~1.9 km chicane, sweeper, hairpin and S,
-    /// Summit ~2.7 km narrow with climbing switchbacks, Marina ~2.4 km flat and floodlit at dusk (Gulf Night biome).
+    /// The race mode's generated tracks (sketched as straights and arcs, closed exactly, one scene each under
+    /// Maps/Map_Race_&lt;Key&gt;): Plains and Forest in the green country, Summit in the mountains,
+    /// Marina and MarinaCoast by the sea (Gulf Night biome), two in the desert, two on an airport (RaceBiomes). About 2.7 km each, Marina 2.1.
     /// The scenes hold only the generator and its definition; the track is built as the scene loads. Building again only
     /// makes what is missing, so editor changes survive; Reset Race Mode Track puts one back to its layout.
     /// </summary>
@@ -55,6 +55,12 @@ namespace CarParty.TrackGen.Game.EditorTools
             public int seed;
             public float amplitude, scale, rockSlope, debris;
             public string biome;
+            /// <summary>Crests and dips along the lap, the start straight and level ground (an airport's slabs) left flat: the big ones' height (m).</summary>
+            public float roll;
+            /// <summary>Bends lean in by this much (degrees), the tightest most.</summary>
+            public float lean;
+            /// <summary>Written turning right overall, driven the other way round: the first bend goes left.</summary>
+            public bool mirrored;
         }
 
         static Seg S(float l, float r = 0f) => Seg.S(l, r);
@@ -63,27 +69,6 @@ namespace CarParty.TrackGen.Game.EditorTools
         // The first and last straights are the start straight's two halves: the line is between them, the grid behind it.
         static readonly Preset[] Presets =
         {
-            new()
-            {
-                key = "Meadow", name = "Çayır Halkası", halfWidth = 7.5f, seed = 11, amplitude = 10f, scale = 520f, rockSlope = 40f,
-                debris = 0.4f, biome = MeadowBiomePath,
-                layout = new[]
-                {
-                    S(120), A(60, 90, 1), S(110, 2), A(80, 60, 1), A(90, -30), S(90, -1), A(50, 120, -1), S(150, -2), A(70, 60),
-                    S(60), A(65, 60), S(110),
-                },
-            },
-            new()
-            {
-                key = "Valley", name = "Vadi Pisti", halfWidth = 6f, seed = 23, amplitude = 24f, scale = 420f, rockSlope = 34f,
-                debris = 0.7f, biome = PineBiomePath,
-                layout = new[]
-                {
-                    S(110), A(30, 90), S(120, 3), A(40, -45), S(15), A(40, 45, 1), S(100, 6), A(80, 90, 3, 5), S(70, 2), A(24, -180),
-                    S(90, 2), A(40, 90), S(40), A(40, 90, -1), S(170, -10), A(45, 90), S(90), A(45, -60), S(20), A(45, 60),
-                    S(80, -2), A(50, 90), S(110),
-                },
-            },
             new()
             {
                 key = "Summit", name = "Zirve Yolu", halfWidth = 4.8f, seed = 37, amplitude = 42f, scale = 360f, rockSlope = 26f,
@@ -98,6 +83,78 @@ namespace CarParty.TrackGen.Game.EditorTools
             },
             new()
             {
+                // wide and fast over rolling land, two hairpins where the long straights end
+                key = "Plains", name = "Ova Pisti", halfWidth = 7.5f, seed = 61, amplitude = 11f, scale = 540f, rockSlope = 40f,
+                debris = 0.4f, biome = MeadowBiomePath, roll = 2.3f, lean = 4f,
+                layout = new[]
+                {
+                    S(176), A(70, 85, 1), S(229, 4), A(120, -30, 1), S(89, 2), A(100, 45, 1), S(156, -5), A(20, 175, -1), S(65, 2),
+                    A(65, -125, 1), S(208, -4), A(90, 35, -1), S(97, 3), A(60, 100, 1), S(93, 2), A(20, -170, 1), S(47, -2),
+                    A(75, 150, -1), S(73, -1), A(55, 30), S(88, -2), A(80, 65), S(176),
+                },
+            },
+            new()
+            {
+                // a mountain road: hairpin over hairpin up through the pines, down the far side; the first bend goes left
+                key = "Forest", name = "Orman Halkası", halfWidth = 6f, seed = 71, amplitude = 24f, scale = 420f, rockSlope = 34f,
+                debris = 0.7f, biome = PineBiomePath, roll = 1.9f, lean = 5f, mirrored = true,
+                layout = new[]
+                {
+                    S(150), A(40, 80, 1), S(77, 4), A(50, -70, 1), S(42, 2), A(15, 170, 1), S(77, 6), A(15, -170, 1), S(105, 7),
+                    A(50, 90, 1), S(134, 5), A(28, 150, 1), S(86, -3), A(45, -110, -1), S(97, -5), A(70, 100, -2), S(71, -4),
+                    A(17, -165, -1), S(95, -5), A(36, 150, -1), S(198, -9), A(40, -45), S(64, 3), A(60, 95, 1), S(55, -3), A(45, 85),
+                    S(150),
+                },
+            },
+            new()
+            {
+                // esses, a long climb stacked in three hairpins between the mesas, then down through the canyon
+                key = "DesertCanyon", name = "Kanyon Yolu", halfWidth = 6f, seed = 83, amplitude = 11f, scale = 260f, rockSlope = 33f,
+                debris = 0.6f, roll = 1.9f, lean = 5f,
+                layout = new[]
+                {
+                    S(150), A(45, 75), S(46, 1), A(35, -55, 1), S(28, 1), A(35, 65, 1), S(110, 6), A(16, 175, 1), S(81, 5), A(16, -172, 1),
+                    S(224, 12), A(18, 165, 1), S(205, -10), A(60, -75, -2), S(129, -4), A(90, 75, -2), S(109, -2), A(45, -105, -1),
+                    S(75, -2), A(35, 120, -1), S(267, -9), A(45, 92), S(150),
+                },
+            },
+            new()
+            {
+                // flat out over the sand, left-handed: great loops and one hairpin, the road rising and falling with the dunes
+                key = "DesertDunes", name = "Kumul Pisti", halfWidth = 7.5f, seed = 97, amplitude = 6f, scale = 300f, rockSlope = 60f,
+                debris = 0.5f, roll = 2.9f, lean = 5f, mirrored = true,
+                layout = new[]
+                {
+                    S(180), A(90, 95, 2), S(98, -2), A(140, -50, 1), S(148, 5), A(80, 135, 1), S(140, -4), A(110, -110, 1), S(47, 2),
+                    A(18, 175, 1), S(92, -3), A(70, -95, -1), S(192, 5), A(50, 135, 1), S(139, -3), A(60, -80, 1), S(52, 2), A(70, 75, -1),
+                    S(275, -6), A(90, 80, -1), S(180),
+                },
+            },
+            new()
+            {
+                // the closed runway before the terminal, a double hairpin out on the field and back along the runway in use (RaceBiomes.Airport)
+                key = "AirportTerminal", name = "Terminal Turu", halfWidth = 7f, seed = 12, amplitude = 17f, scale = 300f, rockSlope = 50f,
+                debris = 0.35f, roll = 2.6f, lean = 3.5f,
+                layout = new[]
+                {
+                    S(210), A(40, 135), S(162), A(45, -105), S(98), A(16, 172), S(106), A(16, -172), S(245), A(50, 80), S(143), A(45, 120),
+                    S(260), A(45, -70), S(28), A(45, 80), S(41), A(40, -95), S(76), A(40, 135), S(28), A(45, 80), S(210),
+                },
+            },
+            new()
+            {
+                // left-handed from beside the runway in use; one hairpin inside an open hangar, two more right after
+                key = "AirportHangar", name = "Hangar Dönüşü", halfWidth = 6.5f, seed = 29, amplitude = 17f, scale = 300f, rockSlope = 50f,
+                debris = 0.35f, roll = 2.6f, lean = 3.5f, mirrored = true,
+                layout = new[]
+                {
+                    S(190), A(60, 95), S(193), A(45, -75), S(52), A(45, 110), S(271), A(35, 115), S(59), A(17, -180), S(96), A(70, 95),
+                    S(128), A(16, 170), S(84), A(16, -170), S(246), A(45, 90), S(169), A(40, 75), S(67), A(35, -115), S(129), A(40, 65),
+                    S(83), A(40, 85), S(190),
+                },
+            },
+            new()
+            {
                 // the start straight's halves are long: the pit lane runs beside them
                 key = "Marina", name = "Marina Gecesi", halfWidth = 7f, seed = 53, amplitude = 6f, scale = 380f, rockSlope = 45f,
                 debris = 0.3f, biome = GulfBiomePath,
@@ -105,6 +162,18 @@ namespace CarParty.TrackGen.Game.EditorTools
                 {
                     S(190), A(40, 90), S(120), A(25, 150), S(300), A(45, -60), S(30), A(45, 60), S(90), A(35, 90), S(60),
                     A(30, -90), S(50), A(30, 90), S(40), A(40, 30), S(190),
+                },
+            },
+            new()
+            {
+                // left-handed along the sea: the promenade in short hops, two hairpins on the way out
+                key = "MarinaCoast", name = "Sahil Yolu", halfWidth = 7f, seed = 67, amplitude = 6f, scale = 380f, rockSlope = 45f,
+                debris = 0.3f, biome = GulfBiomePath, roll = 1.5f, lean = 3f, mirrored = true,
+                layout = new[]
+                {
+                    S(200), A(45, 120), S(173), A(40, -50), S(47), A(40, 60), S(71), A(16, -170), S(125), A(60, 135), S(226), A(18, 170),
+                    S(64), A(30, -115), S(110), A(30, 75), S(184), A(80, 80), S(169), A(45, -100), S(43), A(45, 50), S(67), A(40, 105),
+                    S(200),
                 },
             },
         };
@@ -115,30 +184,45 @@ namespace CarParty.TrackGen.Game.EditorTools
         static void BuildAllMenu()
         {
             if (!EditorUtility.DisplayDialog("Build Race Mode Tracks",
-                    "Create whichever of the race's tracks (Map_Race_Meadow, Map_Race_Valley, Map_Race_Summit, Map_Race_Marina) is missing " +
+                    "Create whichever of the race's tracks (Map_Race_Plains, Map_Race_Summit, Map_Race_Marina...) is missing " +
                     "and make them the race's map list in the Playground and the build?\n\n" +
                     "A track that is already there is kept as it is, with every change made to it in the editor.", "Build", "Cancel"))
                 return;
             BuildAll();
         }
 
-        [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Çayır Halkası (Meadow)")]
-        static void ResetMeadow() => ResetMenu("Meadow");
-
-        [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Vadi Pisti (Valley)")]
-        static void ResetValley() => ResetMenu("Valley");
-
         [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Zirve Yolu (Summit)")]
         static void ResetSummit() => ResetMenu("Summit");
 
+        [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Ova Pisti (Plains)")]
+        static void ResetPlains() => ResetMenu("Plains");
+
+        [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Orman Halkası (Forest)")]
+        static void ResetForest() => ResetMenu("Forest");
+
         [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Marina Gecesi (Marina)")]
         static void ResetMarina() => ResetMenu("Marina");
+
+        [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Sahil Yolu (MarinaCoast)")]
+        static void ResetMarinaCoast() => ResetMenu("MarinaCoast");
+
+        [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Kanyon Yolu (DesertCanyon)")]
+        static void ResetDesertCanyon() => ResetMenu("DesertCanyon");
+
+        [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Kumul Pisti (DesertDunes)")]
+        static void ResetDesertDunes() => ResetMenu("DesertDunes");
+
+        [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Terminal Turu (AirportTerminal)")]
+        static void ResetAirportTerminal() => ResetMenu("AirportTerminal");
+
+        [MenuItem("Car Party/Track Generator/Reset Race Mode Track/Hangar Dönüşü (AirportHangar)")]
+        static void ResetAirportHangar() => ResetMenu("AirportHangar");
 
         [MenuItem("Car Party/Track Generator/Add Pit And Grandstands To Race Tracks")]
         static void AddCircuitMenu()
         {
             if (!EditorUtility.DisplayDialog("Add Pit And Grandstands",
-                    "Give the countryside race tracks (Meadow, Valley, Summit) a pit lane with garages beside the start straight " +
+                    "Give the countryside race tracks (Plains, Forest, Summit) a pit lane with garages beside the start straight " +
                     "and grandstands following the barrier round the slow corners?\n\nTheir layouts and other changes are kept.",
                     "Add", "Cancel"))
                 return;
@@ -151,7 +235,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             var reports = new List<string>();
             foreach (var preset in Presets)
             {
-                if (preset.biome == GulfBiomePath) continue;
+                if (preset.biome == GulfBiomePath || RaceBiomes.Covers(preset.key)) continue;
                 var definition = AssetDatabase.LoadAssetAtPath<TrackDefinition>($"{TracksFolder}/Race_{preset.key}.asset");
                 if (!definition) continue;
                 Undo.RecordObject(definition, "Add Pit And Grandstands");
@@ -233,9 +317,21 @@ namespace CarParty.TrackGen.Game.EditorTools
                     generator.Definition = definition;
                     EditorUtility.SetDirty(generator);
                 }
-                if (RaceLook.Apply(generator, preset.key) || repointed) EditorSceneManager.SaveScene(scene);
-                report = fresh || reset
-                    ? Report(scenePath, definition, generator.Generate())
+                bool changed = RaceLook.Apply(generator, preset.key) || repointed;
+                TrackBuildResult built = null;
+                if (fresh || reset)
+                {
+                    if (RaceBiomes.Covers(preset.key))
+                    {
+                        RaceBiomes.Apply(generator, preset.key);
+                        changed = true;
+                    }
+                    built = generator.Generate();
+                    if (changed) RaceBiomes.Dress(scene, generator, built, preset.key);
+                }
+                if (changed) EditorSceneManager.SaveScene(scene);
+                report = built != null
+                    ? Report(scenePath, definition, built)
                     : $"[TrackGen] {scenePath}: kept as it is (Reset Race Mode Track puts it back to its layout).";
             }
             if (opened) EditorSceneManager.CloseScene(scene, true);
@@ -248,9 +344,19 @@ namespace CarParty.TrackGen.Game.EditorTools
         {
             var layout = Close(preset.layout);
             var sketch = new TrackSketch(Vector3.zero, 0f, preset.halfWidth);
+            int way = preset.mirrored ? -1 : 1;
             foreach (var s in layout)
-                if (s.IsStraight) sketch.Straight(s.length, s.rise);
-                else sketch.Arc(s.radius, s.degrees, s.rise, s.bank);
+                if (s.IsStraight)
+                {
+                    // points close enough to hold the crests
+                    int pieces = preset.roll > 0f ? Mathf.Max(1, Mathf.RoundToInt(s.length / 24f)) : 1;
+                    for (int k = 0; k < pieces; k++) sketch.Straight(s.length / pieces, s.rise / pieces);
+                }
+                else
+                {
+                    float bank = s.bank != 0f || preset.lean <= 0f ? s.bank : Mathf.Sign(s.degrees) * preset.lean * Mathf.Lerp(1f, 0.6f, (s.radius - 20f) / 80f);
+                    sketch.Arc(s.radius, s.degrees * way, s.rise, bank * way);
+                }
 
             Undo.RecordObject(definition, "Reset Race Track");
             definition.closed = true;
@@ -264,12 +370,71 @@ namespace CarParty.TrackGen.Game.EditorTools
             definition.terrain.rockSlope = preset.rockSlope;
             definition.debris ??= new TrackDebrisSettings();
             definition.debris.intensity = preset.debris;
-            definition.biome = AssetDatabase.LoadAssetAtPath<TrackBiome>(preset.biome);
+            if (preset.biome != null) definition.biome = AssetDatabase.LoadAssetAtPath<TrackBiome>(preset.biome);
             // a venue biome wants its own land, bands and stands; the countryside ones get the circuit kit's pit and stands
-            if (preset.biome == GulfBiomePath) CarParty.TrackGen.EditorTools.GulfNightKit.ApplyTrackSettings(definition);
+            if (RaceBiomes.Covers(preset.key)) RaceBiomes.Configure(definition, preset.key);
+            else if (preset.biome == GulfBiomePath) CarParty.TrackGen.EditorTools.GulfNightKit.ApplyTrackSettings(definition);
             else CarParty.TrackGen.EditorTools.GulfNightKit.ApplyCircuit(definition);
+            if (preset.roll > 0f) Roll(definition, preset, layout);
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Lays long crests and dips (and shorter ones over them) along the lap, the same number of whole waves each so it closes.
+        /// Nothing on the start straight, where the grid and the pit are, and nothing by a level pad: the road lies on those.
+        /// </summary>
+        static void Roll(TrackDefinition definition, Preset preset, Seg[] layout)
+        {
+            var points = definition.controlPoints;
+            float lap = layout.Sum(s => s.Length), at = 0f;
+            float before = layout[^1].length + 30f, after = layout[0].length + 30f;
+            var random = new System.Random(preset.seed * 31 + 5);
+            float Phase() => (float)random.NextDouble() * Mathf.PI * 2f;
+            var waves = new[] { (high: 1f, n: Mathf.Round(lap / 245f), phase: Phase()), (high: 0.3f, n: Mathf.Round(lap / 118f), phase: Phase()) };
+            var give = new float[points.Count];
+            var apart = new float[points.Count];
+            for (int i = 0; i < points.Count; i++)
+            {
+                if (i > 0) at += apart[i - 1] = Vector2.Distance(new Vector2(points[i].position.x, points[i].position.z), new Vector2(points[i - 1].position.x, points[i - 1].position.z));
+                var p = new Vector2(points[i].position.x, points[i].position.z);
+                float free = Mathf.SmoothStep(0f, 1f, Mathf.Min(at - after, lap - at - before) / 110f);
+                float level = 1f;
+                foreach (var zone in definition.terrain.flatZones) level = Mathf.Min(level, Mathf.SmoothStep(0f, 1f, (zone.DistanceTo(p) - 16f) / 75f));
+                float high = 0f;
+                foreach (var w in waves) high += w.high * Mathf.Sin(at / lap * w.n * Mathf.PI * 2f + w.phase);
+                // mostly up from the plain: a dip deeper than the land round it holds water, and hides the next bend
+                points[i].position.y = points[i].position.y * level + preset.roll * free * level * (high + 0.45f);
+                // level by the pit's mouths too
+                points[i].bank *= level * Mathf.Clamp01((Mathf.Min(at - after, lap - at - before) + 30f) / 40f);
+                give[i] = free * level;
+            }
+            // a climb and a crest may add up to more than a road should have: no steeper than this, and no crest (1/m) so sharp
+            // that a car at full speed leaves the road on it
+            const float Steepest = 0.095f, Sharpest = 0.0021f;
+            for (int round = 0; round < 1500; round++)
+            {
+                for (int i = 1; i < points.Count - 1; i++)
+                {
+                    float back = apart[i - 1], ahead = apart[i];
+                    if (back <= 0f || ahead <= 0f) continue;
+                    float over = (points[i].position.y - points[i - 1].position.y) / back - (points[i + 1].position.y - points[i].position.y) / ahead
+                        - Sharpest * 0.5f * (back + ahead);
+                    if (over <= 0f) continue;
+                    if (give[i] > 0.05f) points[i].position.y -= 0.9f * over / (1f / back + 1f / ahead);
+                    // the edge of the level part stays: the dip before or after it comes up
+                    else if (give[i - 1] > 0f) points[i - 1].position.y += 0.5f * over * back;
+                    else if (give[i + 1] > 0f) points[i + 1].position.y += 0.5f * over * ahead;
+                }
+                for (int i = 0; i < points.Count - 1; i++)
+                {
+                    float rise = points[i + 1].position.y - points[i].position.y, much = Mathf.Abs(rise) - Steepest * apart[i];
+                    float both = give[i] + give[i + 1];
+                    if (much <= 0f || both <= 0f) continue;
+                    points[i].position.y += Mathf.Sign(rise) * much * give[i] / both;
+                    points[i + 1].position.y -= Mathf.Sign(rise) * much * give[i + 1] / both;
+                }
+            }
         }
 
         /// <summary>A new scene of its own with the generator, built once to check it, saved (without what was built).</summary>
@@ -290,7 +455,9 @@ namespace CarParty.TrackGen.Game.EditorTools
             if (asphalt) generator.SetBandMaterial(BandType.Asphalt, asphalt);
             CarParty.TrackGen.EditorTools.TrackGenMenu.FillMissingMaterials(generator);
             RaceLook.Apply(generator, preset.key); // the countryside tracks' own shaders over the shared placeholders
+            if (RaceBiomes.Covers(preset.key)) RaceBiomes.Apply(generator, preset.key);
             var result = generator.Generate();
+            RaceBiomes.Dress(scene, generator, result, preset.key);
             EditorSceneManager.SaveScene(scene, scenePath);
             EditorSceneManager.CloseScene(scene, true);
             return result;

@@ -57,12 +57,6 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Maps/Map_Hill_04.unity
     guid: 1b3ec8dd6c6acfd409dc5f4246ca8c54
   - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Race_Meadow.unity
-    guid: 30eab2bee518e427683ef08eb15e0af3
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Race_Valley.unity
-    guid: fc8f64f3d0db140ebaacaa2e94384b57
-  - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Race_Summit.unity
     guid: 789e0c988c354422daa93e17236ea6f3
   - enabled: 1
@@ -167,5 +161,26 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Flag_Mars.unity
     guid: fe6591f66d694491f8c92fdf14950485
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_Plains.unity
+    guid: c24c1c05e10db4f95ac10c9a3e45c8f4
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_Forest.unity
+    guid: e8d3acc5967464456a7be23117e5e70b
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_MarinaCoast.unity
+    guid: 3c3d76c98c0704bdba7f937b480cef21
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_DesertCanyon.unity
+    guid: dd6debc0ff8e64f3097d6cc7832e6dc6
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_DesertDunes.unity
+    guid: 8b98ea4cb7e474d4abb907e22250bb7a
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_AirportTerminal.unity
+    guid: b3ac3745769644bd89f9c6ad73915b5b
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_AirportHangar.unity
+    guid: d18a017962bbf4e89addaa58e57d1cf5
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

@@ -123,6 +123,8 @@ namespace CarParty.TrackGen
     public interface ITerrainShaper
     {
         void Shape(TrackDistanceField field, float[,] heights, Func<Vector2, float> hills);
+        /// <summary>The level pads (the pit's among them) are laid once more on what it shaped.</summary>
+        bool KeepsPads => false;
     }
 
     public enum HeightmapResolution

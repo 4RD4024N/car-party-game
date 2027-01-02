@@ -67,7 +67,7 @@ bash $S kurgu coupe-r34 12     # reel.mp4
 - Büyük paneller önce kaba kafesle kurulur (`GRID`), küçükler yakından gösterilir (`CLOSE`).
 - Referans çizimleri `cizim/` klasöründe saklanır. Model değiştiyse o klasördeki resimleri sil, yeniden çizilir.
 - Sürüşün kendisi `Assets/_Game/Tests/PlayMode/TrailerCapture.Series4.cs` içindeki `MakingDrive`'dır (`TRAILER_MAP` ile harita değişir;
-  varsayılan `Map_Race_Meadow`). Değiştirirsen `bash Tools/compile_check.sh` çalıştır.
+  varsayılan `Map_Race_Plains`). Değiştirirsen `bash Tools/compile_check.sh` çalıştır.
 
 ## Açıklama yazısı
 

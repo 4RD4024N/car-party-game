@@ -16,12 +16,16 @@ namespace CarParty.TrackGen.Game.EditorTools
         const string RocksFolder = "Assets/_Game/TrackGen/Biomes/Rocks";
         static readonly string[] Keys = { "Meadow", "Valley", "Summit" };
 
-        public static bool Covers(string key) => Array.IndexOf(Keys, key) >= 0;
+        /// <summary>The land, grass and trackside things a track wears: its own, or another's it shares.</summary>
+        static string LookOf(string key) => key switch { "Plains" => "Meadow", "Forest" => "Valley", _ => key };
+
+        public static bool Covers(string key) => Array.IndexOf(Keys, LookOf(key)) >= 0;
 
         /// <summary>The race look on one track's generator; false when it already had it (or the track is not a countryside one).</summary>
         public static bool Apply(TrackGenerator generator, string key)
         {
             if (!generator || !Covers(key)) return false;
+            key = LookOf(key);
             bool meadow = key == "Meadow";
             string look = meadow ? "Meadow" : "Alpine";
             EnsureRocks();
@@ -61,10 +65,10 @@ namespace CarParty.TrackGen.Game.EditorTools
             return true;
         }
 
-        /// <summary>Headless entry: the look set on Map_Race_Meadow, Valley and Summit, each saved.</summary>
+        /// <summary>Headless entry: the look set on the green tracks and the marina, each saved.</summary>
         public static void ApplyToRaceScenes()
         {
-            foreach (var key in System.Linq.Enumerable.Append(Keys, "Marina"))
+            foreach (var key in new[] { "Summit", "Plains", "Forest", "Marina" })
             {
                 string path = $"Assets/_Game/Scenes/Maps/Map_Race_{key}.unity";
                 var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);

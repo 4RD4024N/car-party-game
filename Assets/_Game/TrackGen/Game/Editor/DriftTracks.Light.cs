@@ -37,6 +37,24 @@ namespace CarParty.TrackGen.Game.EditorTools
             return report;
         }
 
+        /// <summary>Levels for what stands in a map of another mode; the light copies go into <paramref name="meshes"/>.</summary>
+        internal static int Levels(Transform dressing, string meshes)
+        {
+            var light = new Dictionary<string, (Mesh mesh, Material[] materials)>();
+            int done = 0;
+            foreach (var near in dressing.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!near.TryGetComponent(out MeshFilter filter) || near.GetComponentInParent<LODGroup>(true)) continue;
+                var mesh = filter.sharedMesh;
+                if (!mesh || !mesh.isReadable) continue;
+                string look = mesh.GetEntityId() + ":" + string.Join(",", near.sharedMaterials.Select(m => m ? m.name : "-"));
+                if (!light.TryGetValue(look, out var far)) light[look] = far = Light(meshes, mesh, near.sharedMaterials);
+                Levels(near, far);
+                done++;
+            }
+            return done;
+        }
+
         static string Levels(Map map, Transform dressing)
         {
             // many-part things become one first, so they get their levels like any other prop

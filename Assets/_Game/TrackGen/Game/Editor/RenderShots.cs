@@ -12,12 +12,12 @@ using Debug = UnityEngine.Debug;
 namespace CarParty.TrackGen.Game.EditorTools
 {
     /// <summary>The same player's view of a few unlike maps with a car in it, before and after a change to the picture, and what a frame costs.</summary>
-    /// <c>-batchmode -executeMethod CarParty.TrackGen.Game.EditorTools.RenderShots.Capture -shotTag after+before:contact,shadows,reflections,sky -shotOut folder [-shotMaps Map_Race_Meadow,...] [-shotHours Sunny,...]</c>
+    /// <c>-batchmode -executeMethod CarParty.TrackGen.Game.EditorTools.RenderShots.Capture -shotTag after+before:contact,shadows,reflections,sky -shotOut folder [-shotMaps Map_Race_Plains,...] [-shotHours Sunny,...]</c>
     public static class RenderShots
     {
         static readonly (string map, MapHour hour)[] Views =
         {
-            ("Map_Race_Meadow", MapHour.Own), ("Map_Race_Marina", MapHour.Own), ("Map_Drift_Gen_Port", MapHour.Own), ("Map_Drift_Gen_Rize", MapHour.Own), ("Map_Race_Valley", MapHour.Own),
+            ("Map_Race_Plains", MapHour.Own), ("Map_Race_Marina", MapHour.Own), ("Map_Drift_Gen_Port", MapHour.Own), ("Map_Drift_Gen_Rize", MapHour.Own), ("Map_Race_Summit", MapHour.Own),
             ("Map_Park_Canakkale", MapHour.Own), ("Map_Paint_IceLake", MapHour.Own), ("Map_Sumo_Tower", MapHour.Own), ("Map_Park_Bolu", MapHour.Own), ("Map_Park_Istanbul", MapHour.Own),
         };
 
@@ -87,7 +87,7 @@ namespace CarParty.TrackGen.Game.EditorTools
         public static void Motion()
         {
             string folder = Argument("-shotOut");
-            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Maps/Map_Race_Meadow.unity", OpenSceneMode.Single);
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Maps/Map_Race_Plains.unity", OpenSceneMode.Single);
             var generator = Object.FindObjectsByType<TrackGenerator>().First();
             var sample = generator.Generate().samples[60];
             Vector3 at = generator.transform.TransformPoint(sample.position), on = generator.transform.TransformDirection(sample.tangent);
@@ -95,7 +95,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             var side = Vector3.Cross(Vector3.up, on);
             var car = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Cars/Car.prefab"));
             car.transform.rotation = Quaternion.LookRotation(on);
-            MapStill.Set(Object.FindObjectsByType<DriftAtmosphere>().FirstOrDefault(), "Map_Race_Meadow");
+            MapStill.Set(Object.FindObjectsByType<DriftAtmosphere>().FirstOrDefault(), "Map_Race_Plains");
             var camera = new GameObject("motion camera") { tag = "MainCamera" }.AddComponent<Camera>();
             camera.fieldOfView = 60f;
             camera.farClipPlane = 3000f;

@@ -22,7 +22,7 @@ Harita ortamına (zemin, yol, bina, dekor, bitki, harita ışığı), menüye ya
 **`docs/ART_DIRECTION.md`** dosyasını, önce kapsam bölümünü oku. Araba (kiri, hasarı, lambaları), efektler, silahlar ve oyun içi HUD
 **kapsam dışıdır**. Özeti, yalnızca harita ortamı için:
 
-- Ölçüt TrackGen pistleridir (`Map_Race_Meadow`, `Map_Race_Valley`, `Map_Race_Summit`). Ortak olan biçim dilidir; temalı harita kendi
+- Ölçüt TrackGen pistleridir (`Map_Race_Plains`, `Map_Race_Forest`, `Map_Race_Summit`). Ortak olan biçim dilidir; temalı harita kendi
   rengini ve zeminini korur. Temaya uyan kerb, ağaç, kaya, çim ve asfalt oradan gelir.
 - Yeni haritanın paletli mesh'lerinde `CarParty/Map Track Palette` (`Art/Arenas/Palette_Track*.mat`) kullanılır, `CityPalette` değil.
 - Kalın form, okunur yüzey, doygun renk. Yol ve hedef ilk bakışta seçilmeli: lambaya ışık konisi modellenmez, ince direk konmaz.

@@ -20,7 +20,7 @@ harita ışığını. 4. bölüm yalnızca marka, menü ve tanıtım görselleri
 4. Kalıcı bir karar değişirse bu dosya da güncellenir.
 
 **Tek cümle:** kalın formlu, okunur yüzeyli, doygun renkli bir arcade yarış dünyası. Oyun içindeki ölçüt, TrackGen ile
-üretilen pistlerdir (`Map_Race_Meadow`, `Map_Race_Valley`, `Map_Race_Summit`): yeni bir harita o pistlerden birinin
+üretilen pistlerdir (`Map_Race_Plains`, `Map_Race_Forest`, `Map_Race_Summit`): yeni bir harita o pistlerden birinin
 yanına konduğunda aynı oyundan çıkmış gibi durmalı.
 
 Ortak olan **biçim dilidir** (kalın form, okunur yüzey, net renk), tema değil. Mars, korsan, volkan, uzay ya da neon haritası kendi

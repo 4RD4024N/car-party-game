@@ -107,6 +107,22 @@ namespace CarParty.Fx
             fog = new Color(0.92f, 0.76f, 0.6f), fogDensity = 0.0009f, zenith = new Color(0.3f, 0.42f, 0.68f), sky = SkyStyle.GoldenHour,
         };
 
+        /// <summary>The red desert's late afternoon, as on its drift map: long shadows off the rock, warm sun, blue in the shade.</summary>
+        public static readonly MapLighting DesertLate = new()
+        {
+            sunAngles = new Vector3(21f, 118f, 0f), sunColour = new Color(1f, 0.8f, 0.58f), sunIntensity = 1.65f,
+            ambientSky = new Color(0.52f, 0.62f, 0.86f), ambientEquator = new Color(0.95f, 0.74f, 0.58f), ambientGround = new Color(0.5f, 0.34f, 0.26f),
+            fog = new Color(0.93f, 0.74f, 0.57f), fogDensity = 0.0012f, zenith = new Color(0.45f, 0.62f, 0.88f), sky = SkyStyle.GoldenHour,
+        };
+
+        /// <summary>Open sand under a high white sun, low enough to draw the dunes' crests.</summary>
+        public static readonly MapLighting DesertNoon = new()
+        {
+            sunAngles = new Vector3(38f, -62f, 0f), sunColour = new Color(1f, 0.94f, 0.82f), sunIntensity = 1.45f,
+            ambientSky = new Color(0.5f, 0.63f, 0.86f), ambientEquator = new Color(0.86f, 0.77f, 0.63f), ambientGround = new Color(0.44f, 0.35f, 0.25f),
+            fog = new Color(0.9f, 0.83f, 0.72f), fogDensity = 0.001f, zenith = new Color(0.24f, 0.48f, 0.82f), sky = SkyStyle.Day,
+        };
+
         /// <summary>Early evening: sun almost down, still bright enough to play without lamps.</summary>
         public static readonly MapLighting Evening = new()
         {
@@ -123,8 +139,11 @@ namespace CarParty.Fx
         public static MapLighting LightingFor(string mapKey) => mapKey switch
         {
             "Map_Lobby" or "" or null => Lobby,
-            "Map_Race_Valley" => GoldenHour,
+            "Map_Race_Forest" => GoldenHour,
             "Map_Race_Summit" => Alpine,
+            "Map_Race_DesertCanyon" => DesertLate,
+            "Map_Race_DesertDunes" => DesertNoon,
+            "Map_Race_AirportTerminal" => GoldenHour,
             "Map_Combat_Gen_Summit" => CombatSummit,
             _ => Day,
         };

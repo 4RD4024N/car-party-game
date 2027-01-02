@@ -18,6 +18,16 @@ namespace CarParty.TrackGen.Game
         [SerializeField] float scale = 150f;
         [Tooltip("How much of the land they take inside the course and at the land's edge (0..1).")]
         [SerializeField] Vector2 cover = new(0.3f, 0.72f);
+        [Tooltip("No mesa on the track's level pads: the pit and its garages.")]
+        [SerializeField] bool keepPads;
+
+        public bool KeepsPads => keepPads;
+
+        public void Set(int seed, float clear, float rise, float height, float scale, Vector2 cover)
+        {
+            (this.seed, this.clear, this.rise, this.height, this.scale, this.cover) = (seed, clear, rise, height, scale, cover);
+            keepPads = true;
+        }
 
         public void Shape(TrackDistanceField field, float[,] heights, Func<Vector2, float> hills)
         {
