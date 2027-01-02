@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Hırsız Polis' rules as plain numbers (docs/CopsAndRobbers.md): the sides, the arrest gauge, when the getaway opens and who wins. No scene, no network: tested as they are.</summary>
+    /// <summary>Hırsız Polis' rules as plain numbers (docs/CopsAndRobbers.md): the sides, the arrest gauge, the bags to deliver and who wins. No scene, no network: tested as they are.</summary>
     public static class CopsRules
     {
         /// <summary>Seconds one cop needs to arrest a robber who stays put.</summary>
@@ -16,21 +16,15 @@ namespace CarParty.Modes
         public const float BustSpeed = 5f;
         /// <summary>A cop this near (m, middle to middle: under a car's length between them) holds the robber.</summary>
         public const float BustReach = 8f;
-        /// <summary>A round's length: time to stop at every bag of the round with cops behind.</summary>
-        public const float RoundSeconds = 300f;
-        /// <summary>Seconds a robber has to stand by a bag to load it: longer than two cops need to arrest it, shorter than one does.</summary>
-        public const float LoadSeconds = 2.5f;
-        /// <summary>Seconds a full load takes to be lost once the robber is off the ring or pushed along.</summary>
-        public const float LoadDrainSeconds = 1.5f;
-        /// <summary>The ring round a bag (m, to the car's middle), and the speed (m/s, 9 km/h) under which a car in it counts as standing.</summary>
-        public const float LoadReach = 4f, LoadSpeed = 2.5f;
-        /// <summary>Bags put out for one robber, and for each further one: what a side has the time to stop for.</summary>
-        public const int BagsForOne = 12, BagsPerExtraRobber = 6;
-        /// <summary>Bags a soaked or reset robber loses at the most (an arrested one loses all).</summary>
-        public const int BagsSpilled = 3;
+        /// <summary>A round's length: well over what its bags take with nobody behind.</summary>
+        public const float RoundSeconds = 480f;
+        /// <summary>The ring round a bag (m, to the car's middle): driven through at any speed, the bag is taken.</summary>
+        public const float BagReach = 4f;
+        /// <summary>Bags put out for one robber, and for each further one: each is a trip of its own, there and to a delivery point (some 30 s in the city).</summary>
+        public const int BagsForOne = 10, BagsPerExtraRobber = 3;
 
         /// <summary>Everyone's part in the round, kept in the robber's replicated value.</summary>
-        public enum Fate { Free, Busted, Away }
+        public enum Fate { Free, Busted }
 
         /// <summary>One robber for every three players, at least one: 2 → 1-1, 3 → 2-1, 4 → 3-1, 5 → 4-1, 6 → 4-2, 7 → 5-2, 8 → 6-2, 9 → 6-3.
         /// Two cops or more to a robber, as it takes more than one car to box another in.</summary>
@@ -51,11 +45,7 @@ namespace CarParty.Modes
             return Mathf.Min(1f, gauge + pace * delta / BustSeconds);
         }
 
-        /// <summary>A bag's loading (0..1) after <paramref name="delta"/> seconds: up while the robber stands in its ring, down otherwise.</summary>
-        public static float Load(float load, bool inRing, float speed, float delta) =>
-            inRing && speed < LoadSpeed ? Mathf.Min(1f, load + delta / LoadSeconds) : Mathf.Max(0f, load - delta / LoadDrainSeconds);
-
-        /// <summary>Bags on the streets at the start: 1 robber 12, 2 → 18, 3 → 24, as far as the map has places.</summary>
+        /// <summary>Bags on the streets at the start: 1 robber 10, 2 → 13, 3 → 16, as far as the map has places.</summary>
         public static int BagsOut(int robbers, int places) => Mathf.Min(places, BagsForOne + BagsPerExtraRobber * (Mathf.Max(1, robbers) - 1));
 
         /// <summary>Which of a map's places get a bag: others each round, but always spread over the whole of it.</summary>
@@ -84,19 +74,21 @@ namespace CarParty.Modes
             return picked;
         }
 
-        /// <summary>The getaway opens once the last bag is off the streets: every one is on a robber still in play.</summary>
-        public static bool GetawayOpens(int bagsInTown, int robbersFree) => robbersFree > 0 && bagsInTown <= 0;
+        /// <summary>Every bag of the round has been brought to a delivery point: the robbers have won.</summary>
+        public static bool AllDelivered(int delivered, int bags) => bags > 0 && delivered >= bags;
 
-        /// <summary>Nobody is left to chase, or the time is up: whoever has not got away by then is caught.</summary>
+        /// <summary>Nobody is left to chase, or the time is up.</summary>
         public static bool Over(int robbersFree, float timeLeft) => robbersFree <= 0 || timeLeft <= 0f;
 
-        /// <summary>The cops win only when no robber got away; otherwise the round goes to the robbers who did.</summary>
-        public static bool CopsWin(int cops, int gotAway) => cops > 0 && gotAway <= 0;
+        /// <summary>The cops win when the round ends with a bag not delivered.</summary>
+        public static bool CopsWin(int cops, bool allDelivered) => cops > 0 && !allDelivered;
 
-        // a robber's replicated value: the bags on board, and its fate in the hundreds
-        const int FateUnit = 100;
-        public static int Pack(int bags, Fate fate) => Mathf.Clamp(bags, 0, FateUnit - 1) + FateUnit * (int)fate;
-        public static int BagsOf(int value) => value % FateUnit;
+        // a robber's replicated value: the bags it has delivered, a hundred for one on board, its fate in the two hundreds
+        const int CarryUnit = 100, FateUnit = 200;
+        public static int Pack(int delivered, bool carrying, Fate fate) =>
+            Mathf.Clamp(delivered, 0, CarryUnit - 1) + (carrying ? CarryUnit : 0) + FateUnit * (int)fate;
+        public static int DeliveredOf(int value) => value % CarryUnit;
+        public static bool CarryingOf(int value) => value % FateUnit >= CarryUnit;
         public static Fate FateOf(int value) => (Fate)(value / FateUnit);
     }
 }

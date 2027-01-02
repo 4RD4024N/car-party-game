@@ -36,7 +36,7 @@ namespace CarParty.UI.Hud
             ["hud.hill.you.in"] = Never, ["hud.hill.you.out"] = Never, ["hud.paint.rival"] = Never,
             ["hud.football.attack.blue"] = New, ["hud.football.attack.red"] = New,
             ["hud.ctf.role.attack"] = New, ["hud.ctf.role.recover"] = New, ["hud.ctf.yours.sub"] = New, ["hud.ctf.yours.wait"] = New,
-            ["hud.cops.hunt"] = New, ["hud.cops.block"] = New, ["hud.cops.collect"] = New, ["hud.cops.stop"] = New, ["hud.cops.run"] = New,
+            ["hud.cops.hunt"] = New, ["hud.cops.collect"] = New,
             // the noise ring, the work gauge, the middle
             ["hud.night.quiet"] = Never, ["hud.night.loud"] = Never, ["hud.night.working"] = Never, ["hud.night.still"] = Never, ["hud.night.wait"] = Never,
             ["hud.traffic.rule"] = New, ["hud.traffic.wait"] = Never,

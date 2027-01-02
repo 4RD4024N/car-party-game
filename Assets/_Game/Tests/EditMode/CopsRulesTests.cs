@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CarParty.Tests
 {
-    /// <summary>Hırsız Polis' rules: the sides, the arrest gauge, the getaway and who wins.</summary>
+    /// <summary>Hırsız Polis' rules: the sides, the arrest gauge, the bags and who wins.</summary>
     public class CopsRulesTests
     {
         [TestCase(0, 0, 0)]
@@ -73,34 +73,11 @@ namespace CarParty.Tests
             Assert.AreEqual(0f, CopsRules.Bust(0.1f, 20f, 1, 5f));
         }
 
-        [Test]
-        public void Bag_LoadsOnlyStandingInItsRing()
-        {
-            float load = 0f, time = 0f;
-            while (load < 1f && time < 60f)
-            {
-                load = CopsRules.Load(load, true, 0f, 0.02f);
-                time += 0.02f;
-            }
-            Assert.AreEqual(CopsRules.LoadSeconds, time, 0.05f);
-            Assert.AreEqual(0f, CopsRules.Load(0f, true, CopsRules.LoadSpeed, 1f), "driving through");
-            Assert.AreEqual(0f, CopsRules.Load(0f, false, 0f, 1f), "standing elsewhere");
-            Assert.Less(CopsRules.Load(0.8f, true, 6f, 0.1f), 0.8f, "pushed along by a cop");
-            Assert.Less(CopsRules.Load(0.8f, false, 0f, 0.1f), 0.8f, "out of the ring");
-        }
-
-        [Test]
-        public void Bag_IsAGambleWithCopsNear()
-        {
-            Assert.Greater(SecondsToBust(1), CopsRules.LoadSeconds, "one cop: just enough time");
-            Assert.Less(SecondsToBust(2), CopsRules.LoadSeconds, "two: not any more");
-        }
-
-        [TestCase(1, 24, 12)]
-        [TestCase(2, 24, 18)]
-        [TestCase(3, 24, 24)]
-        [TestCase(5, 24, 24)]
-        [TestCase(1, 8, 8)]
+        [TestCase(1, 24, 10)]
+        [TestCase(2, 24, 13)]
+        [TestCase(3, 24, 16)]
+        [TestCase(9, 24, 24)]
+        [TestCase(1, 3, 3)]
         public void Bags_ByTheRobbers(int robbers, int places, int bags) => Assert.AreEqual(bags, CopsRules.BagsOut(robbers, places));
 
         [Test]
@@ -123,12 +100,12 @@ namespace CarParty.Tests
         }
 
         [Test]
-        public void Getaway_OpensWithTheLastBagOffTheStreets()
+        public void Robbers_WinWithTheLastBagDelivered()
         {
-            Assert.IsFalse(CopsRules.GetawayOpens(24, 1));
-            Assert.IsFalse(CopsRules.GetawayOpens(1, 2), "one still lies there");
-            Assert.IsTrue(CopsRules.GetawayOpens(0, 1));
-            Assert.IsFalse(CopsRules.GetawayOpens(0, 0), "nobody to open it for");
+            Assert.IsFalse(CopsRules.AllDelivered(0, 5));
+            Assert.IsFalse(CopsRules.AllDelivered(4, 5), "one still to come");
+            Assert.IsTrue(CopsRules.AllDelivered(5, 5));
+            Assert.IsFalse(CopsRules.AllDelivered(0, 0), "no round on");
         }
 
         [Test]
@@ -140,23 +117,25 @@ namespace CarParty.Tests
         }
 
         [Test]
-        public void Cops_WinOnlyWhenNobodyGotAway()
+        public void Cops_WinUnlessEveryBagIsDelivered()
         {
-            Assert.IsTrue(CopsRules.CopsWin(3, 0));
-            Assert.IsFalse(CopsRules.CopsWin(4, 1));
-            Assert.IsFalse(CopsRules.CopsWin(0, 0), "alone against the clock nobody wins");
+            Assert.IsTrue(CopsRules.CopsWin(3, false));
+            Assert.IsFalse(CopsRules.CopsWin(4, true));
+            Assert.IsFalse(CopsRules.CopsWin(0, false), "alone against the clock nobody wins");
         }
 
         [Test]
-        public void RobbersValue_HoldsBagsAndFate()
+        public void RobbersValue_HoldsDeliveredBagOnBoardAndFate()
         {
             foreach (CopsRules.Fate fate in System.Enum.GetValues(typeof(CopsRules.Fate)))
-                foreach (int bags in new[] { 0, 1, 7, 99 })
-                {
-                    int value = CopsRules.Pack(bags, fate);
-                    Assert.AreEqual(bags, CopsRules.BagsOf(value));
-                    Assert.AreEqual(fate, CopsRules.FateOf(value));
-                }
+                foreach (bool carrying in new[] { false, true })
+                    foreach (int delivered in new[] { 0, 1, 7, 99 })
+                    {
+                        int value = CopsRules.Pack(delivered, carrying, fate);
+                        Assert.AreEqual(delivered, CopsRules.DeliveredOf(value));
+                        Assert.AreEqual(carrying, CopsRules.CarryingOf(value));
+                        Assert.AreEqual(fate, CopsRules.FateOf(value));
+                    }
         }
 
         [Test]

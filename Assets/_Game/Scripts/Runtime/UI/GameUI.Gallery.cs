@@ -528,7 +528,6 @@ namespace CarParty.UI
                 case UiGalleryMode.Moment.Noise: signData.Add(Own(HudIcon.Repair, HudSignLook.Work, 0.6f)); break;
                 case UiGalleryMode.Moment.Seen: signData.Add(Own(HudIcon.Seen, HudSignLook.Seen, 1f)); break;
                 case UiGalleryMode.Moment.LightOut: signData.Add(Own(HudIcon.Speed, HudSignLook.Danger, 1f - turn)); break;
-                case UiGalleryMode.Moment.Bag: signData.Add(Own(HudIcon.Money, HudSignLook.Work, turn)); break;
             }
             Show(signs, true);
             signs.Hear(now == UiGalleryMode.Moment.Noise ? 0.9f : 0f, new Vector3(0f, 0.1f, 0f));

@@ -9,8 +9,8 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Cops and robbers in a city (docs/CopsAndRobbers.md): the robbers stop at bags to load them until a getaway opens somewhere and drive into it; the cops, always more of them, box a robber in until
-    /// its arrest gauge is full (<see cref="CopsRules"/>). Nobody has items: it is all driving.</summary>
+    /// <summary>Cops and robbers in a city (docs/CopsAndRobbers.md): the robbers take the money bags one at a time, each to a delivery point before the next, and win with the last; the cops, always more of them, box a robber
+    /// in until its arrest gauge is full (<see cref="CopsRules"/>). Nobody has items: it is all driving.</summary>
     public partial class CopsAndRobbersMode : GameMode
     {
         public const string CopBadge = "POLİS";
@@ -24,7 +24,7 @@ namespace CarParty.Modes
         [SerializeField] Transform[] copSpawns = System.Array.Empty<Transform>();
         [SerializeField] Transform[] robberSpawns = System.Array.Empty<Transform>();
         [SerializeField] Transform[] lootPoints = System.Array.Empty<Transform>();
-        [Tooltip("The places a getaway may open at (the hideout and the ways out); a zone's radius is half its marker's larger horizontal scale (or the default).")]
+        [Tooltip("The delivery points (the hideout and the ways out), all open all round; a zone's radius is half its marker's larger horizontal scale (or the default).")]
         [SerializeField] Transform[] dropZones = System.Array.Empty<Transform>();
         [SerializeField] Transform[] respawnPoints = System.Array.Empty<Transform>();
         [SerializeField] LootState lootState;
@@ -71,8 +71,6 @@ namespace CarParty.Modes
         [SerializeField] float respawnCooldown = 4f;
         [Tooltip("A robber can't use the reset key with a cop this close (m): no escaping an arrest that way.")]
         [SerializeField] float resetCopReach = 25f;
-        [Tooltip("The getaway does not open this close (m) to a robber while there is another place for it.")]
-        [SerializeField] float getawayClear = 90f;
 
         [Header("Cops' tracker")]
         [Tooltip("Every this many seconds the cops see an arrow over their car pointing at each robber.")]
@@ -99,18 +97,15 @@ namespace CarParty.Modes
         class Robber
         {
             public NetworkPlayer player;
-            public int carried;
-            public int gathered; // in all, dropped ones too
+            /// <summary>Where the bag on board lay (a loot point; it goes back there when it is lost), or -1.</summary>
+            public int bag = -1;
+            public bool Carrying => bag >= 0;
+            public int delivered;
             public CopsRules.Fate fate;
             public float bust;
-            /// <summary>The bag being loaded (a loot point, or -1) and how far it is, 0..1.</summary>
-            public int loading = -1;
-            public float load;
             public bool Free => fate == CopsRules.Fate.Free;
             public float protectedUntil;
             public float lastRespawn = -100f;
-            /// <summary>Where the bags on board lay: they go back there when it loses them.</summary>
-            public readonly List<int> from = new();
         }
 
         readonly List<NetworkPlayer> cops = new();
@@ -120,8 +115,8 @@ namespace CarParty.Modes
         int lootMask;
         int roundNumber;
         bool playing;
-        int gotAway;
-        int openZone = -1;
+        int bagsOut, delivered;
+        bool AllDelivered => CopsRules.AllDelivered(delivered, bagsOut);
         // what the cops know of the robbers, for the bots on that side
         readonly RivalSight copsSight = new();
         readonly List<NetworkPlayer> robberCars = new();
@@ -153,7 +148,7 @@ namespace CarParty.Modes
             foreach (var cop in cops)
                 if (cop && cop.ModeValue > 0) yield return ("feat.cops.arrests", "featunit.cops.arrests", cop, cop.ModeValue);
             foreach (var robber in robbers)
-                if (robber.player && robber.gathered > 0) yield return ("feat.cops.loot", "featunit.cops.loot", robber.player, robber.gathered);
+                if (robber.player && robber.delivered > 0) yield return ("feat.cops.loot", "featunit.cops.loot", robber.player, robber.delivered);
         }
 
         public override BotNavGraph Navigation => navigation ??= new BotNavGraph(
@@ -173,22 +168,29 @@ namespace CarParty.Modes
             Vector3 position = bot.transform.position;
             var threat = cops.Where(c => c && c.IsInWorld).OrderBy(c => Horizontal(c.transform.position, position)).FirstOrDefault();
             float danger = threat ? Horizontal(threat.transform.position, position) : float.MaxValue;
-            // held: out through the widest gap; the getaway right ahead beats any trick
+            // held: out through the widest gap; the delivery point right ahead beats any trick
             if (danger < CopsRules.BustReach + 2f && GroundSpeed(bot) < CopsRules.BustSpeed && BreakOut(position, out var gap)) return gap;
-            bool nearlyOut = openZone >= 0 && Horizontal(dropZones[openZone].position, position) < 45f;
-            if (threat && danger < 16f && !nearlyOut && Juke(bot, threat, out var juke)) return juke;
-            if (openZone >= 0) return BotGoal.DriveTo(dropZones[openZone].position, 28f, boost: true);
+            var nearest = robber.Carrying ? NearestZone(position) : null;
+            bool nearlyThere = nearest && Horizontal(nearest.position, position) < 45f;
+            if (threat && danger < 16f && !nearlyThere && Juke(bot, threat, out var juke)) return juke;
+            if (nearlyThere) return BotGoal.DriveTo(nearest.position, 28f, boost: true);
             // weigh distance against the nearest cop, and leave a partner the bags it is nearer to
             float Cost(Vector3 at) => Horizontal(at, position) + (threat ? Mathf.Max(0f, 45f - Horizontal(at, threat.transform.position)) * 2.5f : 0f)
                 + (robbers.Any(r => r != robber && r.Free && r.player && Horizontal(r.player.transform.position, at) < Horizontal(at, position)) ? 60f : 0f);
+            if (robber.Carrying)
+            {
+                var zone = dropZones.Where(z => z).OrderBy(z => Cost(z.position)).FirstOrDefault();
+                return zone ? BotGoal.DriveTo(zone.position, 28f, boost: true) : BotGoal.None;
+            }
             if (lootMask != 0)
             {
                 var bag = Enumerable.Range(0, lootPoints.Length).Where(i => (lootMask & (1 << i)) != 0)
                     .OrderBy(i => Cost(lootPoints[i].position)).First();
-                // brakes for the ring: a bag is only loaded standing
-                return BotGoal.DriveTo(lootPoints[bag].position, 0f, boost: Horizontal(lootPoints[bag].position, position) > 40f).Precisely();
+                return BotGoal.DriveTo(lootPoints[bag].position, danger < 45f ? 26f : 20f, boost: true);
             }
-            return BotGoal.None;
+            // a partner has the last ones: keep away from the cops
+            var away = threat ? lootPoints.Where(p => p).OrderByDescending(p => Horizontal(p.position, threat.transform.position)).FirstOrDefault() : null;
+            return away ? BotGoal.DriveTo(away.position, 20f, boost: true) : BotGoal.None;
         }
 
         // the clear way that ends furthest from every cop
@@ -229,14 +231,14 @@ namespace CarParty.Modes
                 float d = Horizontal(known.Position, position);
                 int nearer = cops.Count(c => c && c != bot && c.IsInWorld && Horizontal(c.transform.position, known.Position) < d);
                 // two cars to a robber first, the rest where they are needed
-                float score = d - r.carried * 8f - r.bust * 40f + (nearer >= 2 ? 60f : nearer * 10f);
+                float score = d - (r.Carrying ? 25f : 0f) - r.bust * 40f + (nearer >= 2 ? 60f : nearer * 10f);
                 if (score >= best) continue;
                 best = score;
                 target = r;
                 seen = known;
                 ahead = nearer;
             }
-            if (target == null || openZone >= 0 && ahead >= 2 && best > 40f) return Patrol(bot);
+            if (target == null) return Patrol(bot);
 
             if (!seen.Now) return BotGoal.DriveTo(seen.Position, 24f, boost: true);
             float distance = Horizontal(seen.Position, position);
@@ -272,18 +274,13 @@ namespace CarParty.Modes
 
         bool Catchable(Robber r, float now) => r.Free && now >= r.protectedUntil && r.player && r.player.IsInWorld;
 
-        // no robber known of: the places a getaway may be at once one is open, before that the bags they must come for
+        // no robber known of: past the bags they must come for; every third cop past the delivery points while a bag is under way
         BotGoal Patrol(NetworkPlayer bot)
         {
             int index = Mathf.Max(0, cops.IndexOf(bot));
             var zones = dropZones.Where(z => z).ToArray();
-            if (openZone >= 0 && zones.Length > 0)
-            {
-                var zone = zones[index % zones.Length];
-                Vector3 toLoot = Middle(lootPoints, zone.position) - zone.position;
-                toLoot.y = 0f;
-                return BotGoal.DriveTo(zone.position + (toLoot.sqrMagnitude > 1f ? toLoot.normalized : Vector3.forward) * (DropRadius(zone) + 8f), 0f);
-            }
+            if (zones.Length > 0 && (index % 3 == 2 && robbers.Any(r => r.Free && r.Carrying) || lootMask == 0))
+                return BotGoal.DriveTo(zones[(index + Mathf.FloorToInt(Time.time / 12f)) % zones.Length].position, 16f);
             for (int i = 0; i < lootPoints.Length; i++)
             {
                 int point = (i + index * 3) % lootPoints.Length;
@@ -350,7 +347,7 @@ namespace CarParty.Modes
         bool RobbersGone => hadRobbers && robbers.Count(r => r.player) == 0;
 
         public override bool IsRoundOver =>
-            TimeRemaining <= 0f || (playing && (CopsRules.Over(RobbersFree, TimeRemaining) || CopsGone || RobbersGone));
+            TimeRemaining <= 0f || (playing && (AllDelivered || CopsRules.Over(RobbersFree, TimeRemaining) || CopsGone || RobbersGone));
 
         bool sidesPicked;
 
@@ -397,8 +394,7 @@ namespace CarParty.Modes
             copRespawns.Clear();
             wetSince.Clear();
             playing = false;
-            gotAway = 0;
-            openZone = -1;
+            delivered = 0;
             copsSight.Clear();
             localSight.Clear();
             water = FindWater();
@@ -425,16 +421,17 @@ namespace CarParty.Modes
                 Place(robber.player, robberSpawns, i);
             }
 
-            // all the round's bags are out from the start: which ones to go for is the robbers' choice
+            // all the round's bags are out from the start: which one to go for next is the robbers' choice
             lootMask = 0;
             var places = Enumerable.Range(0, lootPoints.Length).Where(i => lootPoints[i]).ToList();
             foreach (int i in CopsRules.SpreadBags(places.Select(p => lootPoints[p].position).ToList(), CopsRules.BagsOut(robbers.Count, places.Count), new System.Random()))
                 lootMask |= 1 << places[i];
+            bagsOut = BagsIn(lootMask);
             if (players.Any(p => p.IsBot)) _ = Navigation; // built now, not mid-chase
             if (lootState)
             {
                 lootState.SetLoot(lootMask);
-                lootState.SetOpenZone(-1);
+                lootState.SetCount(0, bagsOut);
             }
         }
 
@@ -445,6 +442,7 @@ namespace CarParty.Modes
         {
             base.Tick(deltaTime);
             cops.RemoveAll(p => !p);
+            foreach (var robber in robbers) if (!robber.player) PutBagBack(robber);
             robbers.RemoveAll(r => !r.player);
 
             float now = Time.time;
@@ -453,14 +451,15 @@ namespace CarParty.Modes
             copsSight.Look(cops, robberCars, now, TrackerPhase < trackerDuration);
 
             foreach (var robber in robbers) if (robber.Free) TickRobber(robber, now, deltaTime);
-            if (playing && openZone < 0 && CopsRules.GetawayOpens(BagsIn(lootMask), RobbersFree)) OpenGetaway();
             foreach (var cop in cops)
             {
                 if (!cop.IsInWorld || cop.TeleportPending) continue;
                 if (cop.transform.position.y < fallHeight || Soaked(cop, now)) PutBack(cop, cop.transform.position);
             }
 
-            if (lootState) lootState.SetLoot(lootMask);
+            if (!lootState) return;
+            lootState.SetLoot(lootMask);
+            lootState.SetCount(delivered, bagsOut);
         }
 
         void TickRobber(Robber robber, float now, float deltaTime)
@@ -470,23 +469,16 @@ namespace CarParty.Modes
             if (player.TeleportPending) return;
             if (position.y < fallHeight || Soaked(player, now))
             {
-                StopLoading(robber);
-                Drop(robber, CopsRules.BagsSpilled);
+                Drop(robber);
                 PutBack(player, position);
                 robber.protectedUntil = now + protectTime;
                 return;
             }
             if (!playing || !player.IsInWorld) return;
 
-            TickLoad(robber, position, deltaTime);
-
-            // through the getaway at any speed is away: nobody is held on its line
-            if (openZone >= 0 && dropZones[openZone] && Horizontal(position, dropZones[openZone].position) <= DropRadius(dropZones[openZone]))
-            {
-                gotAway++;
-                Settle(robber, CopsRules.Fate.Away);
-                return;
-            }
+            // both at any speed: nobody has to stop on a ring
+            if (robber.Carrying) Deliver(robber, position);
+            else TakeBag(robber, position);
             TickBust(robber, position, now, deltaTime);
         }
 
@@ -494,7 +486,7 @@ namespace CarParty.Modes
         int BagAt(Vector3 position, int mask)
         {
             int nearest = -1;
-            float best = CopsRules.LoadReach;
+            float best = CopsRules.BagReach;
             for (int i = 0; i < lootPoints.Length; i++)
             {
                 if ((mask & (1 << i)) == 0 || !lootPoints[i] || Mathf.Abs(lootPoints[i].position.y - position.y) > 4f) continue;
@@ -506,35 +498,24 @@ namespace CarParty.Modes
             return nearest;
         }
 
-        void TickLoad(Robber robber, Vector3 position, float deltaTime)
+        void TakeBag(Robber robber, Vector3 position)
         {
-            float before = robber.load;
             int bag = BagAt(position, lootMask);
-            // another bag, or a partner was faster with this one: from the start again
-            if (bag >= 0 && bag != robber.loading || robber.loading >= 0 && (lootMask & (1 << robber.loading)) == 0)
-            {
-                robber.loading = bag;
-                robber.load = 0f;
-            }
-            robber.load = CopsRules.Load(robber.load, bag >= 0, GroundSpeed(robber.player), deltaTime);
-            if (robber.load >= 1f)
-            {
-                lootMask &= ~(1 << bag);
-                robber.from.Add(bag);
-                robber.carried++;
-                robber.gathered++;
-                robber.loading = -1;
-                robber.load = 0f;
-                UpdateRobber(robber);
-            }
-            if (robber.load != before) SendGauge(robber);
+            if (bag < 0) return;
+            lootMask &= ~(1 << bag);
+            robber.bag = bag;
+            UpdateRobber(robber);
         }
 
-        void StopLoading(Robber robber)
+        void Deliver(Robber robber, Vector3 position)
         {
-            robber.loading = -1;
-            robber.load = 0f;
-            SendGauge(robber);
+            var zone = NearestZone(position);
+            if (!zone || Horizontal(position, zone.position) > DropRadius(zone)) return;
+            robber.bag = -1;
+            robber.delivered++;
+            delivered++;
+            UpdateRobber(robber);
+            if (GameManager.Instance) GameManager.Instance.Celebrate(position);
         }
 
         readonly List<NetworkPlayer> holding = new();
@@ -558,19 +539,11 @@ namespace CarParty.Modes
 
             foreach (var cop in holding) cop.SetModeValue(cop.ModeValue + 1);
             Debug.Log($"[CarParty] {robber.player.DisplayName} arrested by {string.Join(", ", holding.Select(c => c.DisplayName))}");
-            Settle(robber, CopsRules.Fate.Busted);
-        }
-
-        // arrested or away: out of the round either way
-        void Settle(Robber robber, CopsRules.Fate fate)
-        {
-            Vector3 position = robber.player.transform.position;
-            robber.fate = fate;
+            // out of the round; what it had delivered stays, the bag on board is for those still free
+            robber.fate = CopsRules.Fate.Busted;
             robber.bust = 0f;
-            StopLoading(robber);
-            // an arrested robber's bags are the town's again: those still free have them to gather
-            if (fate == CopsRules.Fate.Busted) Drop(robber);
-            else UpdateRobber(robber);
+            SendGauge(robber);
+            Drop(robber);
             robber.player.SetInWorld(false);
             if (GameManager.Instance) GameManager.Instance.Celebrate(position);
         }
@@ -578,40 +551,7 @@ namespace CarParty.Modes
         static void SendGauge(Robber robber)
         {
             var net = PartyModeNet.Instance;
-            if (!net) return;
-            net.SetGauge(robber.player.Slot, robber.bust);
-            net.SetSecondGauge(robber.player.Slot, robber.load);
-        }
-
-        // every machine: the dials round the bags
-        void LateUpdate()
-        {
-            var net = PartyModeNet.Instance;
-            if (!lootState || !net) return;
-            int mask = lootState.LootMask;
-            if (mask == 0) return;
-            lootState.ClearLoads();
-            foreach (var p in NetworkPlayer.All)
-            {
-                if (!IsFree(p) || !p.IsInWorld) continue;
-                float load = net.SecondGauge(p.Slot);
-                if (load <= 0f) continue;
-                int bag = BagAt(p.transform.position, mask);
-                if (bag >= 0) lootState.ShowLoad(bag, load);
-            }
-        }
-
-        // enough on board: one of the places opens, any of them but one a robber is standing at
-        void OpenGetaway()
-        {
-            var places = Enumerable.Range(0, dropZones.Length).Where(i => dropZones[i]).ToList();
-            if (places.Count == 0) return;
-            var clear = places.Where(i => robbers.All(r => !r.Free || Horizontal(r.player.transform.position, dropZones[i].position) > getawayClear)).ToList();
-            if (clear.Count > 0) places = clear;
-            openZone = places[Random.Range(0, places.Count)];
-            lootMask = 0;
-            if (lootState) lootState.SetOpenZone(openZone);
-            Debug.Log($"[CarParty] the getaway is open: {dropZones[openZone].name}");
+            if (net) net.SetGauge(robber.player.Slot, robber.bust);
         }
 
         /// <summary>This map's water (WATER_ meshes); the city's fountain is too shallow to matter</summary>
@@ -677,12 +617,11 @@ namespace CarParty.Modes
             var robber = robbers.FirstOrDefault(r => r.player == player);
             if (robber != null)
             {
-                // a robber who resets drops its last bags, and there is no reset with a cop on their bumper (reset is no escape)
+                // a robber who resets loses its bag, and there is no reset with a cop on their bumper (reset is no escape)
                 if (!robber.Free || Time.time - robber.lastRespawn < respawnCooldown) return;
                 if (Time.time >= robber.protectedUntil && CopNear(player.transform.position, resetCopReach)) return;
                 robber.lastRespawn = Time.time;
-                StopLoading(robber);
-                Drop(robber, CopsRules.BagsSpilled);
+                Drop(robber);
                 PutBack(player, player.transform.position);
                 return;
             }
@@ -694,10 +633,8 @@ namespace CarParty.Modes
 
         public override void OnPlayerLeft(NetworkPlayer player)
         {
-            // the bags stay in town
-            if (openZone < 0)
-                foreach (var r in robbers)
-                    if (r.player == player && r.Free) foreach (int point in r.from) lootMask |= 1 << point;
+            // the bag stays in town
+            foreach (var r in robbers) if (r.player == player) PutBagBack(r);
             cops.Remove(player);
             robbers.RemoveAll(r => r.player == player);
         }
@@ -706,9 +643,9 @@ namespace CarParty.Modes
         {
             playing = false;
             wetSince.Clear();
-            // no cop left: whoever they had not caught is away
-            var away = robbers.Where(r => r.fate == CopsRules.Fate.Away || CopsGone && r.Free).Select(r => r.player).ToList();
-            var winners = CopsRules.CopsWin(cops.Count, gotAway) ? new List<NetworkPlayer>(cops) : away;
+            // no cop left: it is won by those they had not caught, as with the last bag delivered
+            var winners = CopsRules.CopsWin(cops.Count, AllDelivered) ? new List<NetworkPlayer>(cops)
+                : AllDelivered || CopsGone ? robbers.Where(r => r.Free).Select(r => r.player).ToList() : new List<NetworkPlayer>();
             foreach (var robber in robbers)
             {
                 if (!robber.player) continue;
@@ -718,32 +655,41 @@ namespace CarParty.Modes
             if (PartyModeNet.Instance) PartyModeNet.Instance.ClearGauges();
             foreach (var cop in cops) if (cop) cop.SetBadge(string.Empty);
             lootMask = 0;
+            bagsOut = delivered = 0;
             if (lootState)
             {
+                lootState.SetCount(0, 0);
                 lootState.SetLoot(0);
-                lootState.SetOpenZone(-1);
             }
             return winners.Where(p => p).ToList();
         }
 
         void UpdateRobber(Robber robber)
         {
-            // the badge shows the bags on board; the value holds them and the robber's fate (CopsRules.Pack)
-            robber.player.SetBadge(robber.carried > 0 ? $"{RobberBadge} ${robber.carried}" : RobberBadge);
-            robber.player.SetModeValue(CopsRules.Pack(robber.carried, robber.fate));
+            // the badge shows a bag on board; the value holds it, those delivered and the robber's fate (CopsRules.Pack)
+            robber.player.SetBadge(robber.Carrying ? RobberBadge + " $" : RobberBadge);
+            robber.player.SetModeValue(CopsRules.Pack(robber.delivered, robber.Carrying, robber.fate));
         }
 
-        // the last bags picked up are lost: back where they lay
-        void Drop(Robber robber, int most = int.MaxValue)
+        // the bag on board is lost: back where it lay
+        void Drop(Robber robber)
         {
-            for (int lost = 0; lost < most && robber.from.Count > 0; lost++)
-            {
-                int last = robber.from.Count - 1;
-                if (openZone < 0) lootMask |= 1 << robber.from[last];
-                robber.from.RemoveAt(last);
-            }
-            robber.carried = robber.from.Count;
+            PutBagBack(robber);
             UpdateRobber(robber);
+        }
+
+        void PutBagBack(Robber robber)
+        {
+            if (robber.Carrying) lootMask |= 1 << robber.bag;
+            robber.bag = -1;
+        }
+
+        Transform NearestZone(Vector3 at)
+        {
+            Transform nearest = null;
+            foreach (var zone in dropZones)
+                if (zone && (!nearest || Horizontal(zone.position, at) < Horizontal(nearest.position, at))) nearest = zone;
+            return nearest;
         }
 
         static int BagsIn(int mask)
@@ -755,19 +701,6 @@ namespace CarParty.Modes
 
         bool CopNear(Vector3 position, float reach) =>
             cops.Any(c => c && c.IsInWorld && Horizontal(c.transform.position, position) < reach);
-
-        static Vector3 Middle(Transform[] points, Vector3 fallback)
-        {
-            Vector3 sum = Vector3.zero;
-            int count = 0;
-            foreach (var p in points)
-            {
-                if (!p) continue;
-                sum += p.position;
-                count++;
-            }
-            return count > 0 ? sum / count : fallback;
-        }
 
         float DropRadius(Transform zone)
         {

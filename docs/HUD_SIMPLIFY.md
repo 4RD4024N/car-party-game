@@ -70,7 +70,7 @@ Arabanın arkasında, yola yakın ince bir yay. **Yalnızca nitro kullanılırke
 - İçeriden kamerada yay ekranın alt ortasında durur.
 
 ### 3. İş halkası
-Bir yerde beklemek ya da bir işi doldurmak gerektiğinde halka **yapılan yerin ya da arabanın üstünde** dolar: park etme, çanta yükleme,
+Bir yerde beklemek ya da bir işi doldurmak gerektiğinde halka **yapılan yerin ya da arabanın üstünde** dolar: park etme,
 görev, yakalama, tepede kalma. Yüzde ve "yükleniyor" yazısı kalkar.
 
 ## Ortak ekranın yeni hali
@@ -117,7 +117,7 @@ Ortak değişiklikler yinelenmedi. Her satır, kalkacak yazının yerine ne gele
 | Futbol | "MAVİ KALEYE AT" | İlk 5 saniyede kaleyi gösteren ok, sonra yalnızca top oku |
 | Bayrak Kapma | İki bayrağın durum yazısı, görev cümlesi | Skorun yanında bayrak simgesi: evde, taşınıyor, yerde. Dünyada bir ok |
 | Kral Arabası | "KRAL SERBEST / TEHLİKEDE", metreler | Kralın üstünde taç, rakip yaklaştıkça taç yanıp söner; tehdit işareti |
-| Hırsız Polis | Görev cümlesi, "RADAR AÇIK, oklar gösteriyor" | Rol yalnızca başta. Yükleme ve yakalama iş halkasıyla. Hedefi harita ve ok gösterir |
+| Hırsız Polis | Görev cümlesi, "RADAR AÇIK, oklar gösteriyor" | Rol yalnızca başta. Yakalama iş halkasıyla. Hedefi harita ve ok gösterir |
 | Gece Avı | "Çok gürültülüsün", "DURMA", "YERİN BELLİ OLDU" ve cümleleri | Arabadan yayılan ses halkası; görünür olunca ekran kenarında göz simgesi. Görev iş halkasıyla |
 | Trafikte Saklambaç | "10 km/sa altına inme, 5 sn durma", geri sayım | Fark edilme göstergesi: göz simgesi dolar. Kural yükleme ekranında |
 | Park Ustası | "Hizala", "PARK", "YENİ YERLER" | Yerin çizgileri renk değiştirir, iş halkası; boş yer sayısı kalkar |
@@ -143,7 +143,7 @@ Ortak değişiklikler yinelenmedi. Her satır, kalkacak yazının yerine ne gele
    Yeni işaretler: Bomba'da bombacının yönü, Kral Arabası'nda yaklaşan rakip, tırmanılan lavda arkadan gelen lav, Kırmızı Işık'ta
    kırmızının kalan süresi, Gece Avı'nda görev çubuğu. Eleme, takım, av modlarında ve Labirent'te tablo yerine renkli kareler (`HudPips`).
 4. **Dünyadaki işaretler. Yapıldı, oyunda denenmedi.** Dolan halka (`HudSign`, modda `FillHudSigns`, çizen `HudSigns`) arabanın sağ üstünde
-   ya da olayın yerinde durur: park ve vale beklemesi, çanta yükleme, yakalanma, Gece Avı görevi, dolan göz (Gece Avı, Trafik), Işık İzi'nde
+   ya da olayın yerinde durur: park ve vale beklemesi, yakalanma, Gece Avı görevi, dolan göz (Gece Avı, Trafik), Işık İzi'nde
    yavaşlama, Halkayı Tut'ta halkanın üstünde süre, Bomba'da bombanın çevresinde fitil. Gece Avı'nda ses dalgası `HudNoise`, Curling'de hız
    çubuğu `HudAimSpeed` ile verilir. Işık İzi'nde kendi izinin ışığı söner, Kral'da taç yanıp söner. İzleme ve drone tek satır (`WatchLine`).
    Güç Testi'nin yeşil vites aralığı main'den hazır geldi. **Bowling'e çubuk konmadı:** kodda "doğru hız" yok, uydurulmuş bir aralık yanıltır.

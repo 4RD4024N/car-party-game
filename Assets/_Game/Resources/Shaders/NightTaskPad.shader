@@ -1,4 +1,4 @@
-// where a hider works in the night hunt and a robber loads a bag (LootPad): chalked and lit rings on the ground, a dial that fills round as the work goes (_Progress), notches
+// where a hider works in the night hunt and round a bag a robber can take (LootPad, its dial empty): chalked and lit rings on the ground, a dial that fills round as the work goes (_Progress), notches
 // that light one after another. A flat square laid on the ground, uv 0..1 across; world-lit by nothing: it is light
 Shader "CarParty/Night Task Pad"
 {

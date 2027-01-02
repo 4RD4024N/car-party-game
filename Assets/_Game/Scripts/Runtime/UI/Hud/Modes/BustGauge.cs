@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace CarParty.UI.Hud
 {
-    /// <summary>The arrest gauge over the bottom middle: a robber's own while cops hold it, for a cop that of the robber being held nearby, or the bag a robber is loading (<see cref="GameMode.HudBust"/>).</summary>
+    /// <summary>The arrest gauge over the bottom middle: a robber's own while cops hold it, for a cop that of the robber being held nearby, or the night hunt's work (<see cref="GameMode.HudBust"/>).</summary>
     public sealed class BustGauge : VisualElement
     {
         static readonly Color Plate = new(0.047f, 0.067f, 0.11f, 0.86f), Red = new(0.9f, 0.22f, 0.27f), Hot = new(1f, 0.45f, 0.4f), Blue = new(0.24f, 0.55f, 1f), Gold = new(1f, 0.74f, 0.2f);

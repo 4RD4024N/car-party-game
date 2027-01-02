@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>The ring round a loot bag a robber has to stand in, with a dial that fills as the bag is loaded (<see cref="CopsRules.Load"/>). Follows the ground: kerbs and hills run through some.</summary>
+    /// <summary>The ring round a loot bag a robber drives through to take it (<see cref="CopsRules.BagReach"/>). Follows the ground: kerbs and hills run through some.</summary>
     public sealed class LootPad
     {
         const int Cells = 12;
@@ -11,13 +11,11 @@ namespace CarParty.Modes
         // the shader's outer line lies at this share of the square
         const float LineAt = 0.95f;
         static readonly Color Gold = new(1f, 0.72f, 0.16f, 1f);
-        static readonly int ProgressId = Shader.PropertyToID("_Progress");
         static readonly RaycastHit[] Hits = new RaycastHit[8];
 
         readonly GameObject ring;
         readonly Material material;
         readonly Mesh mesh;
-        float target, shown;
 
         public LootPad(Transform bag, float radius)
         {
@@ -27,7 +25,6 @@ namespace CarParty.Modes
             {
                 material.SetColor("_Color", Gold);
                 material.SetFloat("_Strength", 2.2f);
-                material.SetFloat(ProgressId, 0f);
             }
             mesh = Ground(bag.position, radius / LineAt);
             ring = new GameObject("Pad");
@@ -43,22 +40,6 @@ namespace CarParty.Modes
 
         /// <summary>Its bag went with the map it lay on.</summary>
         public bool Gone => !ring;
-
-        public void SetLoad(float share) => target = share;
-
-        /// <summary>The host tells in steps: run between them.</summary>
-        public void Tick(float delta)
-        {
-            if (shown == target) return;
-            shown = Mathf.MoveTowards(shown, target, delta);
-            if (material) material.SetFloat(ProgressId, shown);
-        }
-
-        public void Empty()
-        {
-            target = shown = 0f;
-            if (material) material.SetFloat(ProgressId, 0f);
-        }
 
         public void Destroy()
         {

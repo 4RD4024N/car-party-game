@@ -156,7 +156,7 @@ namespace CarParty.Tests
             {
                 string table = Resources.Load<TextAsset>("Loc/" + lang).text;
                 foreach (string key in new[] { "hud.sign.park", "hud.sign.contested", "hud.sign.still", "hud.sign.drive", "hud.sign.fast", "hud.cops.bust.you",
-                             "hud.cops.bust.cop", "hud.cops.load", "hud.night.task", "ui.watch.player", "ui.watch.drone.wait", "ui.watch.drone.ready", "ui.watch.bet", "ui.watch.bet.placed" })
+                             "hud.cops.bust.cop", "hud.night.task", "ui.watch.player", "ui.watch.drone.wait", "ui.watch.drone.ready", "ui.watch.bet", "ui.watch.bet.placed" })
                     StringAssert.Contains("\"" + key + "\"", table, lang);
             }
         }

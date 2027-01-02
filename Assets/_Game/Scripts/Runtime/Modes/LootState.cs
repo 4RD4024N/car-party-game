@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Which loot bags lie on the streets (a bit per loot point) and which getaway is open; host-written, replicated</summary>
+    /// <summary>Which loot bags lie on the streets (a bit per loot point) and how many of the round's have been delivered; host-written, replicated</summary>
     public class LootState : NetworkBehaviour
     {
         [SerializeField] GameObject[] loot = System.Array.Empty<GameObject>();
@@ -11,11 +11,12 @@ namespace CarParty.Modes
         [SerializeField] float spinSpeed = 90f;
 
         readonly NetworkVariable<int> lootMask = new();
-        readonly NetworkVariable<sbyte> openZone = new(-1);
+        readonly NetworkVariable<byte> delivered = new();
+        readonly NetworkVariable<byte> bags = new();
         int shownMask = -1;
         // a ring round each bag that has lain on the street, made when it first does: the map stands by then
         LootPad[] pads = System.Array.Empty<LootPad>();
-        int shownZone = int.MinValue;
+        bool? shownZones;
 
         public int LootMask => lootMask.Value;
 
@@ -25,24 +26,18 @@ namespace CarParty.Modes
             if (IsServer && lootMask.Value != mask) lootMask.Value = mask;
         }
 
-        /// <summary>The getaway that is open (its place in the mode's drop zones), or -1.</summary>
-        public int OpenZone => IsSpawned ? openZone.Value : -1;
+        /// <summary>Bags brought to a delivery point this round.</summary>
+        public int Delivered => IsSpawned ? delivered.Value : 0;
 
-        /// <summary>Host: opens a getaway, the only one lit; -1 for none.</summary>
-        public void SetOpenZone(int zone)
-        {
-            if (IsServer && openZone.Value != zone) openZone.Value = (sbyte)zone;
-        }
+        /// <summary>The round's bags in all; 0 while none is played. The delivery points are lit as long as there are some.</summary>
+        public int Bags => IsSpawned ? bags.Value : 0;
 
-        /// <summary>Any machine, every frame: no bag is being loaded, but for those told with <see cref="ShowLoad"/>.</summary>
-        public void ClearLoads()
+        /// <summary>Host: how far the round is.</summary>
+        public void SetCount(int brought, int all)
         {
-            foreach (var pad in pads) pad?.SetLoad(0f);
-        }
-
-        public void ShowLoad(int bag, float share)
-        {
-            if (bag >= 0 && bag < pads.Length) pads[bag]?.SetLoad(share);
+            if (!IsServer) return;
+            if (delivered.Value != brought) delivered.Value = (byte)brought;
+            if (bags.Value != all) bags.Value = (byte)all;
         }
 
         void ShowPad(int i)
@@ -58,8 +53,7 @@ namespace CarParty.Modes
                 pads[i].Destroy();
                 pads[i] = null;
             }
-            pads[i] ??= new LootPad(loot[i].transform, CopsRules.LoadReach);
-            pads[i].Empty();
+            pads[i] ??= new LootPad(loot[i].transform, CopsRules.BagReach);
         }
 
         public override void OnDestroy()
@@ -79,18 +73,17 @@ namespace CarParty.Modes
                     if (!loot[i]) continue;
                     bool lies = (mask & (1 << i)) != 0;
                     if (lies && !loot[i].activeSelf) ShowPad(i);
+                    // taken by somebody, not put away with the round
+                    if (!lies && loot[i].activeSelf && Bags > 0) Audio.SoundBank.PlayAt(Audio.SoundBank.PickupBox, loot[i].transform.position, 0.9f);
                     loot[i].SetActive(lies);
                 }
             }
-            int open = OpenZone;
-            if (open != shownZone)
+            bool open = Bags > 0;
+            if (open != shownZones)
             {
-                shownZone = open;
-                for (int i = 0; i < dropZones.Length; i++)
-                    if (dropZones[i]) dropZones[i].SetActive(i == open);
+                shownZones = open;
+                foreach (var zone in dropZones) if (zone) zone.SetActive(open);
             }
-
-            foreach (var pad in pads) pad?.Tick(Time.deltaTime);
 
             // each bag bobs at its own pace, never in step
             float time = Time.time;

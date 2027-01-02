@@ -16,7 +16,8 @@ namespace CarParty.Modes
 
         readonly RaceHudKit hud = new();
         readonly Dictionary<NetworkPlayer, CopsRules.Fate> hudFates = new();
-        int hudOpenZone = -1;
+        int hudDelivered, hudOwn;
+        bool hudCarrying;
 
         // what this machine's side knows of the other
         readonly RivalSight localSight = new();
@@ -28,11 +29,9 @@ namespace CarParty.Modes
 
         static bool IsCop(NetworkPlayer p) => p && p.Badge == CopBadge;
         static bool IsRobber(NetworkPlayer p) => p && p.Badge.StartsWith(RobberBadge);
-        static int Carried(NetworkPlayer p) => p ? CopsRules.BagsOf(p.ModeValue) : 0;
+        static bool Carrying(NetworkPlayer p) => p && CopsRules.CarryingOf(p.ModeValue);
         static CopsRules.Fate FateOf(NetworkPlayer p) => p ? CopsRules.FateOf(p.ModeValue) : CopsRules.Fate.Free;
         static bool IsFree(NetworkPlayer p) => IsRobber(p) && FateOf(p) == CopsRules.Fate.Free;
-
-        int OpenZoneShown => lootState ? lootState.OpenZone : -1;
 
         void ObserveHud()
         {
@@ -47,15 +46,20 @@ namespace CarParty.Modes
                 hudFates.TryGetValue(p, out var before);
                 hudFates[p] = fate;
                 if (quiet || fate == before || fate == CopsRules.Fate.Free) continue;
-                bool busted = fate == CopsRules.Fate.Busted;
                 HudEvents.Raise(p == local
-                    ? HudEvent.Center(new HudText(busted ? "hud.cops.jailed.you" : "hud.cops.away.you"))
-                    : HudEvent.Center(new HudText(busted ? "hud.cops.busted" : "hud.cops.away", player: p)));
+                    ? HudEvent.Center(new HudText("hud.cops.jailed.you"))
+                    : HudEvent.Center(new HudText("hud.cops.busted", player: p)));
             }
-            int open = OpenZoneShown;
-            if (!quiet && open >= 0 && hudOpenZone < 0)
-                HudEvents.Raise(HudEvent.Center(new HudText("hud.cops.getaway"), new HudText(IsCop(local) ? "hud.cops.getaway.cop" : "hud.cops.getaway.robber")));
-            hudOpenZone = open;
+            int brought = lootState ? lootState.Delivered : 0, all = lootState ? lootState.Bags : 0;
+            if (!quiet && brought > hudDelivered)
+                HudEvents.Raise(HudEvent.Center(new HudText("hud.cops.delivered"), new HudText("hud.cops.delivered.count", brought, all)));
+            hudDelivered = brought;
+            bool free = IsFree(local), carrying = free && Carrying(local);
+            int own = free ? CopsRules.DeliveredOf(local.ModeValue) : 0;
+            if (!quiet && carrying && !hudCarrying) HudEvents.Raise(HudEvent.Center(new HudText("hud.cops.bag"), new HudText("hud.cops.deliver")));
+            else if (!quiet && free && !carrying && hudCarrying && own == hudOwn) HudEvents.Raise(HudEvent.Center(new HudText("hud.cops.lost"), new HudText("hud.cops.lost.back")));
+            hudCarrying = carrying;
+            hudOwn = own;
         }
 
         public override void HudRanks(IReadOnlyList<NetworkPlayer> players, List<HudRankEntry> into)
@@ -82,26 +86,20 @@ namespace CarParty.Modes
                 }
                 return entry;
             }
-            switch (FateOf(player))
+            if (FateOf(player) == CopsRules.Fate.Busted)
             {
-                case CopsRules.Fate.Busted:
-                    entry.State = HudRankState.Out;
-                    entry.ValueKey = "hud.cops.jailed";
-                    entry.Badge = HudIcon.Handcuffs;
-                    return entry;
-                case CopsRules.Fate.Away:
-                    entry.State = HudRankState.Finished;
-                    entry.ValueKey = "hud.cops.gone";
-                    entry.Badge = HudIcon.Money;
-                    return entry;
+                entry.State = HudRankState.Out;
+                entry.ValueKey = "hud.cops.jailed";
+                entry.Badge = HudIcon.Handcuffs;
+                return entry;
             }
-            int carried = Carried(player);
-            if (carried > 0)
+            int brought = CopsRules.DeliveredOf(player.ModeValue);
+            if (brought > 0)
             {
                 entry.Kind = HudValueKind.Count;
-                entry.Value = carried;
-                entry.Badge = HudIcon.Money;
+                entry.Value = brought;
             }
+            if (Carrying(player)) entry.Badge = HudIcon.Money;
             return entry;
         }
 
@@ -109,20 +107,19 @@ namespace CarParty.Modes
         {
             ObserveHud();
             if (MapScenes.Contains(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
-            int robbers = 0, bags = 0, busted = 0, cops = 0;
+            int robbers = 0, busted = 0, cops = 0;
             foreach (var p in NetworkPlayer.All)
             {
                 if (IsCop(p)) cops++;
                 if (!IsRobber(p)) continue;
                 robbers++;
-                if (IsFree(p)) bags += Carried(p);
-                else if (FateOf(p) == CopsRules.Fate.Busted) busted++;
+                if (FateOf(p) == CopsRules.Fate.Busted) busted++;
             }
-            bool open = OpenZoneShown >= 0;
-            if (!open) into.Counters.Add(new HudCounter { Icon = HudIcon.Money, Key = "hud.cops.vault", Value = bags, Max = Mathf.Max(1, bags + BagsIn(lootState ? lootState.LootMask : 0)), Team = -1 });
+            int brought = lootState ? lootState.Delivered : 0, all = lootState ? lootState.Bags : 0;
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Money, Key = "hud.cops.vault", Value = brought, Max = Mathf.Max(1, all), Team = -1 });
             if (cops > 0)
                 into.Counters.Add(new HudCounter { Icon = HudIcon.Handcuffs, Key = "hud.cops.arrests", Value = busted, Max = Mathf.Max(1, robbers), Team = -1 });
-            if (open) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.cops.getaway.chip"));
+            if (all > 1 && brought == all - 1) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.cops.last"));
             if (!IsCop(NetworkPlayer.Local)) return;
             into.Chips.Add(TrackerShowing ? new HudChip(HudChipKind.Warning, "hud.cops.radar.on")
                 : new HudChip(HudChipKind.Event, "hud.cops.radar", TrackerIn));
@@ -130,42 +127,28 @@ namespace CarParty.Modes
 
         public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
         {
-            bool open = OpenZoneShown >= 0;
             if (IsCop(local))
             {
                 into.Main = new HudText("hud.cops.role.cop");
-                into.Sub = new HudText(open ? "hud.cops.block" : "hud.cops.hunt");
+                into.Sub = new HudText("hud.cops.hunt");
                 return;
             }
             if (!IsRobber(local)) return;
-            var fate = FateOf(local);
-            if (fate != CopsRules.Fate.Free)
+            if (!IsFree(local))
             {
-                into.Main = new HudText(fate == CopsRules.Fate.Busted ? "hud.cops.jailed.you" : "hud.cops.away.you");
-                into.Done = fate == CopsRules.Fate.Away;
+                into.Main = new HudText("hud.cops.jailed.you");
                 return;
             }
             into.Main = new HudText("hud.cops.role.robber");
-            int carried = Carried(local);
-            into.Sub = open ? new HudText("hud.cops.run") : NearBag(local) ? new HudText("hud.cops.stop") : carried > 0 ? new HudText("hud.cops.carry", carried) : new HudText("hud.cops.collect");
-        }
-
-        // close enough to a bag to be told to stop there
-        const float StopHintReach = 22f;
-
-        bool NearBag(NetworkPlayer local)
-        {
-            var bag = local.IsInWorld ? NearestBag(local.transform.position) : null;
-            return bag && Horizontal(bag.position, local.transform.position) < StopHintReach;
+            into.Sub = new HudText(Carrying(local) ? "hud.cops.deliver" : "hud.cops.collect");
         }
 
         public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
         {
             if (!IsFree(local) || !local.IsInWorld) return;
-            int open = OpenZoneShown;
             // no arrow to a bag: which one is next is the robber's own choice, off the map
-            if (open >= 0 && open < dropZones.Length && dropZones[open])
-                into.Add(new HudArrow { Icon = HudIcon.Money, Position = dropZones[open].position, Team = -1, Primary = true, OnScreen = true });
+            var zone = Carrying(local) ? NearestZone(local.transform.position) : null;
+            if (zone) into.Add(new HudArrow { Icon = HudIcon.Money, Position = zone.position, Team = -1, Primary = true, OnScreen = true });
         }
 
         Transform NearestBag(Vector3 at)
@@ -196,11 +179,6 @@ namespace CarParty.Modes
                 gauge = net.Gauge(local.Slot);
                 look = HudGaugeLook.Danger;
                 caption = new HudText("hud.cops.bust.you");
-                if (gauge > 0f) return true;
-                // nobody holds it: the bag it is loading
-                gauge = net.SecondGauge(local.Slot);
-                look = HudGaugeLook.Work;
-                caption = new HudText("hud.cops.load");
                 return gauge > 0f;
             }
             if (!IsCop(local)) return false;
@@ -217,9 +195,8 @@ namespace CarParty.Modes
             if (!net || !local) return;
             if (IsFree(local))
             {
-                float held = net.Gauge(local.Slot), bag = net.SecondGauge(local.Slot);
+                float held = net.Gauge(local.Slot);
                 if (held > 0f) into.Add(new HudSign { Icon = HudIcon.Handcuffs, Own = true, Look = HudSignLook.Danger, Share = held, Words = "hud.cops.bust.you" });
-                else if (bag > 0f) into.Add(new HudSign { Icon = HudIcon.Money, Own = true, Look = HudSignLook.Work, Share = bag, Words = "hud.cops.load" });
                 return;
             }
             if (!IsCop(local)) return;
@@ -253,17 +230,13 @@ namespace CarParty.Modes
             }
             localSight.Look(side, rivals, now, cop && TrackerShowing);
 
-            int open = OpenZoneShown;
-            for (int i = 0; i < dropZones.Length; i++)
-            {
-                if (!dropZones[i]) continue;
-                // the robbers are told which one it is; the cops only that it is one of these
-                bool goal = !cop && i == open;
-                if (!cop && open >= 0 && !goal) continue;
-                into.Marks.Add(new HudMapMark { Kind = goal ? HudMapKind.Goal : HudMapKind.MaybeGoal, Position = dropZones[i].position, Strength = 1f, Pinned = goal || cop && open >= 0 });
-            }
+            // the delivery points: full for a robber with a bag on board, the nearest kept at the rim
+            bool carrying = !cop && IsFree(local) && Carrying(local);
+            var goal = carrying ? NearestZone(local.transform.position) : null;
+            foreach (var zone in dropZones)
+                if (zone) into.Marks.Add(new HudMapMark { Kind = carrying ? HudMapKind.Goal : HudMapKind.MaybeGoal, Position = zone.position, Strength = 1f, Pinned = zone == goal });
             int mask = lootState ? lootState.LootMask : 0;
-            var nearest = cop ? null : NearestBag(local.transform.position);
+            var nearest = cop || carrying ? null : NearestBag(local.transform.position);
             for (int i = 0; i < lootPoints.Length; i++)
                 if ((mask & (1 << i)) != 0 && lootPoints[i])
                     into.Marks.Add(new HudMapMark { Kind = HudMapKind.Money, Position = lootPoints[i].position, Strength = 1f, Pinned = lootPoints[i] == nearest });

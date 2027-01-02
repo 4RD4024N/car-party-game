@@ -84,30 +84,33 @@ namespace CarParty.Tests
                 .FirstOrDefault(t => t.name.StartsWith("Loot_") && t.gameObject.activeSelf)?.gameObject;
 
         [UnityTest]
-        public IEnumerator Robber_GathersBagsAndGetsAway()
+        public IEnumerator Robber_DeliversBagsOneByOneAndWins()
         {
             yield return StartCopsAndRobbers(host);
             Assert.AreEqual(CopsAndRobbersMode.RobberBadge, host.Badge, "alone, the host is a robber");
             Assert.AreEqual(4, host.Car.GroundedWheelCount, "starts on the ground at the hideout");
             var money = Counter("hud.cops.vault");
-            Assert.AreEqual(0f, money.Value, "nothing on board");
+            Assert.AreEqual(0f, money.Value, "nothing delivered");
             int bags = Mathf.RoundToInt(money.Max);
             Assert.AreEqual(CopsRules.BagsForOne, bags, "one robber's bags are out and counted");
-            var loot = UnityEngine.Object.FindAnyObjectByType<LootState>();
-            Assert.AreEqual(-1, loot.OpenZone, "no getaway yet");
+            var zone = GameObject.Find("City").transform.Find("CopsAndRobbers").Cast<Transform>().First(z => z.name.StartsWith("DropZone_"));
+            Assert.IsTrue(zone.gameObject.activeSelf, "the delivery points are open from the start");
 
             for (int i = 0; i < bags; i++)
             {
-                var bag = ActiveLoot();
-                Assert.IsNotNull(bag, "bags lie in the city");
-                host.Teleport(bag.transform.position + Vector3.up * 0.6f, Quaternion.identity);
-                yield return WaitUntil(() => host.ModeValue == i + 1, CopsRules.LoadSeconds + 4f, $"load bag {i + 1}");
+                host.Teleport(ActiveLoot().transform.position + Vector3.up * 0.6f, Quaternion.identity);
+                yield return WaitUntil(() => CopsRules.CarryingOf(host.ModeValue), 2f, $"take bag {i + 1}");
+                if (i == 0)
+                {
+                    host.Teleport(ActiveLoot().transform.position + Vector3.up * 0.6f, Quaternion.identity);
+                    yield return new WaitForSeconds(0.5f);
+                    Assert.AreEqual(bags - 1, UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude).Count(t => t.name.StartsWith("Loot_")), "one bag at a time");
+                }
+                int delivered = i + 1;
+                host.Teleport(zone.position + Vector3.up * 0.6f, Quaternion.identity);
+                yield return WaitUntil(() => CopsRules.DeliveredOf(host.ModeValue) == delivered, 2f, $"deliver bag {delivered}");
             }
-            yield return WaitUntil(() => loot.OpenZone >= 0, 3f, "the getaway opens");
-
-            var getaway = GameObject.Find("City").transform.Find("CopsAndRobbers").Cast<Transform>().Single(z => z.name.StartsWith("DropZone_") && z.gameObject.activeSelf);
-            host.Teleport(getaway.position + Vector3.up * 0.6f, Quaternion.identity);
-            yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "got away");
+            yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "won with the last bag");
             Assert.AreEqual(GameManager.WinPoints, host.Score, "the robber won the round");
         }
 

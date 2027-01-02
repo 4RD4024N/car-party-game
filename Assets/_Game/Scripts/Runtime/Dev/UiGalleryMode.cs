@@ -16,7 +16,7 @@ namespace CarParty.Dev
 
         /// <summary>The combat race's moments, for the plain HUD's signs.</summary>
         public enum Moment { Driving, RocketFar, RocketNear, LeaderRocket, Gunfire, Burning, Empty, Emp, WrongWay, Bomb, Lava, Rival, Passing, BestLap, TrackRecord, Discard, EmpRepair,
-            Park, Hill, HillContested, Fuse, FuseShort, Noise, EyeFilling, Seen, LightOut, Bag, Aim, Watch, WatchBet, Drone }
+            Park, Hill, HillContested, Fuse, FuseShort, Noise, EyeFilling, Seen, LightOut, Aim, Watch, WatchBet, Drone }
 
         public Kind Look;
         public Moment Now;
