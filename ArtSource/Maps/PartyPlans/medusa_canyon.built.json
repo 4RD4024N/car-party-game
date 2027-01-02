@@ -2956,11 +2956,92 @@
 "water": {},
 "props": [
 {
+"prefab": "Art/Flora/Plants/DeadScrub",
+"x": -18.64,
+"y": 0,
+"z": -169.89,
+"yaw": 240.9,
+"scale": 1.09,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DeadScrub",
+"x": 15.8,
+"y": 0,
+"z": -142.49,
+"yaw": 150.4,
+"scale": 1.19,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DeadScrub",
+"x": -6.61,
+"y": 0,
+"z": -116.74,
+"yaw": 236.5,
+"scale": 1.22,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DeadScrub",
+"x": 20.19,
+"y": 0,
+"z": -92.5,
+"yaw": 317.2,
+"scale": 1.07,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DeadScrub",
+"x": -3.35,
+"y": 0,
+"z": -62.88,
+"yaw": 116.5,
+"scale": 1.07,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DeadScrub",
+"x": 32.49,
+"y": 0,
+"z": -39.2,
+"yaw": 35.5,
+"scale": 0.97,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DeadScrub",
+"x": -21.96,
+"y": 0,
+"z": -15.88,
+"yaw": 229.0,
+"scale": 1.07,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DeadScrub",
+"x": 19.31,
+"y": 0,
+"z": 14.94,
+"yaw": 115.6,
+"scale": 1.29,
+"solid": []
+},
+{
+"prefab": "Art/Flora/Plants/DeadScrub",
+"x": -14.98,
+"y": 0,
+"z": 34.09,
+"yaw": 145.5,
+"scale": 1.18,
+"solid": []
+},
+{
 "prefab": "TrackGen/Biomes/Rocks/Rock2_Base",
 "x": -9.5,
 "y": -0.2,
 "z": -84,
-"yaw": 240.9,
+"yaw": 301.7,
 "scale": 1.2,
 "solid": []
 },
@@ -2969,7 +3050,7 @@
 "x": 30,
 "y": -0.2,
 "z": 62,
-"yaw": 150.4,
+"yaw": 276.6,
 "scale": 1.8,
 "solid": []
 },
@@ -2978,7 +3059,7 @@
 "x": -29,
 "y": -0.2,
 "z": 70,
-"yaw": 236.5,
+"yaw": 198.7,
 "scale": 1.6,
 "solid": []
 }

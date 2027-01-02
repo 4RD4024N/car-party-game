@@ -271,6 +271,8 @@ class Builder:
         """materials(floor) -> (surface, material); patches: (outline, material) laid in the floor. skirt: the sides' material, below: how far
         they go down (or a function of the outline), bulge: how far a natural side leans out by its foot."""
         g = self.ground
+        box = {id(p): (min(q[0] for q in p[0]), min(q[1] for q in p[0]), max(q[0] for q in p[0]), max(q[1] for q in p[0])) for p in patches}
+        over = lambda m, p: box[id(p)][0] <= m[0] <= box[id(p)][2] and box[id(p)][1] <= m[1] <= box[id(p)][3] and inside(m, p[0])
         for level in sorted({f.get('y', 0) for _, _, f in g.floors}):
             own = [(o, h, f) for o, h, f in g.floors if abs(f.get('y', 0) - level) < 0.01]
             loops = [o for o, _, _ in own] + [h for _, hs, _ in own for h in hs] + [o for o, r in g.ramps if max(r['y0'], r['y1']) > level - 0.1]
@@ -290,7 +292,7 @@ class Builder:
                 if a is not None and a <= band * 0.999 and b is not None:
                     material = edge if b == 'drop' else (step or edge)
                 else:
-                    material = next((p[1] for p in patches if inside(m, p[0]) and (len(p) < 3 or p[2](f[1]))), material)
+                    material = next((p[1] for p in patches if over(m, p) and (len(p) < 3 or p[2](f[1]))), material)
                 self.face(f'FLOOR_{surface}_{level:g}__{material}', [(v[i][0], level, v[i][1]) for i in q][::-1])
             self.rims = getattr(self, 'rims', []) + [(level, l) for l in rim]
             for l in rim:

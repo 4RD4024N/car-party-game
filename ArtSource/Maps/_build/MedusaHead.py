@@ -46,7 +46,7 @@ def arc(P, points, r):
     return out
 
 
-def mesh_of(shape, lo, hi, step, faces):
+def mesh_of(shape, lo, hi, step, faces, trim=None):
     """A shape's skin: one point in every cell it runs through, then thinned to so many triangles. Gives points and triangles seen from outside."""
     ax = [np.arange(lo[i], hi[i] + step, step) for i in range(3)]
     P = np.meshgrid(*ax, indexing='ij')
@@ -96,7 +96,48 @@ def mesh_of(shape, lo, hi, step, faces):
             quads.append(np.stack(ring if sign > 0 else ring[::-1], 1))
     m = bpy.data.meshes.new('shape')
     m.from_pydata(v.tolist(), [], np.concatenate(quads).tolist())
-    return thin(m, faces)
+    return thin(trim(m, step) if trim else m, faces)
+
+
+def outside(m, step):
+    """A mesh without what nobody can see: a hollow thing's inner skin."""
+    from mathutils.bvhtree import BVHTree
+    V, F = [p.co.copy() for p in m.vertices], [tuple(p.vertices) for p in m.polygons]
+    tree = BVHTree.FromPolygons(V, F)
+    ways = [Vector((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))) for a in [i * math.pi / 6 for i in range(12)] for e in (0.02, 0.5, 1.1)] + [Vector((0, 0, 1))]
+    use, where, out = {}, [], []
+    for p in m.polygons:
+        if not any(p.normal.dot(w) > 0.05 and tree.ray_cast(p.center + (p.normal + w) * step * 0.3, w)[0] is None for w in ways):
+            continue
+        g = []
+        for i in p.vertices:
+            if i not in use:
+                use[i] = len(where)
+                where.append(tuple(V[i]))
+            g.append(use[i])
+        out.append(tuple(g))
+    bpy.data.meshes.remove(m)
+    m = bpy.data.meshes.new('seen')
+    m.from_pydata(where, [], out)
+    return m
+
+
+def steps(shape, *args):
+    """figure() or stone_car() as it is drawn from close by, from some way off and from far."""
+    full, near, far = (2400, 1250, 420) if shape is figure else (2800, 1500, 450)
+    return [thinned(shape, n, *args) for n in (full, near, far)]
+
+
+def thinned(shape, faces, *args):
+    key = f'{shape.__name__} {args} {faces}'
+    if key not in _made:
+        v, f = shape(*args)
+        if len(f) > faces:
+            m = bpy.data.meshes.new('thinner')
+            m.from_pydata([tuple(p) for p in v], [], [tuple(g) for g in f])
+            v, f = thin(m, faces)
+        _made[key] = (v, f)
+    return _made[key]
 
 
 def thin(m, faces):
@@ -128,17 +169,21 @@ def face(P):
     d = near(d, egg(P, (0, -0.84, 0.42), (0.25, 0.19, 0.25)), 0.26)                               # chin
     d = near(d, rod(S, (0.50, -0.32, 0.12), (0.20, -0.84, 0.36), 0.15, 0.13), 0.2)                # jaw
     d = near(d, egg(S, (0.40, -0.17, 0.50), (0.21, 0.13, 0.19)), 0.18)                            # cheekbones
-    d = cut(d, egg(S, (0.43, -0.47, 0.69), (0.14, 0.16, 0.15)), 0.22)                              # hollow under them
+    d = cut(d, egg(S, (0.45, -0.49, 0.74), (0.13, 0.15, 0.13)), 0.24)                              # hollow under them
     d = cut(d, egg(S, (0.285, 0.055, 0.86), (0.25, 0.175, 0.24)), 0.09)                           # sockets
     d = near(d, arc(S, [(0.0, 0.14, 0.83), (0.13, 0.155, 0.87), (0.32, 0.32, 0.79), (0.54, 0.345, 0.57), (0.61, 0.25, 0.45)], [0.07, 0.085, 0.085, 0.065, 0.04]), 0.07)   # an angry brow
-    d = near(d, arc(P, [(0, 0.22, 0.80), (0, 0.0, 0.90), (0, -0.22, 1.02)], [0.07, 0.072, 0.092]), 0.08)    # nose
-    d = near(d, egg(S, (0.095, -0.255, 0.90), (0.07, 0.062, 0.085)), 0.045)
-    d = cut(d, egg(S, (0.05, -0.305, 0.95), (0.03, 0.03, 0.05)), 0.02)
+    d = near(d, arc(P, [(0, 0.24, 0.79), (0, 0.06, 0.88), (0, -0.12, 0.975), (0, -0.235, 1.005)], [0.078, 0.082, 0.095, 0.112]), 0.1)    # nose
+    d = near(d, egg(S, (0.118, -0.262, 0.895), (0.082, 0.07, 0.10)), 0.05)
+    d = cut(d, egg(S, (0.066, -0.325, 0.94), (0.032, 0.024, 0.045)), 0.02)
+    d = cut(d, rod(P, (0, -0.345, 0.94), (0, -0.405, 0.945), 0.018, 0.022), 0.05)                  # under it
     d = near(d, egg(P, (0, -0.52, 0.66), (0.30, 0.20, 0.22)), 0.12)                               # round the mouth
-    d = near(d, arc(S, [(0, -0.415, 0.90), (0.06, -0.395, 0.90), (0.18, -0.44, 0.83), (0.29, -0.535, 0.69)], [0.036, 0.042, 0.036, 0.018]), 0.05)
-    d = near(d, arc(S, [(0, -0.635, 0.87), (0.10, -0.63, 0.85), (0.20, -0.595, 0.78), (0.285, -0.545, 0.69)], [0.052, 0.048, 0.034, 0.018]), 0.05)
+    d = near(d, arc(S, [(0, -0.415, 0.90), (0.06, -0.395, 0.90), (0.18, -0.44, 0.83), (0.29, -0.535, 0.69)], [0.05, 0.056, 0.046, 0.02]), 0.045)
+    d = near(d, arc(S, [(0, -0.635, 0.87), (0.10, -0.63, 0.85), (0.20, -0.595, 0.78), (0.285, -0.545, 0.69)], [0.066, 0.062, 0.044, 0.02]), 0.045)
     d = cut(d, egg(P, (0, -0.515, 0.86), (0.215, 0.066, 0.24)), 0.03)                             # open
-    d = np.minimum(d, rod(S, (0.115, -0.44, 0.83), (0.115, -0.56, 0.855), 0.03, 0.008))           # fangs
+    for x, low, w in ((0.032, -0.497, 0.030), (0.088, -0.497, 0.028), (0.190, -0.505, 0.022)):      # a row of teeth, four fangs in it
+        d = np.minimum(d, rod(S, (x, -0.44, 0.835 - x * 0.35), (x, low, 0.845 - x * 0.35), w, w * 0.8))
+    d = np.minimum(d, rod(S, (0.140, -0.44, 0.815), (0.138, -0.585, 0.845), 0.036, 0.008))
+    d = np.minimum(d, rod(S, (0.105, -0.61, 0.80), (0.103, -0.50, 0.82), 0.026, 0.008))
     d = near(d, arc(S, [(0.10, 0.03, 0.80), (0.20, 0.150, 0.835), (0.33, 0.190, 0.805), (0.465, 0.125, 0.69), (0.525, 0.03, 0.58)], [0.02, 0.036, 0.04, 0.034, 0.02]), 0.03)     # lids
     d = near(d, arc(S, [(0.10, 0.02, 0.80), (0.20, -0.08, 0.815), (0.33, -0.105, 0.785), (0.46, -0.055, 0.68), (0.525, 0.02, 0.58)], [0.018, 0.028, 0.032, 0.026, 0.018]), 0.03)
     d = cut(d, rod(P, (0, 0.34, 0.90), (0, 0.50, 0.86), 0.012, 0.01), 0.07)                       # a frown
@@ -274,7 +319,7 @@ _made = {}
 def head():
     """(stone: points, faces, (openness, sway) a point), once a run."""
     if 'head' not in _made:
-        v, f = mesh_of(face, (-1.1, -2.04, -1.15), (1.1, 1.25, 1.2), 0.0225, 8000)
+        v, f = mesh_of(face, (-1.1, -2.04, -1.15), (1.1, 1.25, 1.2), 0.0205, 6400)
         n = normals_of(v, f)
         uv = [(float(a), 0.0) for a in hollow(face, v, n)]
         for sv, sf, along in serpents():
@@ -398,20 +443,173 @@ def car(name, faces=1700):
     return _made[key]
 
 
+def figure(pose, faces=2600):
+    """What person() stands for, as it is seen: a hoplite in helmet, cuirass and cloak. The same stance to the centimetre: person() is what a car hits."""
+    def shape(P):
+        low = 0.42 if pose == 2 else 0.0
+        up = lambda p: (p[0], p[1] - low, p[2])
+        X = np.abs(P[0])
+        S = [X, P[1], P[2]]
+        y = P[1] + low
+        d = egg(P, up((0, 1.31, 0)), (0.205, 0.20, 0.14))
+        d = near(d, egg(P, up((0, 1.07, 0)), (0.158, 0.17, 0.118)), 0.07)
+        d = near(d, egg(S, up((0.088, 1.355, 0.088)), (0.092, 0.07, 0.062)), 0.03)                 # the cuirass is beaten like a chest
+        d = cut(d, rod(P, up((0, 1.37, 0.155)), up((0, 1.06, 0.13)), 0.007), 0.03)
+        for u in (1.235, 1.165, 1.095):
+            d = cut(d, rod(S, up((0, u, 0.14)), up((0.095, u + 0.012, 0.115)), 0.006), 0.022)
+        d = near(d, egg(S, up((0.232, 1.445, 0)), (0.098, 0.072, 0.098)), 0.025)                    # shoulder guards
+        turn = np.arctan2(P[0], P[2])
+        for top, foot, r0, r1, n in ((1.02, 0.80, 0.168, 0.235, 18), (0.98, 0.62, 0.15, 0.255, 14)):   # two rows of straps
+            rows = rod(P, up((0, top, 0)), up((0, foot + 0.02, 0.02)), r0, r1) - 0.011 * np.cos(n * turn)
+            d = np.minimum(d, np.maximum(rows, foot + 0.012 * np.cos(n * turn) - y))
+        ring = np.sqrt(P[0] ** 2 + (P[2] * 1.25) ** 2)
+        d = near(d, np.maximum(np.abs(y - 1.005) - 0.026, ring - 0.182), 0.015)                     # belt
+        d = near(d, rod(P, up((0, 1.45, 0)), up((0, 1.56, 0.02)), 0.066), 0.04)
+        # a face inside a helmet: slits for the eyes, open down the middle
+        h = (0, 1.68, 0.02)
+        d = np.minimum(d, egg(P, up(h), (0.092, 0.125, 0.108)))
+        d = near(d, rod(P, up((0, 1.70, 0.122)), up((0, 1.655, 0.140)), 0.013, 0.018), 0.02)
+        shell = np.maximum(egg(P, up((0, 1.695, 0.012)), (0.124, 0.152, 0.142)), up((0, 1.545, 0))[1] - P[1])
+        shell = np.maximum(shell, -np.maximum(np.maximum(X - 0.026, y - 1.675), 0.03 - P[2]))
+        shell = np.maximum(shell, -np.maximum(np.maximum(np.abs(X - 0.045) - 0.032, np.abs(y - 1.69) - 0.017), 0.03 - P[2]))
+        d = np.minimum(d, shell)
+        far = np.sqrt((y - 1.69) ** 2 + (P[2] + 0.02) ** 2)                                        # the crest, from the brow down the nape
+        angle = np.arctan2(y - 1.69, P[2] + 0.02)
+        crest = np.maximum(np.maximum(far - 0.262 - 0.007 * np.cos(angle * 30), 0.13 - far), X - 0.027)
+        crest = np.maximum(crest, -np.minimum(y - 1.69 + 0.9 * np.maximum(-P[2], 0), P[2] * 0 + 1))
+        crest = np.maximum(crest, P[2] - 0.13)
+        d = np.minimum(d, crest)
+        if pose == 2:
+            legs = [[(0.12, 0.40, 0), (0.16, 0.42, 0.42), (0.16, 0.25, 0.385), (0.16, 0.06, 0.40), (0.16, 0.035, 0.55)], [(-0.12, 0.40, 0), (-0.14, 0.10, 0.05), (-0.14, 0.11, -0.18), (-0.14, 0.07, -0.38), (-0.14, 0.03, -0.44)]]
+        else:
+            legs = [[(0.11, 0.80, 0), (0.15, 0.45, 0.16), (0.157, 0.28, 0.125), (0.16, 0.06, 0.10), (0.17, 0.035, 0.27)], [(-0.11, 0.80, 0), (-0.15, 0.44, -0.08), (-0.16, 0.28, -0.165), (-0.17, 0.06, -0.24), (-0.18, 0.035, -0.07)]]
+        for l in legs:
+            d = near(d, arc(P, l, [0.105, 0.074, 0.070, 0.044, 0.042]), 0.035)
+            d = near(d, egg(P, (l[1][0], l[1][1] + 0.015, l[1][2] + 0.02), (0.07, 0.07, 0.075)), 0.02)   # the greave's knee
+        L, R = up((0.22, 1.42, 0)), up((-0.22, 1.42, 0))
+        arms = {0: ([up((0.34, 1.18, 0.12)), up((0.16, 1.16, 0.36))], [up((-0.42, 1.24, -0.12)), up((-0.44, 1.30, 0.12))]),
+                1: ([up((0.42, 1.52, 0.20)), up((0.08, 1.71, 0.22))], [up((-0.46, 1.30, 0.10)), up((-0.60, 1.46, 0.34))]),
+                2: ([up((0.40, 1.56, 0.16)), up((0.14, 1.80, 0.20))], [up((-0.38, 1.16, 0.06)), up((-0.32, 0.90, 0.24))])}[pose]
+        for a, (elbow, hand) in zip((L, R), arms):
+            mid = tuple((elbow[i] * 0.6 + hand[i] * 0.4) for i in range(3))
+            d = near(d, arc(P, [a, elbow, mid, hand], [0.072, 0.056, 0.060, 0.042]), 0.03)
+            d = near(d, egg(P, hand, (0.056, 0.056, 0.056)), 0.025)
+        # the cloak: hung from the shoulders, its folds wider towards the hem
+        hem = 0.50 if pose == 2 else 0.30
+        t = np.clip((1.47 - y) / (1.47 - hem), 0, 1)
+        fold = 0.034 * t * np.sin(P[0] * (30 - 8 * t) + 2.0 * t + pose) + 0.012 * np.sin(P[0] * 55 + 4 * t)
+        back = -0.135 - 0.17 * t ** 1.3 + 0.9 * P[0] ** 2 * (1 - t)
+        cloak = np.maximum(np.abs(P[2] - back - fold) - 0.017, np.maximum(X - 0.20 - 0.13 * t - 0.02 * np.sin(y * 9), np.maximum(y - 1.47, hem + 0.03 * np.cos(P[0] * 24) - y)))
+        d = near(d, cloak * 0.8, 0.015)
+        d = near(d, rod(S, up((0.19, 1.47, -0.10)), up((0.05, 1.47, 0.10)), 0.03, 0.02), 0.02)
+        if pose == 0:
+            s = up((0.10, 1.14, 0.0))
+            r = np.sqrt((P[0] - s[0]) ** 2 + (P[1] - s[1]) ** 2)
+            b = np.sqrt(r ** 2 + (P[2] + 0.30) ** 2)
+            bowl = np.maximum(np.maximum(b - 0.78, 0.38 - P[2]), 0.735 - b)
+            bowl = cut(bowl, np.sqrt((r - 0.275) ** 2 + (P[2] - 0.43) ** 2) - 0.011, 0.02)
+            bowl = np.minimum(bowl, np.sqrt((r - 0.372) ** 2 + (P[2] - 0.388) ** 2) - 0.024)        # its rim, and the boss
+            bowl = near(bowl, egg(P, (s[0], s[1], 0.475), (0.075, 0.075, 0.05)), 0.02)
+            star = np.arctan2(P[1] - s[1], P[0] - s[0])
+            bowl = np.minimum(bowl, np.maximum(b - 0.795, np.maximum(r - 0.235 * np.abs(np.cos(star * 4)) ** 0.7, 0.4 - P[2])))
+            d = np.minimum(d, bowl)
+            d = np.minimum(d, rod(P, (-0.44, 0.0, 0.14), (-0.44, 2.02, 0.14), 0.036))
+            d = np.minimum(d, egg(P, (-0.44, 2.07, 0.14), (0.062, 0.16, 0.03)))
+        elif pose == 2:                                                                            # leaning on a sword
+            d = np.minimum(d, np.maximum(np.maximum(np.abs(P[0] + 0.32) - 0.034 - 0.02 * np.clip(P[1], 0, 0.5), np.abs(P[2] - 0.245) - 0.014), np.maximum(P[1] - 0.50, 0.03 - P[1])))
+            d = np.minimum(d, rod(P, (-0.42, 0.435, 0.245), (-0.22, 0.435, 0.245), 0.024))
+            d = np.minimum(d, egg(P, (-0.32, 0.585, 0.245), (0.036, 0.036, 0.036)))
+        deep = 0.56 if pose == 2 else 0.42
+        block = np.maximum(np.maximum(X - 0.345, np.abs(P[2] - 0.04) - deep + 0.015), np.abs(P[1]) - 0.055)
+        foot = np.maximum(np.maximum(X - 0.375, np.abs(P[2] - 0.04) - deep - 0.015), np.abs(P[1] + 0.02) - 0.038)
+        return np.minimum(d, np.minimum(block, foot))
+    key = f'figure{pose} {faces}'
+    if key not in _made:
+        _made[key] = mesh_of(shape, (-0.72, -0.08, -0.62), (0.72, 2.26, 0.72), 0.0155, faces)
+    return _made[key]
+
+
+def stone_car(name, faces=3600):
+    """car() as it is seen: its windows sunk in their frames, its lamps and lines still to be read; nothing kept of its inside."""
+    key = f'stone {name} {faces}'
+    if key in _made:
+        return _made[key]
+    from mathutils.bvhtree import BVHTree
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(ROOT, 'Assets', '_Game', 'Art', 'RealCars', name, name + '.fbx'))
+    new = [o for o in bpy.data.objects if o not in before]
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    v, f = [], []
+    for o in new:
+        if o.type != 'MESH' or any(w in o.name.lower() for w in ('glow', 'beam', 'plate', 'shadow', 'interior', 'inner', 'steering', 'caliper', 'lamprig', 'headlight_', 'brake_', 'reverse_', 'turnfront', 'turnrear')):
+            continue
+        m = o.evaluated_get(dg).to_mesh()
+        deep = o.parent is not None and o.parent.parent is not None
+        put = lambda q: (q.x, q.z, -q.y) if deep else tuple(q)
+        at = np.array([put(o.matrix_world @ p.co) for p in m.vertices])
+        names = [(s.material.name if s.material else '').lower() for s in o.material_slots] or ['']
+        # panes go back into their frames, a lamp a little way into its housing
+        sink = lambda p: 0.07 if any(w in names[min(p.material_index, len(names) - 1)] for w in ('glass', 'window', 'cam')) or 'glass' in o.name.lower() else 0.0
+        k = len(v)
+        for p in m.polygons:
+            by = sink(p)
+            ids = list(p.vertices)
+            if by:
+                n = np.cross(at[ids[1]] - at[ids[0]], at[ids[2]] - at[ids[0]])
+                size = np.linalg.norm(n)
+                n = n / size if size > 1e-12 else n
+                n[2] = abs(n[2]) * (1 if at[ids[0]][2] > 0.5 else -1)                              # a roof's pane sinks down, never up
+                mid = at[ids].mean(0)
+                n = n if n[0] * mid[0] + n[1] * mid[1] > 0 or n[2] > 0.9 else -n
+                f.append(tuple(len(v) + i for i in range(len(ids))))
+                v += [tuple(at[i] - n * by) for i in ids]
+            else:
+                f.append(tuple(len(v) + i for i in range(len(ids))))
+                v += [tuple(at[i]) for i in ids]
+    for o in new:
+        bpy.data.objects.remove(o)
+    a = np.array(v)
+    step = float(max(a.max(0) - a.min(0))) / 122
+    tree = BVHTree.FromPolygons(v, f)
+    def crust(P):
+        """How far off the nearest sheet of it, less the thickness of the crust."""
+        out = np.full(P[0].size, step * 2, np.float32)
+        at = np.stack([q.ravel() for q in P], 1)
+        for k, q in enumerate(at):
+            hit = tree.find_nearest(q, step * 2)
+            if hit[3] is not None:
+                out[k] = hit[3]
+        return out.reshape(P[0].shape) - step * 0.62
+    v, f = mesh_of(crust, a.min(0) - step * 2, a.max(0) + step * 2, step, faces, outside)
+    a = np.array(v)
+    lo, hi = a.min(0), a.max(0)
+    a = (a - np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])) * (4.5 / max(hi[0] - lo[0], hi[1] - lo[1]))
+    long_x = hi[0] - lo[0] > hi[1] - lo[1]
+    at = [(float(p[1]), float(p[2]), float(p[0])) if long_x else (float(p[0]), float(p[2]), float(-p[1])) for p in a]
+    w = np.array(at)
+    mid = (w.min(0) + w.max(0)) / 2
+    turn = sum(np.dot(w[g[0]] - mid, np.cross(w[g[1]] - w[g[0]], w[g[2]] - w[g[0]])) for g in f) < 0
+    _made[key] = (at, [g[::-1] for g in f] if turn else f)
+    print(f'[Medusa] stone {name}: {len(f)} triangles, {np.ptp(w, 0).round(2)}')
+    return _made[key]
+
+
 # --- a look at them -----------------------------------------------------------------------------------------------------------------
 
 if __name__ == '__main__':
     out = sys.argv[sys.argv.index('--') + 1]
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    sets = [(*head()[:2], 0, 1.0), (*head()[:2], 3.2, 1.0), (*person(0), 6, 1.1), (*person(1), 7.6, 1.1), (*person(2), 9.2, 1.1), (*car('muscle-70'), 11.6, 0.5), (*car('hatch-80s'), 14.2, 0.5)]
+    sets = [(*head()[:2], 0, 1.0), (*head()[:2], 3.2, 1.0), (*figure(0), 6, 1.1), (*figure(1), 7.6, 1.1), (*figure(2), 9.2, 1.1), (*stone_car('muscle-70'), 11.4, 0.5), (*stone_car('hatch-80s'), 14.0, 0.5), (*stone_car('porsche-992'), 16.6, 0.5), (*stone_car('pickup-c10'), 19.2, 0.5)]
     for n, (v, f, x, s) in enumerate(sets):
         m = bpy.data.meshes.new('look')
         y = 2.0 if n < 2 else 0
         k = {0: 0, 1: 0.9}.get(n, 0.5)
         turn = lambda p: (p[0] * math.cos(k) + p[2] * math.sin(k), p[1], -p[0] * math.sin(k) + p[2] * math.cos(k))
         m.from_pydata([(x + q[0] * s, -q[2] * s, y + q[1] * s) for q in map(turn, v)], [], [g for g in f])
-        m.shade_smooth() if n < 2 else None
+        m.shade_smooth()
+        m.set_sharp_from_angle(angle=math.radians(40)) if n > 1 else None
         o = bpy.data.objects.new('look', m)
         bpy.context.scene.collection.objects.link(o)
     ev, ef, _ = eyes()
@@ -424,13 +622,13 @@ if __name__ == '__main__':
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
     sc.collection.objects.link(cam)
     sc.camera = cam
-    cam.data.type, cam.data.ortho_scale = 'ORTHO', 17.4
-    cam.location, cam.rotation_euler = (7.0, -20, 1.9), (math.radians(90), 0, 0)
+    cam.data.type, cam.data.ortho_scale = 'ORTHO', 23
+    cam.location, cam.rotation_euler = (9.4, -20, 1.9), (math.radians(90), 0, 0)
     sc.render.engine = 'BLENDER_WORKBENCH'
     sh = sc.display.shading
     sh.light, sh.color_type, sh.show_cavity, sh.cavity_type = 'STUDIO', 'OBJECT', True, 'BOTH'
     sh.studio_light = 'rim.sl' if False else sh.studio_light
-    sc.render.resolution_x, sc.render.resolution_y = 1800, 560
+    sc.render.resolution_x, sc.render.resolution_y = 2600, 620
     sc.render.filepath = os.path.abspath(out)
     print('[Medusa]', [len(s[1]) for s in sets])
     bpy.ops.render.render(write_still=True)

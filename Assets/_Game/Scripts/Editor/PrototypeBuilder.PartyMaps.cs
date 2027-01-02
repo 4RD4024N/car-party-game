@@ -129,7 +129,7 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] party map {id} built: {root.GetComponentsInChildren<Renderer>().Length} renderers, {list.points.Length} points, {list.props.Length} props.");
         }
 
-        /// <summary>LOD_name_level_ parts: level 0 from close by, 1 from a little way off, 2 from far; one group a name.</summary>
+        /// <summary>LOD_name_level_ parts: level 0 from close by, 1 from a little way off, 2 from far; one group a name (wide..: big things, seen whole from further).</summary>
         static void StepPartyParts(Transform root)
         {
             foreach (var group in root.GetComponentsInChildren<MeshRenderer>().Where(r => r.name.StartsWith("LOD_")).GroupBy(r => r.name.Split('_')[1]).ToArray())
@@ -145,11 +145,13 @@ namespace CarParty.EditorTools
                 }
                 foreach (var r in levels.Last()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var steps = hub.gameObject.AddComponent<LODGroup>();
-                float[] until = { 0.8f, 0.3f, 0f };
+                // LOD_wide..: as big as a car or a statue, whole to some thirty metres and its second shape to a hundred
+                bool wide = group.Key.StartsWith("wide");
+                float[] until = { wide ? 0.7f : 0.8f, wide ? 0.4f : 0.3f, 0f };
                 steps.SetLODs(levels.Select((l, i) => new LOD(i == levels.Length - 1 ? 0f : until[i], l)).ToArray());
                 // small things in a wide bed: measured as five metres, so the near ones are drawn from about 16 m
                 steps.localReferencePoint = hub.InverseTransformPoint(bounds.center);
-                steps.size = 5f;
+                steps.size = wide ? 23f : 5f;
             }
         }
 

@@ -35,14 +35,14 @@ Material:
     m_Floats:
     - _BedTint: 0.45
     - _Caustics: 0.35
-    - _Clarity: 1.3
+    - _Clarity: 1.5
     - _CrestFoam: 0.5
-    - _DepthFade: 1.5600001
+    - _DepthFade: 1.8000001
     - _Flow: 0
     - _FlowFoam: 0.3
     - _FlowSpeed: 1.1
     - _FoamStrength: 0.6
-    - _FoamWidth: 0.5
+    - _FoamWidth: 0.6
     - _Glint: 1.6
     - _Gloss: 500
     - _Reflection: 0.28
@@ -56,9 +56,9 @@ Material:
     - _WaveSpeed: 1
     - _WindAngle: 35
     m_Colors:
-    - _DeepColor: {r: 0.05490196, g: 0.24705882, b: 0.33333334, a: 1}
+    - _DeepColor: {r: 0.043137256, g: 0.28235295, b: 0.40784314, a: 1}
     - _FoamColor: {r: 0.95, g: 0.97999996, b: 1, a: 1}
-    - _ShallowColor: {r: 0.18039216, g: 0.5411765, b: 0.5764706, a: 1}
+    - _ShallowColor: {r: 0.18431373, g: 0.627451, b: 0.6509804, a: 1}
     - _SkyZenith: {r: 0.42, g: 0.7, b: 0.98, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

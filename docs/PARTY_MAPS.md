@@ -46,16 +46,28 @@ mod: map.Points("start"), map.Moving("table"), map.HasFloor(yer)
 | `SOLID_` | görünür, collider'lı |
 | `COL_` | yalnız collider |
 | `DECO_` | yalnız görünür |
+| `LOD_<ad>_<0..2>_` | yalnız görünür, üç uzaklık kademesi; her ad bir grup. `LOD_wide<n>_`: araba ve heykel boyu, daha uzağa kadar tam çizilir |
 | `WATER_` | su (`b.water_look`) |
 | `HUB_<ad>_` | oynayan parça; `HUB_<ad>_solid` iter |
 
 Kind'ler `Map Painted` malzemesidir: Paint, Concrete, Brick, Wood, Metal, Corrugated, Fabric, Roof, Stone (moloz taş örgü), Plaster, Paver, Brushed,
 Rust, Weave, Straw, Bark, Asphalt, Turf (çim), Earth, Sand, Gravel, Cliff, Strata, Snow, Slab, Screed, Deck, Plate, Basalt, Glass. Ayrıca `Glow_`,
 `Void_` (sisin açmadığı karanlık), `Facade*` (pencereli cephe), `Flow_`, `Lava_`, `Fire_`. Ek: `runs` (yağmur izi), `wet`, `damp`, `hot`, `warm`,
-`cap<rrggbb>` (üstünde ot/kar).
+`cap<rrggbb>` (üstünde ot/kar), `worn<rrggbb>` (altı çıkmış boya), `leaf` ve `dim` (kenar ışığı kısık: yaprak ve gece taşı beyazlamaz).
+
+## Var olan haritanın modelini geliştirmek
+
+- Oynanış yerinde kalsın diye katı şeyin eski biçimi `COL_<parça>__none` olarak çizilir, yeni model `DECO_` ya da `LOD_wide` olarak üstüne gelir
+  (`PartyRedLight.py`: `warrior`, `wreck`, `column`). Yeni süs kendi rastgele sayısını kullanır (`RuinsKit.rng`); `b.random` sırası bozulursa
+  yerleşim kayar. Bitince collider'ı ve `built.json` noktalarını eskisiyle karşılaştır.
+- `RuinsKit.py`: taş döşeme (`courses`, `rings`), sütun ve saçaklık, mangal, servi, çit, çalı, sarmaşık, şelale, sarkıt, yelkenli, uzak ev.
+  `b.bevel`, `b.round`, `b.crag`, `b.square` kenarları kırar, yuvarlatır; istemeyen tarifte verilmez.
+- Döşeme deseni malzemenin detay haritasına bırakılmaz: Detay ayarı düşükse `Paver` düz renk görünür. Taşlar tek tek, iki üç tonda `Slab` çizilir.
 
 ## Bakmak ve denemek
 
+- Editör açıkken: `SceneStills.TakeParty(id, klasör, etiket, "ad=x,y,z,tx,ty,tz,fov;..", false, 1280, detay)` arabalı kareleri alır, yükü
+  döndürür, açık sahneyi geri getirir. Öncesi ve sonrası aynı noktalardan; `detay` 0.6 düşük, 2 yüksek.
 - `bash Logs/u.sh <log adı> -executeMethod CarParty.EditorTools.ArenaStills.Capture -tag v1 -arenas "Bomb:0,Bomb:1"`: prefab'ı günceller, moda
   haritayı kurdurur, kareleri `ArtSource/Renders/arenas`'a, yükü konsola yazar. `-views "ad=x,y,z,tx,ty,tz,fov;.."` orta noktadan ölçülür.
 - Yük bütçesi: araba kamerasından 200 çizim ve 150 bin üçgenin altı; gölgede 100 bin. Aynı malzemeyi aynı parçada topla, ağaçları seyrelt.

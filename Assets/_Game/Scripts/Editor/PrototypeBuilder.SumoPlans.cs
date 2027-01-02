@@ -395,6 +395,7 @@ namespace CarParty.EditorTools
             m.SetColor("_Heat", extra == "hot" ? new Color(2.2f, 0.32f, 0.02f, 0.1f) : extra == "warm" ? new Color(1.1f, 0.2f, 0.02f, 0f) : Color.clear);
             m.SetFloat("_Runs", extra == "runs" ? plan.runs : 0f);
             if (part[0] is "Rock" or "Basalt" or "Strata") m.SetFloat("_Rim", plan.rim);
+            if (extra is "leaf" or "dim") m.SetFloat("_Rim", 0.12f);   // a pale outline makes stone of foliage, and plaster of stone by night
             var under = extra.StartsWith("worn") ? Hue(extra.Substring(4)) : Color.clear;
             m.SetColor("_Worn", new Color(under.r, under.g, under.b, under.a * 0.6f));
             bool land = extra.StartsWith("cap");
