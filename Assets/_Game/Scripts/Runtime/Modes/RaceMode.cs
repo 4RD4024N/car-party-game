@@ -434,6 +434,7 @@ namespace CarParty.Modes
             var order = HudOrder(players, shown);
             entry.Rank = order.IndexOf(player) + 1;
             int totalGates = TotalGatesOf(shown);
+            GapAhead(ref entry, order, shown);
             if (GatesOf(shown).Length > 0)
                 entry.Progress = Mathf.Clamp01(RaceProgress(shown, player.ModeValue, player.transform.position) / totalGates);
             if (player.ModeValue >= totalGates && GatesOf(shown).Length > 0)
@@ -471,6 +472,26 @@ namespace CarParty.Modes
                 entry.Value = Mathf.Max(0f, behind * MetresPerGate(shown));
             }
             return entry;
+        }
+
+        // between the two cars themselves: what the leader lost on the road between them is not their gap
+        void GapAhead(ref HudRankEntry entry, List<NetworkPlayer> order, RaceTrackSet.Track shown)
+        {
+            if (entry.Rank < 2) return;
+            NetworkPlayer ahead = order[entry.Rank - 2], player = entry.Player;
+            int total = TotalGatesOf(shown);
+            if (timing.Gap(ahead, player, total, out float seconds))
+            {
+                entry.AheadKind = HudValueKind.GapSeconds;
+                entry.Ahead = seconds;
+            }
+            else if (ahead.ModeValue < total)
+            {
+                float metres = RaceProgress(shown, ahead.ModeValue, ahead.transform.position)
+                               - RaceProgress(shown, player.ModeValue, player.transform.position);
+                entry.AheadKind = HudValueKind.GapMetres;
+                entry.Ahead = Mathf.Max(0f, metres * MetresPerGate(shown));
+            }
         }
 
         public override void FillHudObjective(HudObjective into)

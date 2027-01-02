@@ -4,15 +4,17 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>Any machine: when each car was where along the race, so a gap is the time the one behind needs to reach where the other was; nothing is sent</summary>
+    /// <summary>Any machine: when each car was where along the race, so a gap is the time the other took over the road between them; nothing is sent</summary>
     public class RaceTiming
     {
         const float SwapSettles = 0.5f; // after a swap, for this long (s) a car may still be seen where it was
-        const float Standing = 0.6f; // no headway for this long (s): the gap grows with the clock
+        const float Standing = 0.6f; // no headway for this long (s): it stands, and is not on its way to the next point
+        const float SlowStep = 0.6f; // one point of the road (about 4 m) counts for no more than this (s): a stop is no lead
 
         sealed class Run
         {
-            public readonly List<(float along, float time)> trail = new();
+            // clock: the time driven, without the stops
+            public readonly List<(float along, float time, float clock)> trail = new();
             public int passed = -1;
             public float lapStart = -1f;
             public float heldUntil = float.MinValue;
@@ -35,7 +37,11 @@ namespace CarParty.Modes
             // a lap starts at the line; joined in the middle of one, it is not known when
             if (run.passed >= 0 && passed != run.passed && passed > 0 && (passed - 1) % gatesPerLap == 0) run.lapStart = now;
             run.passed = passed;
-            if (run.trail.Count == 0 || along > run.trail[^1].along) run.trail.Add((along, now));
+            var trail = run.trail;
+            if (trail.Count > 0 && along == trail[^1].along) return;
+            // spun round, put back at a gate, or seen on the wrong stretch for a moment: the road ahead of it is still to be driven
+            while (trail.Count > 0 && trail[^1].along >= along) trail.RemoveAt(trail.Count - 1);
+            trail.Add((along, now, trail.Count == 0 ? 0f : trail[^1].clock + Mathf.Min(SlowStep, now - trail[^1].time)));
         }
 
         /// <summary>Two cars traded places: each goes on with the other's way so far, its lap too.</summary>
@@ -58,15 +64,19 @@ namespace CarParty.Modes
             seconds = 0f;
             if (!ahead || !behind || !runs.TryGetValue(ahead, out var a) || !runs.TryGetValue(behind, out var b)) return false;
             if (a.trail.Count == 0 || b.trail.Count == 0) return false;
-            var (along, time) = b.trail[^1];
-            if (along < a.trail[0].along || along > a.trail[^1].along) return false;
-            // in: the gap at the line stays
-            if (along < finish && Now - time > Standing) time = Now;
-            seconds = Mathf.Max(0f, time - TimeAt(a.trail, along));
+            var (along, time, _) = b.trail[^1];
+            var (end, endTime, endClock) = a.trail[^1];
+            if (along < a.trail[0].along) return false;
+            if (along > end) return Now >= a.heldUntil && Now >= b.heldUntil; // just going by: side by side
+            // in: the clock runs on for the others, and the gap at the line stays
+            float since = end >= finish ? Now - endTime : Mathf.Min(SlowStep, Now - endTime);
+            float ago = Now - time;
+            if (along < finish && ago > Standing) ago = 0f;
+            seconds = Mathf.Max(0f, endClock - ClockAt(a.trail, along) + since - ago);
             return true;
         }
 
-        static float TimeAt(List<(float along, float time)> trail, float along)
+        static float ClockAt(List<(float along, float time, float clock)> trail, float along)
         {
             int lo = 0, hi = trail.Count - 1;
             while (hi - lo > 1)
@@ -75,9 +85,9 @@ namespace CarParty.Modes
                 if (trail[mid].along <= along) lo = mid;
                 else hi = mid;
             }
-            var (a0, t0) = trail[lo];
-            var (a1, t1) = trail[hi];
-            return a1 > a0 ? Mathf.Lerp(t0, t1, Mathf.InverseLerp(a0, a1, along)) : t0;
+            var (a0, _, c0) = trail[lo];
+            var (a1, _, c1) = trail[hi];
+            return a1 > a0 ? Mathf.Lerp(c0, c1, Mathf.InverseLerp(a0, a1, along)) : c0;
         }
 
         /// <summary>When a car seen at a gate is on its line: a gate counts a few metres before or after it.</summary>

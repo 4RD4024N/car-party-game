@@ -495,6 +495,8 @@ namespace CarParty.UI
                 return;
             }
             PlaceHotspots();
+            // the host put another car on you than the one written here
+            if (editorSeen != EditorSeen()) RefreshEditor();
             // not with the press that opened it
             if (Time.frameCount == editorOpenedFrame || IntroPlaying) return;
             var pad = PadActive() ? Gamepad.current : null;
@@ -919,9 +921,15 @@ namespace CarParty.UI
             }).StartingIn(30).Every(40).Until(() => settled);
         }
 
+        (int, int, int, int, int, int) editorSeen;
+
+        static (int, int, int, int, int, int) EditorSeen() =>
+            (CurrentModel(), CurrentColor(), CurrentFinish(), CurrentRim(), CurrentHat(), CurrentPearl());
+
         void RefreshEditor()
         {
             if (garageEditor == null) return;
+            editorSeen = EditorSeen();
             var library = Library;
             if (editorPart == EditorPart.Pearl && !PearlPartShown()) editorPart = EditorPart.Finish;
             // another car without parts there: back to the whole car

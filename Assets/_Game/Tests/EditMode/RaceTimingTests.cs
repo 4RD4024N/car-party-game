@@ -74,6 +74,42 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void TheCarAheadStopped_AndIsCaught_TheStopIsNoGap()
+        {
+            var timing = new RaceTiming();
+            NetworkPlayer first = Car(), second = Car();
+            // a point of the road every 0.1 s; the first stands at 3 for eight seconds, the second comes up right behind it
+            for (int i = 0; i <= 110; i++)
+            {
+                float t = i * 0.1f;
+                timing.Observe(first, 1, 99, Mathf.Min(3f, 1f + i * 0.1f), t);
+                timing.Observe(second, 1, 99, Mathf.Clamp(1f + (i - 90) * 0.1f, 1f, 2.9f), t);
+            }
+            Assert.IsTrue(timing.Gap(first, second, 99f, out float gap));
+            Assert.Less(gap, 1f, "it was there nine seconds ago, but is one point away");
+        }
+
+        [Test]
+        public void PutBackAtAGate_TheRoadAheadIsDrivenAnew()
+        {
+            var timing = new RaceTiming();
+            NetworkPlayer first = Car(), second = Car();
+            void Look(float a, float b, float t)
+            {
+                timing.Observe(first, 1, 99, a, t);
+                timing.Observe(second, 1, 99, b, t);
+            }
+            int i = 0;
+            for (; i <= 20; i++) Look(1f + i * 0.1f, 1f, i * 0.1f); // the first gets to 3
+            for (int k = 0; k <= 10; k++, i++) Look(2f + k * 0.1f, 1f + k * 0.1f, i * 0.1f); // back at 2, a second ahead
+            Assert.IsTrue(timing.Gap(first, second, 99f, out float gap));
+            Assert.AreEqual(1f, gap, 0.15f);
+            for (int k = 0; k <= 9; k++, i++) Look(2f, 2.1f + k * 0.1f, i * 0.1f); // back at 2 again and standing: now it is the one behind
+            Assert.IsTrue(timing.Gap(second, first, 99f, out gap), "its old way ahead is no longer its place");
+            Assert.AreEqual(1f, gap, 0.15f);
+        }
+
+        [Test]
         public void TradingPlaces_TradesTheTimes_AndALateLookAtTheOldPlaceDoesNotCount()
         {
             var timing = new RaceTiming();

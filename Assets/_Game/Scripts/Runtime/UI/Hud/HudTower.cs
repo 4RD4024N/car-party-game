@@ -173,6 +173,12 @@ namespace CarParty.UI.Hud
             {
                 var e = all[i];
                 if (!IsGap(e.Kind) || !string.IsNullOrEmpty(e.ValueKey)) continue;
+                if (IsGap(e.AheadKind))
+                {
+                    (e.Kind, e.Value) = (e.AheadKind, e.Ahead);
+                    all[i] = e;
+                    continue;
+                }
                 var ahead = all[i - 1];
                 // no gap of its own: the leader, or in right behind it
                 bool zero = i == 1 || !IsGap(ahead.Kind) && ahead.State == HudRankState.Finished;

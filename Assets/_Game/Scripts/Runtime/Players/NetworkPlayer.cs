@@ -402,6 +402,7 @@ namespace CarParty.Players
 
             if (IsOwner && !IsBot)
             {
+                UpdateChoices();
                 if (localInput && localInput.enabled)
                 {
                     var state = Muffled(localInput.ReadState());
@@ -1140,7 +1141,7 @@ namespace CarParty.Players
                 ready.Value = !ready.Value;
         }
 
-        public void ChangeLook(int model, int color) => ChangeLook(model, color, (int)Finish);
+        public void ChangeLook(int model, int color) => ChangeLook(model, color, ChosenFinish);
 
         public void ChangeLook(int model, int color, int finish)
         {
@@ -1148,13 +1149,69 @@ namespace CarParty.Players
             PlayerProfile.CarModel = model;
             PlayerProfile.ColorIndex = color;
             PlayerProfile.Finish = finish;
-            bool other = model != CarModel;
+            bool other = model != ChosenModel;
+            if (ChoicesCount) lookChoice.Choose(CleanLook(model, color, finish), Time.unscaledTime);
             ChangeLookRpc(model, color, finish);
             // another car comes with the parts last put on it
-            if (other) ChangePartsRpc(PlayerProfile.PartsOf(model).Text);
+            if (other) SendParts(PlayerProfile.PartsOf(model));
         }
 
-        public void ChangeExtras(int rim, int hatIndex) => ChangeExtras(rim, hatIndex, PearlColor);
+        // the owner's own choices on their way to the host. Garage screens show these: read from the network values they would name
+        // the car from before the click, and the next step would start from that one
+        PendingChoice<(int model, int color, int finish)> lookChoice;
+        PendingChoice<(int rim, int hat, int pearl)> extrasChoice;
+        PendingChoice<int> kitChoice;
+        PendingChoice<CarParts> partsChoice;
+
+        (int model, int color, int finish) ChosenLook => lookChoice.Shown((CarModel, ColorChoice, (int)Finish));
+        (int rim, int hat, int pearl) ChosenExtras => extrasChoice.Shown((RimColor, Hat, PearlColor));
+
+        /// <summary>As the owner last chose it, even before the host has put it in force (on other machines the host's value).</summary>
+        public int ChosenModel => ChosenLook.model;
+        public int ChosenColor => ChosenLook.color;
+        public int ChosenFinish => ChosenLook.finish;
+        public int ChosenRim => ChosenExtras.rim;
+        public int ChosenHat => ChosenExtras.hat;
+        public int ChosenPearl => ChosenExtras.pearl;
+
+        // the host takes them in the room only
+        static bool ChoicesCount => GameManager.Instance && GameManager.Instance.State == GameState.Lobby;
+
+        /// <summary>Owner: a choice the host did not take (too many at once) is sent again, so the car everyone sees is the one named here.</summary>
+        void UpdateChoices()
+        {
+            if (!ChoicesCount)
+            {
+                lookChoice.Drop();
+                extrasChoice.Drop();
+                kitChoice.Drop();
+                partsChoice.Drop();
+                return;
+            }
+            float now = Time.unscaledTime;
+            var look = ChosenLook;
+            if (lookChoice.SayAgain((CarModel, ColorChoice, (int)Finish), now)) ChangeLookRpc(look.model, look.color, look.finish);
+            var extras = ChosenExtras;
+            if (extrasChoice.SayAgain((RimColor, Hat, PearlColor), now)) ChangeExtrasRpc(extras.rim, extras.hat, extras.pearl);
+            if (kitChoice.Waiting)
+            {
+                int packed = kitChoice.Shown(0);
+                if (kitChoice.SayAgain(kit.Value, now)) ChangeKitRpc(packed);
+            }
+            if (partsChoice.Waiting)
+            {
+                var chosen = partsChoice.Shown(default);
+                if (partsChoice.SayAgain(Parts, now)) ChangePartsRpc(chosen.Text);
+            }
+        }
+
+        void SendParts(CarParts value)
+        {
+            if (ChoicesCount) partsChoice.Choose(value, Time.unscaledTime);
+            ChangePartsRpc(value.Text);
+        }
+
+        public void ChangeExtras(int rim, int hatIndex) => ChangeExtras(rim, hatIndex, ChosenPearl);
 
         public void ChangeExtras(int rim, int hatIndex, int pearl)
         {
@@ -1162,6 +1219,7 @@ namespace CarParty.Players
             PlayerProfile.RimColor = rim;
             PlayerProfile.Hat = hatIndex;
             PlayerProfile.PearlColor = pearl;
+            if (ChoicesCount) extrasChoice.Choose(CleanExtras(rim, hatIndex, pearl), Time.unscaledTime);
             ChangeExtrasRpc(rim, hatIndex, pearl);
         }
 
@@ -1175,16 +1233,23 @@ namespace CarParty.Players
 
         void ApplyExtras(int rim, int hatIndex, int pearl)
         {
-            rimColor.Value = (sbyte)(rim >= 0 && rim < CarVisuals.RimColors.Length ? rim : -1);
-            hat.Value = (sbyte)(hatIndex >= 0 && hatIndex < CarVisuals.HatIds.Length ? hatIndex : -1);
-            pearlColor.Value = (sbyte)(pearl >= 0 && pearl < PaintColors.Length ? pearl : -1);
+            var clean = CleanExtras(rim, hatIndex, pearl);
+            rimColor.Value = (sbyte)clean.rim;
+            hat.Value = (sbyte)clean.hat;
+            pearlColor.Value = (sbyte)clean.pearl;
         }
+
+        static (int rim, int hat, int pearl) CleanExtras(int rim, int hatIndex, int pearl) => (
+            rim >= 0 && rim < CarVisuals.RimColors.Length ? rim : -1,
+            hatIndex >= 0 && hatIndex < CarVisuals.HatIds.Length ? hatIndex : -1,
+            pearl >= 0 && pearl < PaintColors.Length ? pearl : -1);
 
         /// <summary>Owner: the garage add-ons (CarKit); kept in the profile and sent to everyone (lobby only).</summary>
         public void ChangeKit(CarKit value)
         {
             if (!IsOwner) return;
             PlayerProfile.Kit = value;
+            if (ChoicesCount) kitChoice.Choose(CarKit.Clean(value.Packed), Time.unscaledTime);
             ChangeKitRpc(value.Packed);
         }
 
@@ -1197,14 +1262,14 @@ namespace CarParty.Players
         }
 
         /// <summary>Owner: the modelled parts of the car now driven; kept with that car in the profile and sent to everyone (lobby only).</summary>
-        public void ChangeParts(CarParts value) => ChangeParts(CarModel, value);
+        public void ChangeParts(CarParts value) => ChangeParts(ChosenModel, value);
 
         /// <summary>The same for a car only just chosen, whose index has not come back from the host yet.</summary>
         public void ChangeParts(int model, CarParts value)
         {
             if (!IsOwner) return;
             PlayerProfile.SetParts(model, value);
-            ChangePartsRpc(value.Text);
+            SendParts(value);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -1240,12 +1305,19 @@ namespace CarParty.Players
 
         void ApplyLookChoice(int model, int color, int finish = 0)
         {
-            paintFinish.Value = (byte)(finish >= 0 && finish < CarVisuals.FinishCount ? finish : 0);
+            var look = CleanLook(model, color, finish);
+            paintFinish.Value = (byte)look.finish;
+            carModel.Value = (byte)look.model;
+            colorIndex.Value = (sbyte)look.color;
+        }
+
+        (int model, int color, int finish) CleanLook(int model, int color, int finish)
+        {
             var library = visuals ? visuals.Library : null;
             // mode-only models (the night hunt's creature) can't be picked
-            model = library ? library.Selectable(library.Clamp(model)) : 0;
-            carModel.Value = (byte)model;
-            colorIndex.Value = (sbyte)(color >= 0 && color < PaintColors.Length ? color : PlayerProfile.AutoColor);
+            return (library ? library.Selectable(library.Clamp(model)) : 0,
+                color >= 0 && color < PaintColors.Length ? color : PlayerProfile.AutoColor,
+                finish >= 0 && finish < CarVisuals.FinishCount ? finish : 0);
         }
 
         // key order 1-4, icon names in Resources/Emotes

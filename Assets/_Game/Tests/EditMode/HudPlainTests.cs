@@ -54,6 +54,17 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void TheLeadersOwnStopIsNotInTheGapOfTwoOthers()
+        {
+            // the leader lost ten seconds on the road between the second and the third, who are half a second apart
+            var all = Field(3);
+            all[1] = new HudRankEntry { Rank = 2, Team = -1, Kind = HudValueKind.GapSeconds, Value = 2f, AheadKind = HudValueKind.GapSeconds, Ahead = 2f };
+            all[2] = new HudRankEntry { Rank = 3, Team = -1, Kind = HudValueKind.GapSeconds, Value = 12.5f, AheadKind = HudValueKind.GapSeconds, Ahead = 0.5f };
+            HudTower.Intervals(all);
+            Assert.That(all.GetRange(1, 2).ConvertAll(e => e.Value), Is.EqualTo(new[] { 2f, 0.5f }));
+        }
+
+        [Test]
         public void SecondsAndMetresAreNotSubtracted()
         {
             var all = Field(3);

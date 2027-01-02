@@ -365,11 +365,11 @@ namespace CarParty.UI
             _ => "CarSide",
         };
 
-        static int CurrentModel() => NetworkPlayer.Local ? NetworkPlayer.Local.CarModel : PlayerProfile.CarModel;
-        static int CurrentColor() => NetworkPlayer.Local ? NetworkPlayer.Local.ColorChoice : PlayerProfile.ColorIndex;
-        static int CurrentFinish() => NetworkPlayer.Local ? (int)NetworkPlayer.Local.Finish : PlayerProfile.Finish;
-        static int CurrentRim() => NetworkPlayer.Local ? NetworkPlayer.Local.RimColor : PlayerProfile.RimColor;
-        static int CurrentHat() => NetworkPlayer.Local ? NetworkPlayer.Local.Hat : PlayerProfile.Hat;
+        static int CurrentModel() => NetworkPlayer.Local ? NetworkPlayer.Local.ChosenModel : PlayerProfile.CarModel;
+        static int CurrentColor() => NetworkPlayer.Local ? NetworkPlayer.Local.ChosenColor : PlayerProfile.ColorIndex;
+        static int CurrentFinish() => NetworkPlayer.Local ? NetworkPlayer.Local.ChosenFinish : PlayerProfile.Finish;
+        static int CurrentRim() => NetworkPlayer.Local ? NetworkPlayer.Local.ChosenRim : PlayerProfile.RimColor;
+        static int CurrentHat() => NetworkPlayer.Local ? NetworkPlayer.Local.ChosenHat : PlayerProfile.Hat;
         static int CurrentHorn() => PlayerProfile.Horn; // the owner writes it before the network value comes back
 
         /// <summary>Puts a horn on the player's car and lets them hear it.</summary>
@@ -388,7 +388,7 @@ namespace CarParty.UI
             SoundBank.PlayUi(SoundBank.HornOf(choice, length), 0.55f);
         }
 
-        static int CurrentPearl() => NetworkPlayer.Local ? NetworkPlayer.Local.PearlColor : PlayerProfile.PearlColor;
+        static int CurrentPearl() => NetworkPlayer.Local ? NetworkPlayer.Local.ChosenPearl : PlayerProfile.PearlColor;
 
         // the owner's own choice first: the network value comes back a moment later
         static CarKit CurrentKit() => PlayerProfile.Kit;

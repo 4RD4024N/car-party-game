@@ -11,6 +11,9 @@ namespace CarParty.Modes.Hud
         public HudRankState State;
         public HudValueKind Kind;
         public float Value;
+        /// <summary>The gap to the car right ahead, where the mode measures it itself; None: taken from the two cars' gaps to the leader.</summary>
+        public HudValueKind AheadKind;
+        public float Ahead;
         /// <summary>The bar's full value (health 100, 15 s in the ring); 0: no bar.</summary>
         public float Max;
         /// <summary>-1: no team; 0 red (▲), 1 blue (●).</summary>
