@@ -24,8 +24,21 @@ namespace CarParty.EditorTools
         public static string Take(string map, string folder, string tag, string views = null, bool own = false, int width = 1280)
         {
             Directory.CreateDirectory(folder);
-            EditorSceneManager.OpenScene($"Assets/_Game/Scenes/Maps/{map}.unity", OpenSceneMode.Single);
+            string scene = $"Assets/_Game/Scenes/Maps/{map}.unity";
+            EditorSceneManager.OpenScene(scene, OpenSceneMode.Single);
+            bool async = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false;
+            try { return Shoot(map, folder, tag, views, own, width); }
+            finally
+            {
+                // opened afresh: a test run or a build saves the open scene, and the cars put out for the picture would then be in the map
+                ShaderUtil.allowAsyncCompilation = async;
+                EditorSceneManager.OpenScene(scene, OpenSceneMode.Single);
+            }
+        }
+
+        static string Shoot(string map, string folder, string tag, string views, bool own, int width)
+        {
             MapLoadCount.BuildMaps();
             GroundTones.Use(map);
             var air = Object.FindObjectsByType<DriftAtmosphere>().FirstOrDefault();
