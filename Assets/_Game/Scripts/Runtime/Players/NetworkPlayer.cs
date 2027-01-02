@@ -587,6 +587,7 @@ namespace CarParty.Players
                 CameraShake.Add(1f);
             }
             else Audio.SoundBank.PlayAt(Audio.SoundBank.Scare, position, 0.8f);
+            CreatureMotion.BiteNear(position);
         }
 
         const float MaxImpact = 60f;      // m/s
@@ -1414,7 +1415,7 @@ namespace CarParty.Players
             if (GameManager.Instance) GameManager.Instance.OnRespawnRequested(this);
         }
 
-        const float RespawnGhostSeconds = 2.5f;
+        const float RespawnGhostSeconds = 2.5f, RespawnDrop = 0.7f;
         static readonly Color RespawnGhostTint = new(0.75f, 0.9f, 1f, 0.72f);
         float respawnGhostUntil;
         bool respawnGhostActive;
@@ -1434,6 +1435,8 @@ namespace CarParty.Players
         void RespawnGhostRpc(float seconds)
         {
             respawnGhostUntil = Mathf.Max(respawnGhostUntil, Time.time + Mathf.Clamp(seconds, 0f, 10f));
+            // the new place may come after this, by another road
+            if (car) car.DropIn(RespawnDrop, onceMoved: true);
             if (!respawnGhostActive)
             {
                 respawnGhostActive = true;

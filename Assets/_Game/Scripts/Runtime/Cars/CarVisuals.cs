@@ -148,6 +148,8 @@ namespace CarParty.Cars
             bool paint = build || colorChanged || finishChanged || newPearl != pearlTint || !material;
             bool rims = build || newRim != rimColor, hats = build || newHat != hat;
             bool hatPicked = !build && newHat != hat, topperPicked = !build && oldKit.Topper != look.kit.Topper;
+            bool refitted = Application.isPlaying && body && newModel == model && (partsChanged || wheels);
+            var oldParts = Parts;
 
             model = newModel;
             rimColor = newRim;
@@ -170,6 +172,7 @@ namespace CarParty.Cars
             if (build || kitChanged) DressKit();
             else if (colorChanged || finishChanged) TintKit();
             if (topperPicked) FlickAerial();
+            if (refitted) PartFit.Play(this, library[model], oldParts, look.parts, wheels);
         }
 
         /// <summary>Writes on both number plates; the car is not rebuilt for it.</summary>
@@ -317,6 +320,7 @@ namespace CarParty.Cars
             DressWheels(entry);
             using (BindMarker.Auto()) BindWheels();
             if (Application.isPlaying) GetComponent<CarController>().SetHullShape(OutlineOf(entry));
+            if (Application.isPlaying) CreatureMotion.Bind(gameObject, entry, body);
         }
 
         // per-model outline, shared by every car of that model

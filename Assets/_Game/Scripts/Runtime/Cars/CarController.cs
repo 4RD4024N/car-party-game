@@ -298,6 +298,90 @@ namespace CarParty.Cars
             KickBodyLean(-local.z * kick, local.x * kick);
         }
 
+        /// <summary>Looks only: the body pushed up (+) or down (-) on its springs, m/s.</summary>
+        public void KickBodyHeave(float speed) => heaveVelocity += speed;
+
+        /// <summary>Looks only: the whole car (body and wheels) shown this far from where it is, car space, and its body tilted
+        /// (x pitch, y roll, degrees). Stays until set again.</summary>
+        public Vector3 ShowOffset { get; set; }
+        public Vector2 ShowTilt { get; set; }
+
+        /// <summary>Looks only: the car comes down from this high (m) above where it is and sinks into its springs. With
+        /// <paramref name="onceMoved"/> it waits for the jump to its new place, which may come a little later than the word of it.</summary>
+        public void DropIn(float height, bool onceMoved = false)
+        {
+            if (onceMoved)
+            {
+                dropArmed = height;
+                dropArmedUntil = Time.time + DropArmedFor;
+                if (Time.time - jumpedAt > 0.15f) return;
+            }
+            dropArmed = 0f;
+            dropHeight = Mathf.Max(0f, height);
+            dropVelocity = heave = heaveVelocity = 0f;
+        }
+
+        /// <summary>Down from a <see cref="DropIn"/>: on its wheels again, with the speed it came down at (m/s).</summary>
+        public event Action<CarController, float> DroppedIn;
+
+        const float DropArmedFor = 0.6f, DropGravity = 15f, HeaveUp = 0.07f, HeaveDown = 0.06f;
+        float heave, heaveVelocity, dropHeight, dropVelocity, dropArmed, dropArmedUntil, jumpedAt = float.NegativeInfinity;
+        Vector3 shownAt;
+
+        Vector3 WholeCarShown => ShowOffset + Vector3.up * dropHeight;
+
+        void StepShow(float dt)
+        {
+            Vector3 at = transform.position;
+            // further than any car drives in a frame
+            if ((at - shownAt).magnitude > 0.4f + 80f * dt)
+            {
+                jumpedAt = Time.time;
+                if (dropArmed > 0f) DropIn(dropArmed);
+            }
+            if (Time.time > dropArmedUntil) dropArmed = 0f;
+            shownAt = at;
+
+            if (dropHeight > 0f)
+            {
+                dropVelocity += DropGravity * dt;
+                dropHeight -= dropVelocity * dt;
+                if (dropHeight <= 0f)
+                {
+                    dropHeight = 0f;
+                    heaveVelocity -= dropVelocity * 0.3f;
+                    DroppedIn?.Invoke(this, dropVelocity);
+                }
+            }
+
+            if (heave == 0f && heaveVelocity == 0f) return;
+            // the same springs as the sway's, quicker and freer
+            float omega = 2f * Mathf.PI * BodyRhythm.x * 1.5f, time = Mathf.Min(dt, 0.05f);
+            int steps = Mathf.CeilToInt(time / 0.01f);
+            float h = time / steps;
+            for (int i = 0; i < steps; i++)
+            {
+                heaveVelocity += (-heave * omega * omega - heaveVelocity * 0.7f * omega) * h;
+                heave += heaveVelocity * h;
+            }
+            float low = -HeaveRoom();
+            if (heave < low || heave > HeaveUp)
+            {
+                heave = Mathf.Clamp(heave, low, HeaveUp);
+                heaveVelocity *= 0.5f;
+            }
+            if (Mathf.Abs(heave) < 0.0005f && Mathf.Abs(heaveVelocity) < 0.005f) heave = heaveVelocity = 0f;
+        }
+
+        // how far the body may sink before an arch meets its tyre; a little always, or a low car would not move at all
+        float HeaveRoom()
+        {
+            float room = HeaveDown;
+            foreach (var wheel in wheels)
+                if (wheel.visual) room = Mathf.Min(room, wheel.archGap - Mathf.Max(0f, WheelRise(wheel)));
+            return Mathf.Max(0.015f, room);
+        }
+
         float mineLandingAfter, mineLandingDeadline, mineSettleUntil;
 
         /// <summary>Lets the mine's first jump happen, then softens rocking after landing.</summary>
@@ -1248,6 +1332,7 @@ namespace CarParty.Cars
             ResetDrivetrainFeedback();
             smoothedAcceleration = Vector3.zero;
             lean = leanVelocity = Vector2.zero;
+            heave = heaveVelocity = dropHeight = 0f;
             LastHitBy = null;
             crashHardness = 0f;
             gapTrails.Clear();
@@ -1925,6 +2010,7 @@ namespace CarParty.Cars
                 StepLanding(dt, ProxyLocalSpin(dt));
             }
 
+            StepShow(dt);
             UpdateBodyLean(dt);
 
             foreach (var wheel in wheels)
@@ -1937,7 +2023,7 @@ namespace CarParty.Cars
                 wheel.spinRate = rolling / radius * (UsesDriftHandling || !HasTireFeedback ? wheelSpinScale : 1f);
                 wheel.spin = Mathf.Repeat(wheel.spin + wheel.spinRate * Mathf.Rad2Deg * dt, 360f);
                 wheel.visual.position = transform.TransformPoint(
-                    wheel.visualRestPosition + Vector3.up * WheelRise(wheel));
+                    wheel.visualRestPosition + Vector3.up * WheelRise(wheel) + WholeCarShown);
                 wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)
                                         * Quaternion.Euler(wheel.spin, 0f, 0f) * wheel.visualRestRotation;
             }
@@ -2018,8 +2104,10 @@ namespace CarParty.Cars
             Quaternion tilt = Quaternion.Euler(lean.x + .65f * shudder, -2.6f * launch.tail, lean.y + .85f * shudder);
             float fit = tuning != null && tuning.freeBodyLean ? 1f : ArchFit(tilt);
             if (fit < 1f) tilt = Quaternion.Euler(fit * (lean.x + .65f * shudder), -2.6f * launch.tail, fit * (lean.y + .85f * shudder));
+            // not held back by the arches: it is small, or soon over
+            if (ShowTilt != Vector2.zero) tilt = Quaternion.Euler(ShowTilt.x, 0f, ShowTilt.y) * tilt;
             leanBody.localRotation = tilt * leanBodyRotation;
-            leanBody.localPosition = bodyLeanPivot + tilt * (leanBodyPosition - bodyLeanPivot);
+            leanBody.localPosition = bodyLeanPivot + tilt * (leanBodyPosition - bodyLeanPivot) + WholeCarShown + Vector3.up * heave;
         }
 
         const float BaseSwayHz = 2f;

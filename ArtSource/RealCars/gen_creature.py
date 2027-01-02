@@ -9,6 +9,11 @@ Flesh, bone, teeth and rust are drawn in one texture (creature_atlas.py), writte
 The game's measures stay: wheels at x 0.90, y -1.55 / 1.45, radius 0.38; the hull is the box round everything but the
 wheels, less 0.2 (X_MAX, Y_MIN, Y_MAX): outermost thorns, fangs and tail bones are set on it. The eyes are the
 headlamps; their lenses, the claw marks and the turn-lamp boils glow by themselves.
+
+The lower jaw is a node of its own, body_jaw (skin, teeth, tongue, the throat's floor), and so are the strings of flesh at
+the mouth's corners, body_strings. The game swings the one about JAW_HINGE and stretches the other from STRINGS_TOP
+(CreatureMotion.cs holds the same numbers). It opens 17 degrees at most: past that the underside
+shows over the jaw. JAW=<degrees> builds it open, to look at.
 """
 import bpy, bmesh, math, sys, os, random
 import numpy as np
@@ -435,6 +440,10 @@ def mouth_outline(n=16, jag=0.007):
 
 
 MOUTH = mouth_outline()
+JAW_HINGE = (-1.950, 0.600)     # y, z of the line across the creature the jaw swings about, by the back of the throat
+STRINGS_TOP = 0.838
+# the jaw is cut along the bumper's seam up to the height of the mouth's corner, then across to it
+Z_JAW = 0.5 * (z_lo(0.58) + z_up(0.58))
 EYE = leaf((0.180, 0.938), (0.545, 1.030), 0.064, 9, belly=-0.50)
 EYE_C = (0.350, 0.968)
 SOCKET = 0.030
@@ -554,6 +563,7 @@ def side_regions(left):
         gash(R, TP, (0.200, 0.620), (0.405, 0.960), 0.040, 12, 0.30)
     else:
         gash(R, TP, (0.330, 0.650), (0.130, 1.000), 0.046, 13, 0.30)
+    L.append(Line([(u, Z_JAW) for u in lin(MW + 0.004, U_FB, 4)], sharp=True, step=0.03))
     seam(R, L, bumper_front_path())
     seam(R, L, bumper_rear_path())
     return R, L
@@ -599,6 +609,7 @@ BONNET = sym([(p.x, p.y) for p in sk.round_poly([(0.0, -2.20), (0.74, -2.20), (0
 Z_BAY = 0.66        # the engine bay's floor: above the throat behind the mouth
 PANELS = [
     sk.Panel("headlamp", side=sk.offset_poly(EYE, SOCKET), per_side=True, cavity=0.030, cavity_mat="FleshDark"),      # the eye with its socket; its hollow is dark flesh
+    sk.Panel("jaw", side=[(-0.1, -1.0), (U_FB, -1.0), (U_FB, Z_JAW), (-0.1, Z_JAW)], cavity=None),       # no crash part: renamed below
     sk.Panel("bumper_front", side=closed_below(bumper_front_path()), cavity_mat="FleshDark"),
     sk.Panel("bumper_rear", side=closed_below(TP([(-0.20, 0.555)]) + bumper_rear_path()), cavity_mat="FleshDark"),
     sk.Panel("boot", side=TP(GATE_PATH), cavity=None),        # its hold is built below (a box: the gate stands upright)
@@ -685,6 +696,8 @@ RY = side.P(U, 0.80).y
 print("face y", round(FY, 4), "tail y", round(RY, 4))
 
 dt = Geo()
+jw = Geo()          # what the lower jaw carries
+st = Geo()          # the strings at the mouth's corners
 bn = Geo()
 ch = Geo()
 fl = Geo()
@@ -697,11 +710,35 @@ for back, shrink, drop in ((0.006, 1.02, 0.0), (0.060, 1.02, 0.0), (0.180, 0.90,
         p = face(x, z)
         ring.append(Vector((x * shrink, p.y + back, MC.z + (z - MC.z) * shrink - drop)))
     rings.append(ring)
+# MOUTH runs 17 points along the lower lip, 3 up the left corner, 17 along the upper, 3 down the right: cut at the corners' middles
+N_LOW = 17
+upper = [r[N_LOW + 1:-1] for r in rings]              # one corner's middle to the other's
+lower = []
+for k, r in enumerate(rings):
+    low = [r[-2], r[-1]] + list(r[:N_LOW]) + [r[N_LOW], r[N_LOW + 1]]
+    # cheeks standing up from the jaw, hidden outside the upper half until it drops
+    tall, dy = ((0.200, 0.045), (0.190, 0.012), (0.150, 0.004), (0.100, 0.0), (0.050, 0.0))[k]
+    a, b = low[0], low[-1]
+    low = [a + Vector((-0.024, dy, tall)), a + Vector((-0.020, dy, 0.0))] + low + [b + Vector((0.020, dy, 0.0)), b + Vector((0.024, dy, tall))]
+    lower.append(low)
+inward = lambda c: Vector((-c.x, 0.0, MC.z - c.z)) + Vector((0.0, -0.2, 0.0))
 for k, name in enumerate(("Flesh", "FleshDark", "Throat", "Throat")):
-    dt.grid([rings[k], rings[k + 1]], name, lambda c: Vector((-c.x, 0.0, MC.z - c.z)) + Vector((0.0, -0.2, 0.0)), closed=True)
+    dt.grid([upper[k], upper[k + 1]], name, inward)
+    jw.grid([lower[k], lower[k + 1]], name, inward)
+    for side_ in (slice(0, 4), slice(-4, None)):       # the cheeks are seen from behind too, through the cut beside the jaw
+        jw.grid([[p + Vector((math.copysign(0.002, p.x), 0.0, 0.0)) for p in lower[i][side_]] for i in (k, k + 1)], "FleshDark", lambda c: -inward(c))
+# dark flesh behind the cut between the jaw and the bumper's corners: no daylight through it when the mouth opens
+for sx in (1, -1):
+    veil = []
+    for z in (0.40, 0.56, 0.72, 0.86):
+        row = [side.P(u, z, -0.060 - 0.10 * max(0.0, 0.70 - z)) for u in (0.655, 0.70, 0.74, 0.80)]
+        veil.append([Vector((sx * p.x, p.y, p.z)) for p in row])
+    dt.grid(veil, "FleshDark", (0.3 * sx, -1.0, 0.0))
+# the chin from below
+jw.poly([(-0.66, FY + 0.10, 0.392), (0.66, FY + 0.10, 0.392), (0.62, JAW_HINGE[0], 0.400), (-0.62, JAW_HINGE[0], 0.400)], "FleshDark", (0, 0, -1))
 dt.poly(rings[-1], "Throat", (0, -1, 0))
 # the tongue hangs over the lower teeth, off the middle
-dt.sweep(crv([(0.0, FY + 0.32, 0.560), (-0.02, FY + 0.18, 0.590), (-0.06, FY + 0.06, 0.565), (-0.10, FY - 0.030, 0.500), (-0.115, FY - 0.052, 0.405),
+jw.sweep(crv([(0.0, FY + 0.32, 0.560), (-0.02, FY + 0.18, 0.590), (-0.06, FY + 0.06, 0.565), (-0.10, FY - 0.030, 0.500), (-0.115, FY - 0.052, 0.405),
               (-0.10, FY - 0.048, 0.330)], 4),
          cp.rounded_rect(0.20, 0.042, 0.018, 2), "Flesh", up=(0, 0, 1), scale=lambda i, t: ((1.0 - 0.25 * t) * (1.0 - smooth01((t - 0.72) / 0.28) * 0.86), 1.0 - 0.45 * t))
 
@@ -711,7 +748,7 @@ def tooth(x, up, ln, r, out, lean, bend=0.0, N=6, steps=2):
     sg, zr = (-1, z_up(x) + 0.010) if up else (1, z_lo(x) - 0.010)
     yr = face(x, zr).y + 0.020
     y1 = max(FY - out, Y_MIN + 0.012)
-    horn(dt, [(x, yr, zr - sg * 0.022), (x + 0.45 * lean + bend, lerp(yr, y1, 0.75), zr + sg * 0.42 * ln), (x + lean, y1, zr + sg * ln)], r, "Teeth", N=N, steps=steps, power=0.72,
+    horn(dt if up else jw, [(x, yr, zr - sg * 0.022), (x + 0.45 * lean + bend, lerp(yr, y1, 0.75), zr + sg * 0.42 * ln), (x + lean, y1, zr + sg * ln)], r, "Teeth", N=N, steps=steps, power=0.72,
          tip=0.05, flat=0.86)
 
 
@@ -735,7 +772,7 @@ for back, n, size in ((0.115, 11, 0.10), (0.225, 7, 0.095)):              # two 
             ln = size * (0.55 + 0.75 * rnd.random())
             sg = -1 if up else 1
             zr = MC.z + ((z_up(x) if up else z_lo(x)) - MC.z) * k0 - 0.03 * back
-            horn(dt, [(x, FY + back + 0.02, zr - sg * 0.012), (x, FY + back - 0.005, zr + sg * 0.5 * ln), (x + 0.02 * (rnd.random() - 0.5), FY + back - 0.012, zr + sg * ln)],
+            horn(dt if up else jw, [(x, FY + back + 0.02, zr - sg * 0.012), (x, FY + back - 0.005, zr + sg * 0.5 * ln), (x + 0.02 * (rnd.random() - 0.5), FY + back - 0.012, zr + sg * ln)],
                  0.018, "Teeth", N=5, steps=1)
 for sx in (1, -1):
     # fangs: their points are the foremost of the creature; the right one is broken off short
@@ -749,13 +786,13 @@ for sx in (1, -1):
     for zf, seed in ((lambda x: z_up(x) + 0.006, 1), (lambda x: z_lo(x) - 0.004, 2)):
         path = [Vector((sx * x, face(x, zf(x)).y - 0.002, zf(x))) for x in lin(0.0 if sx > 0 else 0.004, 0.60, 13)]
         path[0].x = 0.0
-        dt.sweep(path, cp.circle(0.026, 6), "Flesh", up=(0, -1, 0),
+        (dt if seed == 1 else jw).sweep(path, cp.circle(0.026, 6), "Flesh", up=(0, -1, 0),
                  scale=lambda i, t, seed=seed, sx=sx: (0.85 + 0.30 * math.sin(2.7 * i + seed) * (i > 0), 0.85 + 0.25 * math.sin(3.9 * i + 2 * seed) * (i > 0)))
     # strings of flesh still holding the corners of the jaws together
     for x0, bow, r, off in ((0.500, 0.050, 0.007, 0.03), (0.545, 0.034, 0.010, -0.025), (0.585, 0.022, 0.014, 0.010), (0.620, 0.010, 0.017, 0.0)):
         x0 += 0.008 * sx
         a, b = Vector((sx * x0, FY + 0.010, z_up(x0) - 0.004)), Vector((sx * (x0 - off), FY + 0.010, z_lo(x0 - off) + 0.004))
-        dt.sweep(crv([a, a.lerp(b, 0.3) + Vector((0, -0.5 * bow, 0)), a.lerp(b, 0.62) + Vector((sx * 0.012, -0.5 * bow, 0.0)), b], 3), cp.circle(r, 5), "Flesh",
+        st.sweep(crv([a, a.lerp(b, 0.3) + Vector((0, -0.5 * bow, 0)), a.lerp(b, 0.62) + Vector((sx * 0.012, -0.5 * bow, 0.0)), b], 2), cp.circle(r, 4), "Flesh",
                  scale=lambda i, t: (0.35 + 0.65 * abs(2 * t - 1) ** 1.6,) * 2)
     # teeth in the torn cheek
     for k in range(8):
@@ -925,13 +962,18 @@ for sx, roots in ((1, ((0.72, 1.24, -0.10), (0.98, 1.22, 0.06), (1.30, 1.22, -0.
         vein(fl, S, 'side', [(y, z), (y + 0.35 * dy + b, z - 0.09), (y + 0.6 * dy - b, z - 0.18), (y + dy + b, z - 0.29)], 0.0165 - 0.0008 * i, sx, steps=2, taper=0.75)
         vein(fl, S, 'side', [(y + 0.35 * dy + b, z - 0.09), (y + 0.35 * dy + b + 0.05, z - 0.15), (y + 0.35 * dy + b + 0.06, z - 0.24)], 0.0095, sx, steps=2, taper=0.75)
 
-for g_ in (bn, ch, dt):               # nothing outside the box the game measures
+for g_ in (bn, ch, dt, jw, st):       # nothing outside the box the game measures
     for v in g_.bm.verts:
         v.co.x, v.co.y = clamp(v.co.x, -X_MAX, X_MAX), clamp(v.co.y, Y_MIN - 0.001, Y_MAX)
 onto_panels(split_geo(bn, where))
 onto_panels(split_geo(ch, where))
 onto_panels(VEIN_TO["geos"])
 dt.to_object("body_details", body)
+st.to_object("body_strings", body)
+jaw = PO["body_panel_jaw"]
+cp.merge_into(jaw, jw)
+jaw.name = jaw.data.name = "body_jaw"
+cp.PROTECT[cp.PROTECT.index("body_panel_jaw")] = "body_jaw"
 bn.to_object("body_bones", body)
 fl.to_object("body_flesh", body)
 ch.to_object("body_chains", body)
@@ -1034,4 +1076,13 @@ def to_atlas(ob, wheel, dial=None):
 cg.to_atlas = to_atlas
 cg.finish(root, rig, NAME, OUT, (WR, W, RIM),
           panels=("bumper_front", "bumper_rear", "bonnet", "boot", "door_L", "door_R", "headlamp_L", "headlamp_R"))
+if os.environ.get("JAW"):
+    a_ = math.radians(float(os.environ["JAW"]))
+    h_ = Vector((0.0, *JAW_HINGE))
+    from mathutils import Matrix
+    for v in jaw.data.vertices:
+        v.co = h_ + Matrix.Rotation(a_, 3, 'X') @ (v.co - h_)
+    k_ = 1.0 + 0.45 * math.sin(a_) / 0.29
+    for v in bpy.data.objects["body_strings"].data.vertices:
+        v.co.z = STRINGS_TOP + (v.co.z - STRINGS_TOP) * k_
 cg.save(OUT)

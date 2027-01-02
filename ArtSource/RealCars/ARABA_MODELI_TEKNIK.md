@@ -364,7 +364,7 @@ dışa aktarılmaz.
 | `new_car.py` | O kurucuyla yeni bir arabayı çalışan iskeletle başlatır |
 | `cartuning.py`, `gen_parts_template.py` | Modifiye parçaları: ortak takım ve her arabada çalışan şablon |
 | `s13_shell.py`, `gen_s13_parts.py` | S13 kupenin ölçüleri ve modifiye parçaları |
-| `gen_creature.py` | Yaratık: aynı gövde kurucu ve teker adımları. Derisi yüzülmüş yüz, ağız, gözler, lambalar, açık yan yaralar, pençe izleri, panel aralıkları ve pas kabuğun içine çizilir; dişler, kemikler (kaş, omurga, kaburgalar, camı kavrayan parmaklar), boynuzlar, dikenler, damarlar ve zincirler üstüne gelir |
+| `gen_creature.py` | Yaratık: aynı gövde kurucu ve teker adımları. Derisi yüzülmüş yüz, ağız, gözler, lambalar, açık yan yaralar, pençe izleri, panel aralıkları ve pas kabuğun içine çizilir; dişler, kemikler (kaş, omurga, kaburgalar, camı kavrayan parmaklar), boynuzlar, dikenler, damarlar ve zincirler üstüne gelir. Alt çene ayrı düğümdür (`body_jaw`), et lifleri de (`body_strings`): oyunda `CreatureMotion.cs` oynatır. `JAW_HINGE` ve `STRINGS_TOP` iki dosyada aynı kalmalı; çene en çok 17° açılır. `JAW=<derece>` ortam değişkeni modeli bakmak için ağzı açık kurar |
 | `creature_atlas.py` | Yaratık'ın tek dokusu: et, kemik, diş, boynuz ve pas karoları. Et ve pas yüzün durduğu yere göre (`box_uv`), kemik ve dişler süpürme yönüne göre (`GRAIN`) eşlenir; çıkan `creature.png` FBX'in yanına konur |
 | `realcar_zfix.py` | Aynı düzlemde üst üste binen yüzeyleri ayırır (z-fighting) |
 | `compare_fbx.py` | Bir arabanın eski ve yeni FBX'inde oyunun ölçtüklerini yan yana yazar (sınır kutusu, çarpışma dış hattı, teker yerleri, lambalar) |

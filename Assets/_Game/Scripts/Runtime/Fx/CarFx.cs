@@ -93,11 +93,13 @@ namespace CarParty.Fx
             FxLibrary.Dress(sparks, FxKind.Spark);
             car.Impacted += OnImpacted;
             car.CleanLanded += OnCleanLanding;
+            car.DroppedIn += OnDroppedIn;
         }
 
         void OnDestroy()
         {
             if (car) car.CleanLanded -= OnCleanLanding;
+            if (car) car.DroppedIn -= OnDroppedIn;
             if (smoke) Destroy(smoke.gameObject);
             if (sparks) Destroy(sparks.gameObject, 1f);
             if (spray) Destroy(spray.gameObject, 1f);
@@ -723,8 +725,20 @@ namespace CarParty.Fx
 
         public int CleanLandingRings { get; private set; }
 
-        // a clean landing (on every machine): a ring of the ground's dust bursts out flat, wider the harder it came down
+        // back from a respawn: down on its wheels in a little dust
+        void OnDroppedIn(CarController landed, float speed)
+        {
+            if (!car.IsInWorld) return;
+            if (RingOfDust(0.15f)) SoundBank.PlayAt(SoundBank.Thud, transform.position, 0.35f);
+        }
+
         void OnCleanLanding(CarController landed, float strength)
+        {
+            if (RingOfDust(strength)) CleanLandingRings++;
+        }
+
+        // a ring of the ground's dust bursts out flat, wider the harder the car came down (on every machine)
+        bool RingOfDust(float strength)
         {
             DriveSurface ground = null;
             foreach (var wheel in car.Wheels)
@@ -738,7 +752,7 @@ namespace CarParty.Fx
             var tint = ground.smokeColor;
             if (ground.debrisAmount > 0f) tint = Color.Lerp(tint, ground.debrisColorA, 0.35f);
             tint.a = Mathf.Lerp(0.4f, 0.75f, strength) * Mathf.Clamp(ground.smokeAmount, 0.7f, 1.3f);
-            if (FxBursts.DustRing(position + Vector3.up * 0.05f, Mathf.Lerp(1.6f, 3.6f, strength), tint)) CleanLandingRings++;
+            return FxBursts.DustRing(position + Vector3.up * 0.05f, Mathf.Lerp(1.6f, 3.6f, strength), tint);
         }
 
         void EmitSmoke(CarController.Wheel wheel, Vector3 position, float slide, float intensity, DriveSurface ground)
