@@ -786,6 +786,7 @@ namespace CarParty.Core
                 p.SetModelOverride(sameCar);
                 p.SetHandlingBoost(false);
                 p.SetWear();
+                p.SetLeadHold();
                 p.SetBurning(false);
                 PlaceAtSpawn(p, arena: true, freshStart: true);
                 p.SetInputEnabled(false);
@@ -1086,6 +1087,7 @@ namespace CarParty.Core
                 p.SetModelOverride();
                 p.SetHandlingBoost(false);
                 p.SetWear();
+                p.SetLeadHold();
                 p.SetBurning(false);
             }
             SetInputEnabled(true);

@@ -1348,6 +1348,17 @@ namespace CarParty.Cars
         // top speed now: shut exhaust holds it down, another car's slipstream lets it pass a little, a battered engine (Wear) holds it lower
         float SpeedLimit => (IsMuffled ? Mathf.Min(topSpeed, MuffledTopSpeed) : topSpeed * TwistTopSpeed * (1f + DraftTopSpeed * Draft)) * WearTopSpeed;
 
+        const float TopSpeedEase = 0.05f; // share a second: felt as thicker air, not as a brake
+        float topSpeedShare = 1f;
+
+        /// <summary>A mode's hold on the top speed as a share of the car's own (1: none), per frame; it comes and goes gently.</summary>
+        public void EaseTopSpeed(float share, float dt)
+        {
+            share = float.IsFinite(share) ? Mathf.Clamp(share, 0.5f, 1f) : 1f;
+            topSpeedShare = Mathf.MoveTowards(topSpeedShare, share, TopSpeedEase * dt);
+            if (sim != null) sim.TopSpeedShare = topSpeedShare;
+        }
+
         /// <summary>Crash damage by zone, 0..1: x front (the engine), y rear, z left, w right. Zero except in the derby (SetWear).</summary>
         public Vector4 Wear { get; private set; }
 

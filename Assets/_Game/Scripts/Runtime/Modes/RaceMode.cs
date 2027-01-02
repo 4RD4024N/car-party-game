@@ -247,6 +247,7 @@ namespace CarParty.Modes
 
                 PassGate(p, gates);
             }
+            UpdateLeadHold();
         }
 
         public override void OnPlayerReport(NetworkPlayer player, int a, int b)
@@ -391,8 +392,26 @@ namespace CarParty.Modes
             foreach (var p in into.Keys.ToList()) into[p] = Mathf.Max(0f, (best - into[p]) * perGate);
         }
 
+        // host: the leader's hold (RaceCatchUp), a few times a second
+        const float LeadHoldInterval = 0.25f;
+        readonly Dictionary<NetworkPlayer, float> leadGaps = new();
+        float leadHoldAt;
+
+        void UpdateLeadHold()
+        {
+            if (Time.time < leadHoldAt) return;
+            leadHoldAt = Time.time + LeadHoldInterval;
+            GapsBehindLeader(leadGaps);
+            var leader = RaceCatchUp.Leader(leadGaps, out float lead);
+            // the winner is in: the places after it are driven for without
+            float hold = leader && finishers.Count == 0 ? RaceCatchUp.Hold(lead) : 0f;
+            foreach (var p in Players)
+                if (p) p.SetLeadHold(p == leader ? hold : 0f);
+        }
+
         public override void OnPlayerLeft(NetworkPlayer player)
         {
+            leadGaps.Remove(player);
             finishers.Remove(player);
             progress.Remove(player);
             lastSeen.Remove(player);
@@ -405,6 +424,8 @@ namespace CarParty.Modes
 
         public override List<NetworkPlayer> EndRound()
         {
+            if (Players != null)
+                foreach (var p in Players) if (p) p.SetLeadHold();
             if (winner) return new List<NetworkPlayer> { winner };
         // time up: furthest scores (gates, then distance to the next), so a tie on gates still has one winner; none if nobody crossed the start
             var leader = Players != null ? Standings(track, Players).FirstOrDefault() : null;

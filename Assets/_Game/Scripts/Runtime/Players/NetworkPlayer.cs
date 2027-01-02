@@ -65,6 +65,7 @@ namespace CarParty.Players
         readonly NetworkVariable<float> bestLap = new();
         // 0..255 for 0..1, the combat race's catch-up
         readonly NetworkVariable<byte> modeHelp = new();
+        readonly NetworkVariable<byte> leadHold = new();
         readonly NetworkVariable<byte> carModel = new();
         readonly NetworkVariable<sbyte> colorIndex = new(PlayerProfile.AutoColor);
         readonly NetworkVariable<byte> paintFinish = new();
@@ -218,6 +219,8 @@ namespace CarParty.Players
         public float BestLap => bestLap.Value;
         /// <summary>Catch-up 0 (none) to 1 (full): a stronger, faster-refilling boost (<see cref="HelpBoostPower"/>).</summary>
         public float ModeHelp => modeHelp.Value / 255f;
+        /// <summary>A race's leader far ahead, 0 (none) to 1 (full): less top speed (<see cref="Modes.RaceCatchUp"/>).</summary>
+        public float LeadHold => leadHold.Value / 255f;
         /// <summary>At full <see cref="ModeHelp"/>: extra push, extra refill rate, share of the empty-tank wait cut.</summary>
         public const float HelpBoostPower = 0.2f, HelpBoostRefill = 1f, HelpBoostDelayCut = 0.5f;
         public float BoostNormalized => Net.BoostLevel.Value / (float)CarNetState.BoostSteps;
@@ -444,6 +447,7 @@ namespace CarParty.Players
                         delay *= 1f - HelpBoostDelayCut * help;
                     }
                     car.SetBoostRules(power, refill, delay);
+                    car.EaseTopSpeed(inRound ? Modes.RaceCatchUp.TopSpeedShare(LeadHold) : 1f, Time.deltaTime);
                     var twist = inRound ? gm.Mutator : RoundMutator.None;
                     ApplyTwist(twist);
                     mirrored = inRound && twist == RoundMutator.MirrorSteer && !IsBot;
@@ -1713,6 +1717,12 @@ namespace CarParty.Players
             if (!IsServer) return;
             lastLap.Value = 0f;
             bestLap.Value = 0f;
+        }
+
+        public void SetLeadHold(float value = 0f)
+        {
+            var packed = (byte)Mathf.RoundToInt(Mathf.Clamp01(float.IsFinite(value) ? value : 0f) * 255f);
+            if (IsServer && leadHold.Value != packed) leadHold.Value = packed;
         }
 
         public void SetModeHelp(float value)

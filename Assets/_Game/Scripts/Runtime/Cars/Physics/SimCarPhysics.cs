@@ -729,6 +729,16 @@ namespace CarParty.Cars
             return Mathf.Clamp(load / gravity, 1f, MostStuntPress);
         }
 
+        /// <summary>Top speed on the road as a share of the car's own (1: untouched): the air of a higher speed, so the pull away and the bends stay as they are.</summary>
+        public float TopSpeedShare { get; set; } = 1f;
+
+        /// <summary>The air's push against a car on the road (N) for its drag area. With power the same, drive and air meet at <paramref name="share"/> of the speed they met at.</summary>
+        public static float RoadAir(float speed, float dragArea, float share)
+        {
+            float felt = speed / share;
+            return 0.5f * 1.225f * dragArea * RoadAirShare(felt) * felt * felt / share;
+        }
+
         // aero drag ~ speed squared, rolling resistance constant; downforce adds grip with speed
         void ApplyDriveResistance(Vector3 hullUp, bool onStuntSurface)
         {
@@ -738,7 +748,7 @@ namespace CarParty.Cars
             float speed = velocity.magnitude;
             if (speed < 0.01f) return;
 
-            float aero = 0.5f * 1.225f * profile.dragArea * (onRoad && !stuntRoad ? RoadAirShare(speed) : 1f) * speed * speed;
+            float aero = onRoad && !stuntRoad ? RoadAir(speed, profile.dragArea, TopSpeedShare) : 0.5f * 1.225f * profile.dragArea * speed * speed;
             float rolling = profile.rollingResistance * body.mass * UnityEngine.Physics.gravity.magnitude * Mathf.Clamp01(speed / 0.5f);
             Vector3 resistance = -velocity / speed * (aero + rolling);
             body.AddForce(resistance);
