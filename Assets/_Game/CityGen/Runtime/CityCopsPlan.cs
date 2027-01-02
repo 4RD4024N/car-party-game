@@ -9,8 +9,8 @@ namespace CarParty.Cities
     /// <summary>Hırsız Polis' places in a planned city: where each side starts, the hideout the loot is brought to, the loot, and the road points bots drive by and cars are put back on.</summary>
     public sealed class CityCopsPlan
     {
-        /// <summary>Bags are a bit each of LootState's mask: 32 at the most.</summary>
-        public const int Starts = 8, Loot = 24, LeastLoot = 20;
+        /// <summary>Bags are a bit each of LootState's mask: 64 at the most. Far more than a round puts out, so that each finds them elsewhere.</summary>
+        public const int Starts = 8, Loot = 60, LeastLoot = 50;
 
         public readonly List<(Vector2 at, Vector2 front)> police = new(), robbers = new(), roads = new();
         public Vector2 hideout;
@@ -222,8 +222,9 @@ namespace CarParty.Cities
                     min = Vector2.Min(min, p);
                     max = Vector2.Max(max, p);
                 }
-                // the long shore is worth a few, an ordinary yard one
-                for (int n = 0; n < (block.kind == BlockKind.Shore ? 6 : 1); n++)
+                // the long shore is worth many, a big yard a few, an ordinary one a single bag
+                int worth = block.kind == BlockKind.Shore ? 9 : Mathf.Clamp(Mathf.RoundToInt((max.x - min.x) * (max.y - min.y) / 900f), 1, 3);
+                for (int n = 0; n < worth; n++)
                 {
                     float best = 2.2f;
                     Vector2? spot = null;
@@ -240,8 +241,8 @@ namespace CarParty.Cities
             }
             var alleys = plan.roads.Where(r => !r.outside && r.kind is RoadKind.Alley or RoadKind.Lane && !r.outside).Select(r => At(r.line, r.Length * 0.5f, out _)).Where(p => Far(p, 45f) && Room(p) > 1.5f).ToList();
             var streets = roads.Select(r => r.at).Where(p => Far(p, 55f) && Room(p) > 1.5f).ToList();
-            Pick(open, 10);
-            Pick(alleys, 16);
+            Pick(open, 26);
+            Pick(alleys, 36);
             Pick(streets, Loot);
         }
 

@@ -153,12 +153,12 @@ namespace CarParty.Modes
 
         Transform NearestBag(Vector3 at)
         {
-            int mask = lootState ? lootState.LootMask : 0;
+            ulong mask = lootState ? lootState.LootMask : 0;
             Transform nearest = null;
             float best = float.MaxValue;
             for (int i = 0; i < lootPoints.Length; i++)
             {
-                if ((mask & (1 << i)) == 0 || !lootPoints[i]) continue;
+                if ((mask & (1UL << i)) == 0 || !lootPoints[i]) continue;
                 float d = Horizontal(lootPoints[i].position, at);
                 if (d >= best) continue;
                 best = d;
@@ -235,10 +235,10 @@ namespace CarParty.Modes
             var goal = carrying ? NearestZone(local.transform.position) : null;
             foreach (var zone in dropZones)
                 if (zone) into.Marks.Add(new HudMapMark { Kind = carrying ? HudMapKind.Goal : HudMapKind.MaybeGoal, Position = zone.position, Strength = 1f, Pinned = zone == goal });
-            int mask = lootState ? lootState.LootMask : 0;
+            ulong mask = lootState ? lootState.LootMask : 0;
             var nearest = cop || carrying ? null : NearestBag(local.transform.position);
             for (int i = 0; i < lootPoints.Length; i++)
-                if ((mask & (1 << i)) != 0 && lootPoints[i])
+                if ((mask & (1UL << i)) != 0 && lootPoints[i])
                     into.Marks.Add(new HudMapMark { Kind = HudMapKind.Money, Position = lootPoints[i].position, Strength = 1f, Pinned = lootPoints[i] == nearest });
             foreach (var p in side)
                 if (p != local && p.IsInWorld)

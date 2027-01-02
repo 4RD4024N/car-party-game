@@ -4,8 +4,8 @@ Kod: kurallar `Modes/CopsRules.cs` (saf sayılar, testleri `CopsRulesTests`), ak
 mini harita `UI/Hud/Modes/MiniMap.cs`, gösterge `UI/Hud/Modes/BustGauge.cs`.
 
 ## Tur
-1. Şehirde çanta için 24 yer vardır; her tur hırsız sayısına göre bir kısmı dolar: **1 hırsız 10, 2 hırsız 13, 3 hırsız 16** (`BagsOut`). Yerler her tur
-   değişir ama hep şehre yayılır (`SpreadBags`). Hepsi baştan açıktır, hırsız istediğinden başlar.
+1. Şehirde çanta için 60 yer vardır (meydan, park, sahil, avlu, ara sokak, cadde); her tur hırsız sayısına göre bir kısmı dolar: **1 hırsız 10, 2 hırsız 13, 3 hırsız 16** (`BagsOut`). Yerler her tur
+   rastgele seçilir, şehre yayılır (`SpreadBags`) ve bir önceki turun yerlerine çanta konmaz. Hepsi baştan açıktır, hırsız istediğinden başlar.
 2. Hırsız çantanın halkasından (4 m) **geçerken** alır, beklemez. **Aynı anda tek çanta taşır**: teslim etmeden ikincisini alamaz.
 3. **Tek teslim noktası hırsızların başladığı yerdir** (sığınağın avlusu) ve tur boyunca açıktır. Hangi hızla girerse girsin çanta teslim olur.
 4. **Son çanta da teslim edilince tur biter, hırsızlar kazanır.** Çantaları hangi hırsızın teslim ettiği fark etmez.
@@ -26,8 +26,8 @@ Oda kurucusu sayıyı değiştirebilir ama polis her zaman çoğunlukta kalır. 
 
 ## Çanta sayısı
 - Eskiden çanta halkada 2,5 sn durarak yükleniyordu ve 12-24 çanta vardı; çok zor olduğu için kaldırıldı.
-- Kıyı'da bir çanta yeri başlangıca ortalama 170 m. 10 çantanın alıp teslim turu kuş uçuşu 3,4 km, yollardan yaklaşık 4,7 km: kovalayan yokken
-  290 sn kadar (tahmin). Tur bu yüzden 300 sn'den 480 sn'ye uzatıldı; çanta sayısı değişirse süre de onunla değişmeli.
+- Kıyı'da bir çanta yeri başlangıca ortalama 160 m. 10 çantanın alıp teslim turu kuş uçuşu ortalama 3,3 km (tura göre 2,5-4 km), yollardan yaklaşık 4,5 km: kovalayan yokken
+  280 sn kadar (tahmin). Tur bu yüzden 300 sn'den 480 sn'ye uzatıldı; çanta sayısı değişirse süre de onunla değişmeli.
 
 ## Yakalama
 - Hırsız 18 km/sa altındayken 8 m içinde, arada duvar olmadan bir polis varsa gösterge dolar: 1 polisle 3,5 sn, 2 polisle 2,3 sn, 3 ve fazlasıyla 1,75 sn.

@@ -112,7 +112,8 @@ namespace CarParty.Modes
         readonly List<Robber> robbers = new();
         readonly Dictionary<NetworkPlayer, float> copRespawns = new();
         readonly Dictionary<NetworkPlayer, float> wetSince = new();
-        int lootMask;
+        // a bit per loot point: those with a bag on the street now, and those that had one as the last round began
+        ulong lootMask, lastLoot;
         int roundNumber;
         bool playing;
         int bagsOut, delivered;
@@ -184,7 +185,7 @@ namespace CarParty.Modes
             }
             if (lootMask != 0)
             {
-                var bag = Enumerable.Range(0, lootPoints.Length).Where(i => (lootMask & (1 << i)) != 0)
+                var bag = Enumerable.Range(0, lootPoints.Length).Where(i => (lootMask & (1UL << i)) != 0)
                     .OrderBy(i => Cost(lootPoints[i].position)).First();
                 return BotGoal.DriveTo(lootPoints[bag].position, danger < 45f ? 26f : 20f, boost: true);
             }
@@ -286,7 +287,7 @@ namespace CarParty.Modes
             for (int i = 0; i < lootPoints.Length; i++)
             {
                 int point = (i + index * 3) % lootPoints.Length;
-                if ((lootMask & (1 << point)) != 0) return BotGoal.DriveTo(lootPoints[point].position, 16f);
+                if ((lootMask & (1UL << point)) != 0) return BotGoal.DriveTo(lootPoints[point].position, 16f);
             }
             // the last bag is on board: round the town for it
             var places = lootPoints.Where(p => p).ToArray();
@@ -428,8 +429,13 @@ namespace CarParty.Modes
             // all the round's bags are out from the start: which one to go for next is the robbers' choice
             lootMask = 0;
             var places = Enumerable.Range(0, lootPoints.Length).Where(i => lootPoints[i]).ToList();
-            foreach (int i in CopsRules.SpreadBags(places.Select(p => lootPoints[p].position).ToList(), CopsRules.BagsOut(robbers.Count, places.Count), new System.Random()))
-                lootMask |= 1 << places[i];
+            int count = CopsRules.BagsOut(robbers.Count, places.Count);
+            // none where the last round had one, as long as the map has other places enough
+            var fresh = places.Where(i => (lastLoot & (1UL << i)) == 0).ToList();
+            if (fresh.Count >= count) places = fresh;
+            foreach (int i in CopsRules.SpreadBags(places.Select(p => lootPoints[p].position).ToList(), count, new System.Random()))
+                lootMask |= 1UL << places[i];
+            lastLoot = lootMask;
             bagsOut = BagsIn(lootMask);
             if (players.Any(p => p.IsBot)) _ = Navigation; // built now, not mid-chase
             if (lootState)
@@ -487,13 +493,13 @@ namespace CarParty.Modes
         }
 
         // the bag whose ring the point is in, or -1
-        int BagAt(Vector3 position, int mask)
+        int BagAt(Vector3 position, ulong mask)
         {
             int nearest = -1;
             float best = CopsRules.BagReach;
             for (int i = 0; i < lootPoints.Length; i++)
             {
-                if ((mask & (1 << i)) == 0 || !lootPoints[i] || Mathf.Abs(lootPoints[i].position.y - position.y) > 4f) continue;
+                if ((mask & (1UL << i)) == 0 || !lootPoints[i] || Mathf.Abs(lootPoints[i].position.y - position.y) > 4f) continue;
                 float d = Horizontal(position, lootPoints[i].position);
                 if (d > best) continue;
                 best = d;
@@ -506,7 +512,7 @@ namespace CarParty.Modes
         {
             int bag = BagAt(position, lootMask);
             if (bag < 0) return;
-            lootMask &= ~(1 << bag);
+            lootMask &= ~(1UL << bag);
             robber.bag = bag;
             UpdateRobber(robber);
         }
@@ -684,7 +690,7 @@ namespace CarParty.Modes
 
         void PutBagBack(Robber robber)
         {
-            if (robber.Carrying) lootMask |= 1 << robber.bag;
+            if (robber.Carrying) lootMask |= 1UL << robber.bag;
             robber.bag = -1;
         }
 
@@ -696,7 +702,7 @@ namespace CarParty.Modes
             return nearest;
         }
 
-        static int BagsIn(int mask)
+        static int BagsIn(ulong mask)
         {
             int bags = 0;
             for (; mask != 0; mask &= mask - 1) bags++;

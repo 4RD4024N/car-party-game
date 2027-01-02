@@ -10,18 +10,18 @@ namespace CarParty.Modes
         [SerializeField] GameObject[] dropZones = System.Array.Empty<GameObject>();
         [SerializeField] float spinSpeed = 90f;
 
-        readonly NetworkVariable<int> lootMask = new();
+        readonly NetworkVariable<ulong> lootMask = new();
         readonly NetworkVariable<byte> delivered = new();
         readonly NetworkVariable<byte> bags = new();
-        int shownMask = -1;
+        ulong? shownMask;
         // a ring round each bag that has lain on the street, made when it first does: the map stands by then
         LootPad[] pads = System.Array.Empty<LootPad>();
         bool? shownZones;
 
-        public int LootMask => lootMask.Value;
+        public ulong LootMask => lootMask.Value;
 
         /// <summary>Host: which loot points have a bag (bit i = loot point i).</summary>
-        public void SetLoot(int mask)
+        public void SetLoot(ulong mask)
         {
             if (IsServer && lootMask.Value != mask) lootMask.Value = mask;
         }
@@ -64,14 +64,14 @@ namespace CarParty.Modes
 
         void Update()
         {
-            int mask = IsSpawned ? lootMask.Value : 0;
+            ulong mask = IsSpawned ? lootMask.Value : 0;
             if (mask != shownMask)
             {
                 shownMask = mask;
                 for (int i = 0; i < loot.Length; i++)
                 {
                     if (!loot[i]) continue;
-                    bool lies = (mask & (1 << i)) != 0;
+                    bool lies = (mask & (1UL << i)) != 0;
                     if (lies && !loot[i].activeSelf) ShowPad(i);
                     // taken by somebody, not put away with the round
                     if (!lies && loot[i].activeSelf && Bags > 0) Audio.SoundBank.PlayAt(Audio.SoundBank.PickupBox, loot[i].transform.position, 0.9f);
