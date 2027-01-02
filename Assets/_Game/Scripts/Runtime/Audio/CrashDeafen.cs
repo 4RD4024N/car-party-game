@@ -12,21 +12,12 @@ namespace CarParty.Audio
     {
         // equivalent speed (m/s, ImpactEvent) where it starts (a solid smash) and where it is as strong as it gets (a wreck)
         const float From = 9f, Full = 28f;
-        // cutoff (Hz) at the dullest: a smash only takes the top off, a wreck leaves a thud; open again above Open
-        const float LightCutoff = 6000f, HardCutoff = 380f, Open = 21000f;
-        // seconds held dull, then seconds to open back up: a blink for a smash, a few seconds for a wreck
-        const float LightHold = 0.05f, HardHold = 0.35f, LightRecover = 0.45f, HardRecover = 3.2f;
-        // the whine only past this share of the scale (the hard ones), then louder and longer the harder it was
-        const float RingFrom = 0.35f;
-        const float LightRing = 0.03f, HardRing = 0.12f, LightFade = 1.2f, HardFade = 3.6f;
-        // a second hard crash within this long does not ring again unless it is harder
-        const float RingAgain = 2.5f;
 
         static CrashDeafen instance;
         AudioSource ring;
         AudioLowPassFilter muffle;
         AudioListener ear;
-        float weight, hitAt = float.NegativeInfinity, hold, recover = 1f, ringFade = 1f, ringLevel;
+        readonly HearingShock shock = new();
 
         /// <summary>The player's own car hit something this hard (ImpactEvent.equivalent, m/s).</summary>
         public static void Crash(float equivalent)
@@ -47,18 +38,8 @@ namespace CarParty.Audio
 
         void Hit(float w)
         {
-            float now = Time.unscaledTime;
-            bool ringing = now - hitAt < RingAgain;
-            // a softer one while a harder one still sounds changes nothing
-            if (ringing && w <= weight) return;
-            weight = w;
-            hitAt = now;
-            hold = Mathf.Lerp(LightHold, HardHold, w);
-            recover = Mathf.Lerp(LightRecover, HardRecover, w);
-            float r = Mathf.InverseLerp(RingFrom, 1f, w);
-            ringFade = Mathf.Lerp(LightFade, HardFade, r);
-            ringLevel = w > RingFrom ? Mathf.Lerp(LightRing, HardRing, r) : 0f;
-            if (ringLevel > 0f)
+            shock.Hit(w);
+            if (shock.Ringing)
             {
                 if (!ring) ring = MakeRing();
                 if (!ring.isPlaying) ring.Play();
@@ -82,25 +63,16 @@ namespace CarParty.Audio
 
         void Update()
         {
-            float t = Time.unscaledTime - hitAt;
+            shock.Step(Time.unscaledDeltaTime);
             if (muffle)
             {
-                // dull straight away, then opening up, slowly at first as hearing comes back
-                float back = Mathf.Clamp01((t - hold) / recover);
-                back *= back;
-                float dull;
-                // in octaves, so the opening sounds even (and so the scale between a smash and a wreck)
-                dull = Mathf.Exp(Mathf.Lerp(Mathf.Log(LightCutoff), Mathf.Log(HardCutoff), weight));
-                float cutoff = Mathf.Exp(Mathf.Lerp(Mathf.Log(dull), Mathf.Log(Open), back));
-                muffle.enabled = back < 1f;
-                muffle.cutoffFrequency = cutoff;
+                muffle.enabled = shock.Dull;
+                muffle.cutoffFrequency = Mathf.Min(shock.Cutoff, AudioSettings.outputSampleRate * 0.45f);
             }
             if (ring)
             {
-                float rise = Mathf.Clamp01(t / 0.04f);
-                float fade = Mathf.Clamp01(1f - t / ringFade);
-                ring.volume = ringLevel * rise * fade * fade * GameSettings.EffectsVolume;
-                if (fade <= 0f && ring.isPlaying) ring.Stop();
+                ring.volume = shock.Ring * GameSettings.EffectsVolume;
+                if (!shock.Ringing && ring.isPlaying) ring.Stop();
             }
         }
 
