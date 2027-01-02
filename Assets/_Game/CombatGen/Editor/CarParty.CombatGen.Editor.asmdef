@@ -5,6 +5,8 @@
         "CarParty.CombatGen",
         "CarParty.CombatGen.Game",
         "CarParty.TrackGen",
+        "CarParty.TrackGen.Game",
+        "CarParty.TrackGen.Game.Editor",
         "CarParty.Runtime",
         "CarParty.TrackGen.Editor",
         "CarParty.Editor"

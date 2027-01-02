@@ -21,7 +21,7 @@ namespace CarParty.CombatGen.EditorTools
         const string MapFolder = "Assets/_Game/Scenes/Maps/";
         static readonly string[] Maps =
         {
-            "Map_Combat_Gen_Summit", "Map_Combat_Gen_Military", "Map_Combat_Gen_Meadow", "Map_Combat_Gen_Jungle",
+            "Map_Combat_Gen_Summit", "Map_Combat_Gen_Military", "Map_Combat_Gen_Meadow", "Map_Combat_Gen_Jungle", "Map_Combat_Gen_Coast", "Map_Combat_Gen_Airport",
             "Map_Race_Summit", "Map_Race_Plains", "Map_Race_Forest", "Map_Race_Marina", "Map_Race_MarinaCoast",
             "Map_Race_DesertCanyon", "Map_Race_DesertDunes", "Map_Race_AirportTerminal", "Map_Race_AirportHangar", "Map_Lobby",
             "Map_Drift_Gen_Rize", "Map_Drift_Gen_Port", "Map_Drift_Gen_Airport", "Map_Drift_Gen_Desert",

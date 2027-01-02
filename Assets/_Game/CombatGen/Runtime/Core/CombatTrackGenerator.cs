@@ -212,6 +212,7 @@ namespace CarParty.CombatGen
             if (definition.roadStyle) settings.dirtAroundBarrier = definition.roadStyle.earthFringe;
             settings.shaper = new ShaperChain(new EdgeShaper(plan.left, plan.right, definition.edges.blendOut, plan.seed, plan.samples),
                 new EdgeSmoother(plan.left, plan.right, definition.edges.blendOut),
+                CombatSea.Beach(plan),
                 new CutShaper(plan.terrainCuts, plan.samples, plan.length),
                 new BasinShaper(plan.basins, plan.samples, plan.length),
                 new EdgeGuard(plan.left, plan.right, plan.samples, plan.length, BridgeSpans(plan)));
@@ -333,13 +334,15 @@ namespace CarParty.CombatGen
             var land = build.land;
             if (land == null)
                 using (BuildClock.Step("Land")) land = build.land = Land(plan, settings);
+            build.sea = new CombatSea(plan, land.Origin, land.Size);
+            if (build.sea.exists) plan.fallZones.Add(build.sea.Fall());
             // landmarks before the trees, so the scatter leaves them room (and no lake or other road under them)
             Landmarks.Place(build, definition.landmarks,
-                p => NearOtherRoad(land, p) || InWater(plan, p, land.GroundAt(p.x, p.y)));
+                p => NearOtherRoad(land, p) || InWater(build, p, land.GroundAt(p.x, p.y)));
 
             // nor on a bank's face: a stack of logs halfway up a rock wall
             var dressed = DressingPlanner.Plan(plan.line, plan.analysis, plan.sections, land, dressing, plan.ShoulderDepth, plan.seed,
-                build.occupancy, p => NearOtherRoad(land, p) || land.SlopeAt(p.x, p.y) > 24f || InWater(plan, p, land.GroundAt(p.x, p.y)));
+                build.occupancy, p => NearOtherRoad(land, p) || land.SlopeAt(p.x, p.y) > 24f || InWater(build, p, land.GroundAt(p.x, p.y)));
             var dressingRoot = new GameObject("Dressing").transform;
             dressingRoot.SetParent(build.root, false);
             DressingPlanner.Build(dressingRoot, dressed);
@@ -351,7 +354,7 @@ namespace CarParty.CombatGen
             var random = CombatSeed.Random(plan.seed, "edge.things");
             foreach (var run in plan.edgeRuns)
                 if (EdgeKinds.At(run.kind) is IEdgeScatter edge) edge.Scatter(plan, run, random, things);
-            things.RemoveAll(t => NearOtherRoad(land, t.position) || InWater(plan, t.position, land.GroundAt(t.position.x, t.position.y)));
+            things.RemoveAll(t => NearOtherRoad(land, t.position) || InWater(build, t.position, land.GroundAt(t.position.x, t.position.y)));
             foreach (var t in things) build.occupancy.Add(t.position, 1.8f);
 
             List<ScatterInstance> scatter;
@@ -359,7 +362,7 @@ namespace CarParty.CombatGen
                 scatter = ScatterPlanner.Plan(plan.line, plan.analysis, land, rules, definition.terrain.seed ^ plan.seed, build.occupancy);
             // nothing grows under a lake
             // by the land under it, not the instance's height: a model whose pivot sits above its foot would pass
-            scatter.RemoveAll(s => InWater(plan, new Vector2(s.position.x, s.position.z), land.GroundAt(s.position.x, s.position.z)));
+            scatter.RemoveAll(s => InWater(build, new Vector2(s.position.x, s.position.z), land.GroundAt(s.position.x, s.position.z)));
             int planted = scatter.Count; // the biome's own; the belts' trees come after them, with trunks of their own
             build.edgeTrees = AddEdgeTrees(build, rules, things, scatter, random);
             using (BuildClock.Step("Scatter colliders")) build.scatterColliders = AddScatterColliders(build, rules, scatter, planted);
@@ -421,9 +424,10 @@ namespace CarParty.CombatGen
             return cell.segment >= 0 && cell.pastRoad < 4f;
         }
 
-        static bool InWater(CombatPlan plan, Vector2 p, float ground)
+        static bool InWater(CombatBuild build, Vector2 p, float ground)
         {
-            foreach (var basin in plan.basins)
+            if (build.sea.Covers(p, ground)) return true;
+            foreach (var basin in build.plan.basins)
             {
                 if (basin.UnderWater(p, 2f) && ground < basin.waterLevel + 0.6f) return true;
                 // a valley's floor stays open, so the valley reads as one
@@ -438,6 +442,7 @@ namespace CarParty.CombatGen
         /// <summary>Each lake's surface: a flat ellipse a little wider than its water, its edges under the bowl's rim.</summary>
         void BuildWater(CombatBuild build)
         {
+            if (build.sea.exists) BuildSea(build);
             var water = definition.water ? definition.water : waterMaterial;
             if (!water) return;
             foreach (var basin in build.plan.basins)
@@ -471,6 +476,31 @@ namespace CarParty.CombatGen
                 var meshRenderer = go.AddComponent<MeshRenderer>();
                 meshRenderer.sharedMaterial = water;
                 meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
+        void BuildSea(CombatBuild build)
+        {
+            foreach (var (mesh, material) in new[] { (build.sea.Surface(), definition.sea), (build.sea.Bed(), PropMaterial) })
+            {
+                owned.Add(mesh);
+                var go = new GameObject(mesh.name);
+                go.transform.SetParent(build.root, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var meshRenderer = go.AddComponent<MeshRenderer>();
+                meshRenderer.sharedMaterial = material;
+                meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            if (!definition.seaBoat || definition.seaBoats <= 0) return;
+            var boats = new GameObject("Boats").transform;
+            boats.SetParent(build.root, false);
+            foreach (var boat in VenuePlanner.PlanYachts(build.land, build.sea.level, definition.seaBoats, build.plan.seed))
+            {
+                var at = new Vector2(boat.pose.position.x, boat.pose.position.z);
+                if (!build.sea.Covers(at, build.land.GroundAt(at.x, at.y))) continue;
+                var made = Instantiate(definition.seaBoat, boats);
+                made.name = definition.seaBoat.name;
+                made.transform.SetLocalPositionAndRotation(boat.pose.position, boat.pose.rotation * definition.seaBoat.transform.localRotation);
             }
         }
 

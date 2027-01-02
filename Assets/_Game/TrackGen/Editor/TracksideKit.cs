@@ -232,6 +232,19 @@ namespace CarParty.TrackGen.EditorTools
                     Rough(Rule("Wrecks", any, 420f, 3f, 10f, 0, Kit("TK_WreckTruck", true)), 0.9f, 60f),
                     Rough(Rule("Rocks", any, 120f, 4f, 18f, 0, Kit("TK_SandRocks", true)), 1.4f, 180f),
                 },
+                "Combat_Airport" => new()
+                {
+                    Rule("Service", any, 700f, 3f, 8f, 4, Kit("TK_Service", true)),
+                    Rule("Flags", any, 420f, 2f, 4f, 0, Kit("TK_Feathers")),
+                },
+                "Combat_Coast" => new()
+                {
+                    Rule("Stalls", any, 520f, 4f, 12f, 5, Kit("TK_Stalls", true)),
+                    Rule("Camp", any, 420f, 5f, 18f, 0, Kit("TK_Campsite", true)),
+                    Rule("Parasols", any, 150f, 4f, 20f, 0, Kit("DerbySkateParasol", false, "Assets/_Game/Art/Resources/Party/DerbySkateParasol.fbx")),
+                    Rule("Flags", any, 380f, 2f, 4f, 0, Kit("TK_Feathers")),
+                    Rough(Rule("Wrecks", any, 900f, 3f, 10f, 2, Kit("TK_WreckTruck", true)), 0.9f, 60f),
+                },
                 _ => null,
             };
             if (rules == null) return null;

@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dafbb4200b7a3f419c244b646356481, type: 3}
+  m_Name: Dressing_Combat_Coast
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackDressing
+  rules:
+  - name: Stalls
+    prefabs:
+    - {fileID: 6367015313185232618, guid: 083534d3de6934883bb1b1228e4fa942, type: 3}
+    place: 0
+    every: 520
+    gap: {x: 4, y: 12}
+    most: 5
+    unevenness: 0.9
+    turn: 6
+  - name: Camp
+    prefabs:
+    - {fileID: 1274563331121700660, guid: 6972d53b69cdf427bac152b58828232d, type: 3}
+    place: 0
+    every: 420
+    gap: {x: 5, y: 18}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Parasols
+    prefabs:
+    - {fileID: 8191564769191587350, guid: 81e1ee564f64f4fecadaae42ebb698f2, type: 3}
+    place: 0
+    every: 150
+    gap: {x: 4, y: 20}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Flags
+    prefabs:
+    - {fileID: 7072375199746018782, guid: fb86eb64cdbb11d408c59681db90160a, type: 3}
+    place: 0
+    every: 380
+    gap: {x: 2, y: 4}
+    most: 0
+    unevenness: 0.9
+    turn: 6
+  - name: Wrecks
+    prefabs:
+    - {fileID: 7664855219280643049, guid: e463c84401ab9f942a6f29cfdf71ca14, type: 3}
+    place: 0
+    every: 900
+    gap: {x: 3, y: 10}
+    most: 2
+    unevenness: 0.9
+    turn: 60

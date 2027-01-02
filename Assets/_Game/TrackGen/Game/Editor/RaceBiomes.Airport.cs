@@ -149,6 +149,7 @@ namespace CarParty.TrackGen.Game.EditorTools
                 field.socks.AddRange(new[] { new Vector2(-60f, 300f), new Vector2(690f, -60f), new Vector2(560f, -150f) });
                 foreach (var (x, z, yaw) in new[] { (442f, 144f, 30f), (470f, -164f, 130f), (260f, -220f, 100f) }) Remote(new Site(field, x, z, yaw));
             }
+            else if (key == CombatAirport) CombatField(field);
             else
             {
                 // the runway in use beside the start, its taxiway and the maintenance sheds beyond it; the lap lies to the left
@@ -319,14 +320,18 @@ namespace CarParty.TrackGen.Game.EditorTools
             generator.SetBarrierMaterial(BarrierType.Concrete, Load<Material>(Race + "Concrete.mat"));
             generator.GrassTufts = RaceGrass("Meadow");
             generator.Dressing = CarParty.TrackGen.EditorTools.TracksideKit.For("Race_Airport");
+            Ground(go, Field(key), land, key == "AirportTerminal" ? 3 : 8);
+        }
 
-            var field = Field(key);
+        /// <summary>The made ground with its paint and lamps, and the mountains round the plain.</summary>
+        static void Ground(GameObject go, Airfield field, Material land, int range)
+        {
             Material Lamp(string name) => Load<Material>(Drift + "Airport_Lamp" + name + ".mat");
             Part<AirfieldGround>(go).Set(field.slabs, field.strokes, field.lamps, Load<Material>(Drift + "Airport_Apron.mat"), Load<Material>(Drift + "Airport_Runway.mat"),
                 new[] { Lamp("White"), Lamp("Green"), Lamp("Blue"), Lamp("Amber") }, Load<Material>(KitMaterials + "GV_Housing.mat"));
             // mountains round the plain, a valley at either end of the runway in use for the aircraft
             var valleys = field.traffic.Select(t => new MountainBackdrop.Gap { through = t.at, heading = t.yaw + 90f, halfWidth = 120f }).ToList();
-            Part<MountainBackdrop>(go).Set(key == "AirportTerminal" ? 3 : 8, 165f, Mountains(land), valleys);
+            Part<MountainBackdrop>(go).Set(range, 165f, Mountains(land), valleys);
         }
 
         /// <summary>The land's own ground, the rock barer, snow on the tops.</summary>
@@ -367,26 +372,30 @@ namespace CarParty.TrackGen.Game.EditorTools
         {
             foreach (var old in scene.GetRootGameObjects().Where(g => g.name == "Dressing").ToList()) Object.DestroyImmediate(old);
             if (!IsAirport(key)) return;
-            var field = Field(key);
-            var ground = generator.GetComponent<AirfieldGround>();
+            Dress(scene, generator.GetComponent<AirfieldGround>(), result.terrain, result.samples, result.sections, Field(key), key, $"{Tracks}Race_{key}_Props.asset", false);
+        }
+
+        /// <param name="reached">No barrier keeps cars off the field: what stands there is solid, and nothing drives about on the aprons.</param>
+        static void Dress(Scene scene, AirfieldGround ground, Terrain terrain, TrackSample[] samples, CrossSection[] sections, Airfield field, string key, string meshes, bool reached)
+        {
             var root = new GameObject("Dressing").transform;
             SceneManager.MoveGameObjectToScene(root.gameObject, scene);
-            root.position = generator.transform.position;
+            root.position = ground.transform.position;
             Transform Group(string name, Transform into = null)
             {
                 var t = new GameObject(name).transform;
                 t.SetParent(into ? into : root, false);
                 return t;
             }
-            float Height(Vector2 p) => ground.DeckAt(p) ?? (result.terrain
-                ? result.terrain.SampleHeight(root.position + new Vector3(p.x, 0f, p.y)) + result.terrain.transform.position.y - root.position.y : 0f);
+            float Height(Vector2 p) => ground.DeckAt(p) ?? (terrain
+                ? terrain.SampleHeight(root.position + new Vector3(p.x, 0f, p.y)) + terrain.transform.position.y - root.position.y : 0f);
             void Clear(string what, Vector2 p, float radius)
             {
-                for (int i = 0; i < result.samples.Length; i++)
+                for (int i = 0; i < samples.Length; i++)
                 {
-                    var s = result.samples[i];
+                    var s = samples[i];
                     var d = p - new Vector2(s.position.x, s.position.z);
-                    float keep = Mathf.Max(TrackDistanceField.Outer(s, result.sections[i], true), TrackDistanceField.Outer(s, result.sections[i], false)) + 1f + radius;
+                    float keep = Mathf.Max(TrackDistanceField.Outer(s, sections[i], true), TrackDistanceField.Outer(s, sections[i], false)) + 1f + radius;
                     if (d.sqrMagnitude >= keep * keep) continue;
                     Debug.LogError($"[RaceBiomes] {key}: {what} at {p} stands {keep - d.magnitude:0.0} m too near the road.");
                     return;
@@ -397,7 +406,8 @@ namespace CarParty.TrackGen.Game.EditorTools
             foreach (var thing in field.things)
             {
                 Clear(System.IO.Path.GetFileNameWithoutExtension(thing.model), thing.at, thing.clear);
-                Place(still, thing.model, new Vector3(thing.at.x, Height(thing.at) + thing.up, thing.at.y), thing.yaw, thing.scale);
+                var stands = Place(still, thing.model, new Vector3(thing.at.x, Height(thing.at) + thing.up, thing.at.y), thing.yaw, thing.scale);
+                if (reached) Solid(stands);
             }
             foreach (var (at, yaw) in field.hangars)
             {
@@ -448,6 +458,7 @@ namespace CarParty.TrackGen.Game.EditorTools
             }
             foreach (var (name, speed, offset, points) in field.rounds)
             {
+                if (reached) break;
                 var mover = Group("Moving " + name, moving);
                 Place(mover, Kit + name + ".fbx", Vector3.zero, 0f);
                 var round = mover.gameObject.AddComponent<DriveRound>();
@@ -456,11 +467,18 @@ namespace CarParty.TrackGen.Game.EditorTools
             }
             foreach (var t in still.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.ReflectionProbeStatic);
 
-            string meshes = $"{Tracks}Race_{key}_Props.asset";
             AssetDatabase.DeleteAsset(meshes);
-            AssetDatabase.CreateAsset(new Mesh { name = $"Race_{key}_Props" }, meshes);
+            AssetDatabase.CreateAsset(new Mesh { name = System.IO.Path.GetFileNameWithoutExtension(meshes) }, meshes);
             int done = DriftTracks.Levels(root, meshes);
             Debug.Log($"[RaceBiomes] {key}: {field.things.Count} things on the field, {done} with levels.");
+        }
+
+        /// <summary>Cars hit it: its own shape, ringing as metal (aircraft, trucks, containers) or as a building.</summary>
+        static void Solid(GameObject go)
+        {
+            go.AddComponent<MeshCollider>().sharedMesh = go.GetComponent<MeshFilter>().sharedMesh;
+            bool building = go.name.Contains("Terminal") || go.name.Contains("Tower") || go.name.Contains("Hangar");
+            CarParty.Impact.ImpactSurfaceTag.Set(go, building ? CarParty.Impact.ImpactSurface.Concrete : CarParty.Impact.ImpactSurface.MetalBarrier);
         }
 
         /// <summary>A one-mesh model as a plain object: the kit's models carry nothing else.</summary>

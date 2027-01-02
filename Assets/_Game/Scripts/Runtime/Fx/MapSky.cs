@@ -255,7 +255,7 @@ namespace CarParty.Fx
 
         static readonly string[] AridWords = { "desert", "wadi", "mars", "savanna", "west", "canyon", "salt", "dune" };
         static readonly string[] ColdWords = { "ski", "icelake", "_ice", "snow", "summit", "fjord", "alpine", "frost" };
-        static readonly string[] SeaWords = { "beach", "pirate", "marina", "_port", "ferry", "bayou", "island", "lighthouse", "harbor", "kiyi" };
+        static readonly string[] SeaWords = { "beach", "pirate", "marina", "_port", "ferry", "bayou", "island", "lighthouse", "harbor", "kiyi", "coast" };
 
         static SkyTheme ThemeOf(string mapKey)
         {

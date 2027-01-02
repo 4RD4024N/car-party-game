@@ -142,7 +142,7 @@ namespace CarParty.Audio
             ["Map_Race_DesertCanyon"] = Bed.Desert, ["Map_Race_DesertDunes"] = Bed.Desert, ["Map_Race_MarinaCoast"] = Bed.HarbourDay,
             ["Map_Race_AirportTerminal"] = Bed.Open, ["Map_Race_AirportHangar"] = Bed.Open,
             ["Map_Combat_Gen_Summit"] = Bed.Mountain, ["Map_Combat_Gen_Meadow"] = Bed.Countryside, ["Map_Combat_Gen_Military"] = Bed.Open,
-            ["Map_Combat_Gen_Jungle"] = Bed.Jungle,
+            ["Map_Combat_Gen_Jungle"] = Bed.Jungle, ["Map_Combat_Gen_Coast"] = Bed.Sea, ["Map_Combat_Gen_Airport"] = Bed.Open,
             ["Map_Hill_01"] = Bed.Hall, ["Map_Hill_02"] = Bed.Kitchen, ["Map_Hill_03"] = Bed.Open, ["Map_Hill_04"] = Bed.Sea,
             ["Map_Park_Bolu"] = Bed.Mountain, ["Map_Park_Antalya"] = Bed.City, ["Map_Park_Canakkale"] = Bed.HarbourDay, ["Map_Park_Istanbul"] = Bed.City, ["Map_Park_Uludag"] = Bed.Mountain, ["Map_Park_Arizona"] = Bed.Night, ["Map_Park_Izmir"] = Bed.CityCoast,
             ["Map_Drift_Gen_Desert"] = Bed.Desert, ["Map_Drift_Gen_Rize"] = Bed.Forest, ["Map_Drift_Gen_Airport"] = Bed.Open, 

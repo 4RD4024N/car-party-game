@@ -1,3 +1,4 @@
+using CarParty.TrackGen;
 using UnityEngine;
 
 namespace CarParty.CombatGen
@@ -75,6 +76,14 @@ namespace CarParty.CombatGen
             go.transform.SetLocalPositionAndRotation(0.5f * (a + b), Quaternion.LookRotation(along / length, up));
             Part(go.transform, "Rail", new Vector3(0f, RailHeight, 0f), new Vector3(0.12f, 0.32f, length), material);
             Part(go.transform, "Post", new Vector3(0f, PostHeight * 0.5f, -0.5f * length), new Vector3(0.14f, PostHeight, 0.14f), material);
+            float gone = build.plan.definition.railingsGone;
+            if (gone > 0f)
+            {
+                var group = go.AddComponent<LODGroup>();
+                group.SetLODs(new[] { new LOD(1f, go.GetComponentsInChildren<Renderer>()) });
+                group.RecalculateBounds();
+                group.SetLODs(new[] { new LOD(FarLook.At(group.size, gone), go.GetComponentsInChildren<Renderer>()) });
+            }
             var collider = go.AddComponent<BoxCollider>();
             collider.center = new Vector3(0f, PostHeight * 0.5f, 0f);
             collider.size = new Vector3(RailThickness, PostHeight, length);

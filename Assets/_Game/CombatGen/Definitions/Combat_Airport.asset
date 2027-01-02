@@ -1,0 +1,306 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a0f24bff64f8408d9f9c27eafb89530, type: 3}
+  m_Name: Combat_Airport
+  m_EditorClassIdentifier: CarParty.CombatGen::CarParty.CombatGen.CombatTrackDefinition
+  seed: 74
+  skeleton:
+    targetLength: 4800
+    minPoints: 16
+    maxPoints: 24
+    minAspect: 1.05
+    maxAspect: 1.5
+    broadWobble: 0.24
+    tightWobble: 0.09
+    jitter: 0.3
+    hillHeight: 0
+    hillLength: 1100
+    bumpHeight: 0
+    bumpLength: 280
+    maxGrade: 0.09
+    minRadius: 18
+    minGap: 75
+    attempts: 60
+    halfWidth: 7
+  widths:
+    narrow: 4.8
+    normal: 7
+    wide: 13
+    wavelength: 420
+    narrowBelow: 0.3
+    wideAbove: 0.68
+    blend: 45
+    asymmetry: 0.12
+    startLength: 220
+    startWidth: 9
+    insideRadiusShare: 0.6
+  shoulder:
+    min: 0.8
+    max: 2.6
+    wavelength: 70
+    depth: 0.03
+  surface:
+    mode: 2
+    minBlock: 320
+    maxBlock: 780
+    asphaltStart: 1
+    startAsphalt: 240
+    seamSpread: 12
+    seamTracks: 30
+  edges:
+    verge: 6
+    vergeOutside: 11
+    vergeInside: 2.5
+    tightRadius: 60
+    straightRadius: 450
+    vergeWander: 1.5
+    vergeBumps: 0.25
+    minRun: 60
+    maxRun: 150
+    handover: 30
+    sameAsOtherSide: 0.25
+    blendOut: 25
+  recipe: {fileID: 11400000, guid: 38e420f049c794d92bbcbbe6bb2bdea5, type: 2}
+  pieces: []
+  bridgeLook: 1
+  jumpTuning: 1
+  sampling:
+    spacing: 3
+    maxAngleStep: 3
+    minSpacing: 0.5
+    frameMode: 0
+    alpha: 0.5
+  analysis:
+    curvatureSmoothing: 12
+    cornerMaxRadius: 300
+    cornerMinTurn: 12
+    cornerMergeGap: 15
+    chicaneMaxGap: 40
+    hairpinTurn: 150
+    grip: 1
+    topSpeed: 60
+    acceleration: 5
+    braking: 9
+    minBrakeDrop: 3
+    racingLineEdgeMargin: 1.2
+    racingLineSpacing: 3
+    racingLineIterations: 250
+    bridgeClearance: 6
+  validation:
+    maxGrade: 0.13
+    maxBank: 8
+    foldMargin: 1.2
+  terrain:
+    enabled: 1
+    flatZones:
+    - center: {x: 245, y: 568}
+      size: {x: 472, y: 32}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: 245, y: 623.5}
+      size: {x: 472, y: 79}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: -10, y: 440}
+      size: {x: 960, y: 48}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: -10, y: 487}
+      size: {x: 960, y: 20}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: -465, y: 470.5}
+      size: {x: 50, y: 13}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: 445, y: 470.5}
+      size: {x: 50, y: 13}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: 70, y: 540.5}
+      size: {x: 24, y: 87}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: 420, y: 540.5}
+      size: {x: 24, y: 87}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: -746.2153, y: 91.1221}
+      size: {x: 500, y: 34}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 106
+    - center: {x: -805.8135, y: 108.21162}
+      size: {x: 500, y: 90}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 106
+    - center: {x: 662, y: 270}
+      size: {x: 106, y: 76}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: 496, y: 270}
+      size: {x: 224, y: 104}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 90
+    - center: {x: 458, y: 399}
+      size: {x: 24, y: 38}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: 480, y: 40}
+      size: {x: 72, y: 56}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    - center: {x: 385, y: -702}
+      size: {x: 60, y: 460}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 90
+    - center: {x: -380, y: -385}
+      size: {x: 56, y: 52}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 15
+    - center: {x: -610, y: -240}
+      size: {x: 56, y: 52}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 130
+    - center: {x: 648, y: -420}
+      size: {x: 56, y: 52}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 75
+    - center: {x: -425, y: 562}
+      size: {x: 56, y: 52}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 40
+    - center: {x: 100, y: -535}
+      size: {x: 56, y: 52}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 30
+    - center: {x: -565, y: 668}
+      size: {x: 56, y: 52}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 120
+    - center: {x: -120, y: -395}
+      size: {x: 56, y: 52}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 80
+    - center: {x: 347, y: -622}
+      size: {x: 106, y: 76}
+      height: -0.01
+      blend: 22
+      sink: 0.06
+      yaw: 0
+    margin: 300
+    resolution: 1025
+    platform: 1
+    blend: 70
+    maxSlope: 0.8
+    sinkUnderTrack: 0.3
+    terrainVerges: 1
+    seed: 1
+    amplitude: 7
+    scale: 420
+    octaves: 4
+    persistence: 0.48
+    lacunarity: 2.1
+    heightOffset: 1.5
+    coastDrop: 0
+    coastHeading: 200
+    coastStart: 0.15
+    coastWidth: 0.35
+    erosion: 0.35
+    layers: []
+    rockSlope: 34
+    dirtAroundBarrier: 2.4
+    bridgeAbove: 2.5
+    pierSpacing: 14
+  road:
+    lateralSegments: 4
+    chunkLength: 100
+    generateColliders: 1
+  race:
+    maxGateSpacing: 220
+    minGateSpacing: 60
+    crossingClearance: 100
+    gridSlots: 8
+    gridFirstSlot: 8
+    gridSpacing: 8
+    gridColumnOffset: 3
+    pathSpacing: 4
+    fallBelow: 10
+  atmosphere:
+    enabled: 1
+    reach: 2600
+    sunAngles: {x: 11, y: 58, z: 0}
+    sunColour: {r: 1, g: 0.62, b: 0.46, a: 1}
+    sunIntensity: 0.72
+    fogColour: {r: 0.6, g: 0.47, b: 0.5, a: 1}
+    fogDensity: 0.0009
+    skyColour: {r: 0.28, g: 0.36, b: 0.56, a: 1}
+    ambientSky: {r: 0.36, g: 0.44, b: 0.62, a: 1}
+    ambientEquator: {r: 0.56, g: 0.5, b: 0.52, a: 1}
+    ambientGround: {r: 0.25, g: 0.26, b: 0.32, a: 1}
+    ambientIntensity: 1
+    skyStyle: 3
+  railingsGone: 0
+  water: {fileID: 0}
+  sea: {fileID: 0}
+  seaBelowRoad: 4
+  seaBoat: {fileID: 0}
+  seaBoats: 0
+  landmarks: 0
+  roadStyle: {fileID: 11400000, guid: 0d2ab7711f1f24f52972fd5c7449c9c7, type: 2}
+  biome: {fileID: 11400000, guid: 5b2a07c79ee1e4dd89fe200eb0c1036c, type: 2}
+  skin: {fileID: 11400000, guid: 4ef2be044cb104da29d565ae451af016, type: 2}
+  scatterClearance: 7
+  stoneMaxSlope: 22

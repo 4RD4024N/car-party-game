@@ -112,10 +112,14 @@ namespace CarParty.TrackGen.Game
             return (new Vector2(along.y, -along.x), along);
         }
 
-        public void OnTrackBuilt(TrackGenerator generator, TrackBuildResult result, IReadOnlyList<GameObject> roadChunks)
+        public void OnTrackBuilt(TrackGenerator generator, TrackBuildResult result, IReadOnlyList<GameObject> roadChunks) =>
+            Build(generator.transform.Find(TrackGenerator.GeneratedRootName), field, result.terrain);
+
+        /// <summary>The same for a map of another generator: under <paramref name="generated"/>, cut off at the road measured in <paramref name="measured"/>.</summary>
+        public void Build(Transform generated, TrackDistanceField measured, Terrain terrain)
         {
             Discard();
-            var generated = generator.transform.Find(TrackGenerator.GeneratedRootName);
+            field = measured;
             var old = generated ? generated.Find(RootName) : null;
             if (old)
             {
@@ -129,7 +133,7 @@ namespace CarParty.TrackGen.Game
             Physics.SyncTransforms(); // the paint is laid on them
             Paint(root);
             Light(root);
-            if (result.terrain) ClearTheField(result.terrain.terrainData, result.terrain.transform.position - generator.transform.position);
+            if (terrain) ClearTheField(terrain.terrainData, terrain.transform.position - generated.parent.position);
             DriveSurfaces.Forget();
         }
 

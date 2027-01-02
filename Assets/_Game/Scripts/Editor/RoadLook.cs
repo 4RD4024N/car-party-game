@@ -41,24 +41,16 @@ namespace CarParty.EditorTools
             (Combat + "Summit_Dirt", "Earth", "Track", 1f, 0.8f), (Combat + "Summit_Shoulder", "Earth", "Track", 1f, 0.8f), (Combat + "Summit_Seam", "Earth", "Track", 1f, 0.8f),
             (Combat + "Jungle_Dirt", "Earth", "Track", 1f, 0.8f), (Combat + "Jungle_Shoulder", "Earth", "Track", 1f, 0.8f), (Combat + "Jungle_Seam", "Earth", "Track", 1f, 0.8f),
             (Combat + "Military_Dirt", "Sand", "Track", 1f, 0.7f), (Combat + "Military_Shoulder", "Sand", "Track", 1f, 0.7f), (Combat + "Military_Seam", "Sand", "Track", 1f, 0.7f),
+            (Combat + "Coast_Asphalt", "Desert", "Desert", 1f, 0.8f), (Combat + "Airport_Asphalt", "Circuit", "Circuit", 0.8f, 1f),
+            (Combat + "Airport_Dirt", "Earth", "Track", 1f, 0.8f), (Combat + "Airport_Shoulder", "Earth", "Track", 1f, 0.8f), (Combat + "Airport_Seam", "Earth", "Track", 1f, 0.8f),
+            (Combat + "Coast_Dirt", "Sand", "Track", 1f, 0.7f), (Combat + "Coast_Shoulder", "Sand", "Track", 1f, 0.7f), (Combat + "Coast_Seam", "Sand", "Track", 1f, 0.7f),
         };
 
         [MenuItem("Car Party/Roads/Apply Road Textures")]
         public static void Apply()
         {
             foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Textures.TrimEnd('/') })) Import(AssetDatabase.GUIDToAssetPath(guid));
-            int done = 0;
-            foreach (var (path, set, wear, mix, worn) in Roads)
-            {
-                var material = AssetDatabase.LoadAssetAtPath<Material>(path + ".mat");
-                if (!material)
-                {
-                    Debug.LogWarning($"[RoadLook] no material {path}");
-                    continue;
-                }
-                Lay(material, set, wear, mix, worn);
-                done++;
-            }
+            int done = Lay(string.Empty);
             // the towns' streets: the shared palette with a street's asphalt, so the palette's other maps stay as they are
             var city = Copy("Assets/_Game/Art/Arenas/Palette_Track.mat", CityPalette);
             Lay(city, "Street", "Street", 0.8f, 1f);
@@ -73,6 +65,25 @@ namespace CarParty.EditorTools
             Point("Assets/_Game/CityGen/Cities/Kit_Mahalle.asset", "palette", city);
             AssetDatabase.SaveAssets();
             Debug.Log($"[RoadLook] {done + 3} road materials on the sets of {Textures}");
+        }
+
+        /// <summary>The road materials whose path starts like this, for a map made later than the rest.</summary>
+        public static int Lay(string start)
+        {
+            int done = 0;
+            foreach (var (path, set, wear, mix, worn) in Roads)
+            {
+                if (!path.StartsWith(start)) continue;
+                var material = AssetDatabase.LoadAssetAtPath<Material>(path + ".mat");
+                if (!material)
+                {
+                    Debug.LogWarning($"[RoadLook] no material {path}");
+                    continue;
+                }
+                Lay(material, set, wear, mix, worn);
+                done++;
+            }
+            return done;
         }
 
         static void Lay(Material m, string set, string wear, float mix, float worn)

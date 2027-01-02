@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dafbb4200b7a3f419c244b646356481, type: 3}
+  m_Name: Dressing_Combat_Airport
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackDressing
+  rules:
+  - name: Service
+    prefabs:
+    - {fileID: 8053339340223931193, guid: bc09c91d8cbc440148332a741f539c77, type: 3}
+    place: 0
+    every: 700
+    gap: {x: 3, y: 8}
+    most: 4
+    unevenness: 0.9
+    turn: 6
+  - name: Flags
+    prefabs:
+    - {fileID: 7072375199746018782, guid: fb86eb64cdbb11d408c59681db90160a, type: 3}
+    place: 0
+    every: 420
+    gap: {x: 2, y: 4}
+    most: 0
+    unevenness: 0.9
+    turn: 6

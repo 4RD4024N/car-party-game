@@ -4,6 +4,7 @@
     "references": [
         "CarParty.CombatGen",
         "CarParty.TrackGen",
+        "CarParty.TrackGen.Game",
         "CarParty.Runtime",
         "Unity.Netcode.Runtime"
     ],

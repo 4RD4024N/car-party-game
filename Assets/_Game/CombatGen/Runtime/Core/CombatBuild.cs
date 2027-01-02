@@ -13,6 +13,8 @@ namespace CarParty.CombatGen
         public readonly List<GameObject> roadChunks = new();
         public TrackTerrainBuilder land;
         public Terrain terrain;
+        /// <summary>The sea along one side, where the map has one (known once the land is).</summary>
+        public CombatSea sea;
         public Occupancy occupancy = new();
         public readonly List<(GameObject thing, string role)> props = new();
         /// <summary>Meshes and the like that pieces and steps made, so the generator destroys them with the build.</summary>

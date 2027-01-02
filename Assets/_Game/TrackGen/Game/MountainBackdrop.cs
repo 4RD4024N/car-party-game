@@ -36,19 +36,21 @@ namespace CarParty.TrackGen.Game
 
         public void Set(int seed, float height, Material material, List<Gap> gaps) => (this.seed, this.height, this.material, this.gaps) = (seed, height, material, gaps);
 
-        public void OnTrackBuilt(TrackGenerator generator, TrackBuildResult result, IReadOnlyList<GameObject> roadChunks)
+        public void OnTrackBuilt(TrackGenerator generator, TrackBuildResult result, IReadOnlyList<GameObject> roadChunks) =>
+            Build(generator.transform.Find(TrackGenerator.GeneratedRootName), result.terrain);
+
+        /// <summary>The same for a map of another generator.</summary>
+        public void Build(Transform generated, Terrain land)
         {
             Discard();
-            var generated = generator.transform.Find(TrackGenerator.GeneratedRootName);
             var old = generated ? generated.Find(RootName) : null;
             if (old)
             {
                 if (Application.isPlaying) Destroy(old.gameObject);
                 else DestroyImmediate(old.gameObject);
             }
-            if (!generated || !result.terrain || !material) return;
-            var land = result.terrain;
-            Vector3 corner = land.transform.position - generator.transform.position, size = land.terrainData.size;
+            if (!generated || !land || !material) return;
+            Vector3 corner = land.transform.position - generated.parent.position, size = land.terrainData.size;
             Vector2 middle = new(corner.x + size.x * 0.5f, corner.z + size.z * 0.5f), half = new(size.x * 0.5f, size.z * 0.5f);
             var random = new System.Random(seed);
             float ox = (float)random.NextDouble() * 5000f, oz = (float)random.NextDouble() * 5000f;

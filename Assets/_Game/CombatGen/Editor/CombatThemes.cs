@@ -7,8 +7,8 @@ using UnityEngine;
 
 namespace CarParty.CombatGen.EditorTools
 {
-    /// <summary>The four themed combat maps as assets only; running again refreshes them and keeps the scenes.</summary>
-    public static class CombatThemes
+    /// <summary>The themed combat maps as assets only; running again refreshes them and keeps the scenes.</summary>
+    public static partial class CombatThemes
     {
         const string Root = "Assets/_Game/CombatGen";
         const string Themes = Root + "/Themes";
@@ -22,6 +22,8 @@ namespace CarParty.CombatGen.EditorTools
         {
             Military();
             Jungle();
+            Coast();
+            Airport();
             AssetDatabase.SaveAssets();
         }
 
@@ -29,7 +31,7 @@ namespace CarParty.CombatGen.EditorTools
         [MenuItem("Car Party/Combat Generator/Theme Maps/Lighten Vegetation")]
         public static void LightenVegetation()
         {
-            foreach (string key in new[] { "Military", "Jungle" })
+            foreach (string key in new[] { "Military", "Jungle", "Coast", "Airport" })
             {
                 var biome = AssetDatabase.LoadAssetAtPath<TrackBiome>($"{Themes}/{key}/Biome_{key}.asset");
                 int made = TreeLook.Apply(biome, $"{Themes}/{key}/Trees");
@@ -175,7 +177,7 @@ namespace CarParty.CombatGen.EditorTools
             BridgeLook bridge, Material water, int landmarks, (float amplitude, float scale, float rockSlope, float offset) terrain,
             (float hills, float bumps) hills,
             (Vector3 sun, Color sunColour, float sunIntensity, Color fog, float fogDensity, Color sky, Color ambientSky, Color ambientEquator,
-                Color ambientGround, float ambient) light)
+                Color ambientGround, float ambient) light, System.Action<CombatTrackDefinition> place = null)
         {
             string defPath = $"{Root}/Definitions/Combat_{key}.asset";
             var definition = AssetDatabase.LoadAssetAtPath<CombatTrackDefinition>(defPath);
@@ -212,7 +214,9 @@ namespace CarParty.CombatGen.EditorTools
             a.ambientEquator = light.ambientEquator;
             a.ambientGround = light.ambientGround;
             a.ambientIntensity = light.ambient;
-            definition.seed = Seed(definition, Start(key));
+            // a map tied to its ground (a shore, an airfield) picks its own loop
+            if (place != null) place(definition);
+            else definition.seed = Seed(definition, Start(key));
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
             CombatGenMenu.CreateMap(key, shownName, definition.seed);

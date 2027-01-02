@@ -282,7 +282,7 @@ Kareler editörde, oyunu başlatmadan alınır. Yalnızca yapılan harita için 
 ## 6. Uygulandığı yerler
 
 ### Savaş yarışı
-`CombatGen/Editor/CombatLook.cs` dört haritanın toprak yolunu, asfaltını ve arazisini tek renk tablosundan kurar
+`CombatGen/Editor/CombatLook.cs` altı haritanın toprak yolunu, asfaltını ve arazisini tek renk tablosundan kurar
 (menü: **Car Party → Combat Track Generator → Apply Ground Look**). Renk değişikliği materyalde değil bu tabloda yapılır. Yolun kenarı,
 banketi ve arazinin toprağı aynı rengi (`land`) kullanır; ayrılırsa yolun kenarında çizgi görünür. Yeni tema tabloya bir satır ekler.
 

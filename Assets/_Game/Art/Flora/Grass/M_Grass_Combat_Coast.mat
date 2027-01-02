@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Grass_Combat_Coast
+  m_Shader: {fileID: 4800000, guid: cb195c2ab8f5e664c85f801e3954778e, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Backlight: 0.35
+    - _DryAmount: 0.5
+    - _FadeFrom: 50
+    - _FadeTo: 85
+    - _Snow: 0
+    - _SnowLine: 40
+    - _Sway: 1
+    m_Colors:
+    - _FlowerColor: {r: 0.8784314, g: 0.79607844, b: 0.62745106, a: 1}
+    - _GrassDark: {r: 0.79607844, g: 0.7019608, b: 0.517647, a: 1}
+    - _GrassDry: {r: 0.92156863, g: 0.8627451, b: 0.72156864, a: 1}
+    - _GrassLush: {r: 0.8784314, g: 0.79607844, b: 0.62745106, a: 1}
+    - _Straw: {r: 0.58, g: 0.66, b: 0.32, a: 0.85}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

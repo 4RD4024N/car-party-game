@@ -50,6 +50,7 @@ namespace CarParty.EditorTools
             (Drift + "Airport_Land", "Turf", "Earth", "Cliff"), (Drift + "Port_Land", "Paving", "Earth", "Cliff"),
             (Combat + "Meadow_Land", "Turf", "Earth", "Cliff"), (Combat + "Summit_Land", "Turf", "Earth", "Cliff"),
             (Combat + "Jungle_Land", "Turf", "Earth", "Cliff"), (Combat + "Military_Land", "Dune", "Sand", "Beds"),
+            (Combat + "Coast_Land", "Dune", "Sand", "Cliff"), (Combat + "Airport_Land", "Turf", "Earth", "Cliff"),
             (Front + "Desert_Land", "Dune", "Sand", "Beds"), (Front + "Mountain_Land", "Turf", "Earth", "Cliff"),
             (RoadLook.CityPalette.Replace(".mat", ""), "Turf", null, null),
         };
@@ -61,9 +62,18 @@ namespace CarParty.EditorTools
             MarinaLand();
             MarinaVerge();
             foreach (string key in new[] { "Meadow", "Valley", "Summit" }) Trap(key);
+            int done = Lay(string.Empty);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[LandLook] {done} ground materials on the sets of {Textures}");
+        }
+
+        /// <summary>The ground materials whose path starts like this, for a map made later than the rest.</summary>
+        public static int Lay(string start)
+        {
             int done = 0;
             foreach (var (path, grass, dirt, rock) in Lands)
             {
+                if (!path.StartsWith(start)) continue;
                 var m = AssetDatabase.LoadAssetAtPath<Material>(path + ".mat");
                 if (!m)
                 {
@@ -80,8 +90,7 @@ namespace CarParty.EditorTools
                 EditorUtility.SetDirty(m);
                 done++;
             }
-            AssetDatabase.SaveAssets();
-            Debug.Log($"[LandLook] {done} ground materials on the sets of {Textures}");
+            return done;
         }
 
         static void Lay(Material m, string slot, string set)

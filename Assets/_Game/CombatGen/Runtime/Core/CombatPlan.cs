@@ -111,6 +111,8 @@ namespace CarParty.CombatGen
             plan.surfaces = RoadSurfacePlanner.Plan(plan.line, plan.SurfaceSettings, plan.seed);
             plan.ApplyCleanSpans();
             var curvature = plan.analysis.smoothedCurvature ?? new float[plan.samples.Length];
+            plan.OpenByMadeGround();
+            CombatSea.OpenToSea(plan);
             plan.edgeRuns = EdgePlanner.Runs(plan.line, curvature, definition.edges, plan.seed, plan.fixedEdges);
             plan.left = EdgePlanner.Profiles(plan.line, plan.sections, curvature, plan.edgeRuns, definition.edges, false, plan.seed);
             plan.right = EdgePlanner.Profiles(plan.line, plan.sections, curvature, plan.edgeRuns, definition.edges, true, plan.seed);
@@ -125,6 +127,40 @@ namespace CarParty.CombatGen
             CombatRules.CheckAll(plan, plan.issues);
             Lap("Rules");
             return plan;
+        }
+
+        /// <summary>No bank, ditch or belt of trees between the road and level made ground beside it (an apron, a runway): the edge is open there.</summary>
+        void OpenByMadeGround()
+        {
+            const float Reach = 34f, Step = 6f, Ends = 12f;
+            var zones = definition.terrain.flatZones;
+            if (zones == null || zones.Count == 0) return;
+            foreach (bool right in new[] { false, true })
+            {
+                float from = -1f, to = 0f;
+                for (int i = 0; i < samples.Length; i++)
+                {
+                    var s = samples[i];
+                    bool near = false;
+                    float edge = right ? s.widthRight : s.widthLeft;
+                    for (float past = 0f; past <= Reach && !near; past += Step)
+                    {
+                        var p = s.PointAt((right ? 1f : -1f) * (edge + past));
+                        foreach (var zone in zones)
+                            if (zone.DistanceTo(new Vector2(p.x, p.z)) <= 2f) { near = true; break; }
+                    }
+                    if (near)
+                    {
+                        if (from < 0f) from = s.distance;
+                        to = s.distance;
+                    }
+                    if (from >= 0f && (!near || i == samples.Length - 1))
+                    {
+                        PieceTools.FixEdge(this, "open", from - Ends, to + Ends, right, default, 5f);
+                        from = -1f;
+                    }
+                }
+            }
         }
 
         const float CleanBlend = 15f;

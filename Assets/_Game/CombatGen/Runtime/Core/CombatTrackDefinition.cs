@@ -50,8 +50,17 @@ namespace CarParty.CombatGen
         [Header("Look")]
         [Tooltip("Sun, fog, ambient and sky round the map (off: the Playground's light).")]
         public CombatAtmosphere atmosphere = new();
+        [Tooltip("Bridge railings are not drawn from further than this (m), where they are thinner than a pixel; 0: always drawn.")]
+        public float railingsGone;
         [Tooltip("Lakes' water for this map (empty: the generator's).")]
         public Material water;
+        [Tooltip("A sea along one side (its surface). Where the land falls to it is the terrain's coast settings. Empty: no sea.")]
+        public Material sea;
+        [Tooltip("The sea lies this far under the lap's lowest road (m).")]
+        [Range(1f, 20f)] public float seaBelowRoad = 4f;
+        [Tooltip("Boats riding at anchor off the shore, and how many.")]
+        public GameObject seaBoat;
+        [Range(0, 40)] public int seaBoats;
         [Tooltip("Big scenery from the skin's landmarks, out past the corridor.")]
         [Range(0, 40)] public int landmarks;
         [Tooltip("The road's look and edges (surfaces, shoulder, paint, verge). Empty: the settings above and the generator's materials.")]

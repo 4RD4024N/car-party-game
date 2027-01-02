@@ -32,17 +32,31 @@ namespace CarParty.CombatGen.EditorTools
             new() { key = "Military", style = Themes + "Military/RoadStyle_Military.asset", earth = "AD8658", dark = "8C693F", packed = "C2A071", land = "B8935F", stone = "A58C6E",
                 lush = "CDAC74", dry = "D9BF8C", shade = "B8935C", rock = "A87850", rockDark = "744C35", flower = "CDAC74", dryAmount = 0.6f, flowers = 0f, stones = 0.6f,
                 straw = new Color(0.8f, 0.67f, 0.33f, 0.9f) },
+            new() { key = "Coast", style = Themes + "Coast/RoadStyle_Coast.asset", earth = "CDB083", dark = "AE8F62", packed = "DCC49A", land = "D4BA8C", stone = "D8CDB6",
+                lush = "E0CBA0", dry = "EBDCB8", shade = "CBB384", rock = "D6C8AC", rockDark = "9C8B6E", flower = "E0CBA0", dryAmount = 0.5f, flowers = 0f, stones = 0.3f,
+                straw = new Color(0.58f, 0.66f, 0.32f, 0.85f) },
+            new() { key = "Airport", style = Themes + "Airport/RoadStyle_Airport.asset", earth = "86694C", dark = "5E4832", packed = "A98D69", land = "6B5C47", stone = "9E9E9E",
+                lush = "5B8A3A", dry = "9A9A5C", shade = "3A6428", rock = "9E9E9E", rockDark = "55545A", flower = "E8E4D0", dryAmount = 0.45f, flowers = 0.1f },
         };
 
         [MenuItem("Car Party/Combat Track Generator/Apply Ground Look")]
-        public static void Apply()
+        public static void Apply() => Apply(null);
+
+        /// <summary>One map's ground (null: every map's), and the texture sets its road and land read.</summary>
+        public static void Apply(string only)
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/_Game/CombatGen/Materials", "Ground");
             var setup = EditorSceneManager.GetSceneManagerSetup();
             try
             {
-                foreach (var g in Grounds) Lay(g);
+                foreach (var g in Grounds)
+                    if (only == null || g.key == only) Lay(g);
+                if (only != null)
+                {
+                    CarParty.EditorTools.RoadLook.Lay($"{Folder}/M_{only}_");
+                    CarParty.EditorTools.LandLook.Lay($"{Folder}/M_{only}_");
+                }
                 AssetDatabase.SaveAssets();
             }
             finally

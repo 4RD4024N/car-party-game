@@ -115,6 +115,8 @@
   "map.Map_Combat_Gen_Meadow": "Meadow Pass",
   "map.Map_Combat_Gen_Military": "Training Ground",
   "map.Map_Combat_Gen_Jungle": "Dino Jungle",
+  "map.Map_Combat_Gen_Coast": "Turquoise Coast",
+  "map.Map_Combat_Gen_Airport": "Airport Pass",
 
   "map.stunt": "Daredevil Line",
   "map.mine.0": "No Man's Land",

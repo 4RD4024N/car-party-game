@@ -73,6 +73,9 @@ namespace CarParty.CombatGen
         readonly ITerrainShaper[] shapers;
         public ShaperChain(params ITerrainShaper[] shapers) => this.shapers = shapers;
 
+        /// <summary>Made ground (an airfield's slabs) stays level after the road's edges were worked; a map without any is not touched.</summary>
+        public bool KeepsPads => true;
+
         public void Shape(TrackDistanceField field, float[,] heights, Func<Vector2, float> hills)
         {
             foreach (var shaper in shapers) shaper?.Shape(field, heights, hills);

@@ -1699,6 +1699,8 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes:
+  - Map_Combat_Gen_Airport
+  - Map_Combat_Gen_Coast
   - Map_Combat_Gen_Jungle
   - Map_Combat_Gen_Meadow
   - Map_Combat_Gen_Military
