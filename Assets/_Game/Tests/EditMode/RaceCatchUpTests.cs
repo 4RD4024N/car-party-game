@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CarParty.Tests
 {
-    /// <summary>The hold on a race's far leader: who gets it, how much, and what it does to a real car's speed.</summary>
+    /// <summary>The races' catch-up help: who gets it, how much, and what it does to a real car's speed.</summary>
     public class RaceCatchUpTests
     {
         readonly List<GameObject> made = new();
@@ -28,21 +28,35 @@ namespace CarParty.Tests
         }
 
         [Test]
-        public void OnlyAFarLeaderIsHeld_ByItsLeadOverTheSecond()
+        public void TheLeaderByTheSecond_TheOthersByTheCarRightBeforeThem()
         {
-            NetworkPlayer a = Car(), b = Car(), c = Car();
-            Assert.AreSame(b, RaceCatchUp.Leader(new() { [a] = 120f, [b] = 0f, [c] = 900f }, out float lead));
-            Assert.AreEqual(120f, lead, "the last car's distance does not matter");
-            Assert.IsNull(RaceCatchUp.Leader(new() { [a] = 0f }, out lead), "alone: nobody to wait for");
-            Assert.AreEqual(0f, lead);
-            Assert.AreEqual(0f, RaceCatchUp.Hold(RaceCatchUp.LeadStart), "a fight for the lead is left alone");
-            Assert.AreEqual(1f, RaceCatchUp.Hold(RaceCatchUp.LeadFull * 3f), 1e-4f);
-            Assert.AreEqual(1f, RaceCatchUp.TopSpeedShare(0f));
-            Assert.AreEqual(1f - RaceCatchUp.Most, RaceCatchUp.TopSpeedShare(1f), 1e-4f);
+            NetworkPlayer a = Car(), b = Car(), c = Car(), d = Car();
+            var help = new Dictionary<NetworkPlayer, float>();
+            RaceCatchUp.Of(new() { [c] = 75f, [a] = 0f, [d] = 400f, [b] = 60f }, help);
+            Assert.AreEqual(-RaceCatchUp.Help(60f), help[a], "the leader: held by the second's distance");
+            Assert.AreEqual(RaceCatchUp.Help(60f), help[b]);
+            Assert.AreEqual(0f, help[c], "close behind the second: none");
+            Assert.AreEqual(1f, help[d], 1e-4f);
+            RaceCatchUp.Of(new() { [a] = 0f, [b] = RaceCatchUp.Start }, help);
+            Assert.AreEqual(0f, help[a], "a fight for the lead is left alone");
+            Assert.AreEqual(0f, help[b]);
+            Assert.IsFalse(help.ContainsKey(d), "nothing left over from before");
+            RaceCatchUp.Of(new() { [a] = 0f }, help);
+            Assert.AreEqual(0f, help[a], "alone: nobody to wait for");
         }
 
         [Test]
-        public void HeldBack_ACarTopsOutLower_ButPullsAwayTheSame()
+        public void FullAtAHundredMetres()
+        {
+            Assert.AreEqual(1f, RaceCatchUp.Help(100f), 1e-4f);
+            Assert.Less(RaceCatchUp.Help(90f), 1f);
+            Assert.AreEqual(1f, RaceCatchUp.TopSpeedShare(0f));
+            Assert.AreEqual(1f - RaceCatchUp.LeaderLoses, RaceCatchUp.TopSpeedShare(-1f), 1e-4f);
+            Assert.AreEqual(1f + RaceCatchUp.BehindGains, RaceCatchUp.TopSpeedShare(1f), 1e-4f);
+        }
+
+        [Test]
+        public void ARealCarTopsOutLowerOrHigher_ButPullsAwayTheSame()
         {
             CarBench.OnPlain(library =>
             {
@@ -57,10 +71,14 @@ namespace CarParty.Tests
                     return (rig.Speed, off);
                 }
                 var free = Drive(1f);
-                var held = Drive(RaceCatchUp.TopSpeedShare(1f));
-                Debug.Log($"[RaceCatchUp] {library[0].displayName}: top {free.top * 3.6f:F0} -> {held.top * 3.6f:F0} km/h, after 3 s {free.off * 3.6f:F0} -> {held.off * 3.6f:F0}");
-                Assert.AreEqual(1f - RaceCatchUp.Most, held.top / free.top, 0.04f);
-                Assert.Greater(held.off / free.off, 0.97f);
+                foreach (float help in new[] { -1f, 1f })
+                {
+                    float share = RaceCatchUp.TopSpeedShare(help);
+                    var helped = Drive(share);
+                    Debug.Log($"[RaceCatchUp] {library[0].displayName} {help:+0;-0}: top {free.top * 3.6f:F0} -> {helped.top * 3.6f:F0} km/h, after 3 s {free.off * 3.6f:F0} -> {helped.off * 3.6f:F0}");
+                    Assert.AreEqual(share, helped.top / free.top, 0.04f);
+                    Assert.AreEqual(1f, helped.off / free.off, 0.03f);
+                }
             });
         }
     }

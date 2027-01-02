@@ -247,7 +247,7 @@ namespace CarParty.Modes
 
                 PassGate(p, gates);
             }
-            UpdateLeadHold();
+            UpdateSpeedHelp();
         }
 
         public override void OnPlayerReport(NetworkPlayer player, int a, int b)
@@ -392,21 +392,25 @@ namespace CarParty.Modes
             foreach (var p in into.Keys.ToList()) into[p] = Mathf.Max(0f, (best - into[p]) * perGate);
         }
 
-        // host: the leader's hold (RaceCatchUp), a few times a second
-        const float LeadHoldInterval = 0.25f;
-        readonly Dictionary<NetworkPlayer, float> leadGaps = new();
-        float leadHoldAt;
+        // host: the room's catch-up help (RaceCatchUp), a few times a second
+        const float SpeedHelpInterval = 0.25f;
+        readonly Dictionary<NetworkPlayer, float> leadGaps = new(), speedHelp = new();
+        float speedHelpAt;
 
-        void UpdateLeadHold()
+        void UpdateSpeedHelp()
         {
-            if (Time.time < leadHoldAt) return;
-            leadHoldAt = Time.time + LeadHoldInterval;
-            GapsBehindLeader(leadGaps);
-            var leader = RaceCatchUp.Leader(leadGaps, out float lead);
+            if (Time.time < speedHelpAt) return;
+            speedHelpAt = Time.time + SpeedHelpInterval;
+            speedHelp.Clear();
+            var gm = GameManager.Instance;
             // the winner is in: the places after it are driven for without
-            float hold = leader && finishers.Count == 0 ? RaceCatchUp.Hold(lead) : 0f;
+            if (gm && gm.Rules.CatchUp && finishers.Count == 0)
+            {
+                GapsBehindLeader(leadGaps);
+                RaceCatchUp.Of(leadGaps, speedHelp);
+            }
             foreach (var p in Players)
-                if (p) p.SetLeadHold(p == leader ? hold : 0f);
+                if (p) p.SetSpeedHelp(speedHelp.GetValueOrDefault(p));
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
@@ -425,7 +429,7 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             if (Players != null)
-                foreach (var p in Players) if (p) p.SetLeadHold();
+                foreach (var p in Players) if (p) p.SetSpeedHelp();
             if (winner) return new List<NetworkPlayer> { winner };
         // time up: furthest scores (gates, then distance to the next), so a tie on gates still has one winner; none if nobody crossed the start
             var leader = Players != null ? Standings(track, Players).FirstOrDefault() : null;

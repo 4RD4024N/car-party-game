@@ -4,35 +4,37 @@ using UnityEngine;
 
 namespace CarParty.Modes
 {
-    /// <summary>A leader far out in front runs into thicker air, so the others can come back to it: less top speed only, and none of it in a fight for the lead.</summary>
+    /// <summary>The room's catch-up help in the races, by top speed alone: a leader that gets away loses some, a car that falls behind the one before it gains some. A close fight is left as it is.</summary>
     public static class RaceCatchUp
     {
-        /// <summary>Metres the leader is ahead of the second car where the hold begins and where it is full.</summary>
-        public const float LeadStart = 40f, LeadFull = 100f;
-        /// <summary>Share of the top speed taken at full hold.</summary>
-        public const float Most = 0.17f;
+        /// <summary>Metres between two cars in a row where the help begins and where it is full.</summary>
+        public const float Start = 20f, Full = 100f;
+        /// <summary>Shares of the top speed at full help: taken from the leader, given to a car behind.</summary>
+        public const float LeaderLoses = 0.17f, BehindGains = 0.1f;
 
-        /// <summary>0..1 hold for a leader that far ahead of the second car, eased in.</summary>
-        public static float Hold(float leadMetres) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LeadStart, LeadFull, leadMetres));
+        /// <summary>0..1 help for that many metres between two cars, eased in.</summary>
+        public static float Help(float metres) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Start, Full, metres));
 
-        /// <summary>The top speed a hold leaves, as a share of the car's own.</summary>
-        public static float TopSpeedShare(float hold) => 1f - Most * Mathf.Clamp01(hold);
-
-        /// <summary>The leader and its metres to the next car, from everybody's gap to the lead; null while alone.</summary>
-        public static NetworkPlayer Leader(Dictionary<NetworkPlayer, float> gaps, out float lead)
+        /// <summary>The top speed as a share of the car's own, for help from -1 (a leader far ahead) to 1 (far behind the car before it).</summary>
+        public static float TopSpeedShare(float help)
         {
-            NetworkPlayer leader = null;
-            float first = float.MaxValue, second = float.MaxValue;
-            foreach (var (player, gap) in gaps)
-                if (gap < first)
-                {
-                    second = first;
-                    first = gap;
-                    leader = player;
-                }
-                else if (gap < second) second = gap;
-            lead = gaps.Count > 1 ? second - first : 0f;
-            return gaps.Count > 1 ? leader : null;
+            help = Mathf.Clamp(help, -1f, 1f);
+            return 1f + help * (help < 0f ? LeaderLoses : BehindGains);
         }
+
+        /// <summary>Everybody's help from their metres behind the lead: the leader's by the second car (negative), the others' by the car right before them.</summary>
+        public static void Of(Dictionary<NetworkPlayer, float> behindLead, Dictionary<NetworkPlayer, float> into)
+        {
+            into.Clear();
+            Row.Clear();
+            foreach (var (player, metres) in behindLead) Row.Add((player, metres));
+            Row.Sort(static (a, b) => a.metres.CompareTo(b.metres));
+            for (int i = 0; i < Row.Count; i++)
+                into[Row[i].player] = i > 0 ? Help(Row[i].metres - Row[i - 1].metres)
+                    : Row.Count > 1 ? -Help(Row[1].metres - Row[0].metres) : 0f;
+            Row.Clear();
+        }
+
+        static readonly List<(NetworkPlayer player, float metres)> Row = new();
     }
 }

@@ -729,7 +729,7 @@ namespace CarParty.Cars
             return Mathf.Clamp(load / gravity, 1f, MostStuntPress);
         }
 
-        /// <summary>Top speed on the road as a share of the car's own (1: untouched): the air of a higher speed, so the pull away and the bends stay as they are.</summary>
+        /// <summary>Top speed on the road as a share of the car's own (1: untouched): the air of another speed, so the pull away and the bends stay as they are.</summary>
         public float TopSpeedShare { get; set; } = 1f;
 
         /// <summary>The air's push against a car on the road (N) for its drag area. With power the same, drive and air meet at <paramref name="share"/> of the speed they met at.</summary>

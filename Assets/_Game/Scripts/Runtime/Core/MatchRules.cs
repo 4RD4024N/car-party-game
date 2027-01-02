@@ -57,7 +57,8 @@ namespace CarParty.Core
         public byte HillRed;
         /// <summary>A twist on the rounds (see <see cref="MutatorChance"/>; 0: none).</summary>
         public byte Mutators;
-        /// <summary>The ones two round wins' points or more behind the leader get a stronger boost that fills faster.</summary>
+        /// <summary>The ones two round wins' points or more behind the leader get a stronger boost that fills faster; in a race a leader far ahead
+        /// loses top speed and a car left behind gains some (RaceCatchUp).</summary>
         public bool CatchUp;
         /// <summary>No final round when several reach the target alone at once: they all win, as before.</summary>
         public bool NoFinal;
