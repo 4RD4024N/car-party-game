@@ -29,8 +29,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Deep: 0
     - _Fade: 0
     - _Front: 100000
+    - _Half: 8
     - _Speed: 14
     - _Tail: -1
     - _White: 0.6

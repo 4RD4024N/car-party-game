@@ -344,6 +344,11 @@ car park) were turned down by the owner for their looks, shapes, play and themes
 - **Source:** the plan (`ArtSource/Maps/SumoPlans/<id>.json`: floors, heights, solids, starts) is one file for the picture and the
   physics. `sumo_plan.py` reads it, `SumoKit.py` has the shared shapes, `SumoTower.py` and `SumoPlaces.py` dress each theme, `SumoMaps.py` writes
   `Assets/_Game/Art/Arenas/Sumo/<id>.fbx` and `<id>.built.json` (props, starts, moving parts).
+- **Detail:** `SumoDetail.py` is the shared set that brought them up to the tracks and the city (2027-01-02): bent pipes, railings with mesh or a slack
+  net, caged ladders, folded containers, light towers, wheels, signal heads, edge beams (`coping`), cliffs (`buttress` + `ledges`) and fallen
+  blocks. On floors: `worn(paint, floor)` lets the floor show through old paint (`_Worn` in Map Painted), `marks`, `spot` and `litter` lay rubber,
+  drains, covers and oil (Park Wear, kind `Wear`). `SumoMaps.py` bevels boxes (`b.bevel`) and smooths round things (`b.round`); party maps do neither.
+  A new model never changes what stops a car: `SOLID_`/`COL_` keep their footprint, the rest is `DECO_`.
 - **Editor:** `PrototypeBuilder.SumoPlans.cs` builds a scene from the two, `.SumoPlans.Maps.cs` lists the maps with their light and
   water, `.SumoMaps.cs` gives them to the mode and the build.
 - **Size:** 76-94 m long, 3300-4800 m2 of floor; eight starts each.

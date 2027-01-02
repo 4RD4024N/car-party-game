@@ -154,6 +154,26 @@ def house(b, x, z, w, d, h, kind, yaw=0.0, foot=GROUND):
     y += 1.1
     s = tiers[-1][0]
     b.box('DECO_cityroofs__Metal_767d80', x + w * s * 0.14, y, z - d * s * 0.1, w * s * 0.4, b.random.uniform(3, 6), d * s * 0.36, yaw)
+    if getattr(b, 'looks', None) is not None and math.hypot(x, z) < 330:
+        # near enough to look down on: a parapet round the roof, machines, a tank on legs, lights on the tallest
+        c_, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        at = lambda a, e: (x + a * c_ + e * s_, z - a * s_ + e * c_)
+        W, L = w * s + 0.9, d * s + 0.9
+        for q in (-1, 1):
+            for m, ww, dd in ((at(q * (W / 2 - 0.3), 0), 0.6, L), (at(0, q * (L / 2 - 0.3)), W, 0.6)):
+                b.box(f'DECO_cityroofs__{roof}', m[0], y, m[1], ww, 1.0, dd, yaw)
+        for k in range(3):
+            m = at(-W * 0.3 + k * 3.6, -L * 0.32)
+            b.box('DECO_cityroofs__Metal_9aa1a3', m[0], y, m[1], 2.6, 1.7, 2.2, yaw)
+        m = at(-W * 0.28, L * 0.26)
+        if int(abs(x) + abs(z) + w * 7) % 3 == 0:
+            b.cylinder('DECO_cityroofs__Wood_8a6242', m[0], y + 2.2, m[1], 1.9, 3.4, 10)
+            b.cylinder('DECO_cityroofs__Metal_767d80', m[0], y + 5.6, m[1], 2.1, 1.1, 10, 0.1)
+            b.box('DECO_cityroofs__Metal_767d80', m[0], y, m[1], 2.6, 2.2, 2.6, yaw)
+        else:
+            b.box('DECO_cityroofs__Metal_9aa1a3', m[0], y, m[1], 5.0, 1.2, 3.4, yaw)
+            for e in (-1.3, 1.3):
+                b.cylinder('DECO_cityroofs__Metal_767d80', m[0] + e, y + 1.2, m[1], 1.0, 0.4, 10)
     if h > 130:
         b.box('DECO_cityroofs__Metal_767d80', x - w * s * 0.2, y, z + d * s * 0.2, 1.1, b.random.uniform(16, 34), 1.1, yaw, taper=0.6)
 
@@ -369,6 +389,9 @@ def bend(p, q, c, n=14):
 
 
 def skyscraper(b, plan):
+    import SumoDetail as D  # which draws with this file's beams
+    b.square = ('DECO_city', 'DECO_blocks', 'DECO_streets', 'DECO_banks', 'DECO_storeys', 'DECO_nets', 'CARS_', 'DECO_parks')
+    line, red = D.worn(LINE, 'a3a5a5'), D.worn('Paint_b4553f', 'a3a5a5')
     outline = [tuple(p) for p in plan['floors'][0]['poly']]
     bays = []
     # the floor was poured a bay at a time, and one corner is still only its steel deck
@@ -380,7 +403,9 @@ def skyscraper(b, plan):
     for i, (x0, x1) in enumerate(zip(xs, xs[1:])):
         for j, (z0, z1) in enumerate(zip(zs, zs[1:])):
             bays.append((rect(x0, z0, x1, z1), tones[(i * 2 + j * 3 + i * j) % 6]))
-    b.floors(lambda f: ('Metal', DECK) if f.get('ground') == 'Metal' else ('Concrete', SLAB), band=0.7, edge=LINE, skirt='Concrete_979b9e', below=-0.5, patches=bays)
+    b.floors(lambda f: ('Metal', DECK) if f.get('ground') == 'Metal' else ('Concrete', SLAB), band=0.7, edge=D.worn(LINE, '94928b'), skirt='Concrete_979b9e', below=-0.5, patches=bays)
+    # edge formwork still on: a board on brackets, a hand below the floor
+    D.coping(b, PLY, 0.42, 0.1, bolts='Metal_d8592a', every=2.2)
     b.solid('DECO_underside__' + STEEL, [[(7, -0.5, 25), (19, -0.5, 25), (19, -0.5, 33), (7, -0.5, 33)]], (13, 0, 29))
 
     # joints between the pours; dark, and only as wide as they are
@@ -397,17 +422,17 @@ def skyscraper(b, plan):
         strip(b, REBAR, (23, -11.6 + k * 1.5), (33.2, -11.6 + k * 1.5), 0.09, 0.06)
     # the way the load goes round
     inner, outer = RING - HALF_LOAD - 0.6, RING + HALF_LOAD + 0.6
-    ring_paint(b, inner, 0.45, LINE, dash=2.4, gap=0.9)
-    ring_paint(b, outer, 0.45, LINE, dash=2.4, gap=0.9)
+    ring_paint(b, inner, 0.45, line, dash=2.4, gap=0.9)
+    ring_paint(b, outer, 0.45, line, dash=2.4, gap=0.9)
     for k in range(8):
         a = k * 45 + 22.5
         for e in range(4):
-            ring_paint(b, RING, 5.2, LINE if e % 2 == 0 else 'Paint_2f3236', y=0.034, dash=0.75, a0=a + e * 2.9, a1=a + e * 2.9 + 2.9)
+            ring_paint(b, RING, 5.2, line if e % 2 == 0 else D.worn('Paint_2f3236', 'a3a5a5'), y=0.034, dash=0.75, a0=a + e * 2.9, a1=a + e * 2.9 + 2.9)
     # the setting-out lines, snapped in red chalk
     for x in (-28, 28):
-        strip(b, 'Paint_b4553f', (x, -24.2 if x < 0 else -0.2), (x, 24.2), 0.12, 0.024)
-    strip(b, 'Paint_b4553f', (-33.2, -20), (19.2, -20), 0.12, 0.024)
-    strip(b, 'Paint_b4553f', (-33.2, 20), (33.2, 20), 0.12, 0.024)
+        strip(b, red, (x, -24.2 if x < 0 else -0.2), (x, 24.2), 0.12, 0.024)
+    strip(b, red, (-33.2, -20), (19.2, -20), 0.12, 0.024)
+    strip(b, red, (-33.2, 20), (33.2, 20), 0.12, 0.024)
     # boards and road plates lie where the ground is broken
     for x, z, yaw in ((-27, -15.5, 4), (-29.5, -15.2, -3), (-24.5, -15.9, 8)):
         b.box('DECO_boards__' + PLY, x, 0, z, 2.4, 0.045, 1.25 * 2, yaw)
@@ -430,6 +455,7 @@ def skyscraper(b, plan):
             b.box('DECO_core__' + STEEL, q * 5.75, y, 0, 0.24, 0.24, 8.6, bottom=True)
         for z in (-3, 0, 3):
             b.box('DECO_core__' + ORANGE, q * 5.92, 3.1, z, 0.18, 4.1, 0.24, bottom=True)
+    core(b, D, H)
     for k in range(10):
         for q in (-1, 1):
             b.box('DECO_rebar__' + REBAR, -4.9 + k * 1.09, H, q * 4.1, 0.1, b.random.uniform(0.9, 1.4), 0.1)
@@ -452,8 +478,9 @@ def skyscraper(b, plan):
             for a in (-0.35, 0.35):
                 for c in (-0.35, 0.35):
                     b.box('DECO_rebar__' + REBAR, x + a, 5.45, z + c, 0.1, 1.4, 0.1)
-    guard(b, [(-33.7, -25), (-33.7, 25)], 5.45, 'upperrail')
-    guard(b, [(-23, -25), (-23, 25)], 5.45, 'upperrail')
+    D.rail(b, [(-33.7, -25), (-33.7, 25)], 5.45, 'Metal_d8592a', 'net', 'upperrail')
+    D.rail(b, [(-23, -25), (-23, 25)], 5.45, 'Metal_d8592a', 'net', 'upperrail')
+    shores(b, D)
     # columns of the storey to come
     column(b, 28.2, 20.5, 4.4, wrapped=True)
     column(b, 28.2, 3.2, 4.4)
@@ -462,19 +489,19 @@ def skyscraper(b, plan):
 
     # guard rails, where they have got to; the rest is open
     for path in ([(-33.6, -6.8), (-33.6, 6.8)], [(-22, 24.6), (-10, 24.6)], [(33.6, 6), (33.6, 19)], [(-20, -24.6), (-9.5, -24.6)]):
-        guard(b, path)
+        D.rail(b, path, tube='Metal_d8592a', infill='net')
     for x in (7.3, 18.7):
-        guard(b, [(x, 25.5), (x, 32.8)], name='platformrail')
+        D.rail(b, [(x, 25.5), (x, 32.8)], tube='Metal_d8592a', infill='net', name='platformrail')
     # what holds the platform out there
     for x in (8, 18):
         b.box('DECO_brackets__' + RED, x, -0.95, 27.5, 0.45, 0.45, 11, bottom=True)
         beam(b, 'DECO_brackets__' + RED, (x, -0.8, 32), (x, -5.2, 25.1), 0.35)
 
     # the loaders' runs: platform to core, core to the deck, core to the west end
-    tracks(b, bend((13, 32), (7.6, -1), (14, 8)))
-    tracks(b, bend((9, 21), (-19, 17), (-4, 12)))
-    tracks(b, bend((-31, -19), (6, -9), (-14, -8)))
-    tracks(b, bend((31, -3), (8, 6), (18, -2)))
+    D.marks(b, ((13, 31.5), (7.6, -1), (14, 8)), ((9, 21), (-19, 17), (-4, 12)), ((-31, -19), (6, -9), (-14, -8)), ((21.5, -3), (8, 6), (18, -2)), ((-16, 21), (-18, -14), (-27, 4)), w=0.34)
+    D.litter(b, 10, clear=[(0, 0, 8)])
+    for x, z in ((-19, 9.5), (19.5, 18), (3, -19.5)):
+        D.spot(b, 'cover', x, z, 1.0, 1.0, 0, 0.8)
     # what a storey takes, set down out of the crane's way
     bars_bundle(b, 27.5, 14.2, 8)
     bars_bundle(b, -13.5, -22.6, 2, 6.0)
@@ -500,6 +527,7 @@ def skyscraper(b, plan):
     for x, z in ((21.4, -14.6), (21.4, -11.8), (18.2, -22.6), (18.2, -14.6)):
         b.prop('CityGen/Props/CityCone', x, 0, z, 0, 1.2)
 
+    site(b, D)
     under(b, outline)
     # the hoist up the open corner
     mast(b, 'DECO_hoist__' + RED, 30.5, -21.5, GROUND, 9.0, 1.5, 6.5, 0.24)
@@ -519,3 +547,77 @@ def skyscraper(b, plan):
                         b.box('DECO_storeys__' + CORE, x + e * (w / 2 - 1), GROUND + h - 17.5 + k * 4.4, z + q * (w / 2 - 1), 1, 3.9, 1)
         mast(b, 'DECO_mast__' + RED, x, z, GROUND + h, GROUND + h + 26, 2.2, 3.4, 0.34)
         crane_top(b, 'DECO_farcrane', x, z, GROUND + h + 27, yaw, 44, 14, RED, False)
+
+
+def core(b, D, H):
+    """What shows how the lift core is made: tie holes, a working platform hung round its top, door frames with their lamps."""
+    for q in (-1, 1):
+        for k in range(7):
+            for y in (1.0, 3.1, 5.2):
+                if abs(-4.8 + k * 1.6) in (3.2, 1.6) and y < 3:
+                    continue
+                D.disc(b, 'DECO_core__Concrete_6f6c65', -4.8 + k * 1.6, y, q * 4.51, 0.09, 0.05, 'z', 8)
+        for x in (-2.9, 2.9):
+            for e in (-1.22, 1.22):
+                b.box('DECO_core__' + STEEL, x + e, 0, q * 4.52, 0.16, 3.0, 0.14)
+            b.box('DECO_core__' + STEEL, x, 2.9, q * 4.52, 2.6, 0.16, 0.14, bottom=True)
+        D.bulkhead(b, 'DECO_core', 0, 2.6, q * 4.58, dz=q)
+        # ribs and ties on the wall forms
+        for k in range(9):
+            b.box('DECO_core__' + PLY_DARK, q * 5.68, 3.35, -3.9 + k * 0.975, 0.08, 3.5, 0.12, bottom=True)
+        for z in (-3, 0, 3):
+            for y in (3.95, 5.15):
+                D.disc(b, 'DECO_core__' + YELLOW, q * 6.04, y, z, 0.15, 0.1, 'x', 8)
+            beam(b, 'DECO_core__' + ORANGE, (q * 5.9, 3.2, z), (q * 5.55, 2.4, z), 0.16)
+        # a plank walk on brackets along the long sides, railed
+        b.box('DECO_core__' + PLY, 0, 5.0, q * 5.15, 11.0, 0.1, 1.1, bottom=True)
+        for x in (-4.6, -1.5, 1.5, 4.6):
+            beam(b, 'DECO_core__' + STEEL, (x, 4.0, q * 4.52), (x, 5.0, q * 5.6), 0.12)
+            b.box('DECO_core__' + STEEL, x, 4.9, q * 5.1, 0.12, 0.12, 1.2, bottom=True)
+        D.rail(b, [(-5.4, q * 5.65), (5.4, q * 5.65)], 5.1, 'Metal_d8592a', '', 'corerail', False, 1.05)
+        # floodlights on its corners
+        for x in (-5.2, 5.2):
+            b.box('DECO_core__' + STEEL, x, H, q * 4.2, 0.14, 1.9, 0.14)
+            b.box('DECO_core__Paint_26282b', x, H + 1.5, q * 4.3, 0.9, 0.6, 0.3, bottom=True)
+            b.box('DECO_lit__Glow_fff1d6_hot', x, H + 1.56, q * 4.47, 0.76, 0.46, 0.05, bottom=True)
+    D.ladder(At(b, 0, 0, 4.58), 'DECO_core__' + YELLOW, 0, 0.12, 0.2, 5.0, 1, False)
+    D.ladder(At(b, 0, 0, 0), 'DECO_mast__' + YELLOW, 0.2, 0, H, JIB_Y - 2, 1, False)
+    # cable trays up the corner, a board with its switches
+    for k, tone in enumerate(('Paint_26282b', 'Metal_c8552c')):
+        D.pipe(b, 'DECO_core__' + tone, [(-5.62 - k * 0.02, 0.1, 4.2 - k * 0.24), (-5.62 - k * 0.02, 3.2, 4.2 - k * 0.24)], 0.07, 6)
+
+
+def At(b, x, y, z, yaw=0.0):
+    from SumoPlaces import At as A
+    return A(b, x, y, z, yaw)
+
+
+def shores(b, D):
+    """Joists under the fresh floor at the west end, heads on its columns."""
+    for k in range(25):
+        b.box('DECO_upper__' + PLY_DARK, -28.4, 4.62, -24 + k * 2, 11.6, 0.2, 0.12, bottom=True)
+    for z in (-23.9, -8, 8, 23.9):
+        for x in (-32.9, -23.4):
+            b.box('DECO_upper__' + CORE, x, 4.55, z, 1.7, 0.3, 1.7, bottom=True)
+    for z in (-16, 0, 16):
+        b.box('DECO_upper__Paint_26282b', -28.4, 4.3, z, 1.5, 0.2, 0.35, bottom=True)
+        b.box('DECO_lit__Glow_fff1d6_hot', -28.4, 4.25, z, 1.3, 0.06, 0.24, bottom=True)
+
+
+def site(b, D):
+    """Small things that are on every site, where nothing stands that stops a car: hung off the edges and up on what is there already."""
+    # a rubbish chute down the north side: ring on ring
+    for k in range(13):
+        b.lathe('DECO_chute__Paint_d9a53a', -4, -1.0 - k * 1.5, 26.3, [(0.52, 0), (0.64, 1.35), (0.7, 1.4), (0.7, 1.55), (0.6, 1.55)], 14)
+    b.box('DECO_chute__' + STEEL, -4, -0.6, 25.6, 1.8, 0.2, 1.6, bottom=True)
+    # the loading platform's deck beams, chains up to its corners
+    for k in range(5):
+        b.box('DECO_brackets__' + RED, 13, -0.78, 26 + k * 1.6, 11.6, 0.26, 0.2, bottom=True)
+    # wind sock over the core of the west end: which way the load will swing
+    b.cylinder('DECO_upper__' + STEEL, -33.2, 5.45, 24.4, 0.14, 4.6, 10, 0.1)
+    for k, tone in enumerate((ORANGE, WHITE, ORANGE, WHITE, ORANGE)):
+        o = At(b, -33.2, 9.75, 24.4, 60)
+        n, r0, r1 = 10, 0.42 - k * 0.05, 0.37 - k * 0.05
+        ring = lambda e, r: [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n) - e * 0.12, 0.15 + e) for i in range(n)]
+        A, B = ring(k * 0.6, r0), ring((k + 1) * 0.6, r1)
+        o.solid('DECO_upper__' + tone, [[A[i], A[(i + 1) % n], B[(i + 1) % n], B[i]] for i in range(n)], (0, -k * 0.07, 0.45 + k * 0.6))

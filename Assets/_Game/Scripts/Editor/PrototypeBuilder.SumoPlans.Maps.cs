@@ -17,13 +17,13 @@ namespace CarParty.EditorTools
             new()
             {
                 scene = "Map_Sumo_Carrier", id = "carrier", style = SkyStyle.Day, sun = new Vector3(24f, 64f, 0f), sunColour = Hue("FFE2BC"), sunPower = 1.65f,
-                fog = Hue("AFC4D2"), haze = 0.0016f, sky = Hue("4A86BC"), above = Hue("8FA9BF"), side = Hue("B2BBBE"), under = Hue("44525A"),
-                shallow = Hue("245A6B"), deep = Hue("0A2536"), clarity = 1f, ripple = 0.5f, foam = 0.6f, wave = 1.5f,
+                fog = Hue("A2C8E4"), haze = 0.0013f, sky = Hue("3F84C6"), above = Hue("8FA9BF"), side = Hue("B2BBBE"), under = Hue("44525A"),
+                shallow = Hue("1E8DB0"), deep = Hue("05466F"), clarity = 1f, ripple = 0.5f, foam = 0.6f, wave = 1.5f,
             },
             new()
             {
-                scene = "Map_Sumo_Volcano", id = "volcano", style = SkyStyle.Dusk, sun = new Vector3(17f, 148f, 0f), sunColour = Hue("FFC49A"), sunPower = 1.25f,
-                fog = Hue("85584A"), haze = 0.0034f, sky = Hue("54485A"), above = Hue("948480"), side = Hue("A06C52"), under = Hue("A04A24"),
+                scene = "Map_Sumo_Volcano", id = "volcano", rim = 0.15f, style = SkyStyle.Dusk, sun = new Vector3(17f, 148f, 0f), sunColour = Hue("FFCB9C"), sunPower = 1.5f,
+                fog = Hue("A8684A"), haze = 0.0023f, sky = Hue("5C4658"), above = Hue("A4928E"), side = Hue("B07A5C"), under = Hue("B4532A"),
                 shallow = Hue("4C8A8A"), deep = Hue("17424C"),
             },
             new()

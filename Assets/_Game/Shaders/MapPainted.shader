@@ -26,6 +26,7 @@ Shader "CarParty/Map Painted"
         _GroundAmount ("Ground's texture set", Range(0, 1)) = 1
         _Wet ("Standing water", Range(0, 1)) = 0
         _Runs ("Rain runs on upright faces", Range(0, 1)) = 0
+        _Worn ("What shows where its paint has worn off (A how much)", Color) = (0, 0, 0, 0)
         [HDR] _Heat ("Heat out of its gaps (basalt)", Color) = (0, 0, 0, 0)
         _Rim ("Light round its outline", Range(0, 1)) = 1
         _Cap ("What grows or lies on its shelves (A how level it must be, 0: nothing)", Color) = (0, 0, 0, 0)
@@ -45,7 +46,7 @@ Shader "CarParty/Map Painted"
             float4 _BaseMap_ST;
             half4 _BaseColor, _EmissionColor;
             float _Metallic, _Smoothness, _DetailTile, _DetailStrength, _FloorStrength, _Mottle, _DetailFar, _DetailBump, _Cull, _Ground, _GroundDrift, _GroundAmount, _Wet, _Runs, _Rim, _DetailUV;
-            half4 _Heat, _Cap;
+            half4 _Heat, _Cap, _Worn;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -174,6 +175,14 @@ Shader "CarParty/Map Painted"
                 half3 albedo = _BaseColor.rgb * SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvLightmap.xy).rgb;
                 half smoothness = _Smoothness;
                 half occlusion = 1;
+                [branch] if (_Worn.a > 0.0)
+                {
+                    // paint on a floor: gone in flakes where it is driven over most, whole elsewhere; far off only thinner
+                    float foot = RaceFootprint(p);
+                    float flakes = MapFbm(p.xz * 0.45 + 5.3) * 0.5 + MapFbm(p.xz * 4.1 + 1.9) * 0.34 + MapFbm(p.xz * 15.0) * 0.16;
+                    float bare = lerp(0.72, 0.46, _Worn.a), soft = 0.022 + foot * 0.6;
+                    albedo = lerp(albedo, _Worn.rgb, smoothstep(bare - soft, bare + soft, flakes) * 0.86);
+                }
                 half3 heat = 0;
 
                 // asphalt and grass: the race tracks' drawing in the plane the face mostly lies in, round the material's colour

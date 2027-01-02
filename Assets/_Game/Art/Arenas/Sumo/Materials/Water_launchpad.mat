@@ -45,7 +45,7 @@ Material:
     - _FoamWidth: 0.4
     - _Glint: 1.6
     - _Gloss: 500
-    - _Reflection: 0.5
+    - _Reflection: 0.28
     - _Refraction: 0.03
     - _RippleSize: 11
     - _RippleSpeed: 0.2

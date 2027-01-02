@@ -43,12 +43,14 @@ Material:
     - _DetailFar: 70
     - _DetailStrength: 0
     - _DetailTile: 8
+    - _DetailUV: 0
     - _FloorStrength: 0
     - _Ground: 9
     - _GroundAmount: 1
     - _GroundDrift: 0.4
     - _Metallic: 0
     - _Mottle: 0.05
+    - _Rim: 1
     - _Runs: 0
     - _Smoothness: 0.22
     - _Wet: 0.4
@@ -57,5 +59,6 @@ Material:
     - _Cap: {r: 0, g: 0, b: 0, a: 0}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _Heat: {r: 0, g: 0, b: 0, a: 0}
+    - _Worn: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

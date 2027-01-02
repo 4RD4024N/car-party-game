@@ -105,6 +105,7 @@
 9
 ]
 },
+"traffic": {},
 "lights": [
 -15,
 2,
@@ -172,5 +173,11 @@
 0.8,
 430,
 62
+],
+"looks": [
+{
+"kind": "Mesh",
+"path": "Art/TrackKit/Materials/M_Kit_Fence"
+}
 ]
 }

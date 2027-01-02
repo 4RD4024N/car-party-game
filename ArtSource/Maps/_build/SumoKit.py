@@ -209,9 +209,42 @@ class Builder:
         def at(a, b, up, t=0.0):
             a, b = a * (1 - t), b * (1 - t)
             return (x + a * c + b * s, y + up, z - a * s + b * c)
+        cut = Builder.edge(self, part, w, h, d)
+        if cut:
+            return Builder.bevelled(self, part, at, w, h, d, taper, bottom, cut)
         lo = [at(a, b, 0) for a, b in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
         hi = [at(a, b, h, taper) for a, b in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
         self.solid(part, [[lo[i], hi[i], hi[(i + 1) % 4], lo[(i + 1) % 4]] for i in range(4)] + [hi] + ([lo] if bottom else []), (x, y + h / 2, z))
+
+    def edge(self, part, w, h, d):
+        """How much a box's edges are taken off where the recipe asks for it (b.bevel, m): a line of light along every edge, as the track kit's have.
+        Also called with a place of its own (SumoPlaces.At), which knows its builder as .b."""
+        most = getattr(getattr(self, 'b', self), 'bevel', 0)
+        if not most or not part.startswith(('SOLID_', 'DECO_', 'RUN_', 'HOOK_', 'JIB_', 'GATE_', 'SPIN_')):
+            return 0
+        if '__Facade' in part or '__Glow' in part or part.startswith(getattr(getattr(self, 'b', self), 'square', ())):
+            return 0
+        thin = min(w, h, d)
+        return 0 if thin < 0.18 else min(most, thin * 0.2)
+
+    def bevelled(self, part, at, w, h, d, taper, bottom, e):
+        """A box with its edges cut at 45 degrees; an open foot keeps its four sides down to the ground."""
+        ring = lambda up, t, a, c: [at(x, z, up, t) for x, z in ((-w / 2 + a, -d / 2 + c), (w / 2 - a, -d / 2 + c), (w / 2 - a, d / 2 - c), (-w / 2 + a, d / 2 - c))]
+        lean = lambda up: taper * up / h
+        foot = e if bottom else 0.0
+        # the upright edges: each corner has a point along x and one along z
+        X0, X1 = ring(foot, lean(foot), e, 0), ring(h - e, lean(h - e), e, 0)
+        Z0, Z1 = ring(foot, lean(foot), 0, e), ring(h - e, lean(h - e), 0, e)
+        T = ring(h, taper, e, e)
+        middle = at(0, 0, h / 2)
+        f = [[X0[0], X0[1], X1[1], X1[0]], [X0[3], X0[2], X1[2], X1[3]], [Z0[1], Z0[2], Z1[2], Z1[1]], [Z0[0], Z0[3], Z1[3], Z1[0]], T]
+        f += [[X0[i], Z0[i], Z1[i], X1[i]] for i in range(4)] + [[X1[i], Z1[i], T[i]] for i in range(4)]
+        f += [[X1[0], X1[1], T[1], T[0]], [X1[3], X1[2], T[2], T[3]], [Z1[1], Z1[2], T[2], T[1]], [Z1[0], Z1[3], T[3], T[0]]]
+        if bottom:
+            B = ring(0, 0, e, e)
+            f += [B] + [[X0[i], Z0[i], B[i]] for i in range(4)]
+            f += [[X0[0], X0[1], B[1], B[0]], [X0[3], X0[2], B[2], B[3]], [Z0[1], Z0[2], B[2], B[1]], [Z0[0], Z0[3], B[3], B[0]]]
+        self.solid(part, f, middle)
 
     def cylinder(self, part, x, y, z, r, h, n=20, top=None):
         top = r if top is None else top
@@ -468,12 +501,12 @@ class Builder:
 
     # round about
 
-    def land(self, height, material, reach=260, near=3.5, name='DECO_land', steep=None, hole=None, steep_at=0.75, paint=None, lines=()):
-        """The country round the platform: height(x, z) or None where there is none. Finer near the middle; lines: x's that must be an edge."""
+    def land(self, height, material, reach=260, near=3.5, name='DECO_land', steep=None, hole=None, steep_at=0.75, paint=None, lines=(), fine=70):
+        """The country round the platform: height(x, z) or None where there is none. Finer near the middle (to fine, m); lines: x's that must be an edge."""
         def steps():
             x, out = 0.0, [0.0]
             while x < reach:
-                x += near if x < 70 else near * (1 + (x - 70) / 45)
+                x += near if x < fine else near * (1 + (x - fine) / 45)
                 out.append(x)
             return [-q for q in out[:0:-1]] + out
         xs, zs = sorted({*steps(), *lines}), steps()
@@ -604,6 +637,12 @@ class Builder:
                             second.data[l].uv = q
             else:
                 mesh.validate()
+            if name in getattr(self, 'tints', {}):
+                # a colour per face: what CarParty/Park Wear reads (seed, kind / 4, 0, how strong)
+                layer = mesh.color_attributes.new(name='Col', type='BYTE_COLOR', domain='CORNER')
+                for f, q in zip(mesh.polygons, self.tints[name]):
+                    for l, c in zip(f.loop_indices, (q if isinstance(q, list) else [q] * len(f.loop_indices))[::-1]):
+                        layer.data[l].color_srgb = c
             smooth = name.startswith('DECO_land') or '_smooth_' in name
             if smooth:
                 import bmesh
@@ -614,6 +653,19 @@ class Builder:
                 bm.free()
                 for p in mesh.polygons:
                     p.use_smooth = True
+                if getattr(self, 'crag', 0) and name.startswith('DECO_land'):
+                    mesh.set_sharp_from_angle(angle=math.radians(self.crag))
+            elif getattr(self, 'round', 0) and name not in self.uvs and '__Facade' not in name and not name.startswith(('FLOOR_', 'COL_', 'WATER_')):
+                # pipes and drums are round, boxes stay sharp: everything flatter than b.round degrees is one surface
+                import bmesh
+                bm = bmesh.new()
+                bm.from_mesh(mesh)
+                bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0015)
+                bm.to_mesh(mesh)
+                bm.free()
+                for p in mesh.polygons:
+                    p.use_smooth = True
+                mesh.set_sharp_from_angle(angle=math.radians(self.round))
             kind = name.split('__')[1]
             if kind.startswith('Facade'):
                 windows(mesh, kind)

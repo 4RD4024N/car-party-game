@@ -21,13 +21,16 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int SumoPlanVersion = 1;
+        const int SumoPlanVersion = 2;
         const string SumoPlanFolder = Root + "/Art/Arenas/Sumo";
         const string SumoPlanLists = "ArtSource/Maps/SumoPlans";
         const string SumoPlanStampPrefix = "SumoPlan #";
         const float SumoLandReach = 290f; // m round the middle: the map's own light
 
-        [Serializable] class SumoBuilt { public float[] starts; public SumoBuiltProp[] props; public SumoBuiltSpin spin; public SumoBuiltRun run; public SumoBuiltJets jets; public SumoBuiltTraffic traffic; public float[] lights; }
+        [Serializable] class SumoBuilt { public float[] starts; public SumoBuiltProp[] props; public SumoBuiltSpin spin; public SumoBuiltRun run; public SumoBuiltJets jets; public SumoBuiltTraffic traffic; public float[] lights; public SumoBuiltLook[] looks; }
+
+        /// <summary>Parts of this kind wear a material of the project (its path under _Game): the track kit's wire mesh, its crowd.</summary>
+        [Serializable] class SumoBuiltLook { public string kind, path; }
 
         /// <summary>lanes: axis (0 x, 1 z), the street's middle across it, from, to: four numbers each. CARS_ parts are the cars, nose to +z.</summary>
         [Serializable] class SumoBuiltTraffic { public float ground, block, lane; public float[] lanes; }
@@ -57,6 +60,7 @@ namespace CarParty.EditorTools
             public Color shallow, deep;     // its water
             public float clarity = 1.4f, ripple = 0.22f, foam = 0.12f, wave;
             public float wet, runs = 0.55f; // standing water on its floors, rain runs down its walls
+            public float rim = 1f;          // the sky's light round the outline of its rock: dark stone in a crater wears little of it
         }
 
         static Color Hue(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out var c) ? c : Color.magenta;
@@ -90,7 +94,11 @@ namespace CarParty.EditorTools
             var list = JsonUtility.FromJson<SumoBuilt>(File.ReadAllText(SumoPlanList(plan)));
             new GameObject(SumoPlanStampPrefix + SumoPlanStamp(plan));
 
-            foreach (var r in root.GetComponentsInChildren<MeshRenderer>()) DressSumoPart(plan, r);
+            var looks = (list.looks ?? Array.Empty<SumoBuiltLook>()).ToDictionary(l => l.kind, l => AssetDatabase.LoadAssetAtPath<Material>($"{Root}/{l.path}.mat"));
+            foreach (var (kind, look) in looks)
+                if (!look) Debug.LogError($"[CarParty] {plan.id}: no material for {kind}");
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
+                DressSumoPart(plan, r, looks.TryGetValue(r.name.Substring(r.name.IndexOf("__", StringComparison.Ordinal) + 2), out var own) ? own : null);
             SpinSumoParts(root.transform, list.spin);
             SetUpSumoCrane(root.transform);
             SetUpSumoRunner(root.transform, list.run);
@@ -169,7 +177,7 @@ namespace CarParty.EditorTools
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 return;
             }
-            if (part.StartsWith("PLATE_"))
+            if (part.StartsWith("PLATE_") && !part.EndsWith("_crust")) // the crust is drawn on a plate, not driven on
             {
                 AddMeshCollider(go);
                 DriveSurfaceTag.Set(go, AssetDatabase.LoadAssetAtPath<DriveSurface>($"{Root}/Resources/DriveSurfaces/Stone.asset"));
@@ -177,7 +185,7 @@ namespace CarParty.EditorTools
             r.sharedMaterial = own ? own : SumoPlanMaterial(kind, plan);
             if (kind.StartsWith("Flow") || kind.StartsWith("Plume") || kind.StartsWith("Fire") || kind.StartsWith("Lava")) r.shadowCastingMode = ShadowCastingMode.Off;
             if (part.StartsWith("DECO_land") || part.StartsWith("FLOOR_")) r.shadowCastingMode = ShadowCastingMode.Off;
-            if (part.StartsWith("DECO_city") || part.StartsWith("DECO_ceiling") || part.StartsWith("DECO_fans") || part.StartsWith("DECO_paint") || part.StartsWith("DECO_lines")) r.shadowCastingMode = ShadowCastingMode.Off;
+            if (part.StartsWith("DECO_city") || part.StartsWith("DECO_ceiling") || part.StartsWith("DECO_fans") || part.StartsWith("DECO_paint") || part.StartsWith("DECO_lines") || part.StartsWith("DECO_wear") || part.StartsWith("DECO_lit")) r.shadowCastingMode = ShadowCastingMode.Off;
             if (!new[] { "SPIN_", "JIB_", "HOOK_", "CABLE_", "RUN_", "PLATE_", "JET_", "GATE_", "CARS_", "HUB_" }.Any(part.StartsWith)) MakeStatic(go);
         }
 
@@ -343,6 +351,8 @@ namespace CarParty.EditorTools
                 case "Plume": return SumoShaderMaterial(kind, "CarParty/Fx Jet", m => m.SetColor("_Color", Hue(kind.Split('_')[1]) * 1.7f));
                 // the dark inside something: the haze doesn't lighten it
                 case "Void": return SumoShaderMaterial(kind, "Unlit/Color", m => m.SetColor("_Color", Hue(kind.Split('_')[1])));
+                // rubber, oil, drains: laid over the floor as a multiply, each piece says which (SumoDetail.decal)
+                case "Wear": return SumoShaderMaterial(kind, "CarParty/Park Wear", m => m.SetFloat("_Far", 120f));
                 case "Fire": return SumoShaderMaterial(kind, "CarParty/Sumo Fire", _ => { });
                 case "Flow":
                     return SumoShaderMaterial(kind, "CarParty/Sumo Flow", m =>
@@ -384,6 +394,9 @@ namespace CarParty.EditorTools
             m.SetFloat("_Wet", extra == "wet" ? 0.75f : extra == "damp" ? 0.4f : 0f);
             m.SetColor("_Heat", extra == "hot" ? new Color(2.2f, 0.32f, 0.02f, 0.1f) : extra == "warm" ? new Color(1.1f, 0.2f, 0.02f, 0f) : Color.clear);
             m.SetFloat("_Runs", extra == "runs" ? plan.runs : 0f);
+            if (part[0] is "Rock" or "Basalt" or "Strata") m.SetFloat("_Rim", plan.rim);
+            var under = extra.StartsWith("worn") ? Hue(extra.Substring(4)) : Color.clear;
+            m.SetColor("_Worn", new Color(under.r, under.g, under.b, under.a * 0.6f));
             bool land = extra.StartsWith("cap");
             var cap = land ? Hue(extra.Substring(3)) : Color.clear;
             m.SetColor("_Cap", new Color(cap.r, cap.g, cap.b, land ? 0.8f : 0f));

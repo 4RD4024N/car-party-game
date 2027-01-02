@@ -34,7 +34,17 @@
 110
 ],
 "props": [],
-"spin": {},
+"spin": {
+"x": 20.8,
+"y": 28,
+"z": -21,
+"speed": 38,
+"axis": [
+0,
+1,
+0
+]
+},
 "run": {
 "x": -4,
 "y": 0,
@@ -56,5 +66,12 @@
 ]
 },
 "jets": {},
-"lights": []
+"traffic": {},
+"lights": [],
+"looks": [
+{
+"kind": "Mesh",
+"path": "Art/TrackKit/Materials/M_Kit_Fence"
+}
+]
 }

@@ -1,5 +1,6 @@
 // What a car park's ground has taken: oil under the engines, drains and covers let into it, cracks run over with tar. Laid on the asphalt as a multiply,
 // so it takes the light of whatever lies under it. ParkKit.Wear draws the quads: uv -1..1, colour r = seed, g = kind / 4, a = how strong.
+// Kind 4 is a tyre's mark (the sumo's SumoDetail.marks): uv.x -1..1 across, uv.y in metres, a fades its ends.
 Shader "CarParty/Park Wear"
 {
     Properties
@@ -72,7 +73,7 @@ Shader "CarParty/Park Wear"
                     a = (1.0 - smoothstep(wide, wide + 0.05 + fwidth(uv.y), abs(uv.y - off))) * smoothstep(1.0, 0.93, abs(uv.x)) * 0.9;
                     tint = half3(0.3, 0.3, 0.33);
                 }
-                else
+                else if (kind < 3.5)
                 {
                     // a round cover: its rim, and studs
                     float rim = smoothstep(0.82, 0.82 + soft, r) * (1.0 - smoothstep(0.96, 0.96 + soft, r));
@@ -81,6 +82,14 @@ Shader "CarParty/Park Wear"
                     a = max(rim, step(r, 0.82) * (0.62 - 0.3 * stud));
                     a *= step(r, 0.97);
                     tint = half3(0.2, 0.21, 0.23);
+                }
+                else
+                {
+                    // rubber left by a tyre: uv.x across it, uv.y metres along; darker by its shoulders, torn where the tyre skipped
+                    float across = abs(uv.x), grain = MapNoise(float2(uv.x * 5.0 + seed, uv.y * 0.35));
+                    float torn = MapFbm(float2(uv.x * 2.2 + seed * 3.0, uv.y * 1.3));
+                    a = (1.0 - smoothstep(0.72, 1.0, across)) * (0.55 + 0.45 * smoothstep(0.25, 0.7, across)) * (0.55 + 0.45 * grain) * smoothstep(0.2, 0.55, torn);
+                    tint = half3(0.34, 0.33, 0.34);
                 }
                 a *= i.colour.a * saturate(2.0 - 2.0 * distance(i.positionWS, _WorldSpaceCameraPos) / _Far);
                 return half4(lerp(half3(1, 1, 1), tint, saturate(a)), 1);
