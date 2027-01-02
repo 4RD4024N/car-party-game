@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4f96f1be68250941a73d52a8fa91ddc, type: 3}
   m_Name: MapOccluders
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Fx.MapOccluders
-  stamp: v2|c0f73e7e88f31cb2ab9d869f51069861
+  stamp: v2|36d9eeb340db27ae42451e803cff9fb4
   keys:
   - BombBridgeDeck|202|450,25,1000
   - BombCrane|3620|1700,1160,200

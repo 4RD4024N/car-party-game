@@ -18,7 +18,8 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses: []
+  disabledShaderPasses:
+  - MOTIONVECTORS
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -28,6 +29,8 @@ Material:
     - _Joint: 4.6
     - _JointWide: 0.012
     - _Marks: 0.55
+    - _Patches: 0
+    - _Rain: 0
     - _Seal: 0.42
     - _Set: 10
     - _SetAmount: 0.35
@@ -35,6 +38,7 @@ Material:
     - _Stains: 0.25
     - _Wall: 9
     - _Wave: 0.5
+    - _Wet: 0
     - _Worn: 0.25
     m_Colors:
     - _BaseColor: {r: 0.51373, g: 0.54118, b: 0.56471, a: 1}
