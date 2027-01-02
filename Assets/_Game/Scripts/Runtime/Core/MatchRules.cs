@@ -57,9 +57,15 @@ namespace CarParty.Core
         public byte HillRed;
         /// <summary>A twist on the rounds (see <see cref="MutatorChance"/>; 0: none).</summary>
         public byte Mutators;
+        /// <summary>No <see cref="CatchUp"/>: kept as what is switched off, so the default and rooms saved before have it on.</summary>
+        public bool NoCatchUp;
         /// <summary>The ones two round wins' points or more behind the leader get a stronger boost that fills faster; in a race a leader far ahead
         /// loses top speed and a car left behind gains some (RaceCatchUp).</summary>
-        public bool CatchUp;
+        public bool CatchUp
+        {
+            readonly get => !NoCatchUp;
+            set => NoCatchUp = !value;
+        }
         /// <summary>No final round when several reach the target alone at once: they all win, as before.</summary>
         public bool NoFinal;
         /// <summary>The eliminated do not fly drones over the round (see <see cref="Modes.ChaosKind"/>).</summary>
@@ -176,7 +182,7 @@ namespace CarParty.Core
             RaceLaps = 0;
             CombatLaps = 0;
             Mutators = (byte)MutatorChance.Off;
-            CatchUp = false;
+            CatchUp = true;
             NoFinal = false;
             NoChaos = false;
             VoteRule = (byte)RoundVoteRule.ModesAndRevenge;
@@ -196,7 +202,6 @@ namespace CarParty.Core
                     break;
                 case Preset.Chaos:
                     Mutators = (byte)MutatorChance.Always;
-                    CatchUp = true;
                     SetBoostPower(150);
                     SetBoostDelay(3);
                     BoostRefill = (byte)BoostRefillSpeed.Fast;
@@ -208,7 +213,6 @@ namespace CarParty.Core
                     CombatLaps = 3;
                     Goals = 3;
                     Mutators = (byte)MutatorChance.Sometimes;
-                    CatchUp = true;
                     break;
             }
         }
@@ -263,7 +267,7 @@ namespace CarParty.Core
             serializer.SerializeValue(ref HillTeams);
             serializer.SerializeValue(ref HillRed);
             serializer.SerializeValue(ref Mutators);
-            serializer.SerializeValue(ref CatchUp);
+            serializer.SerializeValue(ref NoCatchUp);
             serializer.SerializeValue(ref NoFinal);
             serializer.SerializeValue(ref NoChaos);
             serializer.SerializeValue(ref VoteRule);
@@ -283,7 +287,7 @@ namespace CarParty.Core
             && BotLevel == other.BotLevel && Points == other.Points && RoundTime == other.RoundTime && Goals == other.Goals
             && PaintTeams == other.PaintTeams && PaintRed == other.PaintRed && DerbyTeams == other.DerbyTeams
             && DerbyRed == other.DerbyRed && HillTeams == other.HillTeams && HillRed == other.HillRed
-            && Mutators == other.Mutators && CatchUp == other.CatchUp && NoFinal == other.NoFinal
+            && Mutators == other.Mutators && NoCatchUp == other.NoCatchUp && NoFinal == other.NoFinal
             && NoChaos == other.NoChaos && VoteRule == other.VoteRule
             && RaceLaps == other.RaceLaps && CombatLaps == other.CombatLaps && Wreck == other.Wreck
             && RaceGate == other.RaceGate && CombatGate == other.CombatGate;
@@ -294,6 +298,6 @@ namespace CarParty.Core
             HashCode.Combine(HashCode.Combine(Cops, FootballRed, FlagRed, SumoTeams, SumoRed, BoostPower, BoostDelay, BoostRefill),
                 HashCode.Combine(Creatures, MuffleSeconds, MuffleRefill, Chasers, Traffic, KingRed, BotLevel, Points),
                 HashCode.Combine(RoundTime, Goals, PaintTeams, PaintRed, DerbyTeams, DerbyRed, HillTeams, HillRed),
-                HashCode.Combine(Mutators, CatchUp, NoFinal, NoChaos, VoteRule, RaceLaps, CombatLaps, HashCode.Combine(Wreck, RaceGate, CombatGate)));
+                HashCode.Combine(Mutators, NoCatchUp, NoFinal, NoChaos, VoteRule, RaceLaps, CombatLaps, HashCode.Combine(Wreck, RaceGate, CombatGate)));
     }
 }

@@ -21,6 +21,24 @@ namespace CarParty.Tests
         }
 
         [Test]
+        public void CatchUpIsOn_AlsoInARoomSavedBefore_AndStaysOffOnceSwitchedOff()
+        {
+            Assert.IsTrue(default(MatchRules).CatchUp);
+            foreach (var preset in MatchRules.Presets)
+            {
+                var rules = new MatchRules { CatchUp = false };
+                rules.ApplyPreset(preset);
+                Assert.IsTrue(rules.CatchUp, preset.ToString());
+            }
+            Assert.IsTrue(RoomSetup.Read("{\"all\":true,\"rules\":{\"Points\":9,\"CatchUp\":false}}", Before, out _, out _, out var old));
+            Assert.AreEqual(9, old.Points);
+            Assert.IsTrue(old.CatchUp, "off was only the default then");
+            string json = RoomSetup.Write(Before, ~0, new int[0], new MatchRules { CatchUp = false });
+            Assert.IsTrue(RoomSetup.Read(json, Before, out _, out _, out var off));
+            Assert.IsFalse(off.CatchUp);
+        }
+
+        [Test]
         public void ModesAndMapsAreFoundByName()
         {
             string json = RoomSetup.Write(Before, 0b101, new[] { 0b110, 0, 0b01 }, default);
